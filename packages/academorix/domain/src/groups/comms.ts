@@ -34,3 +34,4 @@ export * from "../site-templates";
 export * from "../site-template-ops";
 export * from "../referrals";
 export * from "../community-reactions";
+export * from "../boost";

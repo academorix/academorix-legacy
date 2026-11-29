@@ -436,6 +436,8 @@ export const ID_PREFIX = {
   referral: "rfr",
   /** Marketing: a CSV contact import awaiting double opt-in (row 2.75). */
   contactImport: "mci",
+  /** Marketing: a Boost, one promotion on Meta and the academy's own channels (ACA-1521). */
+  boost: "mbo",
   // --- outbound webhooks (BL 20.29, ADR 0022) ---
   /** Webhooks: an academy's endpoint (URL + selected event types + sealed signing secret). */
   webhookEndpoint: "whe",

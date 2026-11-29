@@ -314,6 +314,17 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "off until the CRM secrets exist and sales wants the hand-off",
   },
+  "marketing.metaAds": {
+    owner: "comms",
+    permanent: true,
+    reason:
+      "per-academy Ops switch for the Meta ad-account connector, off by default (owner decision 28 Nov late, FIG-88)",
+  },
+  "marketing.boost": {
+    owner: "comms",
+    permanent: true,
+    reason: "per-academy Ops switch for Boost, off by default (owner decision 28 Nov late, FIG-88)",
+  },
   "identity.operatorSignIn": {
     owner: "platform",
     permanent: true,

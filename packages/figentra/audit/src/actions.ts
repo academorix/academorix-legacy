@@ -179,6 +179,9 @@ export type AuditTargetType =
   | "marketing_consent"
   | "contact_import"
   | "provider_config"
+  // the Meta ad-account connector and Boost (ACA-1521)
+  | "meta_ad_connection"
+  | "boost"
   // activity + record identity (spec 056)
   | "comment"
   | "record_qr"
@@ -366,6 +369,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   marketing_consent: "Marketing consent",
   contact_import: "Contact import",
   provider_config: "Messaging provider",
+  meta_ad_connection: "Meta ad account",
+  boost: "Boost",
   comment: "Comment",
   record_qr: "Record QR code",
   access_credential: "Access band",
@@ -926,6 +931,36 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "campaign.cancelled": a("Campaign cancelled", "marketing", "campaign", "transition"),
   "campaign.test_sent": a("Campaign test sent", "marketing", "campaign", "create"),
   "campaign.ab_winner": a("Campaign A/B winner picked", "marketing", "campaign", "transition"),
+  "meta_ads.connected": a("Meta ad account connected", "marketing", "meta_ad_connection", "create"),
+  "meta_ads.account_chosen": a(
+    "Meta ad account and page chosen",
+    "marketing",
+    "meta_ad_connection",
+    "update",
+  ),
+  "meta_ads.flagged": a(
+    "Meta ad account needs reconnecting",
+    "marketing",
+    "meta_ad_connection",
+    "transition",
+  ),
+  "meta_ads.disconnected": a(
+    "Meta ad account disconnected",
+    "marketing",
+    "meta_ad_connection",
+    "delete",
+  ),
+  "boost.created": a("Boost created", "marketing", "boost", "create"),
+  "boost.updated": a("Boost updated", "marketing", "boost", "update"),
+  "boost.submitted": a("Boost sent for approval", "marketing", "boost", "transition"),
+  "boost.returned": a("Boost sent back", "marketing", "boost", "transition"),
+  "boost.cancelled": a("Boost cancelled", "marketing", "boost", "transition"),
+  "boost.approved": a("Boost approved", "marketing", "boost", "transition"),
+  "boost.launched": a("Boost launched", "marketing", "boost", "transition"),
+  "boost.failed": a("Boost failed to launch", "marketing", "boost", "transition"),
+  "boost.paused": a("Boost paused", "marketing", "boost", "transition"),
+  "boost.resumed": a("Boost resumed", "marketing", "boost", "transition"),
+  "boost.ended": a("Boost ended", "marketing", "boost", "transition"),
   "marketing_import.created": a("Contacts imported", "marketing", "contact_import", "create"),
   "audience.saved": a("Audience saved", "marketing", "audience", "update"),
   "marketing_template.saved": a(

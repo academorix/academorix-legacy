@@ -811,6 +811,9 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
       "billing.packs.video",
       "branding.import.contextDev",
       "marketing.crm.twenty",
+      // ACA-1521: off by default per academy, an Ops switch (owner decision 28 Nov late, FIG-88).
+      "marketing.metaAds",
+      "marketing.boost",
     ])
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
     // ACA-1439: the Coach Studio redesign is on in staging only (the AI Live Board participant

@@ -50,6 +50,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `ContextDevApiKey` | tenancy reads an academy's public website brand (logo, colours, fonts) from context.dev for brand import (plan 2026-11-11 item 12; flag `branding.import.contextDev`, off everywhere). **Do not set until the owner signs `docs/policies/dpia-brand-import-context-dev.md`** and the endpoint paths are re-checked against docs.context.dev | unset: brand import answers "isn't set up yet" |
 | `CalendarTokenEncryptionKey` | encrypts Google/Microsoft calendar tokens at rest | rotating breaks stored connections (users reconnect) |
 | `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
+| `MetaAdsTokenEncryptionKey` | marketing: the keyring `<kid>:<base64 32 bytes>[,…]` that seals an academy's Meta ad-account token and the OAuth PKCE verifier (AES-256-GCM, ACA-1521); the first entry seals, every entry opens | rotate by adding a new first entry; removing an entry that sealed a token means that academy connects again |
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
 | `OversightDeviceKeyEncryptionKey` | oversight: seals the inspectors' device keys at rest (ACA-860; the key each inspector's phone or tablet encrypts its offline outbox with). A keyring `<kid>:<base64 32 bytes>[,…]` (`echo "k1:$(openssl rand -base64 32)"`); the first entry seals, every entry opens. Infisical `/services/backend` first, then `sync-to-encore.sh`. Unset outside local runs: no key is handed out and the inspector app keeps its outbox in memory only (fails closed, nothing in the clear) | add a new first entry; remove the old one only 44 days later (no stored key is sealed under it then). Removing it sooner replaces every inspector's key, and an unsent offline visit sealed under the old one cannot be opened |
 | `SettingsEnvelopeKey` | encrypts secret-type settings | re-encrypt or re-enter |
@@ -78,7 +79,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 **Needed outside local / test** (the service refuses to run, or uses a dev key only locally): `BetterAuthSecret`
 (identity), `CalendarTokenEncryptionKey` (calendar-sync), `FootbarTokenEncryptionKey` (wearables),
 `SettingsEnvelopeKey` (settings), `PickupCodePepper` (safety), and the keyrings `SsoSecretKeyring` (identity),
-`WebhookSecretKeyring` (webhooks) and `OversightDeviceKeyEncryptionKey` (oversight). Keyrings are `<kid>:<base64 32 bytes>[,…]`; the first entry encrypts.
+`WebhookSecretKeyring` (webhooks), `OversightDeviceKeyEncryptionKey` (oversight) and `MetaAdsTokenEncryptionKey` (marketing, once the Meta connector is configured). Keyrings are `<kid>:<base64 32 bytes>[,…]`; the first entry encrypts.
 `ResendApiKey` is needed for real email (unset: email is skipped and links go to the local dev outbox); the SES pair
 only with `email.provider = ses`.
 
@@ -334,6 +335,7 @@ and reach Encore through `sync-to-encore.sh`, as for every secret here.
 | `WebhookSecretKeyring` | webhooks | outside local / test | keyring that seals each outgoing webhook endpoint's signing secret at rest |
 | `VideoWorkerCallbackSecret` | video-analysis | optional (`batch` runner) | 32 random bytes (`openssl rand -base64 32`); per-job worker keys are derived from it; empty = the `batch` runner is unavailable (fail closed); ADR 0045 |
 | `MetaConversionsApiToken`, `Ga4MeasurementProtocolSecret` | marketing | optional (ad conversions) | server-side sign-up conversions to Meta CAPI and GA4 (row 20.16); a missing one = that provider off |
+| `MetaAdsAppSecret` | marketing | optional (Meta ad-account connector) | the secret of the Meta app "Academorix Ads" (Marketing API: `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_manage_ads`; redirect `{API}/integrations/meta-ads/callback`) that lets an academy connect its own ad account for Boost (ACA-1521). The app's public id goes in `services/lib/env-config.ts` `META_ADS_APP_ID`. Set by the owner only, Infisical `/services/backend` first; with `MetaAdsTokenEncryptionKey` above. Unset or no app id = connect answers "isn't set up here yet", whatever the Ops switch says |
 | `GoogleAdsDeveloperToken`, `GoogleAdsOAuthClientSecret`, `GoogleAdsRefreshToken` | marketing | optional (ad conversions) | Google Ads offline conversions; any missing = Google Ads off; ids are in `env-config` `adConversions` |
 
 ## Academorix AI providers — `AnthropicApiKey`, `BedrockApiKey`

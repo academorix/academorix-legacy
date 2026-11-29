@@ -57,6 +57,8 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "InspectionHandshakeSecret",
   "IntercomIdentitySecret",
   "LeadUnsubscribeSigningKey",
+  "MetaAdsAppSecret",
+  "MetaAdsTokenEncryptionKey",
   "MetaConversionsApiToken",
   "MicrosoftCalendarClientSecret",
   "MicrosoftClientSecret",

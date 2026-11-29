@@ -166,6 +166,157 @@ export namespace marketing {
         can: AutomationCanWire
     }
 
+    export interface BoostDetailWire {
+        meta: BoostMetaWire | null
+        ownContent: src.MarketingContent | null
+        ownAudience: src.AudienceFilters | null
+        /**
+         * The own-channel campaign made at approval (its results are the campaign's).
+         */
+        campaignId: string | null
+
+        failureReason: string | null
+        pauseReason: src.BoostPauseReason | null
+        createdByName: string
+        submittedByName: string
+        approvedByName: string
+        submittedAt: string | null
+        approvedAt: string | null
+        launchedAt: string | null
+        pausedAt: string | null
+        endedAt: string | null
+        /**
+         * The server's answers for this caller and this boost.
+         */
+        canManage: boolean
+
+        canApprove: boolean
+        id: string
+        name: string
+        state: src.BoostState
+        startsAt: string
+        endsAt: string
+        onMeta: boolean
+        ownChannels: src.MarketingChannel[]
+        results: BoostResultsWire | null
+        createdAt: string
+        version: number
+    }
+
+    export interface BoostInputWire {
+        name: string
+        /**
+         * ISO 8601.
+         */
+        startsAt: string
+
+        /**
+         * ISO 8601.
+         */
+        endsAt: string
+
+        /**
+         * The paid Meta part, or null / absent for own channels only.
+         */
+        meta?: BoostMetaInput | null
+
+        /**
+         * email · push · in_app · sms
+         */
+        ownChannels?: string[]
+
+        ownContent?: src.MarketingContent | null
+        ownAudience?: src.AudienceFilters | null
+        idempotencyKey: string
+    }
+
+    export interface BoostListWire {
+        available: boolean
+        canManage: boolean
+        items: BoostSummaryWire[]
+    }
+
+    export interface BoostMetaInput {
+        headline: string
+        primaryText: string
+        link: string
+        area: src.BoostArea
+        /**
+         * Integer minor units per day of the connected ad account's currency (set by the server).
+         */
+        dailyBudgetMinor: number
+    }
+
+    export interface BoostMetaWire {
+        headline: string
+        primaryText: string
+        link: string
+        area: src.BoostArea
+        /**
+         * Integer minor units of `currency` per day.
+         */
+        dailyBudgetMinor: number
+
+        currency: string
+        /**
+         * The most the boost can spend: the daily budget for every day it runs (minor units).
+         */
+        maxSpendMinor: number
+    }
+
+    export interface BoostPatchWire {
+        version: number
+        name: string
+        /**
+         * ISO 8601.
+         */
+        startsAt: string
+
+        /**
+         * ISO 8601.
+         */
+        endsAt: string
+
+        /**
+         * The paid Meta part, or null / absent for own channels only.
+         */
+        meta?: BoostMetaInput | null
+
+        /**
+         * email · push · in_app · sms
+         */
+        ownChannels?: string[]
+
+        ownContent?: src.MarketingContent | null
+        ownAudience?: src.AudienceFilters | null
+        idempotencyKey: string
+    }
+
+    export interface BoostResultsWire {
+        /**
+         * Integer minor units of the ad account's currency.
+         */
+        spendMinor: number
+
+        currency: string
+        impressions: number
+        clicks: number
+        updatedAt: string | null
+    }
+
+    export interface BoostSummaryWire {
+        id: string
+        name: string
+        state: src.BoostState
+        startsAt: string
+        endsAt: string
+        onMeta: boolean
+        ownChannels: src.MarketingChannel[]
+        results: BoostResultsWire | null
+        createdAt: string
+        version: number
+    }
+
     export interface CampaignCanWire {
         edit: boolean
         send: boolean
@@ -299,6 +450,21 @@ export namespace marketing {
         createdByName: string
         createdAt: string
         results: src.CampaignResults
+    }
+
+    export interface ChooseRequest {
+        /**
+         * The `choice` of an account from `GET /marketing/meta-ads`.
+         */
+        accountChoice: string
+
+        /**
+         * The `choice` of a page from `GET /marketing/meta-ads`.
+         */
+        pageChoice: string
+
+        version: number
+        idempotencyKey: string
     }
 
     export interface ConsentCaptureWire {
@@ -523,6 +689,14 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
     export interface ImportInputWire {
         /**
          * The file's text (UTF-8). Only the email column is read.
@@ -647,6 +821,84 @@ export namespace marketing {
 
         cursor?: string
         limit?: string
+    }
+
+    /**
+     * One ad account or page Meta listed at connect, as the console may show it.
+     */
+    export interface MetaAdChoiceWire {
+        /**
+         * Random per connect; what the console sends back to choose it.
+         */
+        choice: string
+
+        name: string
+        /**
+         * Accounts only: the currency and the id's last four digits ("•••• 0400").
+         */
+        currency: string | null
+
+        maskedId: string | null
+        /**
+         * Accounts only: Meta says it can run adverts.
+         */
+        active: boolean
+    }
+
+    export interface MetaAdsWire {
+        /**
+         * Ops switched the connector on for this academy (`marketing.metaAds`).
+         */
+        available: boolean
+
+        /**
+         * Boost is switched on for this academy (`marketing.boost`).
+         */
+        boostAvailable: boolean
+
+        /**
+         * The Meta app is configured in this environment.
+         */
+        configured: boolean
+
+        /**
+         * The academy has the Ads connector add-on.
+         */
+        hasApp: boolean
+
+        /**
+         * The caller holds `marketing.manage` (the server's answer).
+         */
+        canManage: boolean
+
+        status: "never" | "pending" | "connected" | "needs_reconnect" | "disconnected"
+        statusReason: string | null
+        /**
+         * The ad account and page in use, or null until chosen.
+         */
+        adAccount: {
+            name: string
+            currency: string
+            maskedId: string
+        } | null
+
+        page: {
+            name: string
+        } | null
+        /**
+         * What Meta listed at connect (empty unless connected).
+         */
+        accounts: MetaAdChoiceWire[]
+
+        pages: MetaAdChoiceWire[]
+        connectedByName: string
+        connectedAt: string | null
+        /**
+         * When Meta's access runs out (about 60 days after connect); connect again before then.
+         */
+        accessEndsAt: string | null
+
+        version: number
     }
 
     export interface MyConsentInputWire {
@@ -2690,6 +2942,41 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
     export interface TranslationDraftRequest {
         pageId: string
         /**
@@ -2816,6 +3103,7 @@ export namespace marketing {
             this.baseClient = baseClient
             this.answerQuoteAsk = this.answerQuoteAsk.bind(this)
             this.applyReferralReward = this.applyReferralReward.bind(this)
+            this.approveBoost = this.approveBoost.bind(this)
             this.approveCampaign = this.approveCampaign.bind(this)
             this.approveSiteDraft = this.approveSiteDraft.bind(this)
             this.approveWidgetConnect = this.approveWidgetConnect.bind(this)
@@ -2825,20 +3113,26 @@ export namespace marketing {
             this.audienceOptions = this.audienceOptions.bind(this)
             this.audiences = this.audiences.bind(this)
             this.automations = this.automations.bind(this)
+            this.boost = this.boost.bind(this)
+            this.boosts = this.boosts.bind(this)
             this.campaign = this.campaign.bind(this)
             this.campaignResults = this.campaignResults.bind(this)
             this.campaigns = this.campaigns.bind(this)
+            this.cancelBoost = this.cancelBoost.bind(this)
             this.cancelCampaign = this.cancelCampaign.bind(this)
             this.cancelSiteSchedule = this.cancelSiteSchedule.bind(this)
             this.changeWidgetKeySites = this.changeWidgetKeySites.bind(this)
             this.checkWidgetPage = this.checkWidgetPage.bind(this)
+            this.chooseMetaAdAccount = this.chooseMetaAdAccount.bind(this)
             this.confirmMarketingConsent = this.confirmMarketingConsent.bind(this)
             this.confirmSiteForm = this.confirmSiteForm.bind(this)
             this.confirmStaffDeclaration = this.confirmStaffDeclaration.bind(this)
+            this.connectMetaAds = this.connectMetaAds.bind(this)
             this.contactImports = this.contactImports.bind(this)
             this.copyLinkPicture = this.copyLinkPicture.bind(this)
             this.createAudience = this.createAudience.bind(this)
             this.createAutomation = this.createAutomation.bind(this)
+            this.createBoost = this.createBoost.bind(this)
             this.createCampaign = this.createCampaign.bind(this)
             this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
             this.createSavedWidget = this.createSavedWidget.bind(this)
@@ -2851,10 +3145,12 @@ export namespace marketing {
             this.discardSiteDraft = this.discardSiteDraft.bind(this)
             this.discardSitePolicyDraft = this.discardSitePolicyDraft.bind(this)
             this.discardSiteTeams = this.discardSiteTeams.bind(this)
+            this.disconnectMetaAds = this.disconnectMetaAds.bind(this)
             this.disconnectWidgetConnection = this.disconnectWidgetConnection.bind(this)
             this.dismissWidgetHost = this.dismissWidgetHost.bind(this)
             this.draftSiteSection = this.draftSiteSection.bind(this)
             this.draftSiteTranslation = this.draftSiteTranslation.bind(this)
+            this.endBoost = this.endBoost.bind(this)
             this.endSitePreview = this.endSitePreview.bind(this)
             this.importContacts = this.importContacts.bind(this)
             this.inAppCampaigns = this.inAppCampaigns.bind(this)
@@ -2871,6 +3167,8 @@ export namespace marketing {
             this.marketingReportCsv = this.marketingReportCsv.bind(this)
             this.marketingSettings = this.marketingSettings.bind(this)
             this.marketingTemplates = this.marketingTemplates.bind(this)
+            this.metaAdsCallback = this.metaAdsCallback.bind(this)
+            this.metaAdsConnection = this.metaAdsConnection.bind(this)
             this.mintPreviewDocument = this.mintPreviewDocument.bind(this)
             this.mintPreviewView = this.mintPreviewView.bind(this)
             this.mintSitePreview = this.mintSitePreview.bind(this)
@@ -2913,6 +3211,7 @@ export namespace marketing {
             this.opsSiteWordsReseed = this.opsSiteWordsReseed.bind(this)
             this.opsSubmitSiteWords = this.opsSubmitSiteWords.bind(this)
             this.opsWithdrawSiteWords = this.opsWithdrawSiteWords.bind(this)
+            this.pauseBoost = this.pauseBoost.bind(this)
             this.personMarketingConsent = this.personMarketingConsent.bind(this)
             this.placeSiteDraft = this.placeSiteDraft.bind(this)
             this.pollWidgetConnect = this.pollWidgetConnect.bind(this)
@@ -2940,6 +3239,8 @@ export namespace marketing {
             this.restoreSiteSchedule = this.restoreSiteSchedule.bind(this)
             this.restoreSiteVersion = this.restoreSiteVersion.bind(this)
             this.restoreTemplateVersion = this.restoreTemplateVersion.bind(this)
+            this.resumeBoost = this.resumeBoost.bind(this)
+            this.returnBoost = this.returnBoost.bind(this)
             this.revertSite = this.revertSite.bind(this)
             this.reviewSitePolicy = this.reviewSitePolicy.bind(this)
             this.revokeShortLink = this.revokeShortLink.bind(this)
@@ -2995,6 +3296,7 @@ export namespace marketing {
             this.startSiteForm = this.startSiteForm.bind(this)
             this.startSitePolicy = this.startSitePolicy.bind(this)
             this.startWidgetConnect = this.startWidgetConnect.bind(this)
+            this.submitBoost = this.submitBoost.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
             this.templateVersions = this.templateVersions.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
@@ -3003,6 +3305,7 @@ export namespace marketing {
             this.unsubscribe = this.unsubscribe.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
             this.updateAutomation = this.updateAutomation.bind(this)
+            this.updateBoost = this.updateBoost.bind(this)
             this.updateCampaign = this.updateCampaign.bind(this)
             this.updateMarketingSettings = this.updateMarketingSettings.bind(this)
             this.updateMarketingTemplate = this.updateMarketingTemplate.bind(this)
@@ -3066,6 +3369,28 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/referrals/${encodeURIComponent(referralId)}/reward`, JSON.stringify(body), {headers})
             return await resp.json() as ReferralWire
+        }
+
+        /**
+         * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`, by a member who neither made nor
+         * sent the boost. Claims the boost (submitted → launching, once), makes the advert in the academy's
+         * ad account and the own-channel campaign, then → active. A Meta refusal leaves it `failed` with
+         * the reason (nothing half-made spends: meta-ads-graph.ts deletes what it made).
+         */
+        public async approveBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/boosts/${encodeURIComponent(boostId)}/approve`, JSON.stringify(body), {headers})
+            return await resp.json() as BoostDetailWire
         }
 
         /**
@@ -3256,6 +3581,31 @@ export namespace marketing {
         }
 
         /**
+         * `GET /marketing/boosts/:boostId` — one boost; a running advert's counts are refreshed.
+         */
+        public async boost(boostId: string): Promise<BoostDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/boosts/${encodeURIComponent(boostId)}`)
+            return await resp.json() as BoostDetailWire
+        }
+
+        /**
+         * `GET /marketing/boosts` — the academy's boosts, newest first. `marketing.view`.
+         */
+        public async boosts(params: {
+    limit?: number
+}): Promise<BoostListWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/boosts`, undefined, {query})
+            return await resp.json() as BoostListWire
+        }
+
+        /**
          * `GET /marketing/campaigns/:campaignId`
          */
         public async campaign(campaignId: string): Promise<CampaignDetailWire> {
@@ -3293,6 +3643,25 @@ export namespace marketing {
     items: CampaignSummaryWire[]
     nextCursor: string | null
 }
+        }
+
+        /**
+         * `PUT /marketing/boosts/:boostId/cancel` — a draft or a waiting boost; nothing ran. `marketing.manage`.
+         */
+        public async cancelBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/boosts/${encodeURIComponent(boostId)}/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as BoostDetailWire
         }
 
         /**
@@ -3360,6 +3729,27 @@ export namespace marketing {
         }
 
         /**
+         * `POST /marketing/meta-ads/account` — use one listed ad account and page. `marketing.manage`.
+         */
+        public async chooseMetaAdAccount(params: ChooseRequest): Promise<MetaAdsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                accountChoice: params.accountChoice,
+                pageChoice:    params.pageChoice,
+                version:       params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/meta-ads/account`, JSON.stringify(body), {headers})
+            return await resp.json() as MetaAdsWire
+        }
+
+        /**
          * `GET|POST /marketing/confirm/:token` — PUBLIC (the link in the double opt-in email). GET only
          * shows a confirm button (link scanners must not opt anyone in); POST records the opt-in. The
          * token is random, stored hashed, and nothing about the person is shown. Rate-limited per IP.
@@ -3418,6 +3808,27 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/coaches/declaration`, undefined, {headers})
             return await resp.json() as src.StaffDeclarationConfirmed
+        }
+
+        /**
+         * `POST /marketing/meta-ads/connect` — start connecting the academy's Meta ad account: returns
+         * Meta's consent address (10 minutes). `marketing.manage`.
+         */
+        public async connectMetaAds(params: Idem): Promise<{
+    authorizeUrl: string
+    expiresAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/meta-ads/connect`, undefined, {headers})
+            return await resp.json() as {
+    authorizeUrl: string
+    expiresAt: string
+}
         }
 
         /**
@@ -3507,6 +3918,31 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/automations`, JSON.stringify(body), {headers})
             return await resp.json() as AutomationViewWire
+        }
+
+        /**
+         * `POST /marketing/boosts` — a draft. `marketing.manage`.
+         */
+        public async createBoost(params: BoostInputWire): Promise<BoostDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                endsAt:      params.endsAt,
+                meta:        params.meta,
+                name:        params.name,
+                ownAudience: params.ownAudience,
+                ownChannels: params.ownChannels,
+                ownContent:  params.ownContent,
+                startsAt:    params.startsAt,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/boosts`, JSON.stringify(body), {headers})
+            return await resp.json() as BoostDetailWire
         }
 
         /**
@@ -3752,6 +4188,22 @@ export namespace marketing {
         }
 
         /**
+         * `POST /marketing/meta-ads/disconnect` — stop using the academy's Meta ad account: every running
+         * advert is paused first, the grant is removed at Meta (best effort) and the token is purged. Never
+         * gated by a switch, the add-on or the module: an academy can always stop. `marketing.manage`.
+         */
+        public async disconnectMetaAds(params: Idem): Promise<MetaAdsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/meta-ads/disconnect`, undefined, {headers})
+            return await resp.json() as MetaAdsWire
+        }
+
+        /**
          * `POST /marketing/site/widget-connections/:id/disconnect` — remove the shop's address from the
          * key it made. A key left with no site is stopped (it frees its place among the five); a key an
          * admin added other sites to keeps working for them. The connection is over either way. Removing
@@ -3828,6 +4280,25 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/assistant/translation-drafts`, JSON.stringify(body), {headers})
             return await resp.json() as src.SiteAssistantDraftWire
+        }
+
+        /**
+         * `PUT /marketing/boosts/:boostId/end` — end a running or paused boost for good. `marketing.manage`.
+         */
+        public async endBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/boosts/${encodeURIComponent(boostId)}/end`, JSON.stringify(body), {headers})
+            return await resp.json() as BoostDetailWire
         }
 
         /**
@@ -4048,6 +4519,22 @@ export namespace marketing {
         example: string
     }[]
 }
+        }
+
+        /**
+         * PUBLIC by necessity: Meta sends the browser here after its consent screen.
+         */
+        public async metaAdsCallback(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/integrations/meta-ads/callback`, body, options)
+        }
+
+        /**
+         * `GET /marketing/meta-ads` — the academy's Meta ad-account connection. `marketing.view`.
+         */
+        public async metaAdsConnection(): Promise<MetaAdsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/meta-ads`)
+            return await resp.json() as MetaAdsWire
         }
 
         /**
@@ -4860,6 +5347,26 @@ export namespace marketing {
         }
 
         /**
+         * `PUT /marketing/boosts/:boostId/pause` — stop the advert spending. Never gated by a switch or the
+         * add-on: an academy can always stop. `marketing.manage`.
+         */
+        public async pauseBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/boosts/${encodeURIComponent(boostId)}/pause`, JSON.stringify(body), {headers})
+            return await resp.json() as BoostDetailWire
+        }
+
+        /**
          * `GET /marketing/consent/:userId` — a guardian / adult athlete's consent and history.
          */
         public async personMarketingConsent(userId: string): Promise<PersonConsentViewWire> {
@@ -5422,6 +5929,45 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/templates/${encodeURIComponent(templateId)}/restore`, JSON.stringify(body), {headers})
             return await resp.json() as TemplateViewWire
+        }
+
+        /**
+         * `PUT /marketing/boosts/:boostId/resume` — run a paused boost again. Every switch is asked again
+         * (Boost, the connector, the add-on, a ready connection). `marketing.manage`.
+         */
+        public async resumeBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/boosts/${encodeURIComponent(boostId)}/resume`, JSON.stringify(body), {headers})
+            return await resp.json() as BoostDetailWire
+        }
+
+        /**
+         * `PUT /marketing/boosts/:boostId/return` — send a waiting boost back to its author. `marketing.approve`.
+         */
+        public async returnBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/boosts/${encodeURIComponent(boostId)}/return`, JSON.stringify(body), {headers})
+            return await resp.json() as BoostDetailWire
         }
 
         /**
@@ -6394,6 +6940,27 @@ export namespace marketing {
         }
 
         /**
+         * `PUT /marketing/boosts/:boostId/submit` — ask for approval. The draft is checked again (the
+         * switches, the connection, the dates, and that someone in the audience has opted in on the chosen
+         * channels). `marketing.manage`.
+         */
+        public async submitBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/boosts/${encodeURIComponent(boostId)}/submit`, JSON.stringify(body), {headers})
+            return await resp.json() as BoostDetailWire
+        }
+
+        /**
          * `POST /public/marketing/website-leads` — PUBLIC (no sign-in by design): the landing's fallback
          * when its own email delivery fails, and its CRM hand-off (`emailed: true`) when it did not.
          * Validated at the boundary, rate-limited per IP and overall, honeypot-guarded, idempotent on `ref`.
@@ -6545,6 +7112,32 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/automations/${encodeURIComponent(automationId)}`, JSON.stringify(body), {headers})
             return await resp.json() as AutomationViewWire
+        }
+
+        /**
+         * `PATCH /marketing/boosts/:boostId` — replace a draft's words. `marketing.manage`.
+         */
+        public async updateBoost(boostId: string, params: BoostPatchWire): Promise<BoostDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                endsAt:      params.endsAt,
+                meta:        params.meta,
+                name:        params.name,
+                ownAudience: params.ownAudience,
+                ownChannels: params.ownChannels,
+                ownContent:  params.ownContent,
+                startsAt:    params.startsAt,
+                version:     params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/boosts/${encodeURIComponent(boostId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as BoostDetailWire
         }
 
         /**

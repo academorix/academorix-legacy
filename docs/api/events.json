@@ -4,7 +4,7 @@
  "totals": {
   "topics": 133,
   "subscriptions": 293,
-  "cronJobs": 127,
+  "cronJobs": 128,
   "services": 49
  },
  "topics": [
@@ -3700,6 +3700,13 @@
    "schedule": "11 * * * *",
    "every": null,
    "source": "services/platform/identity/jobs.ts"
+  },
+  {
+   "name": "marketing-boost-sync",
+   "service": "marketing",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/comms/marketing/api-boost.ts"
   },
   {
    "name": "marketing-crm-leads-sync",

@@ -723,6 +723,23 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The Meta ad-account connector (ACA-1521): an academy connects its OWN Meta ad account so Boost
+   * can run adverts there (the academy pays Meta directly). OFF in every environment until a
+   * Platform Operator turns it on for one academy in Ops (owner decision 28 Nov late, FIG-88: off by
+   * default per academy, an Ops switch). Read per request by marketing from the flag store only
+   * (fail closed); connecting also needs the Ads connector add-on and the Meta app
+   * (`MetaAdsAppSecret`). Never on an all-on list.
+   */
+  "marketing.metaAds": offEverywhere("Meta ad-account connector", true),
+  /**
+   * Boost (ACA-1521, ideas bank B5): one promotion as an advert in the academy's Meta ad account
+   * and on its own marketing channels (a campaign, so every consent rule holds). OFF in every
+   * environment until a Platform Operator turns it on for one academy in Ops. Read per request by
+   * marketing from the flag store only (fail closed); the hourly check pauses a running advert
+   * when it goes off. Never on an all-on list.
+   */
+  "marketing.boost": offEverywhere("Boost on Meta and the academy's own channels", true),
+  /**
    * Passwordless sign-in to Ops by an emailed link or code (`services/platform/identity/operator-sign-in.ts`,
    * audit `handover/reports/operator-signin-audit-2026-11-17.md`). ON in every environment from day 1 (owner rule,
    * 20 Nov: every feature ships enabled, its switch an Ops setting; ACA-1976): the Ops sign-in screen asks only for

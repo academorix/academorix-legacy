@@ -2801,7 +2801,7 @@ h1,
 :root:lang(ar) .help-home-title {
   font-size: 64px;
 }
-/* the hero's search-and-ask field: the one field look (4 px corner, 1 px edge), 60 px tall */
+/* the hero's search field: the one field look (4 px corner, 1 px edge), 60 px tall */
 .help-hero-search {
   display: flex;
   width: 100%;
@@ -2868,14 +2868,6 @@ h1,
   height: 30px;
   background: var(--surface);
   padding-inline: 12px;
-}
-.help-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0 0;
-  color: var(--muted);
-  font: 400 13.5px/1.4 var(--font-sans);
 }
 /* the inverse stage (PAGE-TYPES 18): the page's one Night panel, 24 px of ground round it */
 .help-night {

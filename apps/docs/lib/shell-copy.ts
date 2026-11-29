@@ -53,11 +53,13 @@ export interface ShellCopy {
   };
   home: {
     eyebrow: string;
+    /** Who the guides are for. The home searches; it never offers to answer (CTO 29 Nov, Item 5). */
     lede: string;
-    ask: string;
+    /** The hero field's words: it opens the search dialog, never an answer box. */
+    search: string;
     try: string;
+    /** Words to search for: each opens the search page with them. */
     tries: readonly string[];
-    note: string;
     mapEyebrow: string;
     /** The map's title, its last words in the mark: `{lead} {mark}`. */
     mapLead: string;
@@ -139,11 +141,10 @@ export const SHELL: Record<Lang, ShellCopy> = {
     developers: { version: "API version", needs: "Needs", response: "Response" },
     home: {
       eyebrow: "Help Centre",
-      lede: "Guides for owners, staff, coaches, families and athletes. Search, ask, or start with your role.",
-      ask: "Search guides, or ask a question",
+      lede: "Guides for owners, staff, coaches, families and athletes.",
+      search: "Search guides",
       try: "Try",
       tries: ["How do I take a register?", "Who can see a medical card?", "How do families pay?"],
-      note: "Answers come from the Help Centre, never from your academy's records. Don't type a child's name.",
       mapEyebrow: "Every product",
       mapLead: "Each product has",
       mapMark: "its own guides",
@@ -218,11 +219,10 @@ export const SHELL: Record<Lang, ShellCopy> = {
     developers: { version: "إصدار الواجهة البرمجية", needs: "تحتاج إلى", response: "الاستجابة" },
     home: {
       eyebrow: "مركز المساعدة",
-      lede: "أدلة للمالكين والطاقم والمدربين والعائلات والرياضيين. ابحث، أو اسأل، أو ابدأ بدورك.",
-      ask: "ابحث في الأدلة، أو اطرح سؤالًا",
+      lede: "أدلة للمالكين والطاقم والمدربين والعائلات والرياضيين.",
+      search: "ابحث في الأدلة",
       try: "جرّب",
       tries: ["كيف أملأ سجل الحضور؟", "من يستطيع رؤية البطاقة الطبية؟", "كيف تدفع العائلات؟"],
-      note: "تأتي الإجابات من مركز المساعدة، ولا تأتي أبدًا من سجلات أكاديميتك. لا تكتب اسم طفل.",
       mapEyebrow: "كل المنتجات",
       mapLead: "لكل منتج",
       mapMark: "أدلته الخاصة",
@@ -302,11 +302,10 @@ export const SHELL: Record<Lang, ShellCopy> = {
     developers: { version: "Версия API", needs: "Нужно", response: "Ответ" },
     home: {
       eyebrow: "Центр помощи",
-      lede: "Руководства для владельцев, сотрудников, тренеров, семей и спортсменов. Ищите, спрашивайте или начните со своей роли.",
-      ask: "Искать в руководствах или задать вопрос",
+      lede: "Руководства для владельцев, сотрудников, тренеров, семей и спортсменов.",
+      search: "Искать в руководствах",
       try: "Например",
       tries: ["Как отметить посещаемость?", "Кто видит медицинскую карту?", "Как платят семьи?"],
-      note: "Ответы берутся из Центра помощи и никогда из данных вашей академии. Не вводите имя ребёнка.",
       mapEyebrow: "Все продукты",
       mapLead: "У каждого продукта",
       mapMark: "свои руководства",

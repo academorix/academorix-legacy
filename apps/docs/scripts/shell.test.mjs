@@ -6,13 +6,15 @@
 //     chip comes from the products' one stage list, never hand-set
 //   - the sidebar: each section carries its page count; the head names the product in one line
 //   - the home: the map and the roles read from the menu, one lime key, no Operator card
+//   - the home asks nothing (CTO 29 Nov, Item 5): no ask wording, AI note or AI card in en, ar or ru;
+//     the header keeps "Ask the Assistant", the console's deep link
 //   - the phone: the folded "On this page" card, the tab row in view, safe areas, figures that
 //     fold behind "Show the picture", code that scrolls, the full-screen search with "Cancel"
 //   - every shell word exists in en, ar and ru
 import "./tsx-hooks.mjs";
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -168,6 +170,70 @@ test("the home's people, role feet and section links follow the HelpV2Home board
     "the mark is success, on a ring",
   );
   assert.match(css, /\.help-home-action \{[^}]*text-decoration: none/, "a quiet action link");
+});
+
+test("the home asks nothing: no ask wording, AI note or AI card in en, ar and ru (Item 5)", () => {
+  // Every shell word but the header's link to the console Assistant, by language.
+  const words = (o, prefix = "") =>
+    Object.entries(o).flatMap(([k, v]) =>
+      typeof v === "string"
+        ? [[`${prefix}${k}`, v]]
+        : Array.isArray(v)
+          ? v.map((s, i) => [`${prefix}${k}.${i}`, s])
+          : words(v, `${prefix}${k}.`),
+    );
+  const asking = {
+    en: /\bask\b|\bquestion|\bAI\b|assistant|child's name/i,
+    ar: /اسأل|سؤال|الذكاء الاصطناعي|اسم طفل/,
+    ru: /спрашива|задать вопрос|(^|[^А-Яа-яЁё])ИИ([^А-Яа-яЁё]|$)|ассистент|имя ребёнка/i,
+  };
+  const search = { en: "Search guides", ar: "ابحث في الأدلة", ru: "Искать в руководствах" };
+  for (const lang of ["en", "ar", "ru"]) {
+    const home = SHELL[lang].home;
+    assert.ok(!Object.hasOwn(home, "ask"), `${lang}: no ask placeholder`);
+    assert.ok(!Object.hasOwn(home, "note"), `${lang}: no AI note`);
+    assert.equal(home.search, search[lang], `${lang}: the field only searches`);
+    for (const [key, value] of words(SHELL[lang]).filter(([k]) => k !== "header.ask"))
+      assert.doesNotMatch(value, asking[lang], `${lang} ${key}: "${value}" asks`);
+    // The header keeps the Assistant: its words, in every language.
+    assert.ok(SHELL[lang].header.ask.length > 0, `${lang}: "Ask the Assistant" stays`);
+  }
+  assert.equal(SHELL.en.header.ask, "Ask the Assistant");
+  const header = readFileSync(join(app, "components", "help-header.tsx"), "utf8");
+  assert.match(header, /href=\{ASSISTANT_URL\}>\s*<AiMark \/>\s*\{shell\.ask\}/);
+
+  // The home draws no AI mark, note or card: hero, map, roles, popular and new, then support.
+  const home = readFileSync(join(app, "components", "help-home.tsx"), "utf8");
+  assert.doesNotMatch(home, /AiMark|help-note|words\.(ask|note)\b|AgentHandoff|CopyButton/);
+  assert.doesNotMatch(home, /with your AI|MCP|ChatGPT|Claude|Cursor/i, "no connect-your-AI card");
+  assert.match(home, /<HeroSearch label=\{words\.search\} \/>/);
+  assert.deepEqual(
+    [...home.matchAll(/aria-labelledby="([a-z-]+)"/g)].map((m) => m[1]),
+    [
+      "help-home-title",
+      "help-map-title",
+      "help-roles-title",
+      "help-popular-title",
+      "help-still-title",
+    ],
+    "the home's sections, in the HelpV2Home board's order",
+  );
+  // "Still need help?" follows What's new directly: no card and no empty slot between them.
+  assert.match(home, /\) : null\}\s*<\/div>\s*<section aria-labelledby="help-still-title"/);
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.doesNotMatch(css, /\.help-note\b/, "no style left for the note");
+  assert.doesNotMatch(css, /search-and-ask/);
+
+  // No copy of the removed words anywhere in the Help Centre's code, in any of the three languages.
+  const gone =
+    /Do it with your AI|Search, ask|or ask a question|Answers come from the Help Centre|اطرح سؤال|أو اسأل|تأتي الإجابات من مركز المساعدة|задать вопрос|спрашивайте|Ответы берутся из Центра помощи/;
+  for (const dir of ["app", "components", "lib"]) {
+    const files = readdirSync(join(app, dir), { recursive: true }).filter((f) =>
+      /\.(tsx?|mjs|json)$/.test(String(f)),
+    );
+    for (const f of files)
+      assert.doesNotMatch(readFileSync(join(app, dir, String(f)), "utf8"), gone, `${dir}/${f}`);
+  }
 });
 
 test("every shell word is written in en, ar and ru", () => {

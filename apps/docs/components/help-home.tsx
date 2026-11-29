@@ -12,7 +12,6 @@ import { MAP_GROUPS, plural, SHELL, type MapGroup } from "@/lib/shell-copy";
 import { SUPPORT_URL } from "@/lib/site";
 import { source } from "@/lib/source";
 
-import { AiMark } from "./ai-mark";
 import { HeroSearch } from "./hero-search";
 import { LineIcon } from "./line-icons";
 import { Pictogram } from "./pictogram";
@@ -146,7 +145,9 @@ const entries = (paths: readonly string[], lang: Lang) =>
  * The help home (Help Centre style v2 "Home"; HelpHome and HelpHomeDark of redraw batch 1), drawn
  * inside the notebook layout with the sidebar folded away (the help stylesheet, `[data-help-home]`):
  * one hero field that searches (the same Fumadocs search dialog as the header and ⌘K) with the
- * questions to try (each opens the search page with its words); the product map as the page's one
+ * words to try (each opens the search page with them); the home offers no answers, no AI note and
+ * no AI card (CTO 29 Nov, Item 5: the Assistant is the header's deep link to the console until a
+ * docked panel clears its privacy review and abuse limits); the product map as the page's one
  * Night stage, each product with its stage chip and page count, read from the menu; the role pages
  * in one tile treatment (staff photos, the athlete's 3D head, the parent's pictogram), each with
  * its path's page count and minutes when the role page has a path, and "Which role am I?" to the
@@ -184,7 +185,7 @@ export function HelpHome({ lang }: { lang: Lang }) {
           {copy.heroTitle}
         </h1>
         <p className="help-lede">{words.lede}</p>
-        <HeroSearch label={words.ask} />
+        <HeroSearch label={words.search} />
         <div className="help-try">
           <span>{words.try}</span>
           {words.tries.map((q) => (
@@ -197,10 +198,6 @@ export function HelpHome({ lang }: { lang: Lang }) {
             </a>
           ))}
         </div>
-        <p className="help-note">
-          <AiMark />
-          {words.note}
-        </p>
       </section>
 
       <section aria-labelledby="help-map-title" className="help-night">

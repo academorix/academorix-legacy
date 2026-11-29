@@ -140,6 +140,26 @@ describe("the safety lines over one row", () => {
     for (const [o, refusal] of cases) expect(toolRowRefusal(row(o)), o.key).toBe(refusal);
   });
 
+  it("documents, file URLs, signatures, consents and message sends never, in any service", () => {
+    const cases: [Partial<CatalogueRow>, string][] = [
+      [{ key: "registrations.uploadDocument", name: "uploadDocument" }, "document"],
+      [{ key: "files.signedUrl", name: "signedUrl" }, "document"],
+      [{ key: "files.attachmentFileUrl", name: "attachmentFileUrl" }, "document"],
+      [{ key: "forms.requestSignature", name: "requestSignature" }, "signature"],
+      [{ key: "forms.requestESign", name: "requestESign" }, "signature"],
+      [{ key: "forms.e-sign", name: "e-sign" }, "signature"],
+      [{ key: "settings.privacyConsent", name: "privacyConsent" }, "consent"],
+      [{ key: "crm.messageParents", name: "messageParents" }, "message_send"],
+      [{ key: "notifications.sendSms", name: "sendSms" }, "message_send"],
+      [{ key: "notifications.whatsappBlast", name: "whatsappBlast" }, "message_send"],
+      [{ key: "community.broadcast", name: "broadcast" }, "message_send"],
+    ];
+    for (const [o, refusal] of cases) expect(toolRowRefusal(row(o)), o.key).toBe(refusal);
+    // Look-alikes stay eligible: design, assign, prisms.
+    for (const name of ["sessionDesign", "assignSessionCoach", "prismsReport"])
+      expect(toolRowRefusal(row({ key: `x.${name}`, name })), name).toBeNull();
+  });
+
   it("only a member-facing endpoint: exposed, signed in, callable by a user", () => {
     expect(toolRowRefusal(row({ endpoint: { expose: false, auth: true } }))).toBe(
       "not_member_endpoint",
@@ -198,6 +218,35 @@ describe("the denylist over the whole catalogue (docs/api/actions.json)", () => 
       expect(NEVER_TOOL_SERVICES, r.key).not.toContain(rowService(r));
       expect(r.endpoint.expose && r.endpoint.auth && r.actors.includes("user"), r.key).toBe(true);
     }
+  });
+
+  // Real rows that passed every other line before the verify of ACA-2754 caught them (B2).
+  it.each([
+    ["people.addDocument", "document"],
+    ["people.updateDocument", "document"],
+    ["people.replaceDocument", "document"],
+    ["people.verifyDocument", "document"],
+    ["people.rejectDocument", "document"],
+    ["people.archiveDocument", "document"],
+    ["tenancy.entityDocumentUrl", "document"],
+    ["tenancy.requirementDocumentUrl", "document"],
+    ["people.setConsents", "consent"],
+    ["people.recordTrialVideoConsent", "consent"],
+    ["people.messageLeads", "message_send"],
+  ])("the catalogue row %s is refused (%s)", (key, refusal) => {
+    const r = catalogue.find((x) => x.key === key);
+    expect(r ? toolRowRefusal(r, specialFieldsOf(rowService(r))) : `${key} is missing`).toBe(
+      refusal,
+    );
+  });
+
+  it("no eligible row names a document, signature, consent or message", () => {
+    const words = (r: CatalogueRow) => [r.key, r.name, r.endpoint.path ?? ""].join(" ");
+    const crossing = catalogue
+      .filter((r) => toolRowRefusal(r, specialFieldsOf(rowService(r))) === null)
+      .filter((r) => /document|signature|consent|messag/i.test(words(r)))
+      .map((r) => r.key);
+    expect(crossing).toEqual([]);
   });
 
   it("every L3 / L4, sensitive and never-service row of the catalogue is refused", () => {

@@ -110,6 +110,10 @@ describe("billing MCP server", () => {
       "book_session",
       "cancel_booking",
     ]);
+    // Threat SA (ACA-2754 B5): no tool tells the client that a yes typed in chat approves.
+    const listed = JSON.stringify(list);
+    expect(listed).not.toMatch(/says? yes/);
+    expect(listed.match(/approves? it in Academorix, never in this chat/g)).toHaveLength(2);
     expect(
       await handleMcp(w.guardian, { jsonrpc: "2.0", method: "notifications/initialized" }),
     ).toBeNull();

@@ -6,9 +6,12 @@
  * Every tool already copies an explicit field allow-list (context.ts, agent/tools/*-rule.ts). This
  * guard does not replace those lists; it makes three mistakes in them harmless:
  *
- * - a field that carries free text written by someone else (a note, a comment, a message body, a
- *   bio, feedback, a transcript) is dropped, whatever tool returned it: text another person wrote
- *   is never read by the model, so it can't carry instructions into a turn;
+ * - a field that carries free text written by someone else (a note, a comment, a message, a
+ *   reason, an answer, a summary, a caption, a bio, feedback, a transcript) is dropped, whatever
+ *   tool returned it: text another person wrote is never read by the model, so it can't carry
+ *   instructions into a turn. Codes travel under other names (`reasons`, `reasonCode`, `status`);
+ *   a label staff set (a session title, an invoice line `description`) is not free text
+ *   (docs/security/threat-model-ai-surface.md §3);
  * - characters that hide text from the person but not from the model are removed from every
  *   string: control characters, zero-width space, bidi embeddings / overrides / isolates and
  *   marks, Unicode tag characters (invisible ASCII) and the supplementary variation selectors.
@@ -36,16 +39,30 @@ const FREE_TEXT_KEYS: ReadonlySet<string> = new Set([
   "freetext",
   "messagebody",
   "messagetext",
+  "message",
+  "messages",
+  "text",
+  "reason",
+  "content",
+  "answer",
+  "answers",
+  "summary",
+  "details",
+  "caption",
 ]);
 
-/** camelCase keys ending in one of those words: `coachNote`, `leadNotes`, `messageBody` … */
+/**
+ * camelCase keys ending in one of those words: `coachNote`, `leadNotes`, `messageBody`,
+ * `leadMessage`, `replyText`, `absenceReason`, `surveyAnswer` …
+ */
 const FREE_TEXT_SUFFIX =
-  /[a-z0-9](?:Note|Notes|Comment|Comments|Body|Remarks|Bio|Feedback|Transcript|FreeText)$/;
+  /[a-z0-9](?:Note|Notes|Comment|Comments|Body|Remarks|Bio|Feedback|Transcript|FreeText|Message|Messages|Text|Reason|Answer|Answers)$/;
 
 /**
  * Fields whose text Academorix itself writes, never a person, though their name looks like free
  * text: `sampleNote` (the demo-data disclosure, agent/sample-facts.ts). Adding one is a security
- * decision: it must hold server-written text only.
+ * decision: it must hold server-written text only. A server code (scheduling's quote `reason`)
+ * is not added: the tool says it in its own sentence (booking-rule.ts `quoteText`).
  */
 const SERVER_WRITTEN_KEYS: ReadonlySet<string> = new Set(["sampleNote"]);
 

@@ -10,8 +10,10 @@
  * - never a tool: medical (clearances, injuries), safeguarding and everything else in care/safety
  *   (pickup people and codes, consents), documents and signatures, comms/messaging (message
  *   bodies), marketing sends, the audit log (reveal), identity and sign-in, support access;
- *   payroll and bank details, identity document numbers, exports, video frames, secrets and
- *   deletes wherever they live; any `sensitive` row; any output field classed special or secret;
+ *   payroll and bank details, identity document numbers, documents and their file URLs,
+ *   signatures, consents (a consent write is the person's own act, never the model's), message
+ *   sends (a body to one person or many), exports, video frames, secrets and deletes wherever they
+ *   live; any `sensitive` row; any output field classed special or secret;
  * - only a member-facing endpoint can be a tool: exposed, signed in, callable by a user, and one
  *   the catalogue can classify as a read or a write (a stream endpoint can't be a tool).
  *
@@ -47,6 +49,10 @@ export type ToolRefusal =
   | "secret"
   | "delete"
   | "pickup"
+  | "document"
+  | "signature"
+  | "consent"
+  | "message_send"
   | "special_field";
 
 /** Services no row of which is ever a tool. */
@@ -76,6 +82,20 @@ const NEVER_PATTERNS: readonly { refusal: ToolRefusal; re: RegExp }[] = [
   { refusal: "secret", re: /secret|credential|api-?key|password|signing-?key|private-?key/i },
   { refusal: "delete", re: /(^|[./_-])(delete|erase|purge|destroy|wipe)/i },
   { refusal: "pickup", re: /pickup|release-?code/i },
+  // Documents and the URLs of their files, in any service (people.addDocument, verifyDocument,
+  // tenancy.entityDocumentUrl …): documents and signatures are never tools.
+  { refusal: "document", re: /document|signed-?url|file-?url/i },
+  // Case-sensitive so `design` and `assign` stay out: `eSign`, `e-sign`, `requestESign` match.
+  { refusal: "signature", re: /[Ss]ignature|[Ss]ignator|(^|[^a-zA-Z])e-?[Ss]ign|[a-z]E-?[Ss]ign/ },
+  // Consents (people.setConsents, recordTrialVideoConsent): a child with no AI consent is only
+  // counted, and the model never records or changes a consent.
+  { refusal: "consent", re: /consent/i },
+  // Message sends (people.messageLeads: one body to many leads), SMS, WhatsApp and broadcasts.
+  // SMS as a word or a camelCase part, so a word that holds the letters (`prisms`) stays out.
+  {
+    refusal: "message_send",
+    re: /[Mm]essag|MESSAG|[Bb]roadcast|[Ww]hats[Aa]pp|(^|[^a-zA-Z])sms|[a-z]Sms|SMS/,
+  },
 ];
 
 /** The service of a catalogue row (`care/medical` for `services/care/medical/api.ts`). */

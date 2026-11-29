@@ -52,6 +52,24 @@ describe("free text written by others never reaches the model", () => {
     expect(report).toEqual({ droppedFields: [], truncatedLists: 0, cleanedStrings: 0 });
   });
 
+  it("drops messages, reasons, answers, summaries and captions others wrote (ACA-2754 B3)", () => {
+    const { value, report } = guardModelFacts({
+      lead: { handle: "r1", status: "new", message: "x", leadMessage: "x" },
+      absences: [{ handle: "r2", absenceReason: "x", reason: "x", reasons: ["sick"] }],
+      survey: { text: "x", answer: "x", answers: ["x"], surveyAnswer: "x" },
+      post: { content: "x", caption: "x", summary: "x", details: "x", replyText: "x" },
+      lines: [{ description: "Monthly membership", amount: "AED 300.00" }],
+    });
+    expect(value).toEqual({
+      lead: { handle: "r1", status: "new" },
+      absences: [{ handle: "r2", reasons: ["sick"] }],
+      survey: {},
+      post: {},
+      lines: [{ description: "Monthly membership", amount: "AED 300.00" }],
+    });
+    expect(report.droppedFields).toHaveLength(13);
+  });
+
   it("keeps the fields Academorix writes itself (the demo-data disclosure)", () => {
     expect(isFreeTextKey("sampleNote")).toBe(false);
     const { value } = guardModelFacts({ sample: true, sampleNote: "made by the demo engine" });
@@ -74,6 +92,19 @@ describe("free text written by others never reaches the model", () => {
       "coachNote",
       "messageBody",
       "replyComments",
+      "message",
+      "Messages",
+      "text",
+      "reason",
+      "content",
+      "answer",
+      "summary",
+      "details",
+      "caption",
+      "leadMessage",
+      "absenceReason",
+      "replyText",
+      "surveyAnswer",
     ])
       expect(isFreeTextKey(k), k).toBe(true);
     for (const k of [
@@ -85,6 +116,13 @@ describe("free text written by others never reaches the model", () => {
       "reasons",
       "label",
       "firstName",
+      "description",
+      "reasonCode",
+      "messageCount",
+      "textColor",
+      "context",
+      "contentType",
+      "answeredAt",
     ])
       expect(isFreeTextKey(k), k).toBe(false);
   });

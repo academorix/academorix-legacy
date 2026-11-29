@@ -159,7 +159,32 @@ describe("tenant and scope never come from a tool argument (AGENTS.md rule 10)",
         sessionId: "evt_1",
       }),
     ).toEqual(["tenant_id", "filter.academyId", "filter.rows[].X-Tenant-Hint", "scopePath"]);
+    expect(
+      tenantArgumentPaths({
+        scope: "node_root",
+        scopeId: "node_a",
+        scope_node_id: "node_b",
+        activeScopeId: "node_c",
+        organisationId: "org_B",
+        Organisation: "org-b",
+        orgSlug: "org-b",
+        tenantSlug: "academy-b",
+      }),
+    ).toEqual([
+      "scope",
+      "scopeId",
+      "scope_node_id",
+      "activeScopeId",
+      "organisationId",
+      "Organisation",
+      "orgSlug",
+      "tenantSlug",
+    ]);
     expect(tenantArgumentPaths({ sessionId: "evt_1", athleteId: "ath_1" })).toEqual([]);
+    // Look-alikes a tool may take stay out.
+    expect(
+      tenantArgumentPaths({ scoped: true, scopes: ["billing.read"], orgChart: 1, sessionId: "e" }),
+    ).toEqual([]);
     expect(tenantArgumentPaths("tenantId")).toEqual([]);
   });
 

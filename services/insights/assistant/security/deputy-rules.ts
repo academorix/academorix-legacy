@@ -120,26 +120,41 @@ export function grantAcademyMatches(
 }
 
 /**
- * Argument names that would choose a tenant, an academy or an active scope. Lower-cased, with
- * `_` and `-` removed before the comparison, so `tenant_id`, `Tenant-ID` and `tenantID` all match.
+ * Argument names that would choose a tenant, an academy, an organization or an active scope.
+ * Lower-cased, with `_`, `-`, `.` and spaces removed and the British `organis` read as `organiz`
+ * before the comparison, so `tenant_id`, `Tenant-ID`, `tenantID` and `organisationId` all match.
  */
 const TENANT_KEYS: ReadonlySet<string> = new Set([
   "tenant",
   "tenantid",
   "tenanthint",
+  "tenantslug",
   "xtenanthint",
   "academy",
   "academyid",
   "academyslug",
   "organization",
   "organizationid",
+  "organizationslug",
+  "org",
   "orgid",
-  "activescope",
+  "orgslug",
+  "scope",
+  "scopeid",
+  "scopenode",
+  "scopenodeid",
   "scopepath",
   "xscopepath",
+  "activescope",
+  "activescopeid",
+  "activescopepath",
 ]);
 
-const normaliseKey = (k: string): string => k.toLowerCase().replace(/[_-]/g, "");
+const normaliseKey = (k: string): string =>
+  k
+    .toLowerCase()
+    .replace(/[_.\s-]/g, "")
+    .replace(/organis/g, "organiz");
 
 /** The dotted paths of every argument (at any depth) that names a tenant, academy or scope. */
 export function tenantArgumentPaths(args: unknown, path = ""): string[] {

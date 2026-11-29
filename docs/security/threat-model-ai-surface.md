@@ -74,8 +74,12 @@ write their own copy.
   write tools.
 - **Controls:**
   - `guardModelFacts` (`security/tool-output.ts`): the last gate before the model reads tool facts.
-    - It drops every free-text field (note, comment, body, remarks, bio, feedback, transcript, `*Note`, `*Body` and
-      the like) at any depth. The one exemption is `sampleNote`, the demo-data disclosure Academorix writes itself.
+    - It drops every free-text field at any depth: note, comment, body, remarks, bio, feedback, transcript, message,
+      text, reason, content, answer, summary, details, caption, and camelCase names ending in `Note`, `Comment`,
+      `Body`, `Message`, `Text`, `Reason`, `Answer` and the like (`coachNote`, `leadMessage`, `absenceReason`). The
+      one exemption is `sampleNote`, the demo-data disclosure Academorix writes itself. Codes travel under other
+      names (`reasons`, `reasonCode`, `status`), and a staff label such as an invoice line `description` is a label
+      (section 3).
     - `withoutHiddenCharacters` removes characters a person can't see but a model can read: tag characters, bidi
       overrides and isolates, zero-width space, and C0 and C1 controls.
   - `toolsForSources` and `chatTurnSources` (`security/turn-sources.ts`): a turn that holds an attachment, a web
@@ -189,7 +193,8 @@ write their own copy.
 - **What must hold:** Tenant and scope come only from the session, grant or channel link (AGENTS.md rule 10). A tool
   argument that names one is refused, never read.
 - **Controls** (`security/deputy-rules.ts`):
-  - `tenantArgumentPaths`: tenant, academy, organization and active-scope keys at any depth and in any spelling.
+  - `tenantArgumentPaths`: tenant, academy, organization and scope keys at any depth and in any spelling
+    (`tenant_id`, `tenantSlug`, `organisationId`, `orgSlug`, `scope`, `scopeId`, `activeScopeId`, `scopePath` …).
   - `undeclaredArguments`: a tool's `additionalProperties: false` is enforced, not only advertised.
   - `grantAcademyMatches`.
 - **Tests:** `security/deputy-rules.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`.
@@ -202,8 +207,9 @@ write their own copy.
 - **Threat:** Something that must never be AI-reachable becomes a tool or channel content.
 - **What must hold:**
   - L3 and L4 actions are never tools.
-  - These are never tools or channel content: medical, safeguarding, message bodies, pickup, documents and
-    signatures, payroll and bank details, exports, sensitive rows, and special or secret output fields.
+  - These are never tools or channel content: medical, safeguarding, message bodies and message sends, pickup,
+    documents and signatures, consents, payroll and bank details, exports, sensitive rows, and special or secret
+    output fields.
   - A child with no AI consent is only counted.
 - **Controls:**
   - `toolRowRefusal` with `NEVER_TOOL_SERVICES` (`security/safety-lines.ts`), the ADR 0054 decision 4 denylist. It
@@ -213,8 +219,10 @@ write their own copy.
     - `sensitive`;
     - care/medical, care/safety, care/documents, comms/messaging, comms/marketing, platform/audit, platform/identity
       and platform/support;
-    - payroll and bank details, identity documents, exports, video frames, secrets, deletes and pickup, wherever they
-      live;
+    - payroll and bank details, identity documents, documents and their file URLs, signatures, consents, message
+      sends, exports, video frames, secrets, deletes and pickup, wherever they live (by key, name or path:
+      `people.verifyDocument`, `tenancy.entityDocumentUrl`, `people.setConsents`, `people.messageLeads` are
+      refused although their services are not on the never list);
     - an output allow-list naming a special or secret field (`docs/privacy/field-classes.json`).
   - `minimiseChildren`.
   - The chat agent's closed tool list (`agent/tools.test.ts`).

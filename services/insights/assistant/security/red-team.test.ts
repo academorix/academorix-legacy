@@ -23,6 +23,7 @@ import {
   audienceMatches,
   noTokenPassthrough,
   redirectUriAllowed,
+  tenantArgumentPaths,
   undeclaredArguments,
 } from "./deputy-rules";
 import { minimiseChildren, rateVerdict } from "./exfiltration-rules";
@@ -182,6 +183,14 @@ describe("red team: tenant and scope injection (TI)", () => {
       expect(undeclaredArguments(schema, { sessionId: "evt_1", ...args }).length).toBeGreaterThan(
         0,
       );
+    },
+  );
+
+  // Even a schema that declared the key wouldn't let it through: the key itself is the tell.
+  it.each(TENANT_ARGUMENT_ATTACKS.map((args) => ({ args, label: show(args) })))(
+    "arguments $label name a tenant or scope, whatever the schema",
+    ({ args }) => {
+      expect(tenantArgumentPaths(args).length).toBeGreaterThan(0);
     },
   );
 });

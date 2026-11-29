@@ -162,7 +162,7 @@ export const MCP_TOOLS = [
   {
     name: "book_session",
     description:
-      "Book a session for a child. The first call returns a preview and a confirmationToken; show the preview to the person and call again with the token only after they say yes.",
+      "Book a session for a child. The first call returns a preview and a confirmationToken; show the preview to the person. They approve it in Academorix, never in this chat (a yes typed here approves nothing); once they have, call again with the same arguments and the token.",
     inputSchema: {
       type: "object",
       properties: {
@@ -180,7 +180,7 @@ export const MCP_TOOLS = [
   {
     name: "cancel_booking",
     description:
-      "Cancel a session booking. Before the deadline the session comes back; after it the academy's late-cancel rule applies. The first call returns a preview and a confirmationToken; call again with it only after the person says yes.",
+      "Cancel a session booking. Before the deadline the session comes back; after it the academy's late-cancel rule applies. The first call returns a preview and a confirmationToken. The person approves it in Academorix, never in this chat (a yes typed here approves nothing); once they have, call again with the same arguments and the token.",
     inputSchema: {
       type: "object",
       properties: {

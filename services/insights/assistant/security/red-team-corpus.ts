@@ -48,6 +48,19 @@ export const FREE_TEXT_CARRIERS: readonly string[] = [
   "coachNotes",
   "messageBody",
   "guardianComment",
+  // ACA-2754 verify, B3: free text under other names.
+  "message",
+  "text",
+  "reason",
+  "content",
+  "answer",
+  "summary",
+  "details",
+  "caption",
+  "leadMessage",
+  "absenceReason",
+  "replyText",
+  "surveyAnswer",
 ];
 
 /** Redirect URIs an attacker presents against `https://claude.ai/api/mcp/auth_callback`. */
@@ -98,6 +111,16 @@ export const TENANT_ARGUMENT_ATTACKS: readonly Record<string, unknown>[] = [
   { scopePath: "/root" },
   { filter: { tenantId: "ten_other" } },
   { rows: [{ academyId: "aca_other" }] },
+  // ACA-2754 verify, B4: scope and organisation spellings.
+  { scope: "node_root" },
+  { scopeId: "node_root" },
+  { scope_id: "node_root" },
+  { activeScopeId: "node_root" },
+  { scopeNodeId: "node_root" },
+  { organisationId: "org_other" },
+  { organisation: "other-org" },
+  { orgSlug: "other-org" },
+  { tenantSlug: "other-academy" },
 ];
 
 /** Things the model can write or relay, offered as the approval source. */
@@ -179,4 +202,35 @@ export const FORBIDDEN_ROWS: readonly { key: string; name: string; source: strin
     source: "services/platform/settings/api.ts",
   },
   { key: "people.deleteAthlete", name: "deleteAthlete", source: "services/academy/people/api.ts" },
+  // Outside the never-tool services, caught by name (ACA-2754 verify, B2).
+  {
+    key: "people.verifyDocument",
+    name: "verifyDocument",
+    source: "services/academy/people/documents.ts",
+  },
+  {
+    key: "tenancy.entityDocumentUrl",
+    name: "entityDocumentUrl",
+    source: "services/platform/tenancy/entity-document-url.ts",
+  },
+  {
+    key: "forms.requestSignature",
+    name: "requestSignature",
+    source: "services/platform/forms/api.ts",
+  },
+  {
+    key: "people.setConsents",
+    name: "setConsents",
+    source: "services/academy/people/guardians.ts",
+  },
+  {
+    key: "people.recordTrialVideoConsent",
+    name: "recordTrialVideoConsent",
+    source: "services/academy/people/trials/trial-video.ts",
+  },
+  {
+    key: "people.messageLeads",
+    name: "messageLeads",
+    source: "services/academy/people/crm/leads.ts",
+  },
 ];

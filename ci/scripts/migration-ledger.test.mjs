@@ -530,7 +530,7 @@ function skippedSeventeen() {
   return { r, c1, c2, applied: { safety: 19, marketing: 50 } };
 }
 
-test("forged record, commit git HAS: its file list does not match git, so it proves nothing (refusal named) and 17 stays refused", async () => {
+test("forged record, commit git HAS: git's own files are used instead (the mismatch is a refusal) and 17 stays refused", async () => {
   const { r, c1, c2, applied } = skippedSeventeen();
   const lie = forged(2, c1, applied, {
     safety: safetyFiles(16, [
@@ -550,7 +550,9 @@ test("forged record, commit git HAS: its file list does not match git, so it pro
   );
   assert.match(
     out.text,
-    /17_z\.up\.sql \(number 17\) is not in the applied set of safety \(commit [0-9a-f]{10} held 19_ahead\.up\.sql without it/,
+    new RegExp(
+      `17_z\\.up\\.sql \\(number 17\\) is not in the applied set of safety \\(roll ${c1.slice(0, 10)} \\(ledger #2, 2026-11-30T11:02:00Z\\) moved safety from 16 to 19 without a file numbered 17`,
+    ),
   );
 });
 

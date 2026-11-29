@@ -413,7 +413,7 @@ export function deployVerdict({
   treeOf = () => new Set(),
   ledger = null,
   hashOf = () => null,
-  verifyRecord = () => "unknown",
+  confirmRecord = () => ({ status: "unknown", files: null }),
 }) {
   const refusals = [];
   const warnings = [];
@@ -466,7 +466,12 @@ export function deployVerdict({
       treeOf: (commit) => treeOf(commit, db.dir),
     });
     const view = ledger
-      ? ledgerView({ records: ledger.records, trees: ledger.trees, name: db.name })
+      ? ledgerView({
+          records: ledger.records,
+          trees: ledger.trees,
+          name: db.name,
+          confirm: (record) => confirmRecord(record, db.name),
+        })
       : null;
     for (const n of view?.notes ?? []) notes.push(`${service}: ${n}`);
     const set = ledgerJudge({
@@ -476,7 +481,6 @@ export function deployVerdict({
       inferred,
       view,
       hashOf,
-      verify: (record) => verifyRecord(record, db.name),
     });
     for (const m of set.mismatches) {
       const key = `${m.record.id}:${db.name}`;
@@ -485,7 +489,7 @@ export function deployVerdict({
       refusals.push({
         db: db.name,
         service,
-        reason: `ledger record #${m.record.id} (${m.record.sha.slice(0, 10)}, ${m.record.at}) does not match git at that commit for ${db.name}: its file list is not the commit's, so it proves nothing ran (a record written by something other than the deploy path, or a writer fault)`,
+        reason: `ledger record #${m.record.id} (${m.record.sha.slice(0, 10)}, ${m.record.at}) does not match git at that commit for ${db.name}: its file list is not the commit's (a record written by something other than the deploy path, or a writer fault); the commit's own files are used instead`,
       });
     }
     sets.set(db.name, {
@@ -631,14 +635,26 @@ function numberOf(file) {
  *   - `entries`: number → every distinct (file, sha256) any record carried for this database (the hash rule);
  *   - `last`: the applied version of the last record that read it.
  * An applied version that goes DOWN between two records (the database was rebuilt) starts the view again there.
+ *
+ * A record's env, sha, deploy id and applied versions are the server's own (it records only the build it serves);
+ * only its file lists come from the writer. So for a record that moved the database, `confirm(record)` asks git for
+ * the files that commit really carries: "match" or "mismatch" (git has the commit; its files are used either way, and
+ * a mismatch is reported: the record was not written by the deploy path, or the writer is faulty), or "unknown" (git
+ * does not have the commit: the record's own list is used, and it can then only add refusals, never prove "ran").
  */
-export function ledgerView({ records, trees, name }) {
+export function ledgerView({
+  records,
+  trees,
+  name,
+  confirm = () => ({ status: "unknown", files: null }),
+}) {
   let boundary = null;
   let first = null;
   let h = null;
   let pending = false;
   let intervals = [];
   let entries = new Map();
+  let mismatches = [];
   const notes = [];
   const add = (record, files) => {
     for (const f of files) {
@@ -666,6 +682,7 @@ export function ledgerView({ records, trees, name }) {
       pending = false;
       intervals = [];
       entries = new Map();
+      mismatches = [];
     }
     add(record, files);
     if (a === null) {
@@ -680,19 +697,25 @@ export function ledgerView({ records, trees, name }) {
       continue;
     }
     if (a > h) {
-      const tops = files.map((f) => numberOf(f.file)).filter((n) => n !== null);
+      const c = confirm(record);
+      const confirmed = c.status === "match" || c.status === "mismatch";
+      const own = confirmed && c.files ? c.files : files;
+      if (confirmed && c.files) add(record, c.files);
+      if (c.status === "mismatch") mismatches.push(record);
+      const tops = own.map((f) => numberOf(f.file)).filter((n) => n !== null);
       const top = tops.length ? Math.max(...tops) : -1;
-      if (pending) intervals.push({ from: h, to: a, kind: "unrecorded", record, files });
+      const owned = { record, files: own, confirmed };
+      if (pending) intervals.push({ from: h, to: a, kind: "unrecorded", ...owned });
       else {
-        if (top > h) intervals.push({ from: h, to: Math.min(a, top), kind: "roll", record, files });
+        if (top > h) intervals.push({ from: h, to: Math.min(a, top), kind: "roll", ...owned });
         if (a > Math.max(h, top))
-          intervals.push({ from: Math.max(h, top), to: a, kind: "unrecorded", record, files });
+          intervals.push({ from: Math.max(h, top), to: a, kind: "unrecorded", ...owned });
       }
       h = a;
     }
     pending = false;
   }
-  return { boundary, first, last: h, pending, intervals, entries, notes };
+  return { boundary, first, last: h, pending, intervals, entries, mismatches, notes };
 }
 
 /**
@@ -701,17 +724,15 @@ export function ledgerView({ records, trees, name }) {
  *   1. hash rule (N2): the ledger holds this number with another file name or another SHA-256 → NOT applied (Encore
  *      ran at most one file per number, and once past it never runs that number again);
  *   2. at or below the ledger's boundary (or no ledger for this database): the git inference (`inferred`, r2);
- *   3. inside a "roll" range: the owning record has no file with this number → NOT applied (that roll moved past it
- *      running nothing); the record has this exact file → applied, but ONLY when its file list matches git at the
- *      record's commit (`verify` → "match"). A record git does not have ("unknown") or that does not match
- *      ("mismatch", reported) proves nothing: git inference decides;
+ *   3. inside a "roll" range: the owning roll's files (git's, when git has its commit) have no file with this number →
+ *      NOT applied (that roll moved past it running nothing); they hold this exact file → applied, but ONLY when git
+ *      confirmed them (`confirmed`); a record git cannot confirm proves nothing: git inference decides;
  *   4. inside an "unrecorded" range or above the last record (the tail): git inference.
  * So a record can only add refusals unless git confirms it: an extra record never lets an unapplied file pass.
  */
-export function ledgerJudge({ db, entries, highest: top, inferred, view, hashOf, verify }) {
+export function ledgerJudge({ db, entries, highest: top, inferred, view, hashOf }) {
   const applied = [];
   const unapplied = [];
-  const mismatches = [];
   const inferredApplied = new Set(inferred.applied);
   const inferredWhy = new Map(inferred.unapplied.map((u) => [u.entry, u.why]));
   const byInference = (e, how) => {
@@ -761,12 +782,8 @@ export function ledgerJudge({ db, entries, highest: top, inferred, view, hashOf,
       });
       continue;
     }
-    const v = verify(iv.record);
-    if (v === "match") applied.push(e);
-    else {
-      if (v === "mismatch") mismatches.push({ record: iv.record });
-      byInference(e, "the ledger record is not confirmed by git");
-    }
+    if (iv.confirmed) applied.push(e);
+    else byInference(e, "the ledger record is not confirmed by git");
   }
   let summary = null;
   if (stale)
@@ -787,6 +804,7 @@ export function ledgerJudge({ db, entries, highest: top, inferred, view, hashOf,
       unrecorded,
     };
   }
+  const mismatches = usable ? usable.mismatches.map((record) => ({ record })) : [];
   return { highest: top, applied, unapplied, mismatches, ledgerTop, summary };
 }
 

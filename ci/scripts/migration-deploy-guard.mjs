@@ -55,8 +55,10 @@
 // SHA-256) and the applied version the server read. Per database, versions above its FIRST recorded version are judged
 // from the ledger, at or below it from the git inference above (history older than the ledger); the output names that
 // boundary. Plus the hash rule: a release file at or below the highest applied is refused when the ledger holds its
-// number with another name or another SHA-256. A record proves a file ran only when its file list matches git at its
-// commit; otherwise it can only add refusals (migration-order-lib.mjs ledgerJudge). Before any record exists (the first
+// number with another name or another SHA-256. A record's commit, deploy and applied versions are the server's own; its
+// file lists are the writer's, so where git has the commit the guard uses the commit's own files (and reports a record
+// that differs); a record git cannot confirm never proves a file ran and can only add refusals (migration-order-lib.mjs
+// ledgerView, ledgerJudge). Before any record exists (the first
 // roll after r3 lands writes the first), or when the deployed build has no ledger route (404 from a build before r3),
 // every database is judged as in round 2, and the output says so.
 //
@@ -678,30 +680,33 @@ export async function main(argv, deps = {}) {
   const hasher = makeBlobHasher(git);
   let releaseHashes = new Map();
   const ledgerSha = new Map();
-  const verified = new Map();
-  /** "match" when a record's file list for `name` is exactly the commit's (git), "unknown" when git lacks the commit. */
-  const verifyRecord = (record, name) => {
+  const confirmed = new Map();
+  /**
+   * What git says a record's commit carries for database `name`: "match" / "mismatch" with the commit's own files (the
+   * record's list equal to them or not), or "unknown" when git does not have the commit (or cannot read it).
+   */
+  const confirmRecord = (record, name) => {
     const key = `${record.sha}:${name}`;
-    const hit = verified.get(key);
+    const hit = confirmed.get(key);
     if (hit) return hit;
-    let out = "unknown";
+    let out = { status: "unknown", files: null };
     try {
       if (resolveCommit(git, record.sha) === record.sha) {
         if (!ledgerSha.has(record.sha))
           ledgerSha.set(record.sha, revLedgerDatabases(git, record.sha));
         const mine = ledgerSha.get(record.sha).databases.find((d) => d.name === name);
         const d = record.databases.get(name);
-        if (!mine || !d) out = "mismatch";
-        else {
-          const h = hasher(mine.files.map((f) => f.blob));
-          const files = mine.files.map((f) => ({ file: f.file, sha256: h.get(f.blob) ?? "" }));
-          out = treeDigest(files) === d.tree ? "match" : "mismatch";
-        }
+        const h = hasher((mine?.files ?? []).map((f) => f.blob));
+        const files = (mine?.files ?? []).map((f) => ({
+          file: f.file,
+          sha256: h.get(f.blob) ?? "",
+        }));
+        out = { status: d && treeDigest(files) === d.tree ? "match" : "mismatch", files };
       }
     } catch {
-      out = "unknown";
+      out = { status: "unknown", files: null };
     }
-    verified.set(key, out);
+    confirmed.set(key, out);
     return out;
   };
   if (ledger && ledger.records.length > 0) {
@@ -726,7 +731,7 @@ export async function main(argv, deps = {}) {
     treeOf: makeTreeReader(git),
     ledger,
     hashOf: (e) => (e.blob ? (releaseHashes.get(e.blob) ?? null) : null),
-    verifyRecord,
+    confirmRecord,
   });
   if (ledger === null)
     say(`${tag}ledger: ${ledgerWhy}; every database is judged from git history (round 2 rules)`);

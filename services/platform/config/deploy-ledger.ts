@@ -31,8 +31,9 @@ import {
  *     roll that failed never serves its commit, so its record is refused (409) and nothing is written. A replayed POST
  *     writes nothing (same deploy id);
  *   - what a token holder can still do is pre-empt the deploy path's own record for the current deploy with a false file
- *     list. The guard therefore trusts a record's file list as "ran" only after checking it against git at that sha;
- *     otherwise a record can only make the guard stricter (ci/scripts/migration-order-lib.mjs, `ledgerView`);
+ *     list. The guard therefore takes a record's files from git at its sha whenever git has that commit (and reports a
+ *     record that differs); a record git cannot confirm can only make the guard stricter
+ *     (ci/scripts/migration-order-lib.mjs, `ledgerView`, `ledgerJudge`);
  *   - each applied version in a record is read by the server from the database itself when the record is written,
  *     never taken from the caller;
  *   - no token or secret is in a record, an answer or the audit line.

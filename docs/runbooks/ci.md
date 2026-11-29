@@ -388,9 +388,9 @@ roll, and the guard reads those records as the applied set.
 - *Threat model (stated first; the tests verify only against it).* No production database credential on the box or in
   CI (unchanged). The ledger cannot be rewritten or deleted through any API: it can only be appended, with the token. A
   forged or replayed POST without the token gets `404` and writes nothing. With the token (a deploy secret) the worst
-  case is an extra record, and it can never let an UNAPPLIED file pass: a record proves "ran" only when its file list
-  matches git at its commit; otherwise it can only add refusals (chosen approach: "an extra record only makes the guard
-  stricter"). No token or secret value is in a record, an answer, a hash or an audit line. Advisory warns (exit 0),
+  case is an extra record, and it can never let an UNAPPLIED file pass: the server binds a record to the build it
+  serves, the guard takes that commit's files from git, and a record git cannot confirm can only add refusals (chosen
+  approach: "an extra record only makes the guard stricter"). No token or secret value is in a record, an answer, a hash or an audit line. Advisory warns (exit 0),
   blocking refuses (exit 1).
 - *What a record is.* `POST <base>/internal/deploy/rolls` (config service, `deploy-ledger.ts`; table
   `deploy_rolls` + `deploy_roll_trees`, config migration 4): `{ env, sha, writer, databases: [{ name, files: [{ file,
@@ -423,10 +423,12 @@ roll, and the guard reads those records as the applied set.
   tail). For a release file at or below the highest applied: (1) **hash rule (N2)**: the ledger holds its number under
   another name or another SHA-256: refused, naming the file and its hash, the ledger's file, hash, commit and record,
   and the next free number; (2) at or below the boundary: git; (3) in a range a record's roll owns: no file with that
-  number in the record: refused (`roll <sha> (ledger #n, <time>) moved <db> from 16 to 19 without a file numbered
-  17, so Encore will never run one`); this exact file: applied, but only when the record's file list matches git at
-  its commit (a mismatch is itself a refusal: `ledger record #n ... does not match git at that commit`; a commit git
-  does not have proves nothing and git decides); (4) otherwise: git. The next free number is above the highest
+  number in that roll's files: refused (`roll <sha> (ledger #n, <time>) moved <db> from 16 to 19 without a file
+  numbered 17, so Encore will never run one`); this exact file: applied. A record's env, sha, deploy id and applied
+  versions are the server's own; only its file lists are the writer's. So where git has the record's commit the guard
+  uses the commit's own files (a record whose list differs is itself a refusal: `ledger record #n ... does not match
+  git at that commit`), and where git does not have it the record's list can only refuse: it never proves a file ran,
+  and git decides; (4) otherwise: git. The next free number is above the highest
   applied, the release's highest and the ledger's highest. An applied migration whose contents changed is now
   refused by the hash rule (round 2 only warned): it never runs again, so revert the edit or move it to a new file.
 - *What the output says.* `ledger for staging-gcp: 14 record(s), #1 <time> (<sha>) to #14 <time> (<sha>); per database,
@@ -557,8 +559,10 @@ guard can read anything and before the flip:
   ledger takes it as run by that next roll. Re-run a failed writer while its deploy serves; the other paths stay out
   of model (unchanged).
 - A token holder can pre-empt the deploy path's record for the current deploy with a false file list. The writer then
-  reports `OTHER content`, and the guard never takes a "ran" from that record unless git confirms it (it can only add
-  refusals). The ledger's own table is written only by the config service; the database console stays the owner's.
+  reports `OTHER content`; where git has the commit the guard uses the commit's own files and names the mismatch, and
+  where it does not the false list can only add refusals or leave that roll's range to git (round 2 behaviour for
+  that range, never laxer). The ledger's own table is written only by the config service; the database console stays
+  the owner's.
   Side-branch commits are left out on purpose: they never rolled, and their renumbering on the way in would read as
   skips (read with them, this repository's own history gives 83 false findings; on the first-parent line, none).
 - Encore records a number, not a file name. Before the ledger's boundary, when the deployed revision has no file with

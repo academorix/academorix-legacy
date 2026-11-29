@@ -31,6 +31,9 @@ export const SECURITY_ACTIONS = [
   // ACA-2783: a spent refresh token was presented again; its family and session were ended (the
   // client word and the token's generation only, never a token).
   "session.refresh_reused",
+  // ACA-2769: a session's token was replaced (step-up, academy switch, role change): the reason
+  // word only, never a token.
+  "session.rotated",
   // The member session lock (session-lock.ts): ids and the way only.
   "session.locked",
   "session.unlocked",

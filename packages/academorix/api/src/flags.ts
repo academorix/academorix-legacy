@@ -851,6 +851,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Session token rotation (ACA-2769, `services/platform/identity/session-rotation.ts`): a step-up and
+   * an academy switch replace the session's token in the same answer, and a role given or taken marks
+   * the member's sessions so the old token can only be swapped. Off, or a store that cannot be read,
+   * and no token is replaced (the step-up and the switch work as before). On in development and
+   * staging; OFF in production until its staging run. Global only.
+   */
+  "identity.sessionRotation": {
+    label: "Session tokens are replaced on step-up, academy switch and role change",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Idle expiry for members' own sessions (ACA-2783, `services/platform/identity/session-idle.ts`): 24 hours without a
    * request on the web and in the desktop app, 14 days on the phone, or sooner when an academy's session lifetime is
    * shorter. Off, or a store that cannot be read, and no session is ended for idleness (activity is still recorded). On

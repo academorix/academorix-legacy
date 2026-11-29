@@ -25,6 +25,7 @@ import { answerTranslated } from "./auth-translate";
 import { translatedSessionOf } from "./refresh-token-store";
 import { JWT_SHAPE } from "./refresh-token-rule";
 import { sessionCredentialGate } from "./session-idle";
+import { rotateCallerSession, type RotatedCredential } from "./session-rotation";
 import { linkChecks } from "./one-time-link-browser";
 import { heldByAcademy } from "./academy-removal-rule";
 import { idempotencyStore, signupAttempts } from "./cache";
@@ -186,13 +187,18 @@ interface SwitchTenantRequest {
   tenantId: string;
 }
 
+/** The new tenancy snapshot, and the session's new token (ACA-2769, session-rotation.ts). */
+export interface SwitchTenantResponse extends TenancySnapshotWire, RotatedCredential {}
+
 /**
  * Set the session's active tenant after a membership check, and return the new tenancy
- * snapshot. Any tenant the caller is not an active member of answers `not_found`.
+ * snapshot. Any tenant the caller is not an active member of answers `not_found`. ACA-2769: the
+ * switch replaces the session's token (the answer carries the new one), so a token captured in one
+ * academy does not follow the member into the next.
  */
 export const switchTenant = api(
   { expose: true, auth: true, method: "POST", path: "/identity/switch-tenant" },
-  async (req: SwitchTenantRequest): Promise<TenancySnapshotWire> =>
+  async (req: SwitchTenantRequest): Promise<SwitchTenantResponse> =>
     guard(async () => {
       const a = caller();
       // A cookie / bearer session, or the mobile app's JWT (its `sid` claim names the session
@@ -228,7 +234,7 @@ export const switchTenant = api(
           "identity_realm_sign_in_required",
           "this academy asks you to sign in its own way first",
         );
-      return idempotent(
+      const snapshot = await idempotent(
         idempotencyStore,
         {
           tenant: null,
@@ -255,6 +261,8 @@ export const switchTenant = api(
           return tenancy.context({ authData: next });
         },
       );
+      // Outside the replay store: a token is never kept there.
+      return { ...snapshot, ...(await rotateCallerSession(a, "tenant_switch")) };
     }),
 );
 

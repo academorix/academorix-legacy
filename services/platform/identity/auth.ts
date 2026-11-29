@@ -97,7 +97,7 @@ interface Identified {
   impersonationId?: string | null;
   /** The second factor the session's sign-in completed (identity/second-factor.ts). */
   secondFactor?: SecondFactor | null;
-  /** When the session last proved a second factor (lib/step-up.ts); session credentials only. */
+  /** When the session last proved a second factor (lib/step-up.ts): the session row, or the JWT's claim. */
   secondFactorAt?: string | null;
   /** When the session last confirmed through its realm's single sign-on (sso-step-up.ts). */
   ssoStepUpAt?: string | null;
@@ -117,6 +117,8 @@ interface Identified {
   providerMfa?: boolean;
   /** The session user's email (the Ops claim must name this person); session credentials only. */
   email?: string | null;
+  /** ACA-2769: a role changed since the session's token was issued (session-rotation.ts). */
+  rotationDue?: boolean;
 }
 
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -162,6 +164,10 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       activeTenantId: claims.activeTenantId ?? null,
       impersonationId: claims.impersonationId ?? null,
       secondFactor: asSecondFactor(claims.secondFactor),
+      // ACA-2769: the proof's time travels in the JWT minted from the session row, so the phone
+      // app's requests are judged by lib/step-up.ts like a cookie's (it mints a new JWT after a
+      // step-up). Only with its label: a time without a known factor proves nothing.
+      secondFactorAt: asSecondFactor(claims.secondFactor) ? isoClaim(claims.secondFactorAt) : null,
     };
   }
   const headers = new Headers();
@@ -184,6 +190,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     providerMfa?: boolean | null;
     client?: string | null;
     refreshBound?: boolean | null;
+    rotateDue?: boolean | null;
   };
   // The platform's session lifetime ends every session. An academy's shorter one (spec 044, 5.8)
   // applies only while that academy is the one in use (realm-entry-rule.ts, ACA-2778): it no longer
@@ -220,7 +227,15 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     lastActiveAt: session.lastActiveAt ? new Date(session.lastActiveAt).toISOString() : null,
     signInMethod: session.signInMethod ?? null,
     providerMfa: session.providerMfa === true,
+    ...(session.rotateDue === true ? { rotationDue: true } : {}),
   };
+}
+
+/** A JWT's `secondFactorAt` claim as an ISO time, or null when absent or not a time. */
+export function isoClaim(v: unknown): string | null {
+  if (typeof v !== "string" || v.length > 40) return null;
+  const at = Date.parse(v);
+  return Number.isFinite(at) ? new Date(at).toISOString() : null;
 }
 
 /** Whether a session is bound to a realm's host (custom-host-sign-in.ts). */
@@ -466,6 +481,9 @@ export async function authDataFor(
         }
       : {}),
     ...(sessionLocked ? { sessionLocked: true } : {}),
+    // ACA-2769: a role changed since this token was issued; only the rotation answers it
+    // (lib/principal-guard.ts). A person's own cookie or bearer session only.
+    ...(id.rotationDue && !apiKey && !actingFor ? { sessionRotationDue: true } : {}),
     actingFor,
     ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),
     ...(id.apiKeyId ? { apiKeyId: id.apiKeyId } : {}),

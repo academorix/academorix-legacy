@@ -366,6 +366,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "rotating refresh tokens for the bearer apps: on in development and staging, off in production until the phone app that uses them ships and passes its staging run; then a kept kill switch",
     removal: "services/platform/identity/README.md (Session tokens hardened)",
   },
+  "identity.sessionRotation": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "session token rotation on step-up, academy switch and role change: on in development and staging, off in production until its staging run (with the console and app builds that keep the new token); then a kept kill switch",
+    removal: "services/platform/identity/README.md (Step-up everywhere)",
+  },
   "identity.sessionIdleExpiry": {
     owner: "platform",
     expires: "2027-03-31",

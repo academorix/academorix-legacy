@@ -581,6 +581,35 @@ export const recordScheduledOperatorAction = api(
     }),
 );
 
+/** The ways an operator may confirm it's them (never the emailed code), as the trail words them. */
+const STEP_UP_WAYS: Readonly<Record<string, string>> = {
+  totp: "an authenticator code",
+  backup_code: "a backup code",
+  passkey: "a passkey",
+};
+
+/**
+ * ACA-2769: an operator confirmed it's them ("Confirm it's you" in Ops, or unlocking it): one
+ * `operator.step_up` row in the operator trail, platform-wide (an Ops session has no academy), with
+ * the way only. Called by identity right after the factor was proved, with the operator's own
+ * AuthData. Asks the roster, not the operator authority: the request that unlocks an idle-locked
+ * Ops session still carries the locked state it came in with. Anyone off the roster, an
+ * Impersonation Session or an unknown way records nothing.
+ */
+export const recordOperatorStepUp = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/support/trail/step-up" },
+  async (req: { factor: string }): Promise<{ recorded: boolean }> =>
+    guard(async () => {
+      const a = caller();
+      const way = STEP_UP_WAYS[req.factor];
+      if (!way || a.actingFor) return { recorded: false };
+      const roster = await isOperator({ userId: a.userID });
+      if (!roster.operator) return { recorded: false };
+      await logOperatorAction(a, null, "operator.step_up", `Confirmed it's them with ${way}.`);
+      return { recorded: true };
+    }),
+);
+
 export const listOperators = api(
   { expose: false, method: "POST", path: "/internal/support/roster/list" },
   async (): Promise<{ operators: { userId: string; name: string; capabilities: string[] }[] }> =>

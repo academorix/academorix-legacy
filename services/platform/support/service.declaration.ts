@@ -121,6 +121,8 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "recordScheduledOperatorAction", file: "./internal" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "recordOperatorStepUp", file: "./internal" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "listOperators", file: "./internal" },
       // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
       { export: "devAddOperator", file: "./internal" },

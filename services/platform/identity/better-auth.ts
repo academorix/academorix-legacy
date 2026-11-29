@@ -501,6 +501,9 @@ function create(
         // (refresh-tokens.ts; then the token itself is refused). Never input.
         client: { type: "string", required: false, input: false },
         refreshBound: { type: "boolean", required: false, input: false },
+        // ACA-2769: a role changed since the token was issued; only the rotation answers the
+        // session until its token is replaced (session-rotation.ts). Never input.
+        rotateDue: { type: "boolean", required: false, input: false },
       },
     },
     user: {
@@ -601,6 +604,9 @@ function create(
               (session as { impersonationId?: string | null }).impersonationId ?? null,
             // The session's second factor (spec 046, 5.3) travels with the token it mints.
             secondFactor: asSecondFactor((session as { secondFactor?: unknown }).secondFactor),
+            // ACA-2769: and when it was proved, so lib/step-up.ts judges the phone app's requests
+            // as it judges a cookie's; the app mints a new JWT after a step-up.
+            secondFactorAt: isoTimeOf(Reflect.get(session, "secondFactorAt")),
             // ACA-2783: minted for a refresh-bound session (auth.ts checks its family is live).
             rot: "refreshBound" in session && session.refreshBound === true,
           }),
@@ -814,4 +820,11 @@ export function createAuthForTest(opts: {
   phoneSend?: PhoneSendCapOverride;
 }): Auth {
   return create(opts);
+}
+
+/** A session row's date as an ISO time (a JWT claim), or null when absent or not a date. */
+export function isoTimeOf(v: unknown): string | null {
+  if (!(v instanceof Date) && typeof v !== "string") return null;
+  const at = new Date(v).getTime();
+  return Number.isFinite(at) ? new Date(at).toISOString() : null;
 }

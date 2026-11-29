@@ -1,0 +1,12 @@
+-- ACA-2769: session tokens are replaced on step-up, on an academy switch and when a role is given or
+-- taken (session-rotation.ts). The first two happen in the request itself; a role change happens to
+-- someone else, so the member's sessions are MARKED here and every endpoint but
+-- POST /identity/me/session/rotate refuses a marked one (`session_rotation_due`) until the client swaps
+-- the token. The rotation clears the mark in the same write.
+--
+-- Numbered 45: 42 is left to the self-serve member recovery (ACA-2768), 43 is the staff second-step
+-- reset (ACA-2767), 44 the refresh-token families (ACA-2783).
+--
+-- A flag on Better Auth's own "session" table (global by design, like the table). Set only by
+-- identity; never input. No personal data.
+ALTER TABLE "session" ADD COLUMN IF NOT EXISTS "rotateDue" boolean NOT NULL DEFAULT false;

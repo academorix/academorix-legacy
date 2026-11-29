@@ -23,6 +23,8 @@ export interface AccessClaims extends JWTPayload {
   impersonationId?: string | null;
   /** The second factor the session's sign-in completed (identity/second-factor.ts). */
   secondFactor?: string | null;
+  /** ACA-2769: when the session last proved that factor (ISO), as on the session row at mint time. */
+  secondFactorAt?: string | null;
   /**
    * ACA-2783: minted for a refresh-bound session (a bearer app's family, refresh-tokens.ts). The
    * authHandler then checks the family is still live, and /auth/* routes accept it in place of the

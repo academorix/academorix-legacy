@@ -131,8 +131,10 @@ export interface AuthData<Authority = never> {
   secondFactor?: SecondFactor | null;
   /**
    * When this session last proved a second factor (ISO 8601): at sign-in, or with
-   * POST /identity/me/step-up. Read from the session row by the authHandler; null for a JWT, an
-   * API key and an Impersonation Session. lib/step-up.ts decides whether it is fresh.
+   * POST /identity/me/step-up. Read from the session row by the authHandler, or from the phone
+   * app's access JWT (its `secondFactorAt` claim, minted from the session row: the app mints a new
+   * one after a step-up, ACA-2769); null for an API key and an Impersonation Session.
+   * lib/step-up.ts decides whether it is fresh.
    */
   secondFactorAt?: string | null;
   /**
@@ -159,6 +161,13 @@ export interface AuthData<Authority = never> {
    * authHandler; absent = not locked.
    */
   sessionLocked?: boolean;
+  /**
+   * A role was given or taken since this session's token was issued (ACA-2769,
+   * identity/session-rotation.ts): every endpoint but the rotation refuses it with
+   * `session_rotation_due` (lib/principal-guard.ts) until the client swaps the token. Set only by
+   * the authHandler for a cookie or bearer session; absent = no rotation due.
+   */
+  sessionRotationDue?: boolean;
   /**
    * Present only on an AuthData issued to a system job by `identity.memberAuthData` (plan
    * 2026-11-11 C10: the scheduled AI workflows): the allow-listed purpose it was issued for

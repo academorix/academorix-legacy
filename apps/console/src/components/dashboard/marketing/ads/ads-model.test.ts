@@ -12,6 +12,7 @@ import {
   BOOST_STATUS_LOOK,
   META_RETURN_KIND,
   audienceProblems,
+  boostPreview,
   boostRowActions,
   boostTotals,
   budgetProblems,
@@ -358,5 +359,53 @@ describe("the New boost flow", () => {
       }),
       null,
     );
+  });
+});
+
+describe("the live preview beside the drawer", () => {
+  it("draws the words as typed and the link's host, with no picture chosen yet", () => {
+    const m = boostPreview(
+      filled({
+        headline: "  Open day at Marina  ",
+        primaryText: "Meet our coaches. ",
+        imageKey: "",
+      }),
+      [picture()],
+    );
+    assert.equal(m.headline, "Open day at Marina");
+    assert.equal(m.text, "Meet our coaches.");
+    assert.equal(m.host, "elitesports.academorix.com");
+    assert.deepEqual(m.picture, { kind: "none" });
+  });
+
+  it("shows a picture only while everyone's consent covers it", () => {
+    const covered = picture({ url: "https://files.example/thumb.jpg" });
+    assert.deepEqual(boostPreview(filled({ imageKey: covered.key }), [covered]).picture, {
+      kind: "shown",
+      url: "https://files.example/thumb.jpg",
+    });
+    const refused = picture({
+      ok: false,
+      url: "https://files.example/thumb.jpg",
+      athletes: [{ id: "ath_3", name: "Hana Suzuki", covered: false }],
+    });
+    // A picture whose check fails is never drawn: not its thumbnail, not a name.
+    const blocked = boostPreview(filled({ imageKey: refused.key }), [refused]);
+    assert.deepEqual(blocked.picture, { kind: "blocked" });
+    assert.equal(JSON.stringify(blocked).includes("thumb.jpg"), false);
+    assert.equal(JSON.stringify(blocked).includes("Hana"), false);
+    const gone = picture({ gone: true, url: "https://files.example/thumb.jpg" });
+    assert.deepEqual(boostPreview(filled({ imageKey: gone.key }), [gone]).picture, {
+      kind: "blocked",
+    });
+    assert.deepEqual(boostPreview(filled({ imageKey: "img_0000000009" }), [covered]).picture, {
+      kind: "blocked",
+    });
+  });
+
+  it("names no host until the link is an advert link", () => {
+    assert.equal(boostPreview(filled({ link: "https://" }), []).host, "");
+    assert.equal(boostPreview(filled({ link: "javascript:alert(1)" }), []).host, "");
+    assert.equal(boostPreview(filled({ link: "http://elitesports.academorix.com" }), []).host, "");
   });
 });

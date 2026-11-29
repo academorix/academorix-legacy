@@ -38,15 +38,17 @@ import {
   toBoostInput,
   type BoostFlowValues,
 } from "./ads-model";
+import { BoostPreview } from "./boost-preview";
 
 /*
  * New boost (boards BoostFlowP1, BoostFlowP2): the 760 px drawer over Ads, its own chunk. Four
  * steps and the review: what to promote and its words, the picture (the photo-consent gate: a
  * picture any tagged athlete's consent doesn't cover can't go on), the audience (an area around a
  * venue, and the locked under-18 row: the audience starts at 18 for every boost, never an option),
- * then the total budget and the dates. Sending creates the boost and sends it for approval; a
- * member who neither made nor sent it approves it before it reaches Meta. The academy pays Meta
- * from its own ad account; Academorix never holds ad money.
+ * then the total budget and the dates. The live preview beside the drawer draws the advert as it
+ * is typed (`boost-preview.tsx`; a Preview segment on narrow screens). Sending creates the boost and
+ * sends it for approval; a member who neither made nor sent it approves it before it reaches Meta.
+ * The academy pays Meta from its own ad account; Academorix never holds ad money.
  */
 
 type Translate = ReturnType<typeof useT>;
@@ -601,6 +603,13 @@ export function NewBoostRoute() {
     <CreateFlow
       data={data}
       flow={flow}
+      preview={(v, d) => (
+        <BoostPreview
+          pageName={d.meta.page?.name ?? tenant?.name ?? ""}
+          pictures={d.pictures}
+          values={v}
+        />
+      )}
       size="lg"
       onSubmit={async (v, ctx) => {
         if (!data) return;

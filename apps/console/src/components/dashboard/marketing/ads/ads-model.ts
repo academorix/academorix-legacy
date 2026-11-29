@@ -305,6 +305,45 @@ export function isAdvertLink(link: string): boolean {
   }
 }
 
+// --- the live preview beside the drawer -----------------------------------------------------------
+
+/**
+ * The preview's picture: none chosen, one that can't go in an advert (its consent check fails, or
+ * it left the media: never drawn, so the preview never shows a child whose consent doesn't cover
+ * advertising), or the chosen picture (`url` null while its thumbnail is being made).
+ */
+export type PreviewPicture =
+  | { kind: "none" }
+  | { kind: "blocked" }
+  | { kind: "shown"; url: string | null };
+
+export interface BoostPreviewModel {
+  headline: string;
+  text: string;
+  /** The link's host ("elitesports.academorix.com"), or "" until it is an advert link. */
+  host: string;
+  picture: PreviewPicture;
+}
+
+/** What the live preview draws from the values as typed (boards BoostFlowP1, BoostFlowP2). */
+export function boostPreview(
+  v: Pick<BoostFlowValues, "headline" | "primaryText" | "link" | "imageKey">,
+  pictures: readonly BoostPicture[],
+): BoostPreviewModel {
+  const chosen = v.imageKey ? (pictures.find((p) => p.key === v.imageKey) ?? null) : null;
+  const picture: PreviewPicture = !v.imageKey
+    ? { kind: "none" }
+    : !chosen || !pictureGate(chosen).ok
+      ? { kind: "blocked" }
+      : { kind: "shown", url: chosen.url };
+  return {
+    headline: v.headline.trim(),
+    text: v.primaryText.trim(),
+    host: isAdvertLink(v.link) ? new URL(v.link.trim()).host : "",
+    picture,
+  };
+}
+
 /** Step 1's problems, by field. */
 export function promoteProblems(v: BoostFlowValues): readonly PromoteField[] {
   const out: PromoteField[] = [];

@@ -268,6 +268,7 @@ export const MODULE_SERVER_GATES = {
       "money/commerce/api-admin.ts",
       "money/commerce/api-family.ts",
       "money/commerce/desk-card.ts",
+      "money/commerce/terminal.ts",
     ],
     calls: ["paymentsCaller", "deskOrdersCaller"],
     open: commerceShared,

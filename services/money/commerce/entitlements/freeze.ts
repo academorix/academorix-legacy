@@ -20,6 +20,7 @@ import { actorUserId, systemActor, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
 import { applySuspensionRelease, lockAthleteUnits } from "./consumption";
 import { bookingSetKey } from "./suspension";
+import { gate } from "../gate";
 
 /*
  * Spec 058 E.37 — a freeze or injury pause on a membership, applied to the athlete's units:
@@ -231,6 +232,7 @@ export const adminPauseMembership = api(
   async (req: AdminPauseRequest): Promise<AdminPauseResult> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "orders.manage");
       fromPublicId("membership", req.id);
       parseIsoDate(req.from, "from");
@@ -360,6 +362,7 @@ export const membershipPauseSuggestion = api(
   async (req: { id: string }): Promise<PauseSuggestion> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "orders.manage");
       fromPublicId("membership", req.id);
       const m = await readScoped(a, (em) => em.findOne(MembershipRow, { id: req.id as never }));

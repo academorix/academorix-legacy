@@ -95,6 +95,7 @@ export const wallet = api(
   async (req: { currency?: Query<"currency"> }): Promise<WalletViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       return read(a, async (em) => {
         const s = await loadSettings(em);
         return walletView(em, a.userID, req.currency ?? s.currency, today());
@@ -131,6 +132,7 @@ export const savedPaymentMethods = api(
   async (): Promise<{ methods: SavedPaymentMethodWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       return read(a, async (em) => ({ methods: (await myMethods(em, a.userID)).map(methodWire) }));
     }),
 );
@@ -159,6 +161,7 @@ export const addPaymentMethod = api(
   async (req: AddMethodRequest): Promise<SavedPaymentMethodWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       if (!/^pm_[A-Za-z0-9_]{3,64}$/.test(req.providerRef))
         throw coded.invalidArgument(
           "commerce_providerref_must_be_provider_payment_method",
@@ -237,6 +240,7 @@ export const setDefaultPaymentMethod = api(
   async (req: MethodChange): Promise<{ methods: SavedPaymentMethodWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       return writeOp(
         userActor(a),
         { op: "setDefaultPaymentMethod", key: req.idempotencyKey, request: req },
@@ -265,6 +269,7 @@ export const setAutopay = api(
   ): Promise<{ methods: SavedPaymentMethodWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       if (req.enabled && !(await autopayAllowed(a.tenantID)))
         throw coded.failedPrecondition(
           "commerce_your_academy_does_not_take_automatic_card",
@@ -309,6 +314,7 @@ export const removePaymentMethod = api(
   async (req: MethodChange): Promise<{ methods: SavedPaymentMethodWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       return writeOp(
         userActor(a),
         { op: "removePaymentMethod", key: req.idempotencyKey, request: req },
@@ -357,6 +363,7 @@ export const myInvoices = api(
   async (): Promise<{ invoices: InvoiceWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       // Review L2: the VAT-included setting once, before the read.
       const vat = await vatIncludedSetting(a.tenantID);
       return read(a, async (em) => {
@@ -383,6 +390,7 @@ export const invoice = api(
   async ({ id }: { id: string }): Promise<InvoiceWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       return read(a, async (em) => invoiceWire(em, await myInvoice(em, a.userID, id)));
     }),
 );
@@ -456,6 +464,7 @@ export const paymentQuote = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       return read(a, async (em) => {
         const inv = await payableInvoice(em, a.userID, req);
         const w = await invoiceWire(em, inv);
@@ -497,6 +506,7 @@ export const payWithSplit = api(
   async (req: PayRequest): Promise<PaymentResultWire & { order: OrderRowOutWire | null }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       if (!Number.isSafeInteger(req.walletMinor) || req.walletMinor < 0)
         throw coded.invalidArgument(
           "commerce_wallet_amount_must_be_whole_minor_units",
@@ -980,6 +990,7 @@ export const myMemberships = api(
   async (): Promise<{ memberships: MembershipWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       return read(a, async (em) => ({
         memberships: (await em.find(MembershipRow, { payerUserId: a.userID as never })).map(
           membershipWire,
@@ -1021,6 +1032,7 @@ export const freezeMembership = api(
   async (req: FreezeRequest): Promise<MembershipWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       parseIsoDate(req.from, "from");
       parseIsoDate(req.until, "until");
       const out = await writeOp(

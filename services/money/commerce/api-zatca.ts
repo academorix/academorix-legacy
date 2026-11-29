@@ -25,6 +25,7 @@ import { credentialsSummary, loadCredentials } from "./zatca/credentials";
 import { onboard } from "./zatca/einvoice";
 import { fatoora, fatooraEnv, messagesOf } from "./zatca/fatoora";
 import { signInvoice } from "./zatca/ubl";
+import { gate } from "./gate";
 
 /*
  * KSA ZATCA (FATOORA): the invoice data model + QR TLV for invoices issued by a Saudi entity,
@@ -43,6 +44,7 @@ export const zatcaPreview = api(
   }): Promise<ZatcaPreviewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       return read(a, async (em) => {
         let invoiceId = req.invoiceId;
@@ -118,6 +120,7 @@ export const updateZatcaProfile = api(
   ): Promise<{ entityId: string; profile: ZatcaProfileJson; nextIcv: number; missing: string[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "tax.manage");
       fromPublicId("entity", req.entityId);
       if (!/^[A-Z0-9]{2,6}$/.test(req.invoicePrefix))
@@ -250,6 +253,7 @@ export const invoicingSettings = api(
   async (): Promise<InvoicingSettingsViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       return invoicingView(a);
     }),
@@ -387,6 +391,7 @@ export const onboardZatca = api(
   async (req: OnboardZatcaRequest): Promise<InvoicingSettingsViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "tax.manage");
       if (!req.idempotencyKey)
         throw coded.invalidArgument(
@@ -459,6 +464,7 @@ export const zatcaSubmissions = api(
   async (req: { status?: Query<"status"> }): Promise<{ submissions: ZatcaSubmissionWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       const rows = await read(a, (em) =>
         em.execute<
@@ -516,6 +522,7 @@ export const zatcaSandboxCheck = api(
   }): Promise<{ status: string; httpStatus: number; messages: string[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "tax.manage");
       if (fatooraEnv() === "production")
         throw coded.failedPrecondition(

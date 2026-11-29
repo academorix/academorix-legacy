@@ -23,11 +23,11 @@ import { makeWorld, type World } from "./test-world";
  * The finance-ops module gate (ACA-2583): with `financeOps` off for an academy, disputes,
  * resolution cases (staff and family), wallet adjustments and the wallets list, discounts, payment
  * plans and dunning, the ledger summary, finance alerts, returns, the P&L and budget edits refuse
- * with `module_off`. Open on purpose: the finance overview and the budget list (the console's
- * Reports › Finance › Budgets tab reads them) and a family's own wallet (it pays invoices), as CTO
- * ruling Dev3 (28 Nov 2026) accepted, and the ledger journal export (Reports) and the credit burn
- * forecast (the finance home dashboard), CTO ruling 4 (28 Nov 2026); each keeps its own permission
- * check while the module is off.
+ * with `module_off`. Not this module's (CTO rulings Dev3 and 4, 28 Nov 2026; ACA-2630 gives each
+ * its own module): the finance overview, the budget list and the ledger journal export are
+ * `reports` (the console's Reports page reads them), a family's own wallet (it pays invoices) and
+ * the credit burn forecast (the finance home dashboard) `invoices`; each answers with financeOps
+ * off and keeps its own permission check.
  * With the module on, nothing is refused by the gate.
  */
 
@@ -115,22 +115,33 @@ describe("finance-ops gate: which endpoints it covers", () => {
     expect(endpointsGatedAs([join(dir, "overview.ts")], "financeOps")).toEqual([]);
   });
 
-  it("the overview, the ledger export and the credit forecast are the map's named exceptions (openPaths), with reasons", () => {
+  it("the overview, the budget list and the ledger export are reports'; the forecast and a wallet invoices'", () => {
     const row = MODULE_SERVER_GATES.financeOps;
-    expect(row.openPaths).toEqual([
-      "money/finance/overview.ts",
-      "money/finance/journal.ts",
-      "money/commerce/entitlements/forecast.ts",
-    ]);
-    expect(row.open.financeOverview).toMatch(/Reports › Finance › Budgets/);
-    expect(row.open.exportLedgerJournal).toMatch(/Reports page/);
-    expect(row.open.creditForecast).toMatch(/finance home dashboard/);
-    expect(row.open.wallet).toBeTruthy();
-    // Neither file calls the gate: each is open by name, so a new endpoint there fails the check.
-    expect(endpointsGatedAs([join(__dirname, "../finance/journal.ts")], "financeOps")).toEqual([]);
-    expect(endpointsGatedAs([join(__dirname, "entitlements/forecast.ts")], "financeOps")).toEqual(
-      [],
+    expect("openPaths" in row).toBe(false);
+    expect(Object.keys(row.open).sort()).toEqual(
+      [
+        "adminProducts",
+        "financeSettings",
+        "financeSetup",
+        "updateFinanceSettings",
+        "upsertProduct",
+      ].sort(),
     );
+    const dir = join(__dirname, "../finance");
+    expect(endpointsGatedAs([join(dir, "overview.ts")], "reports")).toEqual(["financeOverview"]);
+    expect(endpointsGatedAs([join(dir, "journal.ts")], "reports")).toEqual(["exportLedgerJournal"]);
+    expect(endpointsGatedAs([join(dir, "budgets.ts")], "reports")).toEqual(["budgets"]);
+    expect(endpointsGatedAs([join(__dirname, "entitlements/forecast.ts")], "invoices")).toEqual([
+      "creditForecast",
+    ]);
+    expect(endpointsGatedAs([join(__dirname, "api-family.ts")], "invoices")).toContain("wallet");
+    // none of them calls the financeOps gate
+    for (const f of [
+      join(dir, "overview.ts"),
+      join(dir, "journal.ts"),
+      join(__dirname, "entitlements/forecast.ts"),
+    ])
+      expect(endpointsGatedAs([f], "financeOps")).toEqual([]);
   });
 });
 

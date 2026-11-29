@@ -11,6 +11,7 @@ import { holds, me, staff } from "../shared";
 import { lockAthleteUnits } from "./consumption";
 import { payerOfAthlete } from "./extras";
 import { grantUnits, policyInEffect } from "./units";
+import { gate } from "../gate";
 
 /*
  * Billing day 1, item 6 — the SOW's free trial ("book a complimentary session without consuming
@@ -59,6 +60,7 @@ export const grantTrial = api(
   async (req: GrantTrialRequest): Promise<TrialGrantWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       const athlete = fromPublicId("athlete", req.athleteId);
       if (!PATH.test(req.programmePath))
         throw coded.invalidArgument(

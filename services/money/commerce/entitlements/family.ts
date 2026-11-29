@@ -12,6 +12,7 @@ import { money } from "../billing";
 import { loadNames } from "../names";
 import { me, read, today } from "../shared";
 import type { Money } from "../wire";
+import { gate } from "../gate";
 
 /*
  * Spec 058 E.23 — the family wallet's session units, per child: this cycle's allowance, every
@@ -231,6 +232,7 @@ export const myEntitlements = api(
   async (): Promise<{ children: ChildEntitlementsWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       const payer = fromPublicId("user", a.userID);
       const day = today();
       const rows = await read(a, async (em) => {

@@ -2402,6 +2402,7 @@ export const commerceSettings = api(
   async (): Promise<CommerceSettingsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       await moveTenantSettings(a.tenantID);
       const s = await read(a, (em) => loadSettings(em));
@@ -2418,6 +2419,7 @@ export const updateCommerceSettings = api(
   async (req: Idem & { patch: CommerceSettingsPatch }): Promise<CommerceSettingsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "tax.manage");
       // An academy whose former row is not copied yet: copy it first, so a partial patch never
       // reverts the other fields to their defaults.
@@ -2548,6 +2550,7 @@ export const membershipPlans = api(
   async (): Promise<{ plans: PlanWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       const all = holds(a, "discounts.manage") || holds(a, "orders.manage");
       return read(a, async (em) => ({
         plans: (
@@ -2576,6 +2579,7 @@ export const upsertPlan = api(
   async (req: UpsertPlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "discounts.manage");
       if (!req.name?.trim())
         throw coded.invalidArgument("commerce_give_plan_name", "Give the plan a name");

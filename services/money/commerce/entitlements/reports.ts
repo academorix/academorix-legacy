@@ -7,6 +7,7 @@ import { guard, coded } from "../../../lib/errors";
 import { me, read, staff } from "../shared";
 import { recordAudit } from "../report-audit";
 import { REPORT_PARTS, sessionReportCsv, type SessionReportPart } from "./report-csv";
+import { gate } from "../gate";
 
 /*
  * Spec 058 E.41 — session reports for finance (entitlements.view), all SUMs over commerce's own
@@ -334,7 +335,10 @@ async function buildSessionReport(req: ReportRequest): Promise<SessionReportWire
 export const sessionReport = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/reports/sessions" },
   async (req: ReportRequest): Promise<SessionReportWire> =>
-    guard(async () => buildSessionReport(req)),
+    guard(async () => {
+      await gate.requireModule("memberships", me().tenantID);
+      return buildSessionReport(req);
+    }),
 );
 
 interface ReportCsvRequest extends ReportRequest {
@@ -352,6 +356,7 @@ export const sessionReportCsvExport = api(
   async (req: ReportCsvRequest): Promise<SessionReportCsvWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "reports.export");
       const part = (req.part ?? "utilisation") as SessionReportPart;
       if (!REPORT_PARTS.includes(part))

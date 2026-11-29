@@ -12,6 +12,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { guard, coded } from "../../../lib/errors";
 import { actorUserId, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { me, read, staff, today, type Caller } from "../shared";
+import { gate } from "../gate";
 
 /*
  * The versioned price book admin (spec 058 E.7; tables from migration 16). `pricing.manage` only.
@@ -262,6 +263,7 @@ export const listPricingOffers = api(
   async (): Promise<{ offers: OfferWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       return read(a, async (em) => {
         type Head = SelectorRow & { kind_: OfferKind; id: string; name: string; active: boolean };
@@ -312,6 +314,7 @@ export const listPriceVersions = api(
   async (req: ListVersionsRequest): Promise<{ versions: PriceVersionWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       const ref = offerRef(req.offerId);
       const rows = await read(a, (em) =>
@@ -351,6 +354,7 @@ export const publishPriceVersion = api(
   async (req: PublishPriceRequest): Promise<PriceVersionWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       const ref = offerRef(req.offerId);
       dates(req.effectiveFrom, req.effectiveUntil);
@@ -444,6 +448,7 @@ export const archivePriceVersion = api(
   async (req: ArchiveRequest): Promise<PriceVersionWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       const uuid = fromPublicId("priceVersion", req.id);
       return writeOp(
@@ -523,6 +528,7 @@ export const createPaygRate = api(
   async (req: CreateRateRequest): Promise<PaygRateWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       const name = req.name?.trim();
       if (!name || name.length > 120)
@@ -572,6 +578,7 @@ export const archivePaygRate = api(
   async (req: ArchiveRequest): Promise<PaygRateWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       const uuid = fromPublicId("paygRate", req.id);
       return writeOp(
@@ -644,6 +651,7 @@ export const listCreditRules = api(
   async (): Promise<{ rules: CreditRuleVersionWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       const rows = await read(a, (em) =>
         em.execute<RuleRow[]>(`${RULES} ORDER BY created_at DESC, version DESC LIMIT 500`),
@@ -675,6 +683,7 @@ export const publishCreditRule = api(
   async (req: PublishRuleRequest): Promise<CreditRuleVersionWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       if (!Number.isSafeInteger(req.units) || req.units < 1 || req.units > 100)
         throw coded.invalidArgument(
@@ -747,6 +756,7 @@ export const archiveCreditRule = api(
   async (req: ArchiveRequest): Promise<{ archived: number }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       const ruleId = fromPublicId("creditRule", req.id);
       return writeOp(

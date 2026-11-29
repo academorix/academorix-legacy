@@ -11,6 +11,7 @@ import { guard } from "../../lib/errors";
 import { resolveIssuer } from "./issuer";
 import { userActor } from "./op";
 import { me, read, staff } from "./shared";
+import { gate } from "./gate";
 
 /*
  * Two answers for the console's VAT reminders (owner decision 2026-11-12), for owners / admins /
@@ -59,6 +60,7 @@ export const vatStatus = api(
   async (): Promise<VatStatusWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       const root = a.grantedPaths[0]?.split(".")[0] ?? "";
       const issuer = await resolveIssuer(userActor(a), { path: root }, "AED");

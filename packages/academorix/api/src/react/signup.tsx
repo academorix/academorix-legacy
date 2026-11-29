@@ -32,6 +32,8 @@ export const signupKeys = {
   billing: ["academyBilling"] as const,
   // Under the billing key, so a plan change or a purchase refreshes the usage ledger too.
   billingUsage: ["academyBilling", "usage"] as const,
+  // Under the billing key, so a plan change or a purchase refreshes it (ACA-750).
+  billingAddOns: ["academyBilling", "addOns"] as const,
 };
 
 /** Is sign-up open? `open: false` means invite-only: show the invite-only message instead. */
@@ -270,6 +272,40 @@ export const useSubscribeAcademyPlan = () => {
     },
   });
 };
+
+/**
+ * The add-ons the academy can buy on top of its plan, with their prices (ACA-750). Only for
+ * `settings.billing.manage`: pass `enabled` from the plan view's `canManageBilling`. Under the
+ * billing key, so a plan change or a purchase refreshes it.
+ */
+export const useBillingAddOns = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.billingAddOns,
+    queryFn: () => api.billingAddOns(),
+    enabled,
+    retry: false,
+  });
+};
+
+const addOnWrite: EndpointSpec = {
+  resource: signupKeys.billing[0],
+  op: "update",
+  method: "POST",
+  invalidates: [signupKeys.billing[0], signupKeys.plan[0]],
+};
+
+/** Buy an add-on (charged now on its own subscription); the billing and plan views refresh. */
+export const useBuyAddOn = () =>
+  useEndpointMutation(addOnWrite, (api, input: Parameters<typeof api.buyAddOn>[0]) =>
+    api.buyAddOn(input),
+  );
+
+/** Stop a bought add-on at the end of its paid period; the billing and plan views refresh. */
+export const useCancelAddOn = () =>
+  useEndpointMutation(addOnWrite, (api, input: Parameters<typeof api.cancelAddOn>[0]) =>
+    api.cancelAddOn(input),
+  );
 
 const buyAiTopUp: EndpointSpec = {
   resource: signupKeys.billing[0],

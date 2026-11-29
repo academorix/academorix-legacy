@@ -546,6 +546,23 @@ export const HTTP_ROUTES: HttpRoutes = {
         ),
       ),
   },
+  billingAddOns: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/billing/add-ons",
+    impl: (c) => () => wire(c.enc.tenancy.billingAddOns()),
+  },
+  buyAddOn: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/add-ons/:addOn/buy",
+    impl: (c) => (input) =>
+      wire(c.enc.tenancy.buyAddOn(input.addOn, { idempotencyKey: input.idempotencyKey })),
+  },
+  cancelAddOn: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/add-ons/:addOn/cancel",
+    impl: (c) => (input) =>
+      wire(c.enc.tenancy.cancelAddOn(input.addOn, { idempotencyKey: input.idempotencyKey })),
+  },
   academyBillingPortal: {
     service: "tenancy",
     endpoint: "POST /tenancy/billing/portal",

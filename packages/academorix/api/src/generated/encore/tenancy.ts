@@ -388,6 +388,8 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
+    export type AddOnNotSold = "included" | "contract" | "not_sold" | "not_self_serve" | "no_price"
+
     export interface AddOnQuoteWire {
         seats: number
         periodMinor: number
@@ -714,6 +716,52 @@ export namespace tenancy {
         ids: string[]
     }
 
+    export interface BillingAddOnResponse {
+        addOn: BillingAddOnWire
+        billing: BillingAddOnsWire
+    }
+
+    export interface BillingAddOnWire {
+        id: src.AddOnId
+        /**
+         * The price per billing period on the academy's plan, integer minor units; null when not sold here.
+         */
+        amountMinor: number | null
+
+        currency: string | null
+        interval: src.BillingInterval | null
+        /**
+         * Why it can't be bought here, or null when it can.
+         */
+        notSold: AddOnNotSold | null
+
+        active: boolean
+        source: AddOnSource | null
+        /**
+         * Running with an end already scheduled (ISO), or null.
+         */
+        endsAt: string | null
+
+        /**
+         * The academy can buy it now (sold here, a live plan subscription, not already running for good).
+         */
+        canBuy: boolean
+
+        /**
+         * The academy bought it and can stop it at the end of the paid period.
+         */
+        canCancel: boolean
+    }
+
+    export interface BillingAddOnsWire {
+        /**
+         * A paid plan runs (add-ons are bought on top of it); false: choose a plan first.
+         */
+        subscribed: boolean
+
+        addOns: BillingAddOnWire[]
+    }
+
     export interface BillingInvoiceWire {
         id: string
         number: string | null
@@ -834,6 +882,14 @@ export namespace tenancy {
     export interface BulkEditTeamsResponse {
         results: TeamBulkEditResult[]
         updated: number
+    }
+
+    export interface BuyAddOnRequest {
+        idempotencyKey: string
+    }
+
+    export interface BuyAddOnRequest {
+        idempotencyKey: string
     }
 
     export interface BuyTopUpRequest {
@@ -3221,14 +3277,17 @@ export namespace tenancy {
             this.archiveRegion = this.archiveRegion.bind(this)
             this.archiveStructure = this.archiveStructure.bind(this)
             this.assignStaff = this.assignStaff.bind(this)
+            this.billingAddOns = this.billingAddOns.bind(this)
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
             this.brandImportLogo = this.brandImportLogo.bind(this)
             this.brandImportPreview = this.brandImportPreview.bind(this)
             this.bulkEditTeams = this.bulkEditTeams.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
+            this.buyAddOn = this.buyAddOn.bind(this)
             this.buyAiTopUp = this.buyAiTopUp.bind(this)
             this.buyVideoTopUp = this.buyVideoTopUp.bind(this)
+            this.cancelAddOn = this.cancelAddOn.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
             this.cancelWorkflowRun = this.cancelWorkflowRun.bind(this)
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
@@ -4076,6 +4135,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/billing/add-ons` — the add-ons the academy can buy here, with their prices.
+         */
+        public async billingAddOns(): Promise<BillingAddOnsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/billing/add-ons`)
+            return await resp.json() as BillingAddOnsWire
+        }
+
+        /**
          * `POST /tenancy/billing/portal` — a one-time link to Stripe's hosted billing portal.
          */
         public async billingPortal(params: {
@@ -4195,6 +4263,20 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/billing/add-ons/:addOn/buy` — buy an add-on on top of the plan.
+         */
+        public async buyAddOn(addOn: string, params: BuyAddOnRequest): Promise<BillingAddOnResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/add-ons/${encodeURIComponent(addOn)}/buy`, undefined, {headers})
+            return await resp.json() as BillingAddOnResponse
+        }
+
+        /**
          * `POST /tenancy/billing/ai-top-up` — buy an AI top-up pack (one-time Stripe Checkout).
          */
         public async buyAiTopUp(params: BuyTopUpRequest): Promise<BuyTopUpResponse> {
@@ -4234,6 +4316,20 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/video-top-up`, JSON.stringify(body), {headers})
             return await resp.json() as BuyVideoTopUpResponse
+        }
+
+        /**
+         * `POST /tenancy/billing/add-ons/:addOn/cancel` — stop a bought add-on at the end of its paid period.
+         */
+        public async cancelAddOn(addOn: string, params: BuyAddOnRequest): Promise<BillingAddOnResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/add-ons/${encodeURIComponent(addOn)}/cancel`, undefined, {headers})
+            return await resp.json() as BillingAddOnResponse
         }
 
         public async cancelClosing(params: {

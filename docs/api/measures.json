@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 50,
-  "sourceFiles": 2299,
-  "sourceLines": 476466,
-  "testFiles": 1388,
-  "testLines": 311411,
-  "endpoints": 2618
+  "sourceFiles": 2301,
+  "sourceLines": 477296,
+  "testFiles": 1389,
+  "testLines": 311727,
+  "endpoints": 2621
  },
  "casts": {
   "services": {
@@ -199,30 +199,30 @@
   }
  },
  "ceremony": {
-  "apiError": 409,
+  "apiError": 410,
   "can": 447,
-  "coded": 4447,
+  "coded": 4455,
   "defineEndpoint": 0,
   "fromPublicId": 1776,
-  "guard": 2249,
-  "idempotent": 689,
+  "guard": 2252,
+  "idempotent": 691,
   "recordAudit": 588,
   "recordSystemAudit": 81,
-  "requirePermission": 353,
-  "tenantCaller": 1128,
-  "withTenant": 1852
+  "requirePermission": 356,
+  "tenantCaller": 1131,
+  "withTenant": 1855
  },
  "handlers": {
-  "endpoints": 2618,
+  "endpoints": 2621,
   "unmeasured": 2,
   "median": 32,
   "p90": 90,
-  "max": 366,
+  "max": 368,
   "largest": [
    {
     "key": "tenancy.subscribeAcademyPlan",
-    "lines": 366,
-    "source": "services/platform/tenancy/billing.ts:311"
+    "lines": 368,
+    "source": "services/platform/tenancy/billing.ts:316"
    },
    {
     "key": "community.decideModeration",
@@ -1553,32 +1553,32 @@
    }
   },
   "tenancy": {
-   "sourceLines": 53169,
-   "testLines": 28939,
+   "sourceLines": 53999,
+   "testLines": 29255,
    "casts": {
     "asAny": 0,
     "asNever": 157,
     "asUnknownAs": 5
    },
    "ceremony": {
-    "apiError": 39,
+    "apiError": 40,
     "can": 34,
-    "coded": 522,
+    "coded": 530,
     "defineEndpoint": 0,
     "fromPublicId": 289,
-    "guard": 283,
-    "idempotent": 81,
+    "guard": 286,
+    "idempotent": 83,
     "recordAudit": 75,
     "recordSystemAudit": 9,
-    "requirePermission": 73,
-    "tenantCaller": 141,
-    "withTenant": 265
+    "requirePermission": 76,
+    "tenantCaller": 144,
+    "withTenant": 268
    },
    "handlers": {
-    "endpoints": 306,
+    "endpoints": 309,
     "median": 30,
-    "p90": 80,
-    "max": 366
+    "p90": 83,
+    "max": 368
    }
   },
   "verification": {

@@ -384,6 +384,47 @@ export interface AcademyBillingView {
   videoTopUps: VideoTopUpsView;
 }
 
+/** Why an add-on can't be bought on the Billing page (ACA-750). */
+export type BillingAddOnNotSold =
+  | "included"
+  | "contract"
+  | "not_sold"
+  | "not_self_serve"
+  | "no_price";
+
+/** One catalogue add-on on the Billing page: its price on the academy's plan, and whether it runs. */
+export interface BillingAddOn {
+  /** The catalogue id (`own_domain`, `white_label`, …). */
+  id: string;
+  /** The price per billing period on the academy's plan, integer minor units; null when not sold here. */
+  amountMinor: number | null;
+  currency: string | null;
+  interval: BillingInterval | null;
+  /** Why it can't be bought here, or null when it can. */
+  notSold: BillingAddOnNotSold | null;
+  active: boolean;
+  /** How it runs: bought here, an Academorix grant, the order form, or a trial. */
+  source: "purchase" | "operator" | "contract" | "trial" | null;
+  /** Running with an end already scheduled (ISO): it runs, and is paid for, until then. */
+  endsAt: string | null;
+  /** The academy can buy it now (the server's answer). */
+  canBuy: boolean;
+  /** The academy bought it and can stop it at the end of the paid period. */
+  canCancel: boolean;
+}
+
+/** The add-ons the academy can buy on top of its plan (`GET /tenancy/billing/add-ons`). */
+export interface BillingAddOnsView {
+  /** A paid plan runs; false: choose a plan before buying an add-on. */
+  subscribed: boolean;
+  addOns: readonly BillingAddOn[];
+}
+
+export interface BillingAddOnResult {
+  addOn: BillingAddOn;
+  billing: BillingAddOnsView;
+}
+
 /** A top-up pack on sale in the academy's billing currency. */
 /** One higher plan that includes some of the academy's paid add-ons (stacking governance, ACA-769). */
 export interface AddOnStackingOffer {
@@ -568,6 +609,19 @@ export interface SignupApi {
    * outside an active self-serve plan.
    */
   academyUsageLedger(): Promise<{ ledger: AcademyUsageLedger | null }>;
+  /**
+   * `GET /tenancy/billing/add-ons` — every catalogue add-on with its price on the academy's plan,
+   * interval and currency (or why it isn't sold here) and whether it runs (ACA-750).
+   * `settings.billing.manage`.
+   */
+  billingAddOns(): Promise<BillingAddOnsView>;
+  /**
+   * `POST /tenancy/billing/add-ons/:addOn/buy` — buy an add-on on top of the plan, charged now with
+   * the plan's card (its own Stripe subscription). A paid plan and `settings.billing.manage`.
+   */
+  buyAddOn(input: { idempotencyKey: string; addOn: string }): Promise<BillingAddOnResult>;
+  /** `POST /tenancy/billing/add-ons/:addOn/cancel` — stop a bought add-on at the end of its paid period. */
+  cancelAddOn(input: { idempotencyKey: string; addOn: string }): Promise<BillingAddOnResult>;
   /** `POST /tenancy/billing/portal` — Stripe's hosted portal (card, invoices, cancel). */
   academyBillingPortal(input: { returnUrl: string }): Promise<{ url: string }>;
   /**

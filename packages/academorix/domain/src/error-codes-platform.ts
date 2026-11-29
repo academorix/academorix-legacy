@@ -1001,6 +1001,10 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_add_on_not_launched",
   "tenancy_add_on_running",
   "tenancy_add_on_trial_used",
+  // buying an add-on yourself (tenancy/add-on-purchase.ts, ACA-750)
+  "tenancy_add_on_not_bought",
+  "tenancy_add_on_not_sold_here",
+  "tenancy_choose_paid_plan_before_buying_add_on",
   // starter policy texts as versioned records (tenancy/starter-policies.ts)
   "tenancy_starter_policy_approver_must_differ",
   "tenancy_starter_policy_body_invalid",

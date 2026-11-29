@@ -28,6 +28,7 @@ import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 import { firstChargeKind, heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 
+import { AddOnRows } from "../plan/add-on-rows";
 import { PlanChangeFlow } from "../plan/plan-change-flow";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
@@ -115,6 +116,13 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
       ) : (
         <ChoosePlan view={view} />
       )}
+      <SettingsCard
+        flush
+        helper={t("console.billing.addOns.helper")}
+        title={t("console.billing.addOns.title")}
+      >
+        <AddOnRows />
+      </SettingsCard>
       <SettingsCard
         flush
         helper={t("console.settings.billing.ai.helper")}

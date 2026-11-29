@@ -207,10 +207,16 @@ describe("in production, an app its pilot switch holds back is Coming on the hom
       join(WEB, "components", "land", "sections", "apps-store", "home.tsx"),
       "utf8",
     );
-    // read once, for the shelves and for every card, spotlight and sample row alike
+    // read once, for the shelves and for every card, spotlight and sample row alike (the store's
+    // kit, ACA-2604, draws the cards and facts with the page's environment)
+    const kit = readFileSync(
+      join(WEB, "components", "land", "sections", "apps-store", "kit.tsx"),
+      "utf8",
+    );
     assert.match(code, /const env = storeEnv\(\{/);
     assert.match(code, /storeShelves\(record, \{ env \}\)/);
-    assert.match(code, /availability: storeAvailabilityIn\(app, env\)/);
+    assert.match(code, /makeStoreKit\(\{ section, apps, env, ctx, locale \}\)/);
+    assert.match(kit, /availability: storeAvailabilityIn\(app, env\)/);
     assert.match(code, /ACADEMORIX_APP_ENV: process\.env\.ACADEMORIX_APP_ENV/);
     assert.match(code, /NEXT_PUBLIC_APP_ENV: process\.env\.NEXT_PUBLIC_APP_ENV/);
   });
@@ -518,7 +524,10 @@ describe("the visual wave: the home's facts (ACA-2603 a5, boards AppsStoreHome v
 
   it("the page draws the board: tiles, plan choice, C1 motion, store patterns, no stand-ins", () => {
     const dir = join(WEB, "components", "land", "sections", "apps-store");
-    const src = readFileSync(join(dir, "home.tsx"), "utf8");
+    // the home, the store's kit (cards, tiles, facts) and its frame (header, slab, footer; ACA-2604)
+    const src = ["home.tsx", "kit.tsx", "chrome.tsx"]
+      .map((f) => readFileSync(join(dir, f), "utf8"))
+      .join("\n");
     assert.match(src, /<StorePlan initial=\{FIRST_PLAN\}>/);
     assert.match(src, /<StorePlanPicker[^>]*label=\{section\.bar\.plan\}/);
     assert.match(src, /<Stagger as="ul"/, "cards rise into place (C1)");
@@ -554,7 +563,10 @@ describe("the visual wave: the home's facts (ACA-2603 a5, boards AppsStoreHome v
 
   it("the store header keeps Sign in and Book a demo at every width, phone included", () => {
     const dir = join(WEB, "components", "land", "sections", "apps-store");
-    const src = readFileSync(join(dir, "home.tsx"), "utf8");
+    // the store's one header (ACA-2604: shared by the home and the category pages)
+    const src = readFileSync(join(dir, "chrome.tsx"), "utf8");
+    assert.match(readFileSync(join(dir, "home.tsx"), "utf8"), /<StoreHeader\b/);
+    assert.match(readFileSync(join(dir, "category.tsx"), "utf8"), /<StoreHeader\b/);
     for (const track of ["cta.store.signIn", "cta.store.bookDemo"]) {
       const tag = src.match(
         new RegExp(`<Cta\\b[^>]*track="${track.replaceAll(".", "\\.")}"[^>]*>`),
@@ -575,8 +587,9 @@ describe("the visual wave: the home's facts (ACA-2603 a5, boards AppsStoreHome v
     assert.equal(home.bar.signIn.label, "Sign in");
     assert.equal(home.bar.bookDemo.label, "Book a demo");
     assert.equal(home.bar.bookDemo.href, "/demo");
+    // the store's one header (./chrome.tsx, ACA-2604), drawn by the home
     const code = readFileSync(
-      join(WEB, "components", "land", "sections", "apps-store", "home.tsx"),
+      join(WEB, "components", "land", "sections", "apps-store", "chrome.tsx"),
       "utf8",
     );
     for (const action of ["signIn", "bookDemo"])
@@ -632,7 +645,9 @@ describe("the ink band holds the search, over the shelves' apps", () => {
     const band = homeCode.match(/<Section[^>]*tone="night"[^>]*>([\s\S]*?)<\/Section>/);
     assert.ok(band, "the title's section is on the night tone");
     assert.match(band[1], /<StoreSearch\b/);
-    const searchable = homeCode.match(/const searchable[\s\S]*?\n\n/);
+    // the store's kit builds the search's apps for every store page (ACA-2604)
+    const kitCode = readFileSync(join(dir, "kit.tsx"), "utf8");
+    const searchable = kitCode.match(/const searchable[\s\S]*?\n\n/);
     assert.ok(searchable);
     assert.match(
       searchable[0],

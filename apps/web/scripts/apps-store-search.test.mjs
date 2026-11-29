@@ -937,7 +937,8 @@ describe("a Coming app is found, but never with a price or an install action", (
   });
 
   it("the result card is a name, a line and a status: no price, plan or install", () => {
-    const home = read("components/land/sections/apps-store/home.tsx");
+    // the store's kit builds the result cards for every store page (ACA-2604)
+    const home = read("components/land/sections/apps-store/kit.tsx");
     assert.match(home, /tagline: storeAppLine\(id, locale\),\s*status: statusOf\(entry\.status\),/);
     const client = read("components/land/sections/apps-store/store-search.tsx")
       .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -1032,17 +1033,36 @@ describe("the search is wired to the store home", () => {
 
   it("is drawn by the home: the field in the ink band, over the shelves' apps", () => {
     const src = read("components/land/sections/apps-store/home.tsx");
+    const kit = read("components/land/sections/apps-store/kit.tsx");
     const band = src.match(/<Section[^>]*tone="night"[^>]*>([\s\S]*?)<\/Section>/);
     assert.ok(band);
     assert.match(band[1], /<StoreSearch\b/);
-    assert.match(band[1], /index=\{storeSearchIndex\(shown\)\}/);
-    assert.match(band[1], /examples=\{examples\}/);
+    assert.match(band[1], /index=\{search\.index\}/);
+    assert.match(band[1], /examples=\{search\.examples\}/);
     assert.match(band[1], /requestHref=\{section\.request\.action\.href\}/);
-    assert.match(src, /storeSearchExamples\(shown\)/);
+    assert.match(src, /const search = kit\.search\(shelves, listedApps\);/);
+    // the store's kit builds the index and the partners to try over the shelves' apps (ACA-2604)
+    assert.match(kit, /index: storeSearchIndex\(shown\)/);
+    assert.match(kit, /storeSearchExamples\(shown\)/);
     assert.match(
-      src,
+      kit,
       /mark: <ProviderTile entry=\{\{ name, mark: PROVIDER_MARKS\[key\] \?\? null \}\}/,
     );
+  });
+
+  it("is drawn by the category pages too: the header's field, results under it, the page aside", () => {
+    const src = read("components/land/sections/apps-store/category.tsx");
+    // the header's search finds the store's apps, as the home's band does (the kit's one index)
+    assert.match(
+      src,
+      /const search = kit\.search\(\s*storeShelves\(record, \{ env \}\),\s*listed\.map\(\(a\) => a\.entry\),\s*\);/,
+    );
+    assert.match(src, /<StoreSearchProvider index=\{search\.index\}>/);
+    assert.match(src, /<StoreSearchResults[\s\S]*cards=\{search\.cards\}/);
+    assert.match(src, /<StoreHeaderSearch\b[^>]*words=\{section\.search\}/);
+    assert.match(src, /<StoreSearchResults[\s\S]*requestHref=\{section\.request\.action\.href\}/);
+    assert.match(src, /<StoreSearchBrowse>[\s\S]*<CategoryBrowse[\s\S]*<\/StoreSearchBrowse>/);
+    assert.ok(words.placeholderShort.trim().length > 0);
   });
 
   it("puts the key cap in the field and focuses it with that key, never from inside a field", () => {

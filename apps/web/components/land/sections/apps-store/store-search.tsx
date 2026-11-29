@@ -25,15 +25,31 @@
  * The shelves below stay as they are: without script the field finds nothing and the page is still
  * the whole store. Every word is the section's (`appsStoreHome.search`); typed text sits in `<bdi>`,
  * so a change of script never reorders the line.
+ *
+ * The store's other pages (ACA-2604; board AppsStoreCategory) carry the same search in the header:
+ * `StoreSearchProvider` holds the one state, `StoreHeaderSearch` is the narrower field (no key cap
+ * drawn, no partners to try), `StoreSearchResults` shows the same results under the header, and
+ * `StoreSearchBrowse` wraps the page's own parts, which step aside while a search shows.
  */
 import { Button, Kbd, Label, SearchField } from "@heroui/react";
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import {
   SEARCH_DEBOUNCE_MS,
   requestWithName,
   searchStore,
   type StoreSearchIndex,
+  type StoreSearchResult,
 } from "@/lib/apps-store/search";
 import type { AppsStoreSearchWords } from "@/lib/marketing/content";
 
@@ -64,34 +80,48 @@ function fill(pattern: string, values: Readonly<Record<string, ReactNode>>): Rea
   });
 }
 
-export function StoreSearch({
-  words,
-  index,
-  cards,
-  examples,
-  requestHref,
-}: {
-  words: AppsStoreSearchWords;
-  /** The catalogue's index of the apps the page shows, built on the server. */
-  index: StoreSearchIndex;
-  /** Every app of the shelves, in their order (nothing is ranked). */
-  cards: readonly StoreSearchCard[];
-  /** The partners to try (the catalogue's `STORE_SEARCH_EXAMPLES`). */
-  examples: readonly StoreSearchExample[];
-  /** Where the request band sends a request (the empty result offers it with the typed name). */
-  requestHref: string;
-}) {
+/** The search's one state: what is typed, what was searched (after the pause) and its result. */
+interface SearchState {
+  value: string;
+  result: StoreSearchResult;
+  /** What is typed; the search runs after the pause. */
+  type: (text: string) => void;
+  /** Searches at once: Enter, or a partner to try. */
+  run: (text: string) => void;
+  clear: () => void;
+}
+
+function useSearchState(index: StoreSearchIndex): SearchState {
   const [value, setValue] = useState("");
   const [applied, setApplied] = useState("");
-  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setApplied(value), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [value]);
 
+  const result = useMemo(() => searchStore(index, applied), [index, applied]);
+  return useMemo(
+    () => ({
+      value,
+      result,
+      type: setValue,
+      run: (text: string) => {
+        setValue(text);
+        setApplied(text);
+      },
+      clear: () => {
+        setValue("");
+        setApplied("");
+      },
+    }),
+    [value, result],
+  );
+}
+
+/** The one key printed in the field focuses it from anywhere on the page that is not a field. */
+function useFocusKey(key: string, input: RefObject<HTMLInputElement | null>) {
   useEffect(() => {
-    const key = words.key;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== key || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target;
@@ -105,21 +135,31 @@ export function StoreSearch({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [words.key]);
+  }, [key, input]);
+}
 
-  const result = useMemo(() => searchStore(index, applied), [index, applied]);
+/**
+ * What was searched and what it found: "Results for {query}", each app found with its name, its
+ * status and its line (and "Works with Meta" when a partner's name found it), or the empty result
+ * with the request (the typed name carried along) and the way back to every app.
+ */
+function SearchResultsView({
+  words,
+  state,
+  cards,
+  requestHref,
+}: {
+  words: AppsStoreSearchWords;
+  state: SearchState;
+  cards: readonly StoreSearchCard[];
+  requestHref: string;
+}) {
+  const { result, clear } = state;
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const found = result.hits.flatMap((hit) => {
     const card = byId.get(hit.id);
     return card ? [{ hit, card }] : [];
   });
-
-  /** Searches at once: Enter, or a partner to try. */
-  const run = (text: string) => {
-    setValue(text);
-    setApplied(text);
-  };
-  const clear = () => run("");
   const typed = (
     <b className="font-semibold">
       <bdi>{result.query}</bdi>
@@ -127,54 +167,7 @@ export function StoreSearch({
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      <form
-        aria-label={words.label}
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(value);
-        }}
-      >
-        <SearchField fullWidth autoComplete="off" value={value} onChange={setValue} onClear={clear}>
-          <Label className="sr-only">{words.label}</Label>
-          <SearchField.Group className="h-12">
-            <SearchField.SearchIcon />
-            <SearchField.Input
-              ref={input}
-              aria-keyshortcuts={words.key}
-              className="text-base"
-              enterKeyHint="search"
-              placeholder={words.placeholder}
-            />
-            <SearchField.ClearButton />
-            <Kbd aria-hidden="true" className="me-2">
-              {words.key}
-            </Kbd>
-          </SearchField.Group>
-        </SearchField>
-      </form>
-
-      {examples.length > 0 ? (
-        <div aria-label={words.try} className="flex flex-wrap items-center gap-2" role="group">
-          <span aria-hidden="true" className="text-sm text-muted">
-            {words.try}
-          </span>
-          {examples.map((example) => (
-            // states: a HeroUI Button, which carries its own hover, press and focus ring
-            <Button
-              key={example.key}
-              size="sm"
-              variant="secondary"
-              onPress={() => run(example.name)}
-            >
-              {example.mark}
-              {example.name}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-
+    <>
       <p aria-live="polite" className="sr-only">
         {result.state === "idle" ? "" : fill(words.count, { count: found.length })}
       </p>
@@ -232,6 +225,172 @@ export function StoreSearch({
           )}
         </div>
       )}
+    </>
+  );
+}
+
+export function StoreSearch({
+  words,
+  index,
+  cards,
+  examples,
+  requestHref,
+}: {
+  words: AppsStoreSearchWords;
+  /** The catalogue's index of the apps the page shows, built on the server. */
+  index: StoreSearchIndex;
+  /** Every app of the shelves, in their order (nothing is ranked). */
+  cards: readonly StoreSearchCard[];
+  /** The partners to try (the catalogue's `STORE_SEARCH_EXAMPLES`). */
+  examples: readonly StoreSearchExample[];
+  /** Where the request band sends a request (the empty result offers it with the typed name). */
+  requestHref: string;
+}) {
+  const state = useSearchState(index);
+  const { value, type, run, clear } = state;
+  const input = useRef<HTMLInputElement>(null);
+  useFocusKey(words.key, input);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <form
+        aria-label={words.label}
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(value);
+        }}
+      >
+        <SearchField fullWidth autoComplete="off" value={value} onChange={type} onClear={clear}>
+          <Label className="sr-only">{words.label}</Label>
+          <SearchField.Group className="h-12">
+            <SearchField.SearchIcon />
+            <SearchField.Input
+              ref={input}
+              aria-keyshortcuts={words.key}
+              className="text-base"
+              enterKeyHint="search"
+              placeholder={words.placeholder}
+            />
+            <SearchField.ClearButton />
+            <Kbd aria-hidden="true" className="me-2">
+              {words.key}
+            </Kbd>
+          </SearchField.Group>
+        </SearchField>
+      </form>
+
+      {examples.length > 0 ? (
+        <div aria-label={words.try} className="flex flex-wrap items-center gap-2" role="group">
+          <span aria-hidden="true" className="text-sm text-muted">
+            {words.try}
+          </span>
+          {examples.map((example) => (
+            // states: a HeroUI Button, which carries its own hover, press and focus ring
+            <Button
+              key={example.key}
+              size="sm"
+              variant="secondary"
+              onPress={() => run(example.name)}
+            >
+              {example.mark}
+              {example.name}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
+      <SearchResultsView cards={cards} requestHref={requestHref} state={state} words={words} />
     </div>
   );
+}
+
+/* ------------------------------------------------------- the store's other pages (ACA-2604) */
+
+const SearchContext = createContext<SearchState | null>(null);
+
+/** The search's state for a part drawn inside `StoreSearchProvider`; null outside it. */
+const useSharedSearch = (): SearchState | null => useContext(SearchContext);
+
+/** The one search state the header's field, the results and the page's own parts share. */
+export function StoreSearchProvider({
+  index,
+  children,
+}: {
+  /** The catalogue's index of the store's apps, built on the server. */
+  index: StoreSearchIndex;
+  children: ReactNode;
+}) {
+  const state = useSearchState(index);
+  return <SearchContext.Provider value={state}>{children}</SearchContext.Provider>;
+}
+
+/**
+ * The header's field (board AppsStoreCategory): the same search in a narrower field, with the short
+ * placeholder; the key still focuses it. No partners to try: the home's band has them.
+ */
+export function StoreHeaderSearch({
+  words,
+  className,
+}: {
+  words: AppsStoreSearchWords;
+  className?: string;
+}) {
+  const state = useSharedSearch();
+  const input = useRef<HTMLInputElement>(null);
+  useFocusKey(words.key, input);
+  if (!state) return null;
+  const { value, type, run, clear } = state;
+  return (
+    <form
+      aria-label={words.label}
+      className={className}
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(value);
+      }}
+    >
+      <SearchField fullWidth autoComplete="off" value={value} onChange={type} onClear={clear}>
+        <Label className="sr-only">{words.label}</Label>
+        <SearchField.Group>
+          <SearchField.SearchIcon />
+          <SearchField.Input
+            ref={input}
+            aria-keyshortcuts={words.key}
+            enterKeyHint="search"
+            placeholder={words.placeholderShort}
+          />
+          <SearchField.ClearButton />
+        </SearchField.Group>
+      </SearchField>
+    </form>
+  );
+}
+
+/** What the header's search found, under the header (nothing while nothing is searched). */
+export function StoreSearchResults({
+  words,
+  cards,
+  requestHref,
+}: {
+  words: AppsStoreSearchWords;
+  /** Every app the search can find, as a result shows it. */
+  cards: readonly StoreSearchCard[];
+  /** The request action's address (`request.action.href`). */
+  requestHref: string;
+}) {
+  const state = useSharedSearch();
+  if (!state) return null;
+  return (
+    <div className="ld-wrap as-search-results">
+      <SearchResultsView cards={cards} requestHref={requestHref} state={state} words={words} />
+    </div>
+  );
+}
+
+/** The page's own parts: they step aside while a search shows, and come back when it is cleared. */
+export function StoreSearchBrowse({ children }: { children: ReactNode }) {
+  const state = useSharedSearch();
+  return <div hidden={state !== null && state.result.state !== "idle"}>{children}</div>;
 }

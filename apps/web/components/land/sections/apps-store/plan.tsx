@@ -36,6 +36,11 @@ export function StorePlan({ initial, children }: { initial: string; children: Re
   return <PlanContext.Provider value={{ plan, choose }}>{children}</PlanContext.Provider>;
 }
 
+/** The plan the page's prices are for (the category page's filter reads it); null outside `StorePlan`. */
+export function useStorePlan(): string | null {
+  return useContext(PlanContext)?.plan ?? null;
+}
+
 export function StorePlanPicker({
   label,
   plans,

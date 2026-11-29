@@ -6,14 +6,32 @@
  * and theme tokens only; every word and fact is handed in by the page, which reads the content and
  * the catalogue.
  */
-import { Check, ChevronRight, Link as LinkIcon, Lock, Tag } from "@gravity-ui/icons";
+import {
+  Check,
+  ChevronRight,
+  Comment,
+  Eye,
+  Key,
+  Link as LinkIcon,
+  Lock,
+  Receipt,
+  ShieldCheck,
+  Tag,
+} from "@gravity-ui/icons";
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
+import { Link } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { BrandIllustration } from "@/components/site/spot-illustration";
-import type { AppsStoreCategoryKey, AppsStoreFragment } from "@/lib/marketing/content";
+import type {
+  AppsStoreCategoryKey,
+  AppsStoreFragment,
+  AppsStoreMessageFragment,
+  AppsStoreRuleIcon,
+} from "@/lib/marketing/content";
 
+import { AoCrest } from "../addons/brand/crest";
 import { Chip, Eyebrow } from "../../kit/base";
 import { Roll } from "../../kit/motion";
 
@@ -167,21 +185,24 @@ export const CATEGORY_ILLUSTRATION: Record<AppsStoreCategoryKey, BrandIllustrati
 
 /**
  * A category card: the category's brand illustration on the illustration panel, its name, how many
- * apps the catalogue files there and up to four of their tiles.
+ * apps the store lists there and up to four of their tiles. With `href` the whole card is one link
+ * to the category's page (ACA-2604).
  */
 export function CategoryCard({
   art,
   name,
   count,
   tiles,
+  href,
 }: {
   art: ReactNode;
   name: string;
   count: string;
   tiles: ReactNode;
+  href?: string;
 }) {
-  return (
-    <article className="as-cat">
+  const body = (
+    <>
       <div aria-hidden="true" className="as-cat-art">
         {art}
       </div>
@@ -190,7 +211,14 @@ export function CategoryCard({
         <p className="as-cat-n">{count}</p>
         {tiles ? <div className="as-cat-tiles">{tiles}</div> : null}
       </div>
-    </article>
+    </>
+  );
+  if (!href) return <article className="as-cat">{body}</article>;
+  return (
+    // states: a HeroUI Link; the card's hover and focus ring are .as-cat-link's (apps-store.css)
+    <Link className="as-cat as-cat-link" href={href}>
+      {body}
+    </Link>
   );
 }
 
@@ -396,6 +424,119 @@ export function SampleToast({ title, line }: { title: string; line: string }) {
       <span className="flex min-w-0 flex-col">
         <span className="as-frag-strong">{title}</span>
         <span className="as-frag-note">{line}</span>
+      </span>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------------- the category page */
+
+/**
+ * A card's stage on the category page (board AppsStoreCategory): sample words drawn as what a family
+ * receives (an email, a text, a chat message), one ring, cut at the card's edge. A picture of the
+ * product that does nothing, so it is hidden from assistive technology; the card says what it is.
+ */
+export function StageFragment({ fragment }: { fragment: AppsStoreMessageFragment }) {
+  return (
+    <div aria-hidden="true" className="as-stage">
+      <div className="as-frag as-stage-frag">
+        <div className="as-msg">
+          <div className="as-msg-head">
+            <span className="as-msg-av">
+              {fragment.kind === "text" ? <Comment /> : <AoCrest size={20} />}
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="as-msg-from">{fragment.from}</span>
+              <span className={cn("as-msg-via", fragment.kind === "chat" && "is-verified")}>
+                {fragment.kind === "chat" ? <Check /> : null}
+                {fragment.via}
+              </span>
+            </span>
+            <span className="as-msg-time">{fragment.time}</span>
+          </div>
+          {fragment.kind === "email" ? (
+            <>
+              {fragment.subject ? <span className="as-msg-subj">{fragment.subject}</span> : null}
+              <span className="as-msg-prev">{fragment.body}</span>
+              {fragment.badge ? (
+                <span className="as-msg-badge">
+                  <Check />
+                  {fragment.badge}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <span className="as-msg-bubble">{fragment.body}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A row card ("Also useful", board AppsStoreCategory): the tile at 48 or the partner's mark, then the
+ * name with its status chip when not Live, one line, the fact chip and the works-with line.
+ */
+export function StoreRowCard({
+  tile,
+  name,
+  status,
+  tagline,
+  facts,
+  worksWith,
+}: {
+  tile: ReactNode;
+  name: string;
+  status?: ReactNode;
+  tagline: string;
+  facts?: ReactNode;
+  worksWith?: ReactNode;
+}) {
+  return (
+    <article className="as-card as-row">
+      {tile}
+      <div className="as-row-body">
+        <div className="as-row-top">
+          <h3 className="as-card-t">{name}</h3>
+          {status}
+        </div>
+        <p className="as-card-line">{tagline}</p>
+        {facts ? <div className="as-card-facts">{facts}</div> : null}
+        {worksWith}
+      </div>
+    </article>
+  );
+}
+
+/** Each rule icon of the category page's rules panel (ui.md: soft square, 18 px icon). */
+const RULE_ICON: Record<AppsStoreRuleIcon, ComponentType<SVGProps<SVGSVGElement>>> = {
+  shield: ShieldCheck,
+  lock: Lock,
+  log: Receipt,
+  eye: Eye,
+  key: Key,
+};
+
+/** One rule of the rules panel: its icon, a bold line and a muted line. */
+export function StoreRule({
+  icon,
+  title,
+  body,
+}: {
+  icon: AppsStoreRuleIcon;
+  title: string;
+  body: string;
+}) {
+  const I = RULE_ICON[icon];
+  return (
+    <div className="as-rule">
+      <span aria-hidden="true" className="as-rule-ico">
+        <I />
+      </span>
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="as-rule-t">{title}</span>
+        <span className="as-rule-p">{body}</span>
       </span>
     </div>
   );

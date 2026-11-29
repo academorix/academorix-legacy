@@ -31,9 +31,11 @@
  * Motion (checklist C1): the cards rise into place on entry (`Stagger`) and the prices roll
  * (`Roll`), once per page view; reduced motion shows everything settled.
  *
- * The store is its own site: links back to the landing are absolute (a relative address on the
- * store host would open a store page), and the landing's header and footer step aside
- * (`PlainShell bare`) for the store's own header and footer.
+ * The header, the request slab and the footer are the store's frame (./chrome.tsx: the store is its
+ * own site, so links back to the landing are absolute and the landing's header and footer step
+ * aside); an app's card, facts, status and search result are drawn by the store's kit (./kit.tsx),
+ * the same as on the category pages (ACA-2604). Each category card links to its page and counts the
+ * apps that page lists (`storeListedApps`), and the footer's categories are links too.
  */
 import { Link } from "@heroui/react";
 import { installOffer, storeShowsInstall } from "@academorix/domain";
@@ -41,7 +43,7 @@ import type { AppIconName } from "@academorix/brand/app-icons";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-import { ACADEMY_PLAN_IDS, type AcademyPlanId } from "@/lib/marketing/plan-facts";
+import { ACADEMY_PLAN_IDS } from "@/lib/marketing/plan-facts";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
 import type { AppsStoreHomeSection } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
@@ -50,10 +52,8 @@ import { priceTable } from "@/lib/marketing/prices/book";
 import { defaultCurrencyFor } from "@/lib/marketing/prices/currency";
 import { resolveText, type PriceContext } from "@/lib/marketing/prices/resolve";
 import { price } from "@/lib/marketing/prices/tokens";
-import { SITE_URL } from "@/lib/marketing/site";
 import {
   addOnKey,
-  priceLineText,
   pricedOnSomePlan,
   storeCategoryCounts,
   storeEnv,
@@ -61,68 +61,37 @@ import {
   storeSampleRows,
   storeShelves,
   storeSpotlights,
-  type StoreEntry,
-  type StoreFact,
-  type StoreFactSource,
-  type StoreStatus,
 } from "@/lib/marketing/content/apps-store";
-import { storeAvailabilityIn, storePageApps } from "@/lib/apps-store/catalogue";
+import { storePageApps } from "@/lib/apps-store/catalogue";
 import type { StoreAppEntry } from "@/lib/apps-store/catalogue-model";
+import { storeListedApps } from "@/lib/apps-store/category";
 import { storeOrigin, storeUrl } from "@/lib/apps-store/hosts.mjs";
 import { storeInstallHref } from "@/lib/apps-store/install";
-import { storeAppLine, storeSearchExamples, storeSearchIndex } from "@/lib/apps-store/search-data";
 import { INTEGRATION_DIRECTORY } from "@/components/land/sections/integrations/catalogue";
 import { getCatalogue } from "@/lib/website/catalogue";
 import { getStatusMap } from "@/lib/website/status";
 
-import { Wordmark } from "../../brand/wordmark";
 import { AppTile } from "../../kit/app-tile";
-import { Eyebrow, More, Section, Status, Title, type StatusKind } from "../../kit/base";
-import { Cta } from "../../kit/cta";
-import { SiteLink } from "../../kit/link";
+import { Eyebrow, More, Section, Status, Title } from "../../kit/base";
 import { Stagger } from "../../kit/motion";
 import { hasPhoto, Photo } from "../../kit/photo";
-import { PROVIDER_MARKS, ProviderTile, type TileSize } from "../../kit/provider";
-import { PlainShell } from "../../shell/plain-shell";
-import { LanguageSwitch } from "../../util/preferences";
+import { StoreFooter, StoreHeader, StoreRequestSlab, onLanding, storeCategoryHref } from "./chrome";
+import { FIRST_PLAN, makeStoreKit } from "./kit";
 import {
   CATEGORY_ILLUSTRATION,
   CategoryArt,
   CategoryCard,
-  FACT_ICON,
-  FactChip,
   PlanVariants,
   SamplePanel,
   SampleToast,
   Spotlight,
-  StoreCard,
   StoreFragment,
   WorksWith,
   type PlanVariant,
   type SampleRowView,
-  type StorePartnerView,
 } from "./parts";
 import { StorePlan, StorePlanPicker } from "./plan";
-import { StoreSearch, type StoreSearchCard, type StoreSearchExample } from "./store-search";
-
-const STATUS_KIND: Record<StoreStatus, StatusKind> = {
-  live: "ok",
-  beta: "beta",
-  coming: "coming",
-};
-
-/** A landing address as an absolute one: on the store host a relative address is a store page. */
-const onLanding = (href: string): string =>
-  href.startsWith("/") && !href.startsWith("//") ? `${SITE_URL}${href}` : href;
-
-/** The plan the prices open on (the board prices on Pro). */
-const FIRST_PLAN: AcademyPlanId = "pro";
-
-/** The provider tile's size class for a tile of `px`. */
-const markSize = (px: number): TileSize => (px >= 52 ? "lg" : px >= 36 ? "sm" : "xs");
-
-/** The copyright year, read once per process (the page renders on the server). */
-const YEAR = new Date().getFullYear();
+import { StoreSearch } from "./store-search";
 
 /** A named adult of the photo library: the library names the person only on an adult's portrait. */
 function adultPhoto(id: string): boolean {
@@ -150,99 +119,17 @@ export async function AppsStoreHome({
   const appById = new Map(apps.map((a) => [a.id, a]));
   const ctx: PriceContext = { currency: defaultCurrencyFor(locale), table: priceTable(catalogue) };
   const prefix = locale === DEFAULT_LOCALE ? "" : `/${locale}`;
-  const home = storeUrl("/", prefix, storeOrigin(process.env.NEXT_PUBLIC_APPS_STORE_URL));
+  const origin = storeOrigin(process.env.NEXT_PUBLIC_APPS_STORE_URL);
+  const home = storeUrl("/", prefix, origin);
+  const categoryHref = storeCategoryHref(prefix, origin);
   const anchor = section.anchor ?? section._key;
-  const lang = locale === "ar" ? "ar" : "en";
   const s = section.shelves;
   const cardWords = section.cards;
   const requestHref = section.request.action.href;
 
-  const statusOf = (status: StoreStatus) => (
-    <Status kind={STATUS_KIND[status]}>{section.statusWords[status]}</Status>
-  );
-  const planName = (plan: AcademyPlanId) =>
-    section.plans.find((p) => p.plan === plan)?.name ?? plan;
-  const plans = ACADEMY_PLAN_IDS.map((plan) => ({ key: plan, name: planName(plan) }));
-  /** What the store can say about an app where the page is served: one answer, status and offers. */
-  const factSource = (app: StoreAppEntry): StoreFactSource => ({
-    availability: storeAvailabilityIn(app, env),
-    requirements: app.requirements,
-  });
-  const appStatus = (id: string): StoreStatus | null => {
-    const app = appById.get(id);
-    return app ? storeAvailabilityIn(app, env).status : null;
-  };
-
-  /** An app's name as the store says it: the section's name of an add-on, a provider's own name. */
-  const appName = (app: StoreAppEntry): string =>
-    app.ref.kind === "addOn"
-      ? (section.addOnNames.find((n) => n.addOn === app.id)?.name ?? app.name[lang])
-      : app.name.en;
-
-  /** The app's tile (ours), its partner's mark, or nothing (the name stands alone). */
-  const tileOf = (app: StoreAppEntry, px: number): ReactNode => {
-    if (app.icon.kind === "app") return <AppTile name={app.icon.name} size={px} />;
-    if (app.icon.kind === "mark") {
-      const mark = Object.hasOwn(PROVIDER_MARKS, app.icon.partner)
-        ? PROVIDER_MARKS[app.icon.partner]
-        : null;
-      return <ProviderTile entry={{ name: appName(app), mark }} size={markSize(px)} />;
-    }
-    return null;
-  };
-
-  /** "Works with" a card shows: every partner but the provider the app itself is. */
-  const partnersOf = (app: StoreAppEntry): StorePartnerView[] =>
-    app.worksWith
-      .filter((p) => p.key !== app.id)
-      .map((p) => ({
-        key: p.key,
-        name: p.name,
-        mark: p.mark ? (
-          <ProviderTile entry={{ name: p.name, mark: PROVIDER_MARKS[p.key] }} size="xs" />
-        ) : null,
-        status: appStatus(p.key) === "coming" ? statusOf("coming") : undefined,
-      }));
-
-  const factText = (fact: StoreFact): string => {
-    if (fact.kind === "price")
-      return priceLineText(section.priceLines[fact.parts.line], fact.parts, ctx);
-    if (fact.kind === "free") return cardWords.free;
-    if (fact.kind === "included") return cardWords.included;
-    if (fact.kind === "includedOn")
-      return fill(cardWords.includedOn, { plan: planName(fact.plan) });
-    return fill(cardWords.needs, { plan: planName(fact.plan) });
-  };
-  const factIcon = (fact: StoreFact) =>
-    FACT_ICON[fact.kind === "includedOn" ? "included" : fact.kind];
-
-  /** The card's fact chip for every plan (one chip when every plan says the same). */
-  const factsOf = (app: StoreAppEntry): ReactNode => {
-    const variants = ACADEMY_PLAN_IDS.map((plan): PlanVariant => {
-      const fact = storeFact(factSource(app), plan);
-      if (!fact) return { plan, text: "", node: null };
-      const text = factText(fact);
-      return {
-        plan,
-        text,
-        node: <FactChip icon={factIcon(fact)} roll={fact.kind === "price"} text={text} />,
-      };
-    });
-    return variants.some((v) => v.node) ? <PlanVariants variants={variants} /> : null;
-  };
-
-  const card = (app: StoreAppEntry, status: StoreStatus, foot?: ReactNode) => (
-    <StoreCard
-      by={app.icon.kind === "app" ? cardWords.by : undefined}
-      facts={factsOf(app)}
-      foot={foot}
-      name={appName(app)}
-      status={status === "live" ? undefined : statusOf(status)}
-      tagline={app.tagline[lang]}
-      tile={tileOf(app, 56)}
-      worksWith={<WorksWith label={cardWords.worksWith} partners={partnersOf(app)} />}
-    />
-  );
+  const kit = makeStoreKit({ section, apps, env, ctx, locale });
+  const { statusOf, planName, plans, factSource, appStatus, appName, tileOf, partnersOf } = kit;
+  const { factText, card, idOf } = kit;
 
   const grid = (items: readonly { key: string; node: ReactNode }[]) => (
     <Stagger as="ul" className="as-grid3">
@@ -286,8 +173,6 @@ export async function AppsStoreHome({
     return [{ key: app.id, node: card(app, addOn.status, <PlanVariants variants={handOff} />) }];
   });
 
-  const idOf = (entry: StoreEntry): string =>
-    entry.kind === "connection" ? entry.id : addOnKey(entry.id);
   const comingCards = shelves.coming.flatMap((entry) => {
     const app = appById.get(idOf(entry));
     return app ? [{ key: app.id, node: card(app, entry.status) }] : [];
@@ -295,7 +180,9 @@ export async function AppsStoreHome({
 
   /* ------------------------------------------------------------------------ the categories */
 
-  const counts = storeCategoryCounts(apps);
+  // What each category's page lists (a Coming app with its status; an add-on no plan prices is off).
+  const listedApps = storeListedApps(apps, env).map((a) => a.entry);
+  const counts = storeCategoryCounts(listedApps);
   const tilesIn = (list: readonly StoreAppEntry[]): ReactNode => {
     const names: AppIconName[] = [];
     for (const app of list)
@@ -309,8 +196,9 @@ export async function AppsStoreHome({
       <CategoryCard
         art={<CategoryArt name={CATEGORY_ILLUSTRATION[c.category]} />}
         count={fill(section.categories.count, { count: counts[c.category] })}
+        href={categoryHref(c.category)}
         name={c.name}
-        tiles={tilesIn(apps.filter((a) => a.category === c.category))}
+        tiles={tilesIn(listedApps.filter((a) => a.category === c.category))}
       />
     ),
   }));
@@ -340,9 +228,9 @@ export async function AppsStoreHome({
             />
           </>
         }
-        count={fill(section.categories.count, { count: apps.length })}
+        count={fill(section.categories.count, { count: listedApps.length })}
         name={section.categories.all}
-        tiles={tilesIn(apps)}
+        tiles={tilesIn(listedApps)}
       />
     ),
   };
@@ -450,79 +338,24 @@ export async function AppsStoreHome({
 
   /* ---------------------------------------------------------------------------- the search */
 
-  /**
-   * Every app of the shelves, in their order, as the search finds it: its catalogue id, the name
-   * the page shows, its line in the page's language and the shelves' status (a Coming app shows as
-   * Coming; a result never carries a sum of money).
-   */
-  const searchable = [...shelves.free, ...shelves.addOns, ...shelves.coming].map(
-    (entry): StoreSearchCard => {
-      const id = idOf(entry);
-      const app = appById.get(id);
-      return {
-        id,
-        name: app ? appName(app) : entry.kind === "connection" ? entry.name : id,
-        tagline: storeAppLine(id, locale),
-        status: statusOf(entry.status),
-      };
-    },
-  );
-  const shown = searchable.map(({ id, name }) => ({ id, name }));
-
-  /** The partners to try under the field, each with its own mark (none drawn where none exists). */
-  const examples = storeSearchExamples(shown).map(({ key, name }): StoreSearchExample => ({
-    key,
-    name,
-    mark: <ProviderTile entry={{ name, mark: PROVIDER_MARKS[key] ?? null }} size="xs" />,
-  }));
-
-  const cats = section.categories.items;
-  const footerCats = (list: typeof cats) =>
-    list.map((c) => (
-      <li className="as-foot-text" key={c.category}>
-        {c.name}
-      </li>
-    ));
+  // The store's search over the shelves' apps and every other listed app, built by the kit (the
+  // same on every store page).
+  const search = kit.search(shelves, listedApps);
 
   return (
     <StorePlan initial={FIRST_PLAN}>
-      <PlainShell bare />
-      <div className="as-head">
-        <nav aria-label={section.bar.label} className="ld-wrap as-bar">
-          {/* states: a HeroUI Link, which carries its own hover, press and focus ring */}
-          <Link className="as-brand" href={home}>
-            <Wordmark className="h-6 w-auto" locale={locale} />
-            <span className="as-brand-apps">{section.bar.home}</span>
-          </Link>
-          {/* states: a HeroUI Link, which carries its own hover, press and focus ring */}
+      <StoreHeader
+        home={home}
+        lead={
+          // states: a HeroUI Link, which carries its own hover, press and focus ring
           <Link className="as-bar-link max-md:hidden" href={requestHref}>
             {section.bar.request}
           </Link>
-          {/* phone: the actions wrap to their own row (.as-bar-actions); Sign in never hides */}
-          <span className="as-bar-actions ms-auto flex items-center gap-2">
-            <StorePlanPicker className="max-lg:hidden" label={section.bar.plan} plans={plans} />
-            <LanguageSwitch variant="header" />
-            <Cta
-              href={onLanding(section.bar.signIn.href)}
-              size="sm"
-              track="cta.store.signIn"
-              variant="ghost"
-              volt={false}
-            >
-              {section.bar.signIn.label}
-            </Cta>
-            <Cta
-              href={onLanding(section.bar.bookDemo.href)}
-              size="sm"
-              track="cta.store.bookDemo"
-              variant="primary"
-              volt={false}
-            >
-              {section.bar.bookDemo.label}
-            </Cta>
-          </span>
-        </nav>
-      </div>
+        }
+        locale={locale}
+        plans={plans}
+        section={section}
+      />
 
       <Section ownHead head={false} id={anchor} section={section} tone="night">
         <div className="as-hero">
@@ -533,9 +366,9 @@ export async function AppsStoreHome({
             </Title>
             <p className="ld-lead text-muted">{section.lede}</p>
             <StoreSearch
-              cards={searchable}
-              examples={examples}
-              index={storeSearchIndex(shown)}
+              cards={search.cards}
+              examples={search.examples}
+              index={search.index}
               requestHref={section.request.action.href}
               words={section.search}
             />
@@ -648,78 +481,8 @@ export async function AppsStoreHome({
         </Section>
       ) : null}
 
-      <Section
-        head={false}
-        kind="lk-cta"
-        label={section.request.title}
-        section={{ _key: "request" }}
-      >
-        <div className="as-request">
-          <div className="flex flex-col gap-4">
-            <Eyebrow>{section.request.eyebrow}</Eyebrow>
-            <Title as="h2" size="display">
-              {section.request.title}
-            </Title>
-            <p className="ld-lead">{section.request.body}</p>
-          </div>
-          <div className="as-request-act">
-            <Cta block href={requestHref} size="lg" track="cta.store.request" variant="primary">
-              {section.request.action.label}
-            </Cta>
-            <p className="as-request-fine">{section.request.fine}</p>
-          </div>
-        </div>
-      </Section>
-
-      {/* Not a <footer>: the bare plain shell hides every footer of the page (styles/land/flows.css). */}
-      <div className="ld-wrap as-foot">
-        <div className="as-foot-top">
-          <div className="as-foot-brand">
-            <span className="as-brand">
-              <Wordmark className="h-6 w-auto" locale={locale} />
-              <span className="as-brand-apps">{section.bar.home}</span>
-            </span>
-            <p className="as-foot-blurb">{section.footer.blurb}</p>
-          </div>
-          <nav aria-label={section.bar.label} className="as-foot-cols">
-            <div>
-              <p className="as-foot-h">{section.footer.apps}</p>
-              <ul>{footerCats(cats.slice(0, 4))}</ul>
-            </div>
-            <div>
-              <p className="as-foot-h">{section.footer.moreApps}</p>
-              <ul>
-                {footerCats(cats.slice(4))}
-                <li>
-                  {/* states: a HeroUI Link, which carries its own hover, press and focus ring */}
-                  <Link className="as-foot-link" href={requestHref}>
-                    {section.bar.request}
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            {section.footer.columns.map((col) => (
-              <div key={col._key ?? col.title}>
-                <p className="as-foot-h">{col.title}</p>
-                <ul>
-                  {col.links.map((l) => (
-                    <li key={l.href}>
-                      <SiteLink className="as-foot-link" href={onLanding(l.href)}>
-                        {l.label}
-                      </SiteLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
-        </div>
-        <div className="as-foot-fine">
-          <p>{section.footer.worksWith}</p>
-          <p>{section.footer.prices}</p>
-          <p className="ms-auto">{fill(section.footer.copyright, { year: YEAR })}</p>
-        </div>
-      </div>
+      <StoreRequestSlab section={section} />
+      <StoreFooter categoryHref={categoryHref} locale={locale} section={section} />
     </StorePlan>
   );
 }

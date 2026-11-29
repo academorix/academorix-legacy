@@ -70,7 +70,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 | MUST | No stand-in people anywhere: never a grey bar, grey circle, generic person glyph or "Lorem" line for a person or their words, in product, boards, shots, decks or emails | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Three or more people in one place: `AvatarGroup` with "+N" and every name in the label | [Avatar group](#avatar-group) |
-| MUST | A country name has its flag, except the hosting/data-location line, which uses the map pin (CTO ruling 29 Nov, FIG-88); a language never does | [Flags](#flags) |
+| MUST | A country name has its flag, except the hosting/processing location line, which uses the map pin (CTO ruling 29 Nov, FIG-88); a language never does | [Flags](#flags) |
 | MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
 | MUST | Marketing and boards use realistic photos of a fictional cast; no real child, academy or sportswear brand | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 
@@ -1449,7 +1449,7 @@ Boards: `docs/design/ai-sources`.
 - **Ops switch.** Three surfaces on the page ground: Primary (the provider as a segment, the model as the
   picker), Fallback (No fallback or a provider, its model, and what starts it as checkboxes; a refusal or a
   safety block is never a choice), and the providers academies may choose (checkbox cards). Each chosen model
-  shows its status chip, where the data goes (flag, then the place), the price per 1,000 tokens with the date it
+  shows its status chip, where the data goes (pin, then the place), the price per 1,000 tokens with the date it
   was read, and the addendum note as a neutral chip that informs and never blocks. A model that is not available
   yet stays in the list, disabled, with its icon, "Not available yet" and the server's reason under it. Recent
   changes sit beside the form. Saving is one confirm: the changes as "from … to …" lines, what moves, a reason
@@ -2208,8 +2208,12 @@ rest as a count ("+4"), with every name in the accessible label.
 
 ### Flags
 
-A country or region name is preceded by its flag, from `country-flag-icons`, decorative
-(`aria-hidden`). A language is never shown with a flag (section 4, "Navigation").
+A country or region name shown as a country is preceded by its flag, from `country-flag-icons`,
+decorative (`aria-hidden`): a phone code, a nationality, the country of a currency. **MUST** The one
+exception is a line that says where data is hosted or processed (CTO ruling 29 Nov, FIG-88): it uses
+the map pin from the platform icon set (Gravity on web, Lucide on mobile), never a flag, followed by
+the place written in words. The pin is decorative (`aria-hidden`); the place is never left to the icon.
+A language is never shown with a flag (section 4, "Navigation").
 
 ### Verification marks (ACA-2323)
 

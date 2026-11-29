@@ -1,19 +1,25 @@
 // `pnpm --filter @academorix/docs test`: the screenshot pipeline (docs plan section 8; ACA-2688 the
-// console). The captures themselves run on the Mac lane; these tests prove what can be proved
-// without a browser:
+// console, ACA-2689 the app). The captures themselves run on the Mac lane; these tests prove what
+// can be proved without a browser or a simulator:
 //   - the real catalogue passes its check against the console router, the app's routes, the demo
 //     accounts and the guide manifest, and the check catches each kind of mistake
 //   - the runs, the manifest, the clip and crop arithmetic and the console's storage are right
-//   - the script plans without a browser, and refuses to capture without its secret
+//   - the generated Maestro flow signs in by e-mail, never carries a password, sets the mode and the
+//     language, captures each shot and puts the language back
+//   - both scripts plan without a browser, and refuse to capture without their secret or on the
+//     shared simulator
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { APP_ID, deepLink, flowName, runFlow } from "../lib/app-flows.mjs";
 import {
   CONSOLE_STORAGE,
+  SHARED_DEV_SIMULATOR,
   capturePlan,
   clipAround,
   clipBand,
@@ -21,6 +27,8 @@ import {
   manifestProblems,
   missingCaptures,
   pageMismatch,
+  pixelBand,
+  pngSize,
   readDemoAccounts,
   readMobileRoutes,
   readShotInputs,
@@ -58,6 +66,7 @@ const problemsOf = (entries) => validateCatalogue(entries, inputs);
 test("the real catalogue passes its check", () => {
   assert.deepEqual(problemsOf(catalogue), []);
   assert.ok(Object.values(catalogue).some((s) => s.app === "console"));
+  assert.ok(Object.values(catalogue).some((s) => s.app === "mobile"));
 });
 
 test("a good console shot and a good app shot pass", () => {
@@ -248,6 +257,77 @@ test("the clip keeps a margin around the focus and stays inside the shot", () =>
   });
 });
 
+test("an app crop is worked out in the simulator's pixels", () => {
+  const png = Buffer.alloc(24);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png);
+  png.writeUInt32BE(1206, 16);
+  png.writeUInt32BE(2622, 20);
+  const size = pngSize(png);
+  assert.deepEqual(size, { width: 1206, height: 2622 });
+  assert.equal(pngSize(Buffer.from("not a png at all, sorry")), null);
+  assert.deepEqual(pixelBand({ y: 100, height: 300 }, size, 402), {
+    y: 300,
+    height: 900,
+    width: 1206,
+  });
+  assert.deepEqual(pixelBand({ y: 800, height: 200 }, size, 402), {
+    y: 2400,
+    height: 222,
+    width: 1206,
+  });
+});
+
+test("the app flow signs in by e-mail, sets mode and language, captures and restores", () => {
+  const subflows = join(root, "apps/mobile/.maestro/subflows");
+  const run = {
+    lang: "ar",
+    mode: "light",
+    person: "sara@elite.academy",
+    ids: ["app-family-schedule", "app-coach-today"],
+  };
+  const entries = {
+    "app-family-schedule": catalogue["app-family-schedule"],
+    "app-coach-today": catalogue["app-coach-today"],
+  };
+  const flow = runFlow(run, entries, { subflows, labels: { light: "Light", dark: "Dark" } });
+  const lines = flow.split("\n");
+  assert.ok(lines.includes(`appId: ${APP_ID}`));
+  assert.ok(flow.includes(`file: ${JSON.stringify(join(subflows, "sign-in-persona.yaml"))}`));
+  assert.ok(flow.includes('EMAIL: "sara@elite.academy"'));
+  assert.ok(!/PASSWORD/i.test(flow), "a flow never carries a password");
+  assert.ok(flow.includes('- tapOn: "Light"'));
+  assert.ok(flow.indexOf('- tapOn: "Light"') < flow.indexOf("set-language.yaml"));
+  assert.ok(!lines.includes("- back"), "the flow relaunches instead of a back gesture");
+  assert.ok(flow.indexOf("- stopApp") > flow.indexOf('- tapOn: "Light"'));
+  assert.ok(flow.includes('LANG: "ar"'));
+  assert.ok(flow.includes('- openLink: "academorix://family/schedule"'));
+  assert.ok(flow.includes('id: "today.content"'));
+  assert.ok(flow.includes('- takeScreenshot: "${OUT}/app-family-schedule"'));
+  assert.ok(flow.includes('- takeScreenshot: "${OUT}/app-coach-today"'));
+  assert.ok(flow.lastIndexOf('LANG: "en"') > flow.lastIndexOf("takeScreenshot"));
+  assert.ok(
+    lines
+      .filter((l) => l.trim() !== "")
+      .at(-1)
+      ?.includes("sign-out-persona.yaml"),
+  );
+  for (const m of flow.matchAll(/file: "([^"]+)"/g))
+    assert.ok(existsSync(m[1] ?? ""), `${m[1]} exists`);
+  const english = runFlow({ ...run, lang: "en" }, entries, {
+    subflows,
+    labels: { light: "Light", dark: "Dark" },
+  });
+  assert.ok(!english.includes("set-language.yaml"));
+  assert.equal(deepLink("/athlete/progress"), "academorix://athlete/progress");
+  assert.equal(flowName(run), "ar-light-sara.yaml");
+});
+
+test("the app flow's mode labels are the catalogue's", () => {
+  const en = JSON.parse(readFileSync(join(root, "packages/figentra/i18n/locales/en.json"), "utf8"));
+  assert.equal(typeof en["theming.mode.light"], "string");
+  assert.equal(typeof en["theming.mode.dark"], "string");
+});
+
 /** Run one of the scripts with a clean environment (no password, no console). */
 function script(name, args) {
   const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "" };
@@ -258,15 +338,37 @@ function script(name, args) {
   });
 }
 
-test("the console script plans without a browser", () => {
+test("both scripts plan without a browser or a simulator", () => {
   const consolePlan = script("screenshots.mjs", ["--plan"]);
   assert.equal(consolePlan.status, 0, consolePlan.stderr);
   assert.match(consolePlan.stdout, /screenshots: \d+ runs/);
+  const appPlan = script("app-shots.mjs", ["--plan"]);
+  assert.equal(appPlan.status, 0, appPlan.stderr);
+  assert.match(appPlan.stdout, /app-shots: \d+ runs/);
   assert.equal(script("screenshots.mjs", ["--plan", "app-family-schedule"]).status, 1);
 });
 
-test("no capture starts without its secret", () => {
+test("the app script writes its flows without a simulator", () => {
+  const dir = mkdtempSync(join(tmpdir(), "docs-app-flows-"));
+  const res = script("app-shots.mjs", ["--flows", dir, "app-coach-today"]);
+  assert.equal(res.status, 0, res.stderr);
+  assert.deepEqual(readdirSync(dir).sort(), [
+    "ar-dark-lina.yaml",
+    "ar-light-lina.yaml",
+    "en-dark-lina.yaml",
+    "en-light-lina.yaml",
+  ]);
+});
+
+test("no capture starts without its secret, and never on the shared simulator", () => {
   const consoleRun = script("screenshots.mjs", []);
   assert.equal(consoleRun.status, 2);
   assert.match(consoleRun.stderr, /PREVIEW_DEMO_PASSWORD/);
+  assert.equal(script("app-shots.mjs", []).status, 2);
+  const shared = script("app-shots.mjs", ["--device", SHARED_DEV_SIMULATOR]);
+  assert.equal(shared.status, 2);
+  assert.match(shared.stderr, /shared dev simulator/);
+  const noPassword = script("app-shots.mjs", ["--device", "00000000-0000-0000-0000-000000000000"]);
+  assert.equal(noPassword.status, 2);
+  assert.match(noPassword.stderr, /DEMO_PASSWORD/);
 });

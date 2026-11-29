@@ -83,9 +83,16 @@ frontmatter ([docs-frontmatter.md](docs-frontmatter.md)). A "Coming" product get
 
 ## Screenshots
 
-- Only the demo academy and its fictional cast, captured by script (`apps/docs/scripts/screenshots.mjs`).
-- A page shows only shots listed in `apps/docs/lib/shots.catalogue.json`. A page that cites a missing
-  shot fails the lint and the build.
+- Only the demo academy and its fictional cast, captured by script on the Mac lane (box agents have
+  no browser): the console by `apps/docs/scripts/screenshots.mjs` (Playwright against the local
+  preview and the demo seed, at 2x), the app by `apps/docs/scripts/app-shots.mjs` (an iOS simulator
+  driven by Maestro flows made from the catalogue, signed in as the demo accounts).
+- A page shows only shots listed in `apps/docs/lib/shots.catalogue.json`, the only list. A page that
+  cites a missing shot fails the lint and the build.
+- A new shot is a catalogue entry: an id starting `console-` or `app-`, the path, the demo person
+  (`as`, from `docs/DEMO-ACCOUNTS.md`), the size, an English caption and alt text, and `focus` (a
+  console guide anchor) or `crop` to cut it to the part that matters. Check it with
+  `pnpm --filter @academorix/docs screenshots:plan` or `app-shots:plan`; the tests run the same check.
 - Crop to the part that proves the step. Never stretch.
 - Frame by subject: a browser for sites, a phone for the app, a tablet for the station, a bare stage
   for a fragment.

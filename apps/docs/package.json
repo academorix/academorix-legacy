@@ -22,7 +22,9 @@
     "og:cards": "node --experimental-transform-types --no-warnings --import ../../tools/scripts/ts-resolve.mjs scripts/og-cards.mjs",
     "test": "node --test scripts/*.test.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "screenshots:plan": "node scripts/screenshots.mjs --plan"
+    "screenshots:plan": "node scripts/screenshots.mjs --plan",
+    "app-shots": "node scripts/app-shots.mjs",
+    "app-shots:plan": "node scripts/app-shots.mjs --plan"
   },
   "dependencies": {
     "@academorix/brand": "workspace:^",

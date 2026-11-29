@@ -163,6 +163,20 @@ export const ACADEMORIX_EVENTS = defineEvents({
     size: p.enum(["none", "minimal", "full"]),
   },
 
+  // --- first-run welcome (ACA-2835): enums and numbers only ------------------------------------
+  // Finished (`welcome_seen`) or skipped / a link won (`welcome_skipped`): how long it showed, and
+  // where it ended (0 = the opening, then the page). Time to first action is the funnel from here.
+  welcome_seen: {
+    surface: p.enum(["desktop", "console", "mobile"]),
+    seconds: p.number(),
+  },
+  welcome_skipped: {
+    surface: p.enum(["desktop", "console", "mobile"]),
+    method: p.enum(["skip", "link"]),
+    step: p.number(),
+    seconds: p.number(),
+  },
+
   // --- walkthrough stories + push primer (spec 053): coded ids and enums only --------------
   story_shown: {
     story_id: p.label(),

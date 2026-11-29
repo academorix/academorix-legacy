@@ -35,12 +35,19 @@ export interface OpeningPace {
   holdMs: number;
 }
 
+/**
+ * Ten pictograms take 2.85 s from the first cut to page one: never more than 3 s (ACA-2835, CTO
+ * refinements). The recording rings on under page one and fades as the opening closes.
+ */
 export const OPENING_PACE: OpeningPace = {
-  firstCutMs: 230,
-  lastCutMs: 130,
-  gatherMs: 620,
-  holdMs: 1700,
+  firstCutMs: 170,
+  lastCutMs: 100,
+  gatherMs: 500,
+  holdMs: 1000,
 };
+
+/** The longest the opening may run (seconds), the test's bound for the real pace. */
+export const OPENING_MAX_S = 3;
 
 /** The timeline for `count` pictograms: cuts that quicken, the gather, the landing, the rest. */
 export function openingSchedule(count: number, pace: OpeningPace = OPENING_PACE): OpeningSchedule {
@@ -188,6 +195,8 @@ export function tickPitch(index: number, count: number): number {
 /** Loudness on a 0–1 scale: the ticks sit clearly under the landing. */
 const TICK_GAIN = 0.11;
 const HIT_GAIN = 0.8;
+/** How long the sound takes to fade once the opening closes (seconds). */
+const CLOSE_FADE_S = 0.6;
 const TICK_S = 0.045;
 /** Where the recording's strong strike begins; the buffer is played from here. */
 export const HIT_OFFSET_S = 0.27;
@@ -328,6 +337,11 @@ export async function startOpening(
   const out = ctx.createGain();
   out.gain.value = 1;
   out.connect(ctx.destination);
+  // Once the picture hands over, the sound fades out instead of stopping dead, then the context closes.
+  const fadeOut = () => {
+    out.gain.setTargetAtTime(0, ctx.currentTime, CLOSE_FADE_S / 4);
+    window.setTimeout(close, CLOSE_FADE_S * 1000);
+  };
   const sounds = openingSounds(schedule);
   for (const tick of sounds.ticks) playTick(ctx, out, t0 + tick.at, tick.pitch);
   const playHit = (buffer: AudioBuffer) => {
@@ -358,6 +372,6 @@ export async function startOpening(
   return {
     elapsed: () => pictureElapsed(ctx.currentTime, t0, delay),
     audible: true,
-    close,
+    close: fadeOut,
   };
 }

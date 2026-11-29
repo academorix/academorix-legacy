@@ -1,4 +1,4 @@
-import { useConsent } from "@academorix/analytics/react";
+import { useConsent, useTrack } from "@academorix/analytics/react";
 import { formatMoney, money } from "@academorix/domain";
 import {
   ArrowDownToLine,
@@ -41,7 +41,7 @@ import {
   type ShellPrefs,
 } from "@/lib/desktop";
 import { invokeShell } from "@/lib/desktop-env";
-import { finishWelcome } from "@/lib/desktop-welcome";
+import { finishWelcome, onWelcomeEnd } from "@/lib/desktop-welcome";
 import { useDesktopT, type DesktopKey, type DesktopT } from "@/lib/desktop-i18n";
 import {
   NOTIFY_START,
@@ -63,8 +63,8 @@ import {
  * The desktop app's first-run welcome (docs/standards/ui.md, "First-run welcome"), shown once
  * per install, before sign-in, only in the desktop app, over the app's own default window.
  *
- * A short silent brand opening (the sport pictograms cut quickly, then gather into the
- * Academorix mark) leads into five pages with one composition: the idea on the start side (a
+ * A short brand opening, under three seconds and with its sound (the sport pictograms cut
+ * quickly, then gather into the Academorix mark; ACA-2835) leads into five pages with one composition: the idea on the start side (a
  * chip, a display heading, one or two sentences) and a bento of cards on the end side that
  * show the real thing with small samples. Back is a round icon button at the top start from
  * page two, Skip is quiet text at the top end, the progress dashes sit at the bottom centre
@@ -145,16 +145,30 @@ const REDUCED_HOLD_MS = 1500;
 const RING_RADIUS = 128;
 
 /**
- * The opening, about four seconds: each sport's pictogram for a quickening beat, then all of
+ * The opening, under three seconds: each sport's pictogram for a quickening beat, then all of
  * them on a ring that closes into the Academorix mark, which rests before page one. What is on
  * screen is a pure function of the opening's clock (`openingState`), and that clock is the
  * audio clock whenever there is sound, so a tick is heard as its cut is seen. Until the clock
  * starts the first pictogram simply stands there. Any key or click skips it. Under reduced
  * motion it is the mark alone, faded in, silent.
+ *
+ * Screen readers hear "Welcome to Academorix" (a polite status, filled a beat after the opening
+ * mounts so it is announced), and Skip is the first focus (ACA-2835).
  */
-function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
+function Opening({
+  onDone,
+  hint,
+  skipLabel,
+  announce,
+}: {
+  onDone: () => void;
+  hint: string;
+  skipLabel: string;
+  announce: string;
+}) {
   const reduced = useReducedMotion() ?? false;
   const [state, setState] = useState<OpeningState>({ phase: "cut", index: 0 });
+  const [announced, setAnnounced] = useState(false);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -214,11 +228,34 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
     };
   }, []);
 
+  // A live region announces only a change: it mounts empty and is filled a beat later.
+  useEffect(() => {
+    const id = window.setTimeout(() => setAnnounced(true), 150);
+    return () => window.clearTimeout(id);
+  }, []);
+
   // How far the ring has closed and the mark has come in (both 1 once it rests).
   const ring = state.phase === "gather" ? state.ring : 1;
   const mark = state.phase === "gather" ? state.mark : 1;
   return (
     <div className="relative grid h-full place-items-center overflow-hidden">
+      <p className="sr-only" role="status">
+        {announced ? announce : ""}
+      </p>
+      <div
+        className="titlebar-pad-lights absolute inset-x-0 top-0 flex h-16 items-center justify-end px-6"
+        data-tauri-drag-region
+      >
+        <Button
+          autoFocus
+          className="text-muted"
+          size="sm"
+          variant="ghost"
+          onPress={() => done.current()}
+        >
+          {skipLabel}
+        </Button>
+      </div>
       <div aria-hidden className="relative grid size-72 place-items-center">
         {reduced ? (
           <motion.span
@@ -262,7 +299,9 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
           </>
         )}
       </div>
-      <p className="absolute inset-x-0 bottom-8 text-center type-caption text-muted">{hint}</p>
+      <p aria-hidden className="absolute inset-x-0 bottom-8 text-center type-caption text-muted">
+        {hint}
+      </p>
     </div>
   );
 }
@@ -759,6 +798,31 @@ export default function DesktopWelcome() {
   const heading = useRef<HTMLHeadingElement>(null);
   const view = notifyView(notify);
 
+  // The catalogued events (ACA-2835): finished (`welcome_seen`) or skipped / a link won
+  // (`welcome_skipped`), with how long it was shown and where it ended (0 = the opening). Enums
+  // and numbers only; sent only once the person has allowed measurement.
+  const track = useTrack();
+  const [startedAt] = useState(() => Date.now());
+  const step = useRef(0);
+  useEffect(() => {
+    step.current = opening ? 0 : index + 1;
+  }, [opening, index]);
+  useEffect(
+    () =>
+      onWelcomeEnd((how) => {
+        const seconds = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+        if (how === "finished") track("welcome_seen", { surface: "desktop", seconds });
+        else
+          track("welcome_skipped", {
+            surface: "desktop",
+            method: how === "link" ? "link" : "skip",
+            step: step.current,
+            seconds,
+          });
+      }),
+    [track, startedAt],
+  );
+
   // Each page starts at its heading, so a screen reader announces the new idea.
   useEffect(() => {
     if (!opening) heading.current?.focus();
@@ -795,7 +859,7 @@ export default function DesktopWelcome() {
     setWay(to > index ? 1 : -1);
     setIndex(to);
   };
-  const next = () => (last ? finishWelcome() : go(index + 1));
+  const next = () => (last ? finishWelcome("finished") : go(index + 1));
   const allowNotifications = async () => {
     setAsking(true);
     const answer = await allowDesktopNotifications();
@@ -1132,7 +1196,12 @@ export default function DesktopWelcome() {
       className="desktop-welcome fixed inset-0 isolate flex min-h-0 flex-col overflow-hidden bg-background text-foreground"
     >
       {opening ? (
-        <Opening hint={dt("console.desktop.welcome.introSkip")} onDone={() => setOpening(false)} />
+        <Opening
+          announce={dt("console.desktop.welcome.announce")}
+          hint={dt("console.desktop.welcome.introSkip")}
+          skipLabel={dt("console.desktop.welcome.skip")}
+          onDone={() => setOpening(false)}
+        />
       ) : (
         <>
           <div
@@ -1158,7 +1227,12 @@ export default function DesktopWelcome() {
               ) : null}
             </div>
             {last ? null : (
-              <Button className="text-muted" size="sm" variant="ghost" onPress={finishWelcome}>
+              <Button
+                className="text-muted"
+                size="sm"
+                variant="ghost"
+                onPress={() => finishWelcome("skipped")}
+              >
                 {dt("console.desktop.welcome.skip")}
               </Button>
             )}

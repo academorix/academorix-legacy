@@ -41,6 +41,7 @@
   "console.desktop.attention.title": "Новое во входящих",
   "console.desktop.attention.body": "{count, plural, one {# непрочитанное уведомление ждёт вас в Academorix.} few {# непрочитанных уведомления ждут вас в Academorix.} many {# непрочитанных уведомлений ждут вас в Academorix.} other {# непрочитанного уведомления ждёт вас в Academorix.}}",
   "console.desktop.welcome.label": "Добро пожаловать в приложение Academorix для компьютера",
+  "console.desktop.welcome.announce": "Добро пожаловать в Academorix",
   "console.desktop.welcome.introSkip": "Нажмите любую клавишу, чтобы пропустить",
   "console.desktop.welcome.progress": "Шаг {current} из {total}",
   "console.desktop.welcome.skip": "Пропустить",

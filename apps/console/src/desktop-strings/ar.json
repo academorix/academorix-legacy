@@ -41,6 +41,7 @@
   "console.desktop.attention.title": "جديد في صندوق الوارد",
   "console.desktop.attention.body": "{count, plural, one {إشعار واحد غير مقروء بانتظارك في Academorix.} two {إشعاران غير مقروءين بانتظارك في Academorix.} few {# إشعارات غير مقروءة بانتظارك في Academorix.} many {# إشعارًا غير مقروء بانتظارك في Academorix.} other {# إشعار غير مقروء بانتظارك في Academorix.}}",
   "console.desktop.welcome.label": "مرحبًا بك في تطبيق Academorix لسطح المكتب",
+  "console.desktop.welcome.announce": "مرحبًا بك في Academorix",
   "console.desktop.welcome.introSkip": "اضغط أي مفتاح للتخطي",
   "console.desktop.welcome.progress": "الخطوة {current} من {total}",
   "console.desktop.welcome.skip": "تخطٍّ",

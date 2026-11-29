@@ -41,6 +41,7 @@
   "console.desktop.attention.title": "New in your inbox",
   "console.desktop.attention.body": "{count, plural, one {# unread notification is waiting in Academorix.} other {# unread notifications are waiting in Academorix.}}",
   "console.desktop.welcome.label": "Welcome to the Academorix desktop app",
+  "console.desktop.welcome.announce": "Welcome to Academorix",
   "console.desktop.welcome.introSkip": "Press any key to skip",
   "console.desktop.welcome.progress": "Step {current} of {total}",
   "console.desktop.welcome.skip": "Skip",

@@ -316,7 +316,7 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | Web: one lazy chunk per route behind a skeleton; links out with `noopener` and the new-tab mark | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Desktop app: app feel under `html[data-desktop]`, no white flash, title-bar classes, links out in the system browser | [Desktop shell feel](#desktop-shell-feel) |
-| MUST | Desktop first-run welcome: one pattern, under five seconds, skippable, permissions asked only with a reason | [§4](#4-visual-rules) |
+| MUST | Desktop first-run welcome: one pattern, opening at most three seconds, skippable, permissions asked only with a reason | [§4](#4-visual-rules) |
 | MUST | Email: one surface edge to edge below 600 px, one centred card from 600 px, never a card on a band; phone layout is the inline default | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Email: compact header (mark and name in one row, at most 56 px) on the same surface; no dark block in the light scheme | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Email: the button fallback is one small line with the host and path as the link text, never the button's words again | [5g.12](#5g12-theming-and-platforms) |
@@ -772,10 +772,16 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   wide two-column steps (form + context panel) for onboarding and focus flows.
 - **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
   pattern, shown once per install before sign-in, in the app's own default window (sized from the screen: 1050 × 656 on a small laptop up to
-  1440 × 900; the pages compose at both), never on the web.
-  - **Opening:** under five seconds: the sport pictograms cut quickly, then gather into the
+  1440 × 900; the pages compose at both), never on the web. Both desktop shells (Tauri, Electron) show it; "seen" is a
+  marker in the app's data folder, never web storage.
+  - **Opening:** at most three seconds (ACA-2835): the sport pictograms cut quickly, then gather into the
     Academorix mark. Any key or click skips it; under reduced motion it is the mark alone, faded. CSS /
-    SVG / `motion` only, never a video file.
+    SVG / `motion` only, never a video file. Screen readers hear "Welcome to Academorix", and Skip (quiet text at the
+    top end, as on the pages) is the first focus.
+  - **Where:** never on a shared or special surface (the check-in station, a device held as a station, the Ops page,
+    a support session). A link always wins: an app opened at a task, or a link that arrives while the welcome shows,
+    goes straight to the task and the welcome counts as seen. Measured only by the catalogued `welcome_seen` /
+    `welcome_skipped` events.
   - **Every page:** two columns. Start side: a small `Chip`, a two-line `type-display` heading, one or
     two `text-muted` sentences. End side: a bento of cards that show the real thing with small samples
     built from console components and the brand illustrations (a sample is `inert` and `aria-hidden`,

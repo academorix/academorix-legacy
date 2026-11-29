@@ -3,10 +3,10 @@
 #          which, regions and the data rules, the Infisical project and folders, the kind-to-driver map,
 #          the shared tools and the bought services. It changes no deploy: workflows and scripts still run
 #          every real deploy until the switches (docs/plans/runway-standard-design-2026-11-17.md, step 5).
-# Scope: repository root. Schema: tools/ci/schemas/runway.root.schema.json.
+# Scope: repository root. Schema: packages/academorix/cli/src/config/runway/runway.root.schema.json.
 # Owner: deploy-units lane (design: the owner, 17 Nov 2026)
 # Secrets: names and folders only, never a value. Account ids are not secrets.
-# yaml-language-server: $schema=./tools/ci/schemas/runway.root.schema.json
+# yaml-language-server: $schema=./packages/academorix/cli/src/config/runway/runway.root.schema.json
 version: 2
 project: academorix
 

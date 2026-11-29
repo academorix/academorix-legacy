@@ -4,7 +4,7 @@
 # Scope: infra/platform. (infra/video-analysis, the AWS GPU video stack, was retired on 27 Nov 2026; Vision runs on GCP.)
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value. Account ids live in the root runway.yaml.
-# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
 version: 2
 unit: infra-platform
 kind: cdk-app

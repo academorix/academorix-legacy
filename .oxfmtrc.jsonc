@@ -28,7 +28,7 @@
     "apps/e2e/api/inventory.json",
     "docs/api/*.json",
     "docs/privacy/*.json",
-    "tools/scripts/data/product-map.json",
+    ".generated/product-map.json",
     ".generated/**",
     "apps/e2e/api/report/**",
     "apps/pitch/public/**",

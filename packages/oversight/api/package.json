@@ -65,7 +65,7 @@
     "test": "vitest run",
     "gen:spec": "node --experimental-strip-types scripts/gen-spec.ts",
     "gen:spec:check": "node --experimental-strip-types scripts/gen-spec.ts --check",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../tools/ci/check-rtl.mjs src && node ../../../tools/ci/check-query-keys.mjs src && pnpm gen:spec:check",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src && node ../../../packages/academorix/cli/bin/academorix.mjs check query-keys src && pnpm gen:spec:check",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },

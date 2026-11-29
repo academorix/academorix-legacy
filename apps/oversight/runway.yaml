@@ -3,7 +3,7 @@
 # Scope: apps/oversight, with its own contract package packages/oversight/api (ADR 0060).
 # Owner: oversight (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
 version: 2
 unit: oversight
 kind: cloudflare-worker
@@ -14,18 +14,19 @@ owner:
 paths:
   own: [apps/oversight]
   extra:
-    - tools/ci/oversight-bundle-budget.mjs
-    - tools/ci/oversight-bundle-budget.json
+    - packages/academorix/cli/**
+    - packages/academorix/cli/src/scripts/check/oversight-bundle-budget.script.mjs
+    - packages/academorix/cli/src/config/check/oversight-bundle-budget.json
     - pnpm-lock.yaml
     - apps/console/scripts/check-ai-mark.mjs
     - apps/console/scripts/check-cursors.mjs
     - apps/console/scripts/check-notices.mjs
     - apps/console/scripts/check-pickers.mjs
     - apps/console/scripts/check-toggles.mjs
-    - tools/ci/check-illustrations.mjs
-    - tools/ci/check-query-keys.mjs
-    - tools/ci/check-rtl.mjs
-    - tools/scripts/heroui-pro-install.mjs
+    - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/scripts/check/check-query-keys.script.mjs
+    - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
 
@@ -60,7 +61,7 @@ health:
 legacy:
   build:
     command: pnpm --filter @academorix/oversight build
-    note: vite build, then scripts/check-no-fixtures.mjs --dist and tools/ci/oversight-bundle-budget.mjs. ci.yml verify builds and tests it; nothing deploys it.
+    note: vite build, then scripts/check-no-fixtures.mjs --dist and packages/academorix/cli/src/scripts/check/oversight-bundle-budget.script.mjs. ci.yml verify builds and tests it; nothing deploys it.
 
   checks:
     - pnpm --filter @academorix/oversight typecheck
@@ -80,12 +81,12 @@ legacy:
     - packages/oversight/api/**
     - packages/figentra/i18n/**
     - packages/figentra/theming/**
-    - tools/ci/oversight-bundle-budget.mjs
-    - tools/ci/oversight-bundle-budget.json
+    - packages/academorix/cli/src/scripts/check/oversight-bundle-budget.script.mjs
+    - packages/academorix/cli/src/config/check/oversight-bundle-budget.json
     - pnpm-lock.yaml
 
 notes:
   - The README and the wrangler.jsonc header say the build lane must add Oversight to frontends.yml and deploy-frontends.sh (a target beside operator). frontends.yml does not list apps/oversight in its push paths, and wrangler.jsonc has no staging-aws or preview env.
   - wrangler.jsonc also defines env staging (academorix-oversight-staging) and production (academorix-oversight) with routes [] and placeholder vars for the build lane to confirm; they are not listed here because nothing deploys them.
   - EDGE_WORKER_SHARED_SECRET is an optional Worker secret for an authority host (the owner sets it); the demo needs none.
-  - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/console/scripts/check-notices.mjs and check-toggles.mjs through scripts/check-console-rules.mjs, tools/ci/check-rtl.mjs, check-query-keys.mjs, check-illustrations.mjs). They gate lint and build nothing, so they are not in paths.extra."
+  - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/console/scripts/check-notices.mjs and check-toggles.mjs through scripts/check-console-rules.mjs, packages/academorix/cli/src/scripts/check/check-rtl.script.mjs, check-query-keys.mjs, check-illustrations.mjs). They gate lint and build nothing, so they are not in paths.extra."

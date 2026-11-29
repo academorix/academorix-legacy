@@ -16,9 +16,9 @@
     "tsconfig.base.json",
     ".oxlintrc.jsonc",
     ".oxfmtrc.jsonc",
-    "tools/ci/check-rtl.mjs",
-    "tools/ci/check-illustrations.mjs",
-    "tools/ci/illustration-allowlist.json",
+    "packages/academorix/cli/src/scripts/check/check-rtl.script.mjs",
+    "packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs",
+    "packages/academorix/cli/src/config/check/illustration-allowlist.json",
   ],
   "boundaries": {
     "tags": {

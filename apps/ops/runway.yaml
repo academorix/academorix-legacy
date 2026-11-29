@@ -3,7 +3,7 @@
 # Scope: apps/ops.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
 version: 2
 unit: operator
 kind: cloudflare-worker
@@ -14,8 +14,9 @@ owner:
 paths:
   own: [apps/ops]
   extra:
+    - packages/academorix/cli/**
     - pnpm-lock.yaml
-    - tools/scripts/deploy-frontends.sh
+    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
     - .github/workflows/frontends.yml
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
@@ -23,11 +24,11 @@ paths:
     - apps/console/scripts/check-pickers.mjs
     - apps/console/scripts/radius-codemod.mjs
     - apps/landing/lib/i18n/locale.ts
-    - tools/ci/check-illustrations.mjs
-    - tools/ci/check-query-keys.mjs
-    - tools/ci/check-rtl.mjs
-    - tools/scripts/heroui-pro-install.mjs
-    - tools/ci/temporary-debts.mjs
+    - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/scripts/check/check-query-keys.script.mjs
+    - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs
+    - packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]
@@ -97,7 +98,7 @@ legacy:
   deploy:
     by: workflow
     workflows: [frontends.yml]
-    script: tools/scripts/deploy-frontends.sh
+    script: packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
     target: operator
     fanOut: true
     order: 2
@@ -114,11 +115,11 @@ legacy:
     - packages/figentra/identity/**
     - packages/figentra/theming/**
     - pnpm-lock.yaml
-    - tools/scripts/deploy-frontends.sh
+    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
     - .github/workflows/frontends.yml
 
 notes:
   - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, so the ops console redeploys with console, web, docs and sites.
   - The Worker holds no secret (wrangler.jsonc). Not in previews.yml.
-  - tools/scripts/rollback-frontends.sh does not support operator.
+  - packages/academorix/cli/src/scripts/deploy/rollback-frontends.sh does not support operator.
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."

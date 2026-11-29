@@ -67,8 +67,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "node scripts/check.mjs && node scripts/oversight-catalogs.mjs --check",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../tools/ci/check-rtl.mjs src && node scripts/check.mjs && node scripts/oversight-catalogs.mjs --check",
-    "check:rtl": "node ../../../tools/ci/check-rtl.mjs src",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src && node scripts/check.mjs && node scripts/oversight-catalogs.mjs --check",
+    "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
     "oversight:coverage": "node scripts/oversight-catalogs.mjs --write"

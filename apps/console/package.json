@@ -6,15 +6,15 @@
   "description": "Academorix academy console — Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
   "scripts": {
     "dev": "vite --port 3200 --strictPort",
-    "build": "vite build && node ../../tools/ci/console-no-fixtures.mjs && node scripts/no-dev-tools-in-prod.mjs && node scripts/no-desktop-in-web.mjs && node ../../tools/ci/console-bundle-budget.mjs",
+    "build": "vite build && node ../../packages/academorix/cli/bin/academorix.mjs check console-no-fixtures && node scripts/no-dev-tools-in-prod.mjs && node scripts/no-desktop-in-web.mjs && node ../../packages/academorix/cli/bin/academorix.mjs check console-budget",
     "build:prod": "VITE_APP_ENV=production pnpm build",
     "build:staging": "VITE_APP_ENV=staging pnpm build",
     "preview": "vite preview --port 3200 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-node-tests.mjs",
-    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../../tools/ci/console-hex-check.mjs && node scripts/check-pickers.mjs && node scripts/check-info-icons.mjs && node scripts/check-toggles.mjs && node scripts/check-platform.mjs && node scripts/check-notices.mjs && node scripts/check-cursors.mjs && node scripts/check-selected-ring.mjs && node scripts/check-ai-mark.mjs && node ../../tools/ci/check-rtl.mjs src && node ../../tools/ci/check-query-keys.mjs src && node ../../packages/figentra/i18n/scripts/check.mjs && node ../../tools/ci/check-illustrations.mjs src && node ../../tools/ci/check-state-illustrations.mjs console && node ../../tools/scripts/guide-anchors-gen.mjs --check && node scripts/heroui-pro-css.mjs --check",
-    "check:deep-imports": "node ../../tools/scripts/check-console-deep-imports.mjs",
-    "check:rtl": "node ../../tools/ci/check-rtl.mjs src",
+    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../../packages/academorix/cli/bin/academorix.mjs check console-hex-check && node scripts/check-pickers.mjs && node scripts/check-info-icons.mjs && node scripts/check-toggles.mjs && node scripts/check-platform.mjs && node scripts/check-notices.mjs && node scripts/check-cursors.mjs && node scripts/check-selected-ring.mjs && node scripts/check-ai-mark.mjs && node ../../packages/academorix/cli/bin/academorix.mjs check rtl src && node ../../packages/academorix/cli/bin/academorix.mjs check query-keys src && node ../../packages/figentra/i18n/scripts/check.mjs && node ../../packages/academorix/cli/bin/academorix.mjs check illustrations src && node ../../packages/academorix/cli/bin/academorix.mjs check state-illustrations console && node ../../packages/academorix/cli/bin/academorix.mjs gen guides --check && node scripts/heroui-pro-css.mjs --check",
+    "check:deep-imports": "node ../../packages/academorix/cli/bin/academorix.mjs check console-deep-imports",
+    "check:rtl": "node ../../packages/academorix/cli/bin/academorix.mjs check rtl src",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
     "preview:cf": "vite build && wrangler dev",
@@ -28,8 +28,8 @@
     "tauri:build": "VITE_APP_ENV=production tauri build --config \"$(node scripts/tauri-config.mjs)\"",
     "tauri:build:staging": "VITE_APP_ENV=staging tauri build --config src-tauri/tauri.staging.conf.json --config \"$(node scripts/tauri-config.mjs)\"",
     "check:platform": "node scripts/check-platform.mjs && node scripts/check-notices.mjs",
-    "size": "node ../../tools/ci/console-bundle-budget.mjs",
-    "postinstall": "node ../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"
+    "size": "node ../../packages/academorix/cli/bin/academorix.mjs check console-budget",
+    "postinstall": "node ../../packages/academorix/cli/bin/academorix.mjs deploy heroui-pro-install @heroui-pro/react"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",

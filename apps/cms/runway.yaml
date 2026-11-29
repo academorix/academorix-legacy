@@ -3,7 +3,7 @@
 # Scope: apps/cms. Its typegen writes into apps/landing/lib/sanity.
 # Owner: landing (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
 version: 2
 unit: studio
 kind: external
@@ -29,7 +29,7 @@ paths:
     - apps/landing/lib/sanity/normalize.ts
     - apps/landing/scripts/land-i18n-assemble.mjs
     - apps/landing/scripts/company-name-rule.mjs
-    - tools/ci/temporary-debts.mjs
+    - packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]
@@ -73,6 +73,6 @@ legacy:
     - pnpm-lock.yaml
 
 notes:
-  - The token is named SANITY_DEPLOY_TOKEN in tools/ci/README.md and docs/runbooks/staging.md (the latter also names a staging studio, academorix-staging.sanity.studio, which no file declares). No workflow uses it.
+  - The token is named SANITY_DEPLOY_TOKEN in packages/academorix/cli/src/scripts/ci/README.md and docs/runbooks/staging.md (the latter also names a staging studio, academorix-staging.sanity.studio, which no file declares). No workflow uses it.
   - No workflow, script, EAS or Cloudflare config deploys the studio.
   - "Shadow mode (17 Nov): paths.extra gained what the schema types import from outside the folder (apps/landing/lib/marketing/content/schema/**, packages/academorix/brand/pictograms.ts and illustrations.ts): `sanity build` compiles them. The seed scripts read apps/landing content and apps/console help registries too; they run by hand and build nothing, so they are not listed. The check reports the extra globs as a T1 difference against the old trigger list on purpose."

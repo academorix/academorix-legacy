@@ -3,7 +3,7 @@
 # Scope: apps/edge.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
 version: 2
 unit: edge
 kind: cloudflare-worker
@@ -15,8 +15,8 @@ paths:
   own: [apps/edge]
   extra:
     - pnpm-lock.yaml
-    - tools/scripts/cf-edge-routes.mjs
-    - tools/scripts/edge-host-check.mjs
+    - packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs
+    - packages/academorix/cli/src/scripts/deploy/edge-host-check.script.mjs
     - .github/workflows/frontends.yml
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
@@ -52,7 +52,7 @@ variables:
 health:
   path: /
   expect: 200
-  today: the job's own check, tools/scripts/edge-host-check.mjs (latency and errors per owned host), and cf-host-routes.mjs academorix.com --check-only.
+  today: the job's own check, packages/academorix/cli/src/scripts/deploy/edge-host-check.script.mjs (latency and errors per owned host), and cf-host-routes.mjs academorix.com --check-only.
 
 legacy:
   build:
@@ -65,14 +65,14 @@ legacy:
   deploy:
     by: workflow
     workflows: [frontends.yml]
-    script: tools/scripts/cf-edge-routes.mjs
+    script: packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs
     target: edge
     fanOut: false
     order: 3
   triggers:
     - apps/edge/**
-    - tools/scripts/cf-edge-routes.mjs
-    - tools/scripts/edge-host-check.mjs
+    - packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs
+    - packages/academorix/cli/src/scripts/deploy/edge-host-check.script.mjs
     - .github/workflows/frontends.yml
 
 notes:

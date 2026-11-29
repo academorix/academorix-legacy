@@ -242,7 +242,7 @@ catalog:
   # Held at 3.x for the whole workspace (ACA-1995, ACA-2379). heroui-native (peer ^3.2.2) and @heroui-pro/react
   # (peer >=3.3.1) pass a custom twMergeConfig at import; 4.x throws on that outside its tailwind-variants/config
   # entry, which crashed iOS 1.1.0 at launch and kept the console Assistant from opening. 70d0e4e22 (16 Nov) moved it
-  # to 4.0.2. pnpm tailwind-variants:check fails if any HeroUI or Stackra user resolves a copy that breaks again.
+  # to 4.0.2. pnpm academorix check tailwind-variants fails if any HeroUI or Stackra user resolves a copy that breaks again.
   tailwind-variants: 3.3.1
   tailwindcss: 4.3.5
   three: 0.187.0
@@ -411,7 +411,7 @@ engineStrict: false
 # pnpm 12 runs install scripts only for packages listed here (it replaced onlyBuiltDependencies and ignoredBuiltDependencies; an unlisted
 # package with a script fails the install with ERR_PNPM_IGNORED_BUILDS). true = allowed, false = denied on purpose.
 # The three licensed UI packages are false: their installers need a token or keyring and fail the whole install on Linux, so each app runs them
-# itself (tools/scripts/heroui-pro-install.mjs, apps/mobile/scripts/uniwind-pro-install.mjs), only where they can work.
+# itself (packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs, apps/mobile/scripts/uniwind-pro-install.mjs), only where they can work.
 allowBuilds:
   esbuild: true
   lefthook: true
@@ -441,9 +441,9 @@ peerDependencyRules:
 
 # The licensed HeroUI packages import tailwind-variants (Pro's text-shimmer passes a custom twMergeConfig at
 # module load), but the registry stubs pnpm resolves declare no peer for it: the real payload arrives later
-# (tools/scripts/heroui-pro-install.mjs). Without a peer they reached whatever copy pnpm hoisted into
+# (packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs). Without a peer they reached whatever copy pnpm hoisted into
 # node_modules/.pnpm/node_modules, which was 4.0.2 and broke the console Assistant (ACA-1995, ACA-2379). This
-# links the app's catalog copy next to them. pnpm tailwind-variants:check fails if either entry goes.
+# links the app's catalog copy next to them. pnpm academorix check tailwind-variants fails if either entry goes.
 packageExtensions:
   "@heroui-pro/react":
     peerDependencies:

@@ -187,7 +187,7 @@ jobs:
         # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
-        run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm glass:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
+        run: pnpm ci:scripts:test && pnpm peripherals:imports:check && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm glass:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
       - name: Repository layout (report only, never fails the job; docs/standards/repo-layout.md)
         # Stage 0 of the reorganising plan: prints the findings and exits 0; --strict is the lead's call.
         run: pnpm layout:check

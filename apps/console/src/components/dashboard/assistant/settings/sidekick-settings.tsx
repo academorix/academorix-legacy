@@ -33,6 +33,7 @@ import { StackedDrawer, useStackedOverlay } from "../../drawer";
 import { formatDate } from "../../format";
 import { AcademyAutonomy } from "./academy-autonomy";
 import { MemoryCard } from "./memory-card";
+import { MorningBriefCard } from "./morning-brief-card";
 import { OutsideApprovalMode } from "./outside-approval-mode";
 import { PermissionsTab } from "./permissions-tab";
 import { visibleTabs } from "./sidekick-model";
@@ -45,7 +46,8 @@ import { StaffConnectorsSwitch } from "./staff-connectors";
  * tabs are the server's answer (`GET /assistant/sidekick`), never a client role check:
  *
  *   Me       tone, length, reply language (`ai.preferences`), "Suggest AI on tasks" + Reset
- *            (`ai.hints`), scheduled briefs (the workflows the server says are available), and
+ *            (`ai.hints`), scheduled briefs (the workflows the server says are available), the
+ *            morning brief (time and channels, `ai.morningBrief`, morning-brief-card.tsx), and
  *            while dictation is on (`ai.dictation`) which browsers it needs
  *   Permissions  what Academorix AI may do for me (`ai.permissions`, permissions-tab.tsx)
  *   Academy  owners / admins: AI on, the academy's AI features ceiling (with `ai.permissions`),
@@ -294,6 +296,7 @@ function MeTab({ settings, memory }: { settings: SidekickSettings; memory: boole
       ) : null}
 
       <Briefs />
+      <MorningBriefCard />
 
       {/* Dictation is on for the member: say which browsers can do it (the mic hides elsewhere). */}
       {settings.dictation === true ? (

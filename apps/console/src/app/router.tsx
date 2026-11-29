@@ -393,6 +393,7 @@ const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
 const AiApprove = named(() => import("@/routes/ai-approve"), "default");
+const AiBriefStop = named(() => import("@/routes/ai-brief-stop"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
@@ -945,6 +946,11 @@ export const routes: RouteObject[] = [
       {
         path: "ai/approve",
         element: fullPage("auth.aiApprove.docTitle", <AiApprove />),
+      },
+      // A morning brief's opt-out link: what the brief is and its one button (ACA-2736).
+      {
+        path: "ai/brief/stop",
+        element: fullPage("auth.aiBriefStop.docTitle", <AiBriefStop />),
       },
       // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
       {

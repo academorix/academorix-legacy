@@ -25,6 +25,7 @@ import {
 
 import { DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
 import { AI_APPROVE_PATH, aiApprovePending } from "./ai-approve";
+import { AI_BRIEF_STOP_PATH, aiBriefStopPending } from "./ai-brief-stop";
 import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "./oauth-authorize";
 import { invokeShell, isDesktop } from "./desktop-env";
 import {
@@ -78,6 +79,8 @@ const SIGN_IN_PAGES = new Set([
   OAUTH_AUTHORIZE_PATH,
   // An email approval link: it shows the change the assistant proposed and its one button (ACA-2724).
   AI_APPROVE_PATH,
+  // A morning brief's opt-out link: what the brief is and its one button (ACA-2736).
+  AI_BRIEF_STOP_PATH,
 ]);
 
 /**
@@ -365,7 +368,13 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         // invite page (lib/invite-flow.ts), which accepts and enters the academy.
         // Nor a family member on their way to an outside assistant's consent screen (ACA-2714).
         // Nor a family member on their way to an email approval link (ACA-2724).
-        if (!pendingInvite() && !oauthConnectPending() && !aiApprovePending())
+        // Nor one on their way to a morning brief's opt-out link (ACA-2736).
+        if (
+          !pendingInvite() &&
+          !oauthConnectPending() &&
+          !aiApprovePending() &&
+          !aiBriefStopPending()
+        )
           refuseOnConsole(holdsConsoleSession(who));
       } catch {
         await endSession();

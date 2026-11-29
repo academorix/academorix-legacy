@@ -2,6 +2,7 @@ import { CONNECT_NEXT } from "@/components/website/widgets/connect-model";
 
 import { DESKTOP_AUTHORIZE_NEXT } from "./desktop-browser-sign-in";
 import { AI_APPROVE_NEXT } from "./ai-approve";
+import { AI_BRIEF_STOP_NEXT } from "./ai-brief-stop";
 import { OAUTH_AUTHORIZE_NEXT } from "./oauth-authorize";
 
 /**
@@ -29,6 +30,8 @@ export function safeNext(next: string | null | undefined): string {
       OAUTH_AUTHORIZE_NEXT.test(next) ||
       // An email approval link (ACA-2724): the page checks it with the server.
       AI_APPROVE_NEXT.test(next) ||
+      // A morning brief's opt-out link (ACA-2736): the page checks it with the server.
+      AI_BRIEF_STOP_NEXT.test(next) ||
       // A website widget's connect request (the shop's plugin asks to be connected).
       CONNECT_NEXT.test(next)) &&
     !next.startsWith("//") &&

@@ -26092,6 +26092,8 @@
   "ops.detail.stacking.none": "موازنے کے لیے کچھ نہیں: کوئی اعلیٰ پلان اس اکیڈمی کا کوئی ادا شدہ ایڈ آن شامل نہیں کرتا۔",
   "ops.detail.stacking.plan": "قیمت کا پلان",
   "ops.detail.stacking.shown": "اکیڈمی کو نظر آنے والا موازنہ",
+  "ops.detail.stacking.hidden.exception": "استثنا جاری رہنے تک کوئی نہیں",
+  "ops.detail.stacking.hidden.selfServe": "کوئی نہیں: یہ ایڈ آن صرف ایسا پلان شامل کرتا ہے جسے اکیڈمی خود نہیں چن سکتی (Enterprise)",
   "ops.detail.stacking.line": "اس پلان پر {count, plural, one {# ایڈ آن کی} other {# ایڈ آنز کی}} قیمت {stacked} ماہانہ ہے۔ {plan} {gap} ماہانہ زیادہ میں {count, plural, one {اسے} other {انہیں}} شامل کرتا ہے۔",
   "ops.detail.stacking.table": "اعلیٰ پلان جو اس اکیڈمی کے ایڈ آنز شامل کرتے ہیں",
   "ops.detail.stacking.col.plan": "پلان",

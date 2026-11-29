@@ -35,7 +35,8 @@ import { subscriptionRow } from "./subscription-row";
  *   POST /internal/tenancy/add-ons/stacking      the same for one academy, for Ops (support's
  *                                                operator console), every higher plan including
  *                                                Enterprise at its "from" price, with the Ops
- *                                                exception in force (ACA-2492)
+ *                                                exception in force and `shown`, the comparison
+ *                                                the academy's own read answers now (ACA-2492)
  *   POST /internal/tenancy/add-ons/stacking/exception
  *                                                Ops excuses one academy from the comparison for
  *                                                1–365 days (`days`), or clears it (`days: null`);
@@ -92,8 +93,19 @@ export interface StackingExceptionWire {
   setAt: string;
 }
 
-/** One academy's comparison as Ops reads it: every higher plan, and the exception in force. */
+/**
+ * One academy's comparison as Ops reads it: every higher plan, what the academy itself is shown,
+ * and the exception in force. `offer` and `offers` cover every plan, Enterprise included (Ops'
+ * view); only `shown` is what the academy sees.
+ */
 export interface AddOnStackingOpsWire extends AddOnStackingWire {
+  /**
+   * The comparison the academy's own read (`GET /tenancy/add-ons/stacking`, Settings > Plan and
+   * checkout) answers now: `stackingOffer` over the self-serve plans only. Null when the academy
+   * sees none: an exception runs, or only a plan it can't choose itself (Enterprise) includes the
+   * add-ons.
+   */
+  shown: StackingOfferWire | null;
   /** The Ops exception in force (the academy's own read shows no comparison), or null. */
   exception: StackingExceptionWire | null;
 }
@@ -150,6 +162,47 @@ const toWire = (o: StackingOffer): StackingOfferWire => ({
   currency: o.currency,
 });
 
+/** The domain rule's input (`stackingOffer` / `stackingOffers` in @academorix/domain). */
+type StackingRuleInput = Parameters<typeof stackingOffers>[0];
+
+/**
+ * The rule's input for the academy `em` is bound to, for `addOns`, or null when there is nothing
+ * to compare (no plan record, a read-only plan, a currency the add-on catalogue has no prices for).
+ * `targets` are the plans that may be offered.
+ */
+async function stackingInputOf(
+  em: EntityManager,
+  addOns: readonly string[],
+  targets: readonly AcademyPlanId[],
+): Promise<StackingRuleInput | null> {
+  const s = await planOf(em);
+  if (!s || s.status === "read_only") return null;
+  const sub = await subscriptionRow(em);
+  const now = priceNow();
+  const quote = await pricingQuoteOf(em, sub, now);
+  const currency = asCurrency(quote.currency);
+  if (!currency) return null;
+  const monthly: Partial<Record<AcademyPlanId, number | null>> = {};
+  for (const p of planPrices(quote, sub, now, await billingCatalogue(now)))
+    if (p.interval === "month" && p.currency.toUpperCase() === currency)
+      monthly[p.plan as AcademyPlanId] = p.amountMinor;
+  // Enterprise has no self-serve quote: Ops compares against its "from" price in the same currency.
+  for (const p of ACADEMY_PLAN_IDS)
+    if (!SELF_SERVE_PLANS.includes(p) && targets.includes(p))
+      monthly[p] = PLAN_CATALOGUE[p].monthly[currency];
+  return { plan: s.plan, addOns, currency, planMonthlyMinor: monthly, targets };
+}
+
+const wireOf = (input: StackingRuleInput | null): AddOnStackingWire => {
+  if (!input) return NONE;
+  const offer = stackingOffer(input);
+  return {
+    plan: input.plan,
+    offer: offer ? toWire(offer) : null,
+    offers: stackingOffers(input).map(toWire),
+  };
+};
+
 /**
  * The stacking comparison of the academy `em` is bound to, for the add-ons it runs plus `adding`.
  * `targets` are the plans that may be offered.
@@ -159,28 +212,7 @@ export async function stackingOf(
   addOns: readonly string[],
   targets: readonly AcademyPlanId[],
 ): Promise<AddOnStackingWire> {
-  const s = await planOf(em);
-  if (!s || s.status === "read_only") return NONE;
-  const sub = await subscriptionRow(em);
-  const now = priceNow();
-  const quote = await pricingQuoteOf(em, sub, now);
-  const currency = asCurrency(quote.currency);
-  if (!currency) return NONE;
-  const monthly: Partial<Record<AcademyPlanId, number | null>> = {};
-  for (const p of planPrices(quote, sub, now, await billingCatalogue(now)))
-    if (p.interval === "month" && p.currency.toUpperCase() === currency)
-      monthly[p.plan as AcademyPlanId] = p.amountMinor;
-  // Enterprise has no self-serve quote: Ops compares against its "from" price in the same currency.
-  for (const p of ACADEMY_PLAN_IDS)
-    if (!SELF_SERVE_PLANS.includes(p) && targets.includes(p))
-      monthly[p] = PLAN_CATALOGUE[p].monthly[currency];
-  const input = { plan: s.plan, addOns, currency, planMonthlyMinor: monthly, targets };
-  const offer = stackingOffer(input);
-  return {
-    plan: s.plan,
-    offer: offer ? toWire(offer) : null,
-    offers: stackingOffers(input).map(toWire),
-  };
+  return wireOf(await stackingInputOf(em, addOns, targets));
 }
 
 /** The running add-ons of one academy plus `adding` (each checked against the catalogue). */
@@ -222,17 +254,23 @@ export const academyAddOnStacking = api(
 
 /**
  * `POST /internal/tenancy/add-ons/stacking` — one academy's comparison, for Ops (every plan), with
- * the Ops exception in force. The comparison is shown whether or not an exception runs.
+ * the Ops exception in force. `offer` and `offers` are answered whether or not an exception runs;
+ * `shown` is what the academy's own read answers now (self-serve plans only, none while an
+ * exception runs), so Ops never reads an Enterprise line as one the academy sees.
  */
 export const academyAddOnStackingInternal = api(
   { expose: false, method: "POST", path: "/internal/tenancy/add-ons/stacking" },
   async (req: { tenantId: string }): Promise<AddOnStackingOpsWire> =>
     guard(async () => {
       const addOns = await heldPlus(req.tenantId, []);
-      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => ({
-        ...(await stackingOf(em, addOns, ACADEMY_PLAN_IDS)),
-        exception: await stackingExceptionOf(em, req.tenantId),
-      }));
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const input = await stackingInputOf(em, addOns, ACADEMY_PLAN_IDS);
+        const exception = await stackingExceptionOf(em, req.tenantId);
+        // The academy's own read: the same quote, self-serve plans only, nothing under an exception.
+        const shown =
+          input && !exception ? stackingOffer({ ...input, targets: SELF_SERVE_PLANS }) : null;
+        return { ...wireOf(input), shown: shown ? toWire(shown) : null, exception };
+      });
     }),
 );
 

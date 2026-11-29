@@ -203,8 +203,9 @@ async function operatorNameOf(userId: string): Promise<string | null> {
 
 /**
  * Stacking governance for one academy (ACA-2492; the rule is ACA-769's): tenancy's internal read,
- * every higher plan including Enterprise, and the Ops exception in force with the operator's name
- * (read per request, never stored here). Ids, plan ids and integer minor units.
+ * every higher plan including Enterprise, what the academy itself sees (`shown`: self-serve plans
+ * only, none under an exception), and the Ops exception in force with the operator's name (read
+ * per request, never stored here). Ids, plan ids and integer minor units.
  */
 export async function stackingOf(tenantId: string): Promise<OperatorStackingWire> {
   const s = await tenancy.academyAddOnStackingInternal({ tenantId });
@@ -216,7 +217,7 @@ export async function stackingOf(tenantId: string): Promise<OperatorStackingWire
         setByName: await operatorNameOf(s.exception.setBy),
       }
     : null;
-  return { plan: s.plan, offer: s.offer, offers: s.offers, exception };
+  return { plan: s.plan, shown: s.shown, offers: s.offers, exception };
 }
 
 // --- Academy page ---------------------------------------------------------------------------------

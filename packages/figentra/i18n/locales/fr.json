@@ -24500,6 +24500,8 @@
   "ops.detail.stacking.none": "Rien à comparer : aucune offre supérieure n’inclut un module complémentaire payant utilisé par cette académie.",
   "ops.detail.stacking.plan": "Tarifé sur l’offre",
   "ops.detail.stacking.shown": "Comparaison vue par l’académie",
+  "ops.detail.stacking.hidden.exception": "Aucune tant que l’exception est en cours",
+  "ops.detail.stacking.hidden.selfServe": "Aucune : seule une offre que l’académie ne peut pas choisir elle-même (Enterprise) inclut ces modules complémentaires",
   "ops.detail.stacking.line": "{count, plural, one {# module complémentaire coûte} other {# modules complémentaires coûtent}} {stacked} par mois sur cette offre. {plan} {count, plural, one {l’inclut} other {les inclut}} pour {gap} de plus par mois.",
   "ops.detail.stacking.table": "Offres supérieures qui incluent les modules complémentaires de cette académie",
   "ops.detail.stacking.col.plan": "Offre",

@@ -29178,6 +29178,8 @@
   "ops.detail.stacking.none": "Nothing to compare: no higher plan includes a paid add-on this academy runs.",
   "ops.detail.stacking.plan": "Priced on",
   "ops.detail.stacking.shown": "Comparison the academy sees",
+  "ops.detail.stacking.hidden.exception": "None while the exception runs",
+  "ops.detail.stacking.hidden.selfServe": "None: only a plan the academy can't choose itself (Enterprise) includes these add-ons",
   "ops.detail.stacking.line": "{count, plural, one {# add-on costs} other {# add-ons cost}} {stacked} a month on this plan. {plan} includes {count, plural, one {it} other {them}} for {gap} more a month.",
   "ops.detail.stacking.table": "Higher plans that include this academy's add-ons",
   "ops.detail.stacking.col.plan": "Plan",

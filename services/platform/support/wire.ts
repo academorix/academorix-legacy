@@ -557,8 +557,12 @@ export interface OperatorStackingExceptionWire {
 export interface OperatorStackingWire {
   /** The plan the add-ons are priced on; null when there is nothing to compare. */
   plan: string | null;
-  /** The comparison the academy would be shown (`stackingOffer`), or null. */
-  offer: OperatorStackingOfferWire | null;
+  /**
+   * The comparison the academy itself sees now on Settings > Plan and at checkout (its own read:
+   * self-serve plans only). Null when it sees none: an exception runs, or only a plan it can't
+   * choose itself (Enterprise) includes the add-ons.
+   */
+  shown: OperatorStackingOfferWire | null;
   /** Every higher plan that includes at least one of the add-ons, cheapest first, Enterprise included. */
   offers: OperatorStackingOfferWire[];
   exception: OperatorStackingExceptionWire | null;

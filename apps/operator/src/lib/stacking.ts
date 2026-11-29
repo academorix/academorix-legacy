@@ -1,9 +1,10 @@
 /*
  * Stacking governance on the academy page (ACA-2492; the rule is ACA-769's, in `@academorix/domain`
  * add-on-stacking.ts). The server decides everything: the academy's add-ons against every higher
- * plan that includes them, in its own quote and currency, and the Ops exception in force. This
- * only orders the rows, picks the words for the server's answer and keeps an operator from
- * sending an exception form the server will refuse. It never computes a price.
+ * plan that includes them, in its own quote and currency, what the academy itself sees (`shown`)
+ * and the Ops exception in force. This only orders the rows, picks the words for the server's
+ * answer and keeps an operator from sending an exception form the server will refuse. It never
+ * computes a price, and never decides what the academy sees.
  *
  * Pure: no value imports, so it can be tested without the workspace.
  */
@@ -25,26 +26,49 @@ export interface StackingOfferInput {
 /** The operator wire's stacking answer (`OperatorStacking` in `@academorix/api`), as this reads it. */
 export interface StackingInput {
   plan: string | null;
-  offer: StackingOfferInput | null;
+  /** What the academy itself sees now (self-serve plans only, none under an exception), or null. */
+  shown: StackingOfferInput | null;
+  /** Every higher plan that includes some of the add-ons, Enterprise included (Ops' view). */
   offers: readonly StackingOfferInput[];
   exception: { reason: string; endsAt: string; setAt: string; setByName: string | null } | null;
 }
 
 /**
+ * Why the academy sees no comparison although a higher plan includes its add-ons. `exception`: an
+ * Ops exception runs. `selfServe`: only a plan the academy can't choose itself (Enterprise)
+ * includes them.
+ */
+export type HiddenReason = "exception" | "selfServe";
+
+/**
  * What the section says first. `unavailable`: the server could not read it. `none`: no higher plan
- * includes a paid add-on the academy runs. `compare`: there is a comparison (the academy sees
- * `offer` unless an exception runs).
+ * includes a paid add-on the academy runs. `compare`: the academy sees `shown`. `hidden`: the
+ * academy sees no comparison (`why`), Ops still sees every plan. Only the server's `shown` is ever
+ * named as what the academy sees; an Ops-only plan never stands in for it.
  */
 export type StackingState =
   | { kind: "unavailable" }
   | { kind: "none" }
-  | { kind: "compare"; offer: StackingOfferInput; offers: readonly StackingOfferInput[] };
+  | { kind: "compare"; shown: StackingOfferInput; offers: readonly StackingOfferInput[] }
+  | { kind: "hidden"; why: HiddenReason; offers: readonly StackingOfferInput[] };
 
 export function stackingState(s: StackingInput | null): StackingState {
   if (!s) return { kind: "unavailable" };
-  const offer = s.offer ?? s.offers[0] ?? null;
-  if (!offer) return { kind: "none" };
-  return { kind: "compare", offer, offers: s.offers.length > 0 ? s.offers : [offer] };
+  if (s.shown)
+    return { kind: "compare", shown: s.shown, offers: s.offers.length > 0 ? s.offers : [s.shown] };
+  if (s.offers.length === 0) return { kind: "none" };
+  return { kind: "hidden", why: s.exception ? "exception" : "selfServe", offers: s.offers };
+}
+
+export type HiddenKey =
+  | "ops.detail.stacking.hidden.exception"
+  | "ops.detail.stacking.hidden.selfServe";
+
+/** The words for "the academy sees no comparison", by reason. */
+export function hiddenKey(why: HiddenReason): HiddenKey {
+  return why === "exception"
+    ? "ops.detail.stacking.hidden.exception"
+    : "ops.detail.stacking.hidden.selfServe";
 }
 
 export type VerdictKey =

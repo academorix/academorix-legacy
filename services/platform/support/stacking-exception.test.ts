@@ -82,7 +82,11 @@ describe("ACA-2492: stacking per academy in Ops", () => {
     const A = await academy("stkpage");
     const d = await page(A.tenantId);
     expect(d.stacking?.plan).toBe("pro");
-    expect(d.stacking?.offer).toMatchObject({ plan: "business", addOns: ["white_label"] });
+    // What the academy itself sees (its own read), not the best of every plan.
+    expect(d.stacking?.shown).toMatchObject({ plan: "business", addOns: ["white_label"] });
+    expect(d.stacking?.shown).toEqual(
+      (await tenancy.academyAddOnStacking({}, { authData: A.owner })).offer,
+    );
     expect(d.stacking?.offers.map((o) => o.plan)).toContain("business");
     for (const o of d.stacking?.offers ?? []) {
       expect(Number.isInteger(o.stackedMonthlyMinor)).toBe(true);
@@ -156,9 +160,10 @@ describe("ACA-2492: stacking per academy in Ops", () => {
 
     // The academy's own read (Settings > Plan, checkout): nothing to compare.
     expect((await tenancy.academyAddOnStacking({}, { authData: A.owner })).offer).toBeNull();
-    // Ops: the comparison and the exception, with the operator's name.
+    // Ops: every plan and the exception, with the operator's name; the academy sees nothing.
     const d = await page(A.tenantId);
-    expect(d.stacking?.offer?.plan).toBe("business");
+    expect(d.stacking?.offers.map((o) => o.plan)).toContain("business");
+    expect(d.stacking?.shown).toBeNull();
     expect(d.stacking?.exception).toMatchObject({
       reason,
       endsAt: r.exception?.endsAt,

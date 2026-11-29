@@ -26092,6 +26092,8 @@
   "ops.detail.stacking.none": "तुलना के लिए कुछ नहीं: कोई ऊँचा प्लान इस अकादमी का कोई सशुल्क ऐड-ऑन शामिल नहीं करता।",
   "ops.detail.stacking.plan": "कीमत का प्लान",
   "ops.detail.stacking.shown": "अकादमी को दिखने वाली तुलना",
+  "ops.detail.stacking.hidden.exception": "छूट चलने तक कोई नहीं",
+  "ops.detail.stacking.hidden.selfServe": "कोई नहीं: ये ऐड-ऑन सिर्फ़ ऐसा प्लान शामिल करता है जिसे अकादमी खुद नहीं चुन सकती (Enterprise)",
   "ops.detail.stacking.line": "इस प्लान पर {count, plural, one {# ऐड-ऑन की लागत} other {# ऐड-ऑन की कुल लागत}} {stacked} प्रति माह है। {plan} हर महीने {gap} ज़्यादा में {count, plural, one {इसे} other {इन्हें}} शामिल करता है।",
   "ops.detail.stacking.table": "ऊँचे प्लान जो इस अकादमी के ऐड-ऑन शामिल करते हैं",
   "ops.detail.stacking.col.plan": "प्लान",

@@ -31327,6 +31327,8 @@
   "ops.detail.stacking.none": "Nada que comparar: ningún plan superior incluye un complemento de pago que use esta academia.",
   "ops.detail.stacking.plan": "Con precio del plan",
   "ops.detail.stacking.shown": "Comparación que ve la academia",
+  "ops.detail.stacking.hidden.exception": "Ninguna mientras dure la excepción",
+  "ops.detail.stacking.hidden.selfServe": "Ninguna: solo un plan que la academia no puede elegir por sí misma (Enterprise) incluye estos complementos",
   "ops.detail.stacking.line": "{count, plural, one {# complemento cuesta} other {# complementos cuestan}} {stacked} al mes en este plan. {plan} {count, plural, one {lo incluye} other {los incluye}} por {gap} más al mes.",
   "ops.detail.stacking.table": "Planes superiores que incluyen los complementos de esta academia",
   "ops.detail.stacking.col.plan": "Plan",

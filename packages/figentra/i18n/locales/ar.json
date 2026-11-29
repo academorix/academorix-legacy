@@ -29178,6 +29178,8 @@
   "ops.detail.stacking.none": "لا شيء للمقارنة: لا توجد خطة أعلى تتضمّن إضافة مدفوعة تستخدمها هذه الأكاديمية.",
   "ops.detail.stacking.plan": "مسعّرة على خطة",
   "ops.detail.stacking.shown": "المقارنة التي تراها الأكاديمية",
+  "ops.detail.stacking.hidden.exception": "لا شيء ما دام الاستثناء ساريًا",
+  "ops.detail.stacking.hidden.selfServe": "لا شيء: لا تتضمّن هذه الإضافات إلا خطة لا تستطيع الأكاديمية اختيارها بنفسها (Enterprise)",
   "ops.detail.stacking.line": "{count, plural, one {إضافة واحدة تكلّف} two {إضافتان تكلّفان} few {# إضافات تكلّف} many {# إضافة تكلّف} other {# إضافة تكلّف}} {stacked} شهريًا على هذه الخطة، وخطة {plan} تتضمّنها مقابل {gap} إضافية شهريًا.",
   "ops.detail.stacking.table": "الخطط الأعلى التي تتضمّن إضافات هذه الأكاديمية",
   "ops.detail.stacking.col.plan": "الخطة",

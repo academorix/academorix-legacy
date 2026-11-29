@@ -22,6 +22,7 @@ import {
   exceptionNoticeKey,
   exceptionRequestDays,
   exceptionResultOf,
+  hiddenKey,
   stackingState,
   verdictKey,
   type ExceptionMode,
@@ -34,7 +35,7 @@ import { ActionError, Facts, Section, StatusNote, SummaryTable } from "@/ui";
  * add-ons cost a month on its plan against how much more each higher plan that includes them costs,
  * in the academy's own quote and currency, exactly as the server answers it (Enterprise at its
  * "from" price). The first line is the comparison the academy itself sees on Settings › Plan and
- * at checkout. Ops can excuse the academy from that comparison for 1 to 365 days with a reason
+ * at checkout (the server's `shown`: self-serve plans only), or why it sees none. Ops can excuse the academy from that comparison for 1 to 365 days with a reason
  * (roster `billing`, second factor, audited), or end the exception; while it runs the academy sees
  * no comparison and Ops still sees all of it. Display only: nothing is charged or refused.
  */
@@ -122,32 +123,37 @@ export function StackingSection({ detail }: { detail: OperatorTenantDetail }) {
               { label: t("ops.detail.stacking.plan"), value: planName(s?.plan ?? null) },
               {
                 label: t("ops.detail.stacking.shown"),
-                value: (
-                  <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                    {planName(state.offer.plan)}
-                    <ToneChip
-                      label={t(verdictKey(state.offer))}
-                      tone={state.offer.passesGap ? "success" : "default"}
-                    />
-                  </span>
-                ),
+                value:
+                  state.kind === "compare" ? (
+                    <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                      {planName(state.shown.plan)}
+                      <ToneChip
+                        label={t(verdictKey(state.shown))}
+                        tone={state.shown.passesGap ? "success" : "default"}
+                      />
+                    </span>
+                  ) : (
+                    <span className="text-muted">{t(hiddenKey(state.why))}</span>
+                  ),
               },
             ]}
           />
-          <p className="text-sm" dir="auto">
-            {t("ops.detail.stacking.line", {
-              count: state.offer.addOns.length,
-              stacked: format.money({
-                amountMinor: state.offer.stackedMonthlyMinor,
-                currency: state.offer.currency,
-              }),
-              plan: planName(state.offer.plan),
-              gap: format.money({
-                amountMinor: state.offer.gapMonthlyMinor,
-                currency: state.offer.currency,
-              }),
-            })}
-          </p>
+          {state.kind === "compare" ? (
+            <p className="text-sm" dir="auto">
+              {t("ops.detail.stacking.line", {
+                count: state.shown.addOns.length,
+                stacked: format.money({
+                  amountMinor: state.shown.stackedMonthlyMinor,
+                  currency: state.shown.currency,
+                }),
+                plan: planName(state.shown.plan),
+                gap: format.money({
+                  amountMinor: state.shown.gapMonthlyMinor,
+                  currency: state.shown.currency,
+                }),
+              })}
+            </p>
+          ) : null}
           <SummaryTable<OperatorStackingOffer>
             caption={t("ops.detail.stacking.table")}
             columns={[
@@ -192,7 +198,7 @@ export function StackingSection({ detail }: { detail: OperatorTenantDetail }) {
             rows={state.offers}
           />
           <p className="text-xs text-muted">
-            {t("ops.detail.stacking.note", { currency: state.offer.currency })}
+            {t("ops.detail.stacking.note", { currency: state.offers[0]?.currency ?? "" })}
           </p>
         </div>
       )}

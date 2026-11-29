@@ -344837,7 +344837,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:1090"
+   "source": "services/platform/support/operator-console.ts:1091"
   },
   {
    "service": "support",
@@ -344932,7 +344932,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:1105"
+   "source": "services/platform/support/operator-console.ts:1106"
   },
   {
    "service": "support",
@@ -345341,7 +345341,7 @@
      "environment"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:947"
+   "source": "services/platform/support/operator-console.ts:948"
   },
   {
    "service": "support",
@@ -345450,7 +345450,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:1020"
+   "source": "services/platform/support/operator-console.ts:1021"
   },
   {
    "service": "support",
@@ -345941,7 +345941,7 @@
     ],
     "name": "OperatorHealthWire"
    },
-   "source": "services/platform/support/operator-console.ts:1159"
+   "source": "services/platform/support/operator-console.ts:1160"
   },
   {
    "service": "support",
@@ -346259,7 +346259,7 @@
      "leads"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:908"
+   "source": "services/platform/support/operator-console.ts:909"
   },
   {
    "service": "support",
@@ -348516,7 +348516,7 @@
      "notified"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:807"
+   "source": "services/platform/support/operator-console.ts:808"
   },
   {
    "service": "support",
@@ -348769,7 +348769,7 @@
      "appliesTo"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:707"
+   "source": "services/platform/support/operator-console.ts:708"
   },
   {
    "service": "support",
@@ -348840,7 +348840,7 @@
      "currency"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:664"
+   "source": "services/platform/support/operator-console.ts:665"
   },
   {
    "service": "support",
@@ -349371,7 +349371,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:1028"
+   "source": "services/platform/support/operator-console.ts:1029"
   },
   {
    "service": "support",
@@ -349497,7 +349497,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:526"
+   "source": "services/platform/support/operator-console.ts:527"
   },
   {
    "service": "support",
@@ -349559,7 +349559,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:460"
+   "source": "services/platform/support/operator-console.ts:461"
   },
   {
    "service": "support",
@@ -349643,7 +349643,7 @@
     ],
     "name": "OperatorLogEntryWire"
    },
-   "source": "services/platform/support/operator-console.ts:373"
+   "source": "services/platform/support/operator-console.ts:374"
   },
   {
    "service": "support",
@@ -349710,7 +349710,7 @@
      "sent"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:753"
+   "source": "services/platform/support/operator-console.ts:754"
   },
   {
    "service": "support",
@@ -349838,7 +349838,7 @@
     ],
     "name": "OperatorTenantPaymentsWire"
    },
-   "source": "services/platform/support/operator-console.ts:341"
+   "source": "services/platform/support/operator-console.ts:342"
   },
   {
    "service": "support",
@@ -349905,7 +349905,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:489"
+   "source": "services/platform/support/operator-console.ts:490"
   },
   {
    "service": "support",
@@ -350172,7 +350172,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:601"
+   "source": "services/platform/support/operator-console.ts:602"
   },
   {
    "service": "support",
@@ -350297,7 +350297,7 @@
      "trialEndsAt"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:426"
+   "source": "services/platform/support/operator-console.ts:427"
   },
   {
    "service": "support",
@@ -350928,7 +350928,7 @@
         "type": "string",
         "nullable": true
        },
-       "offer": {
+       "shown": {
         "type": "object",
         "properties": {
          "plan": {
@@ -351039,7 +351039,7 @@
       },
       "required": [
        "plan",
-       "offer",
+       "shown",
        "offers",
        "exception"
       ],
@@ -351063,7 +351063,7 @@
     ],
     "name": "OperatorTenantDetailWire"
    },
-   "source": "services/platform/support/operator-console.ts:224"
+   "source": "services/platform/support/operator-console.ts:225"
   },
   {
    "service": "support",
@@ -352207,7 +352207,7 @@
      "overrides"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:1055"
+   "source": "services/platform/support/operator-console.ts:1056"
   },
   {
    "service": "support",
@@ -352327,7 +352327,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:1071"
+   "source": "services/platform/support/operator-console.ts:1072"
   },
   {
    "service": "support",
@@ -360509,7 +360509,7 @@
     ],
     "name": "SetStackingExceptionResponse"
    },
-   "source": "services/platform/tenancy/add-on-stacking.ts:265"
+   "source": "services/platform/tenancy/add-on-stacking.ts:303"
   },
   {
    "service": "tenancy",
@@ -360539,6 +360539,46 @@
    "response": {
     "type": "object",
     "properties": {
+     "shown": {
+      "type": "object",
+      "properties": {
+       "plan": {
+        "type": "string"
+       },
+       "addOns": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "stackedMonthlyMinor": {
+        "type": "number"
+       },
+       "gapMonthlyMinor": {
+        "type": "number"
+       },
+       "planMonthlyMinor": {
+        "type": "number"
+       },
+       "passesGap": {
+        "type": "boolean"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "plan",
+       "addOns",
+       "stackedMonthlyMinor",
+       "gapMonthlyMinor",
+       "planMonthlyMinor",
+       "passesGap",
+       "currency"
+      ],
+      "name": "StackingOfferWire",
+      "nullable": true
+     },
      "exception": {
       "type": "object",
       "properties": {
@@ -360652,6 +360692,7 @@
      }
     },
     "required": [
+     "shown",
      "exception",
      "plan",
      "offer",
@@ -360659,7 +360700,7 @@
     ],
     "name": "AddOnStackingOpsWire"
    },
-   "source": "services/platform/tenancy/add-on-stacking.ts:227"
+   "source": "services/platform/tenancy/add-on-stacking.ts:261"
   },
   {
    "service": "tenancy",
@@ -375074,7 +375115,7 @@
     ],
     "name": "AddOnStackingWire"
    },
-   "source": "services/platform/tenancy/add-on-stacking.ts:200"
+   "source": "services/platform/tenancy/add-on-stacking.ts:232"
   },
   {
    "service": "tenancy",

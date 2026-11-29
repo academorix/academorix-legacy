@@ -69,6 +69,23 @@ describe("add-on stacking (ACA-769)", () => {
     const s = await tenancy.academyAddOnStackingInternal({ tenantId: A.tenantId });
     expect(s.offers.map((o) => o.plan)).toEqual(["enterprise"]);
     expect(s.offer?.addOns).toEqual(["live_streaming"]);
+    // ACA-2492: only Enterprise includes it, and the academy is offered self-serve plans only, so
+    // what it sees is nothing: Ops must not read the Enterprise line as the academy's.
+    expect(s.shown).toBeNull();
+    expect((await tenancy.academyAddOnStacking({}, A.owner)).offer).toBeNull();
+  });
+
+  it("Ops reads what the academy sees as `shown`, the same answer as the academy's own read", async () => {
+    const A = await academy("stkshown");
+    await tenancy.setAcademyPlan({ plan: "pro", status: "active" }, A.owner);
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "white_label" });
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "live_streaming" });
+    const own = await tenancy.academyAddOnStacking({}, A.owner);
+    const ops = await tenancy.academyAddOnStackingInternal({ tenantId: A.tenantId });
+    expect(ops.shown).toEqual(own.offer);
+    expect(ops.shown?.plan).toBe("business");
+    // Ops still sees every plan, Enterprise included.
+    expect(ops.offers.map((o) => o.plan)).toEqual(["business", "enterprise"]);
   });
 
   it("refuses a member without billing access and an unknown add-on", async () => {
@@ -146,6 +163,8 @@ describe("Ops stacking exceptions per academy (ACA-2492)", () => {
     const ops = await tenancy.academyAddOnStackingInternal({ tenantId: A.tenantId });
     expect(ops.offer?.plan).toBe("business");
     expect(ops.exception?.endsAt).toBe(r.exception?.endsAt);
+    // What the academy sees while it runs: nothing.
+    expect(ops.shown).toBeNull();
   });
 
   it("setting again replaces the end; clearing brings the comparison back", async () => {
@@ -208,6 +227,7 @@ describe("Ops stacking exceptions per academy (ACA-2492)", () => {
     expect((await tenancy.academyAddOnStacking({}, A.owner)).offer?.plan).toBe("business");
     const ops = await tenancy.academyAddOnStackingInternal({ tenantId: A.tenantId });
     expect(ops.exception).toBeNull();
+    expect(ops.shown?.plan).toBe("business");
     const cleared = await tenancy.opsSetStackingException({
       tenantId: A.tenantId,
       days: null,

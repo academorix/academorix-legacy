@@ -29178,6 +29178,8 @@
   "ops.detail.stacking.none": "Сравнивать нечего: ни один более высокий план не включает платные дополнения этой академии.",
   "ops.detail.stacking.plan": "Цены по плану",
   "ops.detail.stacking.shown": "Сравнение, которое видит академия",
+  "ops.detail.stacking.hidden.exception": "Нет, пока действует исключение",
+  "ops.detail.stacking.hidden.selfServe": "Нет: эти дополнения включает только план, который академия не может выбрать сама (Enterprise)",
   "ops.detail.stacking.line": "{count, plural, one {# дополнение стоит} few {# дополнения стоят} many {# дополнений стоят} other {# дополнения стоят}} {stacked} в месяц на этом плане. План {plan} включает {count, plural, one {его} other {их}} с доплатой {gap} в месяц.",
   "ops.detail.stacking.table": "Более высокие планы, включающие дополнения этой академии",
   "ops.detail.stacking.col.plan": "План",

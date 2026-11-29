@@ -8,6 +8,7 @@ import {
   exceptionNoticeKey,
   exceptionRequestDays,
   exceptionResultOf,
+  hiddenKey,
   stackingState,
   verdictKey,
   type StackingInput,
@@ -32,28 +33,41 @@ const enterprise: StackingOfferInput = {
   planMonthlyMinor: 149_900,
   passesGap: true,
 };
-const base: StackingInput = { plan: "pro", offer: null, offers: [], exception: null };
+const base: StackingInput = { plan: "pro", shown: null, offers: [], exception: null };
 const reason = "Sales call on 29 Nov: moving to Business";
+const exception = { reason, endsAt: "2026-12-29T12:00:00Z", setAt: "x", setByName: "Sam" };
 
-test("stackingState: unavailable, nothing to compare, or the comparison with every plan", () => {
+test("stackingState: unavailable, nothing to compare, or what the academy sees with every plan", () => {
   assert.deepEqual(stackingState(null), { kind: "unavailable" });
   assert.deepEqual(stackingState(base), { kind: "none" });
-  const both = stackingState({ ...base, offer: enterprise, offers: [business, enterprise] });
+  const both = stackingState({ ...base, shown: business, offers: [business, enterprise] });
   assert.equal(both.kind, "compare");
   if (both.kind === "compare") {
-    // The server's pick leads (the better deal), every plan stays in the table, cheapest first.
-    assert.equal(both.offer.plan, "enterprise");
+    // What the academy sees leads; every plan stays in the table, cheapest first.
+    assert.equal(both.shown.plan, "business");
     assert.deepEqual(
       both.offers.map((o) => o.plan),
       ["business", "enterprise"],
     );
   }
-  // An answer with offers but no pick still shows the cheapest one.
-  const noPick = stackingState({ ...base, offers: [business] });
-  assert.equal(noPick.kind === "compare" ? noPick.offer.plan : null, "business");
-  // A pick without the list shows the pick alone.
-  const pickOnly = stackingState({ ...base, offer: business });
-  assert.equal(pickOnly.kind === "compare" ? pickOnly.offers.length : 0, 1);
+  // What the academy sees without the list shows it alone.
+  const shownOnly = stackingState({ ...base, shown: business });
+  assert.equal(shownOnly.kind === "compare" ? shownOnly.offers.length : 0, 1);
+});
+
+test("stackingState: an Ops-only plan is never named as what the academy sees", () => {
+  // Pro + live streaming: only Enterprise includes it, the academy's own read shows nothing.
+  const enterpriseOnly = stackingState({ ...base, offers: [enterprise] });
+  assert.deepEqual(enterpriseOnly, { kind: "hidden", why: "selfServe", offers: [enterprise] });
+  // An exception hides the comparison from the academy; Ops still sees every plan.
+  const excused = stackingState({ ...base, offers: [business, enterprise], exception });
+  assert.equal(excused.kind, "hidden");
+  if (excused.kind === "hidden") {
+    assert.equal(excused.why, "exception");
+    assert.equal(excused.offers.length, 2);
+  }
+  assert.equal(hiddenKey("exception"), "ops.detail.stacking.hidden.exception");
+  assert.equal(hiddenKey("selfServe"), "ops.detail.stacking.hidden.selfServe");
 });
 
 test("verdictKey: the better deal is upgrading only when the add-ons cost at least the step up", () => {

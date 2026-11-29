@@ -249,9 +249,13 @@ export interface OperatorStackingException {
 export interface OperatorStacking {
   /** The plan the add-ons are priced on; null when there is nothing to compare. */
   plan: string | null;
-  /** The comparison the academy is shown when no exception runs, or null. */
-  offer: OperatorStackingOffer | null;
-  /** Every higher plan that includes at least one of the add-ons, cheapest first. */
+  /**
+   * The comparison the academy itself sees now on Settings > Plan and at checkout (self-serve
+   * plans only). Null when it sees none: an exception runs, or only a plan it can't choose itself
+   * (Enterprise) includes the add-ons.
+   */
+  shown: OperatorStackingOffer | null;
+  /** Every higher plan that includes at least one of the add-ons, cheapest first, Enterprise included. */
   offers: readonly OperatorStackingOffer[];
   exception: OperatorStackingException | null;
 }

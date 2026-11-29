@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: applies the committed apps layout plan to one app: git mv through the move engine (imports, re-exports, dynamic import() and vi.mock specifiers, `@/` aliases), then the paths a move changes that are not imports (`new URL("./x", import.meta.url)`, CSS @import/@source/url(), exact file paths named as strings), then the configured fixups; idempotent.
+// Purpose: applies the committed apps layout plan to one app: git mv through the move engine (imports, re-exports, dynamic import() and vi.mock specifiers, `@/` aliases), then the paths a move changes that are not imports (`new URL("./x", import.meta.url)`, `join(root, "lib", "x.ts")`, CSS @import/@source/url(), exact file paths named as strings), then the configured fixups; idempotent.
 // Boundary: edits only what a move makes stale (paths, never logic); record documents, the lockfile and the structure plans are never edited; what it cannot rewrite safely (a folder named in a script, a path built from segments) is reported for a fixup in apps-layout.json.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
@@ -66,18 +66,21 @@ export function rewriteRelativeRefs(text, refs, oldDir, newDir, newOf) {
   const edits = [];
   const missing = [];
   for (const r of refs(text)) {
+    // a reference to a root variable (`join(app, "lib", "x.ts")`) resolves against that root, not the file's folder
+    const fromDir = r.baseOld ?? oldDir;
+    const toDir = r.baseNew ?? newDir;
     const segs = r.spec.split("/");
     const globAt = segs.findIndex((s) => /[*{}[\]?]/.test(s));
     const head = globAt === -1 ? r.spec : segs.slice(0, globAt).join("/") || ".";
     const tail = globAt === -1 ? "" : segs.slice(globAt).join("/");
-    const oldTarget = resolve(oldDir, head);
+    const oldTarget = resolve(fromDir, head);
     const moved = newOf(oldTarget);
     const now = moved ?? oldTarget;
     if (!isFile(now) && !isDir(now)) {
       if (oldDir !== newDir || moved) missing.push(r.spec);
       continue;
     }
-    let next = relativeRef(newDir, now, head.endsWith("/"));
+    let next = relativeRef(toDir, now, head.endsWith("/"));
     if (tail) next = `${next.replace(/\/$/, "")}/${tail}`;
     if (next !== r.spec && next !== `./${r.spec}`) edits.push({ ...r, next });
   }
@@ -90,15 +93,50 @@ export function rewriteRelativeRefs(text, refs, oldDir, newDir, newOf) {
   return { text: out, changed: edits.length, missing };
 }
 
+/** Writes a relative path back as the string arguments of a `join(…)` / `resolve(…)` call, after its first one. */
+const segmentArgs = (quote) => (next) =>
+  next === "."
+    ? ""
+    : next
+        .replace(/\/$/, "")
+        .split("/")
+        .filter((x) => x !== ".")
+        .map((x) => `, ${quote}${x}${quote}`)
+        .join("");
+
+/** The file's own folder written in place: import.meta.dirname, __dirname, or `dirname(fileURLToPath(import.meta.url))`. */
+const SELF_DIRS = [
+  "import\\.meta\\.dirname",
+  "__dirname",
+  "dirname\\(\\s*fileURLToPath\\(\\s*import\\.meta\\.url\\s*\\)\\s*\\)",
+];
+
+/** The names bound to the file's own folder (`const here = dirname(fileURLToPath(import.meta.url))`). */
+function selfNames(text) {
+  const ids = [...SELF_DIRS];
+  for (const m of text.matchAll(
+    /\b(?:const|let)\s+(\w+)\s*=\s*(?:dirname\(\s*fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)|import\.meta\.dirname|fileURLToPath\(\s*new\s+URL\(\s*["']\.\/?["']\s*,\s*import\.meta\.url\s*\)\s*\))/g,
+  ))
+    ids.push(m[1]);
+  return ids;
+}
+
+/** The string arguments of a call's argument list (`, "a", "b"`), or null when one is built (`${…}`). */
+function stringArgs(list) {
+  const parts = [...list.matchAll(/(["'])([^"'\n]*)\1/g)].map((x) => x[2]);
+  return !parts.length || parts.some((x) => x.includes("${")) ? null : parts;
+}
+
 /**
- * Paths resolved against the file's own folder: `new URL("./x", import.meta.url)` (a template literal's static folder
- * prefix too: `new URL(`../src/${p}`, import.meta.url)`), and the literal segments of
+ * Paths resolved against the file's own folder: `new URL("./x", import.meta.url)` and `new URL("..", import.meta.url)`
+ * (a template literal's static folder prefix too: `new URL(`../src/${p}`, import.meta.url)`), and the literal segments of
  * `join(import.meta.dirname, "..", "x")` / `resolve(__dirname, …)` / `resolve(dirname(fileURLToPath(import.meta.url)), …)` /
- * `join(here, …)` where `here` is the file's folder.
+ * `join(here, …)` where `here` is the file's folder. `new URL(".", …)` (the file's own folder) is left alone.
  */
 export function urlRefs(text) {
   const out = [];
-  const lit = /new\s+URL\(\s*(["'`])(\.\.?\/[^"'`$]*)\1\s*,\s*import\.meta\.url\s*\)/g;
+  const lit =
+    /new\s+URL\(\s*(["'`])(\.\.(?:\/[^"'`$]*)?|\.\/[^"'`$]*)\1\s*,\s*import\.meta\.url\s*\)/g;
   for (const m of text.matchAll(lit)) {
     const start = m.index + m[0].indexOf(m[2], m[0].indexOf(m[1]));
     out.push({ start, length: m[2].length, spec: m[2] });
@@ -108,40 +146,61 @@ export function urlRefs(text) {
     const start = m.index + m[0].indexOf("`") + 1;
     out.push({ start, length: m[1].length, spec: m[1] });
   }
-  // the file's own folder: import.meta.dirname, __dirname, or written inline (`resolve(dirname(fileURLToPath(import.meta.url)), "..")`)
-  const ids = [
-    "import\\.meta\\.dirname",
-    "__dirname",
-    "dirname\\(\\s*fileURLToPath\\(\\s*import\\.meta\\.url\\s*\\)\\s*\\)",
-  ];
-  for (const m of text.matchAll(
-    /\b(?:const|let)\s+(\w+)\s*=\s*(?:dirname\(\s*fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)|import\.meta\.dirname|fileURLToPath\(\s*new\s+URL\(\s*["']\.\/?["']\s*,\s*import\.meta\.url\s*\)\s*\))/g,
-  ))
-    ids.push(m[1]);
   const seg = new RegExp(
-    `\\b(?:join|resolve)\\(\\s*(?:${ids.join("|")})((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)`,
+    `\\b(?:join|resolve)\\(\\s*(?:${selfNames(text).join("|")})((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)`,
     "g",
   );
   for (const m of text.matchAll(seg)) {
-    const list = m[1];
-    const quote = m[2];
-    const parts = [...list.matchAll(/(["'])([^"'\n]*)\1/g)].map((x) => x[2]);
-    if (!parts.length || parts.some((x) => x.includes("${"))) continue;
-    const spec = parts.join("/");
+    const parts = stringArgs(m[1]);
+    if (!parts) continue;
     out.push({
-      start: m.index + m[0].length - list.length,
-      length: list.length,
-      spec,
-      render: (next) =>
-        next === "."
-          ? ""
-          : next
-              .replace(/\/$/, "")
-              .split("/")
-              .filter((x) => x !== ".")
-              .map((x) => `, ${quote}${x}${quote}`)
-              .join(""),
+      start: m.index + m[0].length - m[1].length,
+      length: m[1].length,
+      spec: parts.join("/"),
+      render: segmentArgs(m[2]),
     });
+  }
+  return out;
+}
+
+/**
+ * Paths joined to a root variable: `const app = resolve(dirname(fileURLToPath(import.meta.url)), "..")` (or
+ * `fileURLToPath(new URL("..", import.meta.url))`), then `join(app, "components", "x.tsx")` or `resolve(app, "lib/y.ts")`.
+ * Each reference carries the root's folder before the move (`baseOld`, from the file's old folder) and after it (`baseNew`:
+ * the same folder, or where it moved), so its segments are mapped from that root, not from the file's own folder.
+ */
+export function rootRefs(text, oldDir, newOf) {
+  const roots = new Map();
+  const self = selfNames(text).join("|");
+  const def = new RegExp(
+    `\\b(?:const|let)\\s+(\\w+)\\s*=\\s*(?:(?:join|resolve)\\(\\s*(?:${self})((?:\\s*,\\s*(["'])[^"'\\n]*\\3)+)\\s*\\)|fileURLToPath\\(\\s*new\\s+URL\\(\\s*(["'])(\\.\\.(?:\\/[^"'\\n]*)?)\\4\\s*,\\s*import\\.meta\\.url\\s*\\)\\s*\\))`,
+    "g",
+  );
+  for (const m of text.matchAll(def)) {
+    const parts = m[2] ? stringArgs(m[2]) : [m[5]];
+    if (!parts) continue;
+    const base = resolve(oldDir, ...parts);
+    if (base === oldDir) continue; // the file's own folder: urlRefs has it
+    roots.set(m[1], base);
+  }
+  const out = [];
+  for (const [name, base] of roots) {
+    const use = new RegExp(
+      `\\b(?:join|resolve)\\(\\s*${name}((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)`,
+      "g",
+    );
+    for (const m of text.matchAll(use)) {
+      const parts = stringArgs(m[1]);
+      if (!parts) continue;
+      out.push({
+        start: m.index + m[0].length - m[1].length,
+        length: m[1].length,
+        spec: parts.join("/"),
+        render: segmentArgs(m[2]),
+        baseOld: base,
+        baseNew: newOf(base) ?? base,
+      });
+    }
   }
   return out;
 }
@@ -278,14 +337,15 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
     for (const file of [...codeFiles(appDir), ...cssFiles]) {
       const old = oldOfAbs.get(file) ?? file;
       const text = readFileSync(file, "utf8");
-      const refs = /\.(?:css|scss)$/.test(file) ? cssRefs : urlRefs;
+      const isCss = /\.(?:css|scss)$/.test(file);
+      const refs = isCss ? cssRefs : (t) => [...urlRefs(t), ...rootRefs(t, dirname(old), newOf)];
       if (!refs(text).length) continue;
       const r = rewriteRelativeRefs(text, refs, dirname(old), dirname(file), newOf);
       for (const m of r.missing) report.missing.push(`${posix(relative(repoRoot, file))}: ${m}`);
       if (!r.changed) continue;
       writeFileSync(file, r.text);
       touched.add(file);
-      if (refs === cssRefs) report.css += r.changed;
+      if (isCss) report.css += r.changed;
       else report.urls += r.changed;
     }
     // exact paths named as strings: repo-relative everywhere, app-relative inside the app

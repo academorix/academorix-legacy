@@ -16,6 +16,7 @@ import {
   pendingMoves,
   replacePathTokens,
   rewriteRelativeRefs,
+  rootRefs,
   urlRefs,
 } from "../../src/core/structure/apps-apply.function.mjs";
 import {
@@ -261,6 +262,38 @@ test("rewriteRelativeRefs maps a root written inline as dirname(fileURLToPath(im
     /join\(dirname\(fileURLToPath\(import\.meta\.url\)\), "\.\.", "\.\.", "public"\)/,
   );
   assert.equal(r.changed, 2);
+});
+
+test('rootRefs maps segments joined to a root variable from that root, and new URL("..") is mapped', () => {
+  const repo = join(base, `refs${(n += 1)}`);
+  mkdirSync(join(repo, "scripts/__tests__"), { recursive: true });
+  mkdirSync(join(repo, "src/components/panel"), { recursive: true });
+  writeFileSync(join(repo, "src/components/panel/panel.tsx"), "");
+  const text =
+    'const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");\nreadFileSync(join(app, "components", "panel.tsx"));\nresolve(app, "README.md");\nconst up = fileURLToPath(new URL("..", import.meta.url));\njoin(up, "components/panel.tsx");\nnew URL(".", import.meta.url);\n';
+  writeFileSync(join(repo, "README.md"), "");
+  const newOf = (abs) =>
+    abs === join(repo, "components/panel.tsx")
+      ? join(repo, "src/components/panel/panel.tsx")
+      : undefined;
+  const oldDir = join(repo, "scripts");
+  const r = rewriteRelativeRefs(
+    text,
+    (t) => [...urlRefs(t), ...rootRefs(t, oldDir, newOf)],
+    oldDir,
+    join(repo, "scripts/__tests__"),
+    newOf,
+  );
+  assert.match(r.text, /resolve\(dirname\(fileURLToPath\(import\.meta\.url\)\), "\.\.", "\.\."\)/);
+  assert.match(r.text, /join\(app, "src", "components", "panel", "panel\.tsx"\)/);
+  assert.match(r.text, /resolve\(app, "README\.md"\)/);
+  assert.match(
+    r.text,
+    /new URL\("\.\.\/\.\.\/", import\.meta\.url\)|new URL\("\.\.\/\.\.", import\.meta\.url\)/,
+  );
+  assert.match(r.text, /join\(up, "src", "components", "panel", "panel\.tsx"\)/);
+  assert.match(r.text, /new URL\("\.", import\.meta\.url\)/);
+  assert.equal(r.changed, 4);
 });
 
 test("cssRefs finds @import, @source and url()", () => {

@@ -136,7 +136,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
 | MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | A locked session shows one lock screen that never prompts by itself; the page behind unmounts | [Lock screen](#lock-screen-console-and-ops) |
-| MUST | Every second step offers "Use another way" with only the factors the account has (from the server, after the first factor); a failed passkey says why in plain words | [Lock screen](#lock-screen-console-and-ops) |
+| MUST | Every second step offers "Use another way" with only the factors the account has (from the server, after the first factor); a code is offered only when the account has one (`canUseCode`); a failed passkey says why in plain words from the one shared map and is reported value-free | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
 | SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
 | MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
@@ -1145,15 +1145,39 @@ PIN lock (5f) is a different lock and keeps its own screen.
   "Confirm it's you", the console's and Ops's sign-in code step). Switching way, leaving the screen or
   unmounting aborts an open passkey prompt (`AbortController`); the code field is never disabled while a
   prompt is open.
-- **MUST** A cancelled or timed-out passkey prompt is not an error: one muted inline line, "Passkey not
-  used. Try again." ("…or use another way." only when there is one; `NotAllowedError`, `AbortError` and a
-  timeout all read this way). Other browser failures are one plain danger line, never an error name:
-  `SecurityError` (the relying party ID does not match the address) "This passkey belongs to another
-  Academorix address"; no matching credential (`InvalidStateError`, `NotFoundError`, an empty allow list)
-  "No passkey for this address on this device"; anything else a generic line with "Use another way" opened.
-  The page reports the browser's error name only to the sign-in trail. Only a real server answer uses the
-  error state, with the `ApiError` message; too many wrong codes says when to try again and keeps
-  **Sign out**.
+- **MUST** A code is offered only when the account has one (`canUseCode`: the server's list of ways after
+  the first factor holds a way other than the passkey). No line, button, hint or server message says "use a
+  code", "or use a code" or "use another way" to an account whose only way is its passkey: the lock screen,
+  every "Confirm it's you" step-up and the sign-in second step all follow it, and the server's own refusal
+  words for a passkey never offer a code (the page adds "…or use another way." itself, only with one)
+  (ACA-2765).
+- **MUST** A failed passkey says why in plain words, from ONE shared map (`passkeyFailure` in
+  `@academorix/identity`, used by Ops, the console, the realm pages, Oversight and the app; the app maps
+  `react-native-passkey`'s codes onto the same names first). Never an error name, a code or brackets:
+
+  | The browser's error | What the person reads |
+  | --- | --- |
+  | `NotAllowedError`, `AbortError`, `TimeoutError` (closed, cancelled, timed out) | "The passkey prompt was closed or timed out. Try again." ("…or use another way." only with one) |
+  | `SecurityError` (the relying party ID does not match the address) | "This passkey belongs to another Academorix address." |
+  | `InvalidStateError` while ADDING a passkey | "This device already has a passkey for you." |
+  | `NotSupportedError` | "This browser can't use passkeys." ("Use another way." only with one; the app says "This device") |
+  | No matching credential (`NotFoundError`, `InvalidStateError` while signing in, an empty allow list) | "No passkey for this account on this device." |
+  | Anything else, and the server refusing the assertion | "The passkey didn't work. Try again." ("…or use another way." only with one) |
+
+  A closed, cancelled or timed-out prompt is not an error: the muted line, announced politely
+  (`role="status"`). Every other failure is the danger line, announced at once (`role="alert"`), and opens
+  "Use another way" when there is one. Until the error-line set is drawn (ACA-2786 item 5) the lines keep
+  today's styles (the muted and danger text lines). Only a real server answer that is not about the
+  passkey uses the error state, with the `ApiError` message; too many wrong codes says when to try again
+  and keeps **Sign out**.
+- **MUST** Every browser failure (not the page's own quiet abort when the person moves on) is reported,
+  value-free: `POST /identity/passkey/client-failed` with the ceremony (sign-in, step-up or adding a
+  passkey), the error name read strictly against the server's list, and the app; the server adds the host
+  it was called from and records `passkey.client_failed` in the security events. It needs a session or the
+  challenge of a ceremony the server issued (single use), is rate-limited, and never carries a credential
+  id, an email, a message or an origin the page chose. The same value-free facts go to Sentry as one
+  breadcrumb (category `passkey`) where the app reports errors. A report never changes what the page
+  shows.
 - **MUST** Ops's sign-in gate adds **"Can't use any of these?"** under the ways: it opens operator recovery
   (a request another operator with `platform_config` approves after the waiting period shown to the
   requester; the email link alone never restores access). Backup codes are shown once at every operator
@@ -3617,8 +3641,9 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   where the person was going. Cancelling a way to sign in ("Use a passkey") returns to the email field with ONE
   neutral line in muted text (`role="status"`): "Passkey not used. Sign in with your email instead." A real failure
   (wrong address, no usable authenticator, a passkey already on this device) is one plain sentence in the danger
-  line, still with no error name, code or brackets. Settings that add a passkey follow the same rule: a cancel says
-  nothing, a real failure is a plain danger toast.
+  line, still with no error name, code or brackets, worded by the one shared map ("Lock screen (console and Ops)",
+  ACA-2765) and reported value-free. Settings that add a passkey follow the same rule: a cancel says nothing, a real
+  failure is a plain danger toast.
 - **Signing out.** **MUST** "Sign out" ends on the sign-in page with one "Signed out" success toast; there is no
   separate "You're signed out" step. The session, the cached `me` and the query cache are cleared as before; an
   expired or revoked session keeps its own "Session ended" screen (it keeps the way back).
@@ -4166,6 +4191,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | --- | --- |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 30 Nov 2026 | Passkey failures (ACA-2765): a code is offered only when the account has one (`canUseCode`), the server's passkey refusal never offers one; one shared map of the browser's errors to plain words for every app (closed or timed out, another Academorix address, already on this device, can't use passkeys, no passkey here, generic), a cancel announced as `status` and a failure as `alert`; every failure reported value-free (`passkey.client_failed`) and as a Sentry breadcrumb ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Backup codes for every account (ACA-2764): the "Backup codes" row on Sign-in and security (count, nudge at 2, confirm, shown once) in the console and the app; Ops's gate asks for a second factor and backup codes before it opens (board AuthSetup) ("Lock screen (console and Ops)") |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |

@@ -1,0 +1,171 @@
+// Academorix file contract:
+// Purpose: proves `academorix structure packages`: flat files go to their concern folder, pinned files and exports maps stay, tests follow their subject, test kits reach testing/, every importer is rewritten, a second apply changes nothing.
+// Boundary: builds a throwaway git repository under the OS temp directory; never touches a real package.
+// Runtime: node
+// Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, before, test } from "node:test";
+import { applyPackageMoves } from "../../src/core/structure/packages-apply.function.mjs";
+import {
+  appliedState,
+  buildPackagesPlan,
+  concernFor,
+  onlyPackage,
+  pendingMoves,
+} from "../../src/core/structure/packages-plan.function.mjs";
+
+const base = mkdtempSync(join(tmpdir(), "packages-plan-"));
+after(() => rmSync(base, { recursive: true, force: true }));
+
+const concerns = {
+  skipPackages: ["packages/figentra/consumer"],
+  testKit: "testing",
+  packages: {
+    "packages/figentra/demo": {
+      rules: [["^(alpha|alpha-extra)$", "core"]],
+      default: "helpers",
+    },
+  },
+};
+const PKG = "packages/figentra/demo";
+const EXPORTS = {
+  ".": { "academorix-source": "./src/index.ts", default: "./dist/index.mjs" },
+  "./util": { "academorix-source": "./src/util.ts", default: "./dist/util.mjs" },
+};
+
+let repo;
+const put = (path, text) => {
+  mkdirSync(dirname(join(repo, path)), { recursive: true });
+  writeFileSync(join(repo, path), text);
+};
+const read = (path) => readFileSync(join(repo, path), "utf8");
+const git = (...args) => execFileSync("git", args, { cwd: repo, stdio: "pipe" });
+
+before(() => {
+  repo = join(base, "repo");
+  mkdirSync(repo, { recursive: true });
+  put(
+    `${PKG}/package.json`,
+    `${JSON.stringify({ name: "@academorix/demo", exports: EXPORTS }, null, 2)}\n`,
+  );
+  put(
+    `${PKG}/src/index.ts`,
+    'export * from "./alpha";\nexport * from "./beta";\nexport * from "./util";\n',
+  );
+  put(`${PKG}/src/alpha.ts`, 'import { beta } from "./beta";\nexport const alpha = beta + 1;\n');
+  put(`${PKG}/src/beta.ts`, "export const beta = 1;\n");
+  put(`${PKG}/src/util.ts`, 'import { alpha } from "./alpha";\nexport const util = alpha;\n');
+  put(`${PKG}/src/widget-test-kit.ts`, "export const kit = 1;\n");
+  put(`${PKG}/src/types.d.ts`, "declare module '*.txt';\n");
+  put(
+    `${PKG}/src/alpha.test.ts`,
+    'import { alpha } from "./alpha";\nimport { kit } from "./widget-test-kit";\nvoid [alpha, kit];\n',
+  );
+  put(`${PKG}/src/__tests__/beta.test.ts`, 'import { beta } from "../beta";\nvoid beta;\n');
+  put(
+    `${PKG}/src/__tests__/read-json.test.ts`,
+    'import { alpha } from "../alpha";\nexport const url = new URL("../alpha.ts", import.meta.url);\nvoid alpha;\n',
+  );
+  put(`${PKG}/README.md`, "The code is in `src/alpha.ts` and `src/beta.ts`.\n");
+  put(
+    "packages/figentra/consumer/package.json",
+    `${JSON.stringify({ name: "@academorix/consumer" }, null, 2)}\n`,
+  );
+  put(
+    "packages/figentra/consumer/src/use.ts",
+    `import { alpha } from "../../demo/src/alpha";\nexport const path = "${PKG}/src/beta.ts";\nexport const keep = "../../demo/src/util.ts";\nvoid alpha;\n`,
+  );
+  git("init", "-q");
+  git("config", "user.email", "t@t.test");
+  git("config", "user.name", "t");
+  git("add", "-A");
+  git("commit", "-q", "-m", "base");
+});
+
+test("the plan names every move and pins what the exports map names", () => {
+  const plan = buildPackagesPlan(repo, concerns);
+  const moves = Object.fromEntries(plan.packages[PKG].moves.map((m) => [m.from, m.to]));
+  assert.equal(moves[`${PKG}/src/alpha.ts`], `${PKG}/src/core/alpha.ts`);
+  assert.equal(moves[`${PKG}/src/beta.ts`], `${PKG}/src/helpers/beta.ts`);
+  assert.equal(moves[`${PKG}/src/widget-test-kit.ts`], `${PKG}/src/testing/widget-test-kit.ts`);
+  assert.equal(moves[`${PKG}/src/alpha.test.ts`], `${PKG}/src/core/__tests__/alpha.test.ts`);
+  assert.equal(
+    moves[`${PKG}/src/__tests__/beta.test.ts`],
+    `${PKG}/src/helpers/__tests__/beta.test.ts`,
+  );
+  assert.equal(moves[`${PKG}/src/util.ts`], undefined, "named in the exports map");
+  assert.equal(moves[`${PKG}/src/index.ts`], undefined);
+  assert.equal(moves[`${PKG}/src/types.d.ts`], undefined);
+  const pinned = plan.packages[PKG].pinned.map((p) => p.file.split("/src/")[1]);
+  assert.deepEqual(pinned, ["index.ts", "types.d.ts", "util.ts"]);
+  assert.equal(plan.summary.undecided, 0);
+  assert.deepEqual(buildPackagesPlan(repo, concerns), plan, "deterministic");
+});
+
+test("a file with no concern is reported, not guessed", () => {
+  assert.equal(concernFor({ rules: [["^a$", "x"]] }, "b.ts"), undefined);
+  assert.equal(concernFor({ rules: [["^a$", "x"]], default: "core" }, "b.ts"), "core");
+  assert.equal(concernFor({ rules: [], testKit: "testing" }, "a-test-kit.ts"), "testing");
+});
+
+test("apply moves the files, rewrites every importer and leaves the exports map alone", () => {
+  const plan = buildPackagesPlan(repo, concerns);
+  assert.equal(appliedState(repo, plan), "none");
+  const manifest = read(`${PKG}/package.json`);
+  const result = applyPackageMoves(repo, onlyPackage(plan, PKG));
+  assert.equal(result.moved, plan.packages[PKG].moves.length);
+  assert.deepEqual(result.broken, []);
+  assert.ok(existsSync(join(repo, `${PKG}/src/core/alpha.ts`)));
+  assert.ok(!existsSync(join(repo, `${PKG}/src/alpha.ts`)));
+  assert.equal(read(`${PKG}/package.json`), manifest, "exports map unchanged");
+  assert.equal(
+    read(`${PKG}/src/index.ts`),
+    'export * from "./core/alpha";\nexport * from "./helpers/beta";\nexport * from "./util";\n',
+  );
+  assert.equal(read(`${PKG}/src/util.ts`).split("\n")[0], 'import { alpha } from "./core/alpha";');
+  assert.equal(
+    read(`${PKG}/src/core/alpha.ts`).split("\n")[0],
+    'import { beta } from "../helpers/beta";',
+  );
+  assert.equal(
+    read(`${PKG}/src/core/__tests__/alpha.test.ts`),
+    'import { alpha } from "../alpha";\nimport { kit } from "../../testing/widget-test-kit";\nvoid [alpha, kit];\n',
+  );
+  assert.ok(
+    read(`${PKG}/src/core/__tests__/read-json.test.ts`).includes(
+      'new URL("../alpha.ts", import.meta.url)',
+    ),
+    "a path literal that still points at the moved file stays valid",
+  );
+  assert.equal(
+    read(`${PKG}/README.md`),
+    "The code is in `src/core/alpha.ts` and `src/helpers/beta.ts`.\n",
+  );
+  const consumer = read("packages/figentra/consumer/src/use.ts");
+  assert.ok(consumer.includes('from "../../demo/src/core/alpha"'));
+  assert.ok(consumer.includes(`"${PKG}/src/helpers/beta.ts"`));
+  assert.ok(consumer.includes('"../../demo/src/util.ts"'), "a pinned file keeps its path");
+});
+
+test("a second apply changes nothing", () => {
+  const plan = buildPackagesPlan(repo, concerns);
+  const recorded = {
+    ...plan,
+    packages: {
+      [PKG]: {
+        ...plan.packages[PKG],
+        moves: [
+          { from: `${PKG}/src/alpha.ts`, to: `${PKG}/src/core/alpha.ts`, kind: "source" },
+          { from: `${PKG}/src/beta.ts`, to: `${PKG}/src/helpers/beta.ts`, kind: "source" },
+        ],
+      },
+    },
+  };
+  assert.equal(pendingMoves(repo, recorded).length, 0);
+  assert.equal(appliedState(repo, recorded), "done");
+  assert.equal(applyPackageMoves(repo, recorded).moved, 0);
+});

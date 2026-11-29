@@ -27,6 +27,10 @@ export {
   type DeskState,
 } from "./functions/desk-hardware.function.ts";
 export {
+  deskSessionToken,
+  type DeskTokenKeychain,
+} from "./functions/desk-session-token.function.ts";
+export {
   desktopPeripheralsProvider,
   type DesktopProviderDeps,
 } from "./functions/desktop-peripherals-provider.function.ts";

@@ -29,8 +29,15 @@ test("desk hardware is wired beside start(), never inside it, and only for the r
     "its own functions, before start()",
   );
   assert.match(main, /if \(app\.hasSingleInstanceLock\(\)\) wireDeskHardware\(\);/);
-  // start()'s own "await app.whenReady()" stays the first in the file (main-wiring.test.mjs reads it).
-  assert.ok(main.indexOf("await app.whenReady()") > startAt);
+  // start()'s own "await app.whenReady()" is inside start() (main-wiring.test.mjs reads it from there). Before start()
+  // the only one is the u5 rescue's (guardStart opens the window when start() fails); desk hardware never awaits it.
+  assert.ok(main.indexOf("await app.whenReady()", startAt) > startAt);
+  assert.equal(main.slice(0, startAt).split("await app.whenReady()").length - 1, 1);
+  assert.match(
+    main,
+    /rescue: async \(\) => \{\s*await app\.whenReady\(\);\s*rescueWindow\?\.\(\);/,
+  );
+  assert.doesNotMatch(wire, /await app\.whenReady\(\)/);
   assert.match(
     wire,
     /void app\.whenReady\(\)\.then\(\(\) => startDeskHardware\(labels, relay\)\);/,
@@ -86,7 +93,9 @@ test("a scan goes to the focused window only, through mayHearScan, as the code",
 });
 
 test("the academy's switches come from the server with the keychain session; settings from the data folder", () => {
-  assert.match(wire, /readToken: \(\) => deskKeychain\.token\.get\(\),/);
+  // The token fails closed while a sign-out is marked (deskSessionToken, tested in desk-session-token.function.test.ts).
+  assert.match(wire, /readToken: deskSessionToken\(deskKeychain\),/);
+  assert.doesNotMatch(wire, /deskKeychain\.token\.get\(\)/);
   assert.match(
     wire,
     /fetchMemberConfig\(\(url, init\) => net\.fetch\(url, init\), env\.apiUrl, token\)/,

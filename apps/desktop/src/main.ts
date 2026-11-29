@@ -52,8 +52,8 @@ import { appIdentity, parseAppEnv } from "./functions/app-env.function.ts";
 import { buildCsp } from "./functions/build-csp.function.ts";
 import { admitSender } from "./functions/check-sender.function.ts";
 import { classifyLink, consoleApexes, type Link } from "./functions/classify-link.function.ts";
-import { endSession, settlePendingEnd, type EndDeps } from "./functions/end-session.function.ts";
 import { sessionKeychain } from "./functions/keychain.function.ts";
+import { guardStart, openThenSettle } from "./functions/pending-end.function.ts";
 import {
   appMenu,
   menuCommand,
@@ -69,11 +69,13 @@ import {
   type DataFilePort,
 } from "./functions/shell-state.function.ts";
 import { callDesktopSignOut, type FetchLike } from "./functions/sign-out-call.function.ts";
+import { sessionWiring } from "./functions/session-wiring.function.ts";
 import { mainWindowOptions } from "./functions/window-options.function.ts";
 import {
   academySwitchReader,
   createDeskHardware,
   createKeyRelay,
+  deskSessionToken,
   desktopPeripheralsProvider,
   deviceConfigStore,
   fetchMemberConfig,
@@ -123,10 +125,21 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
+/** Opens the main window if it is not open; set by start() once it can (a failed start still shows the app). */
+let rescueWindow: (() => void) | null = null;
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  void start();
+  void guardStart({
+    start,
+    rescue: async () => {
+      await app.whenReady();
+      rescueWindow?.();
+    },
+    // The kind of failure only (an error's class name), never its message: that can hold a path.
+    report: (kind) => console.error(`desktop: ${kind}`),
+  });
 }
 
 // Desk hardware (ACA-2792, desktop plan R2): wired beside start(), never inside it. Its own bridges (the generated
@@ -171,7 +184,8 @@ async function startDeskHardware(
   );
   const hw = createDeskHardware({
     switches: academySwitchReader({
-      readToken: () => deskKeychain.token.get(),
+      // Fails closed like the console's token port: no token while a sign-out is marked (u5 launch fix r2).
+      readToken: deskSessionToken(deskKeychain),
       fetchConfig: (token) =>
         fetchMemberConfig((url, init) => net.fetch(url, init), env.apiUrl, token),
       now: () => Date.now(),
@@ -247,6 +261,11 @@ async function start(): Promise<void> {
   let heldPath: string | null = null;
   /** Set once the window and the launcher exist; before that a link is only remembered. */
   let followLink: ((link: Link) => void) | null = null;
+  rescueWindow = () => {
+    if (main && !main.isDestroyed()) return;
+    started = true;
+    openMainWindow();
+  };
 
   // Deep links: macOS's open-url, a second launch's argument, and this launch's own (Windows, Linux). The listeners are
   // added now, while main.ts first runs and before ready (Electron: will-finish-launching at the latest), so the link that
@@ -464,14 +483,17 @@ async function start(): Promise<void> {
     (service, account) => new keyring.AsyncEntry(service, account),
   );
   const fetchFn: FetchLike = (url, init) => net.fetch(url, init);
-  const endDeps: EndDeps = {
-    readToken: () => keychain.token.get(),
-    clear: () => keychain.clear(),
-    setEnding: (on) => keychain.ending.set(on),
-    getEnding: () => keychain.ending.get(),
+  // The end-session flow, the launch's pending settle (bounded, counted, never looping) and the fail-closed token port:
+  // a token marked "to be ended" never reaches the page (functions/session-wiring.function.ts).
+  const auth = sessionWiring({
+    keychain,
     callSignOut: (token) => callDesktopSignOut(fetchFn, env.apiUrl, token),
+    files,
+    wait: (ms) => new Promise((done) => setTimeout(done, ms)),
     sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
-  };
+    warn,
+  });
+  const { pending } = auth;
 
   await app.whenReady();
 
@@ -530,9 +552,9 @@ async function start(): Promise<void> {
     { handle: (channel, listener) => ipcMain.handle(channel, listener) },
     [
       ...authBridges({
-        keychain,
-        endSession: () => endSession(endDeps),
-        settle: () => settlePendingEnd(endDeps),
+        keychain: auth.keychain,
+        endSession: auth.endSession,
+        settle: auth.settle,
         onSignedOut: () => {
           launcher.clear();
           // Signed out, the menu offers nothing that needs a session and the badge clears, even if the page reloads.
@@ -667,12 +689,11 @@ async function start(): Promise<void> {
     globalShortcut.unregisterAll();
   });
 
-  // A sign-out an earlier run could not finish is settled before the console asks for a session.
-  await settlePendingEnd(endDeps);
   // The window menu, signed out until the console says otherwise (its words follow the console's language).
   applyMenu();
   showBadge();
-  // A link that launched the app (or came while it started) opens the window at its task.
+  // A link that launched the app (or came while it started) opens the window at its task. The window comes first: a
+  // sign-out an earlier run left marked is settled beside it and never holds it back (CTO launch fix, 29 Nov).
   started = true;
-  openMainWindow();
+  void openThenSettle(openMainWindow, pending);
 }

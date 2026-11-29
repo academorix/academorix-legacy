@@ -13,6 +13,10 @@ import { test } from "node:test";
 import { DESKTOP_ROOT } from "../gen-bridge.mjs";
 
 const main = readFileSync(join(DESKTOP_ROOT, "src", "main.ts"), "utf8");
+const sessionWiringSource = readFileSync(
+  join(DESKTOP_ROOT, "src", "functions", "session-wiring.function.ts"),
+  "utf8",
+);
 
 test("the main window's closed event detaches the launcher, so a palette or route waits for the new window", () => {
   assert.match(
@@ -48,7 +52,7 @@ test("the shell bridges are registered with the others, and the menu exists befo
   assert.match(main, /\.\.\.launcherBridges\(launcher\),\s*\.\.\.shellBridges\(\{/);
   assert.match(
     main,
-    /applyMenu\(\);\s*showBadge\(\);[\s\S]*?started = true;\s*openMainWindow\(\);\s*\}\s*$/,
+    /applyMenu\(\);\s*showBadge\(\);[\s\S]*?started = true;\s*void openThenSettle\(openMainWindow, pending\);\s*\}\s*$/,
   );
   // The tray preference is honoured before the launcher's icon is drawn.
   assert.match(
@@ -71,8 +75,9 @@ test("sign-out resets the window menu and the badge in main, so a reload while s
 });
 
 test("the link that launched the app is not missed: listeners and the launch argument before ready", () => {
-  const ready = main.indexOf("await app.whenReady()");
-  const firstAwait = main.indexOf("await ", main.indexOf("async function start()"));
+  const startAt = main.indexOf("async function start()");
+  const ready = main.indexOf("await app.whenReady()", startAt);
+  const firstAwait = main.indexOf("await ", startAt);
   for (const wiring of [
     'app.on("open-url", (event, url) => {',
     'app.on("second-instance", (_event, argv) => {',
@@ -126,4 +131,30 @@ test("notifications: the press is remembered in the data folder; at most a few a
   assert.match(main, /marker: notifyAsked,/);
   assert.match(main, /const MAX_SHOWN = 20;/);
   assert.match(main, /if \(shown\.size < MAX_SHOWN\) break;\s*shown\.delete\(old\);/);
+});
+
+test("the window opens first: a pending sign-out never holds it back, and a failed start still shows the app", () => {
+  // CTO launch fix (29 Nov): the settle runs beside the window, bounded, counted (functions/pending-end.function.ts).
+  assert.doesNotMatch(main, /await settlePendingEnd\(/);
+  assert.doesNotMatch(main, /void start\(\);/);
+  assert.match(main, /void guardStart\(\{\s*start,/);
+  assert.match(
+    main,
+    /rescueWindow = \(\) => \{\s*if \(main && !main\.isDestroyed\(\)\) return;\s*started = true;\s*openMainWindow\(\);/,
+  );
+  // The auth bridges get the session wiring (its fail-closed token port is tested in session-wiring.function.test.ts).
+  assert.match(main, /const auth = sessionWiring\(\{\s*keychain,/);
+  assert.match(
+    main,
+    /keychain: auth\.keychain,\s*endSession: auth\.endSession,\s*settle: auth\.settle,/,
+  );
+  assert.doesNotMatch(main, /keychain: \{\s*\.\.\.keychain,/);
+  // The console's ask for its session waits for the launch's settle and never gets a marked token; a new sign-out
+  // starts a fresh count.
+  assert.match(
+    sessionWiringSource,
+    /await pending\.launch\(\);\s*if \(await keychain\.ending\.held\(\)\) return null;\s*return keychain\.token\.get\(\);/,
+  );
+  assert.match(sessionWiringSource, /await pending\.reset\(\);\s*return endSession\(endDeps\);/);
+  assert.match(sessionWiringSource, /settle: \(\) => pending\.settle\(\),/);
 });

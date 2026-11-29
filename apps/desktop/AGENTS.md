@@ -38,4 +38,5 @@ pnpm --filter @academorix/desktop lint
 | Desk device settings (`peripherals.json`: which devices, drivers, printer addresses, drawer pin, scanner timing) | Electron userData dir | device-local settings, no personal data and no secret; all off when missing or malformed |
 | Scanned codes (check-in and pickup codes) and the keystrokes of one burst | main-process memory only | only our windows' keys; one burst at a time; sent as `peripherals.scan` to the focused window it was typed in; never logged or stored; a pickup code is checked and spent by the server |
 | Receipt and label content (may name a payer, an athlete or an amount) | passed from the page to the printer | never logged or stored by main |
+| Failed sign-out settle count (`settle-failures.json`: `{"failed":n}`) | Electron userData dir | a number only, no token, no personal data; cleared by a successful settle or a new sign-out; the third failure drops the marker |
 | Chromium storage of app://console (the console's own local storage, caches) | Electron userData dir | the console's own rules apply (no API response cached beyond them); cookie encryption fuse on |

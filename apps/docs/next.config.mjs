@@ -10,7 +10,7 @@ import { SECURITY_HEADERS } from "./lib/edge.mjs";
  *
  * URLs carry the language, English included: `/en/getting-started/owners`, `/ar/…`, `/ru/…`, one
  * route tree `app/[lang]/…`, no middleware. This is the shape the in-app Help panel already links
- * to (`<helpCentreUrl>/<lang>/…`, services/platform/support/help.ts). Unlike the landing, English
+ * to (`<helpCentreUrl>/<lang>/…`, services/platform/support/src/modules/support/actions/help.ts). Unlike the landing, English
  * is not served unprefixed through a rewrite: a prerendered page reached through a rewrite
  * hydrates with a different pathname than it was rendered with, and Fumadocs' sidebar, breadcrumb
  * and table of contents all read the pathname. A path without a language redirects to English.

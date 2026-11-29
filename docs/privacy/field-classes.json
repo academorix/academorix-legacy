@@ -26,7 +26,7 @@
  },
  "services": {
   "academy/attendance": {
-   "file": "services/academy/attendance/field-classes.ts",
+   "file": "services/academy/attendance/src/database/entities/field-classes.ts",
    "entities": {
     "AccessCredentialRow": {
      "table": "access_credentials",
@@ -787,7 +787,7 @@
    "fields": 94
   },
   "venue/facilities": {
-   "file": "services/venue/facilities/field-classes.ts",
+   "file": "services/venue/facilities/src/database/entities/field-classes.ts",
    "entities": {
     "BlockRow": {
      "table": "facility_blocks",

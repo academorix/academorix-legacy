@@ -6342,7 +6342,7 @@
     "type": "CredentialWire",
     "hash": "0ff594708ec8"
    },
-   "source": "services/academy/attendance/credentials.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/credentials.ts"
   },
   {
    "key": "attendance.athleteAttendance",
@@ -6387,7 +6387,7 @@
     "type": null,
     "hash": "45d27c3ff70d"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "attendance.attendance",
@@ -6438,7 +6438,7 @@
     "type": "AttendanceSheetWire",
     "hash": "7271cac9667a"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "attendance.checkIn",
@@ -6483,7 +6483,7 @@
     "type": "CheckInResultWire",
     "hash": "47a67d09935d"
    },
-   "source": "services/academy/attendance/credentials.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/credentials.ts"
   },
   {
    "key": "attendance.checkedInCountsFor",
@@ -6529,7 +6529,7 @@
     "type": null,
     "hash": "1444bba222be"
    },
-   "source": "services/academy/attendance/checked-in.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/checked-in.ts"
   },
   {
    "key": "attendance.correctMark",
@@ -6582,7 +6582,7 @@
     "type": "AttendanceSheetWire",
     "hash": "7271cac9667a"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "attendance.createGate",
@@ -6629,7 +6629,7 @@
     "type": "GateWire",
     "hash": "da9d6448db32"
    },
-   "source": "services/academy/attendance/credentials.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/credentials.ts"
   },
   {
    "key": "attendance.demoCoverage",
@@ -6726,7 +6726,7 @@
     "type": "AttendanceHistoryResultWire",
     "hash": "2719d1941772"
    },
-   "source": "services/academy/attendance/history-import.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/history-import.ts"
   },
   {
    "key": "attendance.issueCredential",
@@ -6775,7 +6775,7 @@
     "type": "CredentialWire",
     "hash": "0ff594708ec8"
    },
-   "source": "services/academy/attendance/credentials.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/credentials.ts"
   },
   {
    "key": "attendance.listCredentials",
@@ -6821,7 +6821,7 @@
     "type": null,
     "hash": "a6bef26e8421"
    },
-   "source": "services/academy/attendance/credentials.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/credentials.ts"
   },
   {
    "key": "attendance.listGates",
@@ -6867,7 +6867,7 @@
     "type": null,
     "hash": "768ec92867ac"
    },
-   "source": "services/academy/attendance/credentials.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/credentials.ts"
   },
   {
    "key": "attendance.lockAttendance",
@@ -6921,7 +6921,7 @@
     "type": "AttendanceSheetWire",
     "hash": "7271cac9667a"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "attendance.markAthlete",
@@ -6972,7 +6972,7 @@
     "type": "AttendanceSheetWire",
     "hash": "7271cac9667a"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "attendance.missedSessions",
@@ -7068,7 +7068,7 @@
     "type": null,
     "hash": "339e9fa9b7ad"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "attendance.myTrainingStreak",
@@ -7111,7 +7111,7 @@
     "type": null,
     "hash": "669caeca10c9"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "attendance.purgeAll",
@@ -7287,7 +7287,7 @@
     "type": null,
     "hash": "6243aa0b13de"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "attendance.rejectAttendance",
@@ -7340,7 +7340,7 @@
     "type": "AttendanceSheetWire",
     "hash": "7271cac9667a"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "attendance.relayAttendanceOutbox",
@@ -7383,7 +7383,7 @@
     "type": null,
     "hash": "bf8f1ec4efc2"
    },
-   "source": "services/academy/attendance/outbox.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/outbox.ts"
   },
   {
    "key": "attendance.replaceCredential",
@@ -7430,7 +7430,7 @@
     "type": "CredentialWire",
     "hash": "0ff594708ec8"
    },
-   "source": "services/academy/attendance/credentials.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/credentials.ts"
   },
   {
    "key": "attendance.reportCredentialLost",
@@ -7479,7 +7479,7 @@
     "type": "CredentialWire",
     "hash": "0ff594708ec8"
    },
-   "source": "services/academy/attendance/credentials.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/credentials.ts"
   },
   {
    "key": "attendance.revokeCredential",
@@ -7528,7 +7528,7 @@
     "type": "CredentialWire",
     "hash": "0ff594708ec8"
    },
-   "source": "services/academy/attendance/credentials.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/credentials.ts"
   },
   {
    "key": "attendance.saveAttendance",
@@ -7583,7 +7583,7 @@
     "type": "AttendanceSheetWire",
     "hash": "7271cac9667a"
    },
-   "source": "services/academy/attendance/api.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/api.ts"
   },
   {
    "key": "audit.auditLog",
@@ -21266,7 +21266,7 @@
     "type": "CompetitionDetailWire",
     "hash": "5388e67526f9"
    },
-   "source": "services/academy/competition/endpoints.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/endpoints.ts"
   },
   {
    "key": "competition.addLadderPlayer",
@@ -21319,7 +21319,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.archiveCompetition",
@@ -21368,7 +21368,7 @@
     "type": "CompetitionDetailWire",
     "hash": "5388e67526f9"
    },
-   "source": "services/academy/competition/endpoints.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/endpoints.ts"
   },
   {
    "key": "competition.archiveLadder",
@@ -21422,7 +21422,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/src/modules/ladders/actions/ladders.ts"
   },
   {
    "key": "competition.cancelFixture",
@@ -21473,7 +21473,7 @@
     "type": "FixtureDetailWire",
     "hash": "4fb3bac3714a"
    },
-   "source": "services/academy/competition/endpoints.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/endpoints.ts"
   },
   {
    "key": "competition.challengeLadderPlayer",
@@ -21524,7 +21524,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.competition",
@@ -21572,7 +21572,7 @@
     "type": "CompetitionDetailWire",
     "hash": "5388e67526f9"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.competitions",
@@ -21620,7 +21620,7 @@
     "type": null,
     "hash": "e3b9fab25157"
    },
-   "source": "services/academy/competition/endpoints.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/endpoints.ts"
   },
   {
    "key": "competition.confirmFullTime",
@@ -21675,7 +21675,7 @@
     "type": "MatchLogWire",
     "hash": "dc612b9189c7"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.createCompetition",
@@ -21727,7 +21727,7 @@
     "type": "CompetitionDetailWire",
     "hash": "5388e67526f9"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.createLadder",
@@ -21781,7 +21781,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.demoCoverage",
@@ -21826,7 +21826,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/academy/competition/demo-data.ts"
+   "source": "services/academy/competition/src/database/seeders/demo-data.ts"
   },
   {
    "key": "competition.enterFixtureResult",
@@ -21877,7 +21877,7 @@
     "type": "EnterResultOutcomeWire",
     "hash": "992514e59fbd"
    },
-   "source": "services/academy/competition/endpoints.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/endpoints.ts"
   },
   {
    "key": "competition.enterLadderResult",
@@ -21928,7 +21928,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.fixture",
@@ -21976,7 +21976,7 @@
     "type": "FixtureDetailWire",
     "hash": "4fb3bac3714a"
    },
-   "source": "services/academy/competition/endpoints.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/endpoints.ts"
   },
   {
    "key": "competition.fixtures",
@@ -22024,7 +22024,7 @@
     "type": null,
     "hash": "9a9c1c7a177a"
    },
-   "source": "services/academy/competition/endpoints.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/endpoints.ts"
   },
   {
    "key": "competition.forfeitLadderChallenge",
@@ -22075,7 +22075,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.importPastMatches",
@@ -22122,7 +22122,7 @@
     "type": "PastMatchesResultWire",
     "hash": "a8c07a77b999"
    },
-   "source": "services/academy/competition/past-matches-import.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/past-matches-import.ts"
   },
   {
    "key": "competition.ladder",
@@ -22169,7 +22169,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/src/modules/ladders/actions/ladders.ts"
   },
   {
    "key": "competition.ladders",
@@ -22216,7 +22216,7 @@
     "type": null,
     "hash": "5c73e11d1703"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/src/modules/ladders/actions/ladders.ts"
   },
   {
    "key": "competition.linkFixtureEvent",
@@ -22259,7 +22259,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/academy/competition/internal.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/internal.ts"
   },
   {
    "key": "competition.matchEventLog",
@@ -22308,7 +22308,7 @@
     "type": "MatchLogWire",
     "hash": "dc612b9189c7"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.matchFacts",
@@ -22351,7 +22351,7 @@
     "type": "MatchFactsWire",
     "hash": "50dfdf1b1b93"
    },
-   "source": "services/academy/competition/match-events.ts"
+   "source": "services/academy/competition/src/modules/match_day/events/match-events.ts"
   },
   {
    "key": "competition.matchLive",
@@ -22401,7 +22401,7 @@
     "type": "MatchLiveWire",
     "hash": "44c85eb9da46"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.purgeAll",
@@ -22446,7 +22446,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/competition/demo-purge.ts"
+   "source": "services/academy/competition/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "competition.purgeReviewTenant",
@@ -22489,7 +22489,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/competition/demo-purge.ts"
+   "source": "services/academy/competition/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "competition.purgeSample",
@@ -22532,7 +22532,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/academy/competition/demo-purge.ts"
+   "source": "services/academy/competition/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "competition.removeLadderPlayer",
@@ -22585,7 +22585,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/src/modules/ladders/actions/ladders.ts"
   },
   {
    "key": "competition.reorderLadder",
@@ -22638,7 +22638,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.rescheduleFixture",
@@ -22690,7 +22690,7 @@
     "type": "FixtureDetailWire",
     "hash": "4fb3bac3714a"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.saveTeamSite",
@@ -22739,7 +22739,7 @@
     "type": "TeamSiteWire",
     "hash": "a55c8a56c395"
    },
-   "source": "services/academy/competition/site-results.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/site-results.ts"
   },
   {
    "key": "competition.seedDemoMatchDay",
@@ -22784,7 +22784,7 @@
     "type": "SeedDemoMatchDayResponse",
     "hash": "b8fd6ece93d5"
    },
-   "source": "services/academy/competition/demo-match-day.ts"
+   "source": "services/academy/competition/src/database/seeders/demo-match-day.ts"
   },
   {
    "key": "competition.siteResultTeams",
@@ -22832,7 +22832,7 @@
     "type": null,
     "hash": "adb3cc0d55dd"
    },
-   "source": "services/academy/competition/site-results.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/site-results.ts"
   },
   {
    "key": "competition.siteResults",
@@ -22875,7 +22875,7 @@
     "type": null,
     "hash": "f43e6e6758ef"
    },
-   "source": "services/academy/competition/site-results.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/site-results.ts"
   },
   {
    "key": "competition.syncMatchEvents",
@@ -22928,7 +22928,7 @@
     "type": "MatchSyncWire",
     "hash": "a2fe24a365b5"
    },
-   "source": "services/academy/competition/match-events.ts"
+   "source": "services/academy/competition/src/modules/match_day/events/match-events.ts"
   },
   {
    "key": "competition.syncTeam",
@@ -22971,7 +22971,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/academy/competition/internal.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/internal.ts"
   },
   {
    "key": "competition.teamSite",
@@ -23019,7 +23019,7 @@
     "type": "TeamSiteWire",
     "hash": "a55c8a56c395"
    },
-   "source": "services/academy/competition/site-results.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/site-results.ts"
   },
   {
    "key": "competition.updateLadder",
@@ -23072,7 +23072,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "competition.voidMatchEvent",
@@ -23127,7 +23127,7 @@
     "type": "MatchLogWire",
     "hash": "dc612b9189c7"
    },
-   "source": "services/academy/competition/match-events.ts"
+   "source": "services/academy/competition/src/modules/match_day/events/match-events.ts"
   },
   {
    "key": "competition.withdrawCompetitionEntry",
@@ -23176,7 +23176,7 @@
     "type": "CompetitionDetailWire",
     "hash": "5388e67526f9"
    },
-   "source": "services/academy/competition/endpoints.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/endpoints.ts"
   },
   {
    "key": "competition.withdrawLadderChallenge",
@@ -23227,7 +23227,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/src/modules/competition/actions/api.ts"
   },
   {
    "key": "config.bootstrap",
@@ -24139,7 +24139,7 @@
     "type": "CoachNoteWire",
     "hash": "de1a2d1a1b96"
    },
-   "source": "services/coaching/development/api-notes.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-notes.ts"
   },
   {
    "key": "development.addScoutingNote",
@@ -24188,7 +24188,7 @@
     "type": "ScoutingNoteViewWire",
     "hash": "cb9a824cca73"
    },
-   "source": "services/coaching/development/api-scouting.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-scouting.ts"
   },
   {
    "key": "development.athleteAssessments",
@@ -24233,7 +24233,7 @@
     "type": null,
     "hash": "53ab3281a264"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.athleteGoals",
@@ -24282,7 +24282,7 @@
     "type": "AthleteGoalsWire",
     "hash": "2e899922ab32"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.athleteGradings",
@@ -24327,7 +24327,7 @@
     "type": null,
     "hash": "4a65ee53125c"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.athleteNotes",
@@ -24374,7 +24374,7 @@
     "type": "CoachNoteListWire",
     "hash": "395b4bfac4e3"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.athletePerformance",
@@ -24419,7 +24419,7 @@
     "type": "AthletePerformanceWire",
     "hash": "42a79509dbe4"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.awardSpecialCard",
@@ -24470,7 +24470,7 @@
     "type": "SpecialCardViewWire",
     "hash": "cfffa400beaa"
    },
-   "source": "services/coaching/development/api-player-card.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-player-card.ts"
   },
   {
    "key": "development.awardTemplates",
@@ -24515,7 +24515,7 @@
     "type": null,
     "hash": "0760ef46c820"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.awards",
@@ -24561,7 +24561,7 @@
     "type": null,
     "hash": "62b79926086f"
    },
-   "source": "services/coaching/development/api-awards.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-awards.ts"
   },
   {
    "key": "development.cancelGrading",
@@ -24611,7 +24611,7 @@
     "type": "GradingSessionDetailWire",
     "hash": "ed688511e660"
    },
-   "source": "services/coaching/development/api-gradings.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-gradings.ts"
   },
   {
    "key": "development.cardAvatarRendersInternal",
@@ -24654,7 +24654,7 @@
     "type": null,
     "hash": "5936029c7457"
    },
-   "source": "services/coaching/development/internal.ts"
+   "source": "services/coaching/development/src/modules/development/actions/internal.ts"
   },
   {
    "key": "development.cardHistoryOf",
@@ -24699,7 +24699,7 @@
     "type": null,
     "hash": "167f90837fbe"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.checkInGoal",
@@ -24751,7 +24751,7 @@
     "type": "GoalDetailWire",
     "hash": "421ac7f2f7ab"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.cheerGoal",
@@ -24804,7 +24804,7 @@
     "type": "GoalDetailWire",
     "hash": "421ac7f2f7ab"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.coachNotes",
@@ -24851,7 +24851,7 @@
     "type": "CoachNoteListWire",
     "hash": "395b4bfac4e3"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.completeGrading",
@@ -24901,7 +24901,7 @@
     "type": "GradingSessionDetailWire",
     "hash": "ed688511e660"
    },
-   "source": "services/coaching/development/api-gradings.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-gradings.ts"
   },
   {
    "key": "development.confirmMilestone",
@@ -24950,7 +24950,7 @@
     "type": "GoalDetailWire",
     "hash": "421ac7f2f7ab"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.createCardAvatar",
@@ -25003,7 +25003,7 @@
     "type": "CardAvatarWire",
     "hash": "91c5e6d7b7bb"
    },
-   "source": "services/coaching/development/api-avatars.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-avatars.ts"
   },
   {
    "key": "development.createGoal",
@@ -25057,7 +25057,7 @@
     "type": "GoalDetailWire",
     "hash": "421ac7f2f7ab"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.createGrading",
@@ -25105,7 +25105,7 @@
     "type": "GradingSessionDetailWire",
     "hash": "ed688511e660"
    },
-   "source": "services/coaching/development/api-gradings.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-gradings.ts"
   },
   {
    "key": "development.createShareLink",
@@ -25154,7 +25154,7 @@
     "type": "ShareLinkWire",
     "hash": "a7a647975d80"
    },
-   "source": "services/coaching/development/api-shares.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-shares.ts"
   },
   {
    "key": "development.decideGoal",
@@ -25203,7 +25203,7 @@
     "type": "GoalDetailWire",
     "hash": "421ac7f2f7ab"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.decidePbSuggestion",
@@ -25251,7 +25251,7 @@
     "type": "PbSuggestionViewWire",
     "hash": "fa889016e67d"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-tests.ts"
   },
   {
    "key": "development.demoCoverage",
@@ -25296,7 +25296,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/coaching/development/demo-data.ts"
+   "source": "services/coaching/development/src/database/seeders/demo-data.ts"
   },
   {
    "key": "development.developmentOverview",
@@ -25341,7 +25341,7 @@
     "type": "DevelopmentOverviewWire",
     "hash": "10c04ea87171"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.digestCountsInternal",
@@ -25384,7 +25384,7 @@
     "type": null,
     "hash": "e427e41b49d9"
    },
-   "source": "services/coaching/development/internal.ts"
+   "source": "services/coaching/development/src/modules/development/actions/internal.ts"
   },
   {
    "key": "development.dropGoal",
@@ -25433,7 +25433,7 @@
     "type": "GoalDetailWire",
     "hash": "421ac7f2f7ab"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.exportCertificatesPdf",
@@ -25482,7 +25482,7 @@
     "type": "CertificatesPdfWire",
     "hash": "3d9470445067"
    },
-   "source": "services/coaching/development/api-awards.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-awards.ts"
   },
   {
    "key": "development.extendGoal",
@@ -25531,7 +25531,7 @@
     "type": "GoalDetailWire",
     "hash": "421ac7f2f7ab"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.forgetSkillResults",
@@ -25574,7 +25574,7 @@
     "type": null,
     "hash": "1228ce0ab02a"
    },
-   "source": "services/coaching/development/skills.ts"
+   "source": "services/coaching/development/src/modules/development/actions/skills.ts"
   },
   {
    "key": "development.forgetVideoMeasurements",
@@ -25617,7 +25617,7 @@
     "type": null,
     "hash": "96a84359de5d"
    },
-   "source": "services/coaching/development/video.ts"
+   "source": "services/coaching/development/src/modules/development/actions/video.ts"
   },
   {
    "key": "development.goal",
@@ -25662,7 +25662,7 @@
     "type": "GoalDetailWire",
     "hash": "421ac7f2f7ab"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.goalOptions",
@@ -25711,7 +25711,7 @@
     "type": "GoalOptionsWire",
     "hash": "aecaa89a1c4f"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.goalPhotosShown",
@@ -25754,7 +25754,7 @@
     "type": null,
     "hash": "95559bc0e8fb"
    },
-   "source": "services/coaching/development/media-library.ts"
+   "source": "services/coaching/development/src/modules/development/actions/media-library.ts"
   },
   {
    "key": "development.goalSettings",
@@ -25802,7 +25802,7 @@
     "type": "GoalSettingsViewWire",
     "hash": "00ce6c9db25f"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.goalsDaily",
@@ -25845,7 +25845,7 @@
     "type": null,
     "hash": "8eccc584af14"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.grading",
@@ -25890,7 +25890,7 @@
     "type": "GradingSessionDetailWire",
     "hash": "ed688511e660"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.gradingReadiness",
@@ -25935,7 +25935,7 @@
     "type": "GradingReadinessListWire",
     "hash": "63eb545754c3"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.gradings",
@@ -25981,7 +25981,7 @@
     "type": null,
     "hash": "cc162bc66575"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.ingestWearableSession",
@@ -26024,7 +26024,7 @@
     "type": null,
     "hash": "9ca8d84a291b"
    },
-   "source": "services/coaching/development/api-cards.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-cards.ts"
   },
   {
    "key": "development.inviteProspectToTrial",
@@ -26073,7 +26073,7 @@
     "type": "ProspectViewWire",
     "hash": "4ad76f4d7aae"
    },
-   "source": "services/coaching/development/api-scouting.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-scouting.ts"
   },
   {
    "key": "development.issueAward",
@@ -26123,7 +26123,7 @@
     "type": "AwardViewWire",
     "hash": "5c0f30df7520"
    },
-   "source": "services/coaching/development/api-awards.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-awards.ts"
   },
   {
    "key": "development.moveDevelopmentToRegistry",
@@ -26166,7 +26166,7 @@
     "type": null,
     "hash": "86f465d5015d"
    },
-   "source": "services/coaching/development/settings-read.ts"
+   "source": "services/coaching/development/src/modules/development/actions/settings-read.ts"
   },
   {
    "key": "development.normTable",
@@ -26211,7 +26211,7 @@
     "type": "NormTableViewWire",
     "hash": "78c98dfb4c5f"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-tests.ts"
   },
   {
    "key": "development.pathwayBoard",
@@ -26258,7 +26258,7 @@
     "type": "PathwayBoardWire",
     "hash": "209cea067819"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.pathways",
@@ -26307,7 +26307,7 @@
     "type": null,
     "hash": "ad07953c0727"
    },
-   "source": "services/coaching/development/api-pathways.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-pathways.ts"
   },
   {
    "key": "development.pbSuggestions",
@@ -26354,7 +26354,7 @@
     "type": null,
     "hash": "6b814ecd7814"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-tests.ts"
   },
   {
    "key": "development.playerCard",
@@ -26401,7 +26401,7 @@
     "type": "CardViewWire",
     "hash": "48fc2ee699a8"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.playerCardExtras",
@@ -26449,7 +26449,7 @@
     "type": "PlayerCardExtrasWire",
     "hash": "e3b5a3326873"
    },
-   "source": "services/coaching/development/api-player-card.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-player-card.ts"
   },
   {
    "key": "development.playerCardSettings",
@@ -26494,7 +26494,7 @@
     "type": "CardSettingsViewWire",
     "hash": "5dc03b52efc9"
    },
-   "source": "services/coaching/development/api-player-card.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-player-card.ts"
   },
   {
    "key": "development.promoteAthlete",
@@ -26541,7 +26541,7 @@
     "type": "PathwayBoardWire",
     "hash": "209cea067819"
    },
-   "source": "services/coaching/development/api-pathways.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-pathways.ts"
   },
   {
    "key": "development.proposeCardSuggestion",
@@ -26584,7 +26584,7 @@
     "type": null,
     "hash": "f04acae8c44c"
    },
-   "source": "services/coaching/development/api-cards.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-cards.ts"
   },
   {
    "key": "development.publicShare",
@@ -26627,7 +26627,7 @@
     "type": "PublicShareWire",
     "hash": "6cf7c80f33a0"
    },
-   "source": "services/coaching/development/api-shares.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-shares.ts"
   },
   {
    "key": "development.purgeAll",
@@ -26672,7 +26672,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/coaching/development/demo-purge.ts"
+   "source": "services/coaching/development/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "development.purgeReviewTenant",
@@ -26715,7 +26715,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/coaching/development/demo-purge.ts"
+   "source": "services/coaching/development/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "development.purgeSample",
@@ -26758,7 +26758,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/coaching/development/demo-purge.ts"
+   "source": "services/coaching/development/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "development.purgeSampleDerived",
@@ -26801,7 +26801,7 @@
     "type": "SamplePurgeDevResult",
     "hash": "881405aed7a4"
    },
-   "source": "services/coaching/development/sample-purge.ts"
+   "source": "services/coaching/development/src/modules/development/actions/sample-purge.ts"
   },
   {
    "key": "development.recommendForPromotion",
@@ -26850,7 +26850,7 @@
     "type": "PathwayBoardWire",
     "hash": "209cea067819"
    },
-   "source": "services/coaching/development/api-pathways.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-pathways.ts"
   },
   {
    "key": "development.recordGalaTimes",
@@ -26893,7 +26893,7 @@
     "type": null,
     "hash": "34f5f6c1ba30"
    },
-   "source": "services/coaching/development/api-cards.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-cards.ts"
   },
   {
    "key": "development.recordGradingResult",
@@ -26944,7 +26944,7 @@
     "type": "GradingSessionDetailWire",
     "hash": "ed688511e660"
    },
-   "source": "services/coaching/development/api-gradings.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-gradings.ts"
   },
   {
    "key": "development.recordSkillResult",
@@ -26987,7 +26987,7 @@
     "type": null,
     "hash": "d76f0b65afd1"
    },
-   "source": "services/coaching/development/skills.ts"
+   "source": "services/coaching/development/src/modules/development/actions/skills.ts"
   },
   {
    "key": "development.recordTestResults",
@@ -27035,7 +27035,7 @@
     "type": "RecordTestResultsOutcomeWire",
     "hash": "42ad76401d1e"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-tests.ts"
   },
   {
    "key": "development.recordVideoMeasurements",
@@ -27078,7 +27078,7 @@
     "type": null,
     "hash": "96a84359de5d"
    },
-   "source": "services/coaching/development/video.ts"
+   "source": "services/coaching/development/src/modules/development/actions/video.ts"
   },
   {
    "key": "development.relayOutbox",
@@ -27121,7 +27121,7 @@
     "type": null,
     "hash": "bf8f1ec4efc2"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.revokeAward",
@@ -27169,7 +27169,7 @@
     "type": "AwardViewWire",
     "hash": "5c0f30df7520"
    },
-   "source": "services/coaching/development/api-awards.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-awards.ts"
   },
   {
    "key": "development.revokeShareLink",
@@ -27219,7 +27219,7 @@
     "type": null,
     "hash": "9e9eb8db525a"
    },
-   "source": "services/coaching/development/api-shares.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-shares.ts"
   },
   {
    "key": "development.runGoalsDaily",
@@ -27262,7 +27262,7 @@
     "type": null,
     "hash": "8eccc584af14"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.saveAssessment",
@@ -27310,7 +27310,7 @@
     "type": "SaveAssessmentOutcomeWire",
     "hash": "70e66b3c0546"
    },
-   "source": "services/coaching/development/api-cards.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-cards.ts"
   },
   {
    "key": "development.saveAwardTemplate",
@@ -27357,7 +27357,7 @@
     "type": "AwardTemplateViewWire",
     "hash": "5f2cfc755cec"
    },
-   "source": "services/coaching/development/api-awards.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-awards.ts"
   },
   {
    "key": "development.saveGoalSettings",
@@ -27407,7 +27407,7 @@
     "type": "GoalSettingsViewWire",
     "hash": "00ce6c9db25f"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.saveNormTable",
@@ -27454,7 +27454,7 @@
     "type": "NormTableViewWire",
     "hash": "78c98dfb4c5f"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-tests.ts"
   },
   {
    "key": "development.savePathway",
@@ -27501,7 +27501,7 @@
     "type": "PathwayViewWire",
     "hash": "a922a003015c"
    },
-   "source": "services/coaching/development/api-pathways.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-pathways.ts"
   },
   {
    "key": "development.savePlayerCardSettings",
@@ -27550,7 +27550,7 @@
     "type": "CardSettingsViewWire",
     "hash": "5dc03b52efc9"
    },
-   "source": "services/coaching/development/api-player-card.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-player-card.ts"
   },
   {
    "key": "development.saveProspect",
@@ -27599,7 +27599,7 @@
     "type": "ProspectViewWire",
     "hash": "4ad76f4d7aae"
    },
-   "source": "services/coaching/development/api-scouting.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-scouting.ts"
   },
   {
    "key": "development.saveWatchList",
@@ -27648,7 +27648,7 @@
     "type": "WatchListViewWire",
     "hash": "ac0ba57a0a36"
    },
-   "source": "services/coaching/development/api-scouting.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-scouting.ts"
   },
   {
    "key": "development.scoutingNotes",
@@ -27694,7 +27694,7 @@
     "type": null,
     "hash": "8ca4812964f1"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.scoutingOverview",
@@ -27742,7 +27742,7 @@
     "type": "ScoutingOverviewWire",
     "hash": "979b55f7688f"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.seedDemoMatchStats",
@@ -27787,7 +27787,7 @@
     "type": null,
     "hash": "a98967b6b48e"
    },
-   "source": "services/coaching/development/demo-match-stats.ts"
+   "source": "services/coaching/development/src/database/seeders/demo-match-stats.ts"
   },
   {
    "key": "development.seedGoals",
@@ -27830,7 +27830,7 @@
     "type": null,
     "hash": "94ae87701f24"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.seedGoalsDemo",
@@ -27875,7 +27875,7 @@
     "type": null,
     "hash": "94ae87701f24"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-goals.ts"
   },
   {
    "key": "development.setCardPhoto",
@@ -27927,7 +27927,7 @@
     "type": "PlayerCardExtrasWire",
     "hash": "e3b5a3326873"
    },
-   "source": "services/coaching/development/api-player-card.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-player-card.ts"
   },
   {
    "key": "development.setCoachNoteVisibility",
@@ -27975,7 +27975,7 @@
     "type": "CoachNoteWire",
     "hash": "de1a2d1a1b96"
    },
-   "source": "services/coaching/development/api-notes.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-notes.ts"
   },
   {
    "key": "development.setWatchListEntry",
@@ -28024,7 +28024,7 @@
     "type": "WatchListViewWire",
     "hash": "ac0ba57a0a36"
    },
-   "source": "services/coaching/development/api-scouting.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-scouting.ts"
   },
   {
    "key": "development.shareAward",
@@ -28069,7 +28069,7 @@
     "type": "AwardShareWire",
     "hash": "b27190a29cee"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.skillsTeam",
@@ -28115,7 +28115,7 @@
     "type": "SkillsTeamWire",
     "hash": "1b2c8e6e685a"
    },
-   "source": "services/coaching/development/skills.ts"
+   "source": "services/coaching/development/src/modules/development/actions/skills.ts"
   },
   {
    "key": "development.skillsTeams",
@@ -28161,7 +28161,7 @@
     "type": null,
     "hash": "0baf1f6b19cc"
    },
-   "source": "services/coaching/development/skills.ts"
+   "source": "services/coaching/development/src/modules/development/actions/skills.ts"
   },
   {
    "key": "development.storyTeamFacts",
@@ -28204,7 +28204,7 @@
     "type": "StoryTeamFactsWire",
     "hash": "1e85be7448e8"
    },
-   "source": "services/coaching/development/story-facts.ts"
+   "source": "services/coaching/development/src/modules/development/actions/story-facts.ts"
   },
   {
    "key": "development.syncAcademy",
@@ -28247,7 +28247,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/coaching/development/internal.ts"
+   "source": "services/coaching/development/src/modules/development/actions/internal.ts"
   },
   {
    "key": "development.syncAthlete",
@@ -28290,7 +28290,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/coaching/development/internal.ts"
+   "source": "services/coaching/development/src/modules/development/actions/internal.ts"
   },
   {
    "key": "development.syncTeam",
@@ -28333,7 +28333,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/coaching/development/internal.ts"
+   "source": "services/coaching/development/src/modules/development/actions/internal.ts"
   },
   {
    "key": "development.teamGoals",
@@ -28381,7 +28381,7 @@
     "type": "TeamGoalsOverviewWire",
     "hash": "9fcd722e7f78"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.teamTestBoard",
@@ -28426,7 +28426,7 @@
     "type": "TeamTestBoardWire",
     "hash": "f6ff63c5d139"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.termReviewInternal",
@@ -28469,7 +28469,7 @@
     "type": "TermReviewDevelopmentWire",
     "hash": "f85c151e3d75"
    },
-   "source": "services/coaching/development/internal.ts"
+   "source": "services/coaching/development/src/modules/development/actions/internal.ts"
   },
   {
    "key": "development.testBattery",
@@ -28514,7 +28514,7 @@
     "type": "TestBatteryViewWire",
     "hash": "4ff531fdc493"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.testSession",
@@ -28561,7 +28561,7 @@
     "type": "TestSessionDetailWire",
     "hash": "015cf771d503"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.testSessions",
@@ -28606,7 +28606,7 @@
     "type": null,
     "hash": "16d3079e78c3"
    },
-   "source": "services/coaching/development/api.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api.ts"
   },
   {
    "key": "development.updateGrading",
@@ -28656,7 +28656,7 @@
     "type": "GradingSessionDetailWire",
     "hash": "ed688511e660"
    },
-   "source": "services/coaching/development/api-gradings.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-gradings.ts"
   },
   {
    "key": "development.videoPurgePlacements",
@@ -28699,7 +28699,7 @@
     "type": null,
     "hash": "09ee554524b7"
    },
-   "source": "services/coaching/development/video.ts"
+   "source": "services/coaching/development/src/modules/development/actions/video.ts"
   },
   {
    "key": "development.wearableSuggestions",
@@ -28746,7 +28746,7 @@
     "type": null,
     "hash": "a6032a187eec"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/src/modules/development/actions/api-tests.ts"
   },
   {
    "key": "documents.attachDocumentFile",
@@ -28977,7 +28977,7 @@
     "type": "DocumentQueueWire",
     "hash": "75d95e1c0a9e"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/src/modules/documents/actions/api.ts"
   },
   {
    "key": "documents.documentTemplateVersions",
@@ -29022,7 +29022,7 @@
     "type": null,
     "hash": "bf6a540191e3"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/src/modules/documents/actions/api.ts"
   },
   {
    "key": "documents.documentTemplates",
@@ -29068,7 +29068,7 @@
     "type": null,
     "hash": "103878edaba0"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/src/modules/documents/actions/api.ts"
   },
   {
    "key": "documents.expiryRemindersDaily",
@@ -29157,7 +29157,7 @@
     "type": null,
     "hash": "16e8c96765f8"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/src/modules/documents/actions/api.ts"
   },
   {
    "key": "documents.pendingSignatureCountsInternal",
@@ -29608,7 +29608,7 @@
     "type": "SignableDocumentWire",
     "hash": "a7e9b7b0aa22"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/src/modules/documents/actions/api.ts"
   },
   {
    "key": "documents.signatureRequests",
@@ -29653,7 +29653,7 @@
     "type": null,
     "hash": "0af1780af2eb"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/src/modules/documents/actions/api.ts"
   },
   {
    "key": "facilities.addFacilityBlock",
@@ -29703,7 +29703,7 @@
     "type": "BlockResultWire",
     "hash": "bd9a9732685b"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.attachBookingOrder",
@@ -29746,7 +29746,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.bookFacility",
@@ -29799,7 +29799,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.bookableFacilities",
@@ -29846,7 +29846,7 @@
     "type": null,
     "hash": "d64585ca03d4"
    },
-   "source": "services/venue/facilities/api.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/api.ts"
   },
   {
    "key": "facilities.cancelFacilityBooking",
@@ -29895,7 +29895,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.cancelFacilityHireSeries",
@@ -29944,7 +29944,7 @@
     "type": null,
     "hash": "e0853ff27cd0"
    },
-   "source": "services/venue/facilities/series.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/series.ts"
   },
   {
    "key": "facilities.cancelMyFacilityBooking",
@@ -29992,7 +29992,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.confirmBookingPayment",
@@ -30035,7 +30035,7 @@
     "type": null,
     "hash": "3d79b30718aa"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.createFacilityBooking",
@@ -30086,7 +30086,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.createFacilityHireSeries",
@@ -30138,7 +30138,7 @@
     "type": "HireSeriesViewWire",
     "hash": "88cdc8005e30"
    },
-   "source": "services/venue/facilities/series.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/series.ts"
   },
   {
    "key": "facilities.createHireExtra",
@@ -30189,7 +30189,7 @@
     "type": "HireExtraWire",
     "hash": "104950753e94"
    },
-   "source": "services/venue/facilities/hire-extras.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-extras.ts"
   },
   {
    "key": "facilities.createHireQuote",
@@ -30242,7 +30242,7 @@
     "type": "HireQuoteWire",
     "hash": "732deb2dae5c"
    },
-   "source": "services/venue/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-quotes.ts"
   },
   {
    "key": "facilities.demoCoverage",
@@ -30287,7 +30287,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/venue/facilities/demo-data.ts"
+   "source": "services/venue/facilities/src/database/seeders/demo-data.ts"
   },
   {
    "key": "facilities.draftVenueFromText",
@@ -30335,7 +30335,7 @@
     "type": "VenueDraftWire",
     "hash": "71306a092f3e"
    },
-   "source": "services/venue/facilities/venue-draft-ai.ts"
+   "source": "services/venue/facilities/src/modules/venue/actions/venue-draft-ai.ts"
   },
   {
    "key": "facilities.facilities",
@@ -30383,7 +30383,7 @@
     "type": null,
     "hash": "4eac684dc901"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.facilityAvailability",
@@ -30430,7 +30430,7 @@
     "type": null,
     "hash": "bda239cc66ae"
    },
-   "source": "services/venue/facilities/api.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/api.ts"
   },
   {
    "key": "facilities.facilityBookings",
@@ -30478,7 +30478,7 @@
     "type": null,
     "hash": "f86bf6e0fea9"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.facilityDay",
@@ -30523,7 +30523,7 @@
     "type": null,
     "hash": "6ac3b89130ef"
    },
-   "source": "services/venue/facilities/api.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/api.ts"
   },
   {
    "key": "facilities.facilityHireSeries",
@@ -30571,7 +30571,7 @@
     "type": null,
     "hash": "2c701af2534f"
    },
-   "source": "services/venue/facilities/series.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/series.ts"
   },
   {
    "key": "facilities.facilityUtilisation",
@@ -30616,7 +30616,7 @@
     "type": null,
     "hash": "f4980a9d215f"
    },
-   "source": "services/venue/facilities/api.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/api.ts"
   },
   {
    "key": "facilities.hireExtras",
@@ -30665,7 +30665,7 @@
     "type": null,
     "hash": "c75e40968d2d"
    },
-   "source": "services/venue/facilities/hire-extras.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-extras.ts"
   },
   {
    "key": "facilities.hireQuote",
@@ -30715,7 +30715,7 @@
     "type": "HireQuoteWire",
     "hash": "732deb2dae5c"
    },
-   "source": "services/venue/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-quotes.ts"
   },
   {
    "key": "facilities.hireQuotes",
@@ -30765,7 +30765,7 @@
     "type": null,
     "hash": "8ac4b8893203"
    },
-   "source": "services/venue/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-quotes.ts"
   },
   {
    "key": "facilities.hireTerms",
@@ -30814,7 +30814,7 @@
     "type": null,
     "hash": "3b6119ffe2c5"
    },
-   "source": "services/venue/facilities/hire-terms.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-terms.ts"
   },
   {
    "key": "facilities.myFacilityBookings",
@@ -30860,7 +30860,7 @@
     "type": null,
     "hash": "f86bf6e0fea9"
    },
-   "source": "services/venue/facilities/api.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/api.ts"
   },
   {
    "key": "facilities.previewFacilityBooking",
@@ -30907,7 +30907,7 @@
     "type": null,
     "hash": "1e0ded4b00b8"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.previewFacilityHireSeries",
@@ -30954,7 +30954,7 @@
     "type": "HireSeriesPreviewWire",
     "hash": "52887772495b"
    },
-   "source": "services/venue/facilities/series.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/series.ts"
   },
   {
    "key": "facilities.publishVenue",
@@ -31002,7 +31002,7 @@
     "type": "VenueModelWire",
     "hash": "1ef18d511b20"
    },
-   "source": "services/venue/facilities/venues.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/venues.ts"
   },
   {
    "key": "facilities.purgeAll",
@@ -31047,7 +31047,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/venue/facilities/demo-purge.ts"
+   "source": "services/venue/facilities/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "facilities.purgeReviewTenant",
@@ -31090,7 +31090,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/venue/facilities/demo-purge.ts"
+   "source": "services/venue/facilities/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "facilities.purgeSample",
@@ -31133,7 +31133,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/venue/facilities/demo-purge.ts"
+   "source": "services/venue/facilities/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "facilities.removeFacilityBlock",
@@ -31180,7 +31180,7 @@
     "type": null,
     "hash": "99631f8ebfac"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.replaceHireQuote",
@@ -31233,7 +31233,7 @@
     "type": "HireQuoteWire",
     "hash": "732deb2dae5c"
    },
-   "source": "services/venue/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-quotes.ts"
   },
   {
    "key": "facilities.restoreVenueVersion",
@@ -31281,7 +31281,7 @@
     "type": "VenueModelWire",
     "hash": "1ef18d511b20"
    },
-   "source": "services/venue/facilities/venues.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/venues.ts"
   },
   {
    "key": "facilities.saveVenueDraft",
@@ -31329,7 +31329,7 @@
     "type": "VenueModelWire",
     "hash": "1ef18d511b20"
    },
-   "source": "services/venue/facilities/venues.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/venues.ts"
   },
   {
    "key": "facilities.setFacilitySettings",
@@ -31376,7 +31376,7 @@
     "type": null,
     "hash": "1e6a56849f7e"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.setHireExtraActive",
@@ -31427,7 +31427,7 @@
     "type": "HireExtraWire",
     "hash": "104950753e94"
    },
-   "source": "services/venue/facilities/hire-extras.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-extras.ts"
   },
   {
    "key": "facilities.setHireQuoteStatus",
@@ -31479,7 +31479,7 @@
     "type": "HireQuoteWire",
     "hash": "732deb2dae5c"
    },
-   "source": "services/venue/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-quotes.ts"
   },
   {
    "key": "facilities.setHireTerms",
@@ -31531,7 +31531,7 @@
     "type": "HireTermsWire",
     "hash": "431d14a4afae"
    },
-   "source": "services/venue/facilities/hire-terms.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-terms.ts"
   },
   {
    "key": "facilities.setHireTermsOff",
@@ -31583,7 +31583,7 @@
     "type": null,
     "hash": "fff05f5aabc9"
    },
-   "source": "services/venue/facilities/hire-terms.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-terms.ts"
   },
   {
    "key": "facilities.settleFacilityDeposit",
@@ -31632,7 +31632,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/venue/facilities/series.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/series.ts"
   },
   {
    "key": "facilities.siteSpaceAvailability",
@@ -31675,7 +31675,7 @@
     "type": "SiteSpaceAvailabilityWire",
     "hash": "5cdfd7f6355d"
    },
-   "source": "services/venue/facilities/hire-availability.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-availability.ts"
   },
   {
    "key": "facilities.skipFacilityHireOccurrence",
@@ -31725,7 +31725,7 @@
     "type": "HireSeriesViewWire",
     "hash": "88cdc8005e30"
    },
-   "source": "services/venue/facilities/series.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/series.ts"
   },
   {
    "key": "facilities.subdivideFacility",
@@ -31772,7 +31772,7 @@
     "type": null,
     "hash": "3eb2dcf378da"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.updateFacility",
@@ -31819,7 +31819,7 @@
     "type": "FacilityViewWire",
     "hash": "3866f679c802"
    },
-   "source": "services/venue/facilities/endpoints.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/endpoints.ts"
   },
   {
    "key": "facilities.updateHireExtra",
@@ -31870,7 +31870,7 @@
     "type": "HireExtraWire",
     "hash": "104950753e94"
    },
-   "source": "services/venue/facilities/hire-extras.ts"
+   "source": "services/venue/facilities/src/modules/hire/actions/hire-extras.ts"
   },
   {
    "key": "facilities.venueImagery",
@@ -31915,7 +31915,7 @@
     "type": "VenueImageryWire",
     "hash": "66e0c8ec3413"
    },
-   "source": "services/venue/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/src/modules/venues/actions/map-imagery.ts"
   },
   {
    "key": "facilities.venueImageryGlyphs",
@@ -31960,7 +31960,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/venue/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/src/modules/venues/actions/map-imagery.ts"
   },
   {
    "key": "facilities.venueImagerySprite",
@@ -32005,7 +32005,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/venue/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/src/modules/venues/actions/map-imagery.ts"
   },
   {
    "key": "facilities.venueImageryStyle",
@@ -32050,7 +32050,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/venue/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/src/modules/venues/actions/map-imagery.ts"
   },
   {
    "key": "facilities.venueImageryTile",
@@ -32095,7 +32095,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/venue/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/src/modules/venues/actions/map-imagery.ts"
   },
   {
    "key": "facilities.venueLive",
@@ -32140,7 +32140,7 @@
     "type": "VenueLiveWire",
     "hash": "1d526c464dbb"
    },
-   "source": "services/venue/facilities/venue-live.ts"
+   "source": "services/venue/facilities/src/modules/venues/actions/venue-live.ts"
   },
   {
    "key": "facilities.venueModel",
@@ -32186,7 +32186,7 @@
     "type": "VenueModelWire",
     "hash": "1ef18d511b20"
    },
-   "source": "services/venue/facilities/venues.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/venues.ts"
   },
   {
    "key": "facilities.venueVersions",
@@ -32232,7 +32232,7 @@
     "type": null,
     "hash": "57fcda04ce50"
    },
-   "source": "services/venue/facilities/venues.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/venues.ts"
   },
   {
    "key": "facilities.venues",
@@ -32278,7 +32278,7 @@
     "type": null,
     "hash": "3631be8087cf"
    },
-   "source": "services/venue/facilities/venues.ts"
+   "source": "services/venue/facilities/src/modules/facilities/actions/venues.ts"
   },
   {
    "key": "files.assistantAttachmentCheck",
@@ -36832,7 +36832,7 @@
     "type": null,
     "hash": "36017accec0f"
    },
-   "source": "services/platform/forms/api.ts"
+   "source": "services/platform/forms/src/modules/forms/actions/api.ts"
   },
   {
    "key": "forms.checkSubmission",
@@ -36924,7 +36924,7 @@
     "type": null,
     "hash": "c842ee12db84"
    },
-   "source": "services/platform/forms/api.ts"
+   "source": "services/platform/forms/src/modules/forms/actions/api.ts"
   },
   {
    "key": "forms.formForTarget",
@@ -37012,7 +37012,7 @@
     "type": "FormVersionWire",
     "hash": "2083cd13f59b"
    },
-   "source": "services/platform/forms/api.ts"
+   "source": "services/platform/forms/src/modules/forms/actions/api.ts"
   },
   {
    "key": "forms.getPublishedForm",
@@ -37055,7 +37055,7 @@
     "type": "FormVersionWire",
     "hash": "2083cd13f59b"
    },
-   "source": "services/platform/forms/api.ts"
+   "source": "services/platform/forms/src/modules/forms/actions/api.ts"
   },
   {
    "key": "forms.listForms",
@@ -37100,7 +37100,7 @@
     "type": null,
     "hash": "03bb75e1ea3f"
    },
-   "source": "services/platform/forms/api.ts"
+   "source": "services/platform/forms/src/modules/forms/actions/api.ts"
   },
   {
    "key": "forms.publishForm",
@@ -37149,7 +37149,7 @@
     "type": "FormVersionWire",
     "hash": "2083cd13f59b"
    },
-   "source": "services/platform/forms/api.ts"
+   "source": "services/platform/forms/src/modules/forms/actions/api.ts"
   },
   {
    "key": "forms.saveDraft",
@@ -37198,7 +37198,7 @@
     "type": "FormVersionWire",
     "hash": "2083cd13f59b"
    },
-   "source": "services/platform/forms/api.ts"
+   "source": "services/platform/forms/src/modules/forms/actions/api.ts"
   },
   {
    "key": "frontdesk.approvals",
@@ -37256,7 +37256,7 @@
     "type": "ApprovalInboxWire",
     "hash": "3bdc9ef984f2"
    },
-   "source": "services/academy/front-desk/api.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/api.ts"
   },
   {
    "key": "frontdesk.assignVisitorEscort",
@@ -37303,7 +37303,7 @@
     "type": "VisitorViewWire",
     "hash": "f6a19c69e9c5"
    },
-   "source": "services/academy/front-desk/visitors.ts"
+   "source": "services/academy/front-desk/src/modules/visitors/actions/visitors.ts"
   },
   {
    "key": "frontdesk.checkInVisitor",
@@ -37350,7 +37350,7 @@
     "type": "VisitorViewWire",
     "hash": "f6a19c69e9c5"
    },
-   "source": "services/academy/front-desk/visitors.ts"
+   "source": "services/academy/front-desk/src/modules/visitors/actions/visitors.ts"
   },
   {
    "key": "frontdesk.checkOutVisitor",
@@ -37397,7 +37397,7 @@
     "type": "VisitorViewWire",
     "hash": "f6a19c69e9c5"
    },
-   "source": "services/academy/front-desk/visitors.ts"
+   "source": "services/academy/front-desk/src/modules/visitors/actions/visitors.ts"
   },
   {
    "key": "frontdesk.closeTill",
@@ -37449,7 +37449,7 @@
     "type": "TillSessionWire",
     "hash": "ce3c4400d08c"
    },
-   "source": "services/academy/front-desk/till.ts"
+   "source": "services/academy/front-desk/src/modules/till/actions/till.ts"
   },
   {
    "key": "frontdesk.dayPassVenues",
@@ -37497,7 +37497,7 @@
     "type": null,
     "hash": "049daee7fe07"
    },
-   "source": "services/academy/front-desk/api.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/api.ts"
   },
   {
    "key": "frontdesk.dayPasses",
@@ -37545,7 +37545,7 @@
     "type": null,
     "hash": "47fd3f7b23bf"
    },
-   "source": "services/academy/front-desk/api.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/api.ts"
   },
   {
    "key": "frontdesk.decideApprovals",
@@ -37604,7 +37604,7 @@
     "type": "DecideApprovalResultWire",
     "hash": "0efeba2b0449"
    },
-   "source": "services/academy/front-desk/approvals.ts"
+   "source": "services/academy/front-desk/src/modules/approvals/actions/approvals.ts"
   },
   {
    "key": "frontdesk.demoCoverage",
@@ -37649,7 +37649,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/academy/front-desk/demo-data.ts"
+   "source": "services/academy/front-desk/src/database/seeders/demo-data.ts"
   },
   {
    "key": "frontdesk.deskCheckIn",
@@ -37699,7 +37699,7 @@
     "type": "ReceptionSessionWire",
     "hash": "14a65b60a567"
    },
-   "source": "services/academy/front-desk/reception.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/reception.ts"
   },
   {
    "key": "frontdesk.deskVerifyPickup",
@@ -37749,7 +37749,7 @@
     "type": "VerifyPickupResultWire",
     "hash": "85db3ef9efdd"
    },
-   "source": "services/academy/front-desk/reception.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/reception.ts"
   },
   {
    "key": "frontdesk.frontDeskToday",
@@ -37806,7 +37806,7 @@
     "type": "FrontDeskTodayWire",
     "hash": "93db3bc248f5"
    },
-   "source": "services/academy/front-desk/today.ts"
+   "source": "services/academy/front-desk/src/modules/reception/actions/today.ts"
   },
   {
    "key": "frontdesk.openTill",
@@ -37855,7 +37855,7 @@
     "type": "TillSessionWire",
     "hash": "ce3c4400d08c"
    },
-   "source": "services/academy/front-desk/api.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/api.ts"
   },
   {
    "key": "frontdesk.purgeAll",
@@ -37900,7 +37900,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/front-desk/demo-purge.ts"
+   "source": "services/academy/front-desk/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "frontdesk.purgeReviewTenant",
@@ -37943,7 +37943,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/front-desk/demo-purge.ts"
+   "source": "services/academy/front-desk/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "frontdesk.purgeSample",
@@ -37986,7 +37986,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/academy/front-desk/demo-purge.ts"
+   "source": "services/academy/front-desk/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "frontdesk.raiseApprovalRequest",
@@ -38036,7 +38036,7 @@
     "type": "ApprovalWire",
     "hash": "9d9c3926737a"
    },
-   "source": "services/academy/front-desk/approvals.ts"
+   "source": "services/academy/front-desk/src/modules/approvals/actions/approvals.ts"
   },
   {
    "key": "frontdesk.receptionBoard",
@@ -38093,7 +38093,7 @@
     "type": "ReceptionBoardWire",
     "hash": "f493e9dedb56"
    },
-   "source": "services/academy/front-desk/reception.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/reception.ts"
   },
   {
    "key": "frontdesk.recordTillMovement",
@@ -38142,7 +38142,7 @@
     "type": "TillSessionWire",
     "hash": "ce3c4400d08c"
    },
-   "source": "services/academy/front-desk/till.ts"
+   "source": "services/academy/front-desk/src/modules/till/actions/till.ts"
   },
   {
    "key": "frontdesk.redactVisitorsDaily",
@@ -38187,7 +38187,7 @@
     "type": null,
     "hash": "92effc508994"
    },
-   "source": "services/academy/front-desk/visitors.ts"
+   "source": "services/academy/front-desk/src/modules/visitors/actions/visitors.ts"
   },
   {
    "key": "frontdesk.redeemDayPass",
@@ -38237,7 +38237,7 @@
     "type": "DayPassViewWire",
     "hash": "4eedc7547243"
    },
-   "source": "services/academy/front-desk/passes.ts"
+   "source": "services/academy/front-desk/src/modules/day_passes/actions/passes.ts"
   },
   {
    "key": "frontdesk.reviewTill",
@@ -38284,7 +38284,7 @@
     "type": "TillSessionWire",
     "hash": "ce3c4400d08c"
    },
-   "source": "services/academy/front-desk/till.ts"
+   "source": "services/academy/front-desk/src/modules/till/actions/till.ts"
   },
   {
    "key": "frontdesk.saveDayPassVenue",
@@ -38329,7 +38329,7 @@
     "type": "DayPassVenueViewWire",
     "hash": "5bb2b555c66b"
    },
-   "source": "services/academy/front-desk/passes.ts"
+   "source": "services/academy/front-desk/src/modules/day_passes/actions/passes.ts"
   },
   {
    "key": "frontdesk.sellDayPass",
@@ -38376,7 +38376,7 @@
     "type": "DayPassSaleWire",
     "hash": "97e21d9bbfe7"
    },
-   "source": "services/academy/front-desk/passes.ts"
+   "source": "services/academy/front-desk/src/modules/day_passes/actions/passes.ts"
   },
   {
    "key": "frontdesk.stationBoard",
@@ -38426,7 +38426,7 @@
     "type": "StationBoardWire",
     "hash": "4879a09b5a14"
    },
-   "source": "services/academy/front-desk/station.ts"
+   "source": "services/academy/front-desk/src/modules/reception/actions/station.ts"
   },
   {
    "key": "frontdesk.stationCheckIn",
@@ -38476,7 +38476,7 @@
     "type": "StationCheckInWire",
     "hash": "0eeb865fd2dd"
    },
-   "source": "services/academy/front-desk/station.ts"
+   "source": "services/academy/front-desk/src/modules/reception/actions/station.ts"
   },
   {
    "key": "frontdesk.stationLookup",
@@ -38526,7 +38526,7 @@
     "type": null,
     "hash": "ea0b7caaf160"
    },
-   "source": "services/academy/front-desk/station.ts"
+   "source": "services/academy/front-desk/src/modules/reception/actions/station.ts"
   },
   {
    "key": "frontdesk.takeTillPayment",
@@ -38575,7 +38575,7 @@
     "type": "TillMovementWire",
     "hash": "56c68debf7f8"
    },
-   "source": "services/academy/front-desk/till.ts"
+   "source": "services/academy/front-desk/src/modules/till/actions/till.ts"
   },
   {
    "key": "frontdesk.tillDay",
@@ -38623,7 +38623,7 @@
     "type": "TillDayWire",
     "hash": "1e43d4bd4f50"
    },
-   "source": "services/academy/front-desk/api.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/api.ts"
   },
   {
    "key": "frontdesk.tillReceipt",
@@ -38671,7 +38671,7 @@
     "type": "TillReceiptWire",
     "hash": "30b967d6f109"
    },
-   "source": "services/academy/front-desk/api.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/api.ts"
   },
   {
    "key": "frontdesk.tillState",
@@ -38719,7 +38719,7 @@
     "type": "TillStateWire",
     "hash": "79df559d743e"
    },
-   "source": "services/academy/front-desk/api.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/api.ts"
   },
   {
    "key": "frontdesk.visitorLog",
@@ -38767,7 +38767,7 @@
     "type": "VisitorLogWire",
     "hash": "0d34ab4b0568"
    },
-   "source": "services/academy/front-desk/visitors.ts"
+   "source": "services/academy/front-desk/src/modules/visitors/actions/visitors.ts"
   },
   {
    "key": "frontdesk.walkInLookupEndpoint",
@@ -38817,7 +38817,7 @@
     "type": null,
     "hash": "f499c1cff826"
    },
-   "source": "services/academy/front-desk/reception.ts"
+   "source": "services/academy/front-desk/src/modules/front_desk/actions/reception.ts"
   },
   {
    "key": "iam.acceptStaffInvite",
@@ -62342,7 +62342,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/endpoints.ts"
+   "source": "services/platform/ocr/src/modules/ocr/actions/endpoints.ts"
   },
   {
    "key": "ocr.confirmedFields",
@@ -62385,7 +62385,7 @@
     "type": "ConfirmedOcrJob",
     "hash": "c6520977ba10"
    },
-   "source": "services/platform/ocr/endpoints.ts"
+   "source": "services/platform/ocr/src/modules/ocr/actions/endpoints.ts"
   },
   {
    "key": "ocr.discardJob",
@@ -62432,7 +62432,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/endpoints.ts"
+   "source": "services/platform/ocr/src/modules/ocr/actions/endpoints.ts"
   },
   {
    "key": "ocr.editField",
@@ -62479,7 +62479,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/endpoints.ts"
+   "source": "services/platform/ocr/src/modules/ocr/actions/endpoints.ts"
   },
   {
    "key": "ocr.getJob",
@@ -62522,7 +62522,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/api.ts"
+   "source": "services/platform/ocr/src/modules/ocr/actions/api.ts"
   },
   {
    "key": "ocr.ocrSweepDaily",
@@ -62612,7 +62612,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/endpoints.ts"
+   "source": "services/platform/ocr/src/modules/ocr/actions/endpoints.ts"
   },
   {
    "key": "ocr.submitJob",
@@ -62659,7 +62659,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/endpoints.ts"
+   "source": "services/platform/ocr/src/modules/ocr/actions/endpoints.ts"
   },
   {
    "key": "onboarding.completeOnboardingStep",
@@ -62707,7 +62707,7 @@
     "type": "JourneyRunWire",
     "hash": "7e2ae489213d"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/api.ts"
   },
   {
    "key": "onboarding.finishOnboardingLater",
@@ -62754,7 +62754,7 @@
     "type": "JourneyRunWire",
     "hash": "7e2ae489213d"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/api.ts"
   },
   {
    "key": "onboarding.internalOnboardingSummary",
@@ -62797,7 +62797,7 @@
     "type": "InternalOnboardingSummary",
     "hash": "ce70b15fa136"
    },
-   "source": "services/platform/onboarding/internal.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/internal.ts"
   },
   {
    "key": "onboarding.loadOnboardingSample",
@@ -62842,7 +62842,7 @@
     "type": "SampleStateWire",
     "hash": "84c232c28bfe"
    },
-   "source": "services/platform/onboarding/sample.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/sample.ts"
   },
   {
    "key": "onboarding.onboardingAnalytics",
@@ -62887,7 +62887,7 @@
     "type": "JourneyFunnelWire",
     "hash": "6e2080391fd6"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/api.ts"
   },
   {
    "key": "onboarding.onboardingRun",
@@ -62934,7 +62934,7 @@
     "type": "JourneyRunWire",
     "hash": "7e2ae489213d"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/api.ts"
   },
   {
    "key": "onboarding.onboardingSample",
@@ -62977,7 +62977,7 @@
     "type": "SampleStateWire",
     "hash": "84c232c28bfe"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/api.ts"
   },
   {
    "key": "onboarding.onboardingSummary",
@@ -63022,7 +63022,7 @@
     "type": "OnboardingSummaryWire",
     "hash": "65f69ea4a26c"
    },
-   "source": "services/platform/onboarding/summary.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/summary.ts"
   },
   {
    "key": "onboarding.removeOnboardingSample",
@@ -63069,7 +63069,7 @@
     "type": "SampleStateWire",
     "hash": "84c232c28bfe"
    },
-   "source": "services/platform/onboarding/sample.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/sample.ts"
   },
   {
    "key": "onboarding.saveOnboardingDraft",
@@ -63117,7 +63117,7 @@
     "type": "JourneyRunWire",
     "hash": "7e2ae489213d"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/api.ts"
   },
   {
    "key": "onboarding.saveOnboardingPosition",
@@ -63164,7 +63164,7 @@
     "type": "JourneyRunWire",
     "hash": "7e2ae489213d"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/api.ts"
   },
   {
    "key": "onboarding.skipOnboardingStep",
@@ -63211,7 +63211,7 @@
     "type": "JourneyRunWire",
     "hash": "7e2ae489213d"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/api.ts"
   },
   {
    "key": "onboarding.startOnboardingRun",
@@ -63258,7 +63258,7 @@
     "type": "JourneyRunWire",
     "hash": "7e2ae489213d"
    },
-   "source": "services/platform/onboarding/start.ts"
+   "source": "services/platform/onboarding/src/modules/onboarding/actions/start.ts"
   },
   {
    "key": "people.acceptFamilyInvite",
@@ -69578,7 +69578,7 @@
     "type": "LinkRequestWire",
     "hash": "f8a3c0124024"
    },
-   "source": "services/platform/person-registry/api.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/api.ts"
   },
   {
    "key": "person-registry.endLinkRequest",
@@ -69628,7 +69628,7 @@
     "type": "LinkRequestWire",
     "hash": "f8a3c0124024"
    },
-   "source": "services/platform/person-registry/api.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/api.ts"
   },
   {
    "key": "person-registry.linksOverview",
@@ -69675,7 +69675,7 @@
     "type": "PersonLinksOverviewWire",
     "hash": "2f5d1ed002c4"
    },
-   "source": "services/platform/person-registry/views.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/views.ts"
   },
   {
    "key": "person-registry.lookupPerson",
@@ -69722,7 +69722,7 @@
     "type": null,
     "hash": "25cc52677f5d"
    },
-   "source": "services/platform/person-registry/registry.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/registry.ts"
   },
   {
    "key": "person-registry.myAcademorixIds",
@@ -69767,7 +69767,7 @@
     "type": "FamilyAcademorixIdsWire",
     "hash": "2e49480a42da"
    },
-   "source": "services/platform/person-registry/views.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/views.ts"
   },
   {
    "key": "person-registry.purgeAll",
@@ -69812,7 +69812,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/platform/person-registry/demo-purge.ts"
+   "source": "services/platform/person-registry/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "person-registry.purgeReviewTenant",
@@ -69855,7 +69855,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/platform/person-registry/demo-purge.ts"
+   "source": "services/platform/person-registry/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "person-registry.receivedLinks",
@@ -69900,7 +69900,7 @@
     "type": null,
     "hash": "ac6b32d81f1b"
    },
-   "source": "services/platform/person-registry/registry.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/registry.ts"
   },
   {
    "key": "person-registry.registerPerson",
@@ -69947,7 +69947,7 @@
     "type": null,
     "hash": "335a29a9deb0"
    },
-   "source": "services/platform/person-registry/api.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/api.ts"
   },
   {
    "key": "person-registry.requestLink",
@@ -69997,7 +69997,7 @@
     "type": "LinkRequestWire",
     "hash": "f8a3c0124024"
    },
-   "source": "services/platform/person-registry/registry.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/registry.ts"
   },
   {
    "key": "person-registry.runLinkExpiry",
@@ -70042,7 +70042,7 @@
     "type": null,
     "hash": "d1a3130cc288"
    },
-   "source": "services/platform/person-registry/registry.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/registry.ts"
   },
   {
    "key": "person-registry.sentLinks",
@@ -70087,7 +70087,7 @@
     "type": null,
     "hash": "ac6b32d81f1b"
    },
-   "source": "services/platform/person-registry/api.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/api.ts"
   },
   {
    "key": "person-registry.sharedRecord",
@@ -70134,7 +70134,7 @@
     "type": "SharedRecordWire",
     "hash": "7a88466e2709"
    },
-   "source": "services/platform/person-registry/views.ts"
+   "source": "services/platform/person-registry/src/modules/person_registry/actions/views.ts"
   },
   {
    "key": "planner.archivePlan",
@@ -70504,7 +70504,7 @@
     "type": "AcademyRollupFiguresWire",
     "hash": "1a02b8cd195b"
    },
-   "source": "services/insights/reports/rollup.ts"
+   "source": "services/insights/reports/src/modules/analytics/actions/rollup.ts"
   },
   {
    "key": "reports.analyticsOverview",
@@ -70552,7 +70552,7 @@
     "type": "AnalyticsOverviewWire",
     "hash": "c0144b38a9c4"
    },
-   "source": "services/insights/reports/analytics.ts"
+   "source": "services/insights/reports/src/modules/analytics/actions/analytics.ts"
   },
   {
    "key": "reports.athleteAttendance",
@@ -70597,7 +70597,7 @@
     "type": "AthleteAttendanceWire",
     "hash": "41b8a10080d8"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.attendanceAnalytics",
@@ -70642,7 +70642,7 @@
     "type": "AttendanceAnalyticsWire",
     "hash": "4e2811c94d60"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.attendanceStats",
@@ -70688,7 +70688,7 @@
     "type": "AttendanceStatsWire",
     "hash": "6f773cd2a7cd"
    },
-   "source": "services/insights/reports/analytics.ts"
+   "source": "services/insights/reports/src/modules/analytics/actions/analytics.ts"
   },
   {
    "key": "reports.demoCoverage",
@@ -70733,7 +70733,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/insights/reports/demo-data.ts"
+   "source": "services/insights/reports/src/database/seeders/demo-data.ts"
   },
   {
    "key": "reports.engagementStats",
@@ -70778,7 +70778,7 @@
     "type": "EngagementStatsWire",
     "hash": "67f3b5c49441"
    },
-   "source": "services/insights/reports/engagement.ts"
+   "source": "services/insights/reports/src/modules/analytics/actions/engagement.ts"
   },
   {
    "key": "reports.enrollmentStats",
@@ -70826,7 +70826,7 @@
     "type": "EnrollmentStatsWire",
     "hash": "ad19ae26fd70"
    },
-   "source": "services/insights/reports/analytics.ts"
+   "source": "services/insights/reports/src/modules/analytics/actions/analytics.ts"
   },
   {
    "key": "reports.exportReport",
@@ -70875,7 +70875,7 @@
     "type": "QueuedJob",
     "hash": "b4cc8e472517"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.exportTermReview",
@@ -70923,7 +70923,7 @@
     "type": "TermReviewExportWire",
     "hash": "c9f1ba52514d"
    },
-   "source": "services/insights/reports/term-review.ts"
+   "source": "services/insights/reports/src/modules/term_review/actions/term-review.ts"
   },
   {
    "key": "reports.financeStats",
@@ -70970,7 +70970,7 @@
     "type": "FinanceStatsWire",
     "hash": "6a1cd9f7b0bb"
    },
-   "source": "services/insights/reports/analytics.ts"
+   "source": "services/insights/reports/src/modules/analytics/actions/analytics.ts"
   },
   {
    "key": "reports.ingestAttendance",
@@ -71013,7 +71013,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.ingestEnrollment",
@@ -71056,7 +71056,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.ingestInvoice",
@@ -71099,7 +71099,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.ingestSession",
@@ -71142,7 +71142,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.ownerSnapshot",
@@ -71189,7 +71189,7 @@
     "type": "OwnerSnapshotWire",
     "hash": "8c74fa0e0001"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.previewReportDigest",
@@ -71236,7 +71236,7 @@
     "type": "ReportDigestWire",
     "hash": "071d94e177e6"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.purgeAll",
@@ -71281,7 +71281,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/insights/reports/demo-purge.ts"
+   "source": "services/insights/reports/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "reports.purgeReviewTenant",
@@ -71324,7 +71324,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/insights/reports/demo-purge.ts"
+   "source": "services/insights/reports/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "reports.purgeSample",
@@ -71367,7 +71367,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/insights/reports/demo-purge.ts"
+   "source": "services/insights/reports/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "reports.removeSavedReport",
@@ -71416,7 +71416,7 @@
     "type": null,
     "hash": "3ae7e9fb4116"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.reportCatalog",
@@ -71464,7 +71464,7 @@
     "type": "ReportCatalogWire",
     "hash": "bdc1dbd96d65"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.reportRecipients",
@@ -71512,7 +71512,7 @@
     "type": null,
     "hash": "e4ae9ebaa6ec"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.reportSchedules",
@@ -71559,7 +71559,7 @@
     "type": null,
     "hash": "f5bcf2afcfc5"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/src/modules/reports/actions/api.ts"
   },
   {
    "key": "reports.runDueDigests",
@@ -71606,7 +71606,7 @@
     "type": "DigestRunResult",
     "hash": "2758c69c773f"
    },
-   "source": "services/insights/reports/cron.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/cron.ts"
   },
   {
    "key": "reports.runDueDigestsAt",
@@ -71653,7 +71653,7 @@
     "type": "DigestRunResult",
     "hash": "2758c69c773f"
    },
-   "source": "services/insights/reports/cron.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/cron.ts"
   },
   {
    "key": "reports.runReport",
@@ -71699,7 +71699,7 @@
     "type": "ReportRunWire",
     "hash": "0d63c27fb603"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.runReportsJob",
@@ -71748,7 +71748,7 @@
     "type": null,
     "hash": "d22e6472daf1"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.runWeeklyDigestsNow",
@@ -71795,7 +71795,7 @@
     "type": null,
     "hash": "189da0397c9b"
    },
-   "source": "services/insights/reports/weekly-digest.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/weekly-digest.ts"
   },
   {
    "key": "reports.saveReport",
@@ -71844,7 +71844,7 @@
     "type": "SavedReportViewWire",
     "hash": "78b7ad086266"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.saveReportSchedule",
@@ -71893,7 +71893,7 @@
     "type": "ReportScheduleViewWire",
     "hash": "74a9be79b841"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.savedReports",
@@ -71940,7 +71940,7 @@
     "type": null,
     "hash": "5e3efb9523d3"
    },
-   "source": "services/insights/reports/endpoints.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
   },
   {
    "key": "reports.sweepReportsJobInputs",
@@ -71983,7 +71983,7 @@
     "type": null,
     "hash": "636330730ecd"
    },
-   "source": "services/insights/reports/job-inputs.ts"
+   "source": "services/insights/reports/src/modules/digests/actions/job-inputs.ts"
   },
   {
    "key": "reports.syncAthlete",
@@ -72026,7 +72026,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.syncFxBackfill",
@@ -72069,7 +72069,7 @@
     "type": null,
     "hash": "b58e20077f58"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.syncLead",
@@ -72112,7 +72112,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.syncPerson",
@@ -72155,7 +72155,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.syncRegister",
@@ -72198,7 +72198,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.syncSession",
@@ -72241,7 +72241,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.syncSettings",
@@ -72284,7 +72284,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.syncTeam",
@@ -72327,7 +72327,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/insights/reports/internal.ts"
+   "source": "services/insights/reports/src/modules/read_models/actions/internal.ts"
   },
   {
    "key": "reports.termReview",
@@ -72372,7 +72372,7 @@
     "type": "TermReviewWire",
     "hash": "9a3ef803d6cf"
    },
-   "source": "services/insights/reports/term-review.ts"
+   "source": "services/insights/reports/src/modules/term_review/actions/term-review.ts"
   },
   {
    "key": "reports.termReviewAthletes",
@@ -72417,7 +72417,7 @@
     "type": "TermReviewAthletesWire",
     "hash": "201fa3f4cfee"
    },
-   "source": "services/insights/reports/term-review.ts"
+   "source": "services/insights/reports/src/modules/term_review/actions/term-review.ts"
   },
   {
    "key": "safety.accessLog",
@@ -81465,7 +81465,7 @@
     "type": null,
     "hash": "33ec341cee48"
    },
-   "source": "services/academy/structure/api.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/api.ts"
   },
   {
    "key": "structure.archiveCustomAttribute",
@@ -81514,7 +81514,7 @@
     "type": "CustomAttributeWire",
     "hash": "0c7e9787d959"
    },
-   "source": "services/academy/structure/api.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/api.ts"
   },
   {
    "key": "structure.createCustomAttribute",
@@ -81563,7 +81563,7 @@
     "type": "CustomAttributeWire",
     "hash": "0c7e9787d959"
    },
-   "source": "services/academy/structure/api.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/api.ts"
   },
   {
    "key": "structure.demoCoverage",
@@ -81653,7 +81653,7 @@
     "type": null,
     "hash": "4477ccc68aff"
    },
-   "source": "services/academy/structure/api.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/api.ts"
   },
   {
    "key": "structure.purgeAll",
@@ -81878,7 +81878,7 @@
     "type": "CustomAttributeWire",
     "hash": "0c7e9787d959"
    },
-   "source": "services/academy/structure/api.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/api.ts"
   },
   {
    "key": "studio-sync.studioSync",
@@ -81964,7 +81964,7 @@
     "type": null,
     "hash": "4ca8add1c415"
    },
-   "source": "services/coaching/studio/sample-purge.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/sample-purge.ts"
   },
   {
    "key": "studio.archiveStudioCurriculum",
@@ -82014,7 +82014,7 @@
     "type": "CurriculumViewWire",
     "hash": "fd3b7f11cd4a"
    },
-   "source": "services/coaching/studio/curricula.ts"
+   "source": "services/coaching/studio/src/modules/library/actions/curricula.ts"
   },
   {
    "key": "studio.archiveStudioItem",
@@ -82061,7 +82061,7 @@
     "type": null,
     "hash": "bd34ee77bcc3"
    },
-   "source": "services/coaching/studio/sessions.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/sessions.ts"
   },
   {
    "key": "studio.archiveStudioProp",
@@ -82111,7 +82111,7 @@
     "type": null,
     "hash": "bd34ee77bcc3"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.athleteEventMap",
@@ -82156,7 +82156,7 @@
     "type": null,
     "hash": "afb2b93c858a"
    },
-   "source": "services/coaching/studio/event-map.ts"
+   "source": "services/coaching/studio/src/modules/event_maps/actions/event-map.ts"
   },
   {
    "key": "studio.attachToSession",
@@ -82205,7 +82205,7 @@
     "type": null,
     "hash": "1eef46605d1b"
    },
-   "source": "services/coaching/studio/sessions.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/sessions.ts"
   },
   {
    "key": "studio.createStudioFormation",
@@ -82256,7 +82256,7 @@
     "type": "StudioFormationWire",
     "hash": "994249716fbe"
    },
-   "source": "services/coaching/studio/formations.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/formations.ts"
   },
   {
    "key": "studio.createStudioProp",
@@ -82307,7 +82307,7 @@
     "type": "StudioPropWire",
     "hash": "0290a0fcf301"
    },
-   "source": "services/coaching/studio/props.ts"
+   "source": "services/coaching/studio/src/modules/props/actions/props.ts"
   },
   {
    "key": "studio.demoCoverage",
@@ -82352,7 +82352,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/coaching/studio/demo-data.ts"
+   "source": "services/coaching/studio/src/database/seeders/demo-data.ts"
   },
   {
    "key": "studio.draftStudioSession",
@@ -82400,7 +82400,7 @@
     "type": "SessionDraftWire",
     "hash": "675076f796c5"
    },
-   "source": "services/coaching/studio/session-draft.ts"
+   "source": "services/coaching/studio/src/modules/ai/actions/session-draft.ts"
   },
   {
    "key": "studio.eventMapRetentionDaily",
@@ -82443,7 +82443,7 @@
     "type": "EventMapRetentionResult",
     "hash": "d216e7e7cace"
    },
-   "source": "services/coaching/studio/retention.ts"
+   "source": "services/coaching/studio/src/modules/event_maps/actions/retention.ts"
   },
   {
    "key": "studio.forkStudioDrill",
@@ -82493,7 +82493,7 @@
     "type": "StudioDrillViewWire",
     "hash": "e0c4129bd933"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.myRole",
@@ -82536,7 +82536,7 @@
     "type": "MyRoleViewWire",
     "hash": "40af11d49540"
    },
-   "source": "services/coaching/studio/sessions.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/sessions.ts"
   },
   {
    "key": "studio.myRoles",
@@ -82579,7 +82579,7 @@
     "type": null,
     "hash": "93f9cae69bf0"
    },
-   "source": "services/coaching/studio/sessions.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/sessions.ts"
   },
   {
    "key": "studio.planFromCurriculumUnit",
@@ -82630,7 +82630,7 @@
     "type": "StudioPlanViewWire",
     "hash": "dbe315e8aefe"
    },
-   "source": "services/coaching/studio/curricula.ts"
+   "source": "services/coaching/studio/src/modules/library/actions/curricula.ts"
   },
   {
    "key": "studio.proposeStudioBoardChanges",
@@ -82677,7 +82677,7 @@
     "type": "StudioAiProposalWire",
     "hash": "a94b9ddecd91"
    },
-   "source": "services/coaching/studio/ai.ts"
+   "source": "services/coaching/studio/src/modules/ai/actions/ai.ts"
   },
   {
    "key": "studio.purgeAll",
@@ -82722,7 +82722,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/coaching/studio/demo-purge.ts"
+   "source": "services/coaching/studio/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "studio.purgeReviewTenant",
@@ -82765,7 +82765,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/coaching/studio/demo-purge.ts"
+   "source": "services/coaching/studio/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "studio.purgeSample",
@@ -82808,7 +82808,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/coaching/studio/demo-purge.ts"
+   "source": "services/coaching/studio/src/database/seeders/demo-purge.ts"
   },
   {
    "key": "studio.recordStudioBoardBatches",
@@ -82859,7 +82859,7 @@
     "type": null,
     "hash": "4c7348f840d3"
    },
-   "source": "services/coaching/studio/boards.ts"
+   "source": "services/coaching/studio/src/modules/boards/actions/boards.ts"
   },
   {
    "key": "studio.removeStudioSeasonPhase",
@@ -82909,7 +82909,7 @@
     "type": "StudioSeasonWire",
     "hash": "4201ea79754f"
    },
-   "source": "services/coaching/studio/season.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/season.ts"
   },
   {
    "key": "studio.restoreStudioBoardVersion",
@@ -82960,7 +82960,7 @@
     "type": "StudioBoardViewWire",
     "hash": "0ed56f5592c7"
    },
-   "source": "services/coaching/studio/versions.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/versions.ts"
   },
   {
    "key": "studio.saveStudioBoard",
@@ -83012,7 +83012,7 @@
     "type": "StudioBoardViewWire",
     "hash": "0ed56f5592c7"
    },
-   "source": "services/coaching/studio/boards.ts"
+   "source": "services/coaching/studio/src/modules/boards/actions/boards.ts"
   },
   {
    "key": "studio.saveStudioBoardDocument",
@@ -83058,7 +83058,7 @@
     "type": "SaveDocumentResult",
     "hash": "694fab16a1e2"
    },
-   "source": "services/coaching/studio/collab.ts"
+   "source": "services/coaching/studio/src/modules/boards/actions/collab.ts"
   },
   {
    "key": "studio.saveStudioCurriculum",
@@ -83109,7 +83109,7 @@
     "type": "CurriculumViewWire",
     "hash": "fd3b7f11cd4a"
    },
-   "source": "services/coaching/studio/curricula.ts"
+   "source": "services/coaching/studio/src/modules/library/actions/curricula.ts"
   },
   {
    "key": "studio.saveStudioDrill",
@@ -83159,7 +83159,7 @@
     "type": "StudioDrillViewWire",
     "hash": "e0c4129bd933"
    },
-   "source": "services/coaching/studio/drills.ts"
+   "source": "services/coaching/studio/src/modules/library/actions/drills.ts"
   },
   {
    "key": "studio.saveStudioLineup",
@@ -83210,7 +83210,7 @@
     "type": "StudioLineupViewWire",
     "hash": "0a552b5505b0"
    },
-   "source": "services/coaching/studio/lineups.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/lineups.ts"
   },
   {
    "key": "studio.saveStudioPlan",
@@ -83260,7 +83260,7 @@
     "type": "StudioPlanViewWire",
     "hash": "dbe315e8aefe"
    },
-   "source": "services/coaching/studio/plans.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/plans.ts"
   },
   {
    "key": "studio.saveStudioSeasonPhase",
@@ -83310,7 +83310,7 @@
     "type": "StudioSeasonWire",
     "hash": "4201ea79754f"
    },
-   "source": "services/coaching/studio/season.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/season.ts"
   },
   {
    "key": "studio.saveStudioSeasonWeek",
@@ -83360,7 +83360,7 @@
     "type": "StudioSeasonWire",
     "hash": "4201ea79754f"
    },
-   "source": "services/coaching/studio/season.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/season.ts"
   },
   {
    "key": "studio.sendStudioPlanToCoaches",
@@ -83410,7 +83410,7 @@
     "type": null,
     "hash": "53b4f5212648"
    },
-   "source": "services/coaching/studio/plan-staff.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/plan-staff.ts"
   },
   {
    "key": "studio.sessionStudio",
@@ -83457,7 +83457,7 @@
     "type": "SessionStudioWire",
     "hash": "179c72a3a5a5"
    },
-   "source": "services/coaching/studio/sessions.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/sessions.ts"
   },
   {
    "key": "studio.startStudioSeason",
@@ -83507,7 +83507,7 @@
     "type": "StudioSeasonWire",
     "hash": "4201ea79754f"
    },
-   "source": "services/coaching/studio/season.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/season.ts"
   },
   {
    "key": "studio.studioBoard",
@@ -83555,7 +83555,7 @@
     "type": "StudioBoardViewWire",
     "hash": "0ed56f5592c7"
    },
-   "source": "services/coaching/studio/boards.ts"
+   "source": "services/coaching/studio/src/modules/boards/actions/boards.ts"
   },
   {
    "key": "studio.studioBoardDocument",
@@ -83601,7 +83601,7 @@
     "type": "BoardDocumentWire",
     "hash": "12b3bed8668f"
    },
-   "source": "services/coaching/studio/collab.ts"
+   "source": "services/coaching/studio/src/modules/boards/actions/collab.ts"
   },
   {
    "key": "studio.studioBoardVersion",
@@ -83650,7 +83650,7 @@
     "type": "StudioBoardVersionViewWire",
     "hash": "b950fd8dd092"
    },
-   "source": "services/coaching/studio/versions.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/versions.ts"
   },
   {
    "key": "studio.studioBoardVersions",
@@ -83700,7 +83700,7 @@
     "type": null,
     "hash": "bc2ff576ad60"
    },
-   "source": "services/coaching/studio/versions.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/versions.ts"
   },
   {
    "key": "studio.studioBoards",
@@ -83749,7 +83749,7 @@
     "type": null,
     "hash": "e968f52e018e"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.studioCurricula",
@@ -83798,7 +83798,7 @@
     "type": null,
     "hash": "e8165bc48292"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.studioCurriculum",
@@ -83846,7 +83846,7 @@
     "type": "CurriculumViewWire",
     "hash": "fd3b7f11cd4a"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.studioDrills",
@@ -83895,7 +83895,7 @@
     "type": null,
     "hash": "cf71bac9d9e8"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.studioFormations",
@@ -83944,7 +83944,7 @@
     "type": null,
     "hash": "bbe664be2bdc"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.studioLineup",
@@ -83993,7 +83993,7 @@
     "type": "StudioLineupViewWire",
     "hash": "0a552b5505b0"
    },
-   "source": "services/coaching/studio/lineups.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/lineups.ts"
   },
   {
    "key": "studio.studioLineups",
@@ -84040,7 +84040,7 @@
     "type": null,
     "hash": "a3fbb40012cc"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.studioPlan",
@@ -84088,7 +84088,7 @@
     "type": "StudioPlanViewWire",
     "hash": "dbe315e8aefe"
    },
-   "source": "services/coaching/studio/plans.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/plans.ts"
   },
   {
    "key": "studio.studioPlanStaff",
@@ -84136,7 +84136,7 @@
     "type": "StudioPlanStaffWire",
     "hash": "b41e7001bcea"
    },
-   "source": "services/coaching/studio/plan-staff.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/plan-staff.ts"
   },
   {
    "key": "studio.studioPlans",
@@ -84185,7 +84185,7 @@
     "type": null,
     "hash": "64f31b84cc4d"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.studioProps",
@@ -84234,7 +84234,7 @@
     "type": null,
     "hash": "3f0ff49a3dc4"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.studioRecordAccess",
@@ -84281,7 +84281,7 @@
     "type": "RecordAccessWire",
     "hash": "7f34a714e907"
    },
-   "source": "services/coaching/studio/collab.ts"
+   "source": "services/coaching/studio/src/modules/boards/actions/collab.ts"
   },
   {
    "key": "studio.studioRecordReaders",
@@ -84327,7 +84327,7 @@
     "type": null,
     "hash": "aeefc3b9305f"
    },
-   "source": "services/coaching/studio/collab.ts"
+   "source": "services/coaching/studio/src/modules/boards/actions/collab.ts"
   },
   {
    "key": "studio.studioSeason",
@@ -84376,7 +84376,7 @@
     "type": "StudioSeasonWire",
     "hash": "4201ea79754f"
    },
-   "source": "services/coaching/studio/season.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/season.ts"
   },
   {
    "key": "studio.studioSeasonWeek",
@@ -84425,7 +84425,7 @@
     "type": "StudioSeasonWeekViewWire",
     "hash": "76b480810d4b"
    },
-   "source": "services/coaching/studio/season.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/season.ts"
   },
   {
    "key": "studio.studioSquad",
@@ -84472,7 +84472,7 @@
     "type": "StudioSquadWire",
     "hash": "3c284de836f7"
    },
-   "source": "services/coaching/studio/boards.ts"
+   "source": "services/coaching/studio/src/modules/boards/actions/boards.ts"
   },
   {
    "key": "studio.studioTeams",
@@ -84521,7 +84521,7 @@
     "type": null,
     "hash": "cb160fe8e123"
    },
-   "source": "services/coaching/studio/boards.ts"
+   "source": "services/coaching/studio/src/modules/boards/actions/boards.ts"
   },
   {
    "key": "studio.tagMapEvent",
@@ -84569,7 +84569,7 @@
     "type": "MapEventWire",
     "hash": "765369b364a3"
    },
-   "source": "services/coaching/studio/api.ts"
+   "source": "services/coaching/studio/src/modules/studio/actions/api.ts"
   },
   {
    "key": "studio.teamEventMap",
@@ -84616,7 +84616,7 @@
     "type": null,
     "hash": "afb2b93c858a"
    },
-   "source": "services/coaching/studio/event-map.ts"
+   "source": "services/coaching/studio/src/modules/event_maps/actions/event-map.ts"
   },
   {
    "key": "studio.updateStudioFormation",
@@ -84666,7 +84666,7 @@
     "type": "StudioFormationWire",
     "hash": "994249716fbe"
    },
-   "source": "services/coaching/studio/formations.ts"
+   "source": "services/coaching/studio/src/modules/planning/actions/formations.ts"
   },
   {
    "key": "studio.voidMapEvent",
@@ -84714,7 +84714,7 @@
     "type": "MapEventWire",
     "hash": "765369b364a3"
    },
-   "source": "services/coaching/studio/event-map.ts"
+   "source": "services/coaching/studio/src/modules/event_maps/actions/event-map.ts"
   },
   {
    "key": "support.addOperator",
@@ -84804,7 +84804,7 @@
     "type": "OperatorLogEntryWire",
     "hash": "2e16db26b9d2"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.apiKeyRequestRetention",
@@ -84847,7 +84847,7 @@
     "type": null,
     "hash": "636330730ecd"
    },
-   "source": "services/platform/support/api-key-requests.ts"
+   "source": "services/platform/support/src/modules/support/actions/api-key-requests.ts"
   },
   {
    "key": "support.apiKeyRequests",
@@ -84892,7 +84892,7 @@
     "type": "ApiKeyRequestsWire",
     "hash": "066fa6411b7b"
    },
-   "source": "services/platform/support/api-key-requests.ts"
+   "source": "services/platform/support/src/modules/support/actions/api-key-requests.ts"
   },
   {
    "key": "support.applyTenantCoupon",
@@ -84938,7 +84938,7 @@
     "type": null,
     "hash": "e24aa88db628"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.applyTenantCredit",
@@ -84984,7 +84984,7 @@
     "type": null,
     "hash": "08c6dfa22567"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.approveOperatorStarterVersion",
@@ -85030,7 +85030,7 @@
     "type": "OperatorStarterVersionWire",
     "hash": "4281912cefba"
    },
-   "source": "services/platform/support/ops-starter-policies.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-starter-policies.ts"
   },
   {
    "key": "support.beginImpersonatedRequest",
@@ -85121,7 +85121,7 @@
     "type": "OperatorErasureCancelWire",
     "hash": "02a755759395"
    },
-   "source": "services/platform/support/erasure-ops.ts"
+   "source": "services/platform/support/src/modules/support/actions/erasure-ops.ts"
   },
   {
    "key": "support.changeTenantPlan",
@@ -85167,7 +85167,7 @@
     "type": null,
     "hash": "dbf276e8682d"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.clearTestOutbox",
@@ -85212,7 +85212,7 @@
     "type": null,
     "hash": "1e68616c9411"
    },
-   "source": "services/platform/support/test-outbox.ts"
+   "source": "services/platform/support/src/modules/support/actions/test-outbox.ts"
   },
   {
    "key": "support.closeTicket",
@@ -85265,7 +85265,7 @@
     "type": "SupportTicketSummaryWire",
     "hash": "c78b830da700"
    },
-   "source": "services/platform/support/tickets.ts"
+   "source": "services/platform/support/src/modules/support/actions/tickets.ts"
   },
   {
    "key": "support.createGrant",
@@ -85313,7 +85313,7 @@
     "type": "SupportGrantWire",
     "hash": "2b6d53695d83"
    },
-   "source": "services/platform/support/endpoints.ts"
+   "source": "services/platform/support/src/modules/support/actions/endpoints.ts"
   },
   {
    "key": "support.createTicket",
@@ -85356,7 +85356,7 @@
     "type": "SupportTicketWire",
     "hash": "4b0dcd73bef1"
    },
-   "source": "services/platform/support/help.ts"
+   "source": "services/platform/support/src/modules/support/actions/help.ts"
   },
   {
    "key": "support.devAddOperator",
@@ -85445,7 +85445,7 @@
     "type": "OperatorCopyDetailWire",
     "hash": "c9a8d7860dc6"
    },
-   "source": "services/platform/support/ops-notification-copy.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-notification-copy.ts"
   },
   {
    "key": "support.discardOperatorStarterDraft",
@@ -85491,7 +85491,7 @@
     "type": null,
     "hash": "96a830680eb2"
    },
-   "source": "services/platform/support/ops-starter-policies.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-starter-policies.ts"
   },
   {
    "key": "support.endImpersonatedRequest",
@@ -85579,7 +85579,7 @@
     "type": null,
     "hash": "dcf72ac2388d"
    },
-   "source": "services/platform/support/test-outbox.ts"
+   "source": "services/platform/support/src/modules/support/actions/test-outbox.ts"
   },
   {
    "key": "support.enterGrant",
@@ -85627,7 +85627,7 @@
     "type": "EnteredSessionWire",
     "hash": "db20c9356cf4"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.exitSession",
@@ -85672,7 +85672,7 @@
     "type": null,
     "hash": "a1217aad8989"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.expirySweep",
@@ -85761,7 +85761,7 @@
     "type": null,
     "hash": "515ded48247d"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.getTicket",
@@ -85807,7 +85807,7 @@
     "type": "SupportTicketDetailWire",
     "hash": "032972b6e9f2"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/src/modules/support/actions/api.ts"
   },
   {
    "key": "support.grantActivity",
@@ -85857,7 +85857,7 @@
     "type": "SupportActivityWire",
     "hash": "daebb4bd5d23"
    },
-   "source": "services/platform/support/endpoints.ts"
+   "source": "services/platform/support/src/modules/support/actions/endpoints.ts"
   },
   {
    "key": "support.help",
@@ -85902,7 +85902,7 @@
     "type": "HelpWire",
     "hash": "e622e4da9a25"
    },
-   "source": "services/platform/support/help.ts"
+   "source": "services/platform/support/src/modules/support/actions/help.ts"
   },
   {
    "key": "support.holdDunning",
@@ -85950,7 +85950,7 @@
     "type": null,
     "hash": "ec37bf8b50a1"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.impersonationContext",
@@ -86039,7 +86039,7 @@
     "type": null,
     "hash": "9af232d4d8a3"
    },
-   "source": "services/platform/support/ops-platform.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-platform.ts"
   },
   {
    "key": "support.isOperator",
@@ -86128,7 +86128,7 @@
     "type": null,
     "hash": "57f2282474c1"
    },
-   "source": "services/platform/support/academy-invites.ts"
+   "source": "services/platform/support/src/modules/support/actions/academy-invites.ts"
   },
   {
    "key": "support.listGrants",
@@ -86177,7 +86177,7 @@
     "type": null,
     "hash": "9f29ed78c08e"
    },
-   "source": "services/platform/support/endpoints.ts"
+   "source": "services/platform/support/src/modules/support/actions/endpoints.ts"
   },
   {
    "key": "support.listOperators",
@@ -86267,7 +86267,7 @@
     "type": null,
     "hash": "408c637585f0"
    },
-   "source": "services/platform/support/tickets.ts"
+   "source": "services/platform/support/src/modules/support/actions/tickets.ts"
   },
   {
    "key": "support.markAcademyLive",
@@ -86313,7 +86313,7 @@
     "type": null,
     "hash": "53702439c7e3"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.operatorAcademyAiHealth",
@@ -86358,7 +86358,7 @@
     "type": "AcademyAiHealthWire",
     "hash": "bd48dc3919c0"
    },
-   "source": "services/platform/support/ai-assist.ts"
+   "source": "services/platform/support/src/modules/support/actions/ai-assist.ts"
   },
   {
    "key": "support.operatorAcademyInvites",
@@ -86404,7 +86404,7 @@
     "type": null,
     "hash": "d09cace57136"
    },
-   "source": "services/platform/support/academy-invites.ts"
+   "source": "services/platform/support/src/modules/support/actions/academy-invites.ts"
   },
   {
    "key": "support.operatorActionCount",
@@ -86539,7 +86539,7 @@
     "type": "OperatorAiProviderSwitchWire",
     "hash": "99472eeb3739"
    },
-   "source": "services/platform/support/ai-provider-switch.ts"
+   "source": "services/platform/support/src/modules/support/actions/ai-provider-switch.ts"
   },
   {
    "key": "support.operatorAiSpend",
@@ -86629,7 +86629,7 @@
     "type": "AnnouncementWire",
     "hash": "3deb14c72152"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.operatorAssistant",
@@ -86674,7 +86674,7 @@
     "type": "OpsAssistantWire",
     "hash": "2feeb87b8b30"
    },
-   "source": "services/platform/support/ops-assistant.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-assistant.ts"
   },
   {
    "key": "support.operatorCapabilities",
@@ -86762,7 +86762,7 @@
     "type": null,
     "hash": "135a638c0978"
    },
-   "source": "services/platform/support/ops-platform.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-platform.ts"
   },
   {
    "key": "support.operatorDecideRequirement",
@@ -86853,7 +86853,7 @@
     "type": "OperatorErasureStatusWire",
     "hash": "d890fcc15e9e"
    },
-   "source": "services/platform/support/erasure-ops.ts"
+   "source": "services/platform/support/src/modules/support/actions/erasure-ops.ts"
   },
   {
    "key": "support.operatorErasureConfirmation",
@@ -86899,7 +86899,7 @@
     "type": null,
     "hash": "8285f7718385"
    },
-   "source": "services/platform/support/erasure-ops.ts"
+   "source": "services/platform/support/src/modules/support/actions/erasure-ops.ts"
   },
   {
    "key": "support.operatorFlags",
@@ -86944,7 +86944,7 @@
     "type": null,
     "hash": "4d4e832c107d"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.operatorFoundingPlaces",
@@ -86990,7 +86990,7 @@
     "type": "FoundingPlacesWire",
     "hash": "3db20019bedb"
    },
-   "source": "services/platform/support/academy-invites.ts"
+   "source": "services/platform/support/src/modules/support/actions/academy-invites.ts"
   },
   {
    "key": "support.operatorGrants",
@@ -87035,7 +87035,7 @@
     "type": null,
     "hash": "06d7efa9d006"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.operatorGrowth",
@@ -87080,7 +87080,7 @@
     "type": "OperatorGrowthWire",
     "hash": "cc819affd5ec"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.operatorHealth",
@@ -87125,7 +87125,7 @@
     "type": "OperatorHealthWire",
     "hash": "684d11693d5d"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.operatorHealthHistory",
@@ -87170,7 +87170,7 @@
     "type": null,
     "hash": "786cc94dcea8"
    },
-   "source": "services/platform/support/health-history.ts"
+   "source": "services/platform/support/src/modules/support/actions/health-history.ts"
   },
   {
    "key": "support.operatorJobs",
@@ -87260,7 +87260,7 @@
     "type": null,
     "hash": "eb4655402a12"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.operatorLiveReleases",
@@ -87350,7 +87350,7 @@
     "type": "OperatorCopyOverviewWire",
     "hash": "94e3986d7db4"
    },
-   "source": "services/platform/support/ops-notification-copy.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-notification-copy.ts"
   },
   {
    "key": "support.operatorNotificationCopyOne",
@@ -87395,7 +87395,7 @@
     "type": "OperatorCopyDetailWire",
     "hash": "c9a8d7860dc6"
    },
-   "source": "services/platform/support/ops-notification-copy.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-notification-copy.ts"
   },
   {
    "key": "support.operatorPayments",
@@ -87440,7 +87440,7 @@
     "type": null,
     "hash": "54d4a8525c11"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.operatorReleases",
@@ -87485,7 +87485,7 @@
     "type": null,
     "hash": "e9159b917c5b"
    },
-   "source": "services/platform/support/ops-platform.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-platform.ts"
   },
   {
    "key": "support.operatorReply",
@@ -87533,7 +87533,7 @@
     "type": "SupportTicketMessageWire",
     "hash": "e3ee8f6306ea"
    },
-   "source": "services/platform/support/tickets.ts"
+   "source": "services/platform/support/src/modules/support/actions/tickets.ts"
   },
   {
    "key": "support.operatorRequestFile",
@@ -87581,7 +87581,7 @@
     "type": "FileRequestAskWire",
     "hash": "b6b3df3602eb"
    },
-   "source": "services/platform/support/file-requests.ts"
+   "source": "services/platform/support/src/modules/support/actions/file-requests.ts"
   },
   {
    "key": "support.operatorRequestedFile",
@@ -87627,7 +87627,7 @@
     "type": null,
     "hash": "8285f7718385"
    },
-   "source": "services/platform/support/file-requests.ts"
+   "source": "services/platform/support/src/modules/support/actions/file-requests.ts"
   },
   {
    "key": "support.operatorRequirement",
@@ -87769,7 +87769,7 @@
     "type": "OperatorTicketWire",
     "hash": "9f2e6d56f605"
    },
-   "source": "services/platform/support/tickets.ts"
+   "source": "services/platform/support/src/modules/support/actions/tickets.ts"
   },
   {
    "key": "support.operatorRetryDeadLetter",
@@ -87865,7 +87865,7 @@
     "type": null,
     "hash": "313595e73344"
    },
-   "source": "services/platform/support/ops-platform.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-platform.ts"
   },
   {
    "key": "support.operatorStarterPolicies",
@@ -87910,7 +87910,7 @@
     "type": "OperatorStarterPoliciesWire",
     "hash": "acefc752244d"
    },
-   "source": "services/platform/support/ops-starter-policies.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-starter-policies.ts"
   },
   {
    "key": "support.operatorSubscriptions",
@@ -87955,7 +87955,7 @@
     "type": null,
     "hash": "c33e213f9907"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.operatorTenant",
@@ -88000,7 +88000,7 @@
     "type": "OperatorTenantDetailWire",
     "hash": "d416c3fcfa28"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.operatorTenantPayments",
@@ -88045,7 +88045,7 @@
     "type": "OperatorTenantPaymentsWire",
     "hash": "729ba77f8edf"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.operatorTenantRequests",
@@ -88136,7 +88136,7 @@
     "type": null,
     "hash": "a394dac22160"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.operatorTicket",
@@ -88182,7 +88182,7 @@
     "type": null,
     "hash": "624bcc1fdaea"
    },
-   "source": "services/platform/support/tickets.ts"
+   "source": "services/platform/support/src/modules/support/actions/tickets.ts"
   },
   {
    "key": "support.operatorTicketAiTriage",
@@ -88228,7 +88228,7 @@
     "type": "TicketTriageWire",
     "hash": "15a65bb66f11"
    },
-   "source": "services/platform/support/ai-assist.ts"
+   "source": "services/platform/support/src/modules/support/actions/ai-assist.ts"
   },
   {
    "key": "support.operatorTickets",
@@ -88274,7 +88274,7 @@
     "type": null,
     "hash": "124a9fb228a9"
    },
-   "source": "services/platform/support/tickets.ts"
+   "source": "services/platform/support/src/modules/support/actions/tickets.ts"
   },
   {
    "key": "support.operatorTrail",
@@ -88320,7 +88320,7 @@
     "type": null,
     "hash": "13c2cfd8ffaa"
    },
-   "source": "services/platform/support/ops-platform.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-platform.ts"
   },
   {
    "key": "support.operatorUserFlags",
@@ -88366,7 +88366,7 @@
     "type": null,
     "hash": "b5087550c951"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.operatorVideoRuns",
@@ -88411,7 +88411,7 @@
     "type": "VideoOperatorRunsWire",
     "hash": "623b8dbfb0f3"
    },
-   "source": "services/platform/support/video-operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/video-operator.ts"
   },
   {
    "key": "support.operatorVideoSamplePurge",
@@ -88457,7 +88457,7 @@
     "type": "VideoSamplePurgeWire",
     "hash": "b9fe94c5cbb1"
    },
-   "source": "services/platform/support/video-operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/video-operator.ts"
   },
   {
    "key": "support.opsBootstrap",
@@ -88551,7 +88551,7 @@
     "type": "SupportTicketMessageWire",
     "hash": "e3ee8f6306ea"
    },
-   "source": "services/platform/support/tickets.ts"
+   "source": "services/platform/support/src/modules/support/actions/tickets.ts"
   },
   {
    "key": "support.publishOperatorNotificationCopy",
@@ -88597,7 +88597,7 @@
     "type": "OperatorCopyDetailWire",
     "hash": "c9a8d7860dc6"
    },
-   "source": "services/platform/support/ops-notification-copy.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-notification-copy.ts"
   },
   {
    "key": "support.recordApiKeyRequest",
@@ -88640,7 +88640,7 @@
     "type": null,
     "hash": "d76f0b65afd1"
    },
-   "source": "services/platform/support/api-key-requests.ts"
+   "source": "services/platform/support/src/modules/support/actions/api-key-requests.ts"
   },
   {
    "key": "support.recordOperatorAction",
@@ -88777,7 +88777,7 @@
     "type": null,
     "hash": "3d79b30718aa"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.releaseFoundingOfferPlace",
@@ -88823,7 +88823,7 @@
     "type": null,
     "hash": "e201578cc62f"
    },
-   "source": "services/platform/support/academy-invites.ts"
+   "source": "services/platform/support/src/modules/support/actions/academy-invites.ts"
   },
   {
    "key": "support.removeOperator",
@@ -88917,7 +88917,7 @@
     "type": null,
     "hash": "3ae7e9fb4116"
    },
-   "source": "services/platform/support/ops-platform.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-platform.ts"
   },
   {
    "key": "support.requestSupportAccess",
@@ -88962,7 +88962,7 @@
     "type": null,
     "hash": "ff49282f5049"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.resendOwnerEmail",
@@ -89007,7 +89007,7 @@
     "type": null,
     "hash": "2ca8d8279b98"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.resetOperatorFactor",
@@ -89053,7 +89053,7 @@
     "type": null,
     "hash": "1a1fa2ad55eb"
    },
-   "source": "services/platform/support/ops-platform.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-platform.ts"
   },
   {
    "key": "support.resolveCountryReview",
@@ -89099,7 +89099,7 @@
     "type": null,
     "hash": "dd41433232ea"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.revokeAcademyInvite",
@@ -89145,7 +89145,7 @@
     "type": null,
     "hash": "9b2c57c9dd53"
    },
-   "source": "services/platform/support/academy-invites.ts"
+   "source": "services/platform/support/src/modules/support/actions/academy-invites.ts"
   },
   {
    "key": "support.revokeGrant",
@@ -89194,7 +89194,7 @@
     "type": "SupportGrantWire",
     "hash": "2b6d53695d83"
    },
-   "source": "services/platform/support/endpoints.ts"
+   "source": "services/platform/support/src/modules/support/actions/endpoints.ts"
   },
   {
    "key": "support.sampleHealth",
@@ -89237,7 +89237,7 @@
     "type": null,
     "hash": "bc801c41e426"
    },
-   "source": "services/platform/support/health-history.ts"
+   "source": "services/platform/support/src/modules/support/actions/health-history.ts"
   },
   {
    "key": "support.saveOperatorNotificationCopyDraft",
@@ -89283,7 +89283,7 @@
     "type": "OperatorCopyDetailWire",
     "hash": "c9a8d7860dc6"
    },
-   "source": "services/platform/support/ops-notification-copy.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-notification-copy.ts"
   },
   {
    "key": "support.saveOperatorStarterDraft",
@@ -89329,7 +89329,7 @@
     "type": "OperatorStarterVersionWire",
     "hash": "4281912cefba"
    },
-   "source": "services/platform/support/ops-starter-policies.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-starter-policies.ts"
   },
   {
    "key": "support.sendRequestedFile",
@@ -89382,7 +89382,7 @@
     "type": "SupportFileRequestWire",
     "hash": "4ab21b10ab4c"
    },
-   "source": "services/platform/support/file-requests.ts"
+   "source": "services/platform/support/src/modules/support/actions/file-requests.ts"
   },
   {
    "key": "support.setAnnouncement",
@@ -89428,7 +89428,7 @@
     "type": "AnnouncementWire",
     "hash": "3deb14c72152"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.setGlobalFlag",
@@ -89474,7 +89474,7 @@
     "type": null,
     "hash": "7f75ab609357"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.setOperatorAiProviderSwitch",
@@ -89520,7 +89520,7 @@
     "type": "OperatorAiProviderSwitchWire",
     "hash": "99472eeb3739"
    },
-   "source": "services/platform/support/ai-provider-switch.ts"
+   "source": "services/platform/support/src/modules/support/actions/ai-provider-switch.ts"
   },
   {
    "key": "support.setOperatorRelease",
@@ -89569,7 +89569,7 @@
     "type": "OperatorReleaseWire",
     "hash": "3012feab1ad9"
    },
-   "source": "services/platform/support/ops-platform.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-platform.ts"
   },
   {
    "key": "support.setOperatorRoster",
@@ -89618,7 +89618,7 @@
     "type": null,
     "hash": "cd3388bd47ad"
    },
-   "source": "services/platform/support/ops-platform.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-platform.ts"
   },
   {
    "key": "support.setTenantFlag",
@@ -89664,7 +89664,7 @@
     "type": null,
     "hash": "7f75ab609357"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.setTenantFoundingOffer",
@@ -89710,7 +89710,7 @@
     "type": null,
     "hash": "ed824a61deb6"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.setTenantTypeModules",
@@ -89756,7 +89756,7 @@
     "type": "OperatorTypeModulesWire",
     "hash": "afb256e8178b"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.setUserFlag",
@@ -89802,7 +89802,7 @@
     "type": null,
     "hash": "7f75ab609357"
    },
-   "source": "services/platform/support/operator-console.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.ts"
   },
   {
    "key": "support.startOperatorErasure",
@@ -89850,7 +89850,7 @@
     "type": "OperatorErasureStartWire",
     "hash": "dc079987cd7e"
    },
-   "source": "services/platform/support/erasure-ops.ts"
+   "source": "services/platform/support/src/modules/support/actions/erasure-ops.ts"
   },
   {
    "key": "support.supportChatIdentity",
@@ -89936,7 +89936,7 @@
     "type": "SupportRoutingWire",
     "hash": "33caf3b01fb5"
    },
-   "source": "services/platform/support/routing.ts"
+   "source": "services/platform/support/src/modules/support/actions/routing.ts"
   },
   {
    "key": "support.supportSession",
@@ -89979,7 +89979,7 @@
     "type": "SupportSessionWire",
     "hash": "f441288c84de"
    },
-   "source": "services/platform/support/endpoints.ts"
+   "source": "services/platform/support/src/modules/support/actions/endpoints.ts"
   },
   {
    "key": "support.suspendTenant",
@@ -90028,7 +90028,7 @@
     "type": null,
     "hash": "3d79b30718aa"
    },
-   "source": "services/platform/support/operator.ts"
+   "source": "services/platform/support/src/modules/support/actions/operator.ts"
   },
   {
    "key": "support.testOutbox",
@@ -90073,7 +90073,7 @@
     "type": null,
     "hash": "5f615567ebbd"
    },
-   "source": "services/platform/support/test-outbox.ts"
+   "source": "services/platform/support/src/modules/support/actions/test-outbox.ts"
   },
   {
    "key": "support.withdrawOperatorNotificationCopy",
@@ -90119,7 +90119,7 @@
     "type": "OperatorCopyDetailWire",
     "hash": "c9a8d7860dc6"
    },
-   "source": "services/platform/support/ops-notification-copy.ts"
+   "source": "services/platform/support/src/modules/ops/actions/ops-notification-copy.ts"
   },
   {
    "key": "tenancy.academyAddOnStacking",
@@ -103442,7 +103442,7 @@
     "type": "BusinessCaseWire",
     "hash": "20ae337d20be"
    },
-   "source": "services/platform/verification/kyb.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/kyb.ts"
   },
   {
    "key": "verification.appealCase",
@@ -103493,7 +103493,7 @@
     "type": "VerificationCaseWire",
     "hash": "3ef1a5e73dd7"
    },
-   "source": "services/platform/verification/api.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/api.ts"
   },
   {
    "key": "verification.askRequirement",
@@ -103541,7 +103541,7 @@
     "type": "RequirementReviewWire",
     "hash": "1ea0ad996b6f"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "verification.badges",
@@ -103584,7 +103584,7 @@
     "type": null,
     "hash": "403583e06faa"
    },
-   "source": "services/platform/verification/badges.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/badges.ts"
   },
   {
    "key": "verification.businessVerified",
@@ -103627,7 +103627,7 @@
     "type": null,
     "hash": "4f367b7f72d3"
    },
-   "source": "services/platform/verification/kyb.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/kyb.ts"
   },
   {
    "key": "verification.createSession",
@@ -103674,7 +103674,7 @@
     "type": "SessionWire",
     "hash": "b9fec265836a"
    },
-   "source": "services/platform/verification/session.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/session.ts"
   },
   {
    "key": "verification.decideCase",
@@ -103722,7 +103722,7 @@
     "type": "ReviewCaseWire",
     "hash": "063e5f45213b"
    },
-   "source": "services/platform/verification/review.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/review.ts"
   },
   {
    "key": "verification.decideRequirementReview",
@@ -103770,7 +103770,7 @@
     "type": "RequirementReviewWire",
     "hash": "1ea0ad996b6f"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "verification.decidedRequirements",
@@ -103815,7 +103815,7 @@
     "type": null,
     "hash": "33726c052499"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "verification.diditWebhook",
@@ -103860,7 +103860,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/platform/verification/webhook.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/webhook.ts"
   },
   {
    "key": "verification.evidenceRetentionDaily",
@@ -103951,7 +103951,7 @@
     "type": "BusinessCaseWire",
     "hash": "20ae337d20be"
    },
-   "source": "services/platform/verification/kyb.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/kyb.ts"
   },
   {
    "key": "verification.getCase",
@@ -103996,7 +103996,7 @@
     "type": "VerificationCaseWire",
     "hash": "3ef1a5e73dd7"
    },
-   "source": "services/platform/verification/api.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/api.ts"
   },
   {
    "key": "verification.linkBusinessParty",
@@ -104049,7 +104049,7 @@
     "type": "BusinessCaseWire",
     "hash": "20ae337d20be"
    },
-   "source": "services/platform/verification/kyb.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/kyb.ts"
   },
   {
    "key": "verification.listRequirements",
@@ -104095,7 +104095,7 @@
     "type": null,
     "hash": "8a0eb65dbb1f"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "verification.myCases",
@@ -104138,7 +104138,7 @@
     "type": null,
     "hash": "3d739b24de33"
    },
-   "source": "services/platform/verification/api.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/api.ts"
   },
   {
    "key": "verification.openBusinessCase",
@@ -104191,7 +104191,7 @@
     "type": "BusinessCaseWire",
     "hash": "20ae337d20be"
    },
-   "source": "services/platform/verification/kyb.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/kyb.ts"
   },
   {
    "key": "verification.openCase",
@@ -104236,7 +104236,7 @@
     "type": "VerificationCaseWire",
     "hash": "3ef1a5e73dd7"
    },
-   "source": "services/platform/verification/open.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/open.ts"
   },
   {
    "key": "verification.openRequirementDocument",
@@ -104284,7 +104284,7 @@
     "type": "OpenedDocument",
     "hash": "d5f48c9052ad"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "verification.recordConsent",
@@ -104333,7 +104333,7 @@
     "type": "VerificationCaseWire",
     "hash": "3ef1a5e73dd7"
    },
-   "source": "services/platform/verification/api.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/api.ts"
   },
   {
    "key": "verification.requestCheck",
@@ -104383,7 +104383,7 @@
     "type": "VerificationCaseWire",
     "hash": "3ef1a5e73dd7"
    },
-   "source": "services/platform/verification/open.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/open.ts"
   },
   {
    "key": "verification.requirementOpenings",
@@ -104428,7 +104428,7 @@
     "type": null,
     "hash": "24d2de4c4bb3"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "verification.requirementQueue",
@@ -104473,7 +104473,7 @@
     "type": null,
     "hash": "acf5e165a48e"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "verification.requirementReview",
@@ -104520,7 +104520,7 @@
     "type": "RequirementReviewWire",
     "hash": "1ea0ad996b6f"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "verification.revealRequirementReference",
@@ -104568,7 +104568,7 @@
     "type": null,
     "hash": "ff410a6bd29a"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "verification.reviewCase",
@@ -104615,7 +104615,7 @@
     "type": "ReviewCaseWire",
     "hash": "063e5f45213b"
    },
-   "source": "services/platform/verification/review.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/review.ts"
   },
   {
    "key": "verification.reviewQueue",
@@ -104660,7 +104660,7 @@
     "type": null,
     "hash": "c3e9cf1cb54c"
    },
-   "source": "services/platform/verification/review.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/review.ts"
   },
   {
    "key": "verification.reviewUsage",
@@ -104705,7 +104705,7 @@
     "type": null,
     "hash": "586bb6e9b015"
    },
-   "source": "services/platform/verification/review.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/review.ts"
   },
   {
    "key": "verification.submitRequirement",
@@ -104757,7 +104757,7 @@
     "type": "AcademyRequirementWire",
     "hash": "97a057bb681e"
    },
-   "source": "services/platform/verification/requirements.ts"
+   "source": "services/platform/verification/src/modules/verification/actions/requirements.ts"
   },
   {
    "key": "video-analysis.addVideoEvent",
@@ -108068,7 +108068,7 @@
     "type": "IssuedPassWire",
     "hash": "23b787080500"
    },
-   "source": "services/platform/wallet/issue.ts"
+   "source": "services/platform/wallet/src/modules/wallet/actions/issue.ts"
   },
   {
    "key": "wallet.issuePass",
@@ -108116,7 +108116,7 @@
     "type": "IssuedPassWire",
     "hash": "23b787080500"
    },
-   "source": "services/platform/wallet/issue.ts"
+   "source": "services/platform/wallet/src/modules/wallet/actions/issue.ts"
   },
   {
    "key": "wallet.listPasses",
@@ -108159,7 +108159,7 @@
     "type": null,
     "hash": "a073f00e5917"
    },
-   "source": "services/platform/wallet/api.ts"
+   "source": "services/platform/wallet/src/modules/wallet/actions/api.ts"
   },
   {
    "key": "wallet.resolvePass",
@@ -108202,7 +108202,7 @@
     "type": "ResolvedPassWire",
     "hash": "cf85cdd9b1ac"
    },
-   "source": "services/platform/wallet/resolve.ts"
+   "source": "services/platform/wallet/src/modules/wallet/actions/resolve.ts"
   },
   {
    "key": "wallet.revokePass",
@@ -108253,7 +108253,7 @@
     "type": "WalletPassWire",
     "hash": "1e3e3931c1b7"
    },
-   "source": "services/platform/wallet/api.ts"
+   "source": "services/platform/wallet/src/modules/wallet/actions/api.ts"
   },
   {
    "key": "wearables.confirmFootbarConnect",
@@ -108301,7 +108301,7 @@
     "type": null,
     "hash": "c30a5dcf1e6c"
    },
-   "source": "services/coaching/wearables/connect.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/connect.ts"
   },
   {
    "key": "wearables.connectFootbar",
@@ -108352,7 +108352,7 @@
     "type": "ConnectStartWire",
     "hash": "6fcfd3623880"
    },
-   "source": "services/coaching/wearables/connect.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/connect.ts"
   },
   {
    "key": "wearables.demoCoverage",
@@ -108397,7 +108397,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/coaching/wearables/demo-data.ts"
+   "source": "services/coaching/wearables/src/database/seeders/demo-data.ts"
   },
   {
    "key": "wearables.disconnectFootbar",
@@ -108447,7 +108447,7 @@
     "type": "WearableConnectionViewWire",
     "hash": "8c014f75e689"
    },
-   "source": "services/coaching/wearables/api.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/api.ts"
   },
   {
    "key": "wearables.eptsTimeline",
@@ -108494,7 +108494,7 @@
     "type": null,
     "hash": "05b23d8cf037"
    },
-   "source": "services/coaching/wearables/api.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/api.ts"
   },
   {
    "key": "wearables.eventLoad",
@@ -108539,7 +108539,7 @@
     "type": "EventLoadWire",
     "hash": "92305115db61"
    },
-   "source": "services/coaching/wearables/api.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/api.ts"
   },
   {
    "key": "wearables.fetchEpts",
@@ -108590,7 +108590,7 @@
     "type": "EptsTimelineWire",
     "hash": "b058ab90810b"
    },
-   "source": "services/coaching/wearables/api.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/api.ts"
   },
   {
    "key": "wearables.footbarCallback",
@@ -108635,7 +108635,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/coaching/wearables/connect.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/connect.ts"
   },
   {
    "key": "wearables.footbarIntegration",
@@ -108680,7 +108680,7 @@
     "type": "FootbarIntegrationWire",
     "hash": "1cb780f8a4d8"
    },
-   "source": "services/coaching/wearables/api.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/api.ts"
   },
   {
    "key": "wearables.footbarStatus",
@@ -108728,7 +108728,7 @@
     "type": "WearableConnectionViewWire",
     "hash": "8c014f75e689"
    },
-   "source": "services/coaching/wearables/api.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/api.ts"
   },
   {
    "key": "wearables.footbarWebhook",
@@ -108950,7 +108950,7 @@
     "type": "EptsQuoteWire",
     "hash": "67eee54f015e"
    },
-   "source": "services/coaching/wearables/epts.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/epts.ts"
   },
   {
    "key": "wearables.seedDemoFootbarSandbox",
@@ -108995,7 +108995,7 @@
     "type": "DemoFootbarSandboxResponse",
     "hash": "7106fe686533"
    },
-   "source": "services/coaching/wearables/demo-data.ts"
+   "source": "services/coaching/wearables/src/database/seeders/demo-data.ts"
   },
   {
    "key": "wearables.teamLoad",
@@ -109040,7 +109040,7 @@
     "type": "TeamLoadWire",
     "hash": "ab8f8c311b24"
    },
-   "source": "services/coaching/wearables/api.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/api.ts"
   },
   {
    "key": "wearables.wearableAssistantFacts",
@@ -109087,7 +109087,7 @@
     "type": "WearableAssistantFactsWire",
     "hash": "7978013da29f"
    },
-   "source": "services/coaching/wearables/assistant-facts.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/assistant-facts.ts"
   },
   {
    "key": "wearables.wearableSession",
@@ -109136,7 +109136,7 @@
     "type": "WearableSessionDetailWire",
     "hash": "e4c1465aca45"
    },
-   "source": "services/coaching/wearables/api.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/api.ts"
   },
   {
    "key": "wearables.wearableSessions",
@@ -109184,7 +109184,7 @@
     "type": null,
     "hash": "c4ec14c21144"
    },
-   "source": "services/coaching/wearables/api.ts"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/api.ts"
   },
   {
    "key": "webhooks.catalog",
@@ -109229,7 +109229,7 @@
     "type": "CatalogResponse",
     "hash": "0d4dc45bc82a"
    },
-   "source": "services/platform/webhooks/api.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/api.ts"
   },
   {
    "key": "webhooks.createEndpoint",
@@ -109324,7 +109324,7 @@
     "type": null,
     "hash": "4ae440da6bbc"
    },
-   "source": "services/platform/webhooks/api.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/api.ts"
   },
   {
    "key": "webhooks.listEndpoints",
@@ -109369,7 +109369,7 @@
     "type": null,
     "hash": "08ca5613a345"
    },
-   "source": "services/platform/webhooks/api.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/api.ts"
   },
   {
    "key": "webhooks.purgeDeliveriesDaily",
@@ -109459,7 +109459,7 @@
     "type": "WebhookDeliveryWire",
     "hash": "247f8c2c235f"
    },
-   "source": "services/platform/webhooks/api.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/api.ts"
   },
   {
    "key": "webhooks.rotateSecret",
@@ -109556,7 +109556,7 @@
     "type": null,
     "hash": "4f3ae2d31d6d"
    },
-   "source": "services/platform/webhooks/api.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/api.ts"
   },
   {
    "key": "webhooks.updateEndpoint",
@@ -109605,7 +109605,7 @@
     "type": "WebhookEndpointWire",
     "hash": "0c7177932cab"
    },
-   "source": "services/platform/webhooks/api.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/api.ts"
   },
   {
    "key": "website.approveWebsiteCatalogueVersion",

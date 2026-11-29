@@ -2,7 +2,7 @@
 //   - every article has a title and a description, and is listed in its folder's meta.json
 //   - Arabic and Russian section files list the same pages as the English ones
 //   - every internal link lands on an article (and a named heading, when it has an anchor)
-//   - every in-app help id (services/platform/support/help-articles.ts) lands on an article
+//   - every in-app help id (services/platform/support/src/modules/support/functions/help-articles.ts) lands on an article
 //   - TRANSLATIONS.md lists every article with its real Arabic / Russian state
 //   - every <Screenshot id> / <Video still> names a shot in lib/shots.catalogue.json, and every
 //     capture the manifest lists has its file in public/shots (en and ar, light and dark)
@@ -122,9 +122,10 @@ test("every internal link lands on an article and, with an anchor, on one of its
 
 test("every in-app help id lands on an article (and its heading)", () => {
   const ids = [
-    ...readFileSync(join(root, "services/platform/support/help-articles.ts"), "utf8").matchAll(
-      /a\("([a-z0-9-]+)"/g,
-    ),
+    ...readFileSync(
+      join(root, "services/platform/support/src/modules/support/functions/help-articles.ts"),
+      "utf8",
+    ).matchAll(/a\("([a-z0-9-]+)"/g),
   ].map((m) => m[1]);
   assert.ok(ids.length > 5);
   for (const id of ids) assert.ok(ARTICLE_IDS[id], `help id "${id}" has no article`);

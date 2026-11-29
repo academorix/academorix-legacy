@@ -3570,6 +3570,31 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  organizations: {
+    /** `GET /me/organizations` (tenancy.myOrganizations) */
+    myOrganizations: {
+      resource: "organizations",
+      op: "list",
+      method: "GET",
+      key: ["organizations", "mine"],
+    },
+    /** `GET /organizations/:id/home` (tenancy.organizationHome) */
+    organizationHome: {
+      resource: "organizations",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["organizations", "home"],
+    },
+    /** `GET /organizations/:id/members` (tenancy.organizationMembersList) */
+    organizationMembers: {
+      resource: "organizations",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["organizations", "members"],
+    },
+  },
   personLinks: {
     /** `POST /person-registry/link-requests/:id/decide` (person-registry.decideLinkRequest) */
     decidePersonLink: {
@@ -6294,6 +6319,11 @@ export const endpointKeys = {
     infiniteOperatorTickets: (params: object = {}) => infiniteKey(endpointSpecs.opsConsole.operatorTickets, params),
     operatorTrail: () => endpointKey(endpointSpecs.opsConsole.operatorTrail),
   },
+  organizations: {
+    myOrganizations: () => endpointKey(endpointSpecs.organizations.myOrganizations),
+    organizationHome: (id: unknown) => endpointKey(endpointSpecs.organizations.organizationHome, { id }),
+    organizationMembers: (id: unknown) => endpointKey(endpointSpecs.organizations.organizationMembers, { id }),
+  },
   personLinks: {
     personLinks: () => endpointKey(endpointSpecs.personLinks.personLinks),
     myAcademorixIds: () => endpointKey(endpointSpecs.personLinks.myAcademorixIds),
@@ -6522,6 +6552,7 @@ export const resourceRoots = {
   opsRoster: ["opsRoster"],
   opsTickets: ["opsTickets"],
   opsTrail: ["opsTrail"],
+  organizations: ["organizations"],
   personLinks: ["personLinks"],
   playerCard: ["playerCard"],
   privateSessions: ["privateSessions"],

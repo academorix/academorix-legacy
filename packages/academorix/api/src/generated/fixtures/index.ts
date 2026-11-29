@@ -28,6 +28,7 @@ export * from "./medical";
 export * from "./memberships";
 export * from "./ocr";
 export * from "./ops-console";
+export * from "./organizations";
 export * from "./person-links";
 export * from "./player-card";
 export * from "./private-sessions";

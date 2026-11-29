@@ -5202,5 +5202,26 @@
     "resource": "wearables",
     "invalidates": ["wearables"],
     "idempotent": true
+  },
+  "tenancy.myOrganizations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/organizations",
+    "resource": "organizations"
+  },
+  "tenancy.organizationHome": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/organizations/:id/home",
+    "resource": "organizations"
+  },
+  "tenancy.organizationMembersList": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/organizations/:id/members",
+    "resource": "organizations"
   }
 }

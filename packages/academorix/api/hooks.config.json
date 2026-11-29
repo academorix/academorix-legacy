@@ -3226,6 +3226,32 @@
         "wearables.disconnectFootbar": { "hooks": [{ "name": "useDisconnectFootbarMutation" }] },
         "wearables.fetchEpts": { "hooks": [{ "name": "useFetchEptsMutation" }] }
       }
+    },
+    "organizations": {
+      "resources": ["organizations"],
+      "endpoints": {
+        "tenancy.myOrganizations": {
+          "hooks": [
+            { "name": "useMyOrganizations", "gate": true, "key": ["organizations", "mine"] }
+          ]
+        },
+        "tenancy.organizationHome": {
+          "hooks": [
+            { "name": "useOrganizationHome", "nullable": true, "key": ["organizations", "home"] }
+          ]
+        },
+        "tenancy.organizationMembersList": {
+          "hooks": [
+            {
+              "name": "useOrganizationMembers",
+              "call": "organizationMembers",
+              "nullable": true,
+              "key": ["organizations", "members"],
+              "retry": false
+            }
+          ]
+        }
+      }
     }
   }
 }

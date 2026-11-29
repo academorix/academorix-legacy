@@ -4,7 +4,6 @@ import { useId } from "react";
 import { CHROME, fill, formatDay, formatShortDay, readTime } from "@/lib/chrome-copy";
 import type { Lang } from "@/lib/i18n";
 
-import { AiMark } from "./ai-mark";
 import { CopyButton } from "./copy-button";
 import { FeedbackWidget } from "./feedback-widget";
 import { LineIcon } from "./line-icons";
@@ -21,16 +20,15 @@ export interface RailFacts {
   checked: string;
   /** Reading time in whole minutes. */
   minutes: number;
-  /** Where "Explain this page" opens the Assistant. */
-  explain: string;
 }
 
 /**
  * The rail under "On this page" (Fumadocs `tableOfContent.footer`; Help Centre style v2 `.v-prog`,
  * `.v-meta`, `.v-short`, `.v-fb`; reading progress sits above it, components/reading-progress.tsx):
  * Updated, "Checked against the product on …" and the reading time; the
- * Shortcuts (View as Markdown: the page's own `.md`; Explain this page; Copy page link); then
- * "Was this page helpful?" (ACA-2690).
+ * Shortcuts (View as Markdown: the page's own `.md`; Copy page link); then
+ * "Was this page helpful?" (ACA-2690). The rail asks no AI (CTO ruling 29 Nov, ACA-2680): the
+ * header's "Ask the Assistant" is the help centre's only way to the Assistant.
  */
 export function PageRail({ lang, facts }: { lang: Lang; facts: RailFacts }) {
   const words = CHROME[lang].rail;
@@ -65,12 +63,6 @@ export function PageRail({ lang, facts }: { lang: Lang; facts: RailFacts }) {
             <a className="help-short-item" href={`${facts.page}.md`} type="text/markdown">
               <FileText aria-hidden className="help-ic" />
               {words.markdown}
-            </a>
-          </li>
-          <li>
-            <a className="help-short-item" href={facts.explain}>
-              <AiMark />
-              {words.explain}
             </a>
           </li>
           <li>

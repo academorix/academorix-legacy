@@ -15,8 +15,9 @@ export const INDEXABLE = ["production", "prod"].includes(
 export const LANDING_URL = "https://academorix.com";
 
 /**
- * The console, where the Assistant lives ("Explain this page" opens it with `?assistant=open`, the
- * shell's own deep link). tools/scripts/deploy-frontends.sh sets it per environment.
+ * The console, where the Assistant lives (the header's "Ask the Assistant" opens it with
+ * `?assistant=open`, the shell's own deep link). tools/scripts/deploy-frontends.sh sets it per
+ * environment.
  */
 export const CONSOLE_URL = (
   process.env.NEXT_PUBLIC_CONSOLE_URL ?? "https://console.academorix.com"
@@ -36,7 +37,10 @@ export const STATUS_URL = "https://status.academorix.com";
  */
 export const SUPPORT_URL = "https://support.figentra.com";
 
-/** "Ask the Assistant" in the header and "Explain this page": the console Assistant's deep link. */
+/**
+ * "Ask the Assistant" in the header: the console Assistant's deep link, the help centre's only AI
+ * entry point (CTO ruling 29 Nov, ACA-2680: no page asks the Assistant).
+ */
 export const ASSISTANT_URL = `${CONSOLE_URL}/?assistant=open`;
 
 /** The footer's legal links: the landing's own pages (apps/web `legal/[slug]`). */

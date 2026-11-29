@@ -7,7 +7,6 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import type { AnchorHTMLAttributes, ComponentProps, ReactNode, TableHTMLAttributes } from "react";
 
-import { AgentHandoff } from "@/components/agent-handoff";
 import {
   ApiColumns,
   ApiResponse,
@@ -89,8 +88,8 @@ function resolveRolePath(lang: Lang, entries: readonly RolePathEntry[]) {
  * `/ar/academorix/settings-and-roles/roles`), and the Help Centre's own parts, each taking its words
  * from the catalogue: Callout (the feedback family, replacing Fumadocs' default), BeforeYouStart,
  * AppliesTo (and its older name WhoFor), Status, Figure (the help figure; Screenshot is its older
- * name), Video, GuideFrame (cards only), RolePath and AgentHandoff (a question to copy and ask the
- * Assistant in the app), SectionFeedback ("Was this section helpful? / Report an issue" under a
+ * name), Video, GuideFrame (cards only), RolePath (no part asks the Assistant: CTO ruling 29 Nov,
+ * ACA-2680), SectionFeedback ("Was this section helpful? / Report an issue" under a
  * reference section, the page widget's no-cookie store), and the developer parts (Endpoint,
  * MethodTag, ApiColumns, ApiSample, ApiResponse, and the generated pages' ApiMain, ApiParams,
  * ApiResponses, ApiObject, EventDetails, ApiIntro, McpServer, DevChangelog). Steps are numbered here, so each step's "STEP n" eyebrow is in the
@@ -148,9 +147,6 @@ export function getMDXComponents(
     ),
     RolePath: (props: { role: HelpRole; steps: RolePathEntry[] }) => (
       <RolePath lang={lang} role={props.role} steps={resolveRolePath(lang, props.steps)} />
-    ),
-    AgentHandoff: (props: { prompt: string; note?: string; children?: ReactNode }) => (
-      <AgentHandoff lang={lang} {...props} />
     ),
     // Developer pages (Help Centre style v2 "API page"): the endpoint bar, method tags, the columns
     // and the Night code panel with its response label.

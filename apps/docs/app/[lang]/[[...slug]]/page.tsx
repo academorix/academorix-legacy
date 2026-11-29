@@ -13,7 +13,7 @@ import { StatusBadge, UpdatedBadge } from "@/components/status-badge";
 import { COPY } from "@/lib/copy";
 import { pageFacts } from "@/lib/page-facts";
 import { blocksProduction, parseStanding } from "@/lib/publish-gate";
-import { absoluteUrl, ASSISTANT_URL, BUILD_DAY, INDEXABLE } from "@/lib/site";
+import { absoluteUrl, BUILD_DAY, INDEXABLE } from "@/lib/site";
 import { readingMinutes } from "@/lib/reading";
 import { isProduct } from "@/lib/guides";
 import { isLang, LANGS, type Lang } from "@/lib/i18n";
@@ -152,7 +152,6 @@ export default async function HelpPage({ params }: Props) {
                 updated: page.data.updated,
                 checked: BUILD_DAY,
                 minutes,
-                explain: ASSISTANT_URL,
               }}
               lang={lang}
             />

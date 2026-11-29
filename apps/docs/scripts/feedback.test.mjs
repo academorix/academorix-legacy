@@ -36,7 +36,6 @@ const client = await import("../lib/feedback-client.ts");
 const { FeedbackWidget } = await import("../components/feedback-widget.tsx");
 const { SectionFeedback } = await import("../components/section-feedback.tsx");
 const { PageRail } = await import("../components/page-rail.tsx");
-const { AgentHandoff } = await import("../components/agent-handoff.tsx");
 const { groupByProduct } = await import("../lib/search-groups.ts");
 const { readingMinutes } = await import("../lib/reading.ts");
 const { markdownOf } = await import("../lib/markdown.ts");
@@ -615,7 +614,6 @@ test("the rail: Updated, Checked, reading time, the shortcuts and the feedback w
         updated: "2026-11-27",
         checked: "2026-11-29",
         minutes: 5,
-        explain: "https://console.academorix.com/?assistant=open",
       },
     }),
   );
@@ -625,8 +623,8 @@ test("the rail: Updated, Checked, reading time, the shortcuts and the feedback w
   assert.match(words, /5 min read/);
   assert.match(markup, new RegExp(`href="${PAGE}\\.md"`));
   assert.match(words, /View as Markdown/);
-  assert.match(markup, /href="https:\/\/console\.academorix\.com\/\?assistant=open"/);
-  assert.match(words, /Explain this page/);
+  assert.doesNotMatch(markup, /assistant=open/, "the rail asks no AI (CTO ruling 29 Nov)");
+  assert.doesNotMatch(words, /Explain this page/);
   assert.match(words, /Copy page link/);
   assert.match(words, /Was this page helpful\?/);
   // Icon sizes live in the stylesheet: our icons carry no size or stroke (the Gravity icons keep
@@ -640,30 +638,6 @@ test("the rail: Updated, Checked, reading time, the shortcuts and the feedback w
   assert.equal(readTime(12, "ar"), "قراءة في 12 دقيقة");
   assert.equal(readingMinutes({ headings: [], contents: [{ content: "word ".repeat(401) }] }), 3);
   assert.equal(readingMinutes({ headings: [], contents: [] }), 1);
-});
-
-test("the Agent hand-off draws the page's prompt with a Copy button and its note", () => {
-  const markup = renderToStaticMarkup(
-    h(
-      AgentHandoff,
-      {
-        lang: "en",
-        prompt: "Which athletes on my teams missed two or more sessions in a row?",
-        note: "The Assistant can't take a register for you.",
-      },
-      "Copy this and ask it in the app.",
-    ),
-  );
-  assert.match(markup, /aria-label="Hand off to your Assistant"/);
-  assert.match(markup, /missed two or more sessions/);
-  assert.match(markup, /aria-label="Copy"/);
-  assert.match(markup, /can&#x27;t take a register/);
-  const page = readFileSync(
-    join(app, "content", "docs", "academorix", "attendance", "registers.mdx"),
-    "utf8",
-  );
-  assert.match(page, /<AgentHandoff/);
-  assert.match(page, /missed two or more sessions/, "the CTO's missed-sessions example");
 });
 
 test("search results are grouped by product, with the product's page count", () => {

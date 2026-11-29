@@ -5,8 +5,9 @@ import { useState } from "react";
 
 /**
  * Copies one value to the clipboard: the page's address ("Copy page link" on the rail) or a prompt
- * (the Agent hand-off). It writes nothing anywhere else and keeps nothing: the "Copied" word is
- * component state, said through a polite live region, gone on the next render of the page.
+ * (the developer pages' MCP prompts). It writes nothing anywhere else and keeps nothing: the
+ * "Copied" word is component state, said through a polite live region, gone on the next render of
+ * the page.
  * `row` is the rail's text row; `icon` the small button in a prompt box (its name is `label`).
  */
 export function CopyButton({

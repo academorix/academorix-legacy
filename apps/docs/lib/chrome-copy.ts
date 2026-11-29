@@ -87,7 +87,6 @@ export interface ChromeCopy {
     minutes: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
     shortcuts: string;
     markdown: string;
-    explain: string;
     copyLink: string;
     linkCopied: string;
     copyFailed: string;
@@ -108,8 +107,6 @@ export interface ChromeCopy {
   };
   /** The section widget of reference pages (MDX `<SectionFeedback>`); the rest is `feedback`'s. */
   sectionFeedback: { question: string; report: string; reportLabel: string };
-  /** The Agent hand-off part (MDX `<AgentHandoff>`). */
-  handoff: { title: string; copy: string; copied: string };
 }
 
 export const CHROME: Record<Lang, ChromeCopy> = {
@@ -193,7 +190,6 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       minutes: { one: "1 min read", other: "{n} min read" },
       shortcuts: "Shortcuts",
       markdown: "View as Markdown",
-      explain: "Explain this page",
       copyLink: "Copy page link",
       linkCopied: "Link copied",
       copyFailed: "Couldn't copy. Copy the address from the address bar.",
@@ -216,7 +212,6 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       report: "Report an issue",
       reportLabel: "What's wrong in this section? (optional)",
     },
-    handoff: { title: "Hand off to your Assistant", copy: "Copy", copied: "Copied" },
   },
   ar: {
     nav: {
@@ -303,7 +298,6 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       },
       shortcuts: "اختصارات",
       markdown: "عرض بصيغة Markdown",
-      explain: "اشرح هذه الصفحة",
       copyLink: "نسخ رابط الصفحة",
       linkCopied: "نُسخ الرابط",
       copyFailed: "تعذّر النسخ. انسخ العنوان من شريط العنوان.",
@@ -326,7 +320,6 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       report: "الإبلاغ عن مشكلة",
       reportLabel: "ما المشكلة في هذا القسم؟ (اختياري)",
     },
-    handoff: { title: "سلّم المهمة إلى المساعد", copy: "نسخ", copied: "نُسخ" },
   },
   ru: {
     nav: {
@@ -408,7 +401,6 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       minutes: { other: "{n} мин чтения" },
       shortcuts: "Быстрые действия",
       markdown: "Открыть как Markdown",
-      explain: "Объяснить эту страницу",
       copyLink: "Скопировать ссылку",
       linkCopied: "Ссылка скопирована",
       copyFailed: "Не удалось скопировать. Скопируйте адрес из адресной строки.",
@@ -432,7 +424,6 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       report: "Сообщить о проблеме",
       reportLabel: "Что не так в этом разделе? (необязательно)",
     },
-    handoff: { title: "Передайте задачу Ассистенту", copy: "Скопировать", copied: "Скопировано" },
   },
 };
 

@@ -12,19 +12,19 @@ import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-import { useGuardedSignOut } from "@/components/inspector-status";
+import { useGuardedSignOut } from "@/components/inspector-status/inspector-status";
 import { BoundDevicesBlock } from "@/components/presence/bound-devices";
-import { Loading } from "@/components/kit";
+import { Loading } from "@/components/kit/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { OverlayConfirm } from "@/components/overlay";
+import { OverlayConfirm } from "@/components/overlay/overlay";
 import { MyOfficialPhotoBlock } from "@/components/settings/official-photo";
-import { ActionLink } from "@/components/pressable";
-import { dataMode } from "@/lib/backend";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { settingsHref } from "@/lib/settings-window";
+import { ActionLink } from "@/components/pressable/pressable";
+import { dataMode } from "@/functions/backend";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { settingsHref } from "@/functions/settings-window";
 
 /*
  * Your devices (Settings, for every official): where this account is signed in to this authority, this

@@ -19,25 +19,33 @@ import { CircleCheck, Handset, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Checkbox, Input, Label, ListBox, SearchField, TextField } from "@heroui/react";
 import { useDeferredValue, useState } from "react";
 
-import { AgentBar, DeskState, ProviderBanner, RecentCalls } from "@/components/call-desk";
-import { Ltr, OfficialLine } from "@/components/case-kit";
-import { FieldLabel } from "@/components/field-label";
-import { CountedText } from "@/components/fields";
-import { BandChip, Fact, Facts, LicenceChip, OrgTile, Panel, QueryState } from "@/components/kit";
+import { AgentBar, DeskState, ProviderBanner, RecentCalls } from "@/components/call-desk/call-desk";
+import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
+import { FieldLabel } from "@/components/field-label/field-label";
+import { CountedText } from "@/components/fields/fields";
+import {
+  BandChip,
+  Fact,
+  Facts,
+  LicenceChip,
+  OrgTile,
+  Panel,
+  QueryState,
+} from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { LiveAsOf } from "@/components/live-feed";
-import { Notice } from "@/components/notice";
-import { Picker } from "@/components/picker";
-import { deskMode, loggableCallId, mmss, secondsRunning } from "@/lib/call-desk";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useTick } from "@/lib/use-tick";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
-import { useTextRef } from "@/lib/text-ref";
-import { TextBlock } from "@/components/text-block";
+import { LiveAsOf } from "@/components/live-feed/live-feed";
+import { Notice } from "@/components/notice/notice";
+import { Picker } from "@/components/picker/picker";
+import { deskMode, loggableCallId, mmss, secondsRunning } from "@/functions/call-desk";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useTick } from "@/hooks/use-tick";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
+import { useTextRef } from "@/functions/text-ref";
+import { TextBlock } from "@/components/text-block/text-block";
 
 /*
  * The call centre's desk (design canvas, board CcCallCentre): look an academy up on what a family

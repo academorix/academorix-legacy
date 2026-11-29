@@ -4,19 +4,19 @@ import { Ellipsis, Plus } from "@gravity-ui/icons";
 import { Button, Description, Dropdown, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { FieldLabel } from "@/components/field-label";
+import { FieldLabel } from "@/components/field-label/field-label";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { MenuButton } from "@/components/menu-button";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlayConfirm } from "@/components/overlay";
+import { MenuButton } from "@/components/menu-button/menu-button";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlayConfirm } from "@/components/overlay/overlay";
 import { CopyRow } from "@/components/settings/copy-row";
 import { Block, Ltr, StateChip, SubSheet, useSettingsStack } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { domainActions, hasDomain, isDomain, normaliseDomain } from "@/lib/directory-form";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { domainActions, hasDomain, isDomain, normaliseDomain } from "@/functions/directory-form";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Settings, sign-in: the domains the connection covers. An address at a verified domain signs in through

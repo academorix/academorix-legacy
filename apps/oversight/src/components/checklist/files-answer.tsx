@@ -4,11 +4,11 @@ import { useState } from "react";
 
 import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
-import { FileUpload } from "@/components/file-upload";
-import { Notice } from "@/components/notice";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { pickedPhoto } from "@/lib/inspector-outbox";
+import { FileUpload } from "@/components/file-upload/file-upload";
+import { Notice } from "@/components/notice/notice";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { pickedPhoto } from "@/components/inspector-outbox/inspector-outbox";
 
 /**
  * Pictures as the answer (family `files`): up to the item's number of pictures of the place, each kept on this

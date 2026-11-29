@@ -1,7 +1,7 @@
-import { EnvironmentStrip } from "@/components/environment-strip";
-import { PoweredBy } from "@/components/powered-by";
-import { LanguageMenu, ThemeToggle } from "@/components/preferences";
-import { useT } from "@/lib/i18n";
+import { EnvironmentStrip } from "@/components/environment-strip/environment-strip";
+import { PoweredBy } from "@/components/powered-by/powered-by";
+import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * A host no authority serves (the sign-in context's `unknown_host`): a result, not an error. The

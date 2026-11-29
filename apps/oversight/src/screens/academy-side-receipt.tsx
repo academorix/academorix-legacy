@@ -13,20 +13,20 @@ import { SeverityChip } from "@/components/checklist/chips";
 import { useFieldWords } from "@/components/checklist/use-words";
 import { RepresentativeFields } from "@/components/handshake/representative-fields";
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { Fact, Facts, Panel, PersonLine, QueryState } from "@/components/kit";
+import { Fact, Facts, Panel, PersonLine, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/lib/format";
+import { useFmt } from "@/functions/format";
 import {
   representativeOf,
   representativeProblemsOf,
   type RepresentativeProblem,
-} from "@/lib/handshake";
-import { useI18n } from "@/lib/i18n";
-import { isStepUpFailure, writeFailureOf } from "@/lib/write-failure";
+} from "@/functions/handshake";
+import { useI18n } from "@/components/i18n/i18n";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
 
 /*
  * The academy's receipt at the close of a visit, as a sample page (the academy's own console in the real product): the

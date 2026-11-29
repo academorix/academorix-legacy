@@ -5,12 +5,12 @@ import { useDecideVisitReview, useIntentKey } from "@academorix/oversight-api/re
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { ChoiceCards, CountedText } from "@/components/fields";
-import { OverlaySheet } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { ChoiceCards, CountedText } from "@/components/fields/fields";
+import { OverlaySheet } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 import {
   decisionFields,
   REASON_MAX,
@@ -18,8 +18,8 @@ import {
   REVIEW_DECISIONS,
   reasonProblem,
   type ReasonProblem,
-} from "@/lib/visit-reviews";
-import { writeFailureOf } from "@/lib/write-failure";
+} from "@/functions/visit-reviews";
+import { writeFailureOf } from "@/functions/write-failure";
 
 /*
  * Deciding a closed visit's review (wave 7): accepted, needs a follow-up, or escalated. A decision other than

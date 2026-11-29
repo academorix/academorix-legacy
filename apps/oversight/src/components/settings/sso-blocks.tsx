@@ -6,8 +6,8 @@ import type {
 import { Copy, Pencil } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 
-import { Notice } from "@/components/notice";
-import { useReachText } from "@/components/reach-picker";
+import { Notice } from "@/components/notice/notice";
+import { useReachText } from "@/components/reach-picker/reach-picker";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { CopyRow, useCopy } from "@/components/settings/copy-row";
 import { EditConnectionSheet } from "@/components/settings/sso-form";
@@ -19,8 +19,8 @@ import {
   useRoleName,
   useSettingsStack,
 } from "@/components/settings/parts";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Settings, sign-in: the blocks that read the saved connection (what it is, what IT needs from Oversight,

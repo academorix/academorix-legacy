@@ -6,16 +6,16 @@ import type {
 } from "@academorix/oversight-api";
 import { usePathway } from "@academorix/oversight-api/react";
 
-import { EntityLink } from "@/components/entity-link";
+import { EntityLink } from "@/components/entity-link/entity-link";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { CountValue, DataBar, Panel, QueryState, usePrivacyText } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n, type OversightI18nValue } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { Code } from "@/components/public-layout";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { CountValue, DataBar, Panel, QueryState, usePrivacyText } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { Code } from "@/components/public-layout/public-layout";
 
 /*
  * The pathway of a sport for its federation (design canvas, board CcPathway): athletes at each

@@ -2,7 +2,7 @@
 /*
  * Oversight pressables (docs/standards/ui.md "Every interactive element has every state").
  * Whatever a person presses is a HeroUI or HeroUI Pro component, or the shared pressable
- * (`src/components/pressable.tsx`): those carry hover, pressed, focus visible, selected,
+ * (`src/components/pressable/pressable.tsx`): those carry hover, pressed, focus visible, selected,
  * disabled and loading. So a screen may not write:
  *
  *   1. a raw `<button>` or `<a>`;

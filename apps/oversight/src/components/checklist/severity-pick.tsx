@@ -4,10 +4,10 @@ import { Button } from "@heroui/react";
 
 import { SeverityChip } from "@/components/checklist/chips";
 import { useChecklistWords } from "@/components/checklist/use-words";
-import { ChoiceCards, CountedText } from "@/components/fields";
-import { RAISE_REASON_MAX, raisesTo } from "@/lib/checklist-items";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { ChoiceCards, CountedText } from "@/components/fields/fields";
+import { RAISE_REASON_MAX, raisesTo } from "@/functions/checklist-items";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 export interface RaiseDraft {
   /** The severity the inspector proposes: `null` keeps the pack's. */

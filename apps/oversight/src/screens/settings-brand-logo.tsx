@@ -8,13 +8,13 @@ import type {
 import { clsx } from "clsx";
 import { useState } from "react";
 
-import { FileUpload } from "@/components/file-upload";
-import { OrgTile } from "@/components/kit";
+import { FileUpload } from "@/components/file-upload/file-upload";
+import { OrgTile } from "@/components/kit/kit";
 import { Block, Ltr } from "@/components/settings/parts";
-import { useFilePreview } from "@/components/signed-link";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import type { Mode } from "@/lib/theme";
+import { useFilePreview } from "@/components/signed-link/signed-link";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import type { Mode } from "@/functions/theme";
 
 /*
  * Settings, brand: the logo files (design canvas, boards CcBrandSetupP1 and P2). Each version (on light

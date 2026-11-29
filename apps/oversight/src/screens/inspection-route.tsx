@@ -29,22 +29,22 @@ import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 
-import { EntityLink } from "@/components/entity-link";
-import { InspectionsTabs } from "@/components/inspections-tabs";
-import { PersonAvatar, QueryState, useFindingsText, VisitChip } from "@/components/kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
+import { PersonAvatar, QueryState, useFindingsText, VisitChip } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { LazyOversightMap, type MapPin } from "@/components/map";
-import { useOffices } from "@/components/map-filters";
-import { ActionLink } from "@/components/pressable";
-import { useDrawers } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
+import { useOffices } from "@/components/map-filters/map-filters";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useDrawers } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
 
 /*
  * An inspector's day on the map (design canvas, board CcInspectionRoute): each inspector's

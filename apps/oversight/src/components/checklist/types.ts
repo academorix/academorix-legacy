@@ -1,6 +1,6 @@
 import type { OnFileFact, VisitPackItem } from "@academorix/oversight-api";
 
-import type { Draft, Problem } from "@/lib/checklist-draft";
+import type { Draft, Problem } from "@/functions/checklist-draft";
 
 /*
  * What every answer control takes (`answer-control.tsx` picks the control by the item's family). A control

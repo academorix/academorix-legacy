@@ -17,7 +17,7 @@ unmodified WOFF2 under the SIL Open Font License 1.1 (https://openfontlicense.or
 `kit-scripts.css` declares the faces (variable weight 100 to 900 for the Noto and Vazirmatn files, so
 one file serves weights 400 to 900) with a `unicode-range` per file: a browser downloads a file only
 when a glyph of its script is on the page, so a Latin page fetches none of them. Only the script's own
-subset is kept (the Latin parts come from Barlow). `src/styles-languages.css` picks the family of each
+subset is kept (the Latin parts come from Barlow). `src/styles/styles-languages.css` picks the family of each
 language through `:lang()`.
 
 To add or refresh a script: `npm pack @fontsource-variable/<family>` into an empty folder, copy the

@@ -2,16 +2,16 @@ import { Check, Copy } from "@gravity-ui/icons";
 import { AlertDialog, Button } from "@heroui/react";
 import { useCallback, useReducer } from "react";
 
-import { Notice } from "@/components/notice";
+import { Notice } from "@/components/notice/notice";
 import { useCopy } from "@/components/settings/copy-row";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   NO_SECRET,
   secretOf,
   secretReducer,
   type SecretAction,
   type SecretState,
-} from "@/lib/one-time-secret";
+} from "@/functions/one-time-secret";
 
 /*
  * The dialog that shows a secret once (an API key's secret, a provisioning token). The host

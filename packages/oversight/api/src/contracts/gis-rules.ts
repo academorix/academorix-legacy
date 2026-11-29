@@ -12,7 +12,7 @@ import type { IsoDate, LocalizedText } from "./common";
  * are the server's: a profile with a higher floor sends it here, and the page says it. A layer a
  * role may not open is still listed (the table is the rule), with `visibleToYou: false`.
  * Tile style URLs are not part of this contract: the app keeps them in one config
- * (`apps/oversight/src/lib/map-config.ts`).
+ * (`apps/oversight/src/functions/map-config.ts`).
  */
 
 /** The privacy levels of docs/specs/oversight-api.md section 2. Level D is never a layer. */

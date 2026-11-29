@@ -9,11 +9,11 @@ import { AnswerHistory } from "@/components/checklist/answer-history";
 import { AnswerChip } from "@/components/checklist/chips";
 import type { TypedView } from "@/components/checklist/use-typed";
 import { useChecklistWords } from "@/components/checklist/use-words";
-import { CountedText } from "@/components/fields";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import type { LedgerEntry } from "@/lib/answer-ledger";
+import { CountedText } from "@/components/fields/fields";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import type { LedgerEntry } from "@/functions/answer-ledger";
 import {
   amendReasonProblem,
   AMEND_REASON_MAX,
@@ -23,12 +23,12 @@ import {
   FAMILY_OF,
   type Draft,
   type Problem,
-} from "@/lib/checklist-draft";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useRecordAmendment } from "@/lib/inspector-outbox";
-import { notify } from "@/lib/notify";
-import { isStepUpFailure, writeFailureOf } from "@/lib/write-failure";
+} from "@/functions/checklist-draft";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useRecordAmendment } from "@/components/inspector-outbox/inspector-outbox";
+import { notify } from "@/components/notify/notify";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
 
 /**
  * Amending an answer after the visit is closed (`amendVisit`): nothing is edited after the close, a correction

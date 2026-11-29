@@ -15,13 +15,13 @@ import {
 import { clsx } from "clsx";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { CardRow } from "@/components/card-row";
-import { MenuButton } from "@/components/menu-button";
-import { selectionNote, skeletonRows } from "@/lib/cursor-list";
-import { useDensity } from "@/lib/density";
-import { useFmt } from "@/lib/format";
-import { useT } from "@/lib/i18n";
-import { OfflineState, StaleLine } from "@/components/stale-line";
+import { CardRow } from "@/components/card-row/card-row";
+import { MenuButton } from "@/components/menu-button/menu-button";
+import { selectionNote, skeletonRows } from "@/functions/cursor-list";
+import { useDensity } from "@/functions/density";
+import { useFmt } from "@/functions/format";
+import { useT } from "@/components/i18n/i18n";
+import { OfflineState, StaleLine } from "@/components/stale-line/stale-line";
 
 import { ColumnCustomizer } from "./column-customizer";
 import { EmptyState } from "./empty-state";

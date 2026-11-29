@@ -12,18 +12,18 @@ import {
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { CodeField, type CodeState } from "@/components/code-field";
-import { ChoiceCards } from "@/components/fields";
+import { CodeField, type CodeState } from "@/components/code-field/code-field";
+import { ChoiceCards } from "@/components/fields/fields";
 import { RepresentativeFields } from "@/components/handshake/representative-fields";
 import { VisitorCard } from "@/components/handshake/visitor-card";
 import { PageHeader } from "@/components/kit-console/page-header";
-import { Panel } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
+import { Panel } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useWriteFail } from "@/components/settings/write-fail";
 import { AcademyReceipts } from "@/screens/academy-side-receipt";
-import { useFmt } from "@/lib/format";
+import { useFmt } from "@/functions/format";
 import {
   enteredCode,
   lookupFailureOf,
@@ -31,9 +31,9 @@ import {
   representativeOf,
   representativeProblemsOf,
   type RepresentativeProblem,
-} from "@/lib/handshake";
-import { useI18n } from "@/lib/i18n";
-import { isStepUpFailure, writeFailureOf } from "@/lib/write-failure";
+} from "@/functions/handshake";
+import { useI18n } from "@/components/i18n/i18n";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
 
 /*
  * The academy's side of the handshake, as a sample page (in the real product it is the academy's own console, which

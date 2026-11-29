@@ -5,7 +5,7 @@
  * - The app offers the languages whose catalogue covers every word the app shows: English, Arabic
  *   and Russian (`src/functions/__tests__/catalogue-keys.test.ts` fails when a key the app uses is missing in one).
  *   The authority's profile narrows the list to the languages it works in; English and Arabic
- *   are always offered (the web app's rule, `apps/oversight/src/lib/locales.ts`).
+ *   are always offered (the web app's rule, `apps/oversight/src/functions/locales.ts`).
  * - Direction comes from here, never from `locale === "ar"` in a screen.
  * - A language is shown in its own script, never with a flag.
  */

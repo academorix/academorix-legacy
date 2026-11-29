@@ -3,12 +3,12 @@ import { Input, TextField, FieldError } from "@heroui/react";
 import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { ChoiceCards, CountedText } from "@/components/fields";
-import { FieldLabel } from "@/components/field-label";
+import { ChoiceCards, CountedText } from "@/components/fields/fields";
+import { FieldLabel } from "@/components/field-label/field-label";
 import { CircleCheck, CircleExclamation, CircleXmark } from "@gravity-ui/icons";
-import { REASON_MAX } from "@/lib/checklist-draft";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { REASON_MAX } from "@/functions/checklist-draft";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 const FACT = {
   in_date: { tone: "success", icon: CircleCheck },

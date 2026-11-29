@@ -10,13 +10,13 @@ import { Disclosure, Label, Radio, RadioGroup, Switch } from "@heroui/react";
 import { clsx } from "clsx";
 import { Fragment, useState, type ReactNode } from "react";
 
-import { useSafetyText } from "@/components/kit";
+import { useSafetyText } from "@/components/kit/kit";
 import { FigureThumb, LayerMark, type FigureThumbKind } from "@/components/map/thumbs";
-import { Picker } from "@/components/picker";
-import { ActionLink } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { settingsHref } from "@/lib/settings-window";
+import { Picker } from "@/components/picker/picker";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { settingsHref } from "@/functions/settings-window";
 import {
   DEFAULT_COVERAGE_SPORT,
   FIGURE_LAYERS,
@@ -24,7 +24,7 @@ import {
   type FigureLayer,
   type MapView,
   type SwitchLayer,
-} from "@/lib/map-view";
+} from "@/functions/map-view";
 
 import { InfoHelp, PrivacyLetter } from "./map-parts";
 

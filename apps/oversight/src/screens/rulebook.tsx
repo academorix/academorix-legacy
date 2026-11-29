@@ -20,24 +20,24 @@ import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { Ltr, OfficialLine } from "@/components/case-kit";
+import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { ExportMenu } from "@/components/export-menu";
-import { AsOfLine, Fact, Facts, Loading, Panel, QueryState } from "@/components/kit";
+import { ExportMenu } from "@/components/export-menu/export-menu";
+import { AsOfLine, Fact, Facts, Loading, Panel, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm } from "@/components/overlay";
-import { Pressable } from "@/components/pressable";
-import { StandardsTabs } from "@/components/standards-kit";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
-import { useTextRef } from "@/lib/text-ref";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm } from "@/components/overlay/overlay";
+import { Pressable } from "@/components/pressable/pressable";
+import { StandardsTabs } from "@/components/standards-kit/standards-kit";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * The rulebook (design canvas, board CcRulebook): the rules behind every standard, their

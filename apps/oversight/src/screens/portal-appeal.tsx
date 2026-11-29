@@ -4,18 +4,18 @@ import { CircleCheck, Clock, ScalesBalanced } from "@gravity-ui/icons";
 import { useEffect } from "react";
 import { useParams } from "react-router";
 
-import { CaseStepChip, Ltr, useCaseWords } from "@/components/case-kit";
-import { Fact, Facts, Panel, QueryState } from "@/components/kit";
+import { CaseStepChip, Ltr, useCaseWords } from "@/components/case-kit/case-kit";
+import { Fact, Facts, Panel, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { Notice } from "@/components/notice";
-import { OpenFileButton } from "@/components/signed-link";
-import { TextBlock } from "@/components/text-block";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { academyAppealStatusKey, appealIsOpen } from "@/lib/portal-cases";
-import { useTextRef } from "@/lib/text-ref";
+import { Notice } from "@/components/notice/notice";
+import { OpenFileButton } from "@/components/signed-link/signed-link";
+import { TextBlock } from "@/components/text-block/text-block";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { academyAppealStatusKey, appealIsOpen } from "@/functions/portal-cases";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * The academy's own view of its appeal (board CcAppeal, from the portal): where it stands, its grounds and the

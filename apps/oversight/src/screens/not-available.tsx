@@ -2,10 +2,10 @@ import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { useT } from "@/lib/i18n";
-import { isDemo } from "@/lib/mode";
-import { homeFor } from "@/lib/nav";
-import { useSessionContext } from "@/lib/session";
+import { useT } from "@/components/i18n/i18n";
+import { isDemo } from "@/functions/mode";
+import { homeFor } from "@/functions/nav";
+import { useSessionContext } from "@/functions/session";
 
 /*
  * "Not available": the plain state of a page the official cannot open (docs/standards/ui.md 5g.7, "No

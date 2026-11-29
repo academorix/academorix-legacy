@@ -8,21 +8,25 @@ import type {
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
-import { ExportStatusActions, ExportStatusBody, useExportRun } from "@/components/export-run";
+import {
+  ExportStatusActions,
+  ExportStatusBody,
+  useExportRun,
+} from "@/components/export-run/export-run";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
-import { Picker } from "@/components/picker";
-import { useI18n } from "@/lib/i18n";
-import { isDemo } from "@/lib/mode";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
+import { useI18n } from "@/components/i18n/i18n";
+import { isDemo } from "@/functions/mode";
 import {
   MAP_BANDS,
   MAP_SPORTS,
   MAP_STATUSES,
   type FigureLayer,
   type MapView,
-} from "@/lib/map-view";
-import { useNames } from "@/lib/names";
+} from "@/functions/map-view";
+import { useNames } from "@/functions/names";
 
 /*
  * The tools of the map workspace's head (design canvas, boards CcMapAcademies, CcMapExplore and

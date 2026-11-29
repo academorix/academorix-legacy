@@ -1,8 +1,8 @@
 import { clsx } from "clsx";
 import { useRef, type PointerEvent, type ReactNode } from "react";
 
-import { Pressable } from "@/components/pressable";
-import { useI18n } from "@/lib/i18n";
+import { Pressable } from "@/components/pressable/pressable";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The phone's secondary sidebar (UI standard W10): a sheet at the bottom of the screen with

@@ -9,18 +9,18 @@ import { CircleInfo, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
-import { AuthorityMark } from "@/components/authority-mark";
+import { AuthorityMark } from "@/components/authority-mark/authority-mark";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { EntityLink } from "@/components/entity-link";
-import { ExportMenu } from "@/components/export-menu";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { ExportMenu } from "@/components/export-menu/export-menu";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { AsOfLine, BandsBar, Panel, QueryState } from "@/components/kit";
+import { AsOfLine, BandsBar, Panel, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Notice } from "@/components/notice";
-import { Widget } from "@/components/widget";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
+import { Notice } from "@/components/notice/notice";
+import { Widget } from "@/components/widget/widget";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
 
 /*
  * The national view (design canvas, boards CcNational and CcNationalAr): the authority above its

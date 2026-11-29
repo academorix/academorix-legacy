@@ -16,19 +16,24 @@ import { useState } from "react";
 
 import { BindDeviceSheet } from "@/components/presence/bind-device-sheet";
 import { useThisDevice } from "@/components/presence/use-presence";
-import { QueryState } from "@/components/kit";
+import { QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { MenuButton } from "@/components/menu-button";
-import { OverlayCancel, OverlayConfirm, OverlaySheet } from "@/components/overlay";
-import { Picker } from "@/components/picker";
+import { MenuButton } from "@/components/menu-button/menu-button";
+import { OverlayCancel, OverlayConfirm, OverlaySheet } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
 import { Block, StateChip, useSettingsStack, type StateTone } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { canRequestRebind, ownDevices, REBIND_REASONS, rebindsToDecide } from "@/lib/bound-devices";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import {
+  canRequestRebind,
+  ownDevices,
+  REBIND_REASONS,
+  rebindsToDecide,
+} from "@/functions/bound-devices";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Settings, Devices: the phones and browsers bound to this account for the proof of presence (PRESENCE-AND-PROOF.md

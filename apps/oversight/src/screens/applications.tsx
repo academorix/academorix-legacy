@@ -8,8 +8,8 @@ import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { ApplicationStatusChip } from "@/components/application-kit";
-import { Ltr } from "@/components/case-kit";
+import { ApplicationStatusChip } from "@/components/application-kit/application-kit";
+import { Ltr } from "@/components/case-kit/case-kit";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageShell } from "@/components/kit-console/page-header";
 import {
@@ -19,12 +19,12 @@ import {
 } from "@/components/kit-console/resource-table";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { StartRegistrationSheet } from "@/components/start-registration-sheet";
-import { APPLICATION_STATUSES } from "@/lib/applications";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
+import { StartRegistrationSheet } from "@/components/start-registration-sheet/start-registration-sheet";
+import { APPLICATION_STATUSES } from "@/functions/applications";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
 
 /*
  * Applications (board CcRegister, "Start a registration"): the academies that have asked for a licence and

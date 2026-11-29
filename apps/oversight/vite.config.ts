@@ -15,7 +15,7 @@ import { catalogueForMode } from "./scripts/mode-catalogue.mjs";
  * sample data from the fixture adapter of @academorix/oversight-api and carries the Demo menu and the beta
  * pages. `VITE_OVERSIGHT_MODE=production` is the real front end: only the HTTP adapter, none of the demo's
  * code or words (README "Production mode"). Each domain of a demo build may still move to the real API with its
- * own switch (`VITE_OVERSIGHT_DATA_<DOMAIN>=http`, src/lib/backend.ts), and nothing here changes.
+ * own switch (`VITE_OVERSIGHT_DATA_<DOMAIN>=http`, src/functions/backend.ts), and nothing here changes.
  */
 
 /** The build's id for support: the commit's short id (CI sets it), else this checkout's, else `dev`. */

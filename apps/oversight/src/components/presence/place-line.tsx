@@ -1,11 +1,16 @@
 import type { PlaceCheck } from "@academorix/oversight-api";
 import { TriangleExclamation, CircleCheck, CircleInfo } from "@gravity-ui/icons";
 
-import { ActionLink } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { navigateUrl, type PlaceReading } from "@/lib/device-place";
-import { distanceParts, type LocalCheck, type PlaceStatus, type StartAction } from "@/lib/presence";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { navigateUrl, type PlaceReading } from "@/functions/device-place";
+import {
+  distanceParts,
+  type LocalCheck,
+  type PlaceStatus,
+  type StartAction,
+} from "@/functions/presence";
 
 /*
  * Where the phone stands against the place, in words: how far, whether that is the place, and "Navigate" when it is

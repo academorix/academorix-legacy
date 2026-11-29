@@ -3,9 +3,9 @@ import { useDirectoryConnection, useSignInSettings } from "@academorix/oversight
 import { Stepper } from "@heroui-pro/react/stepper";
 import { useState } from "react";
 
-import { QueryState } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
+import { QueryState } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
 import { useAdminText } from "@/components/settings/audit-text";
 import { Block, Ltr, SettingsPage, StateChip } from "@/components/settings/parts";
 import { PolicyBlock } from "@/components/settings/sso-policy";
@@ -18,10 +18,10 @@ import {
 import { DomainsBlock } from "@/components/settings/sso-domains";
 import { ProvisioningBlock } from "@/components/settings/sso-provisioning";
 import { TestBlock } from "@/components/settings/sso-test";
-import { ssoReady } from "@/lib/directory-form";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { settingsHref } from "@/lib/settings-window";
+import { ssoReady } from "@/functions/directory-form";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { settingsHref } from "@/functions/settings-window";
 
 /*
  * Settings: sign-in and directory (design canvas, board CcSsoSetup). The rule is one sentence: single sign-on

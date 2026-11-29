@@ -19,13 +19,17 @@ import { Button, Dropdown, FieldError, Input, Label, Tabs, TextField } from "@he
 import { lazy, Suspense, useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { PublicRegisterLink } from "@/components/public-register-link";
+import { PublicRegisterLink } from "@/components/public-register-link/public-register-link";
 
-import { CredentialChip, PremisesChip, RequirementChip } from "@/components/academy-kit";
-import { CaseOpenSheet } from "@/components/case-open-sheet";
-import { MenuButton } from "@/components/menu-button";
-import { Ltr, useCaseWords } from "@/components/case-kit";
-import { EntityLink } from "@/components/entity-link";
+import {
+  CredentialChip,
+  PremisesChip,
+  RequirementChip,
+} from "@/components/academy-kit/academy-kit";
+import { CaseOpenSheet } from "@/components/case-open-sheet/case-open-sheet";
+import { MenuButton } from "@/components/menu-button/menu-button";
+import { Ltr, useCaseWords } from "@/components/case-kit/case-kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
 import {
   AsOfLine,
   BandChip,
@@ -41,20 +45,20 @@ import {
   PillarBars,
   useFindingsText,
   useLicenceLine,
-} from "@/components/kit";
-import { Stat } from "@/components/kpi";
-import { Notice } from "@/components/notice";
-import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
+} from "@/components/kit/kit";
+import { Stat } from "@/components/kpi/kpi";
+import { Notice } from "@/components/notice/notice";
+import { PlanInspectionSheet } from "@/components/plan-inspection-sheet/plan-inspection-sheet";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
-import { useTextRef } from "@/lib/text-ref";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * One academy (design canvas, boards CcAcademy, CcScorecard, CcAcademyPeople): the head with its

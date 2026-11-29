@@ -26,18 +26,18 @@ import {
   SideState,
   useAcademyLine,
   useAcademySideContext,
-} from "@/components/academy-side-kit";
+} from "@/components/academy-side-kit/academy-side-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { Panel, PersonLine, QueryState } from "@/components/kit";
-import { ExportStatusSheet, useExportRun } from "@/components/export-run";
+import { Panel, PersonLine, QueryState } from "@/components/kit/kit";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run/export-run";
 import { PageHeader } from "@/components/kit-console/page-header";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm, OverlayCancel, OverlaySheet } from "@/components/overlay";
-import { ActionLink } from "@/components/pressable";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm, OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
+import { ActionLink } from "@/components/pressable/pressable";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * The academy's side: what we share, and the links to authorities (design canvas, boards

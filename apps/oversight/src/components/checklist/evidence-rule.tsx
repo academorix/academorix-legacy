@@ -3,9 +3,9 @@ import { Camera, CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 
 import { useChecklistWords } from "@/components/checklist/use-words";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { evidenceStatus } from "@/lib/checklist-items";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { evidenceStatus } from "@/functions/checklist-items";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 /**
  * What an item asks to be attached, shown on the item and again before the sign-off: never, always, or when the

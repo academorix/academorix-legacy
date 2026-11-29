@@ -5,7 +5,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 "Academorix command centre"; never invent a pattern that is not on the canvas or in `ui.md`.
 
 1. **Screens use hooks from `@academorix/oversight-api/react` only.** Never an adapter, never
-   `fetch`. Only `src/lib/backend.ts` imports the fixture and HTTP adapters
+   `fetch`. Only `src/functions/backend.ts` imports the fixture and HTTP adapters
    (`scripts/check-no-fixtures.mjs`).
 1a. **Writes in a form use the form's intent key.** A sheet or page with a form calls `useIntentKey()`
     where the form mounts and passes `mutate(input, { intentKey })` (see `components/case-open-sheet.tsx`
@@ -53,7 +53,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
    `en` and `ar` only); dates and numbers through `useFmt()`. Logical `ms-` / `pe-` classes;
    geography never mirrors.
 5a. **Fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr, es, pt-BR, de, tr; the
-    landing page's and the console's list). One registry, `src/lib/locales.ts`: code, own-script
+    landing page's and the console's list). One registry, `src/functions/locales.ts`: code, own-script
     name (never a flag), direction (ar, ur, fa run right to left), script, Beta flag (every language
     but en and ar), type family. A screen never writes `locale === "ar"`: it reads `useI18n().dir`
     or the registry. A language is offered (`useOfferedLocales`) when the authority's profile lists
@@ -63,13 +63,13 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     being read by native speakers") serves the sign-in and public headers, the account menu and the
     demo menu. Digits are Latin and dates Gregorian in every language (React Aria's tag too);
     a name the authority keeps in its languages is read with `useI18n().text` (own value, else
-    Arabic for ur and fa, else English). Type per script is `src/styles-languages.css` with the faces
+    Arabic for ur and fa, else English). Type per script is `src/styles/styles-languages.css` with the faces
     in `public/fonts/kit-scripts.css`. Text grows 30 to 40% (de, ru, ml): a catalogue label wraps
     (`wrap-break-word`), never `truncate`; names, figures and codes may still end in an ellipsis.
     QA: `VITE_OVERSIGHT_ALL_LOCALES=1` (or, on a dev server only, `academorix.oversight.allLocales=1`
     in localStorage) offers all fifteen and the pseudo-locales en-XA (accented, padded) and ar-XB
     (right to left). How to add a language: `docs/standards/oversight-languages.md`.
-6. **Brand:** the authority's colour and heading face only (`src/lib/brand.tsx`). A brand
+6. **Brand:** the authority's colour and heading face only (`src/components/brand/brand.tsx`). A brand
    reaches the band, the active page's mark, main buttons, links and page titles: after the
    theme engine runs, every token but `--accent*`, `--link`, `--mark`, `--keyline` and
    `--font-display` is taken off again. Surfaces, text, lines, status chips, privacy marks, the
@@ -81,12 +81,12 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 7. **The strip** (`components/environment-strip.tsx`) says "Beta preview · sample data" on every screen of a demo
    build, and, in any build, "Preview environment · test data only" where the server's answer names the
    environment `beta` (a production server never does). A production build has no demo strip.
-8. **Navigation** lives in `src/lib/nav.ts` and follows board CcRail: one unnamed group (Command
+8. **Navigation** lives in `src/functions/nav.ts` and follows board CcRail: one unnamed group (Command
    centre, Overview, Academies, Map, Alerts), Work, Insight; a role's own start page (call centre,
    auditor, national view) comes first. A section without a built screen is not listed, nothing is
    listed twice, each item shows its count from the session (hot with the words "serious" when one
    is), and the Assistant opens from the top bar, never from the rail.
-9. **Maps** use `LazyOversightMap`; tile style URLs only in `src/lib/map-config.ts`. Heat maps come
+9. **Maps** use `LazyOversightMap`; tile style URLs only in `src/functions/map-config.ts`. Heat maps come
    from aggregated hexagons in a response, never from points for people. Every map has the same
    controls, alive pins and selected state (rule 15); `/map` is a work surface.
 10. **Nothing loads from another address** except the map's tile origins (`MAP_TILE_ORIGINS`) and, for the bytes of a
@@ -103,10 +103,10 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     filled in by `useI18n`; never write "1,000" or "6" into a catalogue message.
 12. **Deploy is prepared, not done.** `wrangler.jsonc` has the authority-host Worker (`worker/`, README "The
     authority host"): bindings are names only, no secret value is ever written in a file. The Worker's
-    handler functions are pure and tested under Node (`worker/worker.test.ts`); the page calls only its own
+    handler functions are pure and tested under Node (`worker/__tests__/worker.test.ts`); the page calls only its own
     origin (`/api`). The build lane wires CI and deploys (`README.md`). A page never holds a session token:
     the cookie is HttpOnly and the three device calls are answered by the Worker without tokens.
-12b. **Demo and production are one flag** (`VITE_OVERSIGHT_MODE`, `src/lib/mode.ts`, README "Production mode"). The demo's
+12b. **Demo and production are one flag** (`VITE_OVERSIGHT_MODE`, `src/functions/mode.ts`, README "Production mode"). The demo's
     own screens (the Demo menu, the invitation-code page, the sample sign-in, the academy's side as a sample owner) are
     reached only by a dynamic `import()` inside an `isDemo` branch of `app.tsx` or `components/app-shell.tsx`, and the
     only file that names them otherwise is `scripts/check-no-fixtures.mjs`. A screen reads `isDemo` from `lib/mode.ts`
@@ -146,7 +146,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     - Filters of a list are one `Filters` control (count, removable chips, Clear all). On a work
       surface's toolbar it is `chips={false}`: one menu with the count, "Clear all" inside it, never a
       row of chips.
-    - A table publishes its order under its `tableId` (`RECORD_LISTS` in `src/lib/drawer.ts`
+    - A table publishes its order under its `tableId` (`RECORD_LISTS` in `src/functions/drawer.ts`
       names the list of each kind of record); the entity drawer draws `RecordPager` from it. A
       list built another way calls `usePublishListOrder`.
     - An info icon is `InlineHelp`, a lock with a reason is `LockedReason`, an icon-only button
@@ -334,7 +334,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 Open work is never listed here: it is `docs/history/REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the
 beta behaves today, so a reader is not surprised.
 
-- **Data.** The app runs on the fixture by default and can run on the real server. `src/lib/backend.ts` reads
+- **Data.** The app runs on the fixture by default and can run on the real server. `src/functions/backend.ts` reads
   `VITE_OVERSIGHT_DATA=fixture|http` (default `fixture`) and `VITE_OVERSIGHT_API_URL` (default `/api`); the fixture adapter is a
   dynamic import loaded in fixture mode only, so an `http` build holds no fixture code (`check-no-fixtures.mjs --dist` fails one
   that does, and a fixture build that does not). The HTTP adapter is tested against the package's mock server
@@ -657,7 +657,7 @@ beta behaves today, so a reader is not surprised.
 | Pictures of the sample adults | `public/people/` (eight cropped portraits of the fictional cast, each one person's; twelve drawn characters of the brand set, given to people without a portrait from their stable id) | generated or drawn; no real person, no child. Loaded from the app's own address only |
 | Children | nowhere | counts only |
 | A shared record of a named record request (sample; a child is a reference such as `ATH-•••• 7731`, adults of the academy by name) | memory of the open `/requests/:id/view` screen only | never cached (`gcTime: 0` on the read, and the write that opens it, `useOpenRequestView`, is withheld from the mutation cache), never copied into other state, not printed; every opening is logged by the server |
-| Questions typed to the Assistant | memory of the signed-in shell only (`src/lib/assistant.tsx`), so the docked panel keeps its conversation from page to page | sent to `startAssistantRun`; never stored; gone on reload, sign-out or a change of official. A draft's text as the official edited it lives in the open panel only and goes to `sendAssistantDraft` on their yes; the demo keeps only that the draft was sent, never its text |
+| Questions typed to the Assistant | memory of the signed-in shell only (`src/components/assistant/assistant.tsx`), so the docked panel keeps its conversation from page to page | sent to `startAssistantRun`; never stored; gone on reload, sign-out or a change of official. A draft's text as the official edited it lives in the open panel only and goes to `sendAssistantDraft` on their yes; the demo keeps only that the draft was sent, never its text |
 | Public register pages (`/register`, `/register/:slug`) | nowhere beyond the open page | level A only: no score, no number about children or staff, no person's name; no session, nothing is submitted |
 | The portal's quarterly report (`/portal/report`): counts by age band and gender, staff and incident counts, the owner's typed name as signer | memory of the open form until sent; then the fixture's demo state | counts only, never a child's name; the server refuses anything that looks like a name; the authority's view of it is suppressed on receipt |
 | Reports as documents and their schedules (`/reports/:reportId`, the schedule sheet) | the open page's memory; a schedule (report, cadence, recipients as sample officials, format, editions) in the fixture's demo state | counts only: a figure about children is a suppressed `Count` / `Rate`, safety is counts and times, a report about staff counts adults and the named record is asked for through a request; no child is named. A schedule sends nothing; cleared by "Reset demo data" |

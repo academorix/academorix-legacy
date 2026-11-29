@@ -2,15 +2,15 @@ import type { CoverageGap, CoverageView as Coverage } from "@academorix/oversigh
 import { useCoverageArea, useSaveLicencePlan } from "@academorix/oversight-api/react";
 import { Button, Checkbox } from "@heroui/react";
 
-import { EntityLink } from "@/components/entity-link";
-import { CountValue, PersonAvatar, QueryState } from "@/components/kit";
-import { KpiTile, KpiTiles, Stat } from "@/components/kpi";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { CountValue, PersonAvatar, QueryState } from "@/components/kit/kit";
+import { KpiTile, KpiTiles, Stat } from "@/components/kpi/kpi";
 import type { MapPin, MapShape } from "@/components/map";
-import { Notice } from "@/components/notice";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
+import { Notice } from "@/components/notice/notice";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
 
 import { Block } from "./map-parts";
 

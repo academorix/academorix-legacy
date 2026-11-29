@@ -5,15 +5,15 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-import { AccessFrame, WithAccess } from "@/components/access-frame";
-import { CodeField, type CodeState } from "@/components/code-field";
-import { ChoiceCards } from "@/components/fields";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { codeCells, withSeparators } from "@/lib/code";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { AccessFrame, WithAccess } from "@/components/access-frame/access-frame";
+import { CodeField, type CodeState } from "@/components/code-field/code-field";
+import { ChoiceCards } from "@/components/fields/fields";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { codeCells, withSeparators } from "@/functions/code";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * The demo host's page (design canvas, board CcBetaAccess), demo builds only: the invitation code opens the

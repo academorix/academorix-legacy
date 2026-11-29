@@ -20,21 +20,21 @@ import {
 // map's MapLibre core (vite.config.ts `maplibreWorker`) and hands the map its URL.
 import mapWorkerUrl from "virtual:maplibre-worker-url";
 
-import { BandShape, LicenceMark } from "@/components/kit";
+import { BandShape, LicenceMark } from "@/components/kit/kit";
 import { useLit, useMarkHover } from "@/components/work-surface/hover";
 import { MapScale, SurfaceMapControls } from "@/components/work-surface/map-controls";
-import { useMode } from "@/lib/brand";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { AREA_ZOOM, MAP_ATTRIBUTION, MAP_STYLES } from "@/lib/map-config";
-import { flightMs, motionMs, prefersReducedMotion } from "@/lib/motion";
+import { useMode } from "@/components/brand/brand";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { AREA_ZOOM, MAP_ATTRIBUTION, MAP_STYLES } from "@/functions/map-config";
+import { flightMs, motionMs, prefersReducedMotion } from "@/functions/motion";
 import {
   MAX_PULSING,
   arrivalDelay,
   markKeyOfPin,
   pulsingIds,
   ARRIVE_TOTAL_MS,
-} from "@/lib/work-surface";
+} from "@/functions/work-surface";
 
 import { heatStrength } from "./heat-scale";
 

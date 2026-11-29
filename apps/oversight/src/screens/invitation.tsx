@@ -4,13 +4,13 @@ import { ArrowRightToSquare } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useParams } from "react-router";
 
-import { EnvironmentStrip } from "@/components/environment-strip";
-import { Loading, LoadError } from "@/components/kit";
-import { PoweredBy } from "@/components/powered-by";
-import { LanguageMenu, ThemeToggle } from "@/components/preferences";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { invitationAcceptUrl, signInStartUrl } from "@/lib/signin-url";
+import { EnvironmentStrip } from "@/components/environment-strip/environment-strip";
+import { Loading, LoadError } from "@/components/kit/kit";
+import { PoweredBy } from "@/components/powered-by/powered-by";
+import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { invitationAcceptUrl, signInStartUrl } from "@/functions/signin-url";
 
 /*
  * `/invitation/:token` (spec 7.8.3): what an invitation link says, before anything is accepted. Public,

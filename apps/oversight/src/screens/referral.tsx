@@ -2,15 +2,15 @@ import type { OversightSession, ReferralClock, ReferralHandoff } from "@academor
 import { useReferralHandoff } from "@academorix/oversight-api/react";
 import { ArrowRight, Check, CircleXmark } from "@gravity-ui/icons";
 
-import { Ltr } from "@/components/case-kit";
+import { Ltr } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { Panel, QueryState, SafetyValue } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { useFmt } from "@/lib/format";
-import { useI18n, type OversightI18nValue } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
+import { Panel, QueryState, SafetyValue } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { useFmt } from "@/functions/format";
+import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
 
 type Translate = OversightI18nValue["t"];
 type Names = ReturnType<typeof useNames>;

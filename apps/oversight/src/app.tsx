@@ -26,33 +26,33 @@ import {
   type RouteObject,
 } from "react-router";
 
-import { LocalizedAriaDefaults } from "./components/aria-defaults";
-import { AppShell } from "./components/app-shell";
-import { LiveProvider } from "./components/live-feed";
-import { EnvironmentStrip } from "./components/environment-strip";
-import { FailureHost } from "./components/failure-host";
-import { UpdateHost } from "./components/update-host";
-import { OfflineStrip, useOfflineBanner } from "./components/offline-strip";
-import { OfflineState } from "./components/stale-line";
-import { LoadError, Loading } from "./components/kit";
-import { PublicLayout } from "./components/public-layout";
-import { RouteError } from "./components/route-error";
-import { SessionEndingNotice } from "./components/session-ending";
-import { StepUpHost } from "./components/step-up";
-import { dataMode, setUnauthenticatedHandler } from "./lib/backend";
-import { endedKey } from "./lib/auth-errors";
-import { BrandProvider, useMode } from "./lib/brand";
-import { useDemoGateLocked } from "./lib/demo-gate";
-import { DRAWER_PARAM } from "./lib/drawer";
-import { failureBus } from "./lib/failure-bus";
-import { InspectorOutboxProvider } from "./lib/inspector-outbox";
-import { warmInspector } from "./lib/inspector-warm";
-import { OversightI18n } from "./lib/i18n";
-import { isDemo } from "./lib/mode";
-import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./lib/network";
-import { homeFor, NAV_ITEMS } from "./lib/nav";
-import { NotifyRegion } from "./lib/notify";
-import { useSessionContext } from "./lib/session";
+import { LocalizedAriaDefaults } from "./components/aria-defaults/aria-defaults";
+import { AppShell } from "./components/app-shell/app-shell";
+import { LiveProvider } from "./components/live-feed/live-feed";
+import { EnvironmentStrip } from "./components/environment-strip/environment-strip";
+import { FailureHost } from "./components/failure-host/failure-host";
+import { UpdateHost } from "./components/update-host/update-host";
+import { OfflineStrip, useOfflineBanner } from "./components/offline-strip/offline-strip";
+import { OfflineState } from "./components/stale-line/stale-line";
+import { LoadError, Loading } from "./components/kit/kit";
+import { PublicLayout } from "./components/public-layout/public-layout";
+import { RouteError } from "./components/route-error/route-error";
+import { SessionEndingNotice } from "./components/session-ending/session-ending";
+import { StepUpHost } from "./components/step-up/step-up";
+import { dataMode, setUnauthenticatedHandler } from "./functions/backend";
+import { endedKey } from "./functions/auth-errors";
+import { BrandProvider, useMode } from "./components/brand/brand";
+import { useDemoGateLocked } from "./functions/demo-gate";
+import { DRAWER_PARAM } from "./functions/drawer";
+import { failureBus } from "./functions/failure-bus";
+import { InspectorOutboxProvider } from "./components/inspector-outbox/inspector-outbox";
+import { warmInspector } from "./functions/inspector-warm";
+import { OversightI18n } from "./components/i18n/i18n";
+import { isDemo } from "./functions/mode";
+import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./functions/network";
+import { homeFor, NAV_ITEMS } from "./functions/nav";
+import { NotifyRegion } from "./components/notify/notify";
+import { useSessionContext } from "./functions/session";
 import { NotAvailableScreen } from "./screens/not-available";
 import { InvitationScreen } from "./screens/invitation";
 import { AuthoritySignInScreen } from "./screens/sign-in";
@@ -204,7 +204,7 @@ const AccessInvitationScreen = lazy(async () => ({
 }));
 
 /*
- * The demo's own screens (VITE_OVERSIGHT_MODE=demo, `lib/mode.ts`): the invitation-code page, the sample
+ * The demo's own screens (VITE_OVERSIGHT_MODE=demo, `functions/mode.ts`): the invitation-code page, the sample
  * sign-in and the academy's side as a sample owner. Each is created only inside the `isDemo` branch, so a
  * production build drops the `lazy` call and the dynamic import with it: there is no chunk to load and no route
  * that names one (the routes below spread the same constants). Nothing else may import these files.
@@ -218,7 +218,7 @@ const DemoSignInScreen = isDemo
 const AcademySide = isDemo
   ? {
       Layout: lazy(async () => ({
-        default: (await import("./components/academy-side-kit")).AcademySideLayout,
+        default: (await import("./components/academy-side-kit/academy-side-kit")).AcademySideLayout,
       })),
       Home: lazy(async () => ({
         default: (await import("./screens/academy-side-home")).AcademySideHomeScreen,
@@ -315,7 +315,7 @@ const OverviewScreen = lazy(async () => ({
  */
 
 /*
- * One behaviour offline and for a refused write, for every screen (`lib/network.ts`, `lib/failure-bus.ts`):
+ * One behaviour offline and for a refused write, for every screen (`functions/network.ts`, `functions/failure-bus.ts`):
  *   reads    pause while the browser is offline and run again by themselves when it returns; the screens
  *            say "waiting for a connection" or show how old their rows are
  *   writes   are never queued: a write with no network fails at once and says so (`FailureHost`), the
@@ -477,7 +477,7 @@ function Gate() {
 // The record drawers (and the charts and figures inside them) load when an address first names a
 // drawer, not with the shell (ui.md 5g.13): a page that never opens one never downloads them.
 const EntityDrawers = lazy(async () => ({
-  default: (await import("./components/entity-drawer")).EntityDrawers,
+  default: (await import("./components/entity-drawer/entity-drawer")).EntityDrawers,
 }));
 
 function DrawersWhenAsked() {
@@ -556,7 +556,7 @@ function Throws({ stale = false }: { stale?: boolean }): never {
 }
 
 /**
- * Every top-level section carries its own error element (`components/route-error.tsx`): a page that
+ * Every top-level section carries its own error element (`components/route-error/route-error.tsx`): a page that
  * throws, or a lazy chunk that does not arrive, replaces only that page and leaves the shell, the
  * rail and the open drawers where they are. The root's element below catches what the sections do
  * not (the shell, the gate, a public page).

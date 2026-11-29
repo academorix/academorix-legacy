@@ -12,7 +12,7 @@ import {
 import type { ComponentType, SVGProps } from "react";
 
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The two chips of the checklist screens: a finding's severity and an item's answer. They live here, under

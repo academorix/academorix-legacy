@@ -4,12 +4,12 @@ import { Clock, CirclePause } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
 
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { MenuButton } from "@/components/menu-button";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useOutbox, useVisitWrites } from "@/lib/inspector-outbox";
-import { useTick } from "@/lib/use-tick";
-import { durationParts, liveModeOf, PAUSE_REASONS } from "@/lib/visit-mode";
+import { MenuButton } from "@/components/menu-button/menu-button";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useOutbox, useVisitWrites } from "@/components/inspector-outbox/inspector-outbox";
+import { useTick } from "@/hooks/use-tick";
+import { durationParts, liveModeOf, PAUSE_REASONS } from "@/functions/visit-mode";
 
 /*
  * Where the visit stands, from Start to Close (docs/oversight/INSPECTION-WAVE-5.md, wave 5 piece 1): a chip

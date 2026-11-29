@@ -4,11 +4,11 @@ import { StatusChip } from "@/components/kit-console/status-chip";
 import { CircleCheck, Clock, TriangleExclamation } from "@gravity-ui/icons";
 import { useChecklistWords } from "@/components/checklist/use-words";
 import { useAnswerSummary } from "@/components/checklist/answer-summary";
-import type { HistoryEntry } from "@/lib/answer-ledger";
-import { changesOf } from "@/lib/answer-ledger";
+import type { HistoryEntry } from "@/functions/answer-ledger";
+import { changesOf } from "@/functions/answer-ledger";
 import type { ChecklistPackItem } from "@academorix/oversight-api";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 const STATE = {
   sent: { tone: "success", icon: CircleCheck },

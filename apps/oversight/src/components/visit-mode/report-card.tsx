@@ -10,10 +10,10 @@ import { CircleInfo, TriangleExclamation } from "@gravity-ui/icons";
 import type { ReactNode } from "react";
 
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { ActionLink } from "@/components/pressable";
+import { ActionLink } from "@/components/pressable/pressable";
 import { useDuration } from "@/components/visit-mode/visit-timeline";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   integrityFactOf,
   REVIEW_SCAN_PAGE_SIZE,
@@ -26,7 +26,7 @@ import {
   timeFactsOfTime,
   timeFactsOfTimeline,
   type TimeFacts,
-} from "@/lib/visit-report-card";
+} from "@/functions/visit-report-card";
 
 /*
  * What a closed visit's report card adds (wave 7): the integrity line the inspector gave, the time on site, and, for the

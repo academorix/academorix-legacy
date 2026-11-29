@@ -15,7 +15,7 @@ import type {
  * today's visits; never a home, never a live location.
  *
  * Every mark carries a shape and an icon as well as a colour, so the colour is never the only
- * signal (AGENTS.md rule 6). The tones are the web map's (`apps/oversight/src/components/kit.tsx`).
+ * signal (AGENTS.md rule 6). The tones are the web map's (`apps/oversight/src/components/kit/kit.tsx`).
  *
  * Pure: no React Native import, so it runs in node (lib/map-view.test.ts).
  */
@@ -180,7 +180,7 @@ export function bandCounts(pins: readonly MapPin[]): { band: Band; count: number
   return order.filter((b) => counts.has(b)).map((band) => ({ band, count: counts.get(band)! }));
 }
 
-/** The tile styles: the web map's open styles (`apps/oversight/src/lib/map-config.ts`), one per scheme. */
+/** The tile styles: the web map's open styles (`apps/oversight/src/functions/map-config.ts`), one per scheme. */
 export const MAP_STYLES = {
   light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
   dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",

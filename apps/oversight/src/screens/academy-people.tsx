@@ -8,15 +8,15 @@ import type {
 import { useAcademyStaff } from "@academorix/oversight-api/react";
 import { CircleCheck, CircleDashed, CircleMinus, Clock } from "@gravity-ui/icons";
 
-import { CredentialChip } from "@/components/academy-kit";
-import { Ltr } from "@/components/case-kit";
+import { CredentialChip } from "@/components/academy-kit/academy-kit";
+import { Ltr } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { PersonAvatar, QueryState, usePrivacyText } from "@/components/kit";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { PersonAvatar, QueryState, usePrivacyText } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Notice } from "@/components/notice";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { Notice } from "@/components/notice/notice";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * People (design canvas, board CcAcademyPeople): the adults an academy named for the coach

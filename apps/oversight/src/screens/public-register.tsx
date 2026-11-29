@@ -5,17 +5,17 @@ import { Button, Label, SearchField } from "@heroui/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
-import { BandChip, LicenceChip, QueryState } from "@/components/kit";
+import { BandChip, LicenceChip, QueryState } from "@/components/kit/kit";
 import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { LazyOversightMap, type MapPin } from "@/components/map";
-import { Notice } from "@/components/notice";
-import { Picker } from "@/components/picker";
-import { Ltr } from "@/components/public-layout";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { usePublicContext, usePublicWords } from "@/lib/public";
+import { Notice } from "@/components/notice/notice";
+import { Picker } from "@/components/picker/picker";
+import { Ltr } from "@/components/public-layout/public-layout";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { usePublicContext, usePublicWords } from "@/functions/public";
 
 /*
  * The public register (design canvas, boards PubRegister and PubPhoneAr): "Check a sports

@@ -3,18 +3,18 @@ import { CircleCheck, Clock, ScalesBalanced } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
-import { Ltr, useCaseWords } from "@/components/case-kit";
-import { Panel, QueryState } from "@/components/kit";
+import { Ltr, useCaseWords } from "@/components/case-kit/case-kit";
+import { Panel, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { PortalAppealSheet } from "@/components/portal-appeal-sheet";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { appealOffer, academyAppealStatusKey } from "@/lib/portal-cases";
+import { PortalAppealSheet } from "@/components/portal-appeal-sheet/portal-appeal-sheet";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { appealOffer, academyAppealStatusKey } from "@/functions/portal-cases";
 
 /*
  * The academy portal's cases (board PortalHome, "Cases and appeals"): the cases against the academy signed in,

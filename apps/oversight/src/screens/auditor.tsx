@@ -17,23 +17,23 @@ import { Button, ProgressBar } from "@heroui/react";
 import { useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { ChoiceCards, CountedText } from "@/components/fields";
-import { PersonLine, QueryState } from "@/components/kit";
+import { ChoiceCards, CountedText } from "@/components/fields/fields";
+import { PersonLine, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
-import { ActionLink } from "@/components/pressable";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
+import { ActionLink } from "@/components/pressable/pressable";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useAdminText } from "@/components/settings/audit-text";
 import { Block, Field, StateChip, useFail } from "@/components/settings/parts";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
-import { settingsHref } from "@/lib/settings-window";
-import { Code } from "@/components/public-layout";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
+import { settingsHref } from "@/functions/settings-window";
+import { Code } from "@/components/public-layout/public-layout";
 
 /*
  * The internal auditor's workspace (design canvas, board CcAuditor). Read only and time-boxed:

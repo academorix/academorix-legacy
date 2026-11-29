@@ -15,7 +15,7 @@
 //   child-src    'self' blob:                 the same, for browsers that read this older directive
 //   frame-ancestors 'none', object-src 'none', base-uri 'self', form-action 'self'
 
-/** The tile origins when `MAP_TILE_ORIGINS` is not set: CARTO's public styles (src/lib/config.ts DEFAULT_MAP_STYLES). */
+/** The tile origins when `MAP_TILE_ORIGINS` is not set: CARTO's public styles (src/functions/config.ts DEFAULT_MAP_STYLES). */
 export const DEFAULT_TILE_ORIGINS: readonly string[] = [
   "https://basemaps.cartocdn.com",
   "https://tiles.basemaps.cartocdn.com",

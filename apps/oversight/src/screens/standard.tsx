@@ -9,26 +9,26 @@ import { CircleCheck, CircleDashed, PencilToSquare } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useParams } from "react-router";
 
-import { RequirementChip } from "@/components/academy-kit";
-import { ApprovalPendingNotice } from "@/components/approval-kit";
-import { GateChip, Ltr, OfficialLine } from "@/components/case-kit";
+import { RequirementChip } from "@/components/academy-kit/academy-kit";
+import { ApprovalPendingNotice } from "@/components/approval-kit/approval-kit";
+import { GateChip, Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { EntityLink } from "@/components/entity-link";
-import { AsOfLine, BandChip, DataBar, Fact, Facts, Loading, Panel } from "@/components/kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { AsOfLine, BandChip, DataBar, Fact, Facts, Loading, Panel } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { Notice } from "@/components/notice";
-import { Pressable } from "@/components/pressable";
-import { StandardChangeSheet } from "@/components/standard-change-sheet";
-import { PackStatusChip, useStandardWords } from "@/components/standards-kit";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { useTextRef } from "@/lib/text-ref";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { Notice } from "@/components/notice/notice";
+import { Pressable } from "@/components/pressable/pressable";
+import { StandardChangeSheet } from "@/components/standard-change-sheet/standard-change-sheet";
+import { PackStatusChip, useStandardWords } from "@/components/standards-kit/standards-kit";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * One standard (design canvas, board CcStandard): what it asks, word for word as academies read

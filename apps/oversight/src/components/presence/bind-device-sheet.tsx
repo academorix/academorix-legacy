@@ -6,15 +6,15 @@ import {
 import { Button, Description, FieldError, Input, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { FieldLabel } from "@/components/field-label";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
+import { FieldLabel } from "@/components/field-label/field-label";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { DEVICE_NAME_MAX, deviceNameProblem, rememberDevice } from "@/lib/bound-devices";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { makeBinding } from "@/lib/passkey";
-import { useSessionContext } from "@/lib/session";
+import { DEVICE_NAME_MAX, deviceNameProblem, rememberDevice } from "@/functions/bound-devices";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { makeBinding } from "@/functions/passkey";
+import { useSessionContext } from "@/functions/session";
 
 /*
  * Binding this browser to the signed-in account, once (PRESENCE-AND-PROOF.md section 1): the account is proven to

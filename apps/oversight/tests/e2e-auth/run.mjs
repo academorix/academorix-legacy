@@ -33,7 +33,7 @@ import { startAuthPage, startWorker } from "./harness.mjs";
 import { startMockIdentity } from "./mock-identity.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { chromium } = createRequire(join(here, "../../../../apps/e2e/package.json"))(
+const { chromium } = createRequire(join(here, "..", "..", "..", "e2e", "package.json"))(
   "@playwright/test",
 );
 

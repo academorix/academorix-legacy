@@ -19,14 +19,14 @@ goes from "plumbed" to "offered", and how a new one (a sixteenth) is added.
    as `{licence}` or `{Inspections}` may be left out or used, a word's form differs by language), valid
    ICU, plural categories the language really has (CLDR), the same `select` options.
 4. A language is Beta in the picker until a native speaker has read it. To lift it, take the code off the
-   Beta test in `info()` (`apps/oversight/src/lib/locales.ts`: `beta: code !== "en" && code !== "ar"`) and
+   Beta test in `info()` (`apps/oversight/src/functions/locales.ts`: `beta: code !== "en" && code !== "ar"`) and
    say who read it.
 5. Never translate an authority's, academy's, office's or place's name, a person's name, a product name
    (Academorix, Oversight) or a currency code.
 
 ## A language that is not in the fifteen
 
-1. `apps/oversight/src/lib/locales.ts`: add the code to `APP_LOCALES` with its entry in `LOCALE_INFO`
+1. `apps/oversight/src/functions/locales.ts`: add the code to `APP_LOCALES` with its entry in `LOCALE_INFO`
    (English name, own-script name, script, type family, plural categories, direction, whether it
    writes lower case in a sentence).
 2. `apps/oversight/public/boot.js`: add the code to `LANGUAGES` (and to `RTL` when it runs right to

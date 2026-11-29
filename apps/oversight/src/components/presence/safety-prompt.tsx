@@ -5,10 +5,10 @@ import { useState } from "react";
 
 import { useWayFail } from "@/components/presence/way-parts";
 import { SwitchRow } from "@/components/settings/switch-row";
-import { Notice } from "@/components/notice";
-import { HELP_PLACE_WAIT_MS, readPlaceWithin } from "@/lib/device-place";
-import { useI18n } from "@/lib/i18n";
-import { useSessionContext } from "@/lib/session";
+import { Notice } from "@/components/notice/notice";
+import { HELP_PLACE_WAIT_MS, readPlaceWithin } from "@/functions/device-place";
+import { useI18n } from "@/components/i18n/i18n";
+import { useSessionContext } from "@/functions/session";
 
 /*
  * "Are you safe?" (PRESENCE-AND-PROOF.md section 4): shown before any way through that leaves the visit, and the

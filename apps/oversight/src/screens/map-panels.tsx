@@ -2,11 +2,11 @@ import type { CoverageView, HeatmapView } from "@academorix/oversight-api";
 import { Slider } from "@heroui/react";
 import { clsx } from "clsx";
 
-import { AsOfLine, BandShape, LicenceMark } from "@/components/kit";
+import { AsOfLine, BandShape, LicenceMark } from "@/components/kit/kit";
 import { LayerMark } from "@/components/map/thumbs";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { type MapView } from "@/lib/map-view";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { type MapView } from "@/functions/map-view";
 
 import { CoverageLegend } from "./map-layer-coverage";
 import { HeatLegend } from "./map-layer-heat";

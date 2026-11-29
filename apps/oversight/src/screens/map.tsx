@@ -29,8 +29,8 @@ import { Button, Dropdown } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { AcademiesSwitch } from "@/components/academies-switch";
-import { LoadError, BandChip, LicenceChip, useSafetyText } from "@/components/kit";
+import { AcademiesSwitch } from "@/components/academies-switch/academies-switch";
+import { LoadError, BandChip, LicenceChip, useSafetyText } from "@/components/kit/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import {
@@ -40,15 +40,15 @@ import {
   type MapPin,
   type MapShape,
 } from "@/components/map";
-import { MenuButton } from "@/components/menu-button";
-import { Notice } from "@/components/notice";
+import { MenuButton } from "@/components/menu-button/menu-button";
+import { Notice } from "@/components/notice/notice";
 import { WorkSurfaceLayout, type SurfaceApi } from "@/components/work-surface/layout";
 import { PanelToggle } from "@/components/work-surface/panels";
 import { SelectionAside, type AsideTab } from "@/components/work-surface/selection-aside";
 import { TopBarView } from "@/components/work-surface/top-bar-view";
-import { DRAWER_PARAM, parseDrawers } from "@/lib/drawer";
-import { useI18n } from "@/lib/i18n";
-import { AREA_ZOOM } from "@/lib/map-config";
+import { DRAWER_PARAM, parseDrawers } from "@/functions/drawer";
+import { useI18n } from "@/components/i18n/i18n";
+import { AREA_ZOOM } from "@/functions/map-config";
 import {
   DEFAULT_COVERAGE_SPORT,
   inBounds,
@@ -58,10 +58,10 @@ import {
   withMapView,
   type MapMode,
   type MapView,
-} from "@/lib/map-view";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
-import { registerSurface } from "@/lib/surface-selection";
+} from "@/functions/map-view";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
+import { registerSurface } from "@/functions/surface-selection";
 import {
   clearsSelection,
   clusterSelection,
@@ -73,7 +73,7 @@ import {
   shapeSelection,
   type Selection,
   type SelectionKind,
-} from "@/lib/work-surface";
+} from "@/functions/work-surface";
 
 import { CoverageFigures, useCoverageMarks } from "./map-layer-coverage";
 import { HeatFigures, useHeatMarks } from "./map-layer-heat";

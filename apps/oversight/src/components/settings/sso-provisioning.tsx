@@ -8,18 +8,18 @@ import { ArrowRotateRight } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { QueryState } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm } from "@/components/overlay";
+import { QueryState } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm } from "@/components/overlay/overlay";
 import { CopyRow } from "@/components/settings/copy-row";
 import { OneTimeSecretDialog, useOneTimeSecret } from "@/components/settings/one-time-secret";
 import { Block, Field, StateChip } from "@/components/settings/parts";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { isRunning, skippedTotal } from "@/lib/directory-form";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { isRunning, skippedTotal } from "@/functions/directory-form";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Settings, sign-in: joiners and leavers (SCIM). On, the provider pushes its changes to Oversight's

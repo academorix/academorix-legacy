@@ -1,10 +1,15 @@
 import type { TimelineIncident, VisitTimeline } from "@academorix/oversight-api";
 import { useVisitTimeline } from "@academorix/oversight-api/react";
 
-import { QueryState } from "@/components/kit";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { durationParts, timelineCounts, timelineRows, type TimelineRow } from "@/lib/visit-mode";
+import { QueryState } from "@/components/kit/kit";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import {
+  durationParts,
+  timelineCounts,
+  timelineRows,
+  type TimelineRow,
+} from "@/functions/visit-mode";
 
 /*
  * The supervisor's timeline of a visit (wave 5, officials with `can.reviewVisits`): what the app recorded from Start

@@ -16,22 +16,22 @@ import {
   SideState,
   useAcademyLine,
   useAcademySideContext,
-} from "@/components/academy-side-kit";
-import { useFieldWords } from "@/components/field-kit";
-import { ChoiceCards } from "@/components/fields";
-import { Fact, Facts, Panel, PersonLine, QueryState } from "@/components/kit";
+} from "@/components/academy-side-kit/academy-side-kit";
+import { useFieldWords } from "@/components/field-kit/field-kit";
+import { ChoiceCards } from "@/components/fields/fields";
+import { Fact, Facts, Panel, PersonLine, QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PageHeader } from "@/components/kit-console/page-header";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
-import { Picker } from "@/components/picker";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
 import { InspectorAtTheDoor } from "@/components/settings/official-photo";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
 
 /*
  * The academy's side: an inspection visit, before the day and on it (design canvas, board

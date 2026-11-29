@@ -18,17 +18,17 @@ import { Layers, TrashBin } from "@gravity-ui/icons";
 import { Button, Label, ProgressBar, Switch } from "@heroui/react";
 import { useState } from "react";
 
-import { FileUpload } from "@/components/file-upload";
+import { FileUpload } from "@/components/file-upload/file-upload";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { PersonLine, QueryState } from "@/components/kit";
+import { PersonLine, QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { IconButton } from "@/components/kit-console/icon-button";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlayConfirm } from "@/components/overlay";
-import { Picker } from "@/components/picker";
-import { ActionLink } from "@/components/pressable";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlayConfirm } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
+import { ActionLink } from "@/components/pressable/pressable";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import {
   Block,
   Field,
@@ -51,10 +51,10 @@ import {
   isReading,
   jobPhase,
   missingBeforeApply,
-} from "@/lib/boundary-job";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+} from "@/functions/boundary-job";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Settings: boundaries (design canvas, board CcGisImport). The authority brings its own

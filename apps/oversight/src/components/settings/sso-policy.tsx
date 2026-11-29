@@ -7,17 +7,17 @@ import { useIntentKey, useSaveSignInPolicy } from "@academorix/oversight-api/rea
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { Notice } from "@/components/notice";
-import { Picker } from "@/components/picker";
-import { ActionLink } from "@/components/pressable";
+import { Notice } from "@/components/notice/notice";
+import { Picker } from "@/components/picker/picker";
+import { ActionLink } from "@/components/pressable/pressable";
 import { Block } from "@/components/settings/parts";
 import { StaleNotice } from "@/components/settings/stale-notice";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { settingsHref } from "@/lib/settings-window";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { settingsHref } from "@/functions/settings-window";
 import {
   isPasswordFree,
   normalisePolicy,
@@ -27,8 +27,8 @@ import {
   policyRuleOf,
   USUAL,
   type PolicyField,
-} from "@/lib/sign-in-policy";
-import { knownFields } from "@/lib/write-failure";
+} from "@/functions/sign-in-policy";
+import { knownFields } from "@/functions/write-failure";
 
 /*
  * Settings, sign-in: the sign-in policy. Single sign-on where one is connected, otherwise a passkey plus

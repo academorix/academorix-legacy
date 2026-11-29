@@ -15,14 +15,14 @@ import {
 import { Avatar, Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { FileUpload } from "@/components/file-upload";
-import { QueryState } from "@/components/kit";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
+import { FileUpload } from "@/components/file-upload/file-upload";
+import { QueryState } from "@/components/kit/kit";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { Block, StateChip, type StateTone } from "@/components/settings/parts";
-import { useFilePreview, useSignedImage } from "@/components/signed-link";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { useFilePreview, useSignedImage } from "@/components/signed-link/signed-link";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * The official photo of an authority member (ACA-1479): the photo an academy checks at the door.

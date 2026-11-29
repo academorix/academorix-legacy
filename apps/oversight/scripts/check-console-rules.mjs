@@ -11,7 +11,7 @@
  *   toggles     a Switch / Checkbox / Radio `X.Control` outside `X.Content` (a dead click target)
  *   notices     a hand-made tinted strip for a tip, warning or error -> use Notice
  *   platform    a hand-built Table / raw <table> outside the shared tables, `toast` from
- *               @heroui/react outside lib/notify, a hex colour in a .tsx, a direct `fetch(`
+ *               @heroui/react outside components/notify, a hex colour in a .tsx, a direct `fetch(`
  *
  *   node scripts/check-console-rules.mjs          (part of `pnpm lint`)
  *
@@ -31,9 +31,9 @@ const SRC = join(app, "src");
 const ALLOWED = {
   "info-icons": [["src/components/kit-console/inline-help.tsx", "the InlineHelp primitive itself"]],
   notices: [
-    ["src/components/notice.tsx", "the Notice primitive itself"],
+    ["src/components/notice/notice.tsx", "the Notice primitive itself"],
     [
-      "src/components/text-block.tsx",
+      "src/components/text-block/text-block.tsx",
       "a person's own written words shown as written (a reason, a script), not a message of the product",
     ],
   ],
@@ -44,11 +44,11 @@ const ALLOWED = {
     ],
     ["src/components/kit-console/resource-table.tsx", "the shared list table"],
     [
-      "src/components/print-sheet.tsx",
+      "src/components/print-sheet/print-sheet.tsx",
       "the A4 print page: ink on white, no app chrome (audit 16 Nov, 3a)",
     ],
   ],
-  toast: [["src/lib/notify.ts", "the one notify wrapper"]],
+  toast: [["src/components/notify/notify.tsx", "the one notify wrapper"]],
   hex: [],
   fetch: [],
 };
@@ -125,7 +125,7 @@ const advice = {
   toggles: "Put X.Control inside X.Content (see scripts/check-toggles.mjs in the console).",
   notices: "Use Notice from @/components/notice.",
   platform:
-    "table -> SummaryTable / ResourceTable · toast -> notify (@/lib/notify) · hex -> theme tokens · fetch -> hooks of @academorix/oversight-api/react",
+    "table -> SummaryTable / ResourceTable · toast -> notify (@/components/notify/notify) · hex -> theme tokens · fetch -> hooks of @academorix/oversight-api/react",
 };
 for (const [rule, list] of Object.entries(problems)) {
   const name = `check-${rule}`;

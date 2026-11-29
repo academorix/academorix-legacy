@@ -3,15 +3,15 @@ import { useMembers } from "@academorix/oversight-api/react";
 import { Display, Lock, Smartphone } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
-import { QueryState } from "@/components/kit";
+import { QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { LoadMoreFoot, PageSizePicker } from "@/components/kit-console/load-more-foot";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { Notice } from "@/components/notice";
+import { Notice } from "@/components/notice/notice";
 import { Block, SettingsPage, StateChip, useRoleName } from "@/components/settings/parts";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { countsOf, groupByDay, markOf, whoOf } from "@/lib/security-log";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { countsOf, groupByDay, markOf, whoOf } from "@/functions/security-log";
 
 /*
  * Settings: the security log (spec 7.8, identity `GET /authority/security-events`). Sign-ins and their

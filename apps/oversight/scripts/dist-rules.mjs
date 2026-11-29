@@ -1,6 +1,6 @@
 /*
  * What a build of each mode may and may not hold (README "Production mode"). Pure, so `check-no-fixtures.mjs
- * --dist`, `vite.config.ts` (which prunes the demo's public files) and `src/lib/dist-rules.test.ts` read one
+ * --dist`, `vite.config.ts` (which prunes the demo's public files) and `src/functions/__tests__/dist-rules.test.ts` read one
  * list. A string here is one that only the demo has: if a production build holds it, the flag did not prove the
  * demo unreachable and the build fails.
  */

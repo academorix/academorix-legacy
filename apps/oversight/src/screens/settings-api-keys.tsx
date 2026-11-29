@@ -9,21 +9,21 @@ import { Ellipsis, Plus } from "@gravity-ui/icons";
 import { Button, Chip, Dropdown, Label } from "@heroui/react";
 import { useState } from "react";
 
-import { QueryState } from "@/components/kit";
+import { QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { MenuButton } from "@/components/menu-button";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm } from "@/components/overlay";
+import { MenuButton } from "@/components/menu-button/menu-button";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm } from "@/components/overlay/overlay";
 import { CreateApiKeySheet } from "@/components/settings/api-key-sheet";
 import { OneTimeSecretDialog, useOneTimeSecret } from "@/components/settings/one-time-secret";
 import { Ltr, SettingsPage, StateChip, useSettingsStack } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { activeCount, createState, endOf, rowActions } from "@/lib/api-keys";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { activeCount, createState, endOf, rowActions } from "@/functions/api-keys";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Settings: API keys (spec section 4, SETTINGS). The keys an authority gives to what talks to it without a

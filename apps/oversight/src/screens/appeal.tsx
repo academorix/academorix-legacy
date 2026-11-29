@@ -19,23 +19,23 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
 
-import { CaseStepChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit";
-import { useEditGuard } from "@/components/conflict-guard";
-import { ChoiceCards, ClockField, CountedText, DayField } from "@/components/fields";
-import { EntityLink } from "@/components/entity-link";
-import { LicenceChip, Loading, Panel, PersonAvatar } from "@/components/kit";
+import { CaseStepChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit/case-kit";
+import { useEditGuard } from "@/components/conflict-guard/conflict-guard";
+import { ChoiceCards, ClockField, CountedText, DayField } from "@/components/fields/fields";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { LicenceChip, Loading, Panel, PersonAvatar } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
-import { useTextRef } from "@/lib/text-ref";
-import { TextBlock } from "@/components/text-block";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
+import { useTextRef } from "@/functions/text-ref";
+import { TextBlock } from "@/components/text-block/text-block";
 
 /*
  * One appeal (design canvas, board CcAppeal): the academy's grounds and documents, the step

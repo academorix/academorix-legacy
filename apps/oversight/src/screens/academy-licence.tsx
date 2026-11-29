@@ -18,10 +18,10 @@ import { Timeline } from "@heroui-pro/react/timeline";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { PremisesChip } from "@/components/academy-kit";
-import { Ltr, useCaseWords } from "@/components/case-kit";
+import { PremisesChip } from "@/components/academy-kit/academy-kit";
+import { Ltr, useCaseWords } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { EntityLink } from "@/components/entity-link";
+import { EntityLink } from "@/components/entity-link/entity-link";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import {
   CountValue,
@@ -31,17 +31,17 @@ import {
   PersonLine,
   Panel,
   QueryState,
-} from "@/components/kit";
+} from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { LazyOversightMap, type MapPin } from "@/components/map";
-import { Picker } from "@/components/picker";
-import { useLinkWords, useSignedLink } from "@/components/signed-link";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
-import { useTextRef } from "@/lib/text-ref";
-import { Notice } from "@/components/notice";
+import { Picker } from "@/components/picker/picker";
+import { useLinkWords, useSignedLink } from "@/components/signed-link/signed-link";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
+import { useTextRef } from "@/functions/text-ref";
+import { Notice } from "@/components/notice/notice";
 
 /*
  * The academy page's Licence and documents tab and its Facilities tab (design canvas, board

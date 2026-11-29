@@ -62,7 +62,7 @@ description = "five fixture lines of the base (worker.test.ts, recognition-clien
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = [
-  # apps/oversight/worker/worker.test.ts:19, the token the fake API replies with
+  # apps/oversight/worker/__tests__/worker.test.ts:19, the token the fake API replies with
   '''^\s*const TOKEN = "QeoIfV75HSLcGwaHLZ0l7hpioNVJRuvZ";\s*$''',
   # apps/landing/scripts/recognition-client.test.mjs:21, a hand-patterned certificate QR token
   '''^\s*const TOKEN = "7Gk2Qx9fT4mWz8LbQ1xZ3a";\s*$''',

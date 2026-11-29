@@ -15,16 +15,16 @@ import { useMemo, type ReactNode } from "react";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { StandardsTabs } from "@/components/standards-kit";
-import { Ltr } from "@/components/case-kit";
-import { AsOfLine, Panel, QueryState } from "@/components/kit";
-import { CodePanel } from "@/components/code-panel";
-import { ActionLink, Pressable } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n, useProfile, type OversightI18nValue } from "@/lib/i18n";
-import { MAP_ATTRIBUTION, MAP_TILE_HOST } from "@/lib/map-config";
-import { notify } from "@/lib/notify";
-import { settingsHref } from "@/lib/settings-window";
+import { StandardsTabs } from "@/components/standards-kit/standards-kit";
+import { Ltr } from "@/components/case-kit/case-kit";
+import { AsOfLine, Panel, QueryState } from "@/components/kit/kit";
+import { CodePanel } from "@/components/code-panel/code-panel";
+import { ActionLink, Pressable } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n, useProfile, type OversightI18nValue } from "@/components/i18n/i18n";
+import { MAP_ATTRIBUTION, MAP_TILE_HOST } from "@/functions/map-config";
+import { notify } from "@/components/notify/notify";
+import { settingsHref } from "@/functions/settings-window";
 
 import { PrivacyLetter } from "./map-parts";
 

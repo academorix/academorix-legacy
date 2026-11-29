@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LoadMoreFoot } from "./load-more-foot";
 import type { CursorPaging } from "./use-cursor-list";
 
-import { CardRow } from "@/components/card-row";
+import { CardRow } from "@/components/card-row/card-row";
 import { useIsDesktopTable } from "@academorix/console-kit";
 
 /*

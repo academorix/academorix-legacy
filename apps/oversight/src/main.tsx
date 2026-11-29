@@ -9,31 +9,31 @@ import "@fontsource/barlow-condensed/900.css";
 import "@fontsource/geist/500.css";
 import "@fontsource/geist/600.css";
 import "@fontsource/geist/700.css";
-import "./styles.css";
-import "./styles-languages.css";
+import "./styles/styles.css";
+import "./styles/styles-languages.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
-import { loadApi } from "./lib/backend";
-import { mustStop } from "./lib/config-failure";
-import { installGlobalErrorReporting } from "./lib/error-reporting";
-import { buildId, config, configProblems, isDemo } from "./lib/mode";
-import { registerWorker } from "./lib/pwa";
-import { announceUpdate } from "./lib/update-ready";
+import { loadApi } from "./functions/backend";
+import { mustStop } from "./functions/config-failure";
+import { installGlobalErrorReporting } from "./functions/error-reporting";
+import { buildId, config, configProblems, isDemo } from "./functions/mode";
+import { registerWorker } from "./functions/pwa";
+import { announceUpdate } from "./functions/update-ready";
 
-// Faults nobody caught reach the one reporter (a no-op until one is wired, `lib/error-reporting.ts`).
+// Faults nobody caught reach the one reporter (a no-op until one is wired, `functions/error-reporting.ts`).
 installGlobalErrorReporting(window);
 
 if (mustStop(configProblems, config.mode)) {
   // A wrong setting of this build (production: any; demo: an unknown mode word) says which one and stops.
-  const { showConfigFailure } = await import("./config-failure");
+  const { showConfigFailure } = await import("./boot/config-failure");
   await showConfigFailure(configProblems);
 } else {
   // The demo's simulated device proofs (a signature and a handshake code anyone can write): their own chunk,
-  // loaded here only in a demo build, so a production build holds none (`src/demo/device-proofs.ts`).
-  if (isDemo) await import("./demo/device-proofs");
+  // loaded here only in a demo build, so a production build holds none (`src/functions/demo/device-proofs.ts`).
+  if (isDemo) await import("./functions/demo/device-proofs");
   // The client of this build (the fixture is its own chunk, loaded here only in a demo build).
   const api = await loadApi();
 
@@ -43,7 +43,7 @@ if (mustStop(configProblems, config.mode)) {
     </StrictMode>,
   );
 
-  // The offline worker (production build only; `lib/pwa.ts`): after the first paint, never in its way.
+  // The offline worker (production build only; `functions/pwa.ts`): after the first paint, never in its way.
   void registerWorker({
     production: !isDemo && !import.meta.env.DEV,
     buildId,

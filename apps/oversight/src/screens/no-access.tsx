@@ -2,9 +2,9 @@ import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { useT } from "@/lib/i18n";
-import { homeFor } from "@/lib/nav";
-import { useSessionContext } from "@/lib/session";
+import { useT } from "@/components/i18n/i18n";
+import { homeFor } from "@/functions/nav";
+import { useSessionContext } from "@/functions/session";
 
 /*
  * A section the official's role does not include, said in words (design canvas, board

@@ -7,16 +7,16 @@ import { CircleCheck, Clock, CloudSlash, Link, Minus } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
-import { CodePanel } from "@/components/code-panel";
-import { ChoiceCards } from "@/components/fields";
+import { CodePanel } from "@/components/code-panel/code-panel";
+import { ChoiceCards } from "@/components/fields/fields";
 import { useFieldWords } from "@/components/checklist/use-words";
 import { useInspectorHandshake } from "@/components/handshake/use-handshake";
-import { Loading, PersonAvatar } from "@/components/kit";
+import { Loading, PersonAvatar } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Notice } from "@/components/notice";
-import { OverlaySheet } from "@/components/overlay";
-import { offerOf, publicLinkOf, SKIP_REASONS, type InspectorPhase } from "@/lib/handshake";
-import { useI18n } from "@/lib/i18n";
+import { Notice } from "@/components/notice/notice";
+import { OverlaySheet } from "@/components/overlay/overlay";
+import { offerOf, publicLinkOf, SKIP_REASONS, type InspectorPhase } from "@/functions/handshake";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The inspector's side of the handshake (INSPECTION-END-TO-END.md section 4): at the start and at the close the

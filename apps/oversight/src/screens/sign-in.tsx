@@ -3,13 +3,13 @@ import { ArrowRightToSquare, Key, ShieldCheck } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { EnvironmentStrip } from "@/components/environment-strip";
-import { Notice } from "@/components/notice";
-import { PoweredBy } from "@/components/powered-by";
-import { ActionLink } from "@/components/pressable";
-import { LanguageMenu, ThemeToggle } from "@/components/preferences";
-import { useI18n } from "@/lib/i18n";
-import { nextPath, signInStartUrl, type SignInHint } from "@/lib/signin-url";
+import { EnvironmentStrip } from "@/components/environment-strip/environment-strip";
+import { Notice } from "@/components/notice/notice";
+import { PoweredBy } from "@/components/powered-by/powered-by";
+import { ActionLink } from "@/components/pressable/pressable";
+import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
+import { useI18n } from "@/components/i18n/i18n";
+import { nextPath, signInStartUrl, type SignInHint } from "@/functions/signin-url";
 
 /*
  * The authority's own sign-in (design canvas, board CcSignIn): two panels. The brand panel says whose Oversight

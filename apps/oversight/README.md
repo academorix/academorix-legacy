@@ -69,7 +69,7 @@ fixture; `check-no-fixtures --dist` treats it like `VITE_OVERSIGHT_MOCK=1`: neve
 
 ### Tests of the authority host
 
-- `pnpm --filter @academorix/oversight test`: the Worker's unit tests (`worker/worker.test.ts`: every branch of
+- `pnpm --filter @academorix/oversight test`: the Worker's unit tests (`worker/__tests__/worker.test.ts`: every branch of
   start, callback, proxy, devices, headers; state mismatch, expired and used codes, bad host, origin and CSRF,
   cookie attributes, header stripping, open redirects) and `src/lib`.
 - `tests/e2e-auth/run.mjs`: Chromium through the real Worker handler, in two modes, no dependency of its own
@@ -94,7 +94,7 @@ fixture; `check-no-fixtures --dist` treats it like `VITE_OVERSIGHT_MOCK=1`: neve
 
 ## Production mode
 
-One build flag decides what the app is: `VITE_OVERSIGHT_MODE=demo|production` (`src/lib/mode.ts`; unset is `demo`
+One build flag decides what the app is: `VITE_OVERSIGHT_MODE=demo|production` (`src/functions/mode.ts`; unset is `demo`
 for now, a word that is neither is a stop, below). It is read when the app is built, so the other mode's code is
 not hidden but absent.
 
@@ -131,20 +131,20 @@ How the build proves it, in three layers, none of which needs a browser:
 
 ### Environment configuration
 
-Everything is public configuration: a key, a token or a licence value never goes in one. `src/lib/config.ts` reads and
+Everything is public configuration: a key, a token or a licence value never goes in one. `src/functions/config.ts` reads and
 checks the build variables once (`config.test.ts` fails when a variable of its table is missing here); in production
 a wrong one stops the app before the first render and the page names the variable, never the value
-(`src/config-failure.ts`). In the demo only a mode word that is neither `demo` nor `production` stops it, so a typo of
+(`src/boot/config-failure.ts`). In the demo only a mode word that is neither `demo` nor `production` stops it, so a typo of
 `production` is never a quiet demo on a real address.
 
 | Variable | Where | Required | Default | What it is |
 | --- | --- | --- | --- | --- |
 | `VITE_OVERSIGHT_MODE` | build | yes | `demo` | `demo` or `production` (above) |
 | `VITE_OVERSIGHT_API_URL` | build | no | `/api` | the API's base: `/api` is the page's own host proxying it (the Worker); an `https` address otherwise (`http` only for a local one, never in production) |
-| `VITE_OVERSIGHT_MAP_STYLE_LIGHT` | build | no | CARTO Positron | the light map style document: `https`, no key in the address (`src/lib/map-config.ts` is the only reader) |
+| `VITE_OVERSIGHT_MAP_STYLE_LIGHT` | build | no | CARTO Positron | the light map style document: `https`, no key in the address (`src/functions/map-config.ts` is the only reader) |
 | `VITE_OVERSIGHT_MAP_STYLE_DARK` | build | no | CARTO Dark Matter | the dark map style document, same rules |
 | `VITE_OVERSIGHT_BUILD_ID` | build | no | the commit's short id, else `dev` | the build id support asks for; `vite.config.ts` fills it from `OVERSIGHT_BUILD_ID` or `GITHUB_SHA` |
-| `VITE_OVERSIGHT_SENTRY_DSN` | build | no | unset | the public DSN of the error reporter, once one is wired (`src/lib/error-reporting.ts`); unset reports nothing |
+| `VITE_OVERSIGHT_SENTRY_DSN` | build | no | unset | the public DSN of the error reporter, once one is wired (`src/functions/error-reporting.ts`); unset reports nothing |
 | `API_ORIGIN` | Worker | yes | none | the Encore API the proxy forwards to |
 | `AUTH_ORIGIN` | Worker | yes | none | the Academorix sign-in host the browser is sent to |
 | `ENVIRONMENT` | Worker | yes | `local` | `local`, `demo`, `staging` or `production`; `demo` is never indexed and never asks the API about a host |
@@ -183,7 +183,7 @@ until it does every host is `noindex`.
 (`{ id, mode }`), on every response (`X-Oversight-Build`), on every error page beside the request id, and the release
 tag of a future error reporter.
 
-**Errors.** `reportError` (`src/lib/error-reporting.ts`) is called by every error boundary, and `main.tsx` sends it
+**Errors.** `reportError` (`src/functions/error-reporting.ts`) is called by every error boundary, and `main.tsx` sends it
 the faults nobody caught (an uncaught script error, an unhandled rejection); it does nothing until a reporter is set.
 Wiring Sentry later is one change in that file, with `VITE_OVERSIGHT_SENTRY_DSN`, the DSN host in `connect-src`, and
 ADR 0008's rules (no user, no address, no record's content).
@@ -227,17 +227,17 @@ installed app's manifest is the default.
 
 | Part | Where |
 | --- | --- |
-| Mode and configuration | `src/lib/mode.ts` (`isDemo`, `config`, `buildId`) from `src/lib/config.ts` (pure, tested); a screen asks `isDemo ? <Demo /> : null` and never keeps a copy of it, so the bundler removes the other mode's branch |
-| Data | `@academorix/oversight-api`: screens call its hooks. `src/lib/backend.ts` builds the client (`loadApi`, awaited before the first render) and is the only file that imports an adapter; the fixture is loaded only in a demo build, and a production build holds the HTTP adapter alone |
+| Mode and configuration | `src/functions/mode.ts` (`isDemo`, `config`, `buildId`) from `src/functions/config.ts` (pure, tested); a screen asks `isDemo ? <Demo /> : null` and never keeps a copy of it, so the bundler removes the other mode's branch |
+| Data | `@academorix/oversight-api`: screens call its hooks. `src/functions/backend.ts` builds the client (`loadApi`, awaited before the first render) and is the only file that imports an adapter; the fixture is loaded only in a demo build, and a production build holds the HTTP adapter alone |
 | Switches | `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture\|http` per domain (default `fixture`); see the package README |
-| Authority brand | `src/lib/brand.tsx`: one colour and a heading face from the session's authority, turned into tokens by `@academorix/theming`. Status colours, privacy marks and data colours are not part of a brand |
-| Jurisdiction | `src/lib/i18n.tsx`: the authority's profile decides the languages offered, the time zone and the words of its law. `useI18n().t` fills `{licence}`, `{Inspections}`, `{unit}`, `{minCount}` and the rest into every message |
-| Strings | `packages/figentra/i18n/locales/<code>/oversight.json` (keys `oversight.*`; `en` is the source, `ar` is complete, the other thirteen of the fifteen languages arrive from the translation run and may be partial; `oversight-coverage.json` is generated). `src/lib/locales.ts` is the one registry of the fifteen languages; how to add one: `docs/standards/oversight-languages.md` |
-| Navigation | `src/lib/nav.ts`: the rail of board CcRail, one entry per built section, filtered by the sections the server granted; `nav.test.ts` checks the order, that nothing is listed twice and that every item has a route |
+| Authority brand | `src/components/brand/brand.tsx`: one colour and a heading face from the session's authority, turned into tokens by `@academorix/theming`. Status colours, privacy marks and data colours are not part of a brand |
+| Jurisdiction | `src/components/i18n/i18n.tsx`: the authority's profile decides the languages offered, the time zone and the words of its law. `useI18n().t` fills `{licence}`, `{Inspections}`, `{unit}`, `{minCount}` and the rest into every message |
+| Strings | `packages/figentra/i18n/locales/<code>/oversight.json` (keys `oversight.*`; `en` is the source, `ar` is complete, the other thirteen of the fifteen languages arrive from the translation run and may be partial; `oversight-coverage.json` is generated). `src/functions/locales.ts` is the one registry of the fifteen languages; how to add one: `docs/standards/oversight-languages.md` |
+| Navigation | `src/functions/nav.ts`: the rail of board CcRail, one entry per built section, filtered by the sections the server granted; `nav.test.ts` checks the order, that nothing is listed twice and that every item has a route |
 | Fonts | Barlow (UI, amounts), Barlow Condensed 800 and 900 italic (display and big figures), Geist and Geist Mono (codes and references; the two Mono files are copied into `public/fonts/files`, SIL OFL), Tajawal / Changa for Arabic, and per script (all self-hosted, `public/fonts/README.md`): Noto Sans Arabic (Urdu), Vazirmatn (Persian), Noto Sans Devanagari / Bengali / Malayalam / SC, Roboto and Roboto Condensed (Cyrillic) |
-| Map | `src/components/map`: HeroUI Pro `Map` (MapLibre), lazy-loaded; tile styles only in `src/lib/map-config.ts` |
-| Work surface | `src/components/work-surface/` (the folded rail, the top bar's view slot, the toolbar's panel toggles, `WorkSurfaceLayout` with the docked sidebar and aside and the phone's bottom sheet, the map controls, the shared hover of a list row and its mark) with its rules as pure functions in `src/lib/work-surface.ts`; `/map` is the one work surface (`AGENTS.md` rule 15 says which routes are and why) |
-| Kit | `src/components/kit.tsx`: band and level chips, the privacy marks, bands bar, page states |
+| Map | `src/components/map`: HeroUI Pro `Map` (MapLibre), lazy-loaded; tile styles only in `src/functions/map-config.ts` |
+| Work surface | `src/components/work-surface/` (the folded rail, the top bar's view slot, the toolbar's panel toggles, `WorkSurfaceLayout` with the docked sidebar and aside and the phone's bottom sheet, the map controls, the shared hover of a list row and its mark) with its rules as pure functions in `src/functions/work-surface.ts`; `/map` is the one work surface (`AGENTS.md` rule 15 says which routes are and why) |
+| Kit | `src/components/kit/kit.tsx`: band and level chips, the privacy marks, bands bar, page states |
 
 The demo menu (top bar) signs in as another sample official, shows the sample world as the second
 invented authority, and resets the demo. It exists only in a demo build, and only while the session comes from
@@ -370,7 +370,7 @@ domain to an API that does not exist yet, and every call would answer `unavailab
 
 What the pages load from outside their own address: the map's style from
 `basemaps.cartocdn.com` and its tiles, glyphs and sprite from `tiles.basemaps.cartocdn.com`
-(`src/lib/map-config.ts`). The Content-Security-Policy in `public/_headers` allows those two hosts
+(`src/functions/map-config.ts`). The Content-Security-Policy in `public/_headers` allows those two hosts
 and nothing else, and no inline script. When the tile host changes, change both files.
 
 ## The demo address

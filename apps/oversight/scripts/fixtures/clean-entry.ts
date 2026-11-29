@@ -1,5 +1,5 @@
 /*
- * The control for the build-check fixture (src/lib/dist-proof-fixture.test.ts): the same shape with nothing of the
+ * The control for the build-check fixture (src/functions/__tests__/dist-proof-fixture.test.ts): the same shape with nothing of the
  * demo, so the production check passes on it and a failure on `leaks-demo-proof.ts` is the proofs, not the harness.
  * Never imported by the app.
  */

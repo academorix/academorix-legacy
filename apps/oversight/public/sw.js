@@ -8,7 +8,7 @@
  *             where a signed link points lives on another host), and any address that carries a signature
  *             (X-Amz-Signature, Signature, token, expires ...). What an official reads and does is the
  *             app's own: the visit pack and the outbox live in IndexedDB under the app's own rules
- *             (src/lib/visit-pack.ts, src/lib/outbox-store.ts), never here
+ *             (src/functions/visit-pack.ts, src/functions/outbox-store.ts), never here
  *   version   the cache is named for the build (the page registers `/sw.js?v=<build id>`): a new build
  *             makes a new cache and the old ones are deleted when the new worker takes over. A new
  *             worker waits until the last open page of the old one is closed, or until the page itself
@@ -16,8 +16,8 @@
  *             open is never given files of another build under it without reloading
  *   sign-out  needs nothing: there is no personal data here to forget
  *
- * It is registered in a production build only (src/lib/pwa.ts). `routeOf` is pure and is also exported for
- * the node test (src/lib/pwa.test.ts runs this file in a sandbox); the listeners below run only inside a
+ * It is registered in a production build only (src/functions/pwa.ts). `routeOf` is pure and is also exported for
+ * the node test (src/functions/__tests__/pwa.test.ts runs this file in a sandbox); the listeners below run only inside a
  * worker.
  */
 
@@ -122,7 +122,7 @@ if (
 
   self.addEventListener("message", (event) => {
     // The page may ask a waiting worker to take over: the "update ready" notice's Reload button, which the
-    // page never offers inside the inspector's app (src/lib/pwa.ts `updateOfferedOn`). What is unsent lives in
+    // page never offers inside the inspector's app (src/functions/pwa.ts `updateOfferedOn`). What is unsent lives in
     // IndexedDB and survives the reload.
     if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
   });

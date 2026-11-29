@@ -3,8 +3,8 @@ import type { VisitChecklist } from "@academorix/oversight-api";
 import { ChecklistItemCard } from "@/components/checklist/item-card";
 import type { TypedView } from "@/components/checklist/use-typed";
 import { useChecklistWords } from "@/components/checklist/use-words";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 /**
  * The visit's items by section, each answered by its type: the body of the checklist on the tablet and on the

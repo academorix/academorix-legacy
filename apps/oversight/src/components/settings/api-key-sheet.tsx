@@ -3,11 +3,11 @@ import { useCreateApiKey, useIntentKey } from "@academorix/oversight-api/react";
 import { Button, Checkbox, Description, FieldError, Input, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { FieldLabel } from "@/components/field-label";
-import { Notice } from "@/components/notice";
-import { OverlayCancel } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { Picker } from "@/components/picker";
+import { FieldLabel } from "@/components/field-label/field-label";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { Picker } from "@/components/picker/picker";
 import { SubSheet, useSettingsStack } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
 import {
@@ -18,11 +18,11 @@ import {
   scopesIn,
   validateKey,
   type KeyProblem,
-} from "@/lib/api-keys";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { knownFields } from "@/lib/write-failure";
+} from "@/functions/api-keys";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { knownFields } from "@/functions/write-failure";
 
 /*
  * Settings, API keys: the form that makes a key. A name (what it is for, never a person), at least one scope

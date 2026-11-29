@@ -7,19 +7,23 @@ import { BindDeviceSheet } from "@/components/presence/bind-device-sheet";
 import { CantStartSheet } from "@/components/presence/cant-start-sheet";
 import { PlaceLine } from "@/components/presence/place-line";
 import { useStartWithStamp, useThisDevice } from "@/components/presence/use-presence";
-import { Notice } from "@/components/notice";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useOutbox, useVisitPackView, useVisitWrites } from "@/lib/inspector-outbox";
-import { notify } from "@/lib/notify";
-import { readPlaceOnce, type PlaceReading } from "@/lib/device-place";
+import { Notice } from "@/components/notice/notice";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import {
+  useOutbox,
+  useVisitPackView,
+  useVisitWrites,
+} from "@/components/inspector-outbox/inspector-outbox";
+import { notify } from "@/components/notify/notify";
+import { readPlaceOnce, type PlaceReading } from "@/functions/device-place";
 import {
   localPlaceCheck,
   lockOf,
   placeStatusOf,
   startActionOf,
   type StartAction,
-} from "@/lib/presence";
+} from "@/functions/presence";
 import { useWriteFail } from "@/components/settings/write-fail";
 
 /*

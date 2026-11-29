@@ -9,14 +9,14 @@ import type {
 import { Button, Disclosure } from "@heroui/react";
 
 import { type SummaryColumn, SummaryTable } from "@/components/kit-console/summary-table";
-import { EntityLink } from "@/components/entity-link";
-import { CountValue, QueryState, SafetyValue, useSafetyText } from "@/components/kit";
-import { Stat } from "@/components/kpi";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { CountValue, QueryState, SafetyValue, useSafetyText } from "@/components/kit/kit";
+import { Stat } from "@/components/kpi/kpi";
 import { heatStrength, type MapCluster, type MapShape } from "@/components/map";
-import { Notice } from "@/components/notice";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
+import { Notice } from "@/components/notice/notice";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
 
 import { Block } from "./map-parts";
 

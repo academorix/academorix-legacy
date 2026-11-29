@@ -6,7 +6,7 @@ import { pickText, type AppLocale } from "./locales";
  * The words of a jurisdiction (licence, inspection, case, warning, area, office) come from the
  * authority's profile, never from a screen (docs/standards/ui.md 5h). A message says
  * "{Inspections} today"; this fills `{Inspections}` with the authority's word in the reader's
- * language. The same forms as the web app (`apps/oversight/src/lib/i18n.tsx` `termValues`), so a
+ * language. The same forms as the web app (`apps/oversight/src/components/i18n/i18n.tsx` `termValues`), so a
  * message reads the same on both.
  *
  * Pure: `word` looks a catalogue key up (with an English fallback), so this runs in node.

@@ -1,7 +1,7 @@
 /* Oversight's per-script faces (owner, 16 Nov: the fifteen languages; LANGUAGES-15.md "Type for each
    script"). SIL OFL 1.1, unmodified WOFF2 files vendored so nothing loads from another address
    (public/fonts/README.md names each source). A face downloads only when a glyph of its script is
-   shown (unicode-range), so Latin pages never fetch them; src/styles-languages.css picks the
+   shown (unicode-range), so Latin pages never fetch them; src/styles/styles-languages.css picks the
    family for each language. */
 
 /* Arabic letters of Urdu (ur): Tajawal lacks ٹ ڈ ڑ ں ے */

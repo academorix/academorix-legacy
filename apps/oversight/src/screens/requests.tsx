@@ -2,27 +2,27 @@ import type { OversightSession, RequestRow, RequestTab } from "@academorix/overs
 import { Button } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { ApprovalStateChip } from "@/components/approval-kit";
-import { Ltr, OfficialLine } from "@/components/case-kit";
-import { EntityLink } from "@/components/entity-link";
-import { Panel } from "@/components/kit";
+import { ApprovalStateChip } from "@/components/approval-kit/approval-kit";
+import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { Panel } from "@/components/kit/kit";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { LiveAsOf } from "@/components/live-feed";
+import { LiveAsOf } from "@/components/live-feed/live-feed";
 import {
   ResourceTable,
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { Notice } from "@/components/notice";
-import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
-import { RequestSheet } from "@/components/request-sheet";
-import { RECORD_LISTS, useDrawers } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { useTextRef } from "@/lib/text-ref";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { Notice } from "@/components/notice/notice";
+import { RequestStatusChip, useRequestWords } from "@/components/request-kit/request-kit";
+import { RequestSheet } from "@/components/request-sheet/request-sheet";
+import { RECORD_LISTS, useDrawers } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * Named record requests (design canvas, board CcRequests): the one way a record about one child

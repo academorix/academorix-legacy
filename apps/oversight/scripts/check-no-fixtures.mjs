@@ -2,7 +2,7 @@
 /*
  * Screens never import fixtures and never call fetch (AGENTS.md rule 1, applied to Oversight).
  *
- *   node scripts/check-no-fixtures.mjs          source: only src/lib/backend.ts may import the
+ *   node scripts/check-no-fixtures.mjs          source: only src/functions/backend.ts may import the
  *                                               fixture or the HTTP adapter; nothing calls fetch,
  *                                               XMLHttpRequest, WebSocket, EventSource or sendBeacon.
  *   node scripts/check-no-fixtures.mjs --dist   build: fails when there is no dist/, when a source
@@ -39,14 +39,14 @@ const app = join(dirname(fileURLToPath(import.meta.url)), "..");
  * demo extension, the sample academy owners) are used only inside them.
  */
 const DEMO_FILE = new RegExp(
-  "^src/(components/(demo-menu|academy-side-kit)|screens/(demo-access|demo-sign-in|academy-side-[a-z]+)|lib/demo-gate)\\.tsx?$",
+  "^src/(components/(demo-menu|academy-side-kit)/\\2|screens/(demo-access|demo-sign-in|academy-side-[a-z]+)|functions/demo-gate)\\.tsx?$",
 );
 const DEMO_IMPORT =
   /(?:from\s+|import\(\s*)["'][^"']*\/(demo-menu|academy-side-kit|demo-access|demo-sign-in|academy-side-[a-z]+|demo-gate)["']/;
 const DEMO_HOOK =
   /\b(useDemo|useAcademyViewers|useStartSignIn|useStartEmailSignIn|useRedeemBetaCode|useAskForAccess)\b\s*\(/;
 /** The two files that may name a demo file, and only to load it behind `isDemo`. */
-const DEMO_LOADERS = new Set(["src/app.tsx", "src/components/app-shell.tsx"]);
+const DEMO_LOADERS = new Set(["src/app.tsx", "src/components/app-shell/app-shell.tsx"]);
 
 function files(dir, match = /\.(ts|tsx)$/) {
   const out = [];

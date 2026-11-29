@@ -69,7 +69,7 @@ test("the glass utility, the scrim, a phone frame's iOS chrome and fallbacks pas
   );
   assert.deepEqual(
     found(
-      "apps/oversight/src/styles.css",
+      "apps/oversight/src/styles/styles.css",
       `.s::before { backdrop-filter: var(--overlay-scrim-blur); }`,
     ),
     [],

@@ -1,6 +1,6 @@
-import { BandShape } from "@/components/kit";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { BandShape } from "@/components/kit/kit";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 import type { MapCluster } from "./oversight-map";
 

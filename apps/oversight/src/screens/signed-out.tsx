@@ -2,11 +2,11 @@ import { ArrowRightToSquare } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useSearchParams } from "react-router";
 
-import { EnvironmentStrip } from "@/components/environment-strip";
-import { PoweredBy } from "@/components/powered-by";
-import { LanguageMenu, ThemeToggle } from "@/components/preferences";
-import { useT } from "@/lib/i18n";
-import { signInStartUrl } from "@/lib/signin-url";
+import { EnvironmentStrip } from "@/components/environment-strip/environment-strip";
+import { PoweredBy } from "@/components/powered-by/powered-by";
+import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
+import { useT } from "@/components/i18n/i18n";
+import { signInStartUrl } from "@/functions/signin-url";
 
 /*
  * Where a sign-out lands, and where the Worker sends a sign-in that did not finish (`/signed-out?why=`):

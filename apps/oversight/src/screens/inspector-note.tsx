@@ -6,16 +6,21 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { CountedText } from "@/components/fields";
-import { PhotoStep } from "@/components/field-kit";
-import { OptionalMark } from "@/components/field-label";
-import { QueryState } from "@/components/kit";
+import { CountedText } from "@/components/fields/fields";
+import { PhotoStep } from "@/components/field-kit/field-kit";
+import { OptionalMark } from "@/components/field-label/field-label";
+import { QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Picker } from "@/components/picker";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { pickedPhoto, useOutbox, useQuickNotesView, useVisitWrites } from "@/lib/inspector-outbox";
-import { notify } from "@/lib/notify";
+import { Picker } from "@/components/picker/picker";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import {
+  pickedPhoto,
+  useOutbox,
+  useQuickNotesView,
+  useVisitWrites,
+} from "@/components/inspector-outbox/inspector-outbox";
+import { notify } from "@/components/notify/notify";
 
 import { PhoneBar } from "./inspector-visit";
 

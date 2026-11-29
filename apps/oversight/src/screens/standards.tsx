@@ -12,25 +12,25 @@ import { CodeCompare } from "@gravity-ui/icons";
 import { lazy, Suspense, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { GateChip, Ltr, OfficialLine } from "@/components/case-kit";
+import { GateChip, Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { AsOfLine, Loading, Panel, QueryState } from "@/components/kit";
+import { AsOfLine, Loading, Panel, QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { Notice } from "@/components/notice";
-import { StandardVersionsSheet } from "@/components/standard-versions-sheet";
-import { Pressable } from "@/components/pressable";
+import { Notice } from "@/components/notice/notice";
+import { StandardVersionsSheet } from "@/components/standard-versions-sheet/standard-versions-sheet";
+import { Pressable } from "@/components/pressable/pressable";
 import {
   ChangedChip,
   PackStatusChip,
   StandardsTabs,
   useStandardWords,
-} from "@/components/standards-kit";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useTextRef } from "@/lib/text-ref";
+} from "@/components/standards-kit/standards-kit";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * Standards (design canvas, boards CcStandards and CcPackPublish): what academies must meet, as
@@ -42,7 +42,7 @@ import { useTextRef } from "@/lib/text-ref";
  */
 
 const PackPublishSheet = lazy(async () => ({
-  default: (await import("@/components/pack-publish-sheet")).PackPublishSheet,
+  default: (await import("@/components/pack-publish-sheet/pack-publish-sheet")).PackPublishSheet,
 }));
 
 const SOURCES = [

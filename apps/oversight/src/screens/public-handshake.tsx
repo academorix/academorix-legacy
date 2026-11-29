@@ -9,14 +9,14 @@ import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 
-import { CodeField, type CodeState } from "@/components/code-field";
+import { CodeField, type CodeState } from "@/components/code-field/code-field";
 import { PublicFrame } from "@/components/handshake/public-frame";
 import { RepresentativeFields } from "@/components/handshake/representative-fields";
 import { VisitorCard } from "@/components/handshake/visitor-card";
-import { Panel } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { useFmt } from "@/lib/format";
+import { Panel } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { useFmt } from "@/functions/format";
 import {
   enteredCode,
   publicFailureOf,
@@ -24,10 +24,10 @@ import {
   representativeProblemsOf,
   tokenOfHash,
   type RepresentativeProblem,
-} from "@/lib/handshake";
-import { useI18n } from "@/lib/i18n";
-import { clock, secondsLeft } from "@/lib/countdown";
-import { useTick } from "@/lib/use-tick";
+} from "@/functions/handshake";
+import { useI18n } from "@/components/i18n/i18n";
+import { clock, secondsLeft } from "@/functions/countdown";
+import { useTick } from "@/hooks/use-tick";
 
 /*
  * The public page for an academy that is not on Academorix (`/confirm-visit#<token>`, no sign-in, never listed by a

@@ -2,12 +2,15 @@ import type { ActivityItem } from "@academorix/oversight-api";
 import { ArrowRight } from "@gravity-ui/icons";
 import { ListBox } from "@heroui/react";
 
-import { useAcademyLine, useAcademySideContext } from "@/components/academy-side-kit";
+import {
+  useAcademyLine,
+  useAcademySideContext,
+} from "@/components/academy-side-kit/academy-side-kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PageHeader } from "@/components/kit-console/page-header";
-import { Panel } from "@/components/kit";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { Panel } from "@/components/kit/kit";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The academy's side, home (design canvas, boards AcInspectionVisit and AcBadge: the Activity

@@ -1,6 +1,6 @@
 /*
  * The page of the two-tab outbox journey (run.mjs): the inspector app's own outbox pieces, put together the way
- * `src/lib/inspector-outbox.tsx` puts them together (the encrypted device vault, the Web Locks leader, the
+ * `src/components/inspector-outbox/inspector-outbox.tsx` puts them together (the encrypted device vault, the Web Locks leader, the
  * BroadcastChannel signal, the engine), with two differences: an item is sent to the journey's counting server
  * (`POST /__outbox/send`) instead of through the contract, so the server can say how many sends reached it, and
  * the official's device key is worked out on the page from their id (the server gives the real one).
@@ -10,10 +10,10 @@
  */
 import { importDeviceKey } from "@academorix/oversight-api/device-vault";
 
-import { createOutboxEngine, type OutboxEngine } from "../../src/lib/outbox-engine.ts";
-import { createLeader, createTabSignal } from "../../src/lib/outbox-leader.ts";
-import { openInspectorVault, vaultStore } from "../../src/lib/outbox-vault.ts";
-import type { OutboxDraft } from "../../src/lib/outbox.ts";
+import { createOutboxEngine, type OutboxEngine } from "../../src/functions/outbox-engine.ts";
+import { createLeader, createTabSignal } from "../../src/functions/outbox-leader.ts";
+import { openInspectorVault, vaultStore } from "../../src/functions/outbox-vault.ts";
+import type { OutboxDraft } from "../../src/functions/outbox.ts";
 
 interface HarnessState {
   ready: boolean;

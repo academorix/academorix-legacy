@@ -17,12 +17,12 @@ import { useState } from "react";
 
 import { SafetyPrompt } from "@/components/presence/safety-prompt";
 import { WayDone, WayFrame, useWayFail } from "@/components/presence/way-parts";
-import { ClockField, DayField } from "@/components/fields";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm } from "@/components/overlay";
-import { Picker } from "@/components/picker";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { ClockField, DayField } from "@/components/fields/fields";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The ways through that LEAVE the visit: not safe (help), the inspector cannot make it, a conflict of interest, an

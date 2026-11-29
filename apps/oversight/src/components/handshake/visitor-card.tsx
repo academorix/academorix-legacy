@@ -1,8 +1,8 @@
 import type { HandshakeInspector, LocalizedText, VisitKind } from "@academorix/oversight-api";
 
-import { PersonAvatar } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { useI18n } from "@/lib/i18n";
+import { PersonAvatar } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Who is at the door, as the academy sees it after reading a code: the inspector's name and APPROVED official photo,

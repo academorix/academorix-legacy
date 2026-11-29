@@ -24,18 +24,25 @@ import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { useEditGuard } from "@/components/conflict-guard";
-import { ChoiceCards } from "@/components/fields";
-import { QueryState } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm } from "@/components/overlay";
+import { useEditGuard } from "@/components/conflict-guard/conflict-guard";
+import { ChoiceCards } from "@/components/fields/fields";
+import { QueryState } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm } from "@/components/overlay/overlay";
 import { Block, Field, Ltr, SettingsPage, StateChip, useFail } from "@/components/settings/parts";
-import { paintBrand } from "@/lib/brand";
-import { contrast, cssToRgb, hexToRgb, rgbToHex, WHITE, WORDS_MIN } from "@/lib/brand-contrast";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { currentMode, type Mode } from "@/lib/theme";
+import { paintBrand } from "@/components/brand/brand";
+import {
+  contrast,
+  cssToRgb,
+  hexToRgb,
+  rgbToHex,
+  WHITE,
+  WORDS_MIN,
+} from "@/functions/brand-contrast";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { currentMode, type Mode } from "@/functions/theme";
 
 import { LOGO_SLOTS, LogoBlock, LogoMark, useLogoUrls, type LogoUrls } from "./settings-brand-logo";
 

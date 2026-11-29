@@ -2,10 +2,10 @@ import { Checkbox } from "@heroui/react";
 
 import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
-import { ChoiceCards } from "@/components/fields";
-import { FieldLabel } from "@/components/field-label";
-import { Picker } from "@/components/picker";
-import { useI18n } from "@/lib/i18n";
+import { ChoiceCards } from "@/components/fields/fields";
+import { FieldLabel } from "@/components/field-label/field-label";
+import { Picker } from "@/components/picker/picker";
+import { useI18n } from "@/components/i18n/i18n";
 
 /** More options than this are a searchable list, not cards (the shared picker). */
 const CARDS_UP_TO = 4;

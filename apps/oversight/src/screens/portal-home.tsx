@@ -5,7 +5,7 @@ import { Button } from "@heroui/react";
 import type { ComponentType, SVGProps } from "react";
 import { useNavigate } from "react-router";
 
-import { PremisesChip } from "@/components/academy-kit";
+import { PremisesChip } from "@/components/academy-kit/academy-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import {
   AsOfLine,
@@ -16,16 +16,16 @@ import {
   Panel,
   QueryState,
   useLicenceLine,
-} from "@/components/kit";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { ActionLink } from "@/components/pressable";
-import { Ltr } from "@/components/public-layout";
-import { VerifiedMark } from "@/components/verified-mark";
-import { useFmt } from "@/lib/format";
-import { useI18n, type OversightI18nValue } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { usePublicContext, usePublicWords } from "@/lib/public";
-import { useTextRef } from "@/lib/text-ref";
+} from "@/components/kit/kit";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { ActionLink } from "@/components/pressable/pressable";
+import { Ltr } from "@/components/public-layout/public-layout";
+import { VerifiedMark } from "@/components/verified-mark/verified-mark";
+import { useFmt } from "@/functions/format";
+import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { usePublicContext, usePublicWords } from "@/functions/public";
+import { useTextRef } from "@/functions/text-ref";
 import { StatusChip as KitStatusChip } from "@/components/kit-console/status-chip";
 
 /*

@@ -17,7 +17,7 @@ import { AnswerHistory } from "@/components/checklist/answer-history";
 import { AnswerChip, SeverityChip } from "@/components/checklist/chips";
 import { EvidenceRule } from "@/components/checklist/evidence-rule";
 import { useChecklistWords } from "@/components/checklist/use-words";
-import { CountedText } from "@/components/fields";
+import { CountedText } from "@/components/fields/fields";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import {
   alwaysOpen,
@@ -30,12 +30,12 @@ import {
   storableValue,
   type Draft,
   type Problem,
-} from "@/lib/checklist-draft";
-import { evidenceStatus, type ItemState } from "@/lib/checklist-items";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useVisitWrites } from "@/lib/inspector-outbox";
-import { notify } from "@/lib/notify";
+} from "@/functions/checklist-draft";
+import { evidenceStatus, type ItemState } from "@/functions/checklist-items";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useVisitWrites } from "@/components/inspector-outbox/inspector-outbox";
+import { notify } from "@/components/notify/notify";
 
 /**
  * One item of the pack, answered by its type: the item's words and guidance, what a "not met" gives (the pack's

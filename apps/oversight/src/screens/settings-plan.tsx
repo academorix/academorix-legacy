@@ -11,16 +11,16 @@ import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 
-import { ExportStatusSheet, useExportRun } from "@/components/export-run";
-import { HostingPicker } from "@/components/hosting-picker";
-import { PersonLine, QueryState } from "@/components/kit";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run/export-run";
+import { HostingPicker } from "@/components/hosting-picker/hosting-picker";
+import { PersonLine, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm } from "@/components/overlay";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm } from "@/components/overlay/overlay";
 import { Block, Field, Ltr, SettingsPage, useFail } from "@/components/settings/parts";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Settings: plan and contract (design canvas, board CcPricing). The annual fee is priced by the

@@ -4,14 +4,14 @@ import { useAddConnection, useIntentKey } from "@academorix/oversight-api/react"
 import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { Notice } from "@/components/notice";
-import { OverlayCancel } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { Picker } from "@/components/picker";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { Picker } from "@/components/picker/picker";
 import { SubSheet, useFail, useSettingsStack } from "@/components/settings/parts";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
 
 /*
  * Add a connection (board CcConnections, the button beside the title): another system or partner

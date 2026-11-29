@@ -11,24 +11,28 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { ApprovalPendingNotice, ApprovalSent, approvalHref } from "@/components/approval-kit";
+import {
+  ApprovalPendingNotice,
+  ApprovalSent,
+  approvalHref,
+} from "@/components/approval-kit/approval-kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { ActionLink } from "@/components/pressable";
-import { Ltr, OfficialLine } from "@/components/case-kit";
-import { EntityLink } from "@/components/entity-link";
-import { CountedText } from "@/components/fields";
-import { Fact, Facts, LoadError, Loading, Panel } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
+import { ActionLink } from "@/components/pressable/pressable";
+import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { CountedText } from "@/components/fields/fields";
+import { Fact, Facts, LoadError, Loading, Panel } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { RequestStatusChip, useRequestWords } from "@/components/request-kit/request-kit";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
-import { useTextRef } from "@/lib/text-ref";
-import { TextBlock } from "@/components/text-block";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
+import { useTextRef } from "@/functions/text-ref";
+import { TextBlock } from "@/components/text-block/text-block";
 
 /*
  * One request (design canvas, board CcRequestNew, "Waiting for your approval"): what was asked,

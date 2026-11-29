@@ -1,7 +1,7 @@
 import { useProofStep } from "@/components/presence/use-presence";
-import { useI18n } from "@/lib/i18n";
-import { pickedPhoto, useVisitWrites } from "@/lib/inspector-outbox";
-import { notify } from "@/lib/notify";
+import { useI18n } from "@/components/i18n/i18n";
+import { pickedPhoto, useVisitWrites } from "@/components/inspector-outbox/inspector-outbox";
+import { notify } from "@/components/notify/notify";
 import { useIntentKey } from "@academorix/oversight-api/react";
 import type { ChecklistPackItem, VisitChecklist } from "@academorix/oversight-api";
 

@@ -2,7 +2,7 @@ import { Chip } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { InlineHelp, LockedReason } from "@/components/kit-console/inline-help";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Parts the map's panels share (the sidebar and the aside are docked, never floating: the

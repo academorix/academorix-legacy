@@ -17,26 +17,26 @@ import {
   useAddItemPhoto,
   useFieldWords,
   VisitCloseForm,
-} from "@/components/field-kit";
+} from "@/components/field-kit/field-kit";
 import { HandshakeFacts } from "@/components/handshake/handshake-facts";
 import { HandshakeCard } from "@/components/handshake/inspector-handshake";
 import { IconButton } from "@/components/kit-console/icon-button";
-import { Loading, PersonAvatar, QueryState } from "@/components/kit";
+import { Loading, PersonAvatar, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Notice } from "@/components/notice";
+import { Notice } from "@/components/notice/notice";
 import { StartVisit } from "@/components/presence/start-visit";
 import { IncidentSheet } from "@/components/visit-mode/incident-sheet";
 import { ReportCard } from "@/components/visit-mode/report-card";
 import { VisitModeBar } from "@/components/visit-mode/mode-bar";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useSessionContext } from "@/lib/session";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useSessionContext } from "@/functions/session";
 import {
   useVisitPackView,
   useVisitView,
   type PackView,
   type VisitView,
-} from "@/lib/inspector-outbox";
+} from "@/components/inspector-outbox/inspector-outbox";
 
 /*
  * A visit in the inspector app (board CcInspectorApp): the checklist section by section with the

@@ -16,13 +16,13 @@ import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { AcademiesSwitch } from "@/components/academies-switch";
-import { ApprovalStateChip } from "@/components/approval-kit";
-import { StartRegistrationSheet } from "@/components/start-registration-sheet";
-import { BulkBar } from "@/components/bulk-bar";
-import { GateChip, Ltr } from "@/components/case-kit";
-import { EntityLink } from "@/components/entity-link";
-import { ExportMenu, type ExportTable } from "@/components/export-menu";
+import { AcademiesSwitch } from "@/components/academies-switch/academies-switch";
+import { ApprovalStateChip } from "@/components/approval-kit/approval-kit";
+import { StartRegistrationSheet } from "@/components/start-registration-sheet/start-registration-sheet";
+import { BulkBar } from "@/components/bulk-bar/bulk-bar";
+import { GateChip, Ltr } from "@/components/case-kit/case-kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { ExportMenu, type ExportTable } from "@/components/export-menu/export-menu";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import {
@@ -32,7 +32,7 @@ import {
   type SortState,
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { KpiTile, KpiTiles } from "@/components/kpi";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import {
   AsOfLine,
   BandChip,
@@ -43,14 +43,14 @@ import {
   usePrivacyText,
   useFindingsText,
   useLicenceLine,
-} from "@/components/kit";
+} from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { SPORTS, useOffices } from "@/components/map-filters";
-import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
-import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
+import { SPORTS, useOffices } from "@/components/map-filters/map-filters";
+import { PlanInspectionSheet } from "@/components/plan-inspection-sheet/plan-inspection-sheet";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
 
 /*
  * The academies register (design canvas, board CcRegister): every academy inside the official's

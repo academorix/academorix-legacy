@@ -30,18 +30,18 @@ import {
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { OptionalMark } from "@/components/field-label";
-import { FileUpload } from "@/components/file-upload";
+import { OptionalMark } from "@/components/field-label/field-label";
+import { FileUpload } from "@/components/file-upload/file-upload";
 import { SummaryTable } from "@/components/kit-console/summary-table";
-import { CountValue, Fact, Facts, Panel, QueryState } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { Ltr } from "@/components/public-layout";
-import { SuccessState } from "@/components/success-state";
-import { useFmt } from "@/lib/format";
-import { useI18n, type AppKey } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { importProblemsOf, shownProblems, type ImportProblem } from "@/lib/portal-import";
-import { usePublicContext, usePublicWords } from "@/lib/public";
+import { CountValue, Fact, Facts, Panel, QueryState } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { Ltr } from "@/components/public-layout/public-layout";
+import { SuccessState } from "@/components/success-state/success-state";
+import { useFmt } from "@/functions/format";
+import { useI18n, type AppKey } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { importProblemsOf, shownProblems, type ImportProblem } from "@/functions/portal-import";
+import { usePublicContext, usePublicWords } from "@/functions/public";
 
 /*
  * The quarterly report on the free portal (design canvas, board PortalSubmit): four steps of

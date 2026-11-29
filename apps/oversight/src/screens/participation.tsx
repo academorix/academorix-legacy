@@ -18,14 +18,14 @@ import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { useSearchParams } from "react-router";
 
-import { OfficialLine } from "@/components/case-kit";
-import { ExportStatusSheet, useExportRun } from "@/components/export-run";
-import { ChartFigure } from "@/components/chart-figure";
+import { OfficialLine } from "@/components/case-kit/case-kit";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run/export-run";
+import { ChartFigure } from "@/components/chart-figure/chart-figure";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { KpiTile, KpiTiles } from "@/components/kpi";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import {
   AsOfLine,
   CountValue,
@@ -34,12 +34,12 @@ import {
   QueryState,
   RateValue,
   usePrivacyText,
-} from "@/components/kit";
-import { useOffices } from "@/components/map-filters";
-import { Notice } from "@/components/notice";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
+} from "@/components/kit/kit";
+import { useOffices } from "@/components/map-filters/map-filters";
+import { Notice } from "@/components/notice/notice";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
 import { PathwayPanel } from "@/screens/pathway";
 
 /*

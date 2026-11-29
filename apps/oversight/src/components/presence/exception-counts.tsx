@@ -2,15 +2,15 @@ import type { OversightSession, VisitExceptionCount } from "@academorix/oversigh
 import { useVisitExceptionCounts } from "@academorix/oversight-api/react";
 import { useState } from "react";
 
-import { DayField } from "@/components/fields";
-import { QueryState } from "@/components/kit";
+import { DayField } from "@/components/fields/fields";
+import { QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Reports, "Visit exceptions" (PRESENCE-AND-PROOF.md section 4: "every way through is counted in reports"): the

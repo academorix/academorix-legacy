@@ -22,8 +22,8 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { EntityLink } from "@/components/entity-link";
-import { NoFiguresYet, useFirstFigures } from "@/components/first-run";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { NoFiguresYet, useFirstFigures } from "@/components/first-run/first-run";
 import {
   AsOfLine,
   PersonAvatar,
@@ -31,7 +31,7 @@ import {
   QueryState,
   useFindingsText,
   VisitChip,
-} from "@/components/kit";
+} from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { IconButton } from "@/components/kit-console/icon-button";
@@ -41,16 +41,16 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
-import { useOffices } from "@/components/map-filters";
-import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
+import { useOffices } from "@/components/map-filters/map-filters";
+import { PlanInspectionSheet } from "@/components/plan-inspection-sheet/plan-inspection-sheet";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { InspectionsTabs } from "@/components/inspections-tabs";
-import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { useTextRef } from "@/lib/text-ref";
-import { Code } from "@/components/public-layout";
+import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { useTextRef } from "@/functions/text-ref";
+import { Code } from "@/components/public-layout/public-layout";
 
 /*
  * The inspections calendar (design canvas, boards CcInspections and CcEntityDrawersP1): a month

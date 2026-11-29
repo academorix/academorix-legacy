@@ -1,6 +1,6 @@
 /*
  * The catalogue of a build mode (README "Production mode"). Pure: `vite.config.ts` hands it each
- * `locales/<code>/oversight.json` while it is imported, `check-strings.mjs` and `src/lib/mode-catalogue.test.ts`
+ * `locales/<code>/oversight.json` while it is imported, `check-strings.mjs` and `src/functions/__tests__/mode-catalogue.test.ts`
  * check it, nothing else reads it.
  *
  * Two rules, both decided by the catalogue itself, so no screen hard-codes a second wording:

@@ -2,18 +2,18 @@ import type { EnforcementLadder, LadderRow } from "@academorix/oversight-api";
 import { useEnforcementLadder } from "@academorix/oversight-api/react";
 import { Check, CircleXmark } from "@gravity-ui/icons";
 
-import { CaseStepChip, Ltr, OfficialLine } from "@/components/case-kit";
+import { CaseStepChip, Ltr, OfficialLine } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { Loading, Panel } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useSessionContext } from "@/lib/session";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { Loading, Panel } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useSessionContext } from "@/functions/session";
 
 /*
  * The enforcement ladder (design canvas, board CcEnforcementMap): how a case runs from a first

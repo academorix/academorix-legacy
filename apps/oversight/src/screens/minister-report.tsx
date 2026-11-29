@@ -6,10 +6,10 @@ import { Button } from "@heroui/react";
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { AuthorityMark } from "@/components/authority-mark";
-import { ExportStatusSheet, useExportRun } from "@/components/export-run";
+import { AuthorityMark } from "@/components/authority-mark/authority-mark";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run/export-run";
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { useCaseWords } from "@/components/case-kit";
+import { useCaseWords } from "@/components/case-kit/case-kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import {
@@ -24,13 +24,13 @@ import {
   useFindingsText,
   useSafetyText,
   VisitChip,
-} from "@/components/kit";
-import { useMode } from "@/lib/brand";
+} from "@/components/kit/kit";
+import { useMode } from "@/components/brand/brand";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
 import { useEditionNames } from "@/screens/reports";
 
 /*

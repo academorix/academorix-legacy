@@ -27,17 +27,17 @@ import {
   type SVGProps,
 } from "react";
 
-import { Loading } from "@/components/kit";
+import { Loading } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { OverlaySheet, usePhone } from "@/components/overlay";
-import { Picker } from "@/components/picker";
-import { useI18n, type AppKey } from "@/lib/i18n";
+import { OverlaySheet, usePhone } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
+import { useI18n, type AppKey } from "@/components/i18n/i18n";
 import {
   settingsSectionsFor,
   useSettingsWindow,
   type SettingsSection,
   type SettingsSheetName,
-} from "@/lib/settings-window";
+} from "@/functions/settings-window";
 
 import { SettingsStackProvider } from "./parts";
 

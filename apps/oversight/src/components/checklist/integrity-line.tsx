@@ -1,7 +1,11 @@
-import { ChoiceCards, CountedText } from "@/components/fields";
-import { useFmt } from "@/lib/format";
-import { INTEGRITY_MAX, type integrityProblem, type IntegrityDraft } from "@/lib/integrity-line";
-import { useI18n } from "@/lib/i18n";
+import { ChoiceCards, CountedText } from "@/components/fields/fields";
+import { useFmt } from "@/functions/format";
+import {
+  INTEGRITY_MAX,
+  type integrityProblem,
+  type IntegrityDraft,
+} from "@/functions/integrity-line";
+import { useI18n } from "@/components/i18n/i18n";
 
 /**
  * The inspector's integrity line, asked at the sign-off: that nothing was offered, or what was (a role and a few

@@ -2,8 +2,8 @@ import type { VisitChecklist, VisitReport } from "@academorix/oversight-api";
 import { CircleCheck, Clock, Minus, TriangleExclamation } from "@gravity-ui/icons";
 
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { factKey, handshakeFactsOf } from "@/lib/handshake";
-import { useI18n } from "@/lib/i18n";
+import { factKey, handshakeFactsOf } from "@/functions/handshake";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The handshake as facts of a visit, on its page and in its report: confirmed at the start, at the close, refused,

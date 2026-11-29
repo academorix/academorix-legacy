@@ -3,8 +3,8 @@ import { useCallback } from "react";
 
 import { IconButton } from "@/components/kit-console/icon-button";
 import { Field, Ltr } from "@/components/settings/parts";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Copying a value to the clipboard, said honestly: the browser may refuse (a blocked clipboard), and then

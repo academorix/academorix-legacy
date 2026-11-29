@@ -1,13 +1,13 @@
 import type { CoverageView, HeatmapView, PlanningZone } from "@academorix/oversight-api";
 import { lazy, Suspense } from "react";
 
-import { EntityLink } from "@/components/entity-link";
-import { Loading } from "@/components/kit";
-import { Notice } from "@/components/notice";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { Loading } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
 import { DetailsHead } from "@/components/work-surface/selection-aside";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { entityRefOf, type Selection } from "@/lib/work-surface";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { entityRefOf, type Selection } from "@/functions/work-surface";
 
 import { GapDetails } from "./map-layer-coverage";
 import { CellCard } from "./map-layer-heat";
@@ -22,7 +22,7 @@ import { CellCard } from "./map-layer-heat";
 
 // Its own chunk: the record bodies load when a record is first chosen, not with the map.
 const EntityDetails = lazy(async () => ({
-  default: (await import("@/components/entity-drawer")).EntityDetails,
+  default: (await import("@/components/entity-drawer/entity-drawer")).EntityDetails,
 }));
 
 /** What the Details tab says while nothing is chosen. */

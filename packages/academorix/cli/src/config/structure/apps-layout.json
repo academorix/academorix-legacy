@@ -382,7 +382,34 @@
           "root": "src"
         }
       ],
-      "testsInto": ["worker/"]
+      "testsInto": ["worker/"],
+      "fixups": [
+        {
+          "file": "apps/oversight/package.json",
+          "from": "--test src/lib/*.test.ts worker/*.test.ts",
+          "to": "--test \\\"src/**/__tests__/*.test.ts\\\" \\\"worker/__tests__/*.test.ts\\\""
+        },
+        {
+          "file": "apps/oversight/scripts/check-no-fixtures.mjs",
+          "from": "\"^src/(components/(demo-menu|academy-side-kit)|screens/(demo-access|demo-sign-in|academy-side-[a-z]+)|lib/demo-gate)\\\\.tsx?$\"",
+          "to": "\"^src/(components/(demo-menu|academy-side-kit)/\\\\2|screens/(demo-access|demo-sign-in|academy-side-[a-z]+)|functions/demo-gate)\\\\.tsx?$\""
+        },
+        {
+          "file": "apps/oversight/scripts/check-console-rules.mjs",
+          "from": "toast: [[\"src/lib/notify.ts\", \"the one notify wrapper\"]]",
+          "to": "toast: [[\"src/components/notify/notify.tsx\", \"the one notify wrapper\"]]"
+        },
+        {
+          "file": "apps/oversight/scripts/check-console-rules.mjs",
+          "from": "toast -> notify (@/lib/notify)",
+          "to": "toast -> notify (@/components/notify/notify)"
+        },
+        {
+          "file": "apps/oversight/scripts/check-console-rules.mjs",
+          "from": "@heroui/react outside lib/notify,",
+          "to": "@heroui/react outside components/notify,"
+        }
+      ]
     }
   }
 }

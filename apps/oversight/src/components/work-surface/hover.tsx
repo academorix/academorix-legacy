@@ -1,6 +1,6 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
-import { createHoverStore, type HoverStore } from "@/lib/work-surface";
+import { createHoverStore, type HoverStore } from "@/functions/work-surface";
 
 /*
  * The list twin's one shared hover (UI standard W9): the key of the mark or row the pointer or

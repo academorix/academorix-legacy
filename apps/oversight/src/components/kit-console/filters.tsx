@@ -4,9 +4,9 @@ import { Button, Chip, Popover, Tag, TagGroup } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState } from "react";
 
-import { OverlaySheet, usePhone } from "@/components/overlay";
-import { Picker } from "@/components/picker";
-import { useT } from "@/lib/i18n";
+import { OverlaySheet, usePhone } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The one filter control of a list or a map (docs/standards/ui.md 5g.7 "Filtering"): a

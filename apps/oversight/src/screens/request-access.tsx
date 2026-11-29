@@ -17,17 +17,17 @@ import {
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-import { AccessFrame, WithAccess } from "@/components/access-frame";
-import { FieldLabel } from "@/components/field-label";
-import { ChoiceCards } from "@/components/fields";
-import { Loading, LoadError, PersonAvatar } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { SuccessState } from "@/components/success-state";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { isDemo } from "@/lib/mode";
-import { notify } from "@/lib/notify";
+import { AccessFrame, WithAccess } from "@/components/access-frame/access-frame";
+import { FieldLabel } from "@/components/field-label/field-label";
+import { ChoiceCards } from "@/components/fields/fields";
+import { Loading, LoadError, PersonAvatar } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { SuccessState } from "@/components/success-state/success-state";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { isDemo } from "@/functions/mode";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Request access: the pages an authority uses to ask Academorix for Oversight and to accept the invitation its

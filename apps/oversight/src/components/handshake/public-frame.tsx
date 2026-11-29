@@ -1,13 +1,13 @@
 import { useRegisterContext } from "@academorix/oversight-api/react";
 import { useEffect, type ReactNode } from "react";
 
-import { AuthorityMark } from "@/components/authority-mark";
-import { Ltr } from "@/components/public-layout";
-import { LanguageMenu, ThemeToggle } from "@/components/preferences";
-import { PoweredBy } from "@/components/powered-by";
-import { useMode } from "@/lib/brand";
-import { useI18n, usePublishProfile } from "@/lib/i18n";
-import { usePublicWords } from "@/lib/public";
+import { AuthorityMark } from "@/components/authority-mark/authority-mark";
+import { Ltr } from "@/components/public-layout/public-layout";
+import { LanguageMenu, ThemeToggle } from "@/components/preferences/preferences";
+import { PoweredBy } from "@/components/powered-by/powered-by";
+import { useMode } from "@/components/brand/brand";
+import { useI18n, usePublishProfile } from "@/components/i18n/i18n";
+import { usePublicWords } from "@/functions/public";
 
 /*
  * The frame of the public confirmation page (`/confirm-visit`): no session, no menu, no register. It shows the

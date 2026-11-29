@@ -23,12 +23,12 @@ import { Segment } from "@heroui-pro/react/segment";
 import { useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { QueryState } from "@/components/kit";
+import { QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ErrorState } from "@/components/kit-console/error-state";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { AddConnectionSheet } from "@/components/settings/add-connection-sheet";
 import { useAdminText } from "@/components/settings/audit-text";
 import {
@@ -40,11 +40,11 @@ import {
   useSettingsStack,
 } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { addedActions, addedTone, isWaiting, splitAdded } from "@/lib/connection-states";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { useSettingsWindow } from "@/lib/settings-window";
+import { addedActions, addedTone, isWaiting, splitAdded } from "@/functions/connection-states";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { useSettingsWindow } from "@/functions/settings-window";
 
 /*
  * Settings: connections (design canvas, board CcConnections). One card per government system or

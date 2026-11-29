@@ -13,13 +13,17 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { ScopeSwitch } from "@/components/scope-switch";
-import { AiMark } from "@/components/ai-mark";
-import { ChartFigure } from "@/components/chart-figure";
-import { EntityLink } from "@/components/entity-link";
-import { ExportMenu, useSurfaceExport, type SurfaceExport } from "@/components/export-menu";
-import { ExportStatusSheet } from "@/components/export-run";
-import { KpiTile, KpiTiles, type KpiMenu, Stat } from "@/components/kpi";
+import { ScopeSwitch } from "@/components/scope-switch/scope-switch";
+import { AiMark } from "@/components/ai-mark/ai-mark";
+import { ChartFigure } from "@/components/chart-figure/chart-figure";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import {
+  ExportMenu,
+  useSurfaceExport,
+  type SurfaceExport,
+} from "@/components/export-menu/export-menu";
+import { ExportStatusSheet } from "@/components/export-run/export-run";
+import { KpiTile, KpiTiles, type KpiMenu, Stat } from "@/components/kpi/kpi";
 import {
   AsOfLine,
   BAND_ORDER,
@@ -32,20 +36,20 @@ import {
   SafetyValue,
   usePrivacyText,
   useSafetyText,
-} from "@/components/kit";
+} from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { useAssistantPanel } from "@/lib/assistant";
-import { useAddressValue } from "@/lib/address";
+import { useAssistantPanel } from "@/components/assistant/assistant";
+import { useAddressValue } from "@/functions/address";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { isBuilt } from "@/lib/nav";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { isBuilt } from "@/functions/nav";
 import { OverviewFirstRun } from "@/screens/overview-first-run";
 import { Clock, House } from "@gravity-ui/icons";
-import { Code } from "@/components/public-layout";
-import { Notice } from "@/components/notice";
-import { Widget } from "@/components/widget";
+import { Code } from "@/components/public-layout/public-layout";
+import { Notice } from "@/components/notice/notice";
+import { Widget } from "@/components/widget/widget";
 
 /*
  * The national overview (design canvas, board CcOverview): the standing picture for the head of

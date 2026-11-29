@@ -1,4 +1,4 @@
-import { ChangedWhileEditing } from "@/components/conflict-guard";
+import { ChangedWhileEditing } from "@/components/conflict-guard/conflict-guard";
 
 /*
  * "Someone changed this" (`aborted`, reason `stale_revision`): nothing was written. The form keeps

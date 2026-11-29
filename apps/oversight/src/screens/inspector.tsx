@@ -16,25 +16,29 @@ import { Button } from "@heroui/react";
 import { Suspense, useMemo, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
-import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit";
-import { EnvironmentChip } from "@/components/environment-strip";
-import { InspectorLock, InspectorNotices, useGuardedSignOut } from "@/components/inspector-status";
-import { Loading, PersonAvatar, QueryState, VisitChip } from "@/components/kit";
+import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit/field-kit";
+import { EnvironmentChip } from "@/components/environment-strip/environment-strip";
+import {
+  InspectorLock,
+  InspectorNotices,
+  useGuardedSignOut,
+} from "@/components/inspector-status/inspector-status";
+import { Loading, PersonAvatar, QueryState, VisitChip } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { PhoneFrame } from "@/components/phone-frame";
-import { Pressable } from "@/components/pressable";
-import { dataMode } from "@/lib/backend";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { PhoneFrame } from "@/components/phone-frame/phone-frame";
+import { Pressable } from "@/components/pressable/pressable";
+import { dataMode } from "@/functions/backend";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   useInspectorHost,
   useInspectorHomeView,
   useOutbox,
   useQuickNotesView,
-} from "@/lib/inspector-outbox";
-import { useNames } from "@/lib/names";
-import { visitsToPack } from "@/lib/visit-pack";
+} from "@/components/inspector-outbox/inspector-outbox";
+import { useNames } from "@/functions/names";
+import { visitsToPack } from "@/functions/visit-pack";
 
 import { OutboxView } from "./inspector-outbox";
 

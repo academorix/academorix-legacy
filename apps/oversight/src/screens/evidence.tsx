@@ -10,32 +10,36 @@ import { Button, Tabs } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { OfficialLine, useCaseWords } from "@/components/case-kit";
-import { BulkBar } from "@/components/bulk-bar";
-import { EntityLink } from "@/components/entity-link";
-import { EvidenceStatusChip, SafetyChip, useWaitWords } from "@/components/evidence-kit";
-import { Loading, Panel } from "@/components/kit";
+import { OfficialLine, useCaseWords } from "@/components/case-kit/case-kit";
+import { BulkBar } from "@/components/bulk-bar/bulk-bar";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import {
+  EvidenceStatusChip,
+  SafetyChip,
+  useWaitWords,
+} from "@/components/evidence-kit/evidence-kit";
+import { Loading, Panel } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Stat } from "@/components/kpi";
+import { Stat } from "@/components/kpi/kpi";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { LiveAsOf } from "@/components/live-feed";
+import { LiveAsOf } from "@/components/live-feed/live-feed";
 import {
   ResourceTable,
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { inServerOrder } from "@/lib/cursor-list";
-import { useKeyedState } from "@/lib/keyed-state";
-import { useOffices } from "@/components/map-filters";
-import { ActionLink } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { useTextRef } from "@/lib/text-ref";
+import { inServerOrder } from "@/functions/cursor-list";
+import { useKeyedState } from "@/functions/keyed-state";
+import { useOffices } from "@/components/map-filters/map-filters";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * Evidence (design canvas, board CcEvidenceQueue): what academies sent for the authority's

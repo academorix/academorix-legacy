@@ -12,14 +12,14 @@ import { FilePlus, TrashBin } from "@gravity-ui/icons";
 import { Button, Description, FieldError, Input, TextArea, TextField } from "@heroui/react";
 import { useRef, useState } from "react";
 
-import { FieldLabel } from "@/components/field-label";
-import { Loading } from "@/components/kit";
+import { FieldLabel } from "@/components/field-label/field-label";
+import { Loading } from "@/components/kit/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { IconButton } from "@/components/kit-console/icon-button";
-import { Notice } from "@/components/notice";
-import { OverlayCancel } from "@/components/overlay";
-import { Picker } from "@/components/picker";
-import { ReachPicker } from "@/components/reach-picker";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
+import { ReachPicker } from "@/components/reach-picker/reach-picker";
 import { StaleNotice } from "@/components/settings/stale-notice";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { SubSheet, useRoleName, useSettingsStack } from "@/components/settings/parts";
@@ -37,9 +37,9 @@ import {
   type DirectoryDraft,
   type GroupDraft,
   type Problem,
-} from "@/lib/directory-form";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+} from "@/functions/directory-form";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Settings, sign-in: the form that connects the authority's directory (SAML or OpenID Connect), maps its

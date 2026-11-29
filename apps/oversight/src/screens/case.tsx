@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
 
-import { ApprovalStateChip, CasePendingSteps } from "@/components/approval-kit";
+import { ApprovalStateChip, CasePendingSteps } from "@/components/approval-kit/approval-kit";
 import {
   CaseStepChip,
   CaseTimeline,
@@ -13,20 +13,20 @@ import {
   Ltr,
   OfficialLine,
   useCaseWords,
-} from "@/components/case-kit";
-import { EntityLink } from "@/components/entity-link";
-import { AppealFileSheet } from "@/components/appeal-file-sheet";
-import { IssueStepSheet } from "@/components/issue-step-sheet";
-import { BandChip, Fact, Facts, LicenceChip, Loading, OrgTile, Panel } from "@/components/kit";
+} from "@/components/case-kit/case-kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { AppealFileSheet } from "@/components/appeal-file-sheet/appeal-file-sheet";
+import { IssueStepSheet } from "@/components/issue-step-sheet/issue-step-sheet";
+import { BandChip, Fact, Facts, LicenceChip, Loading, OrgTile, Panel } from "@/components/kit/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { LockedReason } from "@/components/kit-console/inline-help";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { ActionLink } from "@/components/pressable";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
 
 /*
  * One case (design canvas, board CcCase): the timeline entry by entry, the facts, the dates it

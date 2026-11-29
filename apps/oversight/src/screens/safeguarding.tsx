@@ -21,9 +21,9 @@ import { useSearchParams } from "react-router";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { EntityLink } from "@/components/entity-link";
-import { ExportMenu } from "@/components/export-menu";
-import { LeadContactSheet } from "@/components/lead-contact-sheet";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { ExportMenu } from "@/components/export-menu/export-menu";
+import { LeadContactSheet } from "@/components/lead-contact-sheet/lead-contact-sheet";
 import {
   AsOfLine,
   BandChip,
@@ -35,19 +35,19 @@ import {
   SafetyValue,
   usePrivacyText,
   useSafetyText,
-} from "@/components/kit";
+} from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { ALL, ScopePicker } from "@/components/map-filters";
-import { Notice } from "@/components/notice";
-import { Picker } from "@/components/picker";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { ALL, ScopePicker } from "@/components/map-filters/map-filters";
+import { Notice } from "@/components/notice/notice";
+import { Picker } from "@/components/picker/picker";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { ActionLink } from "@/components/pressable";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Safeguarding (design canvas, boards CcSafeguarding and CcStates "No access"): counts and times

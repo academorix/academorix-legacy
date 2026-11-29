@@ -4,12 +4,12 @@ import { useIntentKey } from "@academorix/oversight-api/react";
 import { Button, Checkbox, CheckboxGroup, FieldError, Label } from "@heroui/react";
 import { useState } from "react";
 
-import { ChoiceCards, ClockField, CountedText } from "@/components/fields";
-import { Notice } from "@/components/notice";
-import { OverlaySheet } from "@/components/overlay";
-import { Picker } from "@/components/picker";
-import { useI18n } from "@/lib/i18n";
-import { useVisitWrites } from "@/lib/inspector-outbox";
+import { ChoiceCards, ClockField, CountedText } from "@/components/fields/fields";
+import { Notice } from "@/components/notice/notice";
+import { OverlaySheet } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
+import { useI18n } from "@/components/i18n/i18n";
+import { useVisitWrites } from "@/components/inspector-outbox/inspector-outbox";
 import {
   AGE_BANDS,
   clockOfDate,
@@ -27,8 +27,8 @@ import {
   withKind,
   type IncidentDraft,
   type IncidentProblem,
-} from "@/lib/incident-form";
-import { notify } from "@/lib/notify";
+} from "@/functions/incident-form";
+import { notify } from "@/components/notify/notify";
 
 /*
  * "Report an incident" (wave 5): something that happens during the visit, written as a structured report: a kind,

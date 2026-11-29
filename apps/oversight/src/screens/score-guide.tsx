@@ -3,14 +3,14 @@ import { useScoreGuide } from "@academorix/oversight-api/react";
 import { BarChart } from "@heroui-pro/react/bar-chart";
 import { useSearchParams } from "react-router";
 
-import { GateChip, Ltr, useCaseWords } from "@/components/case-kit";
-import { ChartFigure } from "@/components/chart-figure";
+import { GateChip, Ltr, useCaseWords } from "@/components/case-kit/case-kit";
+import { ChartFigure } from "@/components/chart-figure/chart-figure";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { BandChip, BandShape, DataBar, Panel, QueryState } from "@/components/kit";
-import { useFmt } from "@/lib/format";
-import { useI18n, type OversightI18nValue } from "@/lib/i18n";
+import { BandChip, BandShape, DataBar, Panel, QueryState } from "@/components/kit/kit";
+import { useFmt } from "@/functions/format";
+import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
 
 type Translate = OversightI18nValue["t"];
 type Fmt = ReturnType<typeof useFmt>;

@@ -4,19 +4,25 @@ import { Button } from "@heroui/react";
 import { useEffect } from "react";
 import { useParams } from "react-router";
 
-import { ApplicationStatusChip, ApplicationTimeline } from "@/components/application-kit";
-import { DecideApplicationSheet, RequestInformationSheet } from "@/components/application-sheets";
-import { Ltr } from "@/components/case-kit";
-import { Fact, Facts, Panel, QueryState } from "@/components/kit";
+import {
+  ApplicationStatusChip,
+  ApplicationTimeline,
+} from "@/components/application-kit/application-kit";
+import {
+  DecideApplicationSheet,
+  RequestInformationSheet,
+} from "@/components/application-sheets/application-sheets";
+import { Ltr } from "@/components/case-kit/case-kit";
+import { Fact, Facts, Panel, QueryState } from "@/components/kit/kit";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { canRequestInformation, decisionsFor, lastRequest, pollMs } from "@/lib/applications";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { canRequestInformation, decisionsFor, lastRequest, pollMs } from "@/functions/applications";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
 
 /*
  * One application (board CcRegister): who applied, where it stands, its timeline and what the official may do

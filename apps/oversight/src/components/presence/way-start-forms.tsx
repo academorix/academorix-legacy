@@ -7,15 +7,15 @@ import {
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { CodeField, type CodeState } from "@/components/code-field";
+import { CodeField, type CodeState } from "@/components/code-field/code-field";
 import { useStamper, useStartWithStamp } from "@/components/presence/use-presence";
 import { WayDone, WayFrame, useWayFail } from "@/components/presence/way-parts";
-import { CountedText } from "@/components/fields";
-import { Notice } from "@/components/notice";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { REASON_MAX, REASON_MIN, reasonProblemOf, sixDigits } from "@/lib/presence";
-import { isStepUpFailure, writeFailureOf } from "@/lib/write-failure";
+import { CountedText } from "@/components/fields/fields";
+import { Notice } from "@/components/notice/notice";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { REASON_MAX, REASON_MIN, reasonProblemOf, sixDigits } from "@/functions/presence";
+import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure";
 
 /*
  * The ways through the lock that END in a start: the licence code on the academy's own screen (weak signal or

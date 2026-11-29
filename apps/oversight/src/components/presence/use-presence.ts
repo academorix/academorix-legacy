@@ -13,27 +13,32 @@ import {
 } from "@academorix/oversight-api/react";
 import { useCallback, useEffect, useMemo } from "react";
 
-import { isNetworkLike } from "@/lib/error-view";
+import { isNetworkLike } from "@/functions/error-view";
 import {
   forgetDevice,
   ownDevices,
   rememberDevice,
   rememberedDevice,
   thisDeviceOf,
-} from "@/lib/bound-devices";
-import { readPlaceOnce, type PlaceReading } from "@/lib/device-place";
+} from "@/functions/bound-devices";
+import { readPlaceOnce, type PlaceReading } from "@/functions/device-place";
 import {
   useInspectorHost,
   useOutbox,
   useVisitPackView,
   useVisitWrites,
-} from "@/lib/inspector-outbox";
-import { isDemo } from "@/lib/mode";
-import type { StampInput, StampLink } from "@/lib/outbox-draft";
-import { lockOf, packChallengesLeft, pickPackChallenge, stampSignalsOf } from "@/lib/presence";
-import { signChallenge } from "@/lib/passkey";
-import { useSessionContext } from "@/lib/session";
-import { useTick } from "@/lib/use-tick";
+} from "@/components/inspector-outbox/inspector-outbox";
+import { isDemo } from "@/functions/mode";
+import type { StampInput, StampLink } from "@/functions/outbox-draft";
+import {
+  lockOf,
+  packChallengesLeft,
+  pickPackChallenge,
+  stampSignalsOf,
+} from "@/functions/presence";
+import { signChallenge } from "@/functions/passkey";
+import { useSessionContext } from "@/functions/session";
+import { useTick } from "@/hooks/use-tick";
 
 /*
  * The hooks of the presence lock (docs: PRESENCE-AND-PROOF.md). Everything goes through the contract's hooks: the

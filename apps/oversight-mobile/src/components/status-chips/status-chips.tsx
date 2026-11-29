@@ -15,7 +15,7 @@ import {
 
 /*
  * Status as a word, an icon and a colour together, never the colour alone (AGENTS.md rule 6). The
- * tones are the web app's (`apps/oversight/src/components/kit.tsx`): the status colours stay the
+ * tones are the web app's (`apps/oversight/src/components/kit/kit.tsx`): the status colours stay the
  * Academorix ones in every authority's brand (docs/standards/ui.md 5h).
  */
 

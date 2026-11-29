@@ -7,10 +7,10 @@ import type {
 import { Tabs } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { ApprovalSheet } from "@/components/approval-sheet";
-import { ApprovalStateChip, useApprovalWords } from "@/components/approval-kit";
-import { Ltr, OfficialLine } from "@/components/case-kit";
-import { EntityLink } from "@/components/entity-link";
+import { ApprovalSheet } from "@/components/approval-sheet/approval-sheet";
+import { ApprovalStateChip, useApprovalWords } from "@/components/approval-kit/approval-kit";
+import { Ltr, OfficialLine } from "@/components/case-kit/case-kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import {
   ResourceTable,
@@ -27,10 +27,10 @@ import {
   scopesFor,
   stateCount,
   stateTabsFor,
-} from "@/lib/approvals";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+} from "@/functions/approvals";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Approvals (boards CcApprovals, CcApprovalChain): a governed action does not apply when it is asked

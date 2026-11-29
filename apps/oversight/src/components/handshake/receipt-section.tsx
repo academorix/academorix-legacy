@@ -1,10 +1,10 @@
 import type { VisitChecklist } from "@academorix/oversight-api";
 import { useCallback, useState } from "react";
 
-import { ChoiceCards } from "@/components/fields";
+import { ChoiceCards } from "@/components/fields/fields";
 import { HandshakeCard } from "@/components/handshake/inspector-handshake";
 import { RepresentativeFields } from "@/components/handshake/representative-fields";
-import { Notice } from "@/components/notice";
+import { Notice } from "@/components/notice/notice";
 import {
   closePartOf,
   RECEIPT_CHOICES,
@@ -12,8 +12,8 @@ import {
   type ReceiptChoice,
   type RepresentativeProblem,
   type SignedOn,
-} from "@/lib/handshake";
-import { useI18n } from "@/lib/i18n";
+} from "@/functions/handshake";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * What the academy did at the close, on the inspector's sign-off (INSPECTION-END-TO-END.md section 8): the close

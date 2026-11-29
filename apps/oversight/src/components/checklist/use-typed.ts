@@ -7,8 +7,8 @@ import {
   sectionsOf,
   type ItemState,
   type SectionView,
-} from "@/lib/checklist-items";
-import { useOutbox, useVisitLedger } from "@/lib/inspector-outbox";
+} from "@/functions/checklist-items";
+import { useOutbox, useVisitLedger } from "@/components/inspector-outbox/inspector-outbox";
 
 const NO_PENDING: ReadonlySet<string> = new Set();
 

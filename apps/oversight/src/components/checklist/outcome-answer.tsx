@@ -3,11 +3,11 @@ import { Check } from "@gravity-ui/icons";
 
 import { useChecklistWords } from "@/components/checklist/use-words";
 import type { AnswerControlProps } from "@/components/checklist/types";
-import { Segment } from "@/components/field-kit";
-import { CountedText } from "@/components/fields";
-import { REASON_MAX } from "@/lib/checklist-draft";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { Segment } from "@/components/field-kit/field-kit";
+import { CountedText } from "@/components/fields/fields";
+import { REASON_MAX } from "@/functions/checklist-draft";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 
 const OUTCOMES: readonly ChecklistAnswer[] = ["met", "not_met", "not_seen", "not_applicable"];
 

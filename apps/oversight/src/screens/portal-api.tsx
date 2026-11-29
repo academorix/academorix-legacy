@@ -2,13 +2,13 @@ import type { ImportErrorExample, PortalApiGuide } from "@academorix/oversight-a
 import { usePortalApiGuide } from "@academorix/oversight-api/react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { Panel, QueryState } from "@/components/kit";
+import { Panel, QueryState } from "@/components/kit/kit";
 import { PageHeader } from "@/components/kit-console/page-header";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n, type OversightI18nValue } from "@/lib/i18n";
-import { usePublicContext } from "@/lib/public";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
+import { usePublicContext } from "@/functions/public";
 
 /*
  * The import API for other academy software (design canvas, board PortalApi): public

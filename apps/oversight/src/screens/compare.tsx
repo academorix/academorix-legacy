@@ -5,8 +5,8 @@ import { CircleCheck, CircleDashed, CircleXmark, Xmark } from "@gravity-ui/icons
 import { useSearchParams } from "react-router";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { EntityLink } from "@/components/entity-link";
-import { ExportMenu } from "@/components/export-menu";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { ExportMenu } from "@/components/export-menu/export-menu";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -23,14 +23,14 @@ import {
   RateValue,
   useFindingsText,
   usePrivacyText,
-} from "@/components/kit";
+} from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Notice } from "@/components/notice";
-import { AcademyPicker } from "@/components/academy-picker";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { useTextRef } from "@/lib/text-ref";
+import { Notice } from "@/components/notice/notice";
+import { AcademyPicker } from "@/components/academy-picker/academy-picker";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * Compare academies (design canvas, board CcCompare): up to four academies side by side, against

@@ -11,15 +11,15 @@ import { Button, FieldError, Input, Label, Description, TextField } from "@herou
 import { useState } from "react";
 
 import { IconButton } from "@/components/kit-console/icon-button";
-import { Notice } from "@/components/notice";
-import { OverlayCancel } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { Picker } from "@/components/picker";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { Picker } from "@/components/picker/picker";
 import { SubSheet, useFail, useRoleName, useSettingsStack } from "@/components/settings/parts";
-import { freeActions } from "@/lib/approvals";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
+import { freeActions } from "@/functions/approvals";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
 
 /*
  * Add a chain (board CcApprovalChain, the button beside Export): an approval chain for an action

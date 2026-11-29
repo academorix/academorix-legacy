@@ -16,18 +16,18 @@ import {
   Ltr,
   OfficialLine,
   useCaseWords,
-} from "@/components/case-kit";
+} from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { EntityLink } from "@/components/entity-link";
+import { EntityLink } from "@/components/entity-link/entity-link";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { Panel, PersonLine, QueryState, useFindingsText, VisitChip } from "@/components/kit";
+import { Panel, PersonLine, QueryState, useFindingsText, VisitChip } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { ActionLink } from "@/components/pressable";
-import { useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useTextRef } from "@/lib/text-ref";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * The academy page's Inspections and Cases tabs (design canvas, board CcAcademy: "Inspections 6",

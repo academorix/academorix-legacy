@@ -7,20 +7,20 @@ import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "react-router";
 
-import { ExportStatusSheet, useExportRun } from "@/components/export-run";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run/export-run";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { LoadError, Loading } from "@/components/kit";
-import { MenuButton } from "@/components/menu-button";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { ReportSheet } from "@/components/report-document";
-import { useReportPrint } from "@/components/report-print";
-import { ReportScheduleSheet } from "@/components/report-schedule-sheet";
-import { useRouteSheet } from "@/lib/drawer";
-import { useI18n } from "@/lib/i18n";
-import { useReportWords } from "@/components/report-words";
+import { LoadError, Loading } from "@/components/kit/kit";
+import { MenuButton } from "@/components/menu-button/menu-button";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { ReportSheet } from "@/components/report-document/report-document";
+import { useReportPrint } from "@/components/report-print/report-print";
+import { ReportScheduleSheet } from "@/components/report-schedule-sheet/report-schedule-sheet";
+import { useRouteSheet } from "@/functions/drawer";
+import { useI18n } from "@/components/i18n/i18n";
+import { useReportWords } from "@/components/report-words/report-words";
 
 /*
  * One report (design canvas, board CcReports; the pages follow CcMinisterReportP1 and P2): the

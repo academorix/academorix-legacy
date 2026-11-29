@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { IconButton } from "./icon-button";
 import {

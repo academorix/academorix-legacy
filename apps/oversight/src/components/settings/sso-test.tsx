@@ -5,10 +5,10 @@ import { Button } from "@heroui/react";
 
 import { Block, StateChip } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { testReport, testVerdict, type TestLine } from "@/lib/directory-form";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { testReport, testVerdict, type TestLine } from "@/functions/directory-form";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * Settings, sign-in: the test sign-in and its result in words. A test signs no one in and changes nothing

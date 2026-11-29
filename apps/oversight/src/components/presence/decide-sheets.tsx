@@ -8,16 +8,16 @@ import {
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { ChoiceCards, CountedText } from "@/components/fields";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
+import { ChoiceCards, CountedText } from "@/components/fields/fields";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { useDistanceWords } from "@/components/presence/place-line";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { REASON_MAX, REASON_MIN, reasonProblemOf } from "@/lib/presence";
-import { decideWayOf, measureStage, reasonRequired } from "@/lib/visit-exceptions";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { REASON_MAX, REASON_MIN, reasonProblemOf } from "@/functions/presence";
+import { decideWayOf, measureStage, reasonRequired } from "@/functions/visit-exceptions";
 
 /*
  * Deciding an exception (spec 12.3), one sheet for the nine kinds. Which call decides it depends on the kind and is the

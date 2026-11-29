@@ -20,18 +20,18 @@ import { ArrowRight, Lock, Persons } from "@gravity-ui/icons";
 import { Button, Chip, Label, Switch } from "@heroui/react";
 import { Fragment, useState } from "react";
 
-import { useApprovalWords } from "@/components/approval-kit";
+import { useApprovalWords } from "@/components/approval-kit/approval-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { ExportMenu } from "@/components/export-menu";
+import { ExportMenu } from "@/components/export-menu/export-menu";
 import { AddChainSheet } from "@/components/settings/add-chain-sheet";
-import { CountedText, DayField } from "@/components/fields";
-import { PersonLine, QueryState } from "@/components/kit";
+import { CountedText, DayField } from "@/components/fields/fields";
+import { PersonLine, QueryState } from "@/components/kit/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { Notice } from "@/components/notice";
-import { OverlayCancel } from "@/components/overlay";
-import { Picker } from "@/components/picker";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel } from "@/components/overlay/overlay";
+import { Picker } from "@/components/picker/picker";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import {
   Block,
   SettingsPage,
@@ -41,11 +41,11 @@ import {
   useRoleName,
   useSettingsStack,
 } from "@/components/settings/parts";
-import { ruleLinesOf, ungoverned } from "@/lib/approvals";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
+import { ruleLinesOf, ungoverned } from "@/functions/approvals";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
 
 /*
  * Settings: approvals (design canvas, board CcApprovalChain). Who proposes, reviews and approves

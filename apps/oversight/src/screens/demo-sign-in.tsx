@@ -15,11 +15,11 @@ import { ArrowRightToSquare, CircleCheck, Key, ShieldCheck } from "@gravity-ui/i
 import { Button, Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { PersonAvatar } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { PersonAvatar } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 import { SignInFrame } from "./sign-in";
 

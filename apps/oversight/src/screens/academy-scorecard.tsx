@@ -4,19 +4,26 @@ import { CircleDashed, CircleInfo, Clock } from "@gravity-ui/icons";
 import { AreaChart } from "@heroui-pro/react/area-chart";
 import { Disclosure } from "@heroui/react";
 
-import { StandardValueText, useSourceLine } from "@/components/academy-kit";
-import { GateChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit";
-import { ChartFigure } from "@/components/chart-figure";
+import { StandardValueText, useSourceLine } from "@/components/academy-kit/academy-kit";
+import { GateChip, Ltr, OfficialLine, useCaseWords } from "@/components/case-kit/case-kit";
+import { ChartFigure } from "@/components/chart-figure/chart-figure";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { EntityLink } from "@/components/entity-link";
-import { AsOfLine, BandChip, Panel, PillarLine, QueryState, SafetyValue } from "@/components/kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import {
+  AsOfLine,
+  BandChip,
+  Panel,
+  PillarLine,
+  QueryState,
+  SafetyValue,
+} from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Notice } from "@/components/notice";
-import { ActionLink, Pressable } from "@/components/pressable";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useSessionContext } from "@/lib/session";
-import { useTextRef } from "@/lib/text-ref";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink, Pressable } from "@/components/pressable/pressable";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useSessionContext } from "@/functions/session";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * The scorecard (design canvas, board CcScorecard): the score with its band, six months of

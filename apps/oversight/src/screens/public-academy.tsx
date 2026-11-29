@@ -6,20 +6,28 @@ import { Button, Disclosure } from "@heroui/react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { AuthorityMark } from "@/components/authority-mark";
-import { PremisesChip } from "@/components/academy-kit";
+import { AuthorityMark } from "@/components/authority-mark/authority-mark";
+import { PremisesChip } from "@/components/academy-kit/academy-kit";
 import { SummaryTable } from "@/components/kit-console/summary-table";
-import { BandChip, Fact, Facts, LicenceChip, Loading, LoadError, Panel } from "@/components/kit";
+import {
+  BandChip,
+  Fact,
+  Facts,
+  LicenceChip,
+  Loading,
+  LoadError,
+  Panel,
+} from "@/components/kit/kit";
 import { LazyOversightMap } from "@/components/map";
-import { Notice } from "@/components/notice";
-import { ActionLink } from "@/components/pressable";
-import { Ltr } from "@/components/public-layout";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { isDemo } from "@/lib/mode";
-import { useNames } from "@/lib/names";
-import { usePublicContext, usePublicWords } from "@/lib/public";
-import { useTextRef } from "@/lib/text-ref";
+import { Notice } from "@/components/notice/notice";
+import { ActionLink } from "@/components/pressable/pressable";
+import { Ltr } from "@/components/public-layout/public-layout";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { isDemo } from "@/functions/mode";
+import { useNames } from "@/functions/names";
+import { usePublicContext, usePublicWords } from "@/functions/public";
+import { useTextRef } from "@/functions/text-ref";
 
 import { usePublicLicenceLine } from "./public-register";
 

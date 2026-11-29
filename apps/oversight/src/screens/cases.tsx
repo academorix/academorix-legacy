@@ -12,28 +12,28 @@ import {
   Ltr,
   OfficialLine,
   useCaseWords,
-} from "@/components/case-kit";
-import { ApprovalStateChip } from "@/components/approval-kit";
-import { CaseOpenSheet } from "@/components/case-open-sheet";
-import { EntityLink } from "@/components/entity-link";
-import { ExportMenu, type ExportTable } from "@/components/export-menu";
+} from "@/components/case-kit/case-kit";
+import { ApprovalStateChip } from "@/components/approval-kit/approval-kit";
+import { CaseOpenSheet } from "@/components/case-open-sheet/case-open-sheet";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { ExportMenu, type ExportTable } from "@/components/export-menu/export-menu";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { LiveAsOf } from "@/components/live-feed";
+import { LiveAsOf } from "@/components/live-feed/live-feed";
 import {
   ResourceTable,
   type ResourceColumn,
   type RowAction,
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { ActionLink } from "@/components/pressable";
-import { useOffices } from "@/components/map-filters";
-import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { useTextRef } from "@/lib/text-ref";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useOffices } from "@/components/map-filters/map-filters";
+import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/functions/drawer";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { useTextRef } from "@/functions/text-ref";
 
 /*
  * Cases (design canvas, board CcCases): every suspected breach from the first notice to

@@ -1,6 +1,6 @@
 // Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/platform/error-state.tsx)
-import { openStepUp } from "@/components/step-up";
-import { useRetryAfter } from "@/components/retry-after";
+import { openStepUp } from "@/components/step-up/step-up";
+import { useRetryAfter } from "@/components/retry-after/retry-after";
 import {
   ArrowRotateLeft,
   CircleExclamation,
@@ -12,8 +12,8 @@ import {
 } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
-import { errorCategoryOf, errorViewOf, type ErrorCategory } from "@/lib/error-view";
-import { useI18n } from "@/lib/i18n";
+import { errorCategoryOf, errorViewOf, type ErrorCategory } from "@/functions/error-view";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Inline error (docs/standards/ui.md 5g.7 "States every data view has"): says what failed, why,

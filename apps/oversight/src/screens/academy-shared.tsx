@@ -17,10 +17,10 @@ import { Button, Input, Label, TextField } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
 import { DocStatusChip } from "@/screens/academy-licence";
-import { Ltr } from "@/components/case-kit";
+import { Ltr } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { ChoiceCards, CountedText } from "@/components/fields";
-import { EntityLink } from "@/components/entity-link";
+import { ChoiceCards, CountedText } from "@/components/fields/fields";
+import { EntityLink } from "@/components/entity-link/entity-link";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import {
   AsOfLine,
@@ -31,15 +31,15 @@ import {
   QueryState,
   usePrivacyText,
   useSafetyText,
-} from "@/components/kit";
-import { ActionLink } from "@/components/pressable";
-import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
-import { useFmt } from "@/lib/format";
-import { useI18n, type OversightI18nValue } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
-import { useTextRef } from "@/lib/text-ref";
-import { TextBlock } from "@/components/text-block";
+} from "@/components/kit/kit";
+import { ActionLink } from "@/components/pressable/pressable";
+import { RequestStatusChip, useRequestWords } from "@/components/request-kit/request-kit";
+import { useFmt } from "@/functions/format";
+import { useI18n, type OversightI18nValue } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
+import { useTextRef } from "@/functions/text-ref";
+import { TextBlock } from "@/components/text-block/text-block";
 import { StatusChip } from "@/components/kit-console/status-chip";
 
 /*

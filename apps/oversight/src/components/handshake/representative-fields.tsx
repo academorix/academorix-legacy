@@ -1,14 +1,14 @@
 import { Description, FieldError, Input, TextField } from "@heroui/react";
 
-import { FieldLabel } from "@/components/field-label";
-import { Picker } from "@/components/picker";
-import { useFmt } from "@/lib/format";
+import { FieldLabel } from "@/components/field-label/field-label";
+import { Picker } from "@/components/picker/picker";
+import { useFmt } from "@/functions/format";
 import {
   REPRESENTATIVE_NAME_MAX,
   REPRESENTATIVE_ROLES,
   type RepresentativeProblem,
-} from "@/lib/handshake";
-import { useI18n } from "@/lib/i18n";
+} from "@/functions/handshake";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Who stands for the academy: a role and a name as the person gives it. Always an adult, never a child; the name is

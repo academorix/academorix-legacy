@@ -11,7 +11,7 @@ import {
 } from "react";
 
 import { IconButton } from "@/components/kit-console/icon-button";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   PANELS,
   clampWidth,
@@ -25,7 +25,7 @@ import {
   widestFor,
   type PanelSide,
   type SurfaceMemory,
-} from "@/lib/work-surface";
+} from "@/functions/work-surface";
 
 /*
  * The two docked panels of a work surface (UI standard W5): the secondary sidebar on the start

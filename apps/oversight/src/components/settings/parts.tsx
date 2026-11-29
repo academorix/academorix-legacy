@@ -3,10 +3,10 @@ import { clsx } from "clsx";
 import { createContext, useCallback, useContext, type ReactNode } from "react";
 
 import { LifecycleChip, type Lifecycle } from "@/components/kit-console/status-chip";
-import { OverlaySheet, type OverlayWidth } from "@/components/overlay";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import type { SettingsSheetName } from "@/lib/settings-window";
+import { OverlaySheet, type OverlayWidth } from "@/components/overlay/overlay";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import type { SettingsSheetName } from "@/functions/settings-window";
 
 /*
  * The parts every section of the Settings window shares: the centred settings column, the sheet

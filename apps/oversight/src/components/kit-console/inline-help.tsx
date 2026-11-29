@@ -4,8 +4,8 @@ import { Button, Popover } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 
-import { ActionLink } from "@/components/pressable";
-import { useI18n } from "@/lib/i18n";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * InlineHelp: the one "label + help" primitive (docs/standards/ui.md 5a "Inline help"). A 16px

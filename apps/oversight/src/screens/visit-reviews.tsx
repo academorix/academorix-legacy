@@ -4,9 +4,9 @@ import { Tabs } from "@heroui/react";
 import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
-import { OfficialLine } from "@/components/case-kit";
-import { EntityLink } from "@/components/entity-link";
-import { InspectionsTabs } from "@/components/inspections-tabs";
+import { OfficialLine } from "@/components/case-kit/case-kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -17,15 +17,15 @@ import {
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { ReviewSheet } from "@/components/visit-mode/review-sheet";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   canDecide,
   REVIEW_FLAGS,
   REVIEW_STATES,
   reviewQuery,
   reviewViewOf,
-} from "@/lib/visit-reviews";
+} from "@/functions/visit-reviews";
 import { NotAvailableScreen } from "@/screens/not-available";
 
 /*

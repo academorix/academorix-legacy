@@ -2,11 +2,11 @@ import type { FileRef } from "@academorix/oversight-api";
 import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { FileUpload } from "@/components/file-upload";
-import { Notice } from "@/components/notice";
+import { FileUpload } from "@/components/file-upload/file-upload";
+import { Notice } from "@/components/notice/notice";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useI18n } from "@/lib/i18n";
-import type { PlaceReading } from "@/lib/device-place";
+import { useI18n } from "@/components/i18n/i18n";
+import type { PlaceReading } from "@/functions/device-place";
 
 /*
  * The pieces every "I can't start here" form shares: the frame (body, then the buttons), the refusal words of a

@@ -26,12 +26,12 @@ import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
-import { EntityLink } from "@/components/entity-link";
-import { ExportMenu } from "@/components/export-menu";
-import { CountedText } from "@/components/fields";
-import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit";
-import { InspectionsTabs } from "@/components/inspections-tabs";
-import { Fact, Facts, PersonLine, QueryState } from "@/components/kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { ExportMenu } from "@/components/export-menu/export-menu";
+import { CountedText } from "@/components/fields/fields";
+import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit/field-kit";
+import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
+import { Fact, Facts, PersonLine, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -41,17 +41,17 @@ import {
   type RowAction,
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { useOffices } from "@/components/map-filters";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm, OverlaySheet } from "@/components/overlay";
-import { Pressable } from "@/components/pressable";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { useOffices } from "@/components/map-filters/map-filters";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm, OverlaySheet } from "@/components/overlay/overlay";
+import { Pressable } from "@/components/pressable/pressable";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
 
 /*
  * Corrective actions (design canvas, board CcCorrective): what academies must fix after a

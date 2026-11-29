@@ -21,14 +21,14 @@ import {
   WayFrame,
   useWayFail,
 } from "@/components/presence/way-parts";
-import { ChoiceCards, CountedText } from "@/components/fields";
-import { FieldLabel } from "@/components/field-label";
-import { Picker } from "@/components/picker";
-import { Notice } from "@/components/notice";
-import { readPlaceOnce, type PlaceReading } from "@/lib/device-place";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { NAME_GIVEN_MAX, NOTE_MAX, noteProblemOf } from "@/lib/presence";
+import { ChoiceCards, CountedText } from "@/components/fields/fields";
+import { FieldLabel } from "@/components/field-label/field-label";
+import { Picker } from "@/components/picker/picker";
+import { Notice } from "@/components/notice/notice";
+import { readPlaceOnce, type PlaceReading } from "@/functions/device-place";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { NAME_GIVEN_MAX, NOTE_MAX, noteProblemOf } from "@/functions/presence";
 import { useDistanceWords } from "@/components/presence/place-line";
 
 /*

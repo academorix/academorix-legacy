@@ -17,9 +17,9 @@ import {
   useAddItemPhoto,
   useFieldWords,
   VisitCloseForm,
-} from "@/components/field-kit";
+} from "@/components/field-kit/field-kit";
 import { useChecklistWords } from "@/components/checklist/use-words";
-import { InspectorNotices } from "@/components/inspector-status";
+import { InspectorNotices } from "@/components/inspector-status/inspector-status";
 import {
   BandChip,
   LicenceChip,
@@ -28,11 +28,11 @@ import {
   Loading,
   PersonAvatar,
   QueryState,
-} from "@/components/kit";
+} from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { Notice } from "@/components/notice";
+import { Notice } from "@/components/notice/notice";
 import { HandshakeFacts } from "@/components/handshake/handshake-facts";
 import { HandshakeCard } from "@/components/handshake/inspector-handshake";
 import { IncidentSheet } from "@/components/visit-mode/incident-sheet";
@@ -40,18 +40,18 @@ import { ReportCard } from "@/components/visit-mode/report-card";
 import { VisitTimelineSection } from "@/components/visit-mode/visit-timeline";
 import { VisitModeBar } from "@/components/visit-mode/mode-bar";
 import { StartVisit } from "@/components/presence/start-visit";
-import { OverlaySheet } from "@/components/overlay";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { OverlaySheet } from "@/components/overlay/overlay";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   useOutbox,
   useVisitPackView,
   useVisitView,
   type PackView,
   type VisitView,
-} from "@/lib/inspector-outbox";
-import { useNames } from "@/lib/names";
-import { Code } from "@/components/public-layout";
+} from "@/components/inspector-outbox/inspector-outbox";
+import { useNames } from "@/functions/names";
+import { Code } from "@/components/public-layout/public-layout";
 
 /*
  * The inspector's tablet (design canvas, boards CcTabletChecklist and CcTabletFindingP1 / P2):

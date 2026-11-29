@@ -20,7 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const e2e = createRequire(join(here, "../../../../apps/e2e/package.json"));
+const e2e = createRequire(join(here, "..", "..", "..", "e2e", "package.json"));
 const AxeBuilder = e2e("@axe-core/playwright").default ?? e2e("@axe-core/playwright");
 const { chromium } = e2e("@playwright/test");
 

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { RAIL_PIN_KEY, railOpenFor } from "@/lib/work-surface";
+import { RAIL_PIN_KEY, railOpenFor } from "@/functions/work-surface";
 
 /*
  * The rail on a work surface (UI standard W1). Entering one folds the rail to its icons by

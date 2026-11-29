@@ -17,9 +17,9 @@ import { Check, Lock, Minus, PersonPlus } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useEffect, useState } from "react";
 
-import { ExportMenu } from "@/components/export-menu";
-import { DeliveryList } from "@/components/scheduled-runs";
-import { PersonAvatar, QueryState } from "@/components/kit";
+import { ExportMenu } from "@/components/export-menu/export-menu";
+import { DeliveryList } from "@/components/scheduled-runs/scheduled-runs";
+import { PersonAvatar, QueryState } from "@/components/kit/kit";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import {
   ResourceTable,
@@ -28,10 +28,10 @@ import {
 } from "@/components/kit-console/resource-table";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { Notice } from "@/components/notice";
-import { OverlayConfirm } from "@/components/overlay";
-import { ActionLink } from "@/components/pressable";
-import { useReachText } from "@/components/reach-picker";
+import { Notice } from "@/components/notice/notice";
+import { OverlayConfirm } from "@/components/overlay/overlay";
+import { ActionLink } from "@/components/pressable/pressable";
+import { useReachText } from "@/components/reach-picker/reach-picker";
 import { EditOfficialSheet, InviteSheet } from "@/components/settings/official-sheets";
 import { OfficialPhotoReviewsBlock } from "@/components/settings/official-photo";
 import {
@@ -44,11 +44,11 @@ import {
   useSettingsStack,
 } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt, sameDay } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { MEMBER_SOURCES_SHOWN, MEMBER_STATES, membersQuery, rowActions } from "@/lib/members";
-import { notify } from "@/lib/notify";
-import { settingsHref } from "@/lib/settings-window";
+import { useFmt, sameDay } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { MEMBER_SOURCES_SHOWN, MEMBER_STATES, membersQuery, rowActions } from "@/functions/members";
+import { notify } from "@/components/notify/notify";
+import { settingsHref } from "@/functions/settings-window";
 
 /*
  * Settings: officials and roles (design canvas, board CcRoles). Who signs in, the roles each

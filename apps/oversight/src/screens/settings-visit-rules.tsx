@@ -3,16 +3,16 @@ import { useIntentKey, useSaveVisitRules, useVisitRules } from "@academorix/over
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { QueryState } from "@/components/kit";
-import { Notice } from "@/components/notice";
-import { Picker } from "@/components/picker";
+import { QueryState } from "@/components/kit/kit";
+import { Notice } from "@/components/notice/notice";
+import { Picker } from "@/components/picker/picker";
 import { Block, SettingsPage } from "@/components/settings/parts";
 import { StaleNotice } from "@/components/settings/stale-notice";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 import {
   changedFields,
   choicesOf,
@@ -23,8 +23,8 @@ import {
   wholeNumber,
   type RuleNumber,
   type RulesDraft,
-} from "@/lib/visit-rules";
-import { knownFields } from "@/lib/write-failure";
+} from "@/functions/visit-rules";
+import { knownFields } from "@/functions/write-failure";
 
 /*
  * Settings, Visits: the authority's rules for visits (`getVisitRules`, `saveVisitRules`). The presence lock first:

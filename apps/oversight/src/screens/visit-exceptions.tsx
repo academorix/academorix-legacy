@@ -10,8 +10,8 @@ import { Tabs } from "@heroui/react";
 import { useCallback, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
-import { EntityLink } from "@/components/entity-link";
-import { InspectionsTabs } from "@/components/inspections-tabs";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { InspectionsTabs } from "@/components/inspections-tabs/inspections-tabs";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -21,11 +21,11 @@ import {
   type RowAction,
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { OfficialLine } from "@/components/case-kit";
+import { OfficialLine } from "@/components/case-kit/case-kit";
 import { DecideExceptionSheet } from "@/components/presence/decide-sheets";
 import { OneTimeSecretDialog, useOneTimeSecret } from "@/components/settings/one-time-secret";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   inboxQuery,
   inboxViewOf,
@@ -33,7 +33,7 @@ import {
   kindTone,
   rowDecision,
   type InboxState,
-} from "@/lib/visit-exceptions";
+} from "@/functions/visit-exceptions";
 import { NotAvailableScreen } from "@/screens/not-available";
 
 /*

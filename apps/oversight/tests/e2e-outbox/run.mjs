@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { createServer, defaultClientConditions } from "vite";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { chromium } = createRequire(join(here, "../../../../apps/e2e/package.json"))(
+const { chromium } = createRequire(join(here, "..", "..", "..", "e2e", "package.json"))(
   "@playwright/test",
 );
 const PORT = Number(process.env.OUTBOX_E2E_PORT ?? 3407);

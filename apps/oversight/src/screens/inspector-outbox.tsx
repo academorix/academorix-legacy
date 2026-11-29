@@ -2,18 +2,22 @@ import { ArrowUpFromLine, CircleCheck, Clock, Lock, TriangleExclamation } from "
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { useFieldWords } from "@/components/field-kit";
-import { Loading } from "@/components/kit";
+import { useFieldWords } from "@/components/field-kit/field-kit";
+import { Loading } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { OverlayConfirm } from "@/components/overlay";
-import { SharedDeviceNotice } from "@/components/shared-device-notice";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useInspectorHomeView, useOutbox, useOutboxActions } from "@/lib/inspector-outbox";
-import { canRetry, childrenOf, type OutboxItem } from "@/lib/outbox";
-import { useTick } from "@/lib/use-tick";
-import { listGroup, reasonWordOf, stateTone, type Group } from "@/lib/outbox-words";
+import { OverlayConfirm } from "@/components/overlay/overlay";
+import { SharedDeviceNotice } from "@/components/shared-device-notice/shared-device-notice";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import {
+  useInspectorHomeView,
+  useOutbox,
+  useOutboxActions,
+} from "@/components/inspector-outbox/inspector-outbox";
+import { canRetry, childrenOf, type OutboxItem } from "@/functions/outbox";
+import { useTick } from "@/hooks/use-tick";
+import { listGroup, reasonWordOf, stateTone, type Group } from "@/functions/outbox-words";
 
 /*
  * The Outbox of the inspector app: everything done on this phone and where it stands, in the order it was

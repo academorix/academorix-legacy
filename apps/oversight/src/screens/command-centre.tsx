@@ -6,9 +6,9 @@ import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { ScopeSwitch } from "@/components/scope-switch";
-import { AuthorityMark } from "@/components/authority-mark";
-import { EnvironmentStrip } from "@/components/environment-strip";
+import { ScopeSwitch } from "@/components/scope-switch/scope-switch";
+import { AuthorityMark } from "@/components/authority-mark/authority-mark";
+import { EnvironmentStrip } from "@/components/environment-strip/environment-strip";
 import {
   AsOfLine,
   BandShape,
@@ -21,21 +21,21 @@ import {
   SafetyValue,
   VisitChip,
   usePrivacyText,
-} from "@/components/kit";
-import { EntityLink } from "@/components/entity-link";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { Notice } from "@/components/notice";
-import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
-import { Widget } from "@/components/widget";
-import { ActionLink } from "@/components/pressable";
+} from "@/components/kit/kit";
+import { EntityLink } from "@/components/entity-link/entity-link";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { Notice } from "@/components/notice/notice";
+import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip/offline-strip";
+import { Widget } from "@/components/widget/widget";
+import { ActionLink } from "@/components/pressable/pressable";
 import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
 import { OfficeBandKey } from "@/components/map/office-key";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { useAddressValue } from "@/lib/address";
-import { useDrawers } from "@/lib/drawer";
-import { sameDay, useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useAlertText, useNames } from "@/lib/names";
+import { useAddressValue } from "@/functions/address";
+import { useDrawers } from "@/functions/drawer";
+import { sameDay, useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useAlertText, useNames } from "@/functions/names";
 
 /*
  * The command centre (design canvas, boards CcWall and CcWallLaptop): the live picture of the

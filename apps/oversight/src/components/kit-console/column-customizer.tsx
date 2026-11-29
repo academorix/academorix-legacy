@@ -3,8 +3,8 @@ import { LayoutColumns3 } from "@gravity-ui/icons";
 import { Button, Checkbox, Popover } from "@heroui/react";
 import { useState } from "react";
 
-import { OverlaySheet, usePhone } from "@/components/overlay";
-import { useT } from "@/lib/i18n";
+import { OverlaySheet, usePhone } from "@/components/overlay/overlay";
+import { useT } from "@/components/i18n/i18n";
 
 import { IconButton } from "./icon-button";
 

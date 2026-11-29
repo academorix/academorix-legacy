@@ -17,16 +17,16 @@ import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { CountedText, DayField } from "@/components/fields";
-import { PersonAvatar, PersonLine, QueryState } from "@/components/kit";
+import { CountedText, DayField } from "@/components/fields/fields";
+import { PersonAvatar, PersonLine, QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { LoadMoreFoot, PageSizePicker } from "@/components/kit-console/load-more-foot";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlayConfirm } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlayConfirm } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
 import { useAdminText } from "@/components/settings/audit-text";
 import {
   Block,
@@ -39,10 +39,10 @@ import {
   useRoleName,
   useSettingsStack,
 } from "@/components/settings/parts";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
 
 /*
  * Settings: the audit log (design canvas, boards CcAudit and CcAuditor). Every opening, request,

@@ -7,12 +7,12 @@ import { Button } from "@heroui/react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { useNavigate } from "react-router";
 
-import { NoFiguresYet, useFirstFigures } from "@/components/first-run";
-import { QueryState } from "@/components/kit";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
+import { NoFiguresYet, useFirstFigures } from "@/components/first-run/first-run";
+import { QueryState } from "@/components/kit/kit";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
 
 /*
  * The overview on an authority's first day (design canvas, board CcFirstRun). No figure about

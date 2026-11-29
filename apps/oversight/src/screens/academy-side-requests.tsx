@@ -37,26 +37,26 @@ import {
   SideState,
   useAcademyLine,
   useAcademySideContext,
-} from "@/components/academy-side-kit";
-import { useEditGuard } from "@/components/conflict-guard";
+} from "@/components/academy-side-kit/academy-side-kit";
+import { useEditGuard } from "@/components/conflict-guard/conflict-guard";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { CountedText } from "@/components/fields";
-import { Fact, Facts, LicenceChip, Panel, PersonLine, QueryState } from "@/components/kit";
+import { CountedText } from "@/components/fields/fields";
+import { Fact, Facts, LicenceChip, Panel, PersonLine, QueryState } from "@/components/kit/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { Notice } from "@/components/notice";
-import { OverlayCancel, OverlayConfirm, OverlaySheet } from "@/components/overlay";
-import { Pressable } from "@/components/pressable";
-import { useRequestWords } from "@/components/request-kit";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { SuccessState } from "@/components/success-state";
-import { VerifiedMark } from "@/components/verified-mark";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { isPersonRefusal } from "@/lib/person";
-import { Code } from "@/components/public-layout";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel, OverlayConfirm, OverlaySheet } from "@/components/overlay/overlay";
+import { Pressable } from "@/components/pressable/pressable";
+import { useRequestWords } from "@/components/request-kit/request-kit";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { SuccessState } from "@/components/success-state/success-state";
+import { VerifiedMark } from "@/components/verified-mark/verified-mark";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { isPersonRefusal } from "@/functions/person";
+import { Code } from "@/components/public-layout/public-layout";
 
 /*
  * The academy's side: requests and the badge (design canvas, boards AcRequest and AcBadge).

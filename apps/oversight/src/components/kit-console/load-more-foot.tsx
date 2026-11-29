@@ -1,10 +1,10 @@
 import { Button } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Picker } from "@/components/picker";
-import { shouldAutoLoad } from "@/lib/cursor-list";
-import { useFmt } from "@/lib/format";
-import { useT } from "@/lib/i18n";
+import { Picker } from "@/components/picker/picker";
+import { shouldAutoLoad } from "@/functions/cursor-list";
+import { useFmt } from "@/functions/format";
+import { useT } from "@/components/i18n/i18n";
 
 import { PAGE_SIZES, type PageSize } from "./table-memory";
 import type { CursorPaging } from "./use-cursor-list";

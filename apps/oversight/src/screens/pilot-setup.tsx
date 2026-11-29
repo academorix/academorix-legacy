@@ -31,22 +31,22 @@ import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { HostingPicker } from "@/components/hosting-picker";
-import { CountValue, Fact, Facts, PersonAvatar, QueryState } from "@/components/kit";
+import { HostingPicker } from "@/components/hosting-picker/hosting-picker";
+import { CountValue, Fact, Facts, PersonAvatar, QueryState } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { LockedReason } from "@/components/kit-console/inline-help";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { Notice } from "@/components/notice";
-import { ChoiceCards } from "@/components/fields";
-import { OverlayCancel, OverlaySheet } from "@/components/overlay";
-import { ActionLink } from "@/components/pressable";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { SuccessState } from "@/components/success-state";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { notify } from "@/lib/notify";
-import { settingsHref } from "@/lib/settings-window";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { Notice } from "@/components/notice/notice";
+import { ChoiceCards } from "@/components/fields/fields";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
+import { ActionLink } from "@/components/pressable/pressable";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { SuccessState } from "@/components/success-state/success-state";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { notify } from "@/components/notify/notify";
+import { settingsHref } from "@/functions/settings-window";
 
 /*
  * Set up Oversight (design canvas, boards CcPilotSetup and CcPilotInvite): the pilot in six

@@ -16,20 +16,20 @@ import {
 import { Button, Description, FieldError, Input, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { useEditGuard } from "@/components/conflict-guard";
-import { FieldLabel } from "@/components/field-label";
-import { Loading } from "@/components/kit";
+import { useEditGuard } from "@/components/conflict-guard/conflict-guard";
+import { FieldLabel } from "@/components/field-label/field-label";
+import { Loading } from "@/components/kit/kit";
 import { ErrorState } from "@/components/kit-console/error-state";
-import { Notice } from "@/components/notice";
-import { OverlayCancel } from "@/components/overlay";
-import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
-import { Picker } from "@/components/picker";
-import { ReachPicker } from "@/components/reach-picker";
+import { Notice } from "@/components/notice/notice";
+import { OverlayCancel } from "@/components/overlay/overlay";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after/retry-after";
+import { Picker } from "@/components/picker/picker";
+import { ReachPicker } from "@/components/reach-picker/reach-picker";
 import { SwitchRow } from "@/components/settings/switch-row";
 import { Ltr, SubSheet, useRoleName, useSettingsStack } from "@/components/settings/parts";
 import { useWriteFail } from "@/components/settings/write-fail";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   changesOf,
   isChanged,
@@ -37,9 +37,9 @@ import {
   reachGrantOf,
   roleChoices,
   type MemberDraft,
-} from "@/lib/members";
-import { notify } from "@/lib/notify";
-import { knownFields } from "@/lib/write-failure";
+} from "@/functions/members";
+import { notify } from "@/components/notify/notify";
+import { knownFields } from "@/functions/write-failure";
 
 /*
  * Settings, officials: the form that invites an official and the one that changes a member's role,

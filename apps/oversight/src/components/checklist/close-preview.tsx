@@ -6,12 +6,12 @@ import { useMemo } from "react";
 import { useChecklistWords } from "@/components/checklist/use-words";
 import { jumpToItem } from "@/components/checklist/jump";
 import type { TypedView } from "@/components/checklist/use-typed";
-import { KpiTile, KpiTiles } from "@/components/kpi";
-import { Notice } from "@/components/notice";
-import { localClosePreview, missingByKind, previewOf } from "@/lib/checklist-items";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useOutbox } from "@/lib/inspector-outbox";
+import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
+import { Notice } from "@/components/notice/notice";
+import { localClosePreview, missingByKind, previewOf } from "@/functions/checklist-items";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useOutbox } from "@/components/inspector-outbox/inspector-outbox";
 
 const OUTCOMES = ["met", "not_met", "not_seen", "not_applicable"] as const;
 

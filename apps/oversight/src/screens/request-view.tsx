@@ -15,19 +15,19 @@ import { useEffect, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { EmptyState } from "@/components/kit-console/empty-state";
-import { Ltr } from "@/components/case-kit";
+import { Ltr } from "@/components/case-kit/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
-import { Fact, Facts, PersonAvatar, LoadError, Loading, Panel } from "@/components/kit";
+import { Fact, Facts, PersonAvatar, LoadError, Loading, Panel } from "@/components/kit/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
-import { Notice } from "@/components/notice";
-import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
+import { Notice } from "@/components/notice/notice";
+import { RequestStatusChip, useRequestWords } from "@/components/request-kit/request-kit";
 import { PageShell } from "@/components/kit-console/page-header";
 import { SubPageHeader } from "@/components/kit-console/sub-page-header";
-import { useFmt } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useNames } from "@/lib/names";
-import { useTextRef } from "@/lib/text-ref";
-import { TextBlock } from "@/components/text-block";
+import { useFmt } from "@/functions/format";
+import { useI18n } from "@/components/i18n/i18n";
+import { useNames } from "@/functions/names";
+import { useTextRef } from "@/functions/text-ref";
+import { TextBlock } from "@/components/text-block/text-block";
 
 /*
  * Reading a shared record (design canvas, board CcRequestView): read only, watermarked with who

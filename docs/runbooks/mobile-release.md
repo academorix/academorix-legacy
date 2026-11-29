@@ -618,15 +618,17 @@ every `uses-permission`, yes/no for each `FOREGROUND_SERVICE*` and for `AD_ID`, 
 service, the sha256). Exit 4 means the build is there but the proof failed: do not upload it. Its log
 is `/work/state/idris-box/logs/mobile-build/mobile-build.log`. The threat model is in the tool's
 header; `tools/box/academorix-mobile-build.test.mjs` proves it with fakes (never real EAS or
-Infisical). Build reviewed hub commits only: EAS evaluates the commit's `app.config.ts` on the box,
-inside the process that holds the token.
+Infisical). It builds only commits on the hub's `development` or `main`: EAS evaluates the commit's
+`app.config.ts` on the box, inside the process that holds the token. `--check` proves readiness without
+building: the arguments, every tool and folder, and that `EXPO_TOKEN` is present and non-empty in
+Infisical (the value is held in memory for the check and dropped; it is never printed).
 
 **Owner steps (once).**
 
-1. In expo.dev, account `academorix`: create a robot user named `box-build` with the Developer role,
-   then create its token.
+1. In expo.dev, account `academorix`: create a robot user named `box1-eas` with the Developer role,
+   then create its token. (Done 29 Nov.)
 2. In Infisical, project `academorix-box-deploy`, environment `prod`, folder `/box/deploy`: add the
-   secret `EXPO_TOKEN` with that token.
+   secret `EXPO_TOKEN` with that token. (Done 29 Nov, about 19:35Z.)
 3. On box 1, as `build`, with `TIP` set to the reviewed hub commit that holds the tool. The root disk
    needs about 300 MB free for eas-cli and bundletool; Java 17 is already installed (OpenJDK 17.0.21).
 
@@ -654,16 +656,25 @@ sudo curl -fsSL -o "$L/bundletool-all-1.18.3.jar" \
   https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
 echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $L/bundletool-all-1.18.3.jar" | sha256sum -c -
 sudo chmod 0644 "$L/bundletool-all-1.18.3.jar"
+# Readiness, nothing built: must end with "ready: EXPO_TOKEN is present in Infisical prod:/box/deploy".
+sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production --check
 ```
 
 Without Java (another box): `sudo apt-get install -y openjdk-17-jre-headless`. The tool prints the
 exact missing step itself when a tool, folder or permission is absent, and builds nothing.
 
-**First run (after the owner steps):** Android, profile `production`, from the development commit
-that holds `ce5d84dec8` (PR #1076, the foreground-service fix) and the EAS medium-resource fix
-(branch `fix/eas-medium-resource-class-2026-11-29`, once merged), with `--expect-version-name 1.1.0
---min-version-code 42`. The proof must show `FOREGROUND_SERVICE*` all `no`, `AD_ID no`, no
-`mediaPlayback` service and `RESULT PASS`; then the owner uploads the `.aab` to Play.
+**First run (after the owner steps):** Android, profile `production`, from development `fbb0958792`
+(it holds `ce5d84dec8`, PR #1076, the foreground-service fix, and the resourceClass fix, PR #1077):
+
+```bash
+sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production \
+  --expect-version-name 1.1.0 --min-version-code 42
+```
+
+The proof must show `FOREGROUND_SERVICE*` all `no`, `AD_ID no`, no `mediaPlayback` service, versionCode
+44 or higher (EAS's remote counter) and `RESULT PASS`; report the EAS build URL, the versionCode, the
+`.aab` path, its sha256 and the proof. Then the owner uploads the `.aab` to Play and revokes the old
+`box1-eas-build` token.
 
 ## 5. Problems we hit and fixes
 

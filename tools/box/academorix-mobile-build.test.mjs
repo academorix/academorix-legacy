@@ -124,10 +124,12 @@ function makeFakes(binDir, { omit = [] } = {}) {
   mkdirSync(binDir, { recursive: true });
   const all = {
     infisical: `record "infisical-$1" "$@"
+note "infisical-env home=$HOME tmp=\${TMPDIR:-} update=\${INFISICAL_DISABLE_UPDATE_CHECK:-} stdin=$(readlink /proc/$$/fd/0)"
 case "$1" in
   login)
     [ "\${INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET:-}" = "$(cat "$FAKE_SECRETS/identity")" ] || { echo "invalid client secret" >&2; exit 1; }
     [ "\${FAKE_LOGIN:-ok}" = ok ] || { echo "login refused for $(cat "$FAKE_SECRETS/identity")" >&2; exit 1; }
+    mkdir -p "$HOME/.infisical" && cat "$FAKE_SECRETS/access" > "$HOME/.infisical/session"
     cat "$FAKE_SECRETS/access" ;;
   secrets)
     [ "\${INFISICAL_TOKEN:-}" = "$(cat "$FAKE_SECRETS/access")" ] || { echo "unauthorised" >&2; exit 1; }
@@ -143,8 +145,10 @@ case "$1" in
 esac`,
     eas: `record eas "$@"
 if [ -n "\${EXPO_TOKEN:-}" ]; then note "eas-token-sha $(printf '%s' "$EXPO_TOKEN" | sha256sum | cut -c1-64)"; fi
-note "eas-env ulimit=$(ulimit -c) vcs=\${EAS_NO_VCS:-} root=\${EAS_PROJECT_ROOT:-} pwd=$PWD home=$HOME tmp=\${TMPDIR:-}"
+note "eas-env ulimit=$(ulimit -c) vcs=\${EAS_NO_VCS:-} root=\${EAS_PROJECT_ROOT:-} pwd=$PWD home=$HOME tmp=\${TMPDIR:-} stdin=$(readlink /proc/$$/fd/0) fd9=$([ -e /proc/$$/fd/9 ] && echo open || echo closed) nodeopts=\${NODE_OPTIONS:-none}"
 if grep -rqF -f "$FAKE_SECRETS/expo" "\${EAS_PROJECT_ROOT:-/nonexistent}" 2>/dev/null; then note "eas-tree dirty"; else note "eas-tree clean"; fi
+# Like a real CLI, it caches its credential under HOME; the tool must remove that HOME with the run folder.
+mkdir -p "$HOME/.expo" && printf '%s' "\${EXPO_TOKEN:-}" > "$HOME/.expo/state.json"
 # An adversarial eas: it echoes the token in every form it can.
 echo "Using EXPO_TOKEN=\${EXPO_TOKEN:-}" >&2
 echo "\${EXPO_TOKEN:-}" >&2
@@ -164,6 +168,10 @@ case "$1" in
     case "$st" in
       FAIL) echo "network error EXPO_TOKEN=\${EXPO_TOKEN:-}" >&2; echo "\${EXPO_TOKEN:-}"; exit 1 ;;
       GARBAGE) echo "not json \${EXPO_TOKEN:-}"; exit 0 ;;
+      ESCERR|ESCURL)
+        # JSON with the token written as \\u escapes: a raw-text redaction cannot see it, only the decoded fields can.
+        node -e 'const t=process.env.EXPO_TOKEN||"";const e=[...t].map((c)=>"\\\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")).join("");const st=process.argv[1];let o=JSON.stringify({id:process.argv[2],status:st==="ESCERR"?"ERRORED":"FINISHED",appVersion:"1.1.0",appBuildVersion:"42",artifacts:{buildUrl:st==="ESCURL"?"https://expo.dev/artifacts/eas/__ESC__.aab":process.env.FAKE_URL},error:st==="ESCERR"?{errorCode:"EAS_BUILD_FAILED",message:"__PAD__"}:null});o=o.replace("__PAD__","x".repeat(285)+" gradle __ESC__ end").replace("__ESC__",e);console.log(o)' "$st" "$2"
+        exit 0 ;;
     esac
     err=null
     [ "$st" = ERRORED ] && err="{\\"errorCode\\":\\"EAS_BUILD_FAILED\\",\\"message\\":\\"gradle failed; value \${EXPO_TOKEN:-}\\"}"
@@ -173,12 +181,14 @@ esac`,
     pnpm: `if [ "$1" = --version ]; then echo "\${FAKE_PNPM_VERSION:-12.16.1}"; exit 0; fi
 record pnpm "$@"
 note "pnpm-cwd $PWD"
+note "pnpm-umask $(umask)"
 [ "\${FAKE_PNPM:-ok}" = ok ] || { echo "ERR_PNPM_NO_OFFLINE_TARBALL" >&2; exit 1; }
 mkdir -p node_modules apps/mobile/node_modules`,
     curl: `record curl "$@"
 out=""; url=""
 while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2 ;; -*) shift ;; *) url="$1"; shift ;; esac; done
 [ "\${FAKE_CURL:-ok}" = ok ] || { echo "curl: (22) The requested URL returned error: 404" >&2; exit 22; }
+if [ -n "\${FAKE_CURL_TAMPER:-}" ]; then echo tampered >> "$FAKE_CURL_TAMPER"; fi
 cp "$FAKE_ARTIFACT" "$out"`,
     java: `if [ "$1" = -version ]; then echo 'openjdk version "17"' >&2; exit 0; fi
 record java "$@"
@@ -232,6 +242,9 @@ git(hubsrc, "add", "-A");
 const SHA = git(hubsrc, "commit-tree", git(hubsrc, "write-tree"), "-m", "fixture");
 git(hubsrc, "update-ref", "refs/heads/main", SHA);
 git(hubsrc, "symbolic-ref", "HEAD", "refs/heads/main");
+// A commit on no reviewed branch (a pushed topic branch): same tree, never on development or main.
+const SIDE = git(hubsrc, "commit-tree", git(hubsrc, "write-tree"), "-p", SHA, "-m", "topic");
+git(hubsrc, "update-ref", "refs/heads/topic", SIDE);
 const HUB = join(hubsrc, ".git");
 
 // ---- fixtures: manifests as bundletool 1.18.3 prints them ----
@@ -348,6 +361,7 @@ function run(args, opts = {}) {
     FAKE_URL: URL_AAB,
     FAKE_ARTIFACT: join(dir, "artifact.bin"),
     FAKE_MANIFEST: join(dir, "manifest-CLEAN.xml"),
+    BASH_FLAGS: opts.bashFlags ?? "",
     ...opts.env,
   };
   // Raise the soft core limit first, so only the tool's own `ulimit -c 0` can make it 0 in the children.
@@ -355,7 +369,7 @@ function run(args, opts = {}) {
     BASH,
     [
       "-c",
-      'ulimit -S -c "$(ulimit -H -c)" 2>/dev/null; exec "$0" "$@"',
+      'ulimit -S -c "$(ulimit -H -c)" 2>/dev/null; exec "$0" $BASH_FLAGS "$@"',
       BASH,
       opts.tool ?? TOOL,
       ...args,
@@ -428,7 +442,10 @@ test("a clean build: token only in eas's environment, artifact + sha256 recorded
       "42",
     ],
     {
-      env: { FAKE_POLL: "IN_QUEUE,IN_PROGRESS,FINISHED" },
+      env: {
+        FAKE_POLL: "IN_QUEUE,IN_PROGRESS,FINISHED",
+        NODE_OPTIONS: "--require=/nonexistent/hook.js",
+      },
     },
   );
   assert.equal(r.status, 0, r.stderr);
@@ -439,6 +456,7 @@ test("a clean build: token only in eas's environment, artifact + sha256 recorded
   assert.equal(easEnv.length, 4); // build + 3 polls
   for (const l of easEnv) {
     assert.match(l, /ulimit=0 vcs=1 /);
+    assert.match(l, / stdin=\/dev\/null fd9=closed nodeopts=none$/);
     assert.match(
       l,
       new RegExp(
@@ -465,15 +483,25 @@ test("a clean build: token only in eas's environment, artifact + sha256 recorded
     `install --frozen-lockfile --offline --ignore-scripts --store-dir ${r.base}/store --config.package-import-method=hardlink --filter @academorix/mobile...`,
   );
   assert.match(r.fake, new RegExp(`pnpm-cwd ${r.work}/${SHA}-android-production\n`));
+  assert.match(r.fake, /pnpm-umask 0002\n/);
   // Infisical: prod, /box/deploy, the identity's project.
   assert.match(
     calls(r, "infisical-secrets")[0],
     /secrets get EXPO_TOKEN --projectId=fake-project --env=prod --path=\/box\/deploy --plain --silent/,
   );
+  // both Infisical calls keep their HOME and TMPDIR in the run folder (removed at the end), no stdin.
+  const infEnv = r.fake.split("\n").filter((l) => l.startsWith("infisical-env "));
+  assert.equal(infEnv.length, 2);
+  for (const l of infEnv)
+    assert.equal(
+      l,
+      `infisical-env home=${r.work}/${SHA}-android-production.run/home tmp=${r.work}/${SHA}-android-production.run/tmp update=true stdin=/dev/null`,
+    );
   // download: https only, no token.
   const curl = calls(r, "curl");
   assert.equal(curl.length, 1);
   assert.match(curl[0], /--proto =https --proto-redir =https/);
+  assert.match(curl[0], /--max-filesize 4294967296/);
   assert.ok(curl[0].endsWith(URL_AAB));
   // artifact, sha256, proof, log.
   const artifact = artifactPath(r);
@@ -559,6 +587,8 @@ test("bad sha, platform, profile or flags are refused before any network call or
     ["123456", "android", "production"],
     ["a".repeat(41), "android", "production"],
     ["deadbee", "android", "production"],
+    [SIDE, "android", "production"],
+    [SIDE.slice(0, 12), "android", "production"],
     [`${SHA.slice(0, 8)};id`, "android", "production"],
     [SHA, "web", "production"],
     [SHA, "android;id", "production"],
@@ -584,6 +614,10 @@ test("bad sha, platform, profile or flags are refused before any network call or
   const r = run([SHA, "web\nINJECTED", "production"]);
   assert.equal(r.status, 2);
   assert.doesNotMatch(r.log, /INJECTED/);
+  assert.match(
+    run([SIDE, "android", "production"]).stderr,
+    /is not on the hub's development or main \(build reviewed commits only\)/,
+  );
   assert.match(
     run([SHA, "android", "nope"]).stderr,
     /profile 'nope' is not a build profile in apps\/mobile\/eas\.json/,
@@ -631,6 +665,22 @@ test("the poll ends on errored, cancelled, timeout and repeated failures, and su
     assert.deepEqual(leaks(r), []);
     assert.deepEqual(readdirSync(r.work), [".academorix-mobile-build.lock"]);
   }
+});
+
+test("a token hidden in JSON escapes is redacted after decoding: never cut into the output, never fetched", () => {
+  const prefix = SECRETS.expo.slice(0, 7);
+  const errored = run([SHA, "android", "production"], { env: { FAKE_POLL: "ESCERR" } });
+  assert.equal(errored.status, 3, errored.stderr);
+  // redacted first, then cut to 300 characters: the cut lands inside "[redacted]", never inside the value
+  assert.match(errored.stderr, /eas: x{285} gradle \[redact\n/);
+  assert.equal(errored.stderr.includes(prefix), false);
+  assert.deepEqual(leaks(errored), []);
+
+  const url = run([SHA, "android", "production"], { env: { FAKE_POLL: "ESCURL" } });
+  assert.equal(url.status, 1, url.stderr);
+  assert.match(url.stderr, /artifact link is not an https:\/\/…expo\.dev/);
+  assert.equal(calls(url, "curl").length, 0);
+  assert.deepEqual(leaks(url), []);
 });
 
 test("an eas build that fails to start, an install failure and a download failure stop with no token anywhere", () => {
@@ -889,6 +939,82 @@ test("copy guard: unsafe work roots and a planted symlink are refused; a crashed
   assert.deepEqual(readdirSync(leftover.work), [".academorix-mobile-build.lock"]);
 });
 
+test("xtrace from the caller is switched off before the token exists", () => {
+  const r = run([SHA, "android", "production"], { bashFlags: "-x" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /\+ set \+x \+v/);
+  assert.deepEqual(leaks(r), []);
+  assert.doesNotMatch(r.stderr, /EXPO_TOKEN=/);
+});
+
+test("a bundletool jar swapped after the preflight is caught before the proof", () => {
+  const jar = join(dir, "bundletool-tamper.jar");
+  writeFileSync(jar, "fake-jar-for-mobile-build-tests\n");
+  const r = run([SHA, "android", "production"], {
+    env: { MOBILE_BUILD_BUNDLETOOL_JAR: jar, FAKE_CURL_TAMPER: jar },
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /bundletool jar \S+ changed since the preflight/);
+  assert.equal(calls(r, "java").length, 0);
+  assert.deepEqual(leaks(r), []);
+});
+
+test("--check proves the secret is present without building, printing or keeping it; a missing one fails closed", () => {
+  const ok = run([SHA, "android", "production", "--check"]);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(
+    ok.stderr,
+    /ready: EXPO_TOKEN is present in Infisical prod:\/box\/deploy; tools, folders and the store are in place; nothing was built/,
+  );
+  assert.equal(calls(ok, "infisical-login").length, 1);
+  assert.equal(calls(ok, "infisical-secrets").length, 1);
+  for (const tool of ["eas", "pnpm", "curl", "java"]) assert.equal(calls(ok, tool).length, 0, tool);
+  assert.match(
+    ok.log,
+    new RegExp(
+      `CHECK ready sha=${SHA} platform=android profile=production secret=EXPO_TOKEN present`,
+    ),
+  );
+  assert.deepEqual(leaks(ok), []);
+  assert.deepEqual(readdirSync(ok.work), [".academorix-mobile-build.lock"]);
+  assert.deepEqual(readdirSync(join(ok.state, "artifacts")), []);
+
+  for (const secret of ["empty", "missing", "spaced"]) {
+    const bad = run([SHA, "android", "production", "--check"], { env: { FAKE_SECRET: secret } });
+    assert.equal(bad.status, 1, secret);
+    assert.match(
+      bad.stderr,
+      /EXPO_TOKEN .*(missing or empty|could not be read|not a single token)/,
+      secret,
+    );
+    assert.doesNotMatch(bad.stderr, /ready:/);
+    assert.equal(calls(bad, "eas").length, 0);
+    assert.deepEqual(leaks(bad), []);
+    assert.deepEqual(readdirSync(bad.work), [".academorix-mobile-build.lock"]);
+  }
+  const noIdentity = run([SHA, "android", "production", "--check"], {
+    identity: join(dir, "nope.env"),
+  });
+  assert.equal(noIdentity.status, 1);
+  assert.equal(networkCalls(noIdentity), 0);
+  // --check still refuses bad arguments first
+  const badArgs = run([SHA, "android", "nope", "--check"]);
+  assert.equal(badArgs.status, 2);
+  assert.equal(networkCalls(badArgs), 0);
+});
+
+test("a symlink planted as the lock file is refused and its target is left untouched", () => {
+  const victim = join(dir, "lock-victim.txt");
+  writeFileSync(victim, "keep me\n");
+  const r = run([SHA, "android", "production"], {
+    prepare: ({ work }) => symlinkSync(victim, join(work, ".academorix-mobile-build.lock")),
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /lock \S+ is a symlink or not a plain file/);
+  assert.equal(readFileSync(victim, "utf8"), "keep me\n");
+  assert.equal(networkCalls(r), 0);
+});
+
 test("one build at a time: a held lock refuses a second run", () => {
   let lockedWork = "";
   const r = run([SHA, "android", "production"], {
@@ -926,6 +1052,94 @@ test("one build at a time: a held lock refuses a second run", () => {
 const SOURCE = readFileSync(TOOL, "utf8");
 const MUTANTS = [
   {
+    rule: "the run folder (eas and Infisical HOME) is removed on exit",
+    edits: [['  if [ -n "$run_dir" ]; then remove_target "$run_dir" || true; fi\n', ""]],
+    args: [SHA, "android", "production"],
+    bites: (r) => leaks(r).length > 0,
+  },
+  {
+    rule: "decoded poll fields are redacted by value",
+    edits: [['    fields="${fields//"$expo_token"/[redacted]}"\n', ""]],
+    args: [SHA, "android", "production"],
+    env: { FAKE_POLL: "ESCURL" },
+    bites: (r) => leaks(r).length > 0,
+  },
+  {
+    rule: "--check never exports, installs or calls eas",
+    edits: [
+      [
+        'say "ready: $SECRET_NAME is present in Infisical $INF_ENV:$INF_PATH; tools, folders and the store are in place; nothing was built"\n  exit 0',
+        ":",
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => calls(r, "eas").length > 0 || calls(r, "pnpm").length > 0,
+  },
+  {
+    rule: "--check drops a missing secret (fails closed)",
+    edits: [
+      ['if [ -z "$expo_token" ]; then fail 1', "if false; then fail 1"],
+      ['if ! [[ "$expo_token" =~ ^[[:graph:]]{8,}$ ]]; then', "if false; then"],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    env: { FAKE_SECRET: "empty" },
+    bites: (r) => r.status === 0,
+  },
+  {
+    rule: "the lock is never opened through a symlink",
+    edits: [['if [ -L "$lock_file" ] ||', "if false &&"]],
+    args: [SHA, "android", "production"],
+    prepare: ({ work }) => {
+      writeFileSync(join(dir, "lock-victim-mutant.txt"), "keep me\n");
+      symlinkSync(join(dir, "lock-victim-mutant.txt"), join(work, ".academorix-mobile-build.lock"));
+    },
+    bites: (r) => !/is a symlink or not a plain file/.test(r.stderr),
+  },
+  {
+    rule: "Infisical runs with HOME in the run folder",
+    edits: [
+      [
+        'INFISICAL_TOKEN="$1" HOME="$run_dir/home" XDG_CONFIG_HOME="$run_dir/home/.config" \\\n    XDG_CACHE_HOME="$run_dir/home/.cache" TMPDIR="$run_dir/tmp" INFISICAL_DISABLE_UPDATE_CHECK=true \\\n',
+        'INFISICAL_TOKEN="$1" \\\n',
+      ],
+    ],
+    args: [SHA, "android", "production"],
+    bites: (r) =>
+      r.fake.split("\n").filter((l) => l.startsWith("infisical-env ") && l.includes(".run/home"))
+        .length !== 2,
+  },
+  {
+    rule: "the commit must be on development or main",
+    edits: [['[ -n "$reviewed" ] || fail 2', "true || fail 2"]],
+    args: [SIDE, "android", "production"],
+    bites: (r) => r.status !== 2 || networkCalls(r) > 0,
+  },
+  {
+    rule: "xtrace is switched off",
+    edits: [["\nset +x +v\n", "\n:\n"]],
+    args: [SHA, "android", "production"],
+    bashFlags: "-x",
+    bites: (r) => leaks(r).length > 0,
+  },
+  {
+    rule: "eas gets no stdin and no lock descriptor",
+    edits: [['"$eas_bin" "$@" </dev/null 9>&- 2>', '"$eas_bin" "$@" 2>']],
+    args: [SHA, "android", "production"],
+    bites: (r) => !/stdin=\/dev\/null fd9=closed/.test(r.fake),
+  },
+  {
+    rule: "the jar is checked again before the proof",
+    edits: [['[ "$jar_now" = "$jar_pin" ] ||', "true ||"]],
+    args: [SHA, "android", "production"],
+    env: {
+      FAKE_CURL_TAMPER: join(dir, "bundletool-tamper-mutant.jar"),
+      MOBILE_BUILD_BUNDLETOOL_JAR: join(dir, "bundletool-tamper-mutant.jar"),
+    },
+    prepare: () =>
+      writeFileSync(join(dir, "bundletool-tamper-mutant.jar"), "fake-jar-for-mobile-build-tests\n"),
+    bites: (r) => calls(r, "java").length > 0,
+  },
+  {
     rule: "sha must be 7-40 lowercase hex",
     edits: [['[[ "$sha_in" =~ ^[0-9a-f]{7,40}$ ]] ||', '[[ "$sha_in" =~ ^.+$ ]] ||']],
     args: ["HEAD", "android", "production"],
@@ -958,8 +1172,8 @@ const MUTANTS = [
     rule: "the token is never an argument",
     edits: [
       [
-        '"$eas_bin" "$@" 2> >(redact_stream >&2) &',
-        '"$eas_bin" "$@" "--token=$expo_token" 2> >(redact_stream >&2) &',
+        '"$eas_bin" "$@" </dev/null 9>&- 2> >(redact_stream >&2) &',
+        '"$eas_bin" "$@" "--token=$expo_token" </dev/null 9>&- 2> >(redact_stream >&2) &',
       ],
     ],
     args: [SHA, "android", "production"],
@@ -998,8 +1212,8 @@ const MUTANTS = [
     rule: "Infisical's error text is discarded",
     edits: [
       [
-        '--path="$INF_PATH" --plain --silent --domain="$id_api" 2>/dev/null &',
-        '--path="$INF_PATH" --plain --silent --domain="$id_api" &',
+        '--path="$INF_PATH" --plain --silent --domain="$id_api" </dev/null 9>&- 2>/dev/null &',
+        '--path="$INF_PATH" --plain --silent --domain="$id_api" </dev/null 9>&- &',
       ],
     ],
     args: [SHA, "android", "production"],
@@ -1136,6 +1350,7 @@ test("mutation check: every rule bites", () => {
       prepare: m.prepare,
       workRoot: m.workRoot,
       timeout: m.timeout,
+      bashFlags: m.bashFlags,
     });
     assert.equal(m.bites(r), true, `mutant "${m.rule}" survived: ${r.status} ${r.stderr}`);
   }
@@ -1149,6 +1364,7 @@ test("the unmutated tool passes every mutant's check", () => {
       prepare: m.prepare,
       workRoot: m.workRoot,
       timeout: 30_000,
+      bashFlags: m.bashFlags,
     });
     assert.equal(
       m.bites(r),

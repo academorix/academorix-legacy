@@ -3,13 +3,17 @@
 # owner's Mac (CTO Idris, 29 Nov 2026, ACA-2868). Downloads the artifact and proves an Android bundle's manifest.
 #
 #   sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build <sha> <android|ios> <profile> \
-#     [--timeout-min N] [--expect-version-name X.Y.Z] [--min-version-code N]
+#     [--timeout-min N] [--expect-version-name X.Y.Z] [--min-version-code N] [--check]
 #
-#   <sha>      7-40 lowercase hex; must resolve to a commit in the hub (/work/git/academorix.git)
+#   <sha>      7-40 lowercase hex; a commit in the hub (/work/git/academorix.git) that is on its development or
+#              main branch (reviewed code only: EAS runs the commit's app config next to the token)
 #   <profile>  a key of "build" in that commit's apps/mobile/eas.json
 #   --timeout-min N            how long to wait for EAS (1-600 minutes, default 90)
 #   --expect-version-name V    the proof fails unless the built versionName is V (e.g. 1.1.0)
 #   --min-version-code N       the proof fails unless the built versionCode is at least N (e.g. 42)
+#   --check                    readiness only: arguments, preflight, and that EXPO_TOKEN is present and non-empty in
+#                              Infisical (the value is held in memory for the check, then dropped; never printed);
+#                              no export, no install, no eas, nothing built
 #
 # Steps: 1. check the arguments against the hub (no network); 2. preflight: tools, folders, free inodes; 3. a fresh
 # `git archive` of <sha> under /work/tmp/mobile-build/<sha>-<platform>-<profile>/ and a frozen, offline,
@@ -19,7 +23,7 @@
 # /work/state/idris-box/artifacts/<sha>-<platform>-<profile>-<buildId>.<aab|apk|ipa>; 8. for an .aab, bundletool
 # `dump manifest` (jar pinned by version and sha256) gives the proof, written next to the artifact as .proof.json and
 # .proof.txt; 9. the export is removed. One line per step goes to /work/state/idris-box/logs/mobile-build/.
-# Exit: 0 built (and the proof passed); 1 failure (tools, Infisical, EAS, download); 2 refused arguments;
+# Exit: 0 built (and the proof passed), or with --check ready; 1 failure (tools, Infisical, EAS, download); 2 refused arguments;
 # 3 the EAS build errored, was cancelled or timed out; 4 built, but the manifest proof failed.
 #
 # Threat model (the token is EXPO_TOKEN, an Expo robot token that can start paid builds):
@@ -28,7 +32,9 @@
 #      is held in a variable, redacted by value, and only checked fields are used; Infisical's stderr is discarded.
 #   T2 logs: a log line is made of checked fields only (sha, platform, profile, build id, status, path, sha256).
 #   T3 files: the token is never written. No here-string or here-document carries it (bash may back those with a
-#      temporary file); eas runs with HOME, XDG and TMPDIR inside the run folder, which is removed at the end.
+#      temporary file); eas and both Infisical calls run with HOME, XDG and TMPDIR inside the run folder (0700),
+#      so any cache or config either CLI writes is removed with that folder at the end. The lock file is opened
+#      for append and never through a symlink, so a planted link cannot truncate another file.
 #   T4 argv: the token reaches eas as a prefix assignment on the eas command alone (environment, not arguments);
 #      Infisical gets the identity and its access token the same way and returns the token on stdout.
 #   T5 other children: the token is never exported; an EXPO_TOKEN or INFISICAL_* the caller exported is unset first,
@@ -36,21 +42,27 @@
 #   T6 core dumps: `ulimit -c 0` for this shell and every child.
 #   T7 git tree: the export is a `git archive` outside the hub; nothing is written to the hub.
 #   T8 lifetime: read just before `eas build`, unset after the last eas call and on every exit path.
-#   T9 injection: arguments are checked against strict patterns before use, the profile against eas.json, the
+#   T9 injection: arguments are checked against strict patterns before use, the commit must be on the hub's
+#      development or main (so only reviewed config code runs beside the token), the profile against eas.json, the
 #      build id against the UUID shape, the artifact URL against https://*.expo.dev; every expansion is quoted.
 #   T10 copy guard: every folder this tool creates or removes is checked first (set, absolute, not /, $HOME or /work,
 #      no symlink, exactly <work root>/<full sha>-<platform>-<profile>[.run]).
 #   T11 fail closed: no identity, a refused login, a missing or empty EXPO_TOKEN all stop before eas runs, naming
 #      the secret only.
 #   T12 no secret file on the box (CTO ruling) and no change to /usr/local or /etc: installing is an owner step.
+#   T13 tracing and environment: xtrace and verbose are switched off before anything runs; NODE_OPTIONS,
+#      NODE_PATH, BASH_ENV and ENV are unset; eas gets no stdin and not the lock's file descriptor.
 #   Residual (accepted, not closable here): `eas build` evaluates the commit's apps/mobile/app.config.ts locally,
-#   inside the eas process that holds the token, so build reviewed hub commits only (development or main).
-#   eas-cli and bundletool live under the root-owned /usr/local/lib/academorix-deploy, never under a folder the
-#   build user can rename, so nobody but root can swap the program that receives the token.
+#   inside the eas process that holds the token, with modules from the export's node_modules; those are hard links
+#   into the shared store, and the hub and the store belong to the build user. So the tool protects the token from
+#   leaks (output, logs, files, argv, other processes); it does not protect it from someone who can already write
+#   the hub's development/main or the shared store. The development/main rule keeps the code to reviewed commits.
+#   eas-cli, node and bundletool live under root-owned folders (/usr/local/lib/academorix-deploy, /usr/local/bin),
+#   never under a folder the build user can rename, so nobody but root can swap the program that receives the token.
 #
 # Owner steps (once):
-#   1. expo.dev, account academorix: create robot user "box-build" with the Developer role; create its token.
-#   2. Infisical, project academorix-box-deploy, environment prod, folder /box/deploy: add secret EXPO_TOKEN.
+#   1. expo.dev, account academorix: robot user "box1-eas" with the Developer role, and its token (done 29 Nov).
+#   2. Infisical, project academorix-box-deploy, environment prod, folder /box/deploy: secret EXPO_TOKEN (done 29 Nov).
 #   3. On box 1 (exact commands: docs/runbooks/mobile-release.md, section 4f): install this file as
 #      /usr/local/lib/academorix-deploy/academorix-mobile-build (+ /usr/local/bin link and a sudoers line), eas-cli
 #      27.11.0 under /usr/local/lib/academorix-deploy/eas-cli, bundletool 1.18.3 next to it, the three folders, and
@@ -59,6 +71,8 @@
 # Runs as academorix-deploy: the box identity (/etc/academorix-deploy/infisical.env) is readable by that user only.
 # sudo resets the environment, so the MOBILE_BUILD_* overrides below exist for the tests and never reach a sudo run.
 set -euo pipefail
+set +x +v
+unset BASH_XTRACEFD
 shopt -s extglob
 umask 027
 ulimit -c 0
@@ -66,6 +80,7 @@ ulimit -c 0
 # T5: nothing the caller exported may carry a credential, or point git elsewhere.
 unset EXPO_TOKEN INFISICAL_TOKEN INFISICAL_UNIVERSAL_AUTH_CLIENT_ID INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE
+unset NODE_OPTIONS NODE_PATH BASH_ENV ENV
 
 readonly SECRET_NAME=EXPO_TOKEN INF_ENV=prod INF_PATH=/box/deploy
 readonly BUNDLETOOL_VERSION=1.18.3
@@ -103,7 +118,7 @@ fail() { # fail CODE MESSAGE: one line on stderr and in the log, then exit CODE
   exit "$code"
 }
 usage() {
-  say "usage: academorix-mobile-build <sha> <android|ios> <profile> [--timeout-min N] [--expect-version-name X.Y.Z] [--min-version-code N]"
+  say "usage: academorix-mobile-build <sha> <android|ios> <profile> [--timeout-min N] [--expect-version-name X.Y.Z] [--min-version-code N] [--check]"
   exit 2
 }
 
@@ -202,7 +217,7 @@ eas_child() { # eas_child SECONDS ARGS…: one eas process, in apps/mobile of th
   EXPO_TOKEN="$expo_token" EAS_NO_VCS=1 EAS_PROJECT_ROOT="$export_dir" HOME="$run_dir/home" \
     XDG_CACHE_HOME="$run_dir/home/.cache" XDG_CONFIG_HOME="$run_dir/home/.config" \
     XDG_DATA_HOME="$run_dir/home/.local/share" TMPDIR="$run_dir/tmp" EXPO_NO_TELEMETRY=1 CI=1 NO_COLOR=1 \
-    "$eas_bin" "$@" 2> >(redact_stream >&2) &
+    "$eas_bin" "$@" </dev/null 9>&- 2> >(redact_stream >&2) &
   bounded_wait "$!" "$secs"
 }
 
@@ -243,20 +258,27 @@ parse_identity() {
     fail 1 "box identity $identity has an unexpected Infisical URL"
 }
 
+# Both Infisical calls run with HOME, XDG and TMPDIR in the run folder (T3): whatever the CLI caches goes with it.
 infisical_login() {
   INFISICAL_UNIVERSAL_AUTH_CLIENT_ID="$id_client" INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET="$id_secret" \
-    infisical login --method=universal-auth --silent --plain --domain="$id_api" 2>/dev/null &
+    HOME="$run_dir/home" XDG_CONFIG_HOME="$run_dir/home/.config" XDG_CACHE_HOME="$run_dir/home/.cache" \
+    TMPDIR="$run_dir/tmp" INFISICAL_DISABLE_UPDATE_CHECK=true \
+    infisical login --method=universal-auth --silent --plain --domain="$id_api" </dev/null 9>&- 2>/dev/null &
   bounded_wait "$!" 90
 }
 
 infisical_read() { # infisical_read ACCESS: the secret's value on stdout (captured by the caller, never printed)
-  INFISICAL_TOKEN="$1" infisical secrets get "$SECRET_NAME" --projectId="$id_project" --env="$INF_ENV" \
-    --path="$INF_PATH" --plain --silent --domain="$id_api" 2>/dev/null &
+  INFISICAL_TOKEN="$1" HOME="$run_dir/home" XDG_CONFIG_HOME="$run_dir/home/.config" \
+    XDG_CACHE_HOME="$run_dir/home/.cache" TMPDIR="$run_dir/tmp" INFISICAL_DISABLE_UPDATE_CHECK=true \
+    infisical secrets get "$SECRET_NAME" --projectId="$id_project" --env="$INF_ENV" \
+    --path="$INF_PATH" --plain --silent --domain="$id_api" </dev/null 9>&- 2>/dev/null &
   bounded_wait "$!" 90
 }
 
 read_expo_token() {
   local access=""
+  [ -n "$run_dir" ] && [ -d "$run_dir/home" ] && [ -d "$run_dir/tmp" ] ||
+    fail 1 "internal: no run folder for the Infisical calls, so $SECRET_NAME was not read"
   command -v infisical >/dev/null || fail 1 "infisical CLI not found, so $SECRET_NAME cannot be read"
   parse_identity
   if ! access="$(infisical_login)" || [ -z "$access" ]; then
@@ -437,9 +459,10 @@ proof_text() { # proof_text JSON: the short summary
 # The raw arguments stay apart: only checked values reach a message, a log line, a path or a command.
 sha_in="$1" platform_in="$2" profile_in="$3"
 shift 3
-timeout_min=90 expect_version_name="" min_version_code=""
+timeout_min=90 expect_version_name="" min_version_code="" check_only=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --check) check_only=yes; shift ;;
     --timeout-min) [ $# -ge 2 ] || usage; timeout_min="$2"; shift 2 ;;
     --expect-version-name) [ $# -ge 2 ] || usage; expect_version_name="$2"; shift 2 ;;
     --min-version-code) [ $# -ge 2 ] || usage; min_version_code="$2"; shift 2 ;;
@@ -468,12 +491,17 @@ hub_git() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_
 [ -d "$hub" ] || fail 1 "hub $hub not found"
 full_sha="$(hub_git rev-parse --verify --quiet "${sha_in}^{commit}" 2>/dev/null)" || full_sha=""
 [[ "$full_sha" =~ ^[0-9a-f]{40}$ ]] || { full_sha=""; fail 2 "refused: $sha_in is not a commit in the hub (or is ambiguous)"; }
+reviewed=""
+for branch in development main; do
+  if hub_git merge-base --is-ancestor "$full_sha" "refs/heads/$branch" 2>/dev/null; then reviewed="$branch"; break; fi
+done
+[ -n "$reviewed" ] || fail 2 "refused: ${full_sha:0:10} is not on the hub's development or main (build reviewed commits only)"
 eas_json="$(hub_git show "$full_sha:apps/mobile/eas.json" 2>/dev/null)" || fail 2 "refused: $full_sha has no apps/mobile/eas.json"
 printf '%s' "$eas_json" | jq -e --arg p "$profile" '(.build // {}) | type == "object" and has($p)' >/dev/null 2>&1 ||
   fail 2 "refused: profile '$profile' is not a build profile in apps/mobile/eas.json at ${full_sha:0:10}"
 pnpm_want="$(hub_git show "$full_sha:package.json" 2>/dev/null | jq -r '.packageManager // "" | capture("^pnpm@(?<v>[0-9]+\\.[0-9]+\\.[0-9]+)").v // ""' 2>/dev/null)" || pnpm_want=""
 [ -n "$pnpm_want" ] || fail 2 "refused: package.json at ${full_sha:0:10} names no pnpm version"
-log "START sha=$full_sha platform=$platform profile=$profile timeout=${timeout_s}s"
+log "START sha=$full_sha platform=$platform profile=$profile on=$reviewed timeout=${timeout_s}s"
 
 # ---------------------------------------------------------------------------------------------------------------
 # 2. Preflight: tools, folders, inodes (owner steps printed exactly)
@@ -521,7 +549,12 @@ if ! [[ "$free_inodes" =~ ^[0-9]+$ ]] || [ "$free_inodes" -lt "$min_inodes" ]; t
   fail 1 "only ${free_inodes:-?} free inodes on $work_root (needs $min_inodes); nothing was built"
 fi
 
-exec 9>"$work_root/.academorix-mobile-build.lock"
+lock_file="$work_root/.academorix-mobile-build.lock"
+if [ -L "$lock_file" ] || { [ -e "$lock_file" ] && [ ! -f "$lock_file" ]; }; then
+  fail 1 "lock $lock_file is a symlink or not a plain file; remove it (nothing was built)"
+fi
+# Append, never truncate: nothing is written to the lock, and a link planted after the check cannot empty a file.
+exec 9>>"$lock_file"
 flock -n 9 || fail 1 "another academorix-mobile-build is running"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -538,8 +571,21 @@ fi
 export_dir="$want_dir" run_dir="$want_dir.run"
 remove_target "$export_dir"
 remove_target "$run_dir"
-mkdir -m 0700 -- "$export_dir" "$run_dir"
+mkdir -m 0700 -- "$run_dir"
 mkdir -m 0700 -- "$run_dir/home" "$run_dir/tmp"
+
+if [ -n "$check_only" ]; then
+  # --check: the secret is fetched into memory to prove it is there and non-empty, then dropped at once; nothing
+  # is exported, installed or sent to EAS. A missing secret fails closed inside read_expo_token.
+  read_expo_token
+  expo_token=""
+  unset expo_token
+  log "CHECK ready sha=$full_sha platform=$platform profile=$profile secret=$SECRET_NAME present"
+  say "ready: $SECRET_NAME is present in Infisical $INF_ENV:$INF_PATH; tools, folders and the store are in place; nothing was built"
+  exit 0
+fi
+
+mkdir -m 0700 -- "$export_dir"
 hub_git archive --format=tar "$full_sha" | tar -x -f - -C "$export_dir" --no-same-owner ||
   fail 1 "git archive of $full_sha failed"
 mobile_dir="$export_dir/apps/mobile"
@@ -551,7 +597,8 @@ if [ -n "$probe" ] && ln -- "$probe" "$run_dir/tmp/hardlink-probe" 2>/dev/null; 
 rm -f -- "$run_dir/tmp/hardlink-probe"
 log "INSTALL sha=$full_sha import=$import_method"
 say "installing @academorix/mobile and its workspace deps (frozen, offline, scripts off; import: $import_method)"
-if ! (cd -- "$export_dir" && HOME="$run_dir/home" XDG_CACHE_HOME="$run_dir/home/.cache" TMPDIR="$run_dir/tmp" \
+# umask 0002 inside: anything pnpm adds to the shared, group-writable store stays writable for the build group.
+if ! (cd -- "$export_dir" && umask 0002 && HOME="$run_dir/home" XDG_CACHE_HOME="$run_dir/home/.cache" TMPDIR="$run_dir/tmp" \
   npm_config_verify_deps_before_run=false timeout 1500 "$pnpm_bin" install --frozen-lockfile --offline --ignore-scripts \
   --store-dir "$store" --config.package-import-method=hardlink --filter "@academorix/mobile...") >"$run_dir/install.log" 2>&1; then
   tail -n 15 "$run_dir/install.log" | redact_stream >&2
@@ -591,13 +638,17 @@ while :; do
     [ "$poll_failures" -lt 5 ] || fail 1 "polling failed 5 times in a row; build $build_id may still be running (expo.dev)"
   else
     poll_failures=0
+    # jq has decoded the JSON (escapes such as f become text), so the token's value is replaced once more here,
+    # before any field is cut short, printed or used.
+    fields="${fields//"$expo_token"/[redacted]}"
     IFS=$'\037' read -r status artifact_url eas_app_version eas_build_version error_code error_message <<<"$fields"
     [[ "$status" =~ ^[A-Z_]{1,32}$ ]] || status="INVALID"
     case "$status" in
       FINISHED) break ;;
       ERRORED)
         [[ "$error_code" =~ ^[A-Za-z0-9_.-]{1,64}$ ]] || error_code="unknown"
-        printf '%s\n' "${error_message:0:300}" | redact_stream >&2
+        # whole message into the filter (it redacts, then cuts each line to 300 characters): never cut first
+        printf '%s\n' "$error_message" | redact_stream >&2
         expo_token=""
         log "BUILD errored sha=$full_sha build=$build_id code=$error_code"
         fail 3 "EAS build $build_id errored ($error_code)"
@@ -643,7 +694,7 @@ artifact="$artifacts_dir/$full_sha-$platform-$profile-$build_id.$ext"
 part="$artifact.part"
 rm -f -- "$part"
 if ! curl --fail --silent --show-error --location --proto =https --proto-redir =https --max-redirs 5 \
-  --connect-timeout 30 --max-time 1800 --retry 3 -o "$part" "$artifact_url" 2> >(redact_stream >&2); then
+  --connect-timeout 30 --max-time 1800 --max-filesize 4294967296 --retry 3 -o "$part" "$artifact_url" 2> >(redact_stream >&2); then
   rm -f -- "$part"
   fail 1 "download of build $build_id failed"
 fi
@@ -657,6 +708,8 @@ log "ARTIFACT sha=$full_sha platform=$platform profile=$profile build=$build_id 
 # ---------------------------------------------------------------------------------------------------------------
 records=""
 if [ "$ext" = aab ]; then
+  jar_now="$(sha256sum -- "$jar" | cut -d' ' -f1)"
+  [ "$jar_now" = "$jar_pin" ] || fail 1 "bundletool jar $jar changed since the preflight (sha256 $jar_now); the proof was not made"
   xml="$(timeout 300 java -Djava.io.tmpdir="$run_dir/tmp" -jar "$jar" dump manifest --bundle="$artifact" 2>"$run_dir/bundletool.err")" ||
     { tail -n 5 "$run_dir/bundletool.err" >&2; fail 1 "bundletool dump manifest failed on $artifact"; }
   records="$(printf '%s' "$xml" | parse_manifest)"

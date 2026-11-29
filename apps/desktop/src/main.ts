@@ -39,8 +39,12 @@ import {
   DESKTOP_EVENTS,
   type DesktopEvent,
 } from "./bridges/generated/allow-list.constant.ts";
-import { registerBridges } from "./bridges/generated/dispatch.function.ts";
+import {
+  registerBridges,
+  registerPeripheralsBridges,
+} from "./bridges/generated/dispatch.function.ts";
 import { launcherBridges } from "./bridges/launcher.bridge.ts";
+import { peripheralsBridges } from "./bridges/peripherals.bridge.ts";
 import { shellBridges } from "./bridges/shell.bridge.ts";
 import { APP_ORIGIN, APP_PROTOCOL } from "./constants/origin.constant.ts";
 import type { WindowLabel } from "./constants/windows.constant.ts";
@@ -66,6 +70,18 @@ import {
 } from "./functions/shell-state.function.ts";
 import { callDesktopSignOut, type FetchLike } from "./functions/sign-out-call.function.ts";
 import { mainWindowOptions } from "./functions/window-options.function.ts";
+import {
+  academySwitchReader,
+  createDeskHardware,
+  createKeyRelay,
+  desktopPeripheralsProvider,
+  deviceConfigStore,
+  fetchMemberConfig,
+  mayHearScan,
+  nodePrinterIo,
+  windowLabelOf,
+  type KeyRelay,
+} from "./peripherals/index.ts";
 import type { MenuRow, MenuState, ShellPrefs } from "./types/shell.type.ts";
 import type { TrayEntry } from "./types/today.type.ts";
 
@@ -111,6 +127,107 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   void start();
+}
+
+// Desk hardware (ACA-2792, desktop plan R2): wired beside start(), never inside it. Its own bridges (the generated
+// registerPeripheralsBridges, with the sender and window checks of every bridge), its window watch and the scan event.
+// Every device stays off until the academy's Ops switch and this desk's own setting are both on.
+if (app.hasSingleInstanceLock()) wireDeskHardware();
+
+function wireDeskHardware(): void {
+  // Our windows, as Electron reports each browser window main creates (start() keeps its own map; this one is desk
+  // hardware's). Only their keystrokes reach the scanner, and only they may call a peripherals bridge.
+  const labels = new WeakMap<WebContents, WindowLabel>();
+  const relay = createKeyRelay();
+  app.on("browser-window-created", (_event, win) => {
+    const contents = win.webContents;
+    const label = windowLabelOf({ type: contents.getType() });
+    if (label === null) return;
+    labels.set(contents, label);
+    contents.on("before-input-event", (_e, input) =>
+      relay.push({
+        type: input.type,
+        key: input.key,
+        isAutoRepeat: input.isAutoRepeat,
+        control: input.control,
+        meta: input.meta,
+        alt: input.alt,
+        source: contents.id,
+      }),
+    );
+  });
+  void app.whenReady().then(() => startDeskHardware(labels, relay));
+}
+
+/** Desk hardware once the app is ready: the switches, the settings, the drivers, the bridges and the scanner. */
+async function startDeskHardware(
+  labels: WeakMap<WebContents, WindowLabel>,
+  relay: KeyRelay,
+): Promise<void> {
+  const deskDir = app.getPath("userData");
+  const deskKeychain = sessionKeychain(
+    identity.appId,
+    (service, account) => new keyring.AsyncEntry(service, account),
+  );
+  const hw = createDeskHardware({
+    switches: academySwitchReader({
+      readToken: () => deskKeychain.token.get(),
+      fetchConfig: (token) =>
+        fetchMemberConfig((url, init) => net.fetch(url, init), env.apiUrl, token),
+      now: () => Date.now(),
+    }),
+    devices: deviceConfigStore(
+      {
+        read: (name) => readFile(join(deskDir, name), "utf8").catch(() => null),
+        write: async (name, text) => {
+          await mkdir(deskDir, { recursive: true });
+          await writeFile(join(deskDir, name), text);
+        },
+        remove: (name) => rm(join(deskDir, name), { force: true }),
+      },
+      (message) => console.warn(message),
+    ),
+    provider: desktopPeripheralsProvider({
+      io: nodePrinterIo,
+      keys: relay.source,
+      now: () => Date.now(),
+    }),
+    // A scan goes to the focused window only, when it is ours and its page is the console.
+    sendScan: (code) => {
+      const win = BrowserWindow.getFocusedWindow();
+      if (!win || win.isDestroyed()) return;
+      const contents = win.webContents;
+      const focus = {
+        focused: win.isFocused(),
+        pageUrl: contents.getURL() || null,
+        window: labels.get(contents) ?? null,
+      };
+      if (mayHearScan(focus, DESKTOP_EVENTS["peripherals.scan"]))
+        contents.send("peripherals.scan", { code });
+    },
+  });
+
+  registerPeripheralsBridges<IpcMainInvokeEvent>(
+    { handle: (channel, listener) => ipcMain.handle(channel, listener) },
+    peripheralsBridges(hw),
+    (event, key) =>
+      admitSender(
+        {
+          frameUrl: event.senderFrame?.url ?? null,
+          isMainFrame: event.senderFrame !== null && event.senderFrame === event.sender.mainFrame,
+          window: labels.get(event.sender) ?? null,
+        },
+        key,
+        BRIDGE_WINDOWS,
+      ),
+    (key) => console.warn(`bridge: refused ${key}`),
+  );
+  // The academy's switch or this desk's setting may have changed: the scanner follows when a window gains focus.
+  app.on("browser-window-focus", () => {
+    void hw.refreshScanner();
+  });
+  app.on("will-quit", () => hw.stopScanner());
+  await hw.refreshScanner();
 }
 
 /** Notifications kept for their click; macOS never closes one that timed out, so only the latest few are kept. */

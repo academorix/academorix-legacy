@@ -1,5 +1,4 @@
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 
 import { guard } from "#lib/errors";
@@ -49,10 +48,3 @@ export const sweepOwedFacts = api(
       return { republished, failed };
     }),
 );
-
-export const _factsSweep = new CronJob("people-facts-sweep", {
-  title:
-    "Republish athlete snapshots (photo consent, name, status) that were committed but not published",
-  every: "2m",
-  endpoint: sweepOwedFacts,
-});

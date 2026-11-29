@@ -1,6 +1,5 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 
 import { guard } from "#lib/errors";
@@ -118,9 +117,3 @@ export const sweep = api(
       return out;
     }),
 );
-
-export const _sweep = new CronJob("people-enrollment-sweep", {
-  title: "Expire place offers, auto-offer freed places, complete due transfers",
-  every: "5m",
-  endpoint: sweep,
-});

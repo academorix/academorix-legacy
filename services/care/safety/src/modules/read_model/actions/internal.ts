@@ -14,7 +14,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
@@ -1340,9 +1339,3 @@ export const credentialExpiryDaily = api(
   async (): Promise<{ tenants: number; reminders: number; blocked: number }> =>
     runCredentialExpiry({}),
 );
-
-export const _credentialExpiry = new CronJob("safety-credential-expiry", {
-  title: "Staff credentials: expiry reminders (30 / 14 / 7 / 0 days) and assignment blocking",
-  schedule: "0 4 * * *",
-  endpoint: credentialExpiryDaily,
-});

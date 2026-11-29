@@ -2,7 +2,6 @@ import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@
 import type { InferEntity } from "@mikro-orm/core";
 import { createHash } from "node:crypto";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, info } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
@@ -493,9 +492,3 @@ export const purgeWebsiteLeads = api(
       return { deleted };
     }),
 );
-
-export const _purgeWebsiteLeads = new CronJob("people-website-leads-purge", {
-  title: "Delete unconverted website leads after 12 months",
-  schedule: "30 2 * * *",
-  endpoint: purgeWebsiteLeads,
-});

@@ -1,5 +1,4 @@
 import { api, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 
 import { authorityCaller, caller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
@@ -127,9 +126,3 @@ export const purgeSecurityEvents = api(
       return { removed: r?.n ?? 0 };
     }),
 );
-
-export const _purgeSecurityEvents = new CronJob("identity-security-events-purge", {
-  title: "Purge security events older than two years",
-  every: "24h",
-  endpoint: purgeSecurityEvents,
-});

@@ -31,7 +31,6 @@ import {
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
@@ -1534,12 +1533,6 @@ export const sweepFundingHolds = api(
     return { expired };
   },
 );
-
-export const _fundingHolds = new CronJob("commerce-funding-holds", {
-  title: "Release booking funding holds nobody confirmed",
-  every: "1m",
-  endpoint: sweepFundingHolds,
-});
 
 /**
  * Review H1: who may be the payer of a booking. A family books as itself (the payer is the caller);

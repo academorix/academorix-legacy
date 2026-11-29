@@ -1,5 +1,4 @@
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { info, warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
@@ -64,10 +63,3 @@ export const retentionSweep = api(
       return { purged, academies };
     }),
 );
-
-export const _retentionSweep = new CronJob("finance-retention-sweep", {
-  title:
-    "Purge an erased academy's payroll and expense records once retention.financial.years have passed since the end of each record's VAT period",
-  every: "24h",
-  endpoint: retentionSweep,
-});

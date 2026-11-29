@@ -1,5 +1,3 @@
-import { secret } from "encore.dev/config";
-
 import { readAppSecret } from "#lib/secrets";
 import {
   topField,
@@ -13,6 +11,7 @@ import {
   type ContentMutation,
   type ContentStore,
 } from "../functions/content-store";
+import { sanityOpsToken } from "../../../infra/secrets";
 
 /*
  * The content engine over Sanity's HTTP API. Not secret: the project id and dataset (also in
@@ -29,9 +28,6 @@ export const SANITY_DATASET = "production";
 export const SANITY_API_VERSION = "2025-09-01";
 /** Where editors open a document (the hosted Studio, `apps/cms/sanity.cli.ts`). */
 export const STUDIO_URL = "https://academorix.sanity.studio";
-
-/** Value set by the owner (an Editor token for the dataset). Unset = the bridge answers `not_configured`. */
-const sanityOpsToken = secret("SanityOpsToken");
 
 export const tokenFromSecret = (): string | undefined => readAppSecret(sanityOpsToken);
 

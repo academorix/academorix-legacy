@@ -1,10 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { secret } from "encore.dev/config";
 import { appMeta } from "encore.dev";
 
 import { isPreview, isProduction, isStagingFamily, type SeedEnvironment } from "#lib/seed/policy";
 import { readAppSecret } from "#lib/secrets";
+import { opsClaimSecret } from "../../../infra/secrets";
 
 /*
  * The Ops claim (ACA-2141, ADR 0056 decision 4: the ops host is a realm). The Ops Worker (apps/ops/worker) verifies
@@ -18,8 +18,6 @@ import { readAppSecret } from "#lib/secrets";
  * operator: it fails closed. Locally, in tests, in the Encore development environment and in PR previews it is not
  * required: no Ops Worker stands in front there, and the preview's own operator account reads the recorded inbox.
  */
-
-const opsClaimSecret = secret("OpsClaimSecret");
 
 /** The Ops hosts a claim may name (the host the Worker saw): an exact list, so a claim minted elsewhere does not pass. */
 export const OPS_HOSTS = [

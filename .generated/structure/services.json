@@ -3,7 +3,7 @@
   "version": 1,
   "summary": {
     "services": 48,
-    "moves": 2811,
+    "moves": 2806,
     "undecided": 0,
     "deferred": [
       "academy/attendance",
@@ -1537,10 +1537,6 @@
           "src/modules/medical/functions/gate.ts"
         ],
         [
-          "jobs.ts",
-          "src/modules/medical/services/jobs.ts"
-        ],
-        [
           "legal-gate.ts",
           "src/modules/medical/services/legal-gate.ts"
         ],
@@ -2112,10 +2108,6 @@
         [
           "field-classes.ts",
           "src/database/entities/field-classes.ts"
-        ],
-        [
-          "jobs.ts",
-          "src/modules/mediaday/services/jobs.ts"
         ],
         [
           "member-erasure.ts",
@@ -4252,10 +4244,6 @@
         [
           "hints.ts",
           "src/modules/sidekick/actions/hints.ts"
-        ],
-        [
-          "jobs.ts",
-          "src/modules/data_lifecycle/services/jobs.ts"
         ],
         [
           "match-context.ts",
@@ -8054,10 +8042,6 @@
           "src/modules/identity/actions/impersonation.ts"
         ],
         [
-          "jobs.ts",
-          "src/modules/identity/services/jobs.ts"
-        ],
-        [
           "jwks.ts",
           "src/modules/identity/services/jwks.ts"
         ],
@@ -11129,10 +11113,6 @@
         [
           "entities.ts",
           "src/database/entities/entities.ts"
-        ],
-        [
-          "jobs.ts",
-          "src/modules/content/services/jobs.ts"
         ],
         [
           "limit-rule.ts",

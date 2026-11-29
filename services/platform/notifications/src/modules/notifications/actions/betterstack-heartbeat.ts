@@ -1,7 +1,5 @@
 import { withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 
 import {
@@ -13,23 +11,7 @@ import {
 } from "#lib/heartbeat";
 import { readAppSecret } from "#lib/secrets";
 import { getOrm } from "../../../database/orm";
-
-/*
- * Better Stack heartbeat for the delivery path (launch item). Every 5 minutes: ping only when the
- * notifications database answers AND nothing is stuck pending for more than 10 minutes:
- *
- *   deliveries        status 'queued', mode <> 'digest' (digests belong to the 15-minute digest
- *                     cron), send_at older than 10 min  → due, still unsent
- *                     status 'failed' with next_retry_at older than 10 min → retry due, not taken
- *                     status 'sending' with updated_at older than 10 min → a crashed send
- *   workflow_outbox   published_at IS NULL and created_at older than 10 min
- *
- * Unhealthy: no ping, one warning with counts only (never an id, recipient or tenant). The value
- * is the Encore secret `BetterStackHeartbeatNotifications`, set by a human in production only; unset =
- * the cron does nothing visible. Cross-academy counts use the policies' bypass clause, as
- * `ops-health.ts` does.
- */
-const betterStackHeartbeatNotifications = secret("BetterStackHeartbeatNotifications");
+import { betterStackHeartbeatNotifications } from "../../../infra/secrets";
 
 /** Counts of what is stuck, across every academy. Throws when the database does not answer. */
 export async function notificationsBacklog(): Promise<DeliveryBacklog> {
@@ -86,9 +68,3 @@ export const notificationsHeartbeat = api(
     return { result: await pingHeartbeat("notifications", url, warn) };
   },
 );
-
-export const _betterStackHeartbeat = new CronJob("notifications-betterstack-heartbeat", {
-  title: "Better Stack heartbeat: ping when deliveries are flowing (nothing stuck over 10 minutes)",
-  every: "5m",
-  endpoint: notificationsHeartbeat,
-});

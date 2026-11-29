@@ -1,7 +1,6 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { createOutbox } from "@academorix/workflows";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { CronJob } from "encore.dev/cron";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
@@ -173,9 +172,3 @@ export const relayOutbox = api(
     published: await outbox.drainAll(await knownTenants()),
   }),
 );
-
-export const _relay = new CronJob("commerce-outbox-relay", {
-  title: "Relay commerce's audit + domain events left in the outbox",
-  every: "1m",
-  endpoint: relayOutbox,
-});

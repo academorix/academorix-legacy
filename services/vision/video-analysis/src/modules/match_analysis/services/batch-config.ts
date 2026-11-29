@@ -1,5 +1,4 @@
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 
 import { envConfig, selectEnvName, type EnvName } from "#lib/env-config";
 import { readAppSecret } from "#lib/secrets";
@@ -10,6 +9,7 @@ import {
   type BatchTarget,
 } from "../functions/batch-client";
 import { GPU_REGIONS } from "../../cloudrun/functions/cloudrun-client";
+import { videoWorkerCallbackSecret as callbackSecret } from "../../../infra/secrets";
 
 /*
  * The batch runner's configuration (ADR 0045).
@@ -29,8 +29,6 @@ import { GPU_REGIONS } from "../../cloudrun/functions/cloudrun-client";
  * the ruling be terminated by the poll or a match's deletion. Video is processed on the Cloud Run
  * jobs (ADR 0073): the Doha CPU job in me-central1 and the GPU job in `VIDEO_GPU_REGION`.
  */
-
-const callbackSecret = secret("VideoWorkerCallbackSecret");
 
 /**
  * The GPU region: the GPU Cloud Run job (ADR 0073 addendum, owner decision 27 Nov 2026) runs in the

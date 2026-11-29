@@ -1,10 +1,10 @@
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 
 import { httpsHop, type Hop } from "#lib/guarded-fetch";
 import { readAppSecret } from "#lib/secrets";
 import { contextDevProvider, type BrandProvider } from "../functions/brand-context-dev";
 import { fakeBrandProvider } from "../../../__tests__/fake-brand";
+import { contextDevApiKey as apiKey } from "../../../infra/secrets";
 
 export {
   BrandProviderError,
@@ -23,8 +23,6 @@ export {
  * - Under `encore test` the only provider is the fake (`fake-brand.ts`): no test reaches the
  *   network, and none reads the secret.
  */
-
-const apiKey = secret("ContextDevApiKey");
 
 const isTestEnv = () => appMeta().environment.type === "test";
 

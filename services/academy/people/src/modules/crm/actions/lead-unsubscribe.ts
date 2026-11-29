@@ -3,7 +3,6 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { error } from "encore.dev/log";
 
 import { envConfig } from "#lib/env-config";
@@ -15,17 +14,7 @@ import { getOrm } from "../../../database/orm";
 import { PUBLIC_LIMITS, publicRequestCounter } from "../services/rate-limit";
 import { publishLeadChanged } from "../events/lead-events";
 import { logActivity } from "../functions/shared";
-
-/*
- * The unsubscribe link in CRM marketing mail to a lead (row 2.36). A lead has no account, so
- * the link is stateless: `<tenant id>.<lead id>.<HMAC-SHA256(tenant:lead), base64url>`, signed
- * with the application secret `LeadUnsubscribeSigningKey` (value set by a human per
- * environment). Local runs and tests use a fixed, obviously non-secret development key;
- * anywhere else an unset key signs nothing and the mail goes out with the "ask the academy"
- * line instead of a link. Following the link only withdraws marketing consent; it never shows
- * the lead's name or address.
- */
-const signingKey = secret("LeadUnsubscribeSigningKey");
+import { leadUnsubscribeSigningKey as signingKey } from "../../../infra/secrets";
 
 function keyValue(): string | null {
   const v = readAppSecret(signingKey);

@@ -1,6 +1,5 @@
 import { toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error as logError } from "encore.dev/log";
 import { settings } from "~encore/clients";
 import { randomUUID } from "node:crypto";
@@ -119,9 +118,3 @@ export const foldOldUsageDaily = api(
   { expose: false, method: "POST", path: "/internal/ai/usage/fold-daily" },
   async (): Promise<{ tenants: number; folded: number }> => foldOldUsage({}),
 );
-
-export const _usageRetention = new CronJob("ai-usage-retention", {
-  title: "Fold AI usage detail past the retention period into monthly totals",
-  schedule: "55 3 * * *",
-  endpoint: foldOldUsageDaily,
-});

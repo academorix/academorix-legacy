@@ -34,7 +34,6 @@ import {
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
 
@@ -1249,12 +1248,6 @@ export const runWidgetKeySweep = api(
     return { tenants };
   },
 );
-
-export const _widgetKeySweep = new CronJob("marketing-widget-keys-sweep", {
-  title: "Website widget keys: delete keys stopped 90 days ago and old usage counts",
-  every: "24h",
-  endpoint: runWidgetKeySweep,
-});
 
 /** A Postgres text[] literal of plain values (sites, hosts and ids have no quote or comma). */
 export function pgArray(values: readonly string[]): string {

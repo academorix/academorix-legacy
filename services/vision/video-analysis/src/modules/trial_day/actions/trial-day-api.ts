@@ -1,5 +1,4 @@
 import { api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "#lib/authz";
@@ -252,9 +251,3 @@ export const trialRetentionDaily = api(
   { expose: false, method: "POST", path: "/internal/video/trials/retention/daily" },
   async (): Promise<{ purged: number; sessions: number }> => runTrialRetention(),
 );
-
-export const _trialRetention = new CronJob("video-trial-retention", {
-  title: "Trial-day video: delete trialists' clips and stats after the trial closes",
-  schedule: "55 3 * * *",
-  endpoint: trialRetentionDaily,
-});

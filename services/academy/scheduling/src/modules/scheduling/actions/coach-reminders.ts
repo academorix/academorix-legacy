@@ -1,7 +1,6 @@
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { localTimeOf } from "@academorix/domain";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { notifications, settings } from "~encore/clients";
 
@@ -176,9 +175,3 @@ export const runCoachRemindersNow = api(
   { expose: false, method: "POST", path: "/internal/scheduling/coach-reminders/cron" },
   async (): Promise<{ sent: number }> => runCoachReminders(new Date()),
 );
-
-export const _coachReminders = new CronJob("scheduling-coach-reminders", {
-  title: "Coach session reminders and RSVP summaries, at each coach's own lead",
-  every: "15m",
-  endpoint: runCoachRemindersNow,
-});

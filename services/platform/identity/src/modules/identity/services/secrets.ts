@@ -1,48 +1,23 @@
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
 import type { AppleSignInKey } from "../functions/apple-client-secret";
-
-/*
- * Application secrets — names only. A human sets each value per environment:
- *   encore secret set --type <local|dev|prod> BetterAuthSecret
- * Never in a file, test, fixture, log or chat. Tests run with none of them set.
- */
-const betterAuthSecret = secret("BetterAuthSecret");
-const googleClientSecret = secret("GoogleClientSecret");
-const appleClientSecret = secret("AppleClientSecret");
-/**
- * Sign in with Apple key (.p8 PEM), its key id and the team id. When all three are set the client
- * secret JWT is minted in code (apple-client-secret.ts) and AppleClientSecret is only a fallback.
- */
-const appleSignInPrivateKey = secret("AppleSignInPrivateKey");
-const appleSignInKeyId = secret("AppleSignInKeyId");
-const appleTeamId = secret("AppleTeamId");
-const microsoftClientSecret = secret("MicrosoftClientSecret");
-const uaePassClientId = secret("UaePassClientId");
-const uaePassClientSecret = secret("UaePassClientSecret");
-/** Better Auth Infrastructure (dashboard) project key. Empty = the dashboard plugin is off. */
-const betterAuthApiKey = secret("BetterAuthApiKey");
-/**
- * Twilio Verify (backlog 13.3): phone sign-in / verification OTPs. The account credentials are the
- * same secrets notifications declares (Encore secrets are app-wide by name); the Verify service
- * SID is new. Any of the three empty = phone sign-in is off.
- */
-const twilioAccountSid = secret("TwilioAccountSid");
-const twilioAuthToken = secret("TwilioAuthToken");
-const twilioVerifyServiceSid = secret("TwilioVerifyServiceSid");
-/**
- * The shared password of the demo-world accounts (identity/demo-accounts.ts), used only where
- * the seed policy allows demo data (local, development, staging). Production holds a throw-away
- * value only so Encore deploys; nothing reads it there. Never logged, returned or stored in a file.
- */
-const demoAccountPasswordSecret = secret("DemoAccountPassword");
-/**
- * Cloudflare Turnstile secret key (the widget's server half, ACA-2430). Set per environment by a
- * human before `security.turnstile.enforce` is switched on there; with enforcement on and no value
- * the web sign-up is refused (fail closed). Never in a file, log or response.
- */
-const turnstileSecretKey = secret("TurnstileSecretKey");
+import {
+  appleClientSecret,
+  appleSignInKeyId,
+  appleSignInPrivateKey,
+  appleTeamId,
+  betterAuthApiKey,
+  betterAuthSecret,
+  demoAccountPassword as demoAccountPasswordSecret,
+  googleClientSecret,
+  microsoftClientSecret,
+  turnstileSecretKey,
+  twilioAccountSid,
+  twilioAuthToken,
+  twilioVerifyServiceSid,
+  uaePassClientId,
+  uaePassClientSecret,
+} from "../../../infra/secrets";
 
 /** The Turnstile secret key, or undefined when unset (and always under `encore test`). */
 export function turnstileSecret(): string | undefined {

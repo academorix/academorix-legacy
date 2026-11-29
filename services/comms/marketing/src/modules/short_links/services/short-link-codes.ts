@@ -1,18 +1,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 
 import { readAppSecret } from "#lib/secrets";
-
-/*
- * Short-link codes (backlog 11.7): `<8 random base62 chars><6-char HMAC of them, base64url>`.
- * The signature lets the public resolver reject a guessed or mistyped code before any database
- * read; the row behind a valid code can still expire or be revoked. The key is the application
- * secret `ShortLinkSigningKey`, value set by a human per environment. Local runs and tests use
- * a fixed, obviously non-secret development key; anywhere else an unset key refuses to sign.
- */
-const signingKey = secret("ShortLinkSigningKey");
+import { shortLinkSigningKey as signingKey } from "../../../infra/secrets";
 
 const BODY_LEN = 8;
 const SIG_LEN = 6;

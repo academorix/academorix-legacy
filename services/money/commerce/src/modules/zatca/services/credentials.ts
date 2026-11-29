@@ -1,12 +1,12 @@
 import { fromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import { certFacts, loadKey, type CertFacts } from "../functions/crypto";
 import type { Csid } from "./fatoora";
+import { zatcaCredentialKey as credentialKey } from "../../../infra/secrets";
 
 /*
  * An entity's ZATCA EGS credentials: the EC private key and the production CSID (certificate +
@@ -16,8 +16,6 @@ import type { Csid } from "./fatoora";
  * certificate is public. Nothing
  * here is ever returned to a client, logged or audited — views show stage, environment, expiry.
  */
-
-const credentialKey = secret("ZatcaCredentialKey");
 
 let ring: Keyring | null = null;
 function keyring(): Keyring {

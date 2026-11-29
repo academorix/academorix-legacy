@@ -1,5 +1,4 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
 import { error } from "encore.dev/log";
 
@@ -20,6 +19,11 @@ import {
   type WhatsAppCredentials,
   type WhatsAppMessage,
 } from "../../providers/functions/whatsapp";
+import {
+  whatsAppAccessToken as accessToken,
+  whatsAppAppSecret as appSecret,
+  whatsAppWebhookVerifyToken as verifyToken,
+} from "../../../infra/secrets";
 
 /*
  * WhatsApp (owner approved the channel; S.70): Academorix's managed WhatsApp Business number on
@@ -41,10 +45,6 @@ import {
  *
  *   Webhooks (statuses, inbound STOP / START, the GET handshake): whatsapp.ts.
  */
-
-const accessToken = secret("WhatsAppAccessToken");
-const appSecret = secret("WhatsAppAppSecret");
-const verifyToken = secret("WhatsAppWebhookVerifyToken");
 
 /** The webhook handshake token (undefined when not set). */
 export const webhookVerifyToken = () => readAppSecret(verifyToken);

@@ -50,8 +50,6 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, type Header, type Query } from "encore.dev/api";
-import { secret } from "encore.dev/config";
-import { CronJob } from "encore.dev/cron";
 import { info } from "encore.dev/log";
 import {
   config,
@@ -91,6 +89,11 @@ import {
   sitesWorkerAuthorised,
 } from "../services/site-worker-auth";
 import { tid } from "../../campaigns/services/tenant-sql";
+import {
+  sitesFormSigningKey as signingKey,
+  turnstileSecretKey as turnstileSecret,
+  turnstileSiteKey,
+} from "../../../infra/secrets";
 
 /*
  * The academy websites' forms (sites revamp, plan sites-builder Stage 4 §9, R6; canvas
@@ -122,10 +125,6 @@ import { tid } from "../../campaigns/services/tenant-sql";
  * per 15 minutes with a count only. Errors are enumerated codes, never an echo of what was typed.
  * Nothing here logs a form value; audit carries ids and enums.
  */
-
-const signingKey = secret("SitesFormSigningKey");
-const turnstileSecret = secret("TurnstileSecretKey");
-const turnstileSiteKey = secret("TurnstileSiteKey");
 
 /** Local `encore run` and `encore test`: no owner-set secrets there. */
 const localEnv = () => {
@@ -1642,9 +1641,3 @@ export const sweepSiteForms = api(
       return { expired, notices };
     }),
 );
-
-export const _sweepSiteForms = new CronJob("marketing-site-forms-sweep", {
-  title: "Website forms: delete unconfirmed requests after 24 hours, batch the staff notice",
-  every: "5m",
-  endpoint: sweepSiteForms,
-});

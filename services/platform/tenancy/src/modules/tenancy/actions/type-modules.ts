@@ -1,7 +1,6 @@
 import { isTypeModule, typeModulesAddable } from "@academorix/api";
 import { toPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
@@ -211,9 +210,3 @@ export const moveLegacyTypeOptInsFor = api(
       );
     }),
 );
-
-export const _typeModulesMove = new CronJob("tenancy-type-modules-move", {
-  title: "Business type: move config's overrides of true into each academy's added modules, once",
-  every: "10m",
-  endpoint: moveLegacyTypeOptIns,
-});

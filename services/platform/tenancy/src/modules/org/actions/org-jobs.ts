@@ -1,6 +1,5 @@
 import { toPublicId, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, info } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
@@ -8,7 +7,6 @@ import { guard } from "#lib/errors";
 import { authAs } from "#lib/synthetic-auth";
 import { AccountMemberRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { refreshStaleRollups } from "../../tenancy/actions/rollups";
 
 /*
  * Organization upkeep (BL 2.12).
@@ -85,15 +83,3 @@ export const backfillOrganizationOwners = api(
       return { organizations, owners };
     }),
 );
-
-export const _orgOwnerBackfill = new CronJob("tenancy-org-owner-backfill", {
-  title: "Organisations with no member: the user owning every academy becomes owner",
-  every: "6h",
-  endpoint: backfillOrganizationOwners,
-});
-
-export const _orgRollups = new CronJob("tenancy-org-rollups", {
-  title: "Organisation home: refresh dirty and hour-old academy roll-ups",
-  every: "10m",
-  endpoint: refreshStaleRollups,
-});

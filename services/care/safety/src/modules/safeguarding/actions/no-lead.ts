@@ -1,7 +1,6 @@
 import { noSafeguardingLeadIntents } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
@@ -133,12 +132,6 @@ export const noLeadReminderCron = api(
   { expose: false, method: "POST", path: "/internal/safety/no-lead/cron" },
   async (): Promise<{ academies: number; told: number }> => noLeadReminder({}),
 );
-
-export const _noLeadReminder = new CronJob("safety-no-lead-reminder", {
-  title: "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily)",
-  schedule: "0 7 * * *",
-  endpoint: noLeadReminderCron,
-});
 
 /**
  * Which of these academies have open cases and nobody on the rota (the operator console's

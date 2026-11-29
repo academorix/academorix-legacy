@@ -1,6 +1,5 @@
 import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 
 import { tenantCaller } from "#lib/authz";
@@ -315,9 +314,3 @@ export const purgeGuestContacts = api(
     return { deleted };
   },
 );
-
-export const _guestContactsPurge = new CronJob("commerce-guest-contacts-purge", {
-  title: "Delete guest invoice contact addresses past their retention",
-  schedule: "40 1 * * *",
-  endpoint: purgeGuestContacts,
-});

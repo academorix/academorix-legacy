@@ -1,7 +1,6 @@
 import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
@@ -293,9 +292,3 @@ export const objectCleanupSweep = api(
   { expose: false, method: "POST", path: "/internal/files/object-cleanup-sweep" },
   async (): Promise<{ removed: number; failed: number; stuck: number }> => sweepObjectCleanup(),
 );
-
-export const _objectCleanup = new CronJob("files-object-cleanup", {
-  title: "Retry object removals that failed, and flag the stuck ones",
-  every: "1h",
-  endpoint: objectCleanupSweep,
-});

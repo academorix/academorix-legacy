@@ -16,7 +16,6 @@ import {
 import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { config, files, tenancy } from "~encore/clients";
 
@@ -632,9 +631,3 @@ export const runSiteDownloadSweep = api(
     return out;
   },
 );
-
-export const _siteDownloadSweep = new CronJob("marketing-site-downloads-sweep", {
-  title: "Website downloads: delete PDFs no website document has used for 30 days",
-  every: "1h",
-  endpoint: runSiteDownloadSweep,
-});

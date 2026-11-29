@@ -1,7 +1,6 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error as logError } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { development, files } from "~encore/clients";
@@ -215,9 +214,3 @@ export const retentionDaily = api(
   { expose: false, method: "POST", path: "/internal/video/retention/daily" },
   async (): Promise<{ purged: number }> => runRetention(),
 );
-
-export const _videoRetention = new CronJob("video-raw-retention", {
-  title: "Video analysis: purge raw match video 30 days after upload",
-  schedule: "15 3 * * *",
-  endpoint: retentionDaily,
-});

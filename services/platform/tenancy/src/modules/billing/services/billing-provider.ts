@@ -8,11 +8,14 @@ import {
 } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "#lib/provider-mode";
 import { readAppSecret } from "#lib/secrets";
 import { assertResponseLivemode, checkStripeKey, stripeKeyKind } from "#lib/stripe-mode";
 import { coded } from "#lib/errors";
+import {
+  stripeBillingWebhookSecret as billingWebhookSecretValue,
+  stripeSecretKey,
+} from "../../../infra/secrets";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
@@ -29,9 +32,6 @@ import { coded } from "#lib/errors";
  * behaviour is never reused. With no key in local / test a fake provider answers (deterministic ids,
  * checkout completes at once); elsewhere billing reports "not configured".
  */
-
-const stripeSecretKey = secret("StripeSecretKey");
-const billingWebhookSecretValue = secret("StripeBillingWebhookSecret");
 
 /**
  * ACA-2161: the one Idempotency-Key for an academy's Stripe Customer, whichever path creates it

@@ -1,4 +1,3 @@
-import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { CacheKeyExists } from "encore.dev/storage/cache";
@@ -10,6 +9,13 @@ import {
   type AcademySignedUpV1,
 } from "../../../../../../platform/tenancy/src/infra/topics";
 import { adConversionClaims } from "../../../infra/cache";
+import {
+  ga4MeasurementProtocolSecret as ga4Secret,
+  googleAdsOAuthClientSecret as googleAdsClientSecret,
+  googleAdsDeveloperToken,
+  googleAdsRefreshToken,
+  metaConversionsApiToken as metaToken,
+} from "../../../infra/secrets";
 
 /*
  * Server-side ad conversions (row 20.16): Academorix's own sign-ups, relayed to Meta Conversions
@@ -32,12 +38,6 @@ import { adConversionClaims } from "../../../infra/cache";
  *     Logs carry the provider and HTTP status only — never a URL (GA4's secret is in its query),
  *     a header or a response body.
  */
-
-const metaToken = secret("MetaConversionsApiToken");
-const ga4Secret = secret("Ga4MeasurementProtocolSecret");
-const googleAdsDeveloperToken = secret("GoogleAdsDeveloperToken");
-const googleAdsClientSecret = secret("GoogleAdsOAuthClientSecret");
-const googleAdsRefreshToken = secret("GoogleAdsRefreshToken");
 
 const META_GRAPH_VERSION = "v23.0";
 /** Google Ads REST API version. Google retires a version about a year after its release. */

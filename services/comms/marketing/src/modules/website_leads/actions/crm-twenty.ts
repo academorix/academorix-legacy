@@ -1,12 +1,11 @@
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
-import { CronJob } from "encore.dev/cron";
 import { error, info, warn } from "encore.dev/log";
 import { config } from "~encore/clients";
 
 import { readAppSecret } from "#lib/secrets";
 import { getOrm } from "../../../database/orm";
 import { retentionWindowDays } from "../services/retention-window";
+import { twentyApiKey, twentyBaseUrl } from "../../../infra/secrets";
 
 /*
  * Website leads → Twenty CRM (self-hosted at crm.academorix.com, in the UAE).
@@ -34,14 +33,6 @@ import { retentionWindowDays } from "../services/retention-window";
  *   - Tests never reach Twenty: `readAppSecret` answers undefined under `encore test`, and the
  *     sync takes its config and `fetch` as arguments (crm-twenty.test.ts passes a fake).
  */
-
-/** Twenty API key (Twenty › Settings › APIs & Webhooks). Name only; a human sets the value. */
-const twentyApiKey = secret("TwentyApiKey");
-/**
- * Twenty's origin, e.g. https://crm.academorix.com. Configuration rather than a credential, kept
- * as an Encore secret because services read no process environment (lib/env-config.ts).
- */
-const twentyBaseUrl = secret("TwentyBaseUrl");
 
 export const CRM_FLAG = "marketing.crm.twenty";
 const MAX_ATTEMPTS = 12;
@@ -490,9 +481,3 @@ export const syncCrmLeads = api(
     return syncDueCrmLeads(live);
   },
 );
-
-export const _syncCrmLeads = new CronJob("marketing-crm-leads-sync", {
-  title: "Send website leads to the Twenty CRM (retry with backoff + 30-day purge)",
-  every: "5m",
-  endpoint: syncCrmLeads,
-});

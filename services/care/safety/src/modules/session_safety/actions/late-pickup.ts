@@ -1,7 +1,6 @@
 import { latePickupIntents } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { notifications, scheduling, settings } from "~encore/clients";
 
@@ -207,9 +206,3 @@ export const latePickupsNow = api(
   { expose: false, method: "POST", path: "/internal/safety/late-pickups/cron" },
   async (): Promise<{ sessions: number }> => runLatePickups({}),
 );
-
-export const _latePickups = new CronJob("safety-late-pickups", {
-  title: "Late pickup: children still waiting after their session ended (count only)",
-  every: "5m",
-  endpoint: latePickupsNow,
-});

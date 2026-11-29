@@ -21,7 +21,6 @@ import {
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { config, iam, identity, notifications } from "~encore/clients";
 
@@ -727,9 +726,3 @@ export const runSiteSchedules = api(
     return { ran };
   },
 );
-
-export const _siteSchedules = new CronJob("marketing-site-schedules", {
-  title: "Website: publish what was scheduled for now",
-  every: "1m",
-  endpoint: runSiteSchedules,
-});

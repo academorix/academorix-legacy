@@ -6,7 +6,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { files, iam, people, safety, settings, tenancy } from "~encore/clients";
@@ -764,13 +763,6 @@ export const reconcileConsentsAll = api(
   },
 );
 
-export const _consentReconcile = new CronJob("community-consent-reconcile", {
-  title:
-    "Community: re-read people's photo consent and the Consent Centre's answers (a lost event)",
-  every: "15m",
-  endpoint: reconcileConsentsAll,
-});
-
 // --- config.flag-override-changed: the community switched off for an academy ----------------------------
 
 /**
@@ -1328,12 +1320,6 @@ export const purgeHourly = api(
     return out;
   },
 );
-
-export const _purge = new CronJob("community-purge", {
-  title: "Community: expire stories, drop removed media, purge past retention, delete old replays",
-  schedule: "10 * * * *",
-  endpoint: purgeHourly,
-});
 
 // --- identity.account-erased ------------------------------------------------------------------------------
 

@@ -1,5 +1,4 @@
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 
 import { guard } from "#lib/errors";
 import { durableJobInputs, purgeExpiredJobInputs } from "#lib/job-inputs";
@@ -19,9 +18,3 @@ export const sweepMarketingJobInputs = api(
   async (): Promise<{ deleted: number }> =>
     guard(async () => ({ deleted: await purgeExpiredJobInputs(await getOrm()) })),
 );
-
-export const _jobInputsSweep = new CronJob("marketing-job-inputs-sweep", {
-  title: "Delete queued-job input (may hold personal data) a day after its last use",
-  every: "1h",
-  endpoint: sweepMarketingJobInputs,
-});

@@ -1,5 +1,4 @@
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
@@ -85,9 +84,3 @@ export const runWhatsAppTemplateSync = api(
     }
   },
 );
-
-export const _whatsappTemplateSync = new CronJob("notifications-whatsapp-templates", {
-  title: "Sync WhatsApp template approval status from Meta",
-  every: "1h",
-  endpoint: runWhatsAppTemplateSync,
-});

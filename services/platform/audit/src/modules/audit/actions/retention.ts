@@ -1,6 +1,5 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { info } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
@@ -90,9 +89,3 @@ export const retentionSweep = api(
       return { purged, academies };
     }),
 );
-
-export const _retentionSweep = new CronJob("audit-retention-sweep", {
-  title: "Purge an erased academy's audit log once retention.audit.years ends",
-  every: "24h",
-  endpoint: retentionSweep,
-});

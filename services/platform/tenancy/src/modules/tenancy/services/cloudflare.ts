@@ -1,7 +1,6 @@
-import { secret } from "encore.dev/config";
-
 import { envConfig } from "#lib/env-config";
 import { readAppSecret } from "#lib/secrets";
+import { cloudflareApiToken as apiToken } from "../../../infra/secrets";
 
 /*
  * Cloudflare for SaaS custom hostnames (ADR 0014 §7): once an academy's domain is DNS-verified,
@@ -13,8 +12,6 @@ import { readAppSecret } from "#lib/secrets";
  * sets it. Without it (or without the zone id) `customHostnames()` answers null and domains stop
  * at "DNS verified".
  */
-
-const apiToken = secret("CloudflareApiToken");
 
 export interface CustomHostname {
   id: string;

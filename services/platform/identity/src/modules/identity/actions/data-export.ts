@@ -6,7 +6,6 @@ import { emailLocale, renderEmail } from "@academorix/emails";
 import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { Bucket } from "encore.dev/storage/objects";
 import {
   commerce,
   medical,
@@ -28,6 +27,8 @@ import {
   type AccountDataExportRequestedV1,
 } from "../../../infra/topics";
 import { activeMembershipsOf } from "../services/membership-store";
+import { accountExports } from "../../../infra/buckets";
+export { accountExports };
 
 /*
  * Account data export (spec 057 V.30): `POST /identity/me/data-export` queues a copy of
@@ -45,8 +46,6 @@ import { activeMembershipsOf } from "../services/membership-store";
  * shortcut: notifications stay out of the file (the inbox is short-lived and delivery logs are
  * staff records); add a section here when notifications grows an account-export internal read.
  */
-
-export const accountExports = new Bucket("account-exports", { public: false, versioned: false });
 
 export const COOLDOWN_KEY = "privacy.dataExport.cooldownHours";
 export const LINK_KEY = "privacy.dataExport.linkHours";

@@ -29,7 +29,6 @@ import {
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 
@@ -1185,9 +1184,3 @@ export const runDispatch = api(
     return { handed };
   },
 );
-
-export const _dispatch = new CronJob("marketing-dispatch", {
-  title: "Send due marketing campaigns (quiet hours, caps, per-tenant batches)",
-  every: "1m",
-  endpoint: runDispatch,
-});

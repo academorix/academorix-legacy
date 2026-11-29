@@ -2,9 +2,7 @@ import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
@@ -36,6 +34,10 @@ import {
   gcpScanProvider,
   metadataIdToken,
 } from "../services/scan-gcp";
+import {
+  scanAwsAccessKeyId as scanKeyId,
+  scanAwsSecretAccessKey as scanKeySecret,
+} from "../../../infra/secrets";
 
 /*
  * Virus scanning (S.62, docs/adr/0004-malware-scanning-guardduty.md).
@@ -116,9 +118,6 @@ export function scanBucketFor(encoreEnvName: string): ScanBucket | null {
     ? SCAN_BUCKET_BY_ENV_NAME[encoreEnvName]!
     : null;
 }
-
-const scanKeyId = secret("ScanAwsAccessKeyId");
-const scanKeySecret = secret("ScanAwsSecretAccessKey");
 
 /** The scan-staging target, or null until the bucket and both secrets exist here. */
 export function scanTarget(encoreEnvName: string = appMeta().environment.name): S3Target | null {
@@ -847,9 +846,3 @@ export const uploadsAvailable = api(
   { expose: false, method: "GET", path: "/internal/files/uploads-available" },
   async (): Promise<{ available: boolean }> => ({ available: scanAvailable() }),
 );
-
-export const _scanSweep = new CronJob("files-scan-sweep", {
-  title: "Read virus-scan verdicts for queued uploads; alert when one is overdue",
-  every: "1m",
-  endpoint: scanSweep,
-});

@@ -26,7 +26,6 @@ import {
 import { fromPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { config, files, people, safety, tenancy } from "~encore/clients";
@@ -1337,9 +1336,3 @@ export const runSiteImageSweep = api(
     return out;
   },
 );
-
-export const _siteImageSweep = new CronJob("marketing-site-images-sweep", {
-  title: "Website pictures: re-read photo consent, delete withdrawn and long-unused pictures",
-  every: "1h",
-  endpoint: runSiteImageSweep,
-});

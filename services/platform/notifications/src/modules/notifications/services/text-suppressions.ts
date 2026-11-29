@@ -1,9 +1,9 @@
 import { createHmac } from "node:crypto";
 
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { secret } from "encore.dev/config";
 
 import { readAppSecret } from "#lib/secrets";
+import { phoneHashKey } from "../../../infra/secrets";
 
 /*
  * The SMS / WhatsApp suppression list (privacy ruling ACA-2203, the follow-up of ACA-1681).
@@ -22,8 +22,6 @@ import { readAppSecret } from "#lib/secrets";
  * the key was set keep holding. An unkeyed SHA-256 of a phone number is reversible by trying every
  * number; the key keeps the entry one-way for anyone with a database copy alone.
  */
-
-const phoneHashKey = secret("PhoneHashKey");
 
 const DEV_KEY = { kid: "dev", value: "academorix-local-phone-hash-key" } as const;
 

@@ -1,6 +1,5 @@
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { scheduling } from "~encore/clients";
@@ -324,9 +323,3 @@ export const renewCalendarChannels = api(
   { expose: false, method: "POST", path: "/internal/calendar-sync/renew-channels" },
   async (): Promise<{ renewed: number; failed: number }> => renewChannels(),
 );
-
-export const _renew = new CronJob("calendar-sync-renew-channels", {
-  title: "Renew calendar push channels / Graph subscriptions close to expiry",
-  every: "1h",
-  endpoint: renewCalendarChannels,
-});

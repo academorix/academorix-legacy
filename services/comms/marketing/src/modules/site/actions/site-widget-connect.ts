@@ -21,7 +21,6 @@ import {
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { tenancy } from "~encore/clients";
 
 import { coded, guard } from "#lib/errors";
@@ -676,9 +675,3 @@ export const runConnectRequestSweep = api(
   { expose: false, method: "POST", path: "/internal/marketing/widget-connect/sweep" },
   async (): Promise<{ deleted: number }> => ({ deleted: await sweepConnectRequests() }),
 );
-
-export const _connectRequestSweep = new CronJob("marketing-widget-connect-sweep", {
-  title: "Website widget connect: delete requests that ended a day ago",
-  every: "24h",
-  endpoint: runConnectRequestSweep,
-});

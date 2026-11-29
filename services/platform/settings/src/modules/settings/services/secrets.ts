@@ -2,11 +2,11 @@ import { randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
+import { settingsEnvelopeKey as envelopeKey } from "../../../infra/secrets";
 
 /*
  * Tenant-provided secrets (spec 049, Requirement 5): a `secret` Setting Value is stored as
@@ -18,8 +18,6 @@ import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto"
  * Local / test: an unset envelope secret falls back to the obviously non-secret development
  * key of `lib/token-crypto.ts`; anywhere else an unset secret refuses to seal or open.
  */
-
-const envelopeKey = secret("SettingsEnvelopeKey");
 
 function isLocal(): boolean {
   const env = appMeta().environment;

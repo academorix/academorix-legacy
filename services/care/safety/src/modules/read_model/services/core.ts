@@ -9,7 +9,6 @@ import {
 import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
@@ -36,6 +35,7 @@ import {
 } from "../../../database/entities/entities";
 import type { Settings } from "../../safety_admin/listeners/settings-read";
 import { safetyAlert, type SafetyAlertV1 } from "../../../infra/topics";
+import { pickupCodePepper as pepper } from "../../../infra/secrets";
 
 /*
  * Shared helpers for safety's handlers: the read model, relationship checks, sessions (from
@@ -52,13 +52,6 @@ export const MIN = 60_000;
 export const DAY = 86_400_000;
 
 // --- pickup code hashing ----------------------------------------------------------------------
-
-/**
- * Keyed hash of a pickup code. A 6-digit code has only a million values, so an unkeyed hash
- * would be reversible from a database copy; the key (`PickupCodePepper`, set by a human per
- * environment) keeps it one-way. Local runs and tests use a fixed development key.
- */
-const pepper = secret("PickupCodePepper");
 
 function pepperValue(): string {
   const v = readAppSecret(pepper);

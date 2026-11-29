@@ -1,6 +1,5 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 
 import { guard } from "#lib/errors";
@@ -195,10 +194,3 @@ export const runEmergencySweep = api(
       return out;
     }),
 );
-
-export const _emergencySweep = new CronJob("safety-emergency-sweep", {
-  title:
-    "Emergency alerts: stage the hand-off again for sends that were interrupted, page on-call when one gives up",
-  every: "1m",
-  endpoint: runEmergencySweep,
-});

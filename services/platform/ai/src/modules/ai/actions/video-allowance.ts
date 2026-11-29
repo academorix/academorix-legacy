@@ -9,7 +9,6 @@ import {
 import type { InferEntity } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error as logError, warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
@@ -306,12 +305,6 @@ export const expireVideoReservationsAll = api(
     return out;
   },
 );
-
-export const _videoReservationExpiry = new CronJob("ai-video-reservation-expiry", {
-  title: "Give back Video Analytics reservations a lost job never settled or released",
-  every: "1h",
-  endpoint: expireVideoReservationsAll,
-});
 
 export const reserveVideo = api(
   {

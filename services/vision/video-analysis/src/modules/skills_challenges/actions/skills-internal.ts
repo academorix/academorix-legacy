@@ -1,7 +1,6 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error as logError } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { development, files } from "~encore/clients";
@@ -102,12 +101,6 @@ export const skillsRetentionDaily = api(
   { expose: false, method: "POST", path: "/internal/video/skills/retention/daily" },
   async (): Promise<{ purged: number }> => runSkillsRetention(),
 );
-
-export const _skillsRetention = new CronJob("skills-clip-retention", {
-  title: "Skills challenges: purge raw clips after the academy's retention (30 days at most)",
-  schedule: "25 3 * * *",
-  endpoint: skillsRetentionDaily,
-});
 
 // --- consent withdrawal -----------------------------------------------------------------------
 

@@ -18,7 +18,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
@@ -922,12 +921,6 @@ export const dunningDaily = api(
     runDunning({}),
 );
 
-export const _dunning = new CronJob("commerce-dunning", {
-  title: "Membership billing + dunning (reminders, autopay retries, final notice, suspension)",
-  schedule: "0 5 * * *",
-  endpoint: dunningDaily,
-});
-
 /** Internal: post breakage for expired wallet credit, every tenant (the daily cron's body). */
 export const runCreditExpiry = api(
   { expose: false, method: "POST", path: "/internal/commerce/credit-expiry/run" },
@@ -955,12 +948,6 @@ export const creditExpiryDaily = api(
   { expose: false, method: "POST", path: "/internal/commerce/credit-expiry/daily" },
   async (): Promise<{ expired: number }> => runCreditExpiry({}),
 );
-
-export const _creditExpiry = new CronJob("commerce-credit-expiry", {
-  title: "Expire wallet credit past its last day (breakage posting)",
-  schedule: "15 0 * * *",
-  endpoint: creditExpiryDaily,
-});
 
 /** Internal: expire session-unit lots past their last day + 7 / 1-day notices (spec 058 E.18). */
 export const runUnitExpiry = api(
@@ -991,12 +978,6 @@ export const unitExpiryDaily = api(
   async (): Promise<{ expired: number; notices: number }> => runUnitExpiry({}),
 );
 
-export const _unitExpiry = new CronJob("commerce-unit-expiry", {
-  title: "Expire session units past their last day; 7- and 1-day expiry notices",
-  schedule: "20 0 * * *",
-  endpoint: unitExpiryDaily,
-});
-
 /** Internal: clear / report the ZATCA queue for every tenant (the cron's body). */
 export const runZatcaSubmissions = api(
   { expose: false, method: "POST", path: "/internal/commerce/zatca/submit" },
@@ -1004,12 +985,6 @@ export const runZatcaSubmissions = api(
     submitted: await forEachTenant("zatca submission", async (t) => (await submitDue(t)).submitted),
   }),
 );
-
-export const _zatcaSubmit = new CronJob("commerce-zatca-submit", {
-  title: "ZATCA Phase 2: clear (B2B) / report (B2C) signed invoices, with retries",
-  every: "5m",
-  endpoint: runZatcaSubmissions,
-});
 
 /** Internal: Stripe ↔ ledger reconciliation of every connected account (row 2.46; the cron's body). */
 export const runReconcile = api(
@@ -1030,12 +1005,6 @@ export const reconcileDaily = api(
   { expose: false, method: "POST", path: "/internal/commerce/reconcile/daily" },
   async (): Promise<{ drifted: number }> => runReconcile({}),
 );
-
-export const _reconcile = new CronJob("commerce-reconcile", {
-  title: "Stripe ↔ ledger reconciliation of each academy's connected account",
-  schedule: "30 4 * * *",
-  endpoint: reconcileDaily,
-});
 
 /**
  * Internal: convert movements with no frozen FX conversion (row 2.48; the cron's body). Every
@@ -1063,12 +1032,6 @@ export const fxBackfillDaily = api(
   async (): Promise<{ converted: number }> => runFxBackfill({}),
 );
 
-export const _fxBackfill = new CronJob("commerce-fx-backfill", {
-  title: "Convert invoices, payments and refunds that have no frozen reporting-currency rate",
-  schedule: "40 4 * * *",
-  endpoint: fxBackfillDaily,
-});
-
 /**
  * Internal (spec 049 task 9): copy each academy's former `commerce_settings` row (numbering
  * prefixes, due days, currency, refund threshold, sibling rule, freeze, dunning, instalments,
@@ -1082,9 +1045,3 @@ export const moveSettingsToRegistry = api(
     moved: await forEachTenant("settings move", (t) => moveTenantSettings(t)),
   }),
 );
-
-export const _settingsMove = new CronJob("commerce-settings-move", {
-  title: "Copy any not-yet-moved commerce settings row into the Settings Service",
-  schedule: "17 * * * *",
-  endpoint: moveSettingsToRegistry,
-});

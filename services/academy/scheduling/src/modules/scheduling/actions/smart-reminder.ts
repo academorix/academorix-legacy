@@ -1,6 +1,5 @@
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
@@ -196,9 +195,3 @@ export const runSmartRemindersNow = api(
   { expose: false, method: "POST", path: "/internal/scheduling/rsvp-reminders/cron" },
   async (): Promise<{ reminded: number }> => runSmartReminders(new Date()),
 );
-
-export const _smartRsvpReminders = new CronJob("scheduling-smart-rsvp-reminders", {
-  title: "Smart RSVP reminder: regular attendees who haven't answered, once per session",
-  every: "15m",
-  endpoint: runSmartRemindersNow,
-});

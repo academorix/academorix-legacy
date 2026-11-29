@@ -2,7 +2,6 @@ import type { IncomingMessage } from "node:http";
 
 import { toPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error as logError } from "encore.dev/log";
 
 import { batchRuntime, workerSecret } from "../services/batch-config";
@@ -136,9 +135,3 @@ export const batchPoll = api(
   { expose: false, method: "POST", path: "/internal/video/batch/poll" },
   async (): Promise<PollOutcome> => runBatchPoll(),
 );
-
-export const _videoBatchPoll = new CronJob("video-batch-poll", {
-  title: "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)",
-  every: "10m",
-  endpoint: batchPoll,
-});

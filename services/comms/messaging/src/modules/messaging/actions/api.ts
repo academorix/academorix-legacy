@@ -45,7 +45,6 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { files, iam, identity, notifications, safety } from "~encore/clients";
 
@@ -2290,12 +2289,6 @@ export const purgeDaily = api(
     return out;
   },
 );
-
-export const _retention = new CronJob("messaging-retention", {
-  title: "Purge messages past retention (7 years with a minor, 2 years otherwise)",
-  schedule: "30 3 * * *",
-  endpoint: purgeDaily,
-});
 
 /**
  * Internal (the weekly digests, spec 057 V.42 G2 / C10): how many unread messages each member

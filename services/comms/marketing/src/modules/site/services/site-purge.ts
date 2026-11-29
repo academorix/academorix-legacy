@@ -1,9 +1,9 @@
-import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { envConfig } from "#lib/env-config";
 import { readAppSecret } from "#lib/secrets";
+import { sitesRevalidateToken as revalidateToken } from "../../../infra/secrets";
 
 /*
  * Publish → purge (ADR-0021, row 15.22). `apps/sites` caches each host's `GET /sites/resolve`
@@ -19,8 +19,6 @@ import { readAppSecret } from "#lib/secrets";
  *   - Best effort: a failed purge never fails the publish. Logs carry the host count and the
  *     HTTP status only.
  */
-
-const revalidateToken = secret("SitesRevalidateToken");
 
 const PURGE_TIMEOUT_MS = 5_000;
 /** The Worker refuses more hosts than this per call (apps/sites/lib/revalidate.ts MAX_HOSTS). */

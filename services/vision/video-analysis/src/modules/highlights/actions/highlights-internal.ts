@@ -1,7 +1,6 @@
 import { fromPublicId } from "@academorix/db";
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "#lib/authz";
@@ -54,12 +53,6 @@ export const highlightRetentionDaily = api(
   { expose: false, method: "POST", path: "/internal/video/highlights/retention/daily" },
   async (): Promise<{ deleted: number }> => runHighlightRetention(),
 );
-
-export const _highlightRetention = new CronJob("video-highlights-retention", {
-  title: "Video highlights: delete reels after the season ends",
-  schedule: "45 3 * * *",
-  endpoint: highlightRetentionDaily,
-});
 
 /** Match Day: the fixture's approved reels the caller may watch (same rules as the app's read). */
 export const matchDayHighlights = api(

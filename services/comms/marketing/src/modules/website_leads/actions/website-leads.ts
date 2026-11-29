@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 
 import { renderEmail } from "@academorix/emails";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn, info } from "encore.dev/log";
 import type { IsEmail, MaxLen, MinLen } from "encore.dev/validate";
 import { notifications } from "~encore/clients";
@@ -307,9 +306,3 @@ export const retryWebsiteLeads = api(
     return { sent, pending: count?.n ?? 0, purged: purged.length };
   },
 );
-
-export const _retryWebsiteLeads = new CronJob("marketing-website-leads-retry", {
-  title: "Email website form submissions the landing could not deliver (retry + 30-day purge)",
-  every: "5m",
-  endpoint: retryWebsiteLeads,
-});

@@ -5,7 +5,6 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { createOutbox } from "@academorix/workflows";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
@@ -249,9 +248,3 @@ export const deliverPending = api(
     return { published, posted };
   },
 );
-
-export const _deliver = new CronJob("finance-deliver", {
-  title: "Deliver finance's pending audit events and ledger postings",
-  every: "5m",
-  endpoint: deliverPending,
-});

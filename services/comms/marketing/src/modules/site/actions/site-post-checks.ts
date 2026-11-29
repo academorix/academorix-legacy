@@ -9,7 +9,6 @@ import {
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 
 import { httpsHop, type GuardedGetOptions, type Hop } from "#lib/guarded-fetch";
@@ -193,9 +192,3 @@ export const runSitePostCheck = api(
     return out;
   },
 );
-
-export const _sitePostCheck = new CronJob("marketing-site-post-check", {
-  title: "Website: mark social post cards whose post is gone",
-  schedule: "30 3 * * *",
-  endpoint: runSitePostCheck,
-});

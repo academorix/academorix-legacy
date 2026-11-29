@@ -5,11 +5,14 @@
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md, docs/adr/0073-video-analysis-cpu-doha.md
 
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 
 import { readAppSecret } from "#lib/secrets";
 import { checkGcsVideoBuckets, type GcsVideoBucket } from "../../files/functions/gcs-video";
 import type { S3Target } from "../../files/functions/s3";
+import {
+  videoBucketAwsAccessKeyId as keyId,
+  videoBucketAwsSecretAccessKey as keySecret,
+} from "../../../infra/secrets";
 
 /*
  * The Doha bucket (ADR 0073, `video.storage.provider` = "gcs"; gcs-video.ts): a private GCS bucket
@@ -64,9 +67,6 @@ export function videoBucketFor(
     ? buckets[encoreEnvName]!
     : null;
 }
-
-const keyId = secret("VideoBucketAwsAccessKeyId");
-const keySecret = secret("VideoBucketAwsSecretAccessKey");
 
 /**
  * The video bucket's S3 target, or null until the environment has its bucket and both secrets.

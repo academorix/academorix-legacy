@@ -15,8 +15,6 @@ import type * as NodeSaml from "@node-saml/node-saml";
 import type { CacheProvider, Profile, SAML } from "@node-saml/node-saml";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
-import { secret } from "encore.dev/config";
-import { CronJob } from "encore.dev/cron";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { identity, tenancy } from "~encore/clients";
 
@@ -38,6 +36,7 @@ import { recordSecurityEvent } from "../../security/services/security-events-sto
 import { academySignInPolicy } from "../../sign_in/services/sign-in-policy";
 export { mintHandoff, takeHandoff } from "../services/sso-handoff";
 import { authPage } from "../../identity/services/mailer";
+import { ssoSecretKeyring as ssoKeyring } from "../../../infra/secrets";
 
 /*
  * Single sign-on per realm (sign-in by realm, step d; docs/plans/signin-by-realm-2026-11-16.md).
@@ -77,7 +76,6 @@ import { authPage } from "../../identity/services/mailer";
  * the SAML certificate is public material, shown by fingerprint ending.
  */
 
-const ssoKeyring = secret("SsoSecretKeyring");
 // node-saml (and the XML libraries under it) load on the first SAML sign-in, not at startup (ACA-2096).
 const loadNodeSaml = lazyRequire<typeof NodeSaml>("@node-saml/node-saml");
 let ring: Keyring | null = null;
@@ -1592,9 +1590,3 @@ export const sweepSsoDomains = api(
   { expose: false, method: "POST", path: "/internal/identity/sso-domains/sweep" },
   async (): Promise<{ checked: number; dropped: number }> => guard(() => recheckDomains()),
 );
-
-export const _ssoDomainSweep = new CronJob("identity-sso-domain-sweep", {
-  title: "Re-check single-sign-on email domains",
-  every: "24h",
-  endpoint: sweepSsoDomains,
-});

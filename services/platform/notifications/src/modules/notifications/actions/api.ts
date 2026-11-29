@@ -24,7 +24,6 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { CronJob } from "encore.dev/cron";
 import { config, iam, identity, people, scheduling, settings, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "#lib/authz";
@@ -1667,13 +1666,6 @@ export const runDeliveries = api(
   },
 );
 
-export const _deliveries = new CronJob("notifications-deliveries", {
-  title:
-    "Send due / deferred notifications, retry failed deliveries, release scheduled announcements",
-  every: "1m",
-  endpoint: runDeliveries,
-});
-
 /** Internal: send every digest whose time has come. */
 export const runDigests = api(
   { expose: false, method: "POST", path: "/internal/notifications/digests/run" },
@@ -1681,11 +1673,5 @@ export const runDigests = api(
     digests: await forEachTenant("digests", (t) => sendDigests(t)),
   }),
 );
-
-export const _digests = new CronJob("notifications-digests", {
-  title: "Send daily digests at each recipient's digest time",
-  every: "15m",
-  endpoint: runDigests,
-});
 
 export type { InboxFolder };

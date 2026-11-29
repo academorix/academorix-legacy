@@ -9,7 +9,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
@@ -239,12 +238,6 @@ export const sweepUnresolvedReservations = api(
     return { raised };
   },
 );
-
-export const _unresolvedSweep = new CronJob("commerce-unresolved-reservations", {
-  title: "Queue reservations still waiting 24 h after their session ended",
-  every: "1h",
-  endpoint: sweepUnresolvedReservations,
-});
 
 // --- the queue -------------------------------------------------------------------------------------
 

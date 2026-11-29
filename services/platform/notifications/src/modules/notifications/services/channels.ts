@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
 import { error, info } from "encore.dev/log";
 
@@ -15,6 +14,13 @@ import { outboxTenant, recordOutbox } from "./test-outbox";
 import { isWebPushToken, parseWebPushToken, sendWebPush } from "../functions/web-push";
 import { isDemoWorldAddress } from "#lib/seed/demo-accounts";
 import { demoAddressesSuppressed } from "#lib/seed/policy";
+import {
+  expoAccessToken,
+  resendApiKey,
+  sesAccessKeyId,
+  sesSecretAccessKey,
+  webPushVapidPrivateKey,
+} from "../../../infra/secrets";
 
 /*
  * Channel adapters. Each returns sent / failed / bounced / skipped — never throws for a provider
@@ -36,12 +42,6 @@ import { demoAddressesSuppressed } from "#lib/seed/policy";
  *                    are `skipped: web push not configured`; Expo devices are unaffected.
  * In `encore test` push is simulated (no network); email is skipped (no key).
  */
-
-const resendApiKey = secret("ResendApiKey");
-const expoAccessToken = secret("ExpoAccessToken");
-const webPushVapidPrivateKey = secret("WebPushVapidPrivateKey");
-const sesAccessKeyId = secret("SesAccessKeyId");
-const sesSecretAccessKey = secret("SesSecretAccessKey");
 
 const isTest = () => appMeta().environment.type === "test";
 

@@ -1,7 +1,6 @@
 import { inviteExpiringIntent, type NotificationIntent } from "@academorix/domain";
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { renderEmail } from "@academorix/emails";
-import { CronJob } from "encore.dev/cron";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { notifications } from "~encore/clients";
@@ -124,9 +123,3 @@ export const inviteReminderSweep = api(
   { expose: false, method: "POST", path: "/internal/iam/invite-reminders/sweep" },
   async (): Promise<{ reminded: number }> => runInviteReminders(),
 );
-
-export const _inviteReminderSweep = new CronJob("iam-invite-reminder-sweep", {
-  title: "Remind inviters and invitees once before a staff invite expires",
-  every: "1h",
-  endpoint: inviteReminderSweep,
-});

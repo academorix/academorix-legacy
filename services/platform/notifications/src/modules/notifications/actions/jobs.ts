@@ -15,7 +15,6 @@ import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
@@ -699,12 +698,6 @@ export const sweepBackgroundJobs = api(
     }),
 );
 
-export const _backgroundJobs = new CronJob("notifications-background-jobs", {
-  title: "Background jobs: resume a queued import / export whose worker stopped, or fail it",
-  every: "1m",
-  endpoint: sweepBackgroundJobs,
-});
-
 /*
  * Durable workflows (BL 14.15, workflows.ts): the engine's two triggers and the runs view.
  *
@@ -733,12 +726,6 @@ export const runWorkflows = api(
     handled: await (await workflows()).tickUntilIdle(),
   }),
 );
-
-export const _workflows = new CronJob("notifications-workflows", {
-  title: "Run due workflow steps: WhatsApp receipt timeouts, SMS / email fallback, retries",
-  every: "1m",
-  endpoint: runWorkflows,
-});
 
 const SERVICE = "notifications";
 

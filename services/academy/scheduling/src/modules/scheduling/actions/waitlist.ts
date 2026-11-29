@@ -3,7 +3,6 @@ import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { commerce, notifications, people, settings } from "~encore/clients";
 
@@ -506,9 +505,3 @@ export const sweepSessionWaitlists = api(
     return { offered };
   },
 );
-
-export const _waitlistSweep = new CronJob("scheduling-waitlist-offers", {
-  title: "Lapse expired waitlist offers and offer freed places",
-  every: "5m",
-  endpoint: sweepSessionWaitlists,
-});

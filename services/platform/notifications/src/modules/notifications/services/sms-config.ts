@@ -2,7 +2,6 @@ import { isSmsProvider, type AccountModel, type SmsProviderId } from "@academori
 import { toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { settings } from "~encore/clients";
 import {
   assertFakesAllowed,
@@ -15,6 +14,15 @@ import { readAppSecret } from "#lib/secrets";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import type { SmsCredentials } from "../../providers/services/sms";
 import { smsCredentialsKey } from "../functions/settings-definitions";
+import {
+  providerCredentialKey as credentialKey,
+  twilioAccountSid,
+  twilioApiKeySecret,
+  twilioApiKeySid,
+  twilioAuthToken,
+  unifonicAppSid,
+  unifonicWebhookSecret,
+} from "../../../infra/secrets";
 
 /*
  * SMS provider configuration per academy and the credentials each send uses.
@@ -36,14 +44,6 @@ import { smsCredentialsKey } from "../functions/settings-definitions";
  * Local / test: BYO credentials use the development keyring; managed accounts are simply
  * "not configured" until a human sets the secrets. Tests need none of them.
  */
-
-const credentialKey = secret("ProviderCredentialKey");
-const unifonicAppSid = secret("UnifonicAppSid");
-const unifonicWebhookSecret = secret("UnifonicWebhookSecret");
-const twilioAccountSid = secret("TwilioAccountSid");
-const twilioAuthToken = secret("TwilioAuthToken");
-const twilioApiKeySid = secret("TwilioApiKeySid");
-const twilioApiKeySecret = secret("TwilioApiKeySecret");
 
 const devKeyAllowed = () => {
   const env = appMeta().environment;

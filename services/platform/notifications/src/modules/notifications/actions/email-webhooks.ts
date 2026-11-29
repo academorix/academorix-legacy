@@ -2,7 +2,6 @@ import { createHmac } from "node:crypto";
 
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { fakeProviders, PREVIEW_SIGNING } from "#lib/provider-mode";
 import { readAppSecret } from "#lib/secrets";
 import { error } from "encore.dev/log";
@@ -16,6 +15,7 @@ import { getOrm } from "../../../database/orm";
 import { header, type WebhookRequest } from "../../providers/services/sms";
 import { emailHash } from "../services/suppressions";
 import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
+import { resendWebhookSecret } from "../../../infra/secrets";
 
 /*
  * Resend delivery events (S.69 / S.74):
@@ -35,8 +35,6 @@ import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
  *   complained           → address suppressed for marketing email; marketing records an opt-out
  * Only the SHA-256 of the address is stored. Never logs an address.
  */
-
-const resendWebhookSecret = secret("ResendWebhookSecret");
 
 /**
  * The Svix signing secret: a preview verifies against the fixed `PREVIEW_SIGNING.resendSvix`

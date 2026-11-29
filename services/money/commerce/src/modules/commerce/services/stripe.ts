@@ -4,7 +4,6 @@ import { coded } from "#lib/errors";
 import { providerAmountProblem } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { tenancy } from "~encore/clients";
 import { envConfig } from "#lib/env-config";
 import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "#lib/provider-mode";
@@ -18,6 +17,15 @@ import { readAppSecret } from "#lib/secrets";
 import { figentraPayProvider } from "../functions/figentra-pay";
 import { adapterFor } from "../../payment/functions/payment-processor";
 import { paymentProcessor } from "../functions/processor-switch";
+import {
+  stripeConnectClientId,
+  stripeConnectWebhookSecret,
+  stripeSecretKey,
+  stripeTestConnectWebhookSecret,
+  stripeTestSecretKey,
+  stripeTestWebhookSecret,
+  stripeWebhookSecret,
+} from "../../../infra/secrets";
 
 /*
  * Stripe, without the SDK: PaymentIntents and refunds over the REST API, and webhook signature
@@ -46,17 +54,6 @@ import { paymentProcessor } from "../functions/processor-switch";
  * With no StripeSecretKey in local / test, a fake provider answers (deterministic pi_fake_… ids)
  * so `encore run` and `encore test` need no key; elsewhere card payments are refused.
  */
-
-const stripeSecretKey = secret("StripeSecretKey");
-const stripeWebhookSecret = secret("StripeWebhookSecret");
-/** The Connect endpoint's signing secret (events on connected accounts arrive on their own endpoint). */
-const stripeConnectWebhookSecret = secret("StripeConnectWebhookSecret");
-/** The platform's Connect `client_id` (`ca_…`, Stripe → Connect settings) for "I already have a Stripe account". */
-const stripeConnectClientId = secret("StripeConnectClientId");
-/** Sandbox academies: Stripe TEST mode (row 20.28). */
-const stripeTestSecretKey = secret("StripeTestSecretKey");
-const stripeTestWebhookSecret = secret("StripeTestWebhookSecret");
-const stripeTestConnectWebhookSecret = secret("StripeTestConnectWebhookSecret");
 
 const env = () => appMeta().environment;
 const isLocal = () => env().cloud === "local" || env().type === "test";

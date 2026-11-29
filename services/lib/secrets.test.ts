@@ -44,6 +44,16 @@ describe("readAppSecret", () => {
       for (const name of bound)
         if (new RegExp(`\\b${name}\\(`).test(src))
           offenders.push(`${rel}: ${name}() read directly — use readAppSecret(${name})`);
+      // A service declares its secrets in src/infra/secrets.ts: a file that imports one reads it under its own name.
+      for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*"[^"]*infra\/secrets";/g))
+        for (const part of m[1]!.split(",")) {
+          const local = part
+            .trim()
+            .split(/\s+as\s+/)
+            .pop();
+          if (local && new RegExp(`\\b${local}\\(`).test(src))
+            offenders.push(`${rel}: ${local}() read directly — use readAppSecret(${local})`);
+        }
     }
     expect(declared).toBeGreaterThan(0);
     expect(offenders).toEqual([]);

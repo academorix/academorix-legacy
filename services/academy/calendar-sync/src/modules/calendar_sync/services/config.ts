@@ -1,11 +1,15 @@
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
 
 import { envConfig } from "#lib/env-config";
 import { assertFakesAllowed, fakeProviders } from "#lib/provider-mode";
 import { recordedProviders } from "../functions/recorded-calendar";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
+import {
+  googleCalendarClientSecret as googleSecret,
+  microsoftCalendarClientSecret as microsoftSecret,
+  calendarTokenEncryptionKey as tokenKey,
+} from "../../../infra/secrets";
 
 /*
  * Calendar configuration. Application secrets — names only; a human sets each value per
@@ -26,10 +30,6 @@ import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto"
  * `fakeCalendar()` in fake-calendar.ts records and asserts them). A preview environment runs the
  * same sandbox against the recorded payloads (services/lib/provider-mode.ts, row 14.25).
  */
-
-const googleSecret = secret("GoogleCalendarClientSecret");
-const microsoftSecret = secret("MicrosoftCalendarClientSecret");
-const tokenKey = secret("CalendarTokenEncryptionKey");
 
 export type Provider = "google" | "microsoft";
 export const PROVIDERS: readonly Provider[] = ["google", "microsoft"];

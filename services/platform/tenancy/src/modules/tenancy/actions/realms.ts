@@ -22,7 +22,6 @@ import { fromPublicId, toPublicId, tryFromPublicId, uuidv7, withGlobal } from "@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { identity } from "~encore/clients";
 import { info, warn } from "encore.dev/log";
 
@@ -1412,12 +1411,6 @@ export const sweepRealmHosts = api(
       return { checked };
     }),
 );
-
-export const _realmHostSweep = new CronJob("tenancy-realm-host-sweep", {
-  title: "Re-check organization and authority sign-in hosts",
-  every: "24h",
-  endpoint: sweepRealmHosts,
-});
 
 /**
  * LOCAL ONLY (Encore's local cloud, development or test): the authority `slug` with its three

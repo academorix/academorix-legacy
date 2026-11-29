@@ -1,10 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 
 import { coded } from "#lib/errors";
 import { readAppSecret } from "#lib/secrets";
+import { sitesFormsToken as formsToken } from "../../../infra/secrets";
 
 /*
  * The two protections every public academy-website write shares (CTO ruling 28 Nov, ACA-2451):
@@ -19,8 +19,6 @@ import { readAppSecret } from "#lib/secrets";
  *   the runtime stops a far bigger body before it is even read. The handler's check is the cap;
  *   the runtime's is the outer wall.
  */
-
-const formsToken = secret("SitesFormsToken");
 
 /** Local `encore run` and `encore test`: no owner-set secrets there. */
 const localEnv = () => {

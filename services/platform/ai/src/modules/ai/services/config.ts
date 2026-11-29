@@ -1,8 +1,8 @@
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
 import { fakeProviders } from "#lib/provider-mode";
 import { BEDROCK_MODEL } from "../functions/bedrock-policy";
+import { anthropicApiKey, bedrockApiKey } from "../../../infra/secrets";
 
 /*
  * Provider configuration (owner decision 2026-11-12: exactly two providers). Application secrets,
@@ -37,9 +37,6 @@ export const MODEL_ID: Record<AiProvider, string> = {
   bedrock: BEDROCK_MODEL,
   anthropic: "claude-sonnet-5-5",
 };
-
-const bedrockApiKey = secret("BedrockApiKey");
-const anthropicApiKey = secret("AnthropicApiKey");
 
 export function providerKey(p: AiProvider): string | undefined {
   return p === "bedrock" ? readAppSecret(bedrockApiKey) : readAppSecret(anthropicApiKey);

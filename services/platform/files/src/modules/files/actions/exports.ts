@@ -2,7 +2,6 @@ import { ASSISTANT_ATTACHMENT_PURPOSE, EXPORT_FILE_TTL_MS } from "@academorix/do
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 
 import { careFiles, errorClass, isObjectNotFound, variantKey } from "../services/bucket";
@@ -120,9 +119,3 @@ export const exportPurge = api(
   { expose: false, method: "POST", path: "/internal/files/export-purge" },
   async (): Promise<{ removed: number }> => purgeExpiredExports(),
 );
-
-export const _exportPurge = new CronJob("files-export-purge", {
-  title: "Remove export files a day after they were made",
-  every: "1h",
-  endpoint: exportPurge,
-});

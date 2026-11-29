@@ -1,11 +1,11 @@
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { config } from "~encore/clients";
 
 import { readAppSecret } from "#lib/secrets";
 import { CloudflareStreamProvider, parseCloudflareStreamSecret } from "../functions/cloudflare";
 import { FakeVideoProvider } from "../functions/fake";
 import type { VideoProvider } from "../functions/provider";
+import { cloudflareStream } from "../../../infra/secrets";
 
 /*
  * Which video provider is in use (ADR 0034):
@@ -23,8 +23,6 @@ import type { VideoProvider } from "../functions/provider";
  * `community.video.available` (platform flag, off everywhere, read from the flag store: an
  * unreadable store counts as off) must also be on. See docs/runbooks/cloudflare-stream-setup.md.
  */
-
-const cloudflareStream = secret("CloudflareStream");
 
 export const fakeVideo = new FakeVideoProvider();
 

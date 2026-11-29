@@ -8,11 +8,11 @@ import {
   type UpdateDecision,
 } from "@academorix/api";
 import { useBootstrapConfig, useConfigForeground, useMyConfig } from "@academorix/api/react";
-import { Button } from "heroui-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AppState, Linking, Text, View } from "react-native";
 
 import { BannerBar } from "@/components/ui/banner-bar";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -150,32 +150,37 @@ export function MemberConfigSync() {
   return null;
 }
 
-/* The full-screen states render before the signed-in app, in the device language. */
+/* The full-screen states render before the signed-in app, in the device language, each as the shared
+   whole-screen message with its brand illustration (docs/standards/ui.md, "Full-page states always
+   carry a brand illustration"). The set has no drawing of an update or of maintenance: `onboarding`
+   and `error` are the nearest. */
 
 export function UpdateScreen({ url }: { url: string | null }) {
   const { t } = useI18n();
   return (
-    <View
-      accessibilityRole="alert"
-      className="flex-1 items-center justify-center gap-3 bg-background px-8"
-    >
-      <Text className="text-center font-heading text-2xl text-foreground">
-        {t("mobile.configGate.updateRequired")}
-      </Text>
-      <Text className="text-center text-base text-muted">{t("mobile.configGate.unsupported")}</Text>
-      {url ? (
-        <Button
-          accessibilityLabel={t("mobile.configGate.updateA11y")}
-          onPress={() => void Linking.openURL(url)}
-          variant="primary"
-        >
-          <Button.Label>{t("mobile.configGate.update")}</Button.Label>
-        </Button>
-      ) : (
-        <Text className="text-center text-sm text-muted">
-          {t("mobile.configGate.updateFromStore")}
-        </Text>
-      )}
+    <View accessibilityRole="alert" className="flex-1 bg-background">
+      <MessageScreen
+        shell="plain"
+        illustration="onboarding"
+        testID="state.updateRequired"
+        title={t("mobile.configGate.updateRequired")}
+        description={t("mobile.configGate.unsupported")}
+        {...(url
+          ? {
+              action: {
+                label: t("mobile.configGate.update"),
+                accessibilityLabel: t("mobile.configGate.updateA11y"),
+                onPress: () => void Linking.openURL(url),
+              },
+            }
+          : {})}
+      >
+        {url ? null : (
+          <Text className="px-8 pb-10 text-center text-sm text-muted">
+            {t("mobile.configGate.updateFromStore")}
+          </Text>
+        )}
+      </MessageScreen>
     </View>
   );
 }
@@ -190,23 +195,22 @@ export function MaintenanceScreen({
   const { t } = useI18n();
   const back = until ? new Date(until) : null;
   return (
-    <View
-      accessibilityRole="alert"
-      className="flex-1 items-center justify-center gap-3 bg-background px-8"
-    >
-      <Text className="text-center font-heading text-2xl text-foreground">
-        {t("mobile.configGate.maintenance")}
-      </Text>
-      <Text className="text-center text-base text-muted">
-        {message ?? t("mobile.configGate.maintenanceBody")}
-      </Text>
-      {back && !Number.isNaN(back.getTime()) ? (
-        <Text className="text-center text-sm text-muted">
-          {t("mobile.configGate.expectedBack", {
-            when: formatDate(back, { dateStyle: "short", timeStyle: "medium" }),
-          })}
-        </Text>
-      ) : null}
+    <View accessibilityRole="alert" className="flex-1 bg-background">
+      <MessageScreen
+        shell="plain"
+        illustration="error"
+        testID="state.maintenance"
+        title={t("mobile.configGate.maintenance")}
+        description={message ?? t("mobile.configGate.maintenanceBody")}
+      >
+        {back && !Number.isNaN(back.getTime()) ? (
+          <Text className="px-8 pb-10 text-center text-sm text-muted">
+            {t("mobile.configGate.expectedBack", {
+              when: formatDate(back, { dateStyle: "short", timeStyle: "medium" }),
+            })}
+          </Text>
+        ) : null}
+      </MessageScreen>
     </View>
   );
 }

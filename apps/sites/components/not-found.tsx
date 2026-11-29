@@ -1,12 +1,14 @@
 import type { SiteLocale } from "@academorix/domain";
 
+import { Illustration } from "@/components/site/media";
 import type { PublicSite } from "@/lib/site";
 import { httpsUrl, localizeHref } from "@/lib/site-url";
 import { wordsFor } from "@/lib/words";
 
 /**
- * "Page not found" on a known academy site: the academy's name, one line and a link home, in
- * the visited language. Plain server-rendered markup: no script, so it works under the CSP.
+ * "Page not found" on a known academy site: the academy's name, the brand drawing, one line and a
+ * link home, in the visited language (ui.md, "Full-page states always carry a brand illustration":
+ * `error`, decorative). Plain server-rendered markup: no script, so it works under the CSP.
  */
 export function NotFoundView({ found, locale }: { found: PublicSite; locale: SiteLocale }) {
   const fallback = found.site.defaultLocale;
@@ -22,6 +24,7 @@ export function NotFoundView({ found, locale }: { found: PublicSite; locale: Sit
         </a>
       </header>
       <main className="frame not-found" id="content">
+        <Illustration className="not-found-art" name="error" />
         <h1>{labels.notFoundTitle}</h1>
         <p className="lead">{labels.notFoundBody}</p>
         <a className="button" href={home}>

@@ -469,7 +469,7 @@ export default function LiveSession() {
         shell="plain"
         calm
         testID="community.live.off"
-        icon={Video}
+        illustration="error"
         title={t("mobile.queryState.notAvailable.title")}
         description={t("mobile.queryState.notAvailable.description")}
         action={{
@@ -485,7 +485,7 @@ export default function LiveSession() {
         shell="plain"
         calm
         testID="community.live.invalid"
-        icon={Video}
+        illustration="error"
         title={t("mobile.queryState.notFound.title")}
         description={t("mobile.queryState.notFound.description")}
         action={{
@@ -510,7 +510,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       shell="plain"
       calm
       testID="community.live.failed"
-      icon={Video}
+      illustration="error"
       title={t("mobile.queryState.error.title")}
       description={t("mobile.queryState.error.server")}
       action={{

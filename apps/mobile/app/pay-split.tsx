@@ -18,7 +18,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Radio } from "heroui-native";
-import { Clock, SearchX } from "lucide-react-native";
+import { Clock } from "lucide-react-native";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, I18nManager, ScrollView, Text, View } from "react-native";
@@ -49,6 +49,7 @@ import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-t
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { PayLinkButton } from "@/components/commerce/pay-link-button";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Illustration } from "@/components/brand/illustration";
 import { Icon } from "@/components/ui/icon";
 import { FormScreen } from "@/components/ui/form-screen";
 import { Empty } from "@/components/ui/empty";
@@ -201,7 +202,7 @@ export default function PaySplit() {
     return (
       <Empty
         testID="state.notFound"
-        icon={SearchX}
+        illustration="payment"
         title={t("mobile.queryState.notFound.title")}
         description={t("mobile.queryState.notFound.description")}
         actionLabel={t("mobile.queryState.back")}
@@ -704,6 +705,11 @@ function PaidReceipt({
     >
       <ToneGlow testID="pay.receipt.glow" height={220} />
       <Rise index={0} className="items-center gap-3">
+        {/* The receipt is a full-page state: the brand's payment drawing (decorative, mirrored in
+            right-to-left), with the tick, clock or spinner under it still saying where it stands. */}
+        <View testID="pay.receipt.illustration">
+          <Illustration name="payment" width={168} />
+        </View>
         {status === "paid" ? (
           <SuccessTick size={72} label={title} testID="pay.receipt.tick" />
         ) : status === "unconfirmed" ? (

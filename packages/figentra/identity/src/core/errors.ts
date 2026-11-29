@@ -23,6 +23,11 @@ export type IdentityErrorCode =
    * (`realm` names it): every other way in is refused by the server.
    */
   | "sso_required"
+  /**
+   * A desktop app's own window tried to sign in in place; it signs in through the system browser
+   * instead (identity desktop-window-guard.ts, ACA-1201). Never shown as a wrong password.
+   */
+  | "use_browser"
   /** The user cancelled a passkey / social / biometric prompt. */
   | "cancelled"
   | "rate_limited"

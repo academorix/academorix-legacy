@@ -15,7 +15,7 @@
    "org": 10
   },
   "exposedWritesWithPermission": 662,
-  "exposedWritesWithGuardOnly": 166,
+  "exposedWritesWithGuardOnly": 168,
   "exposedWritesWithAudit": 494,
   "exposedWritesIdempotent": 840,
   "withRisk": 1110,
@@ -41032,7 +41032,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireDesktopSignIn"
+   ],
    "roleGates": [],
    "risk": null,
    "idempotency": "none",
@@ -41048,12 +41050,12 @@
    },
    "input": {
     "type": "DesktopAuthorizeRequest",
-    "fields": 2,
-    "hash": "978a0450dff1"
+    "fields": 4,
+    "hash": "6dc3d6732d2a"
    },
    "output": {
     "type": "DesktopAuthorizeResponse",
-    "hash": "2be7a721a1d3"
+    "hash": "70c4f829a7b5"
    },
    "source": "services/platform/identity/desktop-sign-in.ts"
   },
@@ -41898,7 +41900,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireDesktopSignIn"
+   ],
    "roleGates": [],
    "risk": null,
    "idempotency": "none",
@@ -41917,8 +41921,8 @@
    },
    "input": {
     "type": "DesktopExchangeRequest",
-    "fields": 3,
-    "hash": "157307d77ea1"
+    "fields": 4,
+    "hash": "f1c29e18595f"
    },
    "output": {
     "type": "DesktopExchangeResponse",

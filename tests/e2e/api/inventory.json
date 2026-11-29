@@ -145576,6 +145576,24 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "codeChallengeMethod",
+     "wireName": "codeChallengeMethod",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "redirectUri",
+     "wireName": "redirectUri",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -145586,15 +145604,19 @@
      },
      "expiresAt": {
       "type": "string"
+     },
+     "redirectUri": {
+      "type": "string"
      }
     },
     "required": [
      "code",
-     "expiresAt"
+     "expiresAt",
+     "redirectUri"
     ],
     "name": "DesktopAuthorizeResponse"
    },
-   "source": "services/platform/identity/desktop-sign-in.ts:341"
+   "source": "services/platform/identity/desktop-sign-in.ts:417"
   },
   {
    "service": "identity",
@@ -145638,6 +145660,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "redirectUri",
+     "wireName": "redirectUri",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -145656,7 +145687,7 @@
     ],
     "name": "DesktopExchangeResponse"
    },
-   "source": "services/platform/identity/desktop-sign-in.ts:545"
+   "source": "services/platform/identity/desktop-sign-in.ts:639"
   },
   {
    "service": "identity",
@@ -145687,7 +145718,7 @@
      "ok"
     ]
    },
-   "source": "services/platform/identity/desktop-sign-in.ts:566"
+   "source": "services/platform/identity/desktop-sign-in.ts:660"
   },
   {
    "service": "identity",

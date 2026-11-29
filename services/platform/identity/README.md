@@ -245,3 +245,77 @@ passkey enrolled on staging is not usable on production and the other way round,
 passkey from `academorix.com` is never offered there. Enrol a passkey (and save the backup codes) once per
 environment you use. The `dev` host set on workers.dev (a public suffix) cannot run passkeys in Ops at all (its rp
 id is the console's own host); use the authenticator or the backup codes there.
+
+## Desktop sign-in through the browser (ACA-1201, server half)
+
+The Electron staging build showed the owner "wrong password": desktop sign-in was not built in it, and its
+in-window form posted to `/auth/sign-in/email` from `app://console`, an origin no environment trusts. The app signs
+in through the system browser instead (`desktop-sign-in.ts`, backlog 3D.4, ADR 0013); the Electron client half
+(`auth.open_browser`, the `auth:code` event, the keychain) is wave w0d (apps/desktop README "The auth seam").
+
+1. The app makes a PKCE verifier and a `state` (memory only) and opens the console's
+   `/desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256` in the browser.
+2. The person signs in there the normal way and presses Continue. The page calls `POST /identity/desktop/authorize`
+   (cookie session, console `Origin`, `codeChallengeMethod: "S256"`) and gets a one-time code (60 s, single use,
+   hashes only) plus `redirectUri`, this environment's callback, which it opens with `?code=…&state=…`.
+3. The app checks the state and calls `POST /identity/desktop/exchange` with the code, the verifier, the state and
+   its own callback address, and gets a session token of its own for the OS keychain.
+
+| Environment | Callback the code is bound to | Flag `identity.desktopBrowserSignIn` |
+| --- | --- | --- |
+| local, `encore test` | `academorix-staging://auth/callback` (staging's app, apps/desktop "App identity") | on |
+| staging, staging-aws, previews | `academorix-staging://auth/callback` | on |
+| production | `academorix://auth/callback` | **off** until ACA-761 (signing) and the cutover |
+
+### Threat model
+
+Assets: a member's session (the app's token is a full bearer session), the one-time code, the PKCE verifier and
+state. In scope: another program on the computer that registers or watches the app's URL scheme; a web page (any
+site, an academy website, another academy's host) that tries to mint a code with the member's cookie; an app of the
+other environment (a production app pointed at a staging code, and the reverse); a replayed or guessed code; an
+operator account; a support session; the app's own window posting the sign-in form. Out of scope: malware with the
+member's OS account (it can read the keychain), a compromised browser.
+
+| Threat | What stops it | Test |
+| --- | --- | --- |
+| A program claims the callback link | The link carries a code, never a token; the code is useless without the verifier and the state, which never leave the app | desktop-sign-in.test.ts "a wrong verifier / state is refused and burns the code" |
+| A downgraded challenge (`plain`) | `codeChallengeMethod`, when sent, must be `S256`; the exchange always hashes the verifier, so a challenge equal to the verifier never matches | desktop-sign-in-electron.test.ts "PKCE is S256 only" |
+| PKCE mismatch, code reuse, two exchanges at once | The first statement burns the code (`UPDATE … used_at IS NULL … RETURNING`); every refusal is one answer | both files |
+| An app of another environment | Every code is bound to its environment's callback; a mint naming another address is `invalid_argument`; an exchange naming another is refused and burns the code; a production database never holds a staging code | desktop-sign-in-electron.test.ts "the callback is this environment's app" |
+| A web page mints with the member's cookie | `Origin` must be this environment's console, one of the member's own workspace hosts, or a verified custom domain of the active academy; a cross-site form carries its own Origin | desktop-sign-in.test.ts "the page that asks must be a console page" |
+| An app's own token used to mint another app | Decided from the session rows (`client`, the chain's user agent), never from how the credential is carried | desktop-sign-in.test.ts "who may mint" |
+| An old or factor-less sign-in | Within 24 h and the academy's session lifetime; a two-step account must have proved an app factor in that window | desktop-sign-in.test.ts |
+| Operators, support sessions | Refused at the mint and again at the exchange (roster asked directly; unreachable = no) | desktop-sign-in.test.ts |
+| The app's window posts the form itself | `desktopWindowGuardPlugin` (Better Auth `onRequest`, before any body is read): 403 `SIGN_IN_WITH_BROWSER`, mapped by `@academorix/identity` to `use_browser`, never `invalid_credentials` | desktop-sign-in-electron.test.ts, desktop-sign-in-rule.test.ts, identity client.test.ts |
+| Something goes wrong in production before signing | The platform flag: off or unreadable, the mint and the exchange answer `not_found` as if they did not exist; sign-out never waits for it | desktop-sign-in-electron.test.ts "kill switch" |
+
+Every refusal is value-free: the exchange's is one answer for an unknown, expired, used, mismatched or
+wrong-environment code; the flag's is `not_found` for off and unreadable alike. Nothing logs a code, a challenge, a
+verifier, a state, a callback or a token.
+
+### What each route parses (auth-read rule, 24 Nov)
+
+| Route | Methods | Parsed by | Content types | Counted or refused |
+| --- | --- | --- | --- | --- |
+| `POST /identity/desktop/authorize` | POST (declared POST only) | Encore's typed decoder, before the handler | JSON. Any other body is decided by Encore's runtime before the handler: refused, or decoded into the same three fields; either way the handler runs every check on the decoded request | Counted per member (`DESKTOP_AUTHORIZE_LIMIT`) after the origin, operator and request checks; a refused request mints nothing. A cross-site simple request (form or `text/plain`) carries a foreign `Origin` and is refused whatever its body |
+| `POST /identity/desktop/exchange` | POST (declared POST only) | Encore's typed decoder | JSON; any other body refused by Encore or decoded into the same fields | Counted per network (`DESKTOP_EXCHANGE_LIMIT`) as the handler's first step, whatever the body and whatever the flag |
+| `POST /identity/desktop/sign-out` | POST only | Encore | JSON (empty body) | Bearer of a desktop session only |
+| `/auth/*` from a desktop window | every unsafe method (POST, PUT, PATCH, DELETE …) | not parsed: `desktopWindowGuardPlugin` answers in `onRequest`, before routing and body parsing | JSON, `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`, none: all refused alike | Refused (403 `SIGN_IN_WITH_BROWSER`); GET, HEAD and OPTIONS go on to Better Auth unchanged |
+
+The typed routes are not Better Auth routes, so Better Auth parses nothing on them; their guards and limiters sit
+in the handler, after Encore's decoding, so no body shape skips them. The `/auth/*` refusal is tested through the
+real `auth.handler` for every content type above and every unsafe method. The staging check names a form-encoded
+and a `text/plain` POST to both typed routes, to record Encore's answer.
+
+### Following the flow to where the user lands
+
+- The console page opens the callback with `window.location.assign` (and a button as the fallback); no form is
+  posted, so CSP `form-action` does not apply. The browser asks before it hands the link to the app.
+- A signed-out browser goes to sign-in and comes back to exactly `/desktop/authorize?state=…&code_challenge=…&
+  code_challenge_method=S256` (`DESKTOP_AUTHORIZE_NEXT`, the only query `safeNext` accepts there), across the
+  `auth.` host on production; the console host's cookie session is the one the mint reads (staging's cookie is
+  host-only).
+- The exchange is called by the app's main process (no `Origin`, no cookie); the token goes to the keychain.
+- The installed Tauri app names no callback at the exchange and keeps working; the Electron app always names it.
+- One Playwright run on staging (outside the box) goes through the whole redirect: console sign-in, Continue, the
+  `academorix-staging://` hand-off, the exchange.

@@ -123,13 +123,13 @@ export const RESCUES = [
   {
     from: "docs/plans/identity-verification-kyc-kyb.md",
     to: `${INTERNAL_ROOT}/integrations/identity-verification-kyc-kyb.md`,
-    why: "a place-only file of the company-name guard (it names customers' free-zone licences): the repository scan must read it",
+    why: "a carve-out file of the company-name guard (the KYB plan): the repository scan must read it",
     referencedBy: ["apps/landing/scripts/company-name-rule.mjs"],
   },
   {
     from: "docs/plans/kyc-phase-0-decisions.md",
     to: `${INTERNAL_ROOT}/integrations/kyc-phase-0-decisions.md`,
-    why: "a place-only file of the company-name guard, and the fixture its test plants a licence line into",
+    why: "a carve-out file of the company-name guard, and the fixture its test plants a line into",
     referencedBy: [
       "apps/landing/scripts/company-name-rule.mjs",
       "apps/landing/scripts/company-name.test.mjs",
@@ -144,13 +144,13 @@ export const RESCUES = [
   {
     from: "docs/history/reviews/community-word-lists/make.mjs",
     to: `${INTERNAL_ROOT}/product/community-word-lists/make.mjs`,
-    why: "a place-only file of the company-name guard (a test sentence names Ras Al Khaimah)",
+    why: "a carve-out file of the company-name guard (a place name in a test sentence)",
     referencedBy: ["apps/landing/scripts/company-name-rule.mjs"],
   },
   {
     from: "docs/history/reviews/community-word-lists/pack-ar.md",
     to: `${INTERNAL_ROOT}/product/community-word-lists/pack-ar.md`,
-    why: "a place-only file of the company-name guard (the same place-name test sentence)",
+    why: "a carve-out file of the company-name guard (generated from make.mjs: the same test sentence)",
     referencedBy: ["apps/landing/scripts/company-name-rule.mjs"],
   },
 ];

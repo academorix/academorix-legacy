@@ -84,6 +84,10 @@ test("on the real tree every root script and every tool file is decided and no t
   const targets = Object.values(plan.files).map((f) => f.to);
   assert.equal(new Set(targets).size, targets.length);
   assert.ok(plan.summary.toolFiles > 500);
+  const names = [...plan.commands, ...plan.extraCommands].map((c) =>
+    c.command.split(" ")[0] === "test" ? c.command : c.command,
+  );
+  assert.equal(new Set(names).size, names.length, "no two commands share a name");
   assert.deepEqual(Object.keys(plan.rootPackageScriptsAfter).sort(), [
     "academorix",
     "build",

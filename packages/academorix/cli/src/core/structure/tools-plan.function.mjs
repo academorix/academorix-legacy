@@ -153,9 +153,20 @@ function resolveRootScripts(root) {
       const cmd = named ? rest[0] : null;
       const args = named ? rest.slice(1) : rest;
       const command = cmd ? `${group} ${cmd}` : group;
-      out[name] = { command: [command, ...args].join(" "), was: body, ...parseBody(body) };
-      const entry = commands.get(command) ?? { command, replaces: [] };
+      const parsed = parseBody(body);
+      out[name] = { command: [command, ...args].join(" "), was: body, ...parsed };
+      const entry = commands.get(command) ?? { command, replaces: [], impl: [] };
       entry.replaces.push(name);
+      for (const step of parsed.steps) {
+        const file =
+          step.argv.find((a) => /^tools\/.+\.(mjs|sh|ts|cjs)$/.test(a)) ??
+          step.argv.find((a) => /^(packages|apps)\/.+\.mjs$/.test(a));
+        if (file && !entry.impl.includes(file)) entry.impl.push(file);
+        if (!file)
+          entry.passthrough = [
+            ...new Set([...(entry.passthrough ?? []), step.argv.slice(0, 3).join(" ")]),
+          ];
+      }
       commands.set(command, entry);
     }
   }
@@ -260,10 +271,30 @@ export function buildToolsPlan(root) {
         /^tools\/ci\/(wait-for-check|ensure-gh|secret-scan)/.test(p),
     )
     .map(([p, f]) => ({ from: p, to: f.to }));
+  // every runnable tool that no root script reaches still gets a command, so units, workflows and the box can call it: `<group> <name>`
+  const covered = new Set(scriptsPart.commands.flatMap((c) => c.impl));
+  const taken = new Set(scriptsPart.commands.map((c) => c.command));
+  const extraCommands = [];
+  for (const [path, f] of Object.entries(files)) {
+    if (f.kind !== "script" || covered.has(path)) continue;
+    const base = basename(path).replace(/\.[^.]+$/, "");
+    const stem = base.startsWith(`${f.group}-`) ? base.slice(f.group.length + 1) : base;
+    let command = `${f.group} ${stem}`;
+    // two tools with one name (a .mjs and a .sh): the second takes its extension as a suffix
+    if (taken.has(command)) command = `${command}-${extname(path).slice(1)}`;
+    const entry = { command, impl: [path] };
+    taken.add(command);
+    extraCommands.push(entry);
+  }
+  extraCommands.sort((a, b) => a.command.localeCompare(b.command));
   const commandTree = {};
   for (const c of scriptsPart.commands) {
     const [group, name = "(default)"] = c.command.split(" ");
     (commandTree[group] ??= {})[name] = c.replaces;
+  }
+  for (const c of extraCommands) {
+    const [group, name] = c.command.split(" ");
+    (commandTree[group] ??= {})[name] ??= ["(tool file, no root script)"];
   }
   const callerSummary = {};
   for (const cats of Object.values(callers))
@@ -293,7 +324,9 @@ export function buildToolsPlan(root) {
     summary: {
       rootScripts: Object.keys(scriptsPart.rootScripts).length,
       kept: Object.values(scriptsPart.rootScripts).filter((s) => s.keep).length,
-      commands: scriptsPart.commands.length,
+      commands: scriptsPart.commands.length + extraCommands.length,
+      commandsFromRootScripts: scriptsPart.commands.length,
+      commandsFromToolFiles: extraCommands.length,
       toolFiles: toolFiles.length,
       planned: Object.keys(files).length,
       undecided: undecidedFiles.length + scriptsPart.undecided.length,
@@ -308,6 +341,7 @@ export function buildToolsPlan(root) {
     ),
     rootScripts: scriptsPart.rootScripts,
     commands: scriptsPart.commands,
+    extraCommands,
     undecided: { rootScripts: scriptsPart.undecided, files: undecidedFiles },
     files,
     callers,

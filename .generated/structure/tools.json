@@ -12,7 +12,9 @@
   "summary": {
     "rootScripts": 144,
     "kept": 9,
-    "commands": 83,
+    "commands": 185,
+    "commandsFromRootScripts": 83,
+    "commandsFromToolFiles": 102,
     "toolFiles": 528,
     "planned": 528,
     "undecided": 0,
@@ -78,11 +80,46 @@
       ],
       "role-gates": [
         "api:role-gates:check"
+      ],
+      "auth-e2e": [
+        "(tool file, no root script)"
+      ],
+      "e2e-sh": [
+        "(tool file, no root script)"
+      ],
+      "idem-sweep": [
+        "(tool file, no root script)"
+      ],
+      "inventory-order": [
+        "(tool file, no root script)"
+      ],
+      "waf": [
+        "(tool file, no root script)"
+      ],
+      "write-permissions": [
+        "(tool file, no root script)"
       ]
     },
     "bots": {
       "linear-bridge": [
         "bots:linear-bridge"
+      ],
+      "figbot": [
+        "(tool file, no root script)"
+      ],
+      "register": [
+        "(tool file, no root script)"
+      ],
+      "register-sh": [
+        "(tool file, no root script)"
+      ]
+    },
+    "box": {
+      "academorix-deploy": [
+        "(tool file, no root script)"
+      ],
+      "encore-login": [
+        "(tool file, no root script)"
       ]
     },
     "check": {
@@ -160,16 +197,198 @@
       ],
       "units": [
         "units:check"
+      ],
+      "console-deep-imports": [
+        "(tool file, no root script)"
+      ],
+      "console-hex-check": [
+        "(tool file, no root script)"
+      ],
+      "console-no-fixtures": [
+        "(tool file, no root script)"
+      ],
+      "iam-conditions": [
+        "(tool file, no root script)"
+      ],
+      "lazy-imports": [
+        "(tool file, no root script)"
+      ],
+      "module-gates-baseline": [
+        "(tool file, no root script)"
+      ],
+      "oversight-bundle-budget": [
+        "(tool file, no root script)"
+      ],
+      "query-keys": [
+        "(tool file, no root script)"
+      ],
+      "rtl": [
+        "(tool file, no root script)"
+      ],
+      "run": [
+        "(tool file, no root script)"
+      ],
+      "runway": [
+        "(tool file, no root script)"
+      ],
+      "state-illustrations": [
+        "(tool file, no root script)"
       ]
     },
     "ci": {
       "local": [
         "ci:local"
+      ],
+      "box-green-split": [
+        "(tool file, no root script)"
+      ],
+      "changed-files": [
+        "(tool file, no root script)"
+      ],
+      "console-deploy-env": [
+        "(tool file, no root script)"
+      ],
+      "content-import": [
+        "(tool file, no root script)"
+      ],
+      "deploy-plan": [
+        "(tool file, no root script)"
+      ],
+      "encore-affected": [
+        "(tool file, no root script)"
+      ],
+      "ensure-gh": [
+        "(tool file, no root script)"
+      ],
+      "full-checks": [
+        "(tool file, no root script)"
+      ],
+      "google-fonts-mock": [
+        "(tool file, no root script)"
+      ],
+      "heavy": [
+        "(tool file, no root script)"
+      ],
+      "hosted-minutes": [
+        "(tool file, no root script)"
+      ],
+      "last-deployed-sha": [
+        "(tool file, no root script)"
+      ],
+      "machine-fault-retry": [
+        "(tool file, no root script)"
+      ],
+      "pnpm-store-prune": [
+        "(tool file, no root script)"
+      ],
+      "prod-jobs-hosted": [
+        "(tool file, no root script)"
+      ],
+      "production-approval": [
+        "(tool file, no root script)"
+      ],
+      "secret-scan": [
+        "(tool file, no root script)"
+      ],
+      "vision-image-pin": [
+        "(tool file, no root script)"
+      ],
+      "wait-for-check": [
+        "(tool file, no root script)"
       ]
     },
     "codemod": {
       "to-declaration": [
         "codemod:to-declaration"
+      ],
+      "declaration-to-actions": [
+        "(tool file, no root script)"
+      ],
+      "replay-conversion": [
+        "(tool file, no root script)"
+      ],
+      "theme-bridge": [
+        "(tool file, no root script)"
+      ]
+    },
+    "deploy": {
+      "ai-tier-smoke": [
+        "(tool file, no root script)"
+      ],
+      "app-headers": [
+        "(tool file, no root script)"
+      ],
+      "backend": [
+        "(tool file, no root script)"
+      ],
+      "cf-cache-bindings": [
+        "(tool file, no root script)"
+      ],
+      "cf-edge-routes": [
+        "(tool file, no root script)"
+      ],
+      "cf-host-routes": [
+        "(tool file, no root script)"
+      ],
+      "check-worker-size": [
+        "(tool file, no root script)"
+      ],
+      "cost-gate": [
+        "(tool file, no root script)"
+      ],
+      "edge-check": [
+        "(tool file, no root script)"
+      ],
+      "edge-domain-check": [
+        "(tool file, no root script)"
+      ],
+      "edge-host-check": [
+        "(tool file, no root script)"
+      ],
+      "frontends": [
+        "(tool file, no root script)"
+      ],
+      "heroui-pro-install": [
+        "(tool file, no root script)"
+      ],
+      "load-test": [
+        "(tool file, no root script)"
+      ],
+      "mcp": [
+        "(tool file, no root script)"
+      ],
+      "oryx-import-rehearsal": [
+        "(tool file, no root script)"
+      ],
+      "oryx-prepare-athletes": [
+        "(tool file, no root script)"
+      ],
+      "provider-smoke": [
+        "(tool file, no root script)"
+      ],
+      "restore-check": [
+        "(tool file, no root script)"
+      ],
+      "rollback-backend": [
+        "(tool file, no root script)"
+      ],
+      "rollback-frontends": [
+        "(tool file, no root script)"
+      ],
+      "seed-env": [
+        "(tool file, no root script)"
+      ],
+      "seed-staging": [
+        "(tool file, no root script)"
+      ],
+      "seed-world": [
+        "(tool file, no root script)"
+      ],
+      "wait-for-revision": [
+        "(tool file, no root script)"
+      ],
+      "worker-smoke": [
+        "(tool file, no root script)"
       ]
     },
     "e2e": {
@@ -258,6 +477,15 @@
       "tours-seed": [
         "tours:seed:gen",
         "tours:seed:gen:check"
+      ],
+      "hooks-generator": [
+        "(tool file, no root script)"
+      ],
+      "legal-v22": [
+        "(tool file, no root script)"
+      ],
+      "product-keys": [
+        "(tool file, no root script)"
       ]
     },
     "hooks": {
@@ -303,6 +531,55 @@
         "version-packages"
       ]
     },
+    "runway": {
+      "runway": [
+        "(tool file, no root script)"
+      ]
+    },
+    "secrets": {
+      "check-secrets": [
+        "(tool file, no root script)"
+      ],
+      "cloudflare-stream-setup": [
+        "(tool file, no root script)"
+      ],
+      "doctor": [
+        "(tool file, no root script)"
+      ],
+      "lib": [
+        "(tool file, no root script)"
+      ],
+      "manifest": [
+        "(tool file, no root script)"
+      ],
+      "sync": [
+        "(tool file, no root script)"
+      ],
+      "sync-edge-secret": [
+        "(tool file, no root script)"
+      ],
+      "sync-shopify-app": [
+        "(tool file, no root script)"
+      ],
+      "sync-sites-forms-token": [
+        "(tool file, no root script)"
+      ],
+      "sync-to-eas": [
+        "(tool file, no root script)"
+      ],
+      "sync-to-encore": [
+        "(tool file, no root script)"
+      ],
+      "sync-to-github": [
+        "(tool file, no root script)"
+      ],
+      "sync-to-worker": [
+        "(tool file, no root script)"
+      ],
+      "targets": [
+        "(tool file, no root script)"
+      ]
+    },
     "structure": {
       "check": [
         "layout:check"
@@ -312,6 +589,45 @@
       ],
       "tidy": [
         "tidy"
+      ],
+      "move": [
+        "(tool file, no root script)"
+      ],
+      "package-families": [
+        "(tool file, no root script)"
+      ],
+      "pathmap": [
+        "(tool file, no root script)"
+      ],
+      "product-carve": [
+        "(tool file, no root script)"
+      ],
+      "product-map": [
+        "(tool file, no root script)"
+      ],
+      "product-map-report": [
+        "(tool file, no root script)"
+      ],
+      "product-move": [
+        "(tool file, no root script)"
+      ],
+      "product-window": [
+        "(tool file, no root script)"
+      ],
+      "prove-move": [
+        "(tool file, no root script)"
+      ],
+      "recut": [
+        "(tool file, no root script)"
+      ],
+      "source-aliases": [
+        "(tool file, no root script)"
+      ],
+      "ts-resolve": [
+        "(tool file, no root script)"
+      ],
+      "wave-snapshot": [
+        "(tool file, no root script)"
       ]
     },
     "units": {
@@ -1886,12 +2202,18 @@
       "command": "agents check",
       "replaces": [
         "agents:check"
+      ],
+      "impl": [
+        "packages/academorix/cli/bin/academorix.mjs"
       ]
     },
     {
       "command": "agents sync",
       "replaces": [
         "agents:sync"
+      ],
+      "impl": [
+        "packages/academorix/cli/bin/academorix.mjs"
       ]
     },
     {
@@ -1899,234 +2221,359 @@
       "replaces": [
         "api:catalogue",
         "api:catalogue:check"
+      ],
+      "impl": [
+        "tools/scripts/action-catalogue.mjs"
       ]
     },
     {
       "command": "api compat",
       "replaces": [
         "api:compat"
+      ],
+      "impl": [
+        "tools/scripts/api-compat.mjs"
       ]
     },
     {
       "command": "api coverage",
       "replaces": [
         "api:coverage"
+      ],
+      "impl": [],
+      "passthrough": [
+        "pnpm --filter @academorix/api"
       ]
     },
     {
       "command": "api e2e",
       "replaces": [
         "api:e2e"
+      ],
+      "impl": [],
+      "passthrough": [
+        "pnpm --filter @academorix/e2e"
       ]
     },
     {
       "command": "api inventory",
       "replaces": [
         "api:inventory"
+      ],
+      "impl": [
+        "tools/scripts/api-inventory.mjs"
       ]
     },
     {
       "command": "api registry",
       "replaces": [
         "api:registry:check"
+      ],
+      "impl": [
+        "tools/scripts/endpoint-registry.mjs"
       ]
     },
     {
       "command": "api role-gates",
       "replaces": [
         "api:role-gates:check"
+      ],
+      "impl": [
+        "tools/scripts/role-gate-guard.mjs"
       ]
     },
     {
       "command": "bots linear-bridge",
       "replaces": [
         "bots:linear-bridge"
+      ],
+      "impl": [
+        "tools/bots/linear-bridge/cli.mjs"
       ]
     },
     {
       "command": "check ai-deps",
       "replaces": [
         "ai-deps:check"
+      ],
+      "impl": [
+        "tools/ci/check-ai-deps.mjs"
       ]
     },
     {
       "command": "check backend-rss",
       "replaces": [
         "backend:rss"
+      ],
+      "impl": [
+        "tools/scripts/check-backend-rss.mjs"
       ]
     },
     {
       "command": "check boundaries",
       "replaces": [
         "boundaries"
+      ],
+      "impl": [],
+      "passthrough": [
+        "turbo boundaries"
       ]
     },
     {
       "command": "check casts",
       "replaces": [
         "casts:baseline"
+      ],
+      "impl": [
+        "tools/scripts/cast-baseline.mjs"
       ]
     },
     {
       "command": "check catalog",
       "replaces": [
         "catalog:check"
+      ],
+      "impl": [
+        "tools/scripts/catalogize.mjs"
       ]
     },
     {
       "command": "check console-budget",
       "replaces": [
         "budget:console"
+      ],
+      "impl": [
+        "tools/ci/console-bundle-budget.mjs"
       ]
     },
     {
       "command": "check debts",
       "replaces": [
         "debts:report"
+      ],
+      "impl": [
+        "tools/ci/temporary-debts.mjs"
       ]
     },
     {
       "command": "check flags",
       "replaces": [
         "flags:expiry"
+      ],
+      "impl": [
+        "tools/scripts/flag-expiry.mjs"
       ]
     },
     {
       "command": "check format",
       "replaces": [
         "format:check"
+      ],
+      "impl": [],
+      "passthrough": [
+        "oxfmt --check ."
       ]
     },
     {
       "command": "check glass",
       "replaces": [
         "glass:check"
+      ],
+      "impl": [
+        "tools/ci/check-glass.mjs"
       ]
     },
     {
       "command": "check i18n",
       "replaces": [
         "i18n:check"
+      ],
+      "impl": [
+        "packages/figentra/i18n/scripts/check.mjs"
       ]
     },
     {
       "command": "check illustrations",
       "replaces": [
         "illustrations:check"
+      ],
+      "impl": [
+        "tools/ci/check-illustrations.mjs"
       ]
     },
     {
       "command": "check infisical-folders",
       "replaces": [
         "secrets:folders:check"
+      ],
+      "impl": [
+        "tools/ci/check-infisical-folders.mjs"
       ]
     },
     {
       "command": "check links",
       "replaces": [
         "links:check"
+      ],
+      "impl": [
+        "tools/ci/check-links.mjs"
       ]
     },
     {
       "command": "check lint-budget",
       "replaces": [
         "lint:budget"
+      ],
+      "impl": [
+        "tools/ci/lint-budget.mjs"
       ]
     },
     {
       "command": "check migration-safety",
       "replaces": [
         "repo:migration-safety"
+      ],
+      "impl": [
+        "tools/ci/check-migration-safety.mjs"
       ]
     },
     {
       "command": "check migrations",
       "replaces": [
         "migrations:check"
+      ],
+      "impl": [
+        "tools/ci/check-migration-numbers.mjs"
       ]
     },
     {
       "command": "check module-gates",
       "replaces": [
         "modules:gates:check"
+      ],
+      "impl": [
+        "tools/scripts/module-gates.mjs"
       ]
     },
     {
       "command": "check package-shape",
       "replaces": [
         "structure:check"
+      ],
+      "impl": [
+        "tools/scripts/check-package-shape.mjs"
       ]
     },
     {
       "command": "check pressables",
       "replaces": [
         "check:pressables"
+      ],
+      "impl": [
+        "tools/ci/check-pressables.mjs"
       ]
     },
     {
       "command": "check queries",
       "replaces": [
         "queries:check"
+      ],
+      "impl": [
+        "tools/scripts/guard-queries.mjs"
       ]
     },
     {
       "command": "check repo",
       "replaces": [
         "repo:check"
+      ],
+      "impl": [
+        "tools/scripts/repo-check.mjs"
       ]
     },
     {
       "command": "check shared-logic",
       "replaces": [
         "check:shared-logic"
+      ],
+      "impl": [
+        "tools/ci/check-shared-logic.mjs"
       ]
     },
     {
       "command": "check tailwind-variants",
       "replaces": [
         "tailwind-variants:check"
+      ],
+      "impl": [
+        "tools/ci/check-tailwind-variants.mjs"
       ]
     },
     {
       "command": "check units",
       "replaces": [
         "units:check"
+      ],
+      "impl": [
+        "tools/scripts/unit-check.mjs"
       ]
     },
     {
       "command": "ci local",
       "replaces": [
         "ci:local"
+      ],
+      "impl": [
+        "tools/ci/ci-local.mjs"
       ]
     },
     {
       "command": "codemod to-declaration",
       "replaces": [
         "codemod:to-declaration"
+      ],
+      "impl": [
+        "tools/scripts/codemods/to-declaration.mjs"
       ]
     },
     {
       "command": "e2e all",
       "replaces": [
         "e2e"
+      ],
+      "impl": [],
+      "passthrough": [
+        "pnpm --filter @academorix/e2e"
       ]
     },
     {
       "command": "e2e console",
       "replaces": [
         "e2e:console"
+      ],
+      "impl": [],
+      "passthrough": [
+        "pnpm --filter @academorix/e2e"
       ]
     },
     {
       "command": "e2e landing",
       "replaces": [
         "e2e:landing"
+      ],
+      "impl": [],
+      "passthrough": [
+        "pnpm --filter @academorix/e2e"
       ]
     },
     {
       "command": "e2e mobile",
       "replaces": [
         "e2e:mobile"
+      ],
+      "impl": [],
+      "passthrough": [
+        "maestro --device ${MAESTRO_DEVICE:-BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1}"
       ]
     },
     {
@@ -2134,18 +2581,27 @@
       "replaces": [
         "events:catalogue",
         "events:catalogue:check"
+      ],
+      "impl": [
+        "tools/scripts/event-catalogue.mjs"
       ]
     },
     {
       "command": "events versions",
       "replaces": [
         "events:check"
+      ],
+      "impl": [
+        "tools/scripts/event-versions.mjs"
       ]
     },
     {
       "command": "fix catalog",
       "replaces": [
         "catalog:fix"
+      ],
+      "impl": [
+        "tools/scripts/catalogize.mjs"
       ]
     },
     {
@@ -2153,12 +2609,18 @@
       "replaces": [
         "addons:facts",
         "addons:facts:check"
+      ],
+      "impl": [
+        "tools/scripts/addon-facts.mjs"
       ]
     },
     {
       "command": "gen casts-baseline",
       "replaces": [
         "casts:baseline:write"
+      ],
+      "impl": [
+        "tools/scripts/cast-baseline.mjs"
       ]
     },
     {
@@ -2166,6 +2628,11 @@
       "replaces": [
         "gen:client",
         "gen:client:check"
+      ],
+      "impl": [],
+      "passthrough": [
+        "turbo run gen:client",
+        "turbo run gen:client:check"
       ]
     },
     {
@@ -2173,6 +2640,10 @@
       "replaces": [
         "gen:contract",
         "gen:contract:check"
+      ],
+      "impl": [],
+      "passthrough": [
+        "pnpm --filter @academorix/api"
       ]
     },
     {
@@ -2180,6 +2651,9 @@
       "replaces": [
         "privacy:field-classes",
         "privacy:field-classes:check"
+      ],
+      "impl": [
+        "tools/scripts/field-classes.mjs"
       ]
     },
     {
@@ -2187,6 +2661,9 @@
       "replaces": [
         "guides:gen",
         "guides:check"
+      ],
+      "impl": [
+        "tools/scripts/guide-anchors-gen.mjs"
       ]
     },
     {
@@ -2194,6 +2671,10 @@
       "replaces": [
         "gen:hooks",
         "gen:hooks:check"
+      ],
+      "impl": [],
+      "passthrough": [
+        "pnpm --filter @academorix/api"
       ]
     },
     {
@@ -2201,12 +2682,18 @@
       "replaces": [
         "ids:types",
         "ids:types:check"
+      ],
+      "impl": [
+        "tools/scripts/id-types.mjs"
       ]
     },
     {
       "command": "gen landing",
       "replaces": [
         "regen:landing"
+      ],
+      "impl": [
+        "tools/scripts/regen-landing.mjs"
       ]
     },
     {
@@ -2214,6 +2701,9 @@
       "replaces": [
         "legal:gen",
         "legal:check"
+      ],
+      "impl": [
+        "tools/scripts/legal-v1.mjs"
       ]
     },
     {
@@ -2221,6 +2711,9 @@
       "replaces": [
         "measures",
         "measures:check"
+      ],
+      "impl": [
+        "tools/scripts/measure.mjs"
       ]
     },
     {
@@ -2228,6 +2721,9 @@
       "replaces": [
         "residency:list",
         "residency:list:check"
+      ],
+      "impl": [
+        "tools/scripts/residency-list.mjs"
       ]
     },
     {
@@ -2235,6 +2731,9 @@
       "replaces": [
         "gen:service",
         "gen:service:check"
+      ],
+      "impl": [
+        "tools/scripts/gen-service.mjs"
       ]
     },
     {
@@ -2242,6 +2741,10 @@
       "replaces": [
         "settings:gen",
         "settings:gen:check"
+      ],
+      "impl": [],
+      "passthrough": [
+        "pnpm --filter @academorix/backend"
       ]
     },
     {
@@ -2249,65 +2752,100 @@
       "replaces": [
         "tours:seed:gen",
         "tours:seed:gen:check"
+      ],
+      "impl": [
+        "tools/scripts/tours-seed-gen.ts"
       ]
     },
     {
       "command": "hooks check",
       "replaces": [
         "hooks:check"
+      ],
+      "impl": [
+        "tools/scripts/git-hooks.mjs"
       ]
     },
     {
       "command": "hooks install",
       "replaces": [
         "hooks:install"
+      ],
+      "impl": [
+        "tools/scripts/git-hooks.mjs"
       ]
     },
     {
       "command": "merge drivers",
       "replaces": [
         "merge:drivers"
+      ],
+      "impl": [
+        "tools/scripts/json-merge.mjs"
       ]
     },
     {
       "command": "merge regen",
       "replaces": [
         "regen:after-merge"
+      ],
+      "impl": [
+        "tools/scripts/regen-after-merge.mjs"
       ]
     },
     {
       "command": "mobile build",
       "replaces": [
         "mobile:build"
+      ],
+      "impl": [
+        "tools/scripts/mobile-release.sh"
       ]
     },
     {
       "command": "mobile dev",
       "replaces": [
         "mobile"
+      ],
+      "impl": [],
+      "passthrough": [
+        "turbo run dev"
       ]
     },
     {
       "command": "mobile release",
       "replaces": [
         "mobile:release"
+      ],
+      "impl": [
+        "tools/scripts/mobile-release.sh"
       ]
     },
     {
       "command": "mobile submit",
       "replaces": [
         "mobile:submit"
+      ],
+      "impl": [
+        "tools/scripts/mobile-release.sh"
       ]
     },
     {
       "command": "new package",
       "replaces": [
         "new:package"
+      ],
+      "impl": [
+        "tools/scripts/new-package.mjs"
       ]
     },
     {
       "command": "release changeset",
       "replaces": [
+        "changeset"
+      ],
+      "impl": [],
+      "passthrough": [
         "changeset"
       ]
     },
@@ -2315,78 +2853,120 @@
       "command": "release version",
       "replaces": [
         "version-packages"
+      ],
+      "impl": [
+        "tools/ci/console-bundle-budget.mjs"
+      ],
+      "passthrough": [
+        "changeset version"
       ]
     },
     {
       "command": "structure check",
       "replaces": [
         "layout:check"
+      ],
+      "impl": [
+        "tools/scripts/repo-layout-check.mjs"
       ]
     },
     {
       "command": "structure inventory",
       "replaces": [
         "structure:inventory"
+      ],
+      "impl": [
+        "tools/scripts/structure-inventory.mjs"
       ]
     },
     {
       "command": "structure tidy",
       "replaces": [
         "tidy"
+      ],
+      "impl": [
+        "tools/scripts/tidy.mjs"
       ]
     },
     {
       "command": "units headers",
       "replaces": [
         "units:headers"
+      ],
+      "impl": [
+        "tools/scripts/headers-wave.mjs"
       ]
     },
     {
       "command": "units inventory",
       "replaces": [
         "units:inventory"
+      ],
+      "impl": [
+        "tools/scripts/unit-inventory.mjs"
       ]
     },
     {
       "command": "units maps",
       "replaces": [
         "units:maps"
+      ],
+      "impl": [
+        "tools/scripts/check-maps.mjs"
       ]
     },
     {
       "command": "units move",
       "replaces": [
         "units:move"
+      ],
+      "impl": [
+        "tools/scripts/move-unit.mjs"
       ]
     },
     {
       "command": "units propose-map",
       "replaces": [
         "units:propose-map"
+      ],
+      "impl": [
+        "tools/scripts/propose-map.mjs"
       ]
     },
     {
       "command": "units readmes",
       "replaces": [
         "units:readmes"
+      ],
+      "impl": [
+        "tools/scripts/module-readmes.mjs"
       ]
     },
     {
       "command": "units split",
       "replaces": [
         "units:split"
+      ],
+      "impl": [
+        "tools/scripts/split-wave.mjs"
       ]
     },
     {
       "command": "units tsdoc",
       "replaces": [
         "units:tsdoc"
+      ],
+      "impl": [
+        "tools/scripts/tsdoc-wave.mjs"
       ]
     },
     {
       "command": "units wave",
       "replaces": [
         "units:wave"
+      ],
+      "impl": [
+        "tools/scripts/move-wave.mjs"
       ]
     },
     {
@@ -2395,6 +2975,626 @@
         "verify:fast",
         "verify:affected",
         "check"
+      ],
+      "impl": [],
+      "passthrough": [
+        "turbo run typecheck",
+        "turbo run lint",
+        "turbo run format:check"
+      ]
+    }
+  ],
+  "extraCommands": [
+    {
+      "command": "api auth-e2e",
+      "impl": [
+        "tools/scripts/auth-e2e.sh"
+      ]
+    },
+    {
+      "command": "api e2e-sh",
+      "impl": [
+        "tools/scripts/api-e2e.sh"
+      ]
+    },
+    {
+      "command": "api idem-sweep",
+      "impl": [
+        "tools/scripts/idem-sweep.mjs"
+      ]
+    },
+    {
+      "command": "api inventory-order",
+      "impl": [
+        "tools/scripts/api-inventory-order.mjs"
+      ]
+    },
+    {
+      "command": "api waf",
+      "impl": [
+        "tools/scripts/api-waf.mjs"
+      ]
+    },
+    {
+      "command": "api write-permissions",
+      "impl": [
+        "tools/scripts/write-permissions.mjs"
+      ]
+    },
+    {
+      "command": "bots figbot",
+      "impl": [
+        "tools/bots/figbot"
+      ]
+    },
+    {
+      "command": "bots register",
+      "impl": [
+        "tools/bots/register.mjs"
+      ]
+    },
+    {
+      "command": "bots register-sh",
+      "impl": [
+        "tools/bots/register.sh"
+      ]
+    },
+    {
+      "command": "box academorix-deploy",
+      "impl": [
+        "tools/box/academorix-deploy"
+      ]
+    },
+    {
+      "command": "box encore-login",
+      "impl": [
+        "tools/box/encore-login"
+      ]
+    },
+    {
+      "command": "check console-deep-imports",
+      "impl": [
+        "tools/scripts/check-console-deep-imports.mjs"
+      ]
+    },
+    {
+      "command": "check console-hex-check",
+      "impl": [
+        "tools/ci/console-hex-check.mjs"
+      ]
+    },
+    {
+      "command": "check console-no-fixtures",
+      "impl": [
+        "tools/ci/console-no-fixtures.mjs"
+      ]
+    },
+    {
+      "command": "check iam-conditions",
+      "impl": [
+        "tools/ci/check-iam-conditions.mjs"
+      ]
+    },
+    {
+      "command": "check lazy-imports",
+      "impl": [
+        "tools/scripts/check-lazy-imports.mjs"
+      ]
+    },
+    {
+      "command": "check module-gates-baseline",
+      "impl": [
+        "tools/scripts/module-gates-baseline.mjs"
+      ]
+    },
+    {
+      "command": "check oversight-bundle-budget",
+      "impl": [
+        "tools/ci/oversight-bundle-budget.mjs"
+      ]
+    },
+    {
+      "command": "check query-keys",
+      "impl": [
+        "tools/ci/check-query-keys.mjs"
+      ]
+    },
+    {
+      "command": "check rtl",
+      "impl": [
+        "tools/ci/check-rtl.mjs"
+      ]
+    },
+    {
+      "command": "check run",
+      "impl": [
+        "tools/scripts/rls-audit/run.mjs"
+      ]
+    },
+    {
+      "command": "check runway",
+      "impl": [
+        "tools/ci/check-runway.mjs"
+      ]
+    },
+    {
+      "command": "check state-illustrations",
+      "impl": [
+        "tools/ci/check-state-illustrations.mjs"
+      ]
+    },
+    {
+      "command": "ci box-green-split",
+      "impl": [
+        "tools/ci/box-green-split.mjs"
+      ]
+    },
+    {
+      "command": "ci changed-files",
+      "impl": [
+        "tools/ci/changed-files.mjs"
+      ]
+    },
+    {
+      "command": "ci console-deploy-env",
+      "impl": [
+        "tools/ci/console-deploy-env.mjs"
+      ]
+    },
+    {
+      "command": "ci content-import",
+      "impl": [
+        "tools/ci/content-import.mjs"
+      ]
+    },
+    {
+      "command": "ci deploy-plan",
+      "impl": [
+        "tools/ci/deploy-plan.mjs"
+      ]
+    },
+    {
+      "command": "ci encore-affected",
+      "impl": [
+        "tools/ci/encore-affected.mjs"
+      ]
+    },
+    {
+      "command": "ci ensure-gh",
+      "impl": [
+        "tools/ci/ensure-gh.sh"
+      ]
+    },
+    {
+      "command": "ci full-checks",
+      "impl": [
+        "tools/scripts/full-checks.sh"
+      ]
+    },
+    {
+      "command": "ci google-fonts-mock",
+      "impl": [
+        "tools/ci/google-fonts-mock.cjs"
+      ]
+    },
+    {
+      "command": "ci heavy",
+      "impl": [
+        "tools/scripts/heavy.sh"
+      ]
+    },
+    {
+      "command": "ci hosted-minutes",
+      "impl": [
+        "tools/ci/hosted-minutes.mjs"
+      ]
+    },
+    {
+      "command": "ci last-deployed-sha",
+      "impl": [
+        "tools/ci/last-deployed-sha.mjs"
+      ]
+    },
+    {
+      "command": "ci machine-fault-retry",
+      "impl": [
+        "tools/ci/machine-fault-retry.mjs"
+      ]
+    },
+    {
+      "command": "ci pnpm-store-prune",
+      "impl": [
+        "tools/scripts/ci-pnpm-store-prune.sh"
+      ]
+    },
+    {
+      "command": "ci prod-jobs-hosted",
+      "impl": [
+        "tools/ci/prod-jobs-hosted.mjs"
+      ]
+    },
+    {
+      "command": "ci production-approval",
+      "impl": [
+        "tools/ci/production-approval.mjs"
+      ]
+    },
+    {
+      "command": "ci secret-scan",
+      "impl": [
+        "tools/ci/secret-scan.sh"
+      ]
+    },
+    {
+      "command": "ci vision-image-pin",
+      "impl": [
+        "tools/ci/vision-image-pin.mjs"
+      ]
+    },
+    {
+      "command": "ci wait-for-check",
+      "impl": [
+        "tools/ci/wait-for-check.sh"
+      ]
+    },
+    {
+      "command": "codemod declaration-to-actions",
+      "impl": [
+        "tools/scripts/codemods/declaration-to-actions.mjs"
+      ]
+    },
+    {
+      "command": "codemod replay-conversion",
+      "impl": [
+        "tools/scripts/codemods/replay-conversion.mjs"
+      ]
+    },
+    {
+      "command": "codemod theme-bridge",
+      "impl": [
+        "tools/codemods/stackra-ui/theme-bridge.mjs"
+      ]
+    },
+    {
+      "command": "deploy ai-tier-smoke",
+      "impl": [
+        "tools/scripts/ai-tier-smoke.mjs"
+      ]
+    },
+    {
+      "command": "deploy app-headers",
+      "impl": [
+        "tools/scripts/app-headers.mjs"
+      ]
+    },
+    {
+      "command": "deploy backend",
+      "impl": [
+        "tools/scripts/deploy-backend.sh"
+      ]
+    },
+    {
+      "command": "deploy cf-cache-bindings",
+      "impl": [
+        "tools/scripts/cf-cache-bindings.mjs"
+      ]
+    },
+    {
+      "command": "deploy cf-edge-routes",
+      "impl": [
+        "tools/scripts/cf-edge-routes.mjs"
+      ]
+    },
+    {
+      "command": "deploy cf-host-routes",
+      "impl": [
+        "tools/scripts/cf-host-routes.mjs"
+      ]
+    },
+    {
+      "command": "deploy check-worker-size",
+      "impl": [
+        "tools/scripts/check-worker-size.mjs"
+      ]
+    },
+    {
+      "command": "deploy cost-gate",
+      "impl": [
+        "tools/scripts/cost-gate.sh"
+      ]
+    },
+    {
+      "command": "deploy edge-check",
+      "impl": [
+        "tools/scripts/edge-check.mjs"
+      ]
+    },
+    {
+      "command": "deploy edge-domain-check",
+      "impl": [
+        "tools/scripts/edge-domain-check.mjs"
+      ]
+    },
+    {
+      "command": "deploy edge-host-check",
+      "impl": [
+        "tools/scripts/edge-host-check.mjs"
+      ]
+    },
+    {
+      "command": "deploy frontends",
+      "impl": [
+        "tools/scripts/deploy-frontends.sh"
+      ]
+    },
+    {
+      "command": "deploy heroui-pro-install",
+      "impl": [
+        "tools/scripts/heroui-pro-install.mjs"
+      ]
+    },
+    {
+      "command": "deploy load-test",
+      "impl": [
+        "tools/scripts/load-test.mjs"
+      ]
+    },
+    {
+      "command": "deploy mcp",
+      "impl": [
+        "tools/scripts/mcp.sh"
+      ]
+    },
+    {
+      "command": "deploy oryx-import-rehearsal",
+      "impl": [
+        "tools/scripts/oryx-import-rehearsal.mjs"
+      ]
+    },
+    {
+      "command": "deploy oryx-prepare-athletes",
+      "impl": [
+        "tools/scripts/oryx-prepare-athletes.mjs"
+      ]
+    },
+    {
+      "command": "deploy provider-smoke",
+      "impl": [
+        "tools/scripts/provider-smoke.mjs"
+      ]
+    },
+    {
+      "command": "deploy restore-check",
+      "impl": [
+        "tools/scripts/restore-check.mjs"
+      ]
+    },
+    {
+      "command": "deploy rollback-backend",
+      "impl": [
+        "tools/scripts/rollback-backend.sh"
+      ]
+    },
+    {
+      "command": "deploy rollback-frontends",
+      "impl": [
+        "tools/scripts/rollback-frontends.sh"
+      ]
+    },
+    {
+      "command": "deploy seed-env",
+      "impl": [
+        "tools/scripts/seed-env.sh"
+      ]
+    },
+    {
+      "command": "deploy seed-staging",
+      "impl": [
+        "tools/scripts/seed-staging.sh"
+      ]
+    },
+    {
+      "command": "deploy seed-world",
+      "impl": [
+        "tools/scripts/seed-world.sh"
+      ]
+    },
+    {
+      "command": "deploy wait-for-revision",
+      "impl": [
+        "tools/scripts/wait-for-revision.sh"
+      ]
+    },
+    {
+      "command": "deploy worker-smoke",
+      "impl": [
+        "tools/scripts/worker-smoke.mjs"
+      ]
+    },
+    {
+      "command": "gen hooks-generator",
+      "impl": [
+        "tools/scripts/hooks-generator.mjs"
+      ]
+    },
+    {
+      "command": "gen legal-v22",
+      "impl": [
+        "tools/scripts/legal-v22.mjs"
+      ]
+    },
+    {
+      "command": "gen product-keys",
+      "impl": [
+        "tools/scripts/product-keys.mjs"
+      ]
+    },
+    {
+      "command": "runway runway",
+      "impl": [
+        "tools/runway/bin/runway.mjs"
+      ]
+    },
+    {
+      "command": "secrets check-secrets",
+      "impl": [
+        "tools/scripts/secrets/check-secrets.sh"
+      ]
+    },
+    {
+      "command": "secrets cloudflare-stream-setup",
+      "impl": [
+        "tools/scripts/secrets/cloudflare-stream-setup.sh"
+      ]
+    },
+    {
+      "command": "secrets doctor",
+      "impl": [
+        "tools/scripts/secrets/doctor.mjs"
+      ]
+    },
+    {
+      "command": "secrets lib",
+      "impl": [
+        "tools/scripts/secrets/lib.sh"
+      ]
+    },
+    {
+      "command": "secrets manifest",
+      "impl": [
+        "tools/scripts/secrets/manifest.mjs"
+      ]
+    },
+    {
+      "command": "secrets sync",
+      "impl": [
+        "tools/scripts/secrets/sync.sh"
+      ]
+    },
+    {
+      "command": "secrets sync-edge-secret",
+      "impl": [
+        "tools/scripts/secrets/sync-edge-secret.sh"
+      ]
+    },
+    {
+      "command": "secrets sync-shopify-app",
+      "impl": [
+        "tools/scripts/secrets/sync-shopify-app.sh"
+      ]
+    },
+    {
+      "command": "secrets sync-sites-forms-token",
+      "impl": [
+        "tools/scripts/secrets/sync-sites-forms-token.sh"
+      ]
+    },
+    {
+      "command": "secrets sync-to-eas",
+      "impl": [
+        "tools/scripts/secrets/sync-to-eas.sh"
+      ]
+    },
+    {
+      "command": "secrets sync-to-encore",
+      "impl": [
+        "tools/scripts/secrets/sync-to-encore.sh"
+      ]
+    },
+    {
+      "command": "secrets sync-to-github",
+      "impl": [
+        "tools/scripts/secrets/sync-to-github.sh"
+      ]
+    },
+    {
+      "command": "secrets sync-to-worker",
+      "impl": [
+        "tools/scripts/secrets/sync-to-worker.sh"
+      ]
+    },
+    {
+      "command": "secrets targets",
+      "impl": [
+        "tools/scripts/secrets/targets.mjs"
+      ]
+    },
+    {
+      "command": "structure move",
+      "impl": [
+        "tools/scripts/codemods/move.mjs"
+      ]
+    },
+    {
+      "command": "structure package-families",
+      "impl": [
+        "tools/scripts/package-families.mjs"
+      ]
+    },
+    {
+      "command": "structure pathmap",
+      "impl": [
+        "tools/scripts/codemods/pathmap.mjs"
+      ]
+    },
+    {
+      "command": "structure product-carve",
+      "impl": [
+        "tools/scripts/product-carve.mjs"
+      ]
+    },
+    {
+      "command": "structure product-map",
+      "impl": [
+        "tools/scripts/product-map.mjs"
+      ]
+    },
+    {
+      "command": "structure product-map-report",
+      "impl": [
+        "tools/scripts/product-map-report.mjs"
+      ]
+    },
+    {
+      "command": "structure product-move",
+      "impl": [
+        "tools/scripts/product-move.mjs"
+      ]
+    },
+    {
+      "command": "structure product-window",
+      "impl": [
+        "tools/scripts/product-window.mjs"
+      ]
+    },
+    {
+      "command": "structure prove-move",
+      "impl": [
+        "tools/scripts/codemods/prove-move.mjs"
+      ]
+    },
+    {
+      "command": "structure recut",
+      "impl": [
+        "tools/scripts/codemods/recut.mjs"
+      ]
+    },
+    {
+      "command": "structure source-aliases",
+      "impl": [
+        "tools/scripts/source-aliases.mjs"
+      ]
+    },
+    {
+      "command": "structure ts-resolve",
+      "impl": [
+        "tools/scripts/ts-resolve.mjs"
+      ]
+    },
+    {
+      "command": "structure wave-snapshot",
+      "impl": [
+        "tools/scripts/wave-snapshot.mjs"
       ]
     }
   ],

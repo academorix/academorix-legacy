@@ -600,6 +600,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_nothing_to_change",
   "tenancy_one_head_coach_per_team",
   "tenancy_only_organization_owner_or_admin_can",
+  "tenancy_only_organization_members_see_map",
   "tenancy_organization_not_found",
   "tenancy_owneremail_and_ownername_are_required",
   "tenancy_parent_scope_not_found",

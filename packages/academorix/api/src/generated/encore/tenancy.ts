@@ -1790,6 +1790,44 @@ export namespace tenancy {
         }[]
     }
 
+    export interface OrganizationMapAcademyWire {
+        tenantId: string
+        name: string
+        slug: string
+        status: string
+        /**
+         * The academy's home data region (ADR 0046).
+         */
+        dataRegion: string
+
+        branches: OrganizationMapBranchWire[]
+    }
+
+    export interface OrganizationMapBranchWire {
+        scopeId: string
+        name: string
+        /**
+         * The branch's city as the academy wrote it; empty when none is stored.
+         */
+        city: string
+
+        /**
+         * The stored pin; null = no pin yet (listed, not drawn).
+         */
+        location: {
+            lat: number
+            lng: number
+        } | null
+    }
+
+    export interface OrganizationMapWire {
+        organization: {
+            id: string
+            name: string
+        }
+        academies: OrganizationMapAcademyWire[]
+    }
+
     export interface OrganizationSeedResult {
         /**
          * The organisation's name, or null when the demo world has no account of several academies.
@@ -3236,6 +3274,7 @@ export namespace tenancy {
             this.orgSiteHub = this.orgSiteHub.bind(this)
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
+            this.organizationMap = this.organizationMap.bind(this)
             this.organizationMembersList = this.organizationMembersList.bind(this)
             this.photosElsewhere = this.photosElsewhere.bind(this)
             this.policies = this.policies.bind(this)
@@ -4983,6 +5022,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/home`)
             return await resp.json() as contracts.OrganizationHomeWire
+        }
+
+        /**
+         * `GET /account/map` — the organization's academies in the caller's reach, with branch pins.
+         */
+        public async organizationMap(): Promise<OrganizationMapWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/account/map`)
+            return await resp.json() as OrganizationMapWire
         }
 
         /**

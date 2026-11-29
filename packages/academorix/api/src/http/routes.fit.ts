@@ -50,6 +50,9 @@ export const ROUTE_FITS = {
     fits<Fits<Out<"endOrganizationSessions">, Wire<"tenancy", "endOrganizationSessions">>>(true),
   myRealms:
     fits<Fits<ElementOf<Out<"myRealms">>, Wire<"tenancy", "myRealms">["realms"][number]>>(true),
+  organizationBilling:
+    fits<Fits<Out<"organizationBilling">, Wire<"tenancy", "organizationBilling">>>(true),
+  organizationMap: fits<Fits<Out<"organizationMap">, Wire<"tenancy", "organizationMap">>>(true),
   organizationMembers:
     fits<
       Fits<

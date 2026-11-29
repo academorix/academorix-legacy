@@ -81,6 +81,28 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     keywords: ["account", "entity", "legal", "vat", "company"],
   },
   {
+    // R1-107: the organization's one plan across its academies (board OrgBilling).
+    id: "organization-billing",
+    group: "academy",
+    label: "Organization billing", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: CreditCard,
+    description: "Usage across the academies, add-on seats and the next invoices.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["organization", "billing", "add-on", "seats", "invoice", "usage", "limits"],
+    href: "/settings/organization/billing",
+  },
+  {
+    // R1-107: the academies in reach on one map (board OrgAcademiesMap).
+    id: "organization-map",
+    group: "academy",
+    label: "Organization map", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: MapPin,
+    description: "The academies you can see, placed on one map.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["organization", "map", "academies", "locations", "pins"],
+    href: "/settings/organization/map",
+  },
+  {
     id: "profile",
     group: "academy",
     label: "Academy profile", // i18n-ignore: English fallback, catalog key by id

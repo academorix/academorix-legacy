@@ -52,6 +52,8 @@ export const ACADEMY_PAGES: readonly AcademyPage[] = [
     id: "general",
     items: [
       "organization",
+      "organization-billing",
+      "organization-map",
       "profile",
       "general",
       "appearance",

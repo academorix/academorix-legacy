@@ -308,6 +308,8 @@ const settingsWindow = () => import("@/components/platform/settings-window");
 const SettingsWindowLayout = named(settingsWindow, "SettingsWindowLayout");
 const SettingsLayout = named(settings, "SettingsLayout");
 const OrganizationSettings = named(settings, "OrganizationSettingsPage");
+const OrganizationBilling = named(settings, "OrganizationBillingPage");
+const OrganizationMap = named(settings, "OrganizationMapPage");
 const EntityCreate = named(settings, "EntityCreateRoute");
 const EntityEdit = named(settings, "EntityEditRoute");
 const AcademyCreate = named(settings, "AcademyCreateRoute");
@@ -990,6 +992,9 @@ export const routes: RouteObject[] = [
                   { path: "entities/*", element: <Navigate replace to="/settings/invoicing" /> },
                 ],
               },
+              // R1-107: the organization's billing and its map (registry hrefs under Organization).
+              { path: "organization/billing", element: <OrganizationBilling /> },
+              { path: "organization/map", element: <OrganizationMap /> },
               {
                 path: "general",
                 element: <GeneralSettings />,

@@ -772,6 +772,16 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /organizations/:id/home",
     impl: (c) => (id) => wire(c.enc.tenancy.organizationHome(id)),
   },
+  organizationBilling: {
+    service: "tenancy",
+    endpoint: "GET /account/billing",
+    impl: (c) => () => wire(c.enc.tenancy.organizationBilling()),
+  },
+  organizationMap: {
+    service: "tenancy",
+    endpoint: "GET /account/map",
+    impl: (c) => () => wire(c.enc.tenancy.organizationMap()),
+  },
   organizationMembers: {
     service: "tenancy",
     endpoint: "GET /organizations/:id/members",

@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { postgresStore } from "@academorix/workflows";
 import { describe, expect, it, beforeAll } from "vitest";
 import { files, iam, identity, tenancy } from "~encore/clients";
@@ -6,9 +6,10 @@ import { files, iam, identity, tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { FileRow } from "../files/entities";
 import { getOrm as filesOrm } from "../files/orm";
-import { AcademyRollupRow, ScopeRow } from "./entities";
+import { AcademyRollupRow, AccountMemberRow, ScopeRow } from "./entities";
 import { markRollupDirty, recordConcern } from "./rollups";
 import { getOrm } from "./orm";
+import { tenantById } from "./tree";
 import { provisionRunId } from "./workflows";
 
 /*
@@ -673,5 +674,83 @@ describe("tenancy isolation — Ops stacking exceptions (ACA-2492)", () => {
     expect(
       (await tenancy.academyAddOnStackingInternal({ tenantId: A.tenantId })).exception?.reason,
     ).toBe("Isolation check: only academy A");
+  });
+});
+
+describe("tenancy isolation — organization map", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+  let branchA: { id: string };
+  const ownerA = newPublicId("user");
+  const ownerB = newPublicId("user");
+
+  /** Organization ownership of the academy's account (account_members, global, code-enforced). */
+  const ownOrganization = async (tenantId: string, userId: string) =>
+    withGlobal(await getOrm(), async (em) => {
+      const t = await tenantById(em, tenantId);
+      em.create(AccountMemberRow, {
+        accountId: t.accountId,
+        userId,
+        role: "owner",
+        academyIds: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      await em.flush();
+    });
+
+  beforeAll(async () => {
+    A = await provision("ma");
+    B = await provision("mb");
+    branchA = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: A.rootScopeId, name: "Pinned Campus" },
+      { authData: A.owner },
+    );
+    await withTenant(await getOrm(), A.owner, (em) =>
+      em.execute(
+        `INSERT INTO structure_nodes (tenant_id, scope_id, kind, profile, updated_at)
+         VALUES (?::uuid, ?::uuid, 'branch', ?::jsonb, now())`,
+        [
+          fromPublicId("tenant", A.tenantId),
+          fromPublicId("scope", branchA.id),
+          JSON.stringify({ city: "Dubai", location: { lat: 25.2, lng: 55.27 } }),
+        ],
+      ),
+    );
+    await ownOrganization(A.tenantId, ownerA);
+    await ownOrganization(B.tenantId, ownerB);
+  });
+
+  const as = (w: typeof A, userID: string) =>
+    authAs({ tenantID: w.tenantId, userID, grants: [grant("owner", w.rootPath)] });
+
+  it("A's organization owner sees A's branch pin (the control)", async () => {
+    const map = await tenancy.organizationMap({ authData: as(A, ownerA) });
+    expect(map.academies.flatMap((a) => a.branches.map((b) => b.scopeId))).toContain(branchA.id);
+  });
+
+  it("list / read: B's organization map holds none of A's academies, branches or pins", async () => {
+    const map = await tenancy.organizationMap({ authData: as(B, ownerB) });
+    expect(map.academies.map((a) => a.tenantId)).toEqual([B.tenantId]);
+    const text = JSON.stringify(map);
+    expect(text).not.toContain(A.tenantId);
+    expect(text).not.toContain(branchA.id);
+    expect(text).not.toContain("Pinned Campus");
+  });
+
+  it("B's owner acting with a session in A (no membership of A's organization) is refused", async () => {
+    await expect(tenancy.organizationMap({ authData: as(A, ownerB) })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+  });
+
+  it("RLS fail-closed: B's context reads none of A's branch profiles", async () => {
+    const rows = await withTenant(await getOrm(), { tenantID: B.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM structure_nodes WHERE scope_id = ?::uuid`,
+        [fromPublicId("scope", branchA.id)],
+      ),
+    );
+    expect(rows[0]?.n).toBe(0);
   });
 });

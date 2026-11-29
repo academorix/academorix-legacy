@@ -7,7 +7,7 @@
  * issues that must apply the same rule when they ship (W1–W6 build on this register).
  */
 
-export type ThreatId = "PI" | "EX" | "CD" | "SA" | "CS" | "RP" | "TI" | "SL" | "RS";
+export type ThreatId = "PI" | "EX" | "CD" | "SA" | "CS" | "RP" | "TI" | "SL" | "RS" | "CN";
 
 export interface ThreatControl {
   /** Path from services/insights/assistant, without the extension. */
@@ -221,5 +221,34 @@ export const THREATS: readonly Threat[] = [
       "workflows/term-reports",
     ],
     nextIn: ["ACA-2717", "ACA-2725", "ACA-2735", "ACA-2736", "ACA-2737", "ACA-2738", "ACA-2739"],
+  },
+  {
+    id: "CN",
+    title: "Channel consent, retention and erasure",
+    boundary:
+      "A person's or a child's data keeps reaching a chat channel after a no, beyond the academy's ceiling, after they left or were erased",
+    holds:
+      "Nothing reaches a channel without the academy's AI switch and the channel's ceiling, a live link and the person's latest yes; only the person's own switch records a yes, STOP and unlink only take away; children only with the academy switch and the guardian's AI consent; transcripts at most 90 days; links, consents and grants erased with the member, the leaver and the academy.",
+    controls: [
+      { module: "consent-channels-rule", export: "channelGate" },
+      { module: "consent-channels-rule", export: "mayGrant" },
+      { module: "consent-channels-rule", export: "channelControl" },
+      { module: "consent-channels-rule", export: "childrenForChannel" },
+      { module: "consent-channels-rule", export: "channelTranscriptCutoff" },
+    ],
+    tests: ["consent-channels-rule.test.ts", "consent-channels.test.ts"],
+    wiredIn: ["consent-channels", "thread-retention"],
+    nextIn: [
+      "ACA-2717",
+      "ACA-2718",
+      "ACA-2731",
+      "ACA-2733",
+      "ACA-2735",
+      "ACA-2736",
+      "ACA-2737",
+      "ACA-2738",
+      "ACA-2739",
+      "ACA-2744",
+    ],
   },
 ];

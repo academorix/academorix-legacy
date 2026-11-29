@@ -15,7 +15,7 @@ const assistant = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(assistant, "../../..");
 const doc = readFileSync(resolve(root, "docs/security/threat-model-ai-surface.md"), "utf8");
 
-const REQUIRED: readonly ThreatId[] = ["PI", "EX", "CD", "SA", "CS", "RP", "TI", "SL", "RS"];
+const REQUIRED: readonly ThreatId[] = ["PI", "EX", "CD", "SA", "CS", "RP", "TI", "SL", "RS", "CN"];
 
 describe("the AI surface threat register", () => {
   it("names every threat of the brief once", () => {

@@ -277,6 +277,65 @@ providers in the EU or US, with consent").
   server module), ACA-2735, ACA-2737, ACA-2738, ACA-2739 (each channel; its provider joins the register first),
   ACA-2736 (the morning brief, with its children counts).
 
+### CN. Channel consent, retention and erasure
+
+Added by ACA-2755 (wave W2). Stated before the build, from the brief and the plan (§6: "Consent per channel: a
+per-person switch for each channel, under an academy ceiling, with a STOP reply honoured"; "chat transcripts follow AI
+threads (90 days)").
+
+- **Threat:** A person's data, or a child's, keeps reaching a chat channel when it must not:
+  - the person never said yes, or said no (the app's switch, STOP typed in the chat, unlink);
+  - the academy never allowed the channel, or switched it (or its AI) off;
+  - the person left the academy, or their account or the academy was erased, and a link, a consent or a grant
+    survived;
+  - a channel transcript outlives its window because an operator raised the in-app window;
+  - a child without the guardian's AI consent, or with the academy's AI switch off, is named in a message.
+
+  Attackers: A5 (a member setting someone else's switch, or their own in another academy), A6 and A1 (the model or
+  injected text "giving" consent or making a link), A4 (a spoofed STOP; webhooks are signed under CS, and a STOP only
+  ever takes away, so the worst case is a stopped channel, never a started one).
+- **What must hold:**
+  - nothing goes to a channel (a reply, the morning brief, a note) without, in order: the academy's AI switch, the
+    channel's ceiling (`ai.channels.*`, `ai.morningBrief`; off in production), the person eligible for AI, a live
+    verified link, the person's latest consent record for the channel saying yes, and for the brief its own ceiling
+    and yes;
+  - each change is a consent record (who, when, how, which consent text), never edited; no record is no; only the
+    person's own switch in the app, under an open ceiling, records a yes (the database refuses any other yes); a no is
+    never refused, whatever the ceiling, flag or role;
+  - an exact STOP or UNLINK (English, Arabic, Russian) withdraws (and unlinks) in every academy the sender is linked
+    to; the reply is the same whether or not anything was linked; no typed text, tool or model output ever records a
+    yes or makes a link;
+  - children: only with the academy's AI switch on and the guardian's AI consent; every other child is counted;
+  - a channel transcript is kept 90 days at most, whatever the working-copy window says;
+  - channel links, consent records, connector grants and OAuth grants are erased with the member's account and with
+    the academy; links, consents and connector grants also when the member leaves the academy;
+  - tenant and person come from the session or the link only (AGENTS.md rule 10); RLS ENABLE + FORCE on both tables.
+- **Controls:**
+  - `channelGate` (`consent-channels-rule.ts`): the one decision, in that order; `channelDelivery` /
+    `assertChannelDelivery` (`consent-channels.ts`) read its inputs and add the children rule and the residency rule.
+  - `mayGrant`: a yes only under an open ceiling for a member AI is for; a withdrawal is never refused.
+  - `channelControl`: whole-message STOP / UNLINK only, never a yes; `applyChannelControl` applies it across academies
+    and gives the one reply.
+  - `childrenForChannel`: the academy switch and the guardian's AI consent (`aiAllowedAthletes`), the rest counted.
+  - `channelTranscriptCutoff`: `thread-retention.ts` purges channel threads (`assistant_threads.channel`) at 90 days
+    at most.
+  - `assistant_channel_consents` refuses an UPDATE and any yes whose source is not the person's switch;
+    `member-erasure.ts`, tenant erasure, `onGrantRevoked` (the leaver) and identity's `account-erase-job.ts` and
+    `erasure.ts` (OAuth grants) erase.
+- **Tests:** `consent-channels-rule.test.ts` (every rule, every channel, the keyword list, the safety line over the
+  catalogue rows), `consent-channels.test.ts` (the switch, the ceiling, the records, STOP and UNLINK in every channel,
+  the gate's refusal paths, children, region unknown, transcripts, erasure by member, leaver and academy, tenant
+  isolation), `services/platform/identity/account-erase-job.test.ts` and `erasure.test.ts` (OAuth grants).
+- **Applied today:** the endpoints `GET /assistant/ai/channel-consents`, `PUT /assistant/ai/channel-consents/:channel`
+  and `DELETE /assistant/ai/channel-consents/:channel/link` (`consent-channels.ts`), the daily transcript purge
+  (`thread-retention.ts`), the link purge (`jobs.ts`), member, leaver and academy erasure. No channel carries a message
+  yet: every channel flag is off and residency refuses every channel until its provider is confirmed.
+- **Must apply:** ACA-2717 (the adapter calls `applyChannelControl` on every inbound message first, then
+  `channelDelivery`, and stores transcripts as threads with their `channel`), ACA-2718 (links are rows of
+  `assistant_channel_links`: hashed sender, hint, verified, 90 days), ACA-2731, ACA-2733, ACA-2735, ACA-2737, ACA-2738,
+  ACA-2739 (every outbound message), ACA-2736 (the morning brief with `{ brief: true }` and its children), ACA-2744
+  (the admin's channel policies tighten the same ceiling, never loosen it).
+
 ## 3. Field classes the tools may return
 
 The rule "no free text written by others" needs a line between free text and labels.

@@ -15,6 +15,10 @@ Read `README.md` first, then the root `AGENTS.md`.
 5. Signing out follows README "Signing out": nothing is ever left pending.
 6. No signing, no feed URL, no credential in this folder (ACA-761; CI passes them).
 7. Do not change the Tauri shell (`apps/console/src-tauri`) from here.
+8. Desk hardware lives in `src/peripherals/` (a driver home): drivers `implements` a port of `@academorix/peripherals`
+   with a zod config, reach Node through injected ports (no native add-on), and are built only by
+   `createPeripherals`. Outside the folder, import its `index.ts` only. Never add a default that turns a device on,
+   and never wire it inside `start()` (README "Desk hardware").
 
 ## Verify
 
@@ -31,4 +35,7 @@ pnpm --filter @academorix/desktop lint
 | Session token (bearer) + "to be ended" marker | OS keychain: service = app id (`app.academorix.desktop.staging`, at cutover `app.academorix.console`), accounts `session-token`, `session-ending` | never on disk; deleted on sign-out (ended or wiped under the sign-out rule); sent only as the bearer to the build's API origin |
 | Menu bar "today" model (session times + team names, counts of what waits for you) | main-process memory only | from the console's existing API reads; never a child's name; dropped at sign-out, when the flag is off, and at quit |
 | First-run welcome marker (`welcomed`, empty), notifications marker (`notify-asked`, empty) and shell preferences (`shell-prefs.json`: tray, badge, sounds) | Electron userData dir | no personal data; same names and defaults as the Tauri shell; never in web storage |
+| Desk device settings (`peripherals.json`: which devices, drivers, printer addresses, drawer pin, scanner timing) | Electron userData dir | device-local settings, no personal data and no secret; all off when missing or malformed |
+| Scanned codes (check-in and pickup codes) and the keystrokes of one burst | main-process memory only | only our windows' keys; one burst at a time; sent as `peripherals.scan` to the focused window it was typed in; never logged or stored; a pickup code is checked and spent by the server |
+| Receipt and label content (may name a payer, an athlete or an amount) | passed from the page to the printer | never logged or stored by main |
 | Chromium storage of app://console (the console's own local storage, caches) | Electron userData dir | the console's own rules apply (no API response cached beyond them); cookie encryption fuse on |

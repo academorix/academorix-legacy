@@ -18,6 +18,7 @@ export * from "./highlights";
 export * from "./hire";
 export * from "./identity";
 export * from "./invites";
+export * from "./marketing";
 export * from "./match";
 export * from "./medical";
 export * from "./memberships";

@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 487,
+  "withResource": 533,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -45526,8 +45526,10 @@
    "audit": [
     "referral.reward_applied"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -45578,8 +45580,10 @@
     "campaign.scheduled",
     "campaign.sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -45860,7 +45864,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -45905,7 +45909,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -45952,7 +45956,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -46000,7 +46004,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -46090,7 +46094,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -46139,8 +46143,10 @@
    "audit": [
     "campaign.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -46466,7 +46472,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -46563,8 +46569,10 @@
    "audit": [
     "audience.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -46610,8 +46618,10 @@
    "audit": [
     "marketing_automation.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -46659,8 +46669,10 @@
    "audit": [
     "campaign.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -46706,8 +46718,10 @@
    "audit": [
     "marketing_template.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -46800,8 +46814,10 @@
    "audit": [
     "short_link.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47452,8 +47468,10 @@
    "audit": [
     "marketing_import.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -47497,7 +47515,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -47875,7 +47893,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -47920,7 +47938,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -47965,7 +47983,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -48058,7 +48076,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -48103,7 +48121,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -48283,7 +48301,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -48326,7 +48344,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -48455,7 +48473,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50029,7 +50047,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50436,8 +50454,10 @@
    "audit": [
     "site.published"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50675,8 +50695,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50723,8 +50745,10 @@
    "audit": [
     "marketing_consent.recorded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50768,7 +50792,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -51414,8 +51438,10 @@
    "audit": [
     "short_link.revoked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52007,8 +52033,10 @@
    "audit": [
     "site.draft_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52389,8 +52417,10 @@
     "campaign.scheduled",
     "campaign.sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -52436,8 +52466,10 @@
    "audit": [
     "marketing_automation.status_changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -52481,8 +52513,10 @@
    "audit": [
     "marketing_consent.recorded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52709,7 +52743,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -52979,7 +53013,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -54514,8 +54548,10 @@
    "audit": [
     "campaign.test_sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -54700,8 +54736,10 @@
    "audit": [
     "audience.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -54747,8 +54785,10 @@
    "audit": [
     "marketing_automation.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -54796,8 +54836,10 @@
    "audit": [
     "campaign.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -54843,8 +54885,10 @@
    "audit": [
     "marketing_settings.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -54890,8 +54934,10 @@
    "audit": [
     "marketing_template.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -60538,8 +60584,10 @@
    "audit": [
     "provider_config.credentials_set"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -60807,7 +60855,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -61296,8 +61344,10 @@
    "audit": [
     "provider_config.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -61343,8 +61393,10 @@
    "audit": [
     "provider_config.verified"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "marketing",
+   "invalidates": [
+    "marketing"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

@@ -1952,6 +1952,425 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  marketing: {
+    /** `PUT /marketing/referrals/:referralId/reward` (marketing.applyReferralReward) */
+    applyReferralReward: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["referralId", "side", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/campaigns/:campaignId/approve` (marketing.approveCampaign) */
+    approveCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["campaignId", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/audience-options` (marketing.audienceOptions) */
+    marketingAudienceOptions: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "audienceOptions"],
+    },
+    /** `GET /marketing/audiences` (marketing.audiences) */
+    audiences: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "audiences"],
+    },
+    /** `GET /marketing/automations` (marketing.automations) */
+    marketingAutomations: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "automations"],
+    },
+    /** `GET /marketing/campaigns/:campaignId` (marketing.campaign) */
+    campaign: {
+      resource: "marketing",
+      op: "get",
+      method: "GET",
+      params: ["campaignId"],
+      key: ["marketing", "campaign"],
+    },
+    /** `GET /marketing/campaigns` (marketing.campaigns) */
+    campaigns: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "state"],
+      paginated: "cursor",
+      key: ["marketing", "campaigns"],
+    },
+    /** `PUT /marketing/campaigns/:campaignId/cancel` (marketing.cancelCampaign) */
+    cancelCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["campaignId", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/imports` (marketing.contactImports) */
+    contactImports: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "imports"],
+    },
+    /** `POST /marketing/audiences` (marketing.createAudience) */
+    createAudience: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["filters", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/automations` (marketing.createAutomation) */
+    createAutomation: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["audienceId", "channels", "content", "delayDays", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/campaigns` (marketing.createCampaign) */
+    createCampaign: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: [
+        "abTest",
+        "audience",
+        "audienceId",
+        "channels",
+        "content",
+        "inApp",
+        "kind",
+        "name",
+        "templateId",
+      ],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/templates` (marketing.createMarketingTemplate) */
+    createMarketingTemplate: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["channels", "content", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/short-links` (marketing.createShortLink) */
+    createShortLink: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["expiresAt", "label", "targetUrl", "utm"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/imports` (marketing.importContacts) */
+    importContacts: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["channels", "csv", "evidence"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/in-app` (marketing.inAppCampaigns) */
+    inAppCampaigns: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "inApp"],
+    },
+    /** `GET /marketing/consent` (marketing.marketingConsentLedger) */
+    consentLedger: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["channel", "cursor", "limit", "search", "source", "value"],
+      sensitive: true,
+      paginated: "cursor",
+      key: ["marketing", "consentLedger"],
+    },
+    /** `GET /marketing/overview` (marketing.marketingOverview) */
+    marketingOverview: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "overview"],
+    },
+    /** `GET /marketing/reports` (marketing.marketingReport) */
+    marketingReport: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["marketing", "report"],
+    },
+    /** `GET /marketing/settings` (marketing.marketingSettings) */
+    marketingSettings: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "settings"],
+    },
+    /** `GET /marketing/templates` (marketing.marketingTemplates) */
+    marketingTemplates: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "templates"],
+    },
+    /** `GET /me/marketing/in-app` (marketing.myInAppMessage) */
+    myInAppMessageFor: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["format"],
+      sensitive: true,
+      key: ["marketing", "myInApp"],
+    },
+    /** `GET /me/marketing-consent` (marketing.myMarketingConsent) */
+    myMarketingConsent: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["marketing", "myConsent"],
+    },
+    /** `GET /me/referral` (marketing.myReferral) */
+    myReferral: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "myReferral"],
+    },
+    /** `GET /marketing/consent/:userId` (marketing.personMarketingConsent) */
+    personMarketingConsent: {
+      resource: "marketing",
+      op: "get",
+      method: "GET",
+      params: ["userId"],
+      sensitive: true,
+      key: ["marketing", "personConsent"],
+    },
+    /** `PUT /marketing/site/publish` (marketing.publishSite) */
+    publishSite: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /me/marketing/in-app/:sendId/events` (marketing.recordInAppEvent) */
+    recordInAppEvent: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      params: ["sendId", "kind"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/consent` (marketing.recordMarketingConsent) */
+    recordMarketingConsent: {
+      resource: "marketing",
+      op: "create",
+      method: "POST",
+      params: ["channels", "evidence", "source", "textVersion", "userId", "value"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/referrals` (marketing.referrals) */
+    referrals: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "status"],
+      paginated: "cursor",
+      key: ["marketing", "referrals"],
+    },
+    /** `PUT /marketing/short-links/:linkId/revoke` (marketing.revokeShortLink) */
+    revokeShortLink: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["linkId"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site` (marketing.saveSite) */
+    saveSite: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["draft", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/campaigns/:campaignId/schedule` (marketing.scheduleCampaign) */
+    scheduleCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["campaignId", "schedule", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/automations/:automationId/status` (marketing.setAutomationStatus) */
+    setAutomationStatus: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["automationId", "status"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /me/marketing-consent` (marketing.setMyMarketingConsent) */
+    setMyMarketingConsent: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["channel", "textVersion", "value"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/short-links` (marketing.shortLinks) */
+    shortLinks: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "shortLinks"],
+    },
+    /** `GET /marketing/site` (marketing.siteEditor) */
+    siteEditor: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site"],
+    },
+    /** `POST /marketing/campaigns/:campaignId/test-send` (marketing.testSendCampaign) */
+    testSendCampaign: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      params: ["campaignId", "channels", "locale", "variant"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/audiences/:audienceId` (marketing.updateAudience) */
+    updateAudience: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: ["audienceId", "archived", "filters", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/automations/:automationId` (marketing.updateAutomation) */
+    updateAutomation: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: ["automationId", "audienceId", "channels", "content", "delayDays", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/campaigns/:campaignId` (marketing.updateCampaign) */
+    updateCampaign: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: [
+        "campaignId",
+        "abTest",
+        "audience",
+        "audienceId",
+        "channels",
+        "content",
+        "inApp",
+        "name",
+        "templateId",
+        "version",
+      ],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/settings` (marketing.updateMarketingSettings) */
+    updateMarketingSettings: {
+      resource: "marketing",
+      op: "action",
+      method: "PATCH",
+      params: [
+        "approvalThreshold",
+        "consentText",
+        "emailFromName",
+        "emailReplyTo",
+        "frequencyCap",
+        "quietHours",
+        "version",
+      ],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/templates/:templateId` (marketing.updateMarketingTemplate) */
+    updateMarketingTemplate: {
+      resource: "marketing",
+      op: "update",
+      method: "PATCH",
+      params: ["templateId", "archived", "channels", "content", "name"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `PUT /notifications/admin/providers/sms/credentials` (notifications.setSmsProviderCredentials) */
+    setSmsCredentials: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["provider", "values"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `GET /notifications/admin/providers/sms` (notifications.smsProviderConfig) */
+    smsProvider: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "sms"],
+    },
+    /** `PUT /notifications/admin/providers/sms` (notifications.updateSmsProviderConfig) */
+    updateSmsProvider: {
+      resource: "marketing",
+      op: "action",
+      method: "PUT",
+      params: ["accountModel", "provider", "sender", "version"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/providers/sms/verify` (notifications.verifySmsProviderConfig) */
+    verifySmsProvider: {
+      resource: "marketing",
+      op: "action",
+      method: "POST",
+      params: ["testNumber"],
+      invalidates: ["marketing"],
+      idempotent: true,
+    },
+  },
   match: {
     /** `POST /assistant/match-reports/:id/approve` (assistant.approveMatchReport) */
     approveMatchReport: {
@@ -4844,6 +5263,31 @@ export const endpointKeys = {
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
   },
+  marketing: {
+    marketingAudienceOptions: () => endpointKey(endpointSpecs.marketing.marketingAudienceOptions),
+    audiences: () => endpointKey(endpointSpecs.marketing.audiences),
+    marketingAutomations: () => endpointKey(endpointSpecs.marketing.marketingAutomations),
+    campaign: (campaignId: unknown) => endpointKey(endpointSpecs.marketing.campaign, { campaignId }),
+    campaigns: (params: object = {}) => endpointKey(endpointSpecs.marketing.campaigns, params),
+    infiniteCampaigns: (params: object = {}) => infiniteKey(endpointSpecs.marketing.campaigns, params),
+    contactImports: () => endpointKey(endpointSpecs.marketing.contactImports),
+    inAppCampaigns: () => endpointKey(endpointSpecs.marketing.inAppCampaigns),
+    consentLedger: (params: object = {}) => endpointKey(endpointSpecs.marketing.consentLedger, params),
+    infiniteConsentLedger: (params: object = {}) => infiniteKey(endpointSpecs.marketing.consentLedger, params),
+    marketingOverview: () => endpointKey(endpointSpecs.marketing.marketingOverview),
+    marketingReport: (params: object = {}) => endpointKey(endpointSpecs.marketing.marketingReport, params),
+    marketingSettings: () => endpointKey(endpointSpecs.marketing.marketingSettings),
+    marketingTemplates: () => endpointKey(endpointSpecs.marketing.marketingTemplates),
+    myInAppMessageFor: (format: unknown) => endpointKey(endpointSpecs.marketing.myInAppMessageFor, { format }),
+    myMarketingConsent: () => endpointKey(endpointSpecs.marketing.myMarketingConsent),
+    myReferral: () => endpointKey(endpointSpecs.marketing.myReferral),
+    personMarketingConsent: (userId: unknown) => endpointKey(endpointSpecs.marketing.personMarketingConsent, { userId }),
+    referrals: (params: object = {}) => endpointKey(endpointSpecs.marketing.referrals, params),
+    infiniteReferrals: (params: object = {}) => infiniteKey(endpointSpecs.marketing.referrals, params),
+    shortLinks: () => endpointKey(endpointSpecs.marketing.shortLinks),
+    siteEditor: () => endpointKey(endpointSpecs.marketing.siteEditor),
+    smsProvider: () => endpointKey(endpointSpecs.marketing.smsProvider),
+  },
   match: {
     matchReports: (params: object = {}) => endpointKey(endpointSpecs.match.matchReports, params),
     matchEventLog: (fixtureId: unknown) => endpointKey(endpointSpecs.match.matchEventLog, { fixtureId }),
@@ -5074,6 +5518,7 @@ export const resourceRoots = {
   hireQuotes: ["hireQuotes"],
   hireTerms: ["hireTerms"],
   invites: ["invites"],
+  marketing: ["marketing"],
   matchLive: ["matchLive"],
   matchLog: ["matchLog"],
   matchReports: ["matchReports"],

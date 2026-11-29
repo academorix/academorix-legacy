@@ -198,6 +198,37 @@ function readMethods(body) {
   return methods;
 }
 
+/** Where a type alias ends in `rest` (its text after `=`): at a newline outside every bracket that is followed by a new declaration. */
+function aliasEnd(rest) {
+  let depth = 0;
+  for (let i = 0; i < rest.length; i++) {
+    const c = rest[i];
+    if (c === "/" && (rest[i + 1] === "*" || rest[i + 1] === "/")) {
+      i = endOfComment(rest, i) - 1;
+      continue;
+    }
+    if (c === '"' || c === "`") {
+      i = endOfString(rest, i) - 1;
+      continue;
+    }
+    if (c === "=" && rest[i + 1] === ">") {
+      i++;
+      continue;
+    }
+    if ("{[(<".includes(c)) depth++;
+    else if (")}]>".includes(c)) {
+      if (depth === 0) return i; // the namespace's own closing brace
+      depth--;
+    } else if (
+      c === "\n" &&
+      depth === 0 &&
+      /^\s*(?:export |\/\*\*|\/\/|\}|$)/.test(rest.slice(i + 1, i + 40))
+    )
+      return i;
+  }
+  return rest.length;
+}
+
 function readTypes(body) {
   const types = {};
   const re = /^ {4}export (interface|type) (\w+)(?: =)? /gm;
@@ -206,10 +237,10 @@ function readTypes(body) {
     if (m[1] === "interface") {
       types[m[2]] = body.slice(from, closeOf(body, body.indexOf("{", from - 1)));
     } else {
-      // an alias runs to the next declaration at namespace level (or the namespace's end)
+      // an alias runs to the next declaration at namespace level (or the namespace's end); the
+      // closing brace of a union member (`} | {`) sits at the same indent, so brackets are counted
       const rest = body.slice(from);
-      const stop = /\n {4}(?:export |\/\*\*|\}|\/\/)|\n\}/.exec(rest);
-      types[m[2]] = rest.slice(0, stop ? stop.index : rest.length).trim();
+      types[m[2]] = rest.slice(0, aliasEnd(rest)).trim();
     }
   }
   return types;

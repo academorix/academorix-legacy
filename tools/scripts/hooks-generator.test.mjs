@@ -5,7 +5,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildModel, buildRefineMap, emitHooks } from "./hooks-generator.mjs";
+import {
+  buildModel,
+  buildRefineMap,
+  emitHooks,
+  parseEncoreClient,
+  parseType,
+} from "./hooks-generator.mjs";
 
 const ep = (method, path, params) => ({ method, path, pathParams: [], params, paramsArg: null });
 const client = {
@@ -170,4 +176,33 @@ test("gate true stays a trailing enabled = true", () => {
   assert.match(text, /export const useStatus = \(enabled = true\) =>/);
   assert.match(text, /\{ enabled \}/);
   assert.doesNotMatch(text, /opts/);
+});
+
+// --- a union alias whose members close on the alias's own indent (ACA-183: EmailBlock) ---
+
+test("a union of object types keeps every member, however the braces are indented", () => {
+  const src = [
+    "export namespace marketing {",
+    "    /** A block. */",
+    "    export type EmailBlock = {",
+    '        t: "heading"',
+    "        text: string",
+    "    } | {",
+    '        t: "divider"',
+    "    }",
+    "",
+    "    export interface Other {",
+    "        id: string",
+    "    }",
+    "",
+    "    export class ServiceClient {",
+    "    }",
+    "}",
+    "",
+  ].join("\n");
+  const { services } = parseEncoreClient(src);
+  const alias = parseType(services.marketing.types.EmailBlock);
+  assert.equal(alias.k, "union");
+  assert.equal(alias.of.length, 2);
+  assert.ok(services.marketing.types.Other.includes("id: string"));
 });

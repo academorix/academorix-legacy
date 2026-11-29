@@ -2582,6 +2582,141 @@
           "hooks": [{ "name": "useSaveReportScheduleMutation", "legacyInvalidates": ["audit"] }]
         }
       }
+    },
+    "marketing": {
+      "resources": ["marketing"],
+      "endpoints": {
+        "marketing.marketingOverview": {
+          "hooks": [
+            { "name": "useMarketingOverview", "gate": "opts", "key": ["marketing", "overview"] }
+          ]
+        },
+        "marketing.campaigns": {
+          "hooks": [{ "name": "useCampaigns", "key": ["marketing", "campaigns"] }]
+        },
+        "marketing.campaign": {
+          "hooks": [{ "name": "useCampaign", "nullable": true, "key": ["marketing", "campaign"] }]
+        },
+        "marketing.audiences": {
+          "hooks": [{ "name": "useAudiences", "key": ["marketing", "audiences"] }]
+        },
+        "marketing.audienceOptions": {
+          "hooks": [
+            { "name": "useMarketingAudienceOptions", "key": ["marketing", "audienceOptions"] }
+          ]
+        },
+        "marketing.marketingTemplates": {
+          "hooks": [{ "name": "useMarketingTemplates", "key": ["marketing", "templates"] }]
+        },
+        "marketing.automations": {
+          "hooks": [{ "name": "useMarketingAutomations", "key": ["marketing", "automations"] }]
+        },
+        "marketing.marketingReport": {
+          "hooks": [{ "name": "useMarketingReport", "key": ["marketing", "report"] }]
+        },
+        "marketing.marketingSettings": {
+          "hooks": [{ "name": "useMarketingSettings", "key": ["marketing", "settings"] }]
+        },
+        "marketing.marketingConsentLedger": {
+          "hooks": [{ "name": "useConsentLedger", "key": ["marketing", "consentLedger"] }]
+        },
+        "marketing.personMarketingConsent": {
+          "hooks": [
+            {
+              "name": "usePersonMarketingConsent",
+              "nullable": true,
+              "key": ["marketing", "personConsent"]
+            }
+          ]
+        },
+        "marketing.myMarketingConsent": {
+          "hooks": [{ "name": "useMyMarketingConsent", "key": ["marketing", "myConsent"] }]
+        },
+        "notifications.smsProviderConfig": {
+          "hooks": [
+            {
+              "name": "useSmsProvider",
+              "call": "smsProvider",
+              "gate": "opts",
+              "key": ["marketing", "sms"]
+            }
+          ]
+        },
+        "marketing.referrals": {
+          "hooks": [{ "name": "useReferrals", "key": ["marketing", "referrals"] }]
+        },
+        "marketing.myReferral": {
+          "hooks": [{ "name": "useMyReferral", "key": ["marketing", "myReferral"] }]
+        },
+        "marketing.inAppCampaigns": {
+          "hooks": [{ "name": "useInAppCampaigns", "key": ["marketing", "inApp"] }]
+        },
+        "marketing.myInAppMessage": {
+          "hooks": [
+            {
+              "name": "useMyInAppMessageFor",
+              "arg": { "kind": "scalar", "name": "format" },
+              "gate": "opts",
+              "key": ["marketing", "myInApp"]
+            }
+          ]
+        },
+        "marketing.siteEditor": {
+          "hooks": [{ "name": "useSiteEditor", "gate": "opts", "key": ["marketing", "site"] }]
+        },
+        "marketing.contactImports": {
+          "hooks": [{ "name": "useContactImports", "key": ["marketing", "imports"] }]
+        },
+        "marketing.shortLinks": {
+          "hooks": [{ "name": "useShortLinks", "key": ["marketing", "shortLinks"] }]
+        },
+        "marketing.createCampaign": { "hooks": [{ "name": "useCreateCampaignMutation" }] },
+        "marketing.updateCampaign": { "hooks": [{ "name": "useUpdateCampaignMutation" }] },
+        "marketing.scheduleCampaign": { "hooks": [{ "name": "useScheduleCampaignMutation" }] },
+        "marketing.approveCampaign": { "hooks": [{ "name": "useApproveCampaignMutation" }] },
+        "marketing.cancelCampaign": { "hooks": [{ "name": "useCancelCampaignMutation" }] },
+        "marketing.testSendCampaign": { "hooks": [{ "name": "useTestSendCampaignMutation" }] },
+        "marketing.createAudience": { "hooks": [{ "name": "useCreateAudienceMutation" }] },
+        "marketing.updateAudience": { "hooks": [{ "name": "useUpdateAudienceMutation" }] },
+        "marketing.createMarketingTemplate": {
+          "hooks": [{ "name": "useCreateMarketingTemplateMutation" }]
+        },
+        "marketing.updateMarketingTemplate": {
+          "hooks": [{ "name": "useUpdateMarketingTemplateMutation" }]
+        },
+        "marketing.createAutomation": { "hooks": [{ "name": "useCreateAutomationMutation" }] },
+        "marketing.updateAutomation": { "hooks": [{ "name": "useUpdateAutomationMutation" }] },
+        "marketing.setAutomationStatus": {
+          "hooks": [{ "name": "useSetAutomationStatusMutation" }]
+        },
+        "marketing.saveSite": { "hooks": [{ "name": "useSaveSiteMutation" }] },
+        "marketing.publishSite": { "hooks": [{ "name": "usePublishSiteMutation" }] },
+        "marketing.updateMarketingSettings": {
+          "hooks": [{ "name": "useUpdateMarketingSettingsMutation" }]
+        },
+        "marketing.recordMarketingConsent": {
+          "hooks": [{ "name": "useRecordMarketingConsentMutation" }]
+        },
+        "marketing.setMyMarketingConsent": {
+          "hooks": [{ "name": "useSetMyMarketingConsentMutation" }]
+        },
+        "notifications.updateSmsProviderConfig": {
+          "hooks": [{ "name": "useUpdateSmsProviderMutation", "call": "updateSmsProvider" }]
+        },
+        "notifications.setSmsProviderCredentials": {
+          "hooks": [{ "name": "useSetSmsCredentialsMutation", "call": "setSmsCredentials" }]
+        },
+        "notifications.verifySmsProviderConfig": {
+          "hooks": [{ "name": "useVerifySmsProviderMutation", "call": "verifySmsProvider" }]
+        },
+        "marketing.applyReferralReward": {
+          "hooks": [{ "name": "useApplyReferralRewardMutation" }]
+        },
+        "marketing.recordInAppEvent": { "hooks": [{ "name": "useRecordInAppEventMutation" }] },
+        "marketing.importContacts": { "hooks": [{ "name": "useImportContactsMutation" }] },
+        "marketing.createShortLink": { "hooks": [{ "name": "useCreateShortLinkMutation" }] },
+        "marketing.revokeShortLink": { "hooks": [{ "name": "useRevokeShortLinkMutation" }] }
+      }
     }
   }
 }

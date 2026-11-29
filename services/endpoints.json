@@ -4021,5 +4021,383 @@
     "resource": "reports",
     "invalidates": ["reports"],
     "idempotent": true
+  },
+  "marketing.marketingOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/overview",
+    "resource": "marketing"
+  },
+  "marketing.campaigns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns",
+    "resource": "marketing"
+  },
+  "marketing.campaign": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns/:campaignId",
+    "resource": "marketing"
+  },
+  "marketing.audiences": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/audiences",
+    "resource": "marketing"
+  },
+  "marketing.audienceOptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/audience-options",
+    "resource": "marketing"
+  },
+  "marketing.marketingTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/templates",
+    "resource": "marketing"
+  },
+  "marketing.automations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/automations",
+    "resource": "marketing"
+  },
+  "marketing.marketingReport": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/reports",
+    "resource": "marketing"
+  },
+  "marketing.marketingSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/settings",
+    "resource": "marketing"
+  },
+  "marketing.marketingConsentLedger": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/consent",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "marketing.personMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/consent/:userId",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "marketing.myMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/marketing-consent",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "notifications.smsProviderConfig": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/providers/sms",
+    "resource": "marketing"
+  },
+  "marketing.referrals": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/referrals",
+    "resource": "marketing"
+  },
+  "marketing.myReferral": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/referral",
+    "resource": "marketing"
+  },
+  "marketing.inAppCampaigns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/in-app",
+    "resource": "marketing"
+  },
+  "marketing.myInAppMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/me/marketing/in-app",
+    "resource": "marketing",
+    "sensitive": true
+  },
+  "marketing.siteEditor": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site",
+    "resource": "marketing"
+  },
+  "marketing.contactImports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/imports",
+    "resource": "marketing"
+  },
+  "marketing.shortLinks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/short-links",
+    "resource": "marketing"
+  },
+  "marketing.createCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/campaigns",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/campaigns/:campaignId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.scheduleCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/campaigns/:campaignId/schedule",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.approveCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/campaigns/:campaignId/approve",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.cancelCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/campaigns/:campaignId/cancel",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.testSendCampaign": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/campaigns/:campaignId/test-send",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createAudience": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/audiences",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateAudience": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/audiences/:audienceId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createMarketingTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/templates",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateMarketingTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/templates/:templateId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createAutomation": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/automations",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateAutomation": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/automations/:automationId",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.setAutomationStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/automations/:automationId/status",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.saveSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.publishSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/publish",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.updateMarketingSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/settings",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.recordMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/consent",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.setMyMarketingConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/me/marketing-consent",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.updateSmsProviderConfig": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/notifications/admin/providers/sms",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.setSmsProviderCredentials": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/notifications/admin/providers/sms/credentials",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "notifications.verifySmsProviderConfig": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/providers/sms/verify",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.applyReferralReward": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/referrals/:referralId/reward",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.recordInAppEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/me/marketing/in-app/:sendId/events",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.importContacts": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/imports",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.createShortLink": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/short-links",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
+  },
+  "marketing.revokeShortLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/short-links/:linkId/revoke",
+    "resource": "marketing",
+    "invalidates": ["marketing"],
+    "idempotent": true
   }
 }

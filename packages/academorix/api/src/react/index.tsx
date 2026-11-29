@@ -503,6 +503,7 @@ export * from "./session-lock";
 export * from "./operator-recovery";
 export * from "./oauth";
 export * from "./assistant-approvals";
+export * from "./assistant-brief";
 export * from "./ops-console";
 export * from "./website-control";
 export * from "./website-content-hooks";

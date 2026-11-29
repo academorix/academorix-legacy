@@ -25,6 +25,7 @@ import { STORIES_ROUTES } from "./routes-stories";
 import { MONEY_ROUTES } from "./routes-money";
 import { OAUTH_ROUTES } from "./routes-oauth";
 import { ASSISTANT_APPROVALS_ROUTES } from "./routes-assistant-approvals";
+import { ASSISTANT_BRIEF_ROUTES } from "./routes-assistant-brief";
 import { SESSION_UNITS_ROUTES } from "./routes-session-units";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
 import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
@@ -1923,6 +1924,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...OAUTH_ROUTES,
   // Approving a change the assistant proposed by email (ACA-2724).
   ...ASSISTANT_APPROVALS_ROUTES,
+  // The Academorix AI morning brief (ACA-2736).
+  ...ASSISTANT_BRIEF_ROUTES,
 
   // Competition: fixtures, matches, results, league tables.
   ...COMPETITION_ROUTES,

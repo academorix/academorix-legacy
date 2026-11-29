@@ -22,6 +22,7 @@ export * from "./session-lock";
 export * from "./operator-recovery";
 export * from "./oauth";
 export * from "./assistant-approvals";
+export * from "./assistant-brief";
 export * from "./policies";
 export * from "./verification";
 export * from "./workflows";

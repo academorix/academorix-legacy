@@ -74,6 +74,10 @@ export const ROUTE_FITS = {
     fits<Serves<Wire<"assistant", "approvalLinkView">, Out<"approvalLinkView">>>(true),
   approvalLinkPress:
     fits<Serves<Wire<"assistant", "approvalLinkPress">, Out<"approvalLinkPress">>>(true),
+  morningBrief: fits<Fits<Out<"morningBrief">, Wire<"assistant", "morningBrief">>>(true),
+  setMorningBrief: fits<Fits<Out<"setMorningBrief">, Wire<"assistant", "setMorningBrief">>>(true),
+  stopMorningBrief:
+    fits<Serves<Wire<"assistant", "stopMorningBrief">, Out<"stopMorningBrief">>>(true),
   oauthDecision: fits<Serves<Wire<"identity", "oauthDecision">, Out<"oauthDecision">>>(true),
   oauthGrants: fits<Serves<Wire<"identity", "oauthGrants">, Out<"oauthGrants">>>(true),
   revokeOAuthGrant:

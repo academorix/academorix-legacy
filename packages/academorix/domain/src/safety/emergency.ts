@@ -3,7 +3,7 @@
  * security alert) that every recipient must acknowledge, with a live roll-call
  * of who has confirmed.
  */
-import type { Id, Iso } from "../ids";
+import type { Id, Iso } from "../core/ids";
 
 export type EmergencyKind = "weather" | "lightning" | "facility" | "security" | "other";
 

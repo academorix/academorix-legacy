@@ -4,8 +4,8 @@
  * A PB never writes the card. Like a Footbar suggestion, it becomes a *proposal* that the
  * athlete's coach approves; approval pre-fills the assessment and the coach saves it.
  */
-import type { Iso } from "../ids";
-import type { AttributeDef, AttributeValues, SportKey } from "../sports";
+import type { Iso } from "../core/ids";
+import type { AttributeDef, AttributeValues, SportKey } from "../sports/sports";
 import { isBetter, performanceTest, type PerformanceTestDef } from "./performance-tests";
 
 export interface ResultPoint {

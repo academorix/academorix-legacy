@@ -12,7 +12,7 @@
  * A whole drill in one proposal ("create a 4-step attacking drill"): `add_token` may carry a
  * `ref`, and later ops in the same proposal name that token by its ref (arrows, steps, moves).
  */
-import { z } from "../zod";
+import { z } from "../core/zod";
 
 import { applyCommand } from "./commands";
 import { applyFormation } from "./board-ops";

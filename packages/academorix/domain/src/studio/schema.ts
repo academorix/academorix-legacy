@@ -8,9 +8,9 @@
  * migrates older documents forward before validating, so stored boards never break. Additive
  * fields are optional instead (zone instruction / audience, step starter / cue, `showCues`).
  */
-import { z } from "../zod";
+import { z } from "../core/zod";
 
-import { isId, type Id, type IdKind } from "../ids";
+import { isId, type Id, type IdKind } from "../core/ids";
 import { isSurfaceId, type SurfaceId } from "./surfaces";
 import { SwimPlanSchema } from "./swim";
 import { TechniqueSequenceSchema } from "./techniques";

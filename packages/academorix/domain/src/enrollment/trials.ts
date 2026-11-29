@@ -3,8 +3,8 @@
  * scheduled events of kind "trial" owned by Teams → Trials (M3); enrollment only books
  * people onto them and records the outcome that moves the lead on.
  */
-import type { Id, Iso } from "../ids";
-import type { ScheduledEvent } from "../schedule";
+import type { Id, Iso } from "../core/ids";
+import type { ScheduledEvent } from "../scheduling/schedule";
 import type { LeadId, RegistrationId, TrialBookingId } from "./ids";
 
 export type TrialBookingStatus = "booked" | "attended" | "no_show" | "cancelled";

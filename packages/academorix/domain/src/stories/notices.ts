@@ -1,4 +1,4 @@
-import { notificationIntent, type NotificationIntent } from "../notifications";
+import { notificationIntent, type NotificationIntent } from "../comms/notifications";
 import type { StoryTrigger } from "./triggers";
 
 /*

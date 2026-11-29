@@ -10,7 +10,8 @@ import { test } from "node:test";
 import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const P = "../lib/marketing/content/docs/land";
-const { ADD_ONS } = await import("../../../packages/academorix/domain/src/pricing-catalogue.ts");
+const { ADD_ONS } =
+  await import("../../../packages/academorix/domain/src/billing/pricing-catalogue.ts");
 const {
   ADDON_OF,
   ADDON_SLUGS,

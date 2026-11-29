@@ -1,4 +1,4 @@
-import type { IsoDate } from "../ids";
+import type { IsoDate } from "../core/ids";
 
 /*
  * Integer arithmetic for money in minor units. Every function takes and returns

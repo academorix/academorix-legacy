@@ -4,10 +4,10 @@
  * the session; the session carries an optional `sessionPlanId`). Pure rules: totals,
  * load, ordering advice, fit against the session length, reordering.
  */
-import { z } from "../zod";
+import { z } from "../core/zod";
 
-import type { Id, Iso } from "../ids";
-import type { SportKey } from "../sports";
+import type { Id, Iso } from "../core/ids";
+import type { SportKey } from "../sports/sports";
 import { Intensity, type IntensityLevel } from "./drills";
 
 export const PLAN_PHASES = ["warm_up", "drill", "game", "cool_down"] as const;

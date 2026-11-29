@@ -4,7 +4,7 @@
 //   pnpm academorix gen id-types            write it
 //   pnpm academorix gen id-types --check    fail if the committed file is stale
 //
-// `ID_PREFIX` in packages/academorix/domain/src/ids.ts stays the one source of id kinds. This
+// `ID_PREFIX` in packages/academorix/domain/src/core/ids.ts stays the one source of id kinds. This
 // reads that object literal as text (no TypeScript, no workspace install) and writes a side file
 // with a STRICT brand: a plain string is not assignable to `AthleteId`, so a wrong id kind is a
 // type error instead of a runtime surprise. `Id<K>` in ids.ts is a weak brand (optional fields)
@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
 
-export const SOURCE_PATH = "packages/academorix/domain/src/ids.ts";
+export const SOURCE_PATH = "packages/academorix/domain/src/core/ids.ts";
 export const OUTPUT_PATH = "packages/academorix/domain/src/generated/id-types.ts";
 
 /**

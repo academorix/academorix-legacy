@@ -1,5 +1,5 @@
-import type { Iso, IsoDate } from "../ids";
-import type { PaymentMethod, PaymentMethodBrand } from "../billing";
+import type { Iso, IsoDate } from "../core/ids";
+import type { PaymentMethod, PaymentMethodBrand } from "../billing/billing";
 
 /*
  * Saved payment methods. We keep ONLY what a card statement shows — brand, last 4,

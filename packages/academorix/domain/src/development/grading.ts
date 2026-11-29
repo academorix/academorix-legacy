@@ -6,10 +6,10 @@
  * session's own rules and the award auto-grant rules (attendance streak, goal achieved, grade
  * passed). Pure: no I/O, no clock.
  */
-import { beltProgress, passGrading, type BeltProgress } from "../belts";
-import { CARD_CONFIGS } from "../card-config";
-import type { Id, Iso } from "../ids";
-import { SPORTS, type SportKey } from "../sports";
+import { beltProgress, passGrading, type BeltProgress } from "../sports/belts";
+import { CARD_CONFIGS } from "../cards/card-config";
+import type { Id, Iso } from "../core/ids";
+import { SPORTS, type SportKey } from "../sports/sports";
 
 // --- the grade ladder of a sport -------------------------------------------------------------------
 

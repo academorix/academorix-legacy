@@ -5,8 +5,8 @@
  * and its visibility (`private` / `coaches` / `panel`) is decided here, in one function
  * the API calls on every read.
  */
-import type { Id, Iso, IsoDate } from "../ids";
-import type { SportKey } from "../sports";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { SportKey } from "../sports/sports";
 
 export interface PromotionCriteria {
   /** Minimum age on the review date. */

@@ -1,5 +1,5 @@
-import type { Id, Iso, IsoDate } from "../ids";
-import { isIsoDate } from "../athletes";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import { isIsoDate } from "../people/athletes";
 import { assertMinor, providerStepMinor, roundToStepMinor } from "./amounts";
 import type { CreditGrantId, LedgerTxnId } from "./ids";
 

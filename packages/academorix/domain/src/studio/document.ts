@@ -17,7 +17,7 @@ import {
 } from "./commands";
 import type { BoardContent, BoardElement } from "./schema";
 import { findElement, safeParseBoardContent } from "./schema";
-import type { Iso } from "../ids";
+import type { Iso } from "../core/ids";
 
 // ================================================================================
 // Public types

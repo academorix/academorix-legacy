@@ -1,5 +1,5 @@
-import type { Iso } from "../ids";
-import type { AttendanceStatus } from "../schedule";
+import type { Iso } from "../core/ids";
+import type { AttendanceStatus } from "../scheduling/schedule";
 
 /*
  * Booking policy (spec 058 §3, §5.4): the cancellation deadline and what a cancel, no-show,

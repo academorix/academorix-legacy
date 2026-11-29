@@ -8,8 +8,8 @@
  *
  * Both read the ONE double-entry ledger; refunds and credit notes are the P&L's business.
  */
-import type { Id, IsoDate } from "../ids";
-import type { Invoice } from "../billing";
+import type { Id, IsoDate } from "../core/ids";
+import type { Invoice } from "../billing/billing";
 import type { LedgerTransaction, LedgerTxnKind } from "../commerce/ledger";
 
 export const COLLECTION_KINDS: readonly LedgerTxnKind[] = [

@@ -3,8 +3,8 @@
  * card, photos or safeguarding record is an access-log entry the guardian can
  * see. Sensitive resources require a stated reason.
  */
-import type { Id, Iso } from "../ids";
-import type { Role } from "../people";
+import type { Id, Iso } from "../core/ids";
+import type { Role } from "../people/people";
 
 export type AccessResource =
   | "profile"

@@ -14,7 +14,7 @@
  * Every object is `.strict()`, so a field outside this list (a `faceEmbedding`, a `crop`) makes
  * the whole result invalid. Who a track is stays a coach's decision in the service.
  */
-import { z } from "../zod";
+import { z } from "../core/zod";
 
 export const VIDEO_RESULT_SCHEMA_VERSION = 1 as const;
 

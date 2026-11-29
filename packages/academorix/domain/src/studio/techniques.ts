@@ -2,7 +2,7 @@
  * Martial arts don't use a field either: a class is built from technique sequences
  * (combinations / kata segments) — ordered steps with stance, side, reps and a cue.
  */
-import { z } from "../zod";
+import { z } from "../core/zod";
 
 export const TECHNIQUE_KINDS = [
   "strike",

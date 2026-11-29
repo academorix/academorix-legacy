@@ -7,7 +7,7 @@
 // It collects the `guideId` anchors the console's shared wrappers and mobile's testID / nativeID
 // wrappers carry (`guideId="x"`, `guideId={"x"}`, `guideId: "x"`), plus `nav.<route id>` for
 // every console route in the registry (the sidebar sets them through `navAnchor`), joins them
-// with the definitions in `packages/academorix/domain/src/guide-anchors.ts` (route, label key,
+// with the definitions in `packages/academorix/domain/src/onboarding/guide-anchors.ts` (route, label key,
 // drawer / tab, permission, write) and writes one manifest row per anchor that some app places.
 // The Sidekick composes guides from that manifest only; it never reads a page's markup.
 import "../structure/ts-resolve.script.mjs";
@@ -61,9 +61,9 @@ export function collectAnchors(sources = SOURCES) {
 
 /** The manifest rows (sorted) and the anchors code names that nothing defines. */
 export async function buildManifest(collected = collectAnchors()) {
-  const { GUIDE_ANCHOR_DEFS } = await import("../../../../domain/src/guide-anchors.ts");
+  const { GUIDE_ANCHOR_DEFS } = await import("../../../../domain/src/onboarding/guide-anchors.ts");
   const { UI_ROUTES, UI_ROUTE_IDS, uiRouteLabelKey } =
-    await import("../../../../domain/src/ui-routes.ts");
+    await import("../../../../domain/src/ui/ui-routes.ts");
   const rows = {};
   const undefinedAnchors = [];
   for (const app of ["console", "mobile"])
@@ -115,7 +115,7 @@ async function main() {
   const { rows, undefinedAnchors } = await buildManifest();
   if (undefinedAnchors.length) {
     console.error(
-      `guide anchors placed in code but not defined in packages/academorix/domain/src/guide-anchors.ts:\n  ${undefinedAnchors.join("\n  ")}`,
+      `guide anchors placed in code but not defined in packages/academorix/domain/src/onboarding/guide-anchors.ts:\n  ${undefinedAnchors.join("\n  ")}`,
     );
     process.exit(1);
   }

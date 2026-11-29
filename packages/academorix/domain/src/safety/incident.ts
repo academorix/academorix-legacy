@@ -4,7 +4,7 @@
  * return-to-play plan; the athlete can't play until it completes with a
  * medical clearance.
  */
-import type { Id, Iso } from "../ids";
+import type { Id, Iso } from "../core/ids";
 
 export type IncidentKind = "injury" | "illness" | "behaviour" | "near_miss" | "other";
 

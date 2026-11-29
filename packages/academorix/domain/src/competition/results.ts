@@ -2,7 +2,7 @@
  * Fixture results: scores (with a knockout decider), tennis sets, gala swims — validation,
  * outcomes and gala placings.
  */
-import type { Id } from "../ids";
+import type { Id } from "../core/ids";
 import type { CompetitionConfig, CompetitionFormat } from "./config";
 
 export interface ScoreResult {

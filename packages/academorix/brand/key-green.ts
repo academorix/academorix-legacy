@@ -80,13 +80,13 @@ export const KEY_GREEN_COPIES: readonly KeyGreenCopy[] = [
     why: "e-mail clients read no CSS variables",
   },
   {
-    path: "packages/academorix/domain/src/default-avatars.ts",
+    path: "packages/academorix/domain/src/avatars/default-avatars.ts",
     mode: "light",
     pattern: '{ token: "--volt-700", hex: "{hex}" }',
     why: "avatar SVGs are drawn with literal fills",
   },
   {
-    path: "packages/academorix/domain/src/default-avatars.ts",
+    path: "packages/academorix/domain/src/avatars/default-avatars.ts",
     mode: "dark",
     pattern: '{ token: "--volt", hex: "{hex}" }',
     why: "avatar SVGs are drawn with literal fills",

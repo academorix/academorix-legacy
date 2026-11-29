@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { postTransaction, trialBalance, type LedgerTransaction } from "../../commerce/ledger";
-import type { CoachAssignment } from "../../people";
-import type { ScheduledEvent } from "../../schedule";
+import type { CoachAssignment } from "../../people/people";
+import type { ScheduledEvent } from "../../scheduling/schedule";
 import {
   bankTransferCsv,
   calculatePayslip,

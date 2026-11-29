@@ -9,8 +9,8 @@
 import * as rruleNs from "rrule";
 import type { Options } from "rrule";
 
-import type { Id, Iso, IsoDate } from "../ids";
-import type { EventKind } from "../schedule";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { EventKind } from "./schedule";
 import { breakOn, type CalendarBreak, type SeasonCalendar } from "./resources";
 import {
   addLocalMinutes,

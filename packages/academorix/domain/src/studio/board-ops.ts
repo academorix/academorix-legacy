@@ -2,8 +2,8 @@
  * Studio entities and the board operations screens share: applying a formation, placing
  * a squad member, a lineup drawn as a board, and the athlete's "My role" slice.
  */
-import type { Id, Iso } from "../ids";
-import type { SportKey } from "../sports";
+import type { Id, Iso } from "../core/ids";
+import type { SportKey } from "../sports/sports";
 import { formation, placeFormation, type Formation } from "./formations";
 import type { LineupContent } from "./lineup";
 import {

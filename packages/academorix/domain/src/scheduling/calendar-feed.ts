@@ -9,7 +9,7 @@
  * - Events are emitted as UTC instants (one VEVENT per occurrence), so no
  *   VTIMEZONE is needed and DST can't drift between calendar apps.
  */
-import type { Id, Iso } from "../ids";
+import type { Id, Iso } from "../core/ids";
 
 export type FeedOwner =
   | { kind: "family"; userId: Id<"user"> }

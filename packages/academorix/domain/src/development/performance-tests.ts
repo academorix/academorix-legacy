@@ -5,8 +5,8 @@
  * and records results; it never invents a test at runtime. Read a sport's battery through
  * `sport(key).performance`, never by branching on the sport's name.
  */
-import type { SportKey } from "../sports";
-import { formatSwimTime, parseSwimTime } from "../swim";
+import type { SportKey } from "../sports/sports";
+import { formatSwimTime, parseSwimTime } from "../sports/swim";
 
 export type TestUnit = "s" | "cm" | "m" | "km/h" | "reps";
 

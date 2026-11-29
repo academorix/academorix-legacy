@@ -9,7 +9,7 @@
  * - `warn`  — allowed after the user acknowledges it (athletes also in another
  *   session, a term break, a coach's synced calendar says busy, a ratio warning).
  */
-import type { Id, Iso, IsoDate } from "../ids";
+import type { Id, Iso, IsoDate } from "../core/ids";
 import type { FreeBusyBlock } from "./availability";
 import { busyOverlapping, isCalendarBusy } from "./availability";
 import {

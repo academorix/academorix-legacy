@@ -11,8 +11,8 @@
  * "Medical sharing" consent is granted. Consent is opt-in: no decision is not
  * granted. The server strips the card with `cardForScope` before it leaves.
  */
-import type { Id, Iso } from "../ids";
-import type { Role } from "../people";
+import type { Id, Iso } from "../core/ids";
+import type { Role } from "../people/people";
 
 export type AllergySeverity = "mild" | "moderate" | "severe" | "anaphylaxis";
 

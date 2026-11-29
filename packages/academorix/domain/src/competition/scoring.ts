@@ -6,8 +6,8 @@
  * sides; individual types (TIME, DISTANCE, HEIGHT, APPARATUS) produce one mark per
  * competitor per event, ranked into placings.
  */
-import type { Id } from "../ids";
-import type { ScoringType } from "../sports";
+import type { Id } from "../core/ids";
+import type { ScoringType } from "../sports/sports";
 import type { CompetitionConfig, CompetitionFormat, PointsRule, ResultShape } from "./config";
 import {
   outcomeOf,

@@ -11,7 +11,7 @@
  * Access (enforced by the server, not here): performance data of a minor — the athlete's
  * coaches, family and console staff only; never in marketing; kept per academy retention.
  */
-import type { Id } from "../ids";
+import type { Id } from "../core/ids";
 import { surface as surfaceOf, type Point, type SurfaceId } from "./surfaces";
 
 export type EventResult = "success" | "fail";

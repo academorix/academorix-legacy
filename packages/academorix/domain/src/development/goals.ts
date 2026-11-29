@@ -13,10 +13,10 @@
  *  - under the card's `hideNumbersUnderAge` the athlete / family views show bars, labels and
  *    badges, never raw numbers: `hideGoalNumbers` strips them from the view model itself.
  */
-import type { Iso, IsoDate } from "../ids";
-import { cardShareDecision, type ShareDecision } from "../player-card";
-import type { SportKey } from "../sports";
-import { sport } from "../sports";
+import type { Iso, IsoDate } from "../core/ids";
+import { cardShareDecision, type ShareDecision } from "../cards/player-card";
+import type { SportKey } from "../sports/sports";
+import { sport } from "../sports/sports";
 import { PERFORMANCE_TESTS, type PerformanceTestKey } from "./performance-tests";
 
 export type GoalType = "skill" | "performance" | "commitment" | "milestone";

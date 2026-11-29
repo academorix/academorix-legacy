@@ -10,9 +10,9 @@
  * The service (`services/vision/video-analysis/skills-*.ts`) applies the rules; the apps only
  * show what the server answers.
  */
-import { z } from "../zod";
+import { z } from "../core/zod";
 
-import { sport, type SportKey } from "../sports";
+import { sport, type SportKey } from "../sports/sports";
 
 // --- the catalogue ------------------------------------------------------------------------------
 

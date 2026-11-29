@@ -43,7 +43,7 @@ export const ORG_GUARDS = Object.freeze({
 });
 
 /** Where the organization actions are catalogued: the keys of `ACTIONS` (orgCan's table). */
-export const ORG_ACTIONS_FILE = "packages/academorix/domain/src/organizations.ts";
+export const ORG_ACTIONS_FILE = "packages/academorix/domain/src/platform/organizations.ts";
 export const ORG_ACTIONS_TABLE = "ACTIONS";
 
 /** The prefix of an ORGANIZATION permission (`org:<action>`), never an academy key. */

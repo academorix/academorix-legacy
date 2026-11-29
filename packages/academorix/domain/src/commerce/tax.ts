@@ -1,6 +1,6 @@
-import type { Id, Iso, IsoDate } from "../ids";
-import type { Money } from "../billing";
-import { invoicingEntityFor, missingTaxDetails, type BusinessEntity } from "../entities";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { Money } from "../billing/billing";
+import { invoicingEntityFor, missingTaxDetails, type BusinessEntity } from "../people/entities";
 import { bpsOf, mulDivRound, providerStepMinor, roundToStepMinor } from "./amounts";
 import type { CreditNoteId, RefundId } from "./ids";
 

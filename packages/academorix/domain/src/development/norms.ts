@@ -7,7 +7,7 @@
  * always "performance" percentiles: 90 means better than 90% of peers, whichever direction
  * the test runs (a faster sprint and a higher jump both score high).
  */
-import type { Gender } from "../people";
+import type { Gender } from "../people/people";
 import { PERFORMANCE_TESTS, roundTestValue, type PerformanceTestKey } from "./performance-tests";
 
 export const NORM_SOURCE = "Academorix reference norms v1 (illustrative youth values)";

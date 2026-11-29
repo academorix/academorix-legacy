@@ -1,4 +1,4 @@
-import type { SportKey } from "../sports";
+import type { SportKey } from "../sports/sports";
 
 /*
  * Sport display names in the twelve languages that join English, Arabic and Russian (owner, 16 Nov

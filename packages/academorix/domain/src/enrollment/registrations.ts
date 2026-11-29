@@ -4,10 +4,10 @@
  * membership and first invoice are created in one write), put the child on the team's
  * waitlist when it's full, or decline with a reason.
  */
-import { isPlainPersonName } from "../athlete-drafts";
-import type { Id, Iso, IsoDate } from "../ids";
-import type { Gender } from "../people";
-import type { SportKey } from "../sports";
+import { isPlainPersonName } from "../people/athlete-drafts";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { Gender } from "../people/people";
+import type { SportKey } from "../sports/sports";
 import type { LeadId, RegistrationId, WaitlistEntryId } from "./ids";
 
 export type RegistrationChannel = "family_app" | "public_link" | "front_desk";

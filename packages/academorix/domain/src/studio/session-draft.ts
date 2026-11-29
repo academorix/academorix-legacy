@@ -7,7 +7,7 @@
  * drill (source `ai`). Nothing is saved: the coach keeps a drill (`acceptProposal`, one batch)
  * or adds the plan through the normal plan save.
  */
-import { z } from "../zod";
+import { z } from "../core/zod";
 
 import { applyAiOps, StudioAiOpSchema, type StudioAiOp } from "./ai-proposal";
 import type { BoardCommand } from "./commands";

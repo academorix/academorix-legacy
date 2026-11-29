@@ -3,8 +3,8 @@
  * referrals. A lead moves new → contacted → trial booked → trial done → offer → won / lost.
  * Pure rules: the stage machine, follow-up states, consent-aware contact, source attribution.
  */
-import type { Id, Iso, IsoDate } from "../ids";
-import type { SportKey } from "../sports";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { SportKey } from "../sports/sports";
 import type { LeadActivityId, LeadId, RegistrationId, TrialBookingId } from "./ids";
 
 export type LeadStage =

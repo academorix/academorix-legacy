@@ -3,7 +3,7 @@
  * academy-local wall time ("06:00–22:00"); everything is compared as UTC
  * instants after `zonedWallToUtc`, so a DST night doesn't shift a booking.
  */
-import type { Iso, IsoDate } from "../ids";
+import type { Iso, IsoDate } from "../core/ids";
 import { zonedWallToUtc } from "../scheduling/timezone";
 
 /** 0 = Sunday … 6 = Saturday (the same numbering as `Date#getUTCDay`). */

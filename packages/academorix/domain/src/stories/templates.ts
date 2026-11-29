@@ -1,4 +1,4 @@
-import { markInk } from "../brand-contrast";
+import { markInk } from "../ui/brand-contrast";
 import {
   STORY_KIND,
   storyFrame,

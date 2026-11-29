@@ -4,7 +4,7 @@
  * consent is enforced in team media: athletes without it are blurred, and
  * marketing use additionally needs marketing consent.
  */
-import type { Id, Iso } from "../ids";
+import type { Id, Iso } from "../core/ids";
 
 export type ConsentCenterKind =
   | "photo"

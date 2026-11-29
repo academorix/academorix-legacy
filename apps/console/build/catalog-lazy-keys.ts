@@ -21,7 +21,7 @@ const LITERAL = /["'`](console\.[A-Za-z0-9_.]*)(\$\{)?/g;
 
 export const ALWAYS_EAGER = [
   "packages/academorix/api/src/generated/settings.ts",
-  "packages/academorix/domain/src/guide-anchors.ts",
+  "packages/academorix/domain/src/onboarding/guide-anchors.ts",
   "packages/academorix/domain/src/generated/guide-manifest.ts",
   "packages/academorix/domain/src/walkthroughs/model.ts",
 ];

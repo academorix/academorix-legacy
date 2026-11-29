@@ -1,5 +1,5 @@
-import { InvalidInputError, type IsoDate } from "../ids";
-import { ageOn } from "../people";
+import { InvalidInputError, type IsoDate } from "../core/ids";
+import { ageOn } from "../people/people";
 
 /*
  * The versioned price book (spec 058 §3): which price version is in effect on a date, which

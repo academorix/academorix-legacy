@@ -2,9 +2,9 @@
  * What a session occupies (a venue, court, pitch, pool, lane — or a coach) and
  * the season calendar it is planned against (term breaks and public holidays).
  */
-import type { Id, IsoDate } from "../ids";
-import type { SportKey } from "../sports";
-import type { GeoPoint } from "../tenancy";
+import type { Id, IsoDate } from "../core/ids";
+import type { SportKey } from "../sports/sports";
+import type { GeoPoint } from "../platform/tenancy";
 
 export type ResourceKind = "venue" | "hall" | "court" | "pitch" | "pool" | "lane" | "coach";
 

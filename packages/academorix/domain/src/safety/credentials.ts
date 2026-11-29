@@ -3,7 +3,7 @@
  * an expiry. An expired required credential blocks assignment to a team or
  * session; all valid ⇒ the "Verified coach" badge.
  */
-import type { Id, IsoDate } from "../ids";
+import type { Id, IsoDate } from "../core/ids";
 
 export type CredentialKind = "background_check" | "licence" | "first_aid" | "safeguarding_training";
 

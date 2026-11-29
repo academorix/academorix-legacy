@@ -5,7 +5,7 @@
  * a sport without its own `video` block gets the generic field defaults. Never branch on a sport's
  * name: ask the registry.
  */
-import { sport } from "../sports";
+import { sport } from "../sports/sports";
 
 export interface VideoLandmarkDef {
   /** A stable key (`corner_far_left` …); the apps' catalogs carry the words. */

@@ -1,4 +1,4 @@
-import type { Iso, IsoDate } from "../ids";
+import type { Iso, IsoDate } from "../core/ids";
 
 /*
  * Membership state changes — the rules both the desk (Finance › Memberships) and the payer

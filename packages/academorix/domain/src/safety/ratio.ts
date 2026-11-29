@@ -4,10 +4,10 @@
  *
  * Consumed by scheduling through `checkRatio(session, staffCount, athletes, rules)`.
  */
-import type { Id, IsoDate } from "../ids";
-import { ageOn } from "../people";
+import type { Id, IsoDate } from "../core/ids";
+import { ageOn } from "../people/people";
 import type { RatioGuard } from "../scheduling/conflicts";
-import { parseAgeGroup } from "../seasons";
+import { parseAgeGroup } from "../scheduling/seasons";
 
 export interface RatioRule {
   id: string; // rto_…

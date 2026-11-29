@@ -20,8 +20,8 @@
  * - notifications are ordinary `messages` intents, so quiet hours and digest apply;
  * - any participant can report a message — it becomes a safeguarding concern.
  */
-import type { Id, Iso } from "../ids";
-import { notificationIntent, type NotificationIntent } from "../notifications";
+import type { Id, Iso } from "../core/ids";
+import { notificationIntent, type NotificationIntent } from "../comms/notifications";
 import {
   canDeleteMessage,
   checkMessageThread,

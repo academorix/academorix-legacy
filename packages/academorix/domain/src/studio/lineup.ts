@@ -2,7 +2,7 @@
  * Match-day lineup: starters in formation slots, a bench, set-piece takers. Pure rules
  * only — the fixture adapter / service enforce them on save.
  */
-import type { Id } from "../ids";
+import type { Id } from "../core/ids";
 import { formation, type Formation } from "./formations";
 
 export interface LineupSlot {

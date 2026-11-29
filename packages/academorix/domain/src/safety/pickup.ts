@@ -3,7 +3,7 @@
  * release decision a coach makes at the gate. Unknown person ⇒ blocked, the
  * pickup lead is alerted and the child stays with the coach.
  */
-import type { Id, Iso, IsoDate } from "../ids";
+import type { Id, Iso, IsoDate } from "../core/ids";
 
 export type PickupRelationship =
   | "parent"

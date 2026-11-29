@@ -3,8 +3,8 @@
  * public skate), sold at the desk as a commerce order. Each venue caps how many passes
  * can be sold for one day; the cap counts every pass that isn't void.
  */
-import type { Money } from "../billing";
-import type { Iso, IsoDate } from "../ids";
+import type { Money } from "../billing/billing";
+import type { Iso, IsoDate } from "../core/ids";
 
 export type DayPassId = `dps_${string}`;
 export type DayPassStatus = "valid" | "used" | "void";

@@ -1,4 +1,4 @@
-import { isWithin } from "../tenancy";
+import { isWithin } from "../platform/tenancy";
 
 /*
  * The front desk's two persona settings (spec 057 V.28), as pure rules shared by the service,

@@ -1,4 +1,4 @@
-import { PLAN_CADENCE_MONTHS, type Cadence } from "../billing";
+import { PLAN_CADENCE_MONTHS, type Cadence } from "../billing/billing";
 import { assertMinor, mulDivRound } from "./amounts";
 
 /*

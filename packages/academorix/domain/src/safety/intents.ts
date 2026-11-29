@@ -8,8 +8,8 @@
  * Bodies never carry medical or safeguarding detail — only enough to open the
  * right screen.
  */
-import type { Iso } from "../ids";
-import { notificationIntent, type NotificationIntent } from "../notifications";
+import type { Iso } from "../core/ids";
+import { notificationIntent, type NotificationIntent } from "../comms/notifications";
 
 const hhmm = (iso: Iso) => iso.slice(11, 16);
 

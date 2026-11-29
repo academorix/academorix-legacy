@@ -2,9 +2,9 @@
  * Competitions, entries, rounds and fixtures — plus the generators (round robin, knockout)
  * and the mapping from a fixture to the schedule's match event.
  */
-import type { Id, Iso, IsoDate } from "../ids";
-import type { MatchResult } from "../schedule";
-import type { SportKey } from "../sports";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { MatchResult } from "../scheduling/schedule";
+import type { SportKey } from "../sports/sports";
 import type { CompetitionConfig, CompetitionFormat } from "./config";
 import type { FixtureResult, GalaSwim, Scorer } from "./results";
 import { outcomeOf } from "./results";

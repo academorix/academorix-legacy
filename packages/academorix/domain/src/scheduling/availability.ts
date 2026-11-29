@@ -4,7 +4,7 @@
  * and nothing else. Titles, attendees and locations never enter the system;
  * `toFreeBusy` is the one door provider data comes through and it drops them.
  */
-import type { Id, Iso } from "../ids";
+import type { Id, Iso } from "../core/ids";
 
 export type CalendarProvider = "google" | "microsoft";
 

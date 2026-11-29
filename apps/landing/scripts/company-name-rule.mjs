@@ -196,9 +196,9 @@ export const ALLOWLIST = {
 export const PLACE_ONLY = {
   "docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md":
     "names the third-party company that owns the borrowed Apple team (its own registered name), not Figentra",
-  "packages/academorix/domain/src/cities.ts":
+  "packages/academorix/domain/src/platform/cities.ts":
     "the city list of the address pickers: Ras Al Khaimah is a city academies are in (a place, not our company)",
-  "packages/academorix/domain/src/cities-names.ts":
+  "packages/academorix/domain/src/platform/cities-names.ts":
     '"Ras Al Khaimah" is a city, not the old company form, and a city list is the right place for it',
   "packages/oversight/api/src/fixture/authorities.ts":
     "the government sports authorities of the oversight product, one per emirate (Ras Al Khaimah's included)",

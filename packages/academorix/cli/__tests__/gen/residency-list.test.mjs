@@ -12,7 +12,7 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const registry = await import(
-  pathToFileURL(join(root, "packages/academorix/domain/src/processors.ts")).href
+  pathToFileURL(join(root, "packages/academorix/domain/src/platform/processors.ts")).href
 );
 
 test("the committed docs/api/residency.json is what the registry generates", () => {

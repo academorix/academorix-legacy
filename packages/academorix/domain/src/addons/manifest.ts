@@ -10,8 +10,8 @@
  *
  * Nothing reads a manifest at run time yet: the gate (`assertApp`, ADR 0053 section 3) is later work.
  */
-import type { AcademyPlanId } from "../academy-plans";
-import type { AddOnDefinition, AddOnId, MeterKey } from "../pricing-catalogue";
+import type { AcademyPlanId } from "../billing/academy-plans";
+import type { AddOnDefinition, AddOnId, MeterKey } from "../billing/pricing-catalogue";
 
 /** The four kinds of app in ADR 0047. Only `add_on` has a manifest today. */
 export type AppKind = "built_in" | "add_on" | "connection" | "pack";

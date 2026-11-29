@@ -6,7 +6,7 @@
  * Pitch 1 booked means Pitch 1 can't be sold whole). Overlaps are unioned, so two
  * swim squads sharing a pool never count the same hour twice.
  */
-import type { Id, IsoDate } from "../ids";
+import type { Id, IsoDate } from "../core/ids";
 import type { ScheduleSlot } from "../scheduling/conflicts";
 import {
   describeResource,

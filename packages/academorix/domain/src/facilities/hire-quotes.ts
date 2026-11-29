@@ -12,7 +12,7 @@ import {
   roundToStepMinor,
 } from "../commerce/amounts";
 import { computeTax, type TaxPolicy } from "../commerce/tax";
-import type { Iso } from "../ids";
+import type { Iso } from "../core/ids";
 import { quoteFacility, type FacilityPricing } from "./pricing";
 
 // --- the three endings of a space, and who may hire --------------------------------------------------

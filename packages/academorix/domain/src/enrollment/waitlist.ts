@@ -3,9 +3,9 @@
  * when an enrollment ends or an offer lapses; the next people in line get an offer with a
  * deadline. Capacity is the team's, further capped by the window's remaining registrations.
  */
-import type { Id, Iso, IsoDate } from "../ids";
-import type { Gender } from "../people";
-import type { RegistrationWindow } from "../tenancy";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { Gender } from "../people/people";
+import type { RegistrationWindow } from "../platform/tenancy";
 import type { OfferId, RegistrationId, WaitlistEntryId } from "./ids";
 
 export type WaitlistPriority = "sibling" | "returning" | "standard";

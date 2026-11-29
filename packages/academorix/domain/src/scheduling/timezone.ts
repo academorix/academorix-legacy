@@ -10,7 +10,7 @@
  *   the gap (02:30 → 03:30).
  * - **Fall back (overlap):** 01:30 happens twice. We take the earlier instant.
  */
-import type { Iso, IsoDate } from "../ids";
+import type { Iso, IsoDate } from "../core/ids";
 
 /** A local wall-clock date-time, `YYYY-MM-DDTHH:mm` (no zone, no seconds). */
 export type LocalDateTime = string;

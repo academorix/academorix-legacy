@@ -18,9 +18,9 @@
  * The real registry is a platform service with its own data-residency decision;
  * this module is the rule set both the fixture and that service run.
  */
-import type { Id, Iso, IsoDate } from "../ids";
-import { ADULT_AGE } from "../athletes";
-import type { SportKey } from "../sports";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import { ADULT_AGE } from "../people/athletes";
+import type { SportKey } from "../sports/sports";
 
 // --- the registry ------------------------------------------------------------------------------
 

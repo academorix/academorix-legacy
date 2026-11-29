@@ -2,8 +2,8 @@
  * Private sessions (1:1 and small groups of up to four) with a coach inside his weekly
  * availability. Pure rules shared by the backend (scheduling) and the fixture adapter.
  */
-import type { Money } from "../billing";
-import type { Iso } from "../ids";
+import type { Money } from "../billing/billing";
+import type { Iso } from "../core/ids";
 import { wallInZone } from "./timezone";
 
 /** One weekly availability window in the branch's local time ("16:00"–"19:00"). */

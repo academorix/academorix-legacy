@@ -1,4 +1,4 @@
-import type { Iso, IsoDate } from "../ids";
+import type { Iso, IsoDate } from "../core/ids";
 import type { InjuryStatus } from "../medical/medical";
 import { addDaysIso, daysFrom, mulDivRound } from "./amounts";
 import type { DunningState } from "./pricing";

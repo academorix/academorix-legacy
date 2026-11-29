@@ -4,9 +4,9 @@
  * carries the threshold), and never for a document with no expiry. Reminders are ordinary
  * (non-mandatory) notifications, so quiet hours and digest preferences apply.
  */
-import { daysBetween } from "../athletes";
-import type { IsoDate, Iso } from "../ids";
-import { notificationIntent, type NotificationIntent } from "../notifications";
+import { daysBetween } from "../people/athletes";
+import type { IsoDate, Iso } from "../core/ids";
+import { notificationIntent, type NotificationIntent } from "../comms/notifications";
 
 export const EXPIRY_REMINDER_DAYS = [30, 14, 7, 0] as const;
 export type ExpiryThreshold = (typeof EXPIRY_REMINDER_DAYS)[number];

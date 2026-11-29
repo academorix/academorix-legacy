@@ -13,7 +13,7 @@
  * - The surface is the sport's full-field Studio surface closest in size to the analysed pitch
  *   (`sport(key).studio`), and metres are scaled onto it. A sport without a field board gets none.
  */
-import { sport } from "../sports";
+import { sport } from "../sports/sports";
 import {
   emptyBoardContent,
   type BoardContent,

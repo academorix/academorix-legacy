@@ -4,7 +4,7 @@
  * the rules a saved shape must pass — which formats the sport plays and how many players
  * a side fields on that format.
  */
-import { sport } from "../sports";
+import { sport } from "../sports/sports";
 import {
   formation,
   formationArea,

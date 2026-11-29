@@ -1,5 +1,5 @@
-import type { ProviderStatus, SmsProviderId } from "./marketing";
-import type { ConnectionStatus } from "./wearables";
+import type { ProviderStatus, SmsProviderId } from "./comms/marketing";
+import type { ConnectionStatus } from "./coaching/wearables";
 
 /*
  * Integrations directory (backlog 12.8): which third-party apps an academy can connect, what each

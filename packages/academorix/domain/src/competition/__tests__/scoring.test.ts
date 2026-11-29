@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Id } from "../../ids";
-import { SPORTS, sport, type ScoringType } from "../../sports";
+import type { Id } from "../../core/ids";
+import { SPORTS, sport, type ScoringType } from "../../sports/sports";
 import { validateLineup, validateResultInput } from "../../squads/matches";
 import type { FixtureResult } from "../results";
 import { judgeScore, scoringStrategy, type CompetitorMark } from "../scoring";

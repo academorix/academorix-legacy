@@ -5,9 +5,9 @@
  * that module's own API, under that module's own permission. The inbox only aggregates,
  * sorts and links.
  */
-import type { Money } from "../billing";
-import type { Iso } from "../ids";
-import { isWithin } from "../tenancy";
+import type { Money } from "../billing/billing";
+import type { Iso } from "../core/ids";
+import { isWithin } from "../platform/tenancy";
 
 export type ApprovalKind =
   | "refund"

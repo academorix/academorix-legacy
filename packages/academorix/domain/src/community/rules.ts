@@ -12,7 +12,7 @@
  */
 import { validateReaction } from "../messaging/chat";
 import { DEFAULT_RETENTION } from "../safety/messaging";
-import { isWithin } from "../tenancy";
+import { isWithin } from "../platform/tenancy";
 
 export type CommunityAuthorKind = "staff" | "guardian" | "athlete";
 export type CommunityPostKind = "post" | "story";

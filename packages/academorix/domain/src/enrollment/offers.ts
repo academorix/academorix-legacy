@@ -3,8 +3,8 @@
  * places the child and issues the first invoice (the payment link); declining or letting it
  * expire frees the place for the next person on the waitlist.
  */
-import type { Id, Iso, IsoDate } from "../ids";
-import type { Gender } from "../people";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { Gender } from "../people/people";
 import type { OfferId, RegistrationId, WaitlistEntryId } from "./ids";
 
 export type OfferStatus = "sent" | "accepted" | "declined" | "expired" | "withdrawn";

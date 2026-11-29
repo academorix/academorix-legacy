@@ -1,4 +1,4 @@
-import type { Iso, IsoDate } from "../ids";
+import type { Iso, IsoDate } from "../core/ids";
 import { daysFrom } from "./amounts";
 import { eligible, type Eligibility, type SessionFacts } from "./price-book";
 

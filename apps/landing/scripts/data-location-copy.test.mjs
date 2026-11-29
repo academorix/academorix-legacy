@@ -72,7 +72,7 @@ const ROOT = resolve(WEB, "../..");
 const C = "../lib/marketing/content";
 const { DATA_LOCATION } = await import("@academorix/domain/company-facts");
 const { DATA_REGION_REGISTRY, dataRegionHosting } =
-  await import("../../../packages/academorix/domain/src/data-regions.ts");
+  await import("../../../packages/academorix/domain/src/platform/data-regions.ts");
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { translate } = await import(`${C}/translate.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
@@ -559,7 +559,7 @@ test("the scan reads the modules a fixed list once missed", () => {
     "apps/landing/lib/marketing/live-shots/generated/home/data-map.ts",
     "apps/landing/lib/marketing/live-frame-words.ts",
     "apps/landing/lib/marketing/content/docs/land/trust.ts",
-    "packages/academorix/domain/src/data-regions.ts",
+    "packages/academorix/domain/src/platform/data-regions.ts",
     "packages/academorix/domain/src/company-facts.ts",
     "apps/docs/content/docs/privacy-and-data/where-data-is-stored.mdx",
     "apps/pitch/public/index.html",
@@ -1010,7 +1010,7 @@ const plant = (file, line) => {
 
 for (const file of [
   "apps/landing/lib/marketing/residency.ts",
-  "packages/academorix/domain/src/data-regions.ts",
+  "packages/academorix/domain/src/platform/data-regions.ts",
   "apps/pitch/deck/content/academorix-sales.ru.json",
   "apps/pitch/public/ar/index.html",
 ])

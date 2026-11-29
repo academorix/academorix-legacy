@@ -6,8 +6,8 @@
  */
 import { z } from "zod";
 
-import type { Id, Iso } from "../ids";
-import type { SportKey } from "../sports";
+import type { Id, Iso } from "../core/ids";
+import type { SportKey } from "../sports/sports";
 import type { DrillCategory, IntensityLevel } from "./drills";
 import type { PlanBlock, PlanContent, PlanPhase } from "./session-plan";
 

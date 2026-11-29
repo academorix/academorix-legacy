@@ -1,6 +1,6 @@
-import { parseCsv } from "../athlete-drafts";
-import { isIsoDate } from "../athletes";
-import { currencyExponent } from "../billing";
+import { parseCsv } from "../people/athlete-drafts";
+import { isIsoDate } from "../people/athletes";
+import { currencyExponent } from "../billing/billing";
 
 /*
  * Opening balances (row 2.29): an academy moving from another system brings what each family

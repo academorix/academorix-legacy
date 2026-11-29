@@ -11,7 +11,7 @@
  * into an area with children (a session, the changing rooms) needs a named staff escort
  * before they go in; without one the entry carries the `unescorted_with_minors` flag.
  */
-import type { Iso } from "../ids";
+import type { Iso } from "../core/ids";
 
 export type VisitorId = `vis_${string}`;
 

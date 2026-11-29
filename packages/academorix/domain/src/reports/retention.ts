@@ -4,8 +4,8 @@
  * enrolment and opens another, so it is never churn; leaving is the last enrolment
  * ending for any other reason.
  */
-import type { IsoDate } from "../ids";
-import type { Enrollment } from "../people";
+import type { IsoDate } from "../core/ids";
+import type { Enrollment } from "../people/people";
 import { monthsBetween } from "./money";
 
 type EnrollmentSpan = Pick<Enrollment, "athleteId" | "startedOn" | "endedOn" | "endReason">;

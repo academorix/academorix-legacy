@@ -1,4 +1,4 @@
-import type { NotificationIntent } from "../notifications";
+import type { NotificationIntent } from "../comms/notifications";
 
 /*
  * Per-thread mute (G.8). A mute only silences push / email / SMS for that member: the thread

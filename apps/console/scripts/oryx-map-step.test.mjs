@@ -28,7 +28,7 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (p) => readFileSync(`${root}${p}`, "utf8");
 
 /** The domain's column lists, read from the source (plain node cannot load the TypeScript package). */
-const drafts = read("packages/academorix/domain/src/athlete-drafts.ts");
+const drafts = read("packages/academorix/domain/src/people/athlete-drafts.ts");
 const list = (name) => {
   const m = new RegExp(`export const ${name}[^=]*=\\s*\\[([^\\]]*)\\]`).exec(drafts);
   assert.ok(m, `${name} not found in athlete-drafts.ts`);

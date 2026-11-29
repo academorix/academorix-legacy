@@ -3,7 +3,7 @@
  * Integer minor units throughout; a quote splits the booking minute by minute into
  * off-peak and peak time, then rounds once per band — never per minute.
  */
-import type { Iso } from "../ids";
+import type { Iso } from "../core/ids";
 import { localDateOf, localTimeOf } from "../scheduling/timezone";
 import { clockMinutes, isClockTime, weekdayOf, WEEKDAY_LABEL, type DayOfWeek } from "./hours";
 

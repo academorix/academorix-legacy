@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { SITE_LOCALES } from "../site";
-import { SPORTS, type SportKey } from "../sports";
+import { SITE_LOCALES } from "../site/site";
+import { SPORTS, type SportKey } from "../sports/sports";
 
 import {
   DEFAULT_SHARE_TTL_DAYS,

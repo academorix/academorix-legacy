@@ -2,9 +2,9 @@
  * Standings tables with sport-specific points rules and tie-breakers, and gala team points.
  * Pure: the same fixtures always produce the same table.
  */
-import type { Id } from "../ids";
+import type { Id } from "../core/ids";
 import type { CompetitionConfig, TieBreaker } from "./config";
-import type { ScoringType } from "../sports";
+import type { ScoringType } from "../sports/sports";
 import type { FixtureResult, GalaSwim } from "./results";
 import { headToHeadPoints, scoringStrategy, type CompetitorMark } from "./scoring";
 

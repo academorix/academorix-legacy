@@ -1,4 +1,4 @@
-import { SIGNUP_COUNTRIES } from "../signup";
+import { SIGNUP_COUNTRIES } from "../platform/signup";
 
 /*
  * The countries where an academy may connect Stripe (Academorix Pay) — ONE place to change.

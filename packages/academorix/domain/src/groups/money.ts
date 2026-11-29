@@ -1,18 +1,18 @@
 // @academorix/domain/money — Money: billing, commerce, finance, price books, plans and add-ons.
 // Generated grouping (ACA-385): one barrel per service group; the root re-exports all seven.
 
-export * from "../billing";
+export * from "../billing/billing";
 export * from "../commerce";
 export * from "../finance";
-export * from "../academy-plans";
-export * from "../end-of-service";
-export * from "../price-books";
-export * from "../founding-offers";
-export * from "../ai-top-ups";
-export * from "../ai-credits";
-export * from "../organization-billing";
+export * from "../billing/academy-plans";
+export * from "../billing/end-of-service";
+export * from "../billing/price-books";
+export * from "../billing/founding-offers";
+export * from "../ai/ai-top-ups";
+export * from "../ai/ai-credits";
+export * from "../billing/organization-billing";
 export * from "../addons";
-export * from "../pricing-catalogue";
-export * from "../add-on-stacking";
-export * from "../billing-catalogue";
-export * from "../resident-pricing";
+export * from "../billing/pricing-catalogue";
+export * from "../addons/add-on-stacking";
+export * from "../billing/billing-catalogue";
+export * from "../billing/resident-pricing";

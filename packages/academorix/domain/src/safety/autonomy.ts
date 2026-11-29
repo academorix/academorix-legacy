@@ -4,8 +4,8 @@
  * progress; 16+ the athlete manages their own RSVP. Configurable per region
  * (the age of digital consent differs across PDPL/GDPR jurisdictions).
  */
-import type { IsoDate } from "../ids";
-import { ageOn } from "../people";
+import type { IsoDate } from "../core/ids";
+import { ageOn } from "../people/people";
 
 export type AutonomyLevel = "guardian_managed" | "sees_progress" | "self_rsvp";
 

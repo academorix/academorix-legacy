@@ -1,6 +1,6 @@
-import { formatMoney, money } from "../billing";
-import type { Iso } from "../ids";
-import { notificationIntent, type NotificationIntent } from "../notifications";
+import { formatMoney, money } from "../billing/billing";
+import type { Iso } from "../core/ids";
+import { notificationIntent, type NotificationIntent } from "../comms/notifications";
 
 /*
  * Spec 058 E.29 — the session-units notices: booking confirmed / cancelled / changed, low units,

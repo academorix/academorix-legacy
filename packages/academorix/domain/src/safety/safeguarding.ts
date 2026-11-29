@@ -4,7 +4,7 @@
  * and explicitly added people can read them; the person who raised a concern
  * can't read the case back. Notes are append-only.
  */
-import type { Id, Iso } from "../ids";
+import type { Id, Iso } from "../core/ids";
 
 export type ConcernCategory =
   | "welfare"

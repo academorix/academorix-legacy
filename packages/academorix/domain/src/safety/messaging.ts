@@ -3,8 +3,8 @@
  * minor — a guardian of every minor in the thread is always copied — and staff
  * can't delete messages. Messages are retained for a fixed period.
  */
-import { ADULT_AGE } from "../athletes";
-import type { Iso } from "../ids";
+import { ADULT_AGE } from "../people/athletes";
+import type { Iso } from "../core/ids";
 
 export type ParticipantKind = "staff" | "guardian" | "athlete";
 

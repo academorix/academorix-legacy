@@ -3,7 +3,7 @@
  * way coaches write it on the whiteboard — "8×50 free on 1:00 EN2" — and totals roll up
  * per zone. Pure: parsing, formatting and totals, no clock.
  */
-import { z } from "../zod";
+import { z } from "../core/zod";
 
 export const STROKES = [
   "free",

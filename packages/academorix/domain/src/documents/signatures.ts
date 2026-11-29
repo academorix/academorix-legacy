@@ -6,7 +6,7 @@
  * (`signingCanonical`) — editing the template makes a new version, never changes what was
  * signed. Every signature is audited; a signed request is immutable.
  */
-import type { Id, Iso, IsoDate } from "../ids";
+import type { Id, Iso, IsoDate } from "../core/ids";
 import type { StoredFile } from "./files";
 
 export type TemplateKind = "waiver" | "consent" | "policy" | "medical";

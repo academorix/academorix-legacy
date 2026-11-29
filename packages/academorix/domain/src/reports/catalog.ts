@@ -6,7 +6,7 @@
  * A schedule may only address people who could open the report themselves; the digest is
  * re-checked per recipient at send time.
  */
-import type { Id, Iso, IsoDate } from "../ids";
+import type { Id, Iso, IsoDate } from "../core/ids";
 import { csvCell } from "../finance/bank-file";
 
 export type ReportKey =

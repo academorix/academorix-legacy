@@ -8,7 +8,7 @@
  * already treats booking a parent as booking all of its children, so "whole
  * pitch" and "half pitch A" can never be sold twice.
  */
-import type { Id, Iso, IsoDate } from "../ids";
+import type { Id, Iso, IsoDate } from "../core/ids";
 import {
   resourceAncestors,
   resourcesOverlap,

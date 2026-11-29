@@ -1,4 +1,4 @@
-import type { IsoDate } from "../ids";
+import type { IsoDate } from "../core/ids";
 
 /*
  * Budgets (row 2.60b): an amount per branch × expense category × calendar month, compared

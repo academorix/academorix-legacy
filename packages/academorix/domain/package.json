@@ -5,7 +5,7 @@
   "type": "module",
   "main": "./dist/index.mjs",
   "sideEffects": [
-    "./src/zod.ts",
+    "./src/core/zod.ts",
     "./dist/zod.mjs"
   ],
   "types": "./dist/index.d.mts",

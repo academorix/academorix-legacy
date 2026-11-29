@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Id } from "../../ids";
+import type { Id } from "../../core/ids";
 import { ratioCheck } from "../../scheduling/conflicts";
 import { DEFAULT_RATIO_RULES, safetyRatioGuard, type RatioRule } from "../ratio";
 

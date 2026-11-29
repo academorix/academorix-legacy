@@ -921,7 +921,7 @@ test("r2c: planted name and licence details in carve-out files fail, on temp cop
         "Figentra Technologies LLC, Compass Building.",
       ],
       [
-        "packages/academorix/domain/src/cities.ts",
+        "packages/academorix/domain/src/platform/cities.ts",
         '// Seller of record: "Figentra Technologies LLC".',
       ],
       [

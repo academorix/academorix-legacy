@@ -6,9 +6,9 @@
  * certificate is shareable only with the guardian's photo consent, and then carries the
  * first name only — no team, school or place.
  */
-import type { Id, Iso } from "../ids";
-import { cardShareDecision, type ShareDecision } from "../player-card";
-import type { SportKey } from "../sports";
+import type { Id, Iso } from "../core/ids";
+import { cardShareDecision, type ShareDecision } from "../cards/player-card";
+import type { SportKey } from "../sports/sports";
 
 export type AwardKind = "player_of_month" | "belt_grading" | "swim_level" | "milestone" | "custom";
 

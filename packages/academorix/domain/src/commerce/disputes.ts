@@ -1,5 +1,5 @@
-import type { Id, Iso } from "../ids";
-import type { Money } from "../billing";
+import type { Id, Iso } from "../core/ids";
+import type { Money } from "../billing/billing";
 import type { CaseId, DisputeId, OrderId } from "./ids";
 
 /*

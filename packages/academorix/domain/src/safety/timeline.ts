@@ -4,7 +4,7 @@
  * forward; a stage may be skipped (a late arrival is checked in directly) but
  * never repeated or undone.
  */
-import type { Id, Iso } from "../ids";
+import type { Id, Iso } from "../core/ids";
 
 export type SessionStage = "arrived" | "checked_in" | "running" | "ended" | "picked_up";
 

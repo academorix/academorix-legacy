@@ -50,7 +50,7 @@ const C = "../lib/marketing/content";
 const { render, check, srcOf, OUT_EN, OUT_AR, SLUGS, VERSIONS, CURRENT, ARCHIVED } =
   await import("../../../packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs");
 const { LEGAL_DOCUMENTS, LEGAL_VERSION, documentsInForce } =
-  await import("../../../packages/academorix/domain/src/requirements.ts");
+  await import("../../../packages/academorix/domain/src/platform/requirements.ts");
 const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);

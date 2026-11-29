@@ -8,8 +8,8 @@
  * place). The consent rule itself is the player card's (`cardShareDecision`); this module
  * only covers naming, words, accent, lifetime and the URL.
  */
-import { sport, type SportConfig, type SportKey } from "../sports";
-import type { SiteLocale } from "../site";
+import { sport, type SportConfig, type SportKey } from "../sports/sports";
+import type { SiteLocale } from "../site/site";
 import { sportNameIn, type SportNameLocale } from "./sport-names";
 
 /** The locales a share snapshot is written in (the sharer's app language). */

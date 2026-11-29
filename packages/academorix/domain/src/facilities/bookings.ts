@@ -6,7 +6,7 @@
  * see bookings and blocks through `facilityScheduleSlots`, so neither side can
  * double-book the other.
  */
-import type { Id, Iso } from "../ids";
+import type { Id, Iso } from "../core/ids";
 import {
   detectConflicts,
   type Conflict,

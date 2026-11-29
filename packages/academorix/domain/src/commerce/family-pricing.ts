@@ -1,4 +1,4 @@
-import type { IsoDate } from "../ids";
+import type { IsoDate } from "../core/ids";
 import { assertMinor, bpsOf } from "./amounts";
 import { eligible, type Eligibility, type SessionFacts } from "./price-book";
 import {

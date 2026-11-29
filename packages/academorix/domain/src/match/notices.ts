@@ -1,4 +1,4 @@
-import { notificationIntent, type NotificationIntent } from "../notifications";
+import { notificationIntent, type NotificationIntent } from "../comms/notifications";
 
 /*
  * Match Day notifications (plan ai-full-scope §16), pure: who gets what for one log event.

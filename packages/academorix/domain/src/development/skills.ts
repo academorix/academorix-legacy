@@ -3,8 +3,8 @@
  * profile reads current / previous / target / trend / history per category.
  * Pure: the service feeds it assessments (any order) and goal targets.
  */
-import type { Iso } from "../ids";
-import type { AttributeDef, AttributeValues } from "../sports";
+import type { Iso } from "../core/ids";
+import type { AttributeDef, AttributeValues } from "../sports/sports";
 import { TREND_STEADY_PCT, type TrendDirection } from "./personal-bests";
 
 export const SKILL_CATEGORIES = ["technical", "tactical", "physical", "mental"] as const;

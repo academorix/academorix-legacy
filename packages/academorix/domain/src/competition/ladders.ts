@@ -6,8 +6,8 @@
  * Head-to-head sports only — the match result is validated and decided by the sport's
  * scoring strategy (`scoringStrategy(sport(key).scoring)`), never by a sport's name.
  */
-import type { Id, Iso } from "../ids";
-import type { SportKey } from "../sports";
+import type { Id, Iso } from "../core/ids";
+import type { SportKey } from "../sports/sports";
 import type { FixtureResult } from "./results";
 
 export type LadderWinRule = "swap" | "leapfrog";

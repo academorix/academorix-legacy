@@ -1,4 +1,4 @@
-import type { Id, Iso, IsoDate } from "../ids";
+import type { Id, Iso, IsoDate } from "../core/ids";
 import { addMonthsIso, assertMinor } from "../commerce/amounts";
 import { splitGross } from "../commerce/tax";
 import type { LedgerAccount, LedgerEntry } from "../commerce/ledger";

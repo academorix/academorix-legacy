@@ -3,7 +3,7 @@
  * branching on a sport's name: which formats it plays, what a result looks like, how many
  * points a win / draw / loss earns, and how ties in a table are broken.
  */
-import type { SportKey } from "../sports";
+import type { SportKey } from "../sports/sports";
 
 export type CompetitionFormat = "league" | "cup" | "gala" | "tournament";
 

@@ -6,7 +6,7 @@
  * so one can be skipped or cancelled without touching the others. A deposit is a fixed amount
  * taken with the hire (once for a series) and released or kept after the last hire ended.
  */
-import type { Iso, IsoDate } from "../ids";
+import type { Iso, IsoDate } from "../core/ids";
 import { zonedWallToUtc } from "../scheduling/timezone";
 import { addDays, clockMinutes, isClockTime, weekdayOf, type DayOfWeek } from "./hours";
 

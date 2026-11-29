@@ -11,8 +11,8 @@
  *   RSVP kept     confirmed RSVPs that turned up / confirmed RSVPs
  *   walk-in       attended without a confirmed RSVP
  */
-import type { Iso, IsoDate } from "../ids";
-import type { AttendanceStatus, RsvpStatus } from "../schedule";
+import type { Iso, IsoDate } from "../core/ids";
+import type { AttendanceStatus, RsvpStatus } from "../scheduling/schedule";
 
 export interface AttendanceFactRef {
   id: string;

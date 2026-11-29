@@ -6,7 +6,7 @@
  * When storage lands, `storage` becomes `"object"` and `url` is replaced by a short-lived
  * signed URL minted per read — never a public URL.
  */
-import type { Id, Iso } from "../ids";
+import type { Id, Iso } from "../core/ids";
 
 export type FileStorage = "local" | "object";
 

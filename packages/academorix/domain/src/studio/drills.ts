@@ -4,10 +4,10 @@
  * The library merges three sources — the coach's own, the academy's shared drills, and
  * built-in templates — and filters them without knowing any sport by name.
  */
-import { z } from "../zod";
+import { z } from "../core/zod";
 
-import type { Id, Iso } from "../ids";
-import type { SportKey } from "../sports";
+import type { Id, Iso } from "../core/ids";
+import type { SportKey } from "../sports/sports";
 
 export const DRILL_CATEGORIES = [
   "warm_up",

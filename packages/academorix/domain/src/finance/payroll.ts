@@ -1,6 +1,6 @@
-import type { Id, Iso, IsoDate } from "../ids";
-import type { CoachAssignment, CoachRole } from "../people";
-import type { AttendanceSheet, EventKind, ScheduledEvent } from "../schedule";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { CoachAssignment, CoachRole } from "../people/people";
+import type { AttendanceSheet, EventKind, ScheduledEvent } from "../scheduling/schedule";
 import { assertMinor, bpsOf, daysFrom, mulDivRound } from "../commerce/amounts";
 import type { LedgerAccount, LedgerEntry } from "../commerce/ledger";
 import { allocateDiscount } from "../commerce/pricing";

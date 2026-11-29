@@ -1,4 +1,4 @@
-import type { IsoDate } from "../ids";
+import type { IsoDate } from "../core/ids";
 import { addDaysIso, addMonthsIso, daysFrom, mulDivRound } from "./amounts";
 
 /*

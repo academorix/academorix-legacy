@@ -4,9 +4,9 @@
  * family sees ("The photo is blurred — please upload a clearer copy"). Editing or
  * re-uploading a rejected record puts it back to `pending`.
  */
-import type { AthleteDocument } from "../athletes";
-import { daysBetween } from "../athletes";
-import type { Id, Iso, IsoDate } from "../ids";
+import type { AthleteDocument } from "../people/athletes";
+import { daysBetween } from "../people/athletes";
+import type { Id, Iso, IsoDate } from "../core/ids";
 
 export type DocumentReviewState = "pending" | "verified" | "rejected";
 

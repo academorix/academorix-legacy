@@ -14,11 +14,11 @@
  *   status permission only the status word. Owner / admin get no special reach — the
  *   profile permission is restricted. Every read is audited by the caller.
  */
-import type { MedicalClearance } from "../athletes";
+import type { MedicalClearance } from "../people/athletes";
 import { dueExpiryReminder } from "../documents/reminders";
-import { notificationIntent, staffIntents, type NotificationIntent } from "../notifications";
-import type { Id, Iso, IsoDate } from "../ids";
-import type { Role } from "../people";
+import { notificationIntent, staffIntents, type NotificationIntent } from "../comms/notifications";
+import type { Id, Iso, IsoDate } from "../core/ids";
+import type { Role } from "../people/people";
 import {
   cardForScope,
   medicalAccess,

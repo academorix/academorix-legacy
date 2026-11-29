@@ -17,7 +17,7 @@
  * Pure rules only: no I/O. The words live in the apps' catalogues (15 languages), under the keys
  * of `FAMILY_CONSENT_WORDING_KEYS`; the server stores and compares versions.
  */
-import { LEGAL_VERSION } from "../requirements";
+import { LEGAL_VERSION } from "../platform/requirements";
 
 /** The consent ledger kind. Not a Consent Centre toggle: it has its own step and endpoints. */
 export const FAMILY_CONSENT_KIND = "data_processing";

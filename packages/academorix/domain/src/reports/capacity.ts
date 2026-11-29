@@ -8,7 +8,7 @@
  *                       averaged per venue. Facility time utilisation (hours booked vs
  *                       open) is the facilities module's report — linked, not repeated.
  */
-import type { StaffTitle } from "../people";
+import type { StaffTitle } from "../people/people";
 
 export const DEFAULT_WEEKLY_SESSION_CAPACITY: Readonly<Record<StaffTitle, number>> = {
   head_coach: 12,

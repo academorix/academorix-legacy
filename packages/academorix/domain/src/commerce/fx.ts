@@ -1,4 +1,4 @@
-import { currencyExponent } from "../billing";
+import { currencyExponent } from "../billing/billing";
 
 /*
  * FX for reporting (decision D-2, rows 2.48 / 2.73). A card payment takes Stripe's own

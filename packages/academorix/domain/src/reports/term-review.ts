@@ -8,7 +8,7 @@
  * notes); the "family" copy also drops the card numbers where the academy hides them for the
  * athlete's age. CSV / PDF export needs `reports.export`.
  */
-import type { Id, Iso, IsoDate } from "../ids";
+import type { Id, Iso, IsoDate } from "../core/ids";
 import { reportCsv, type ReportCell, type ReportTable } from "./catalog";
 
 export type AthleteReportKey = "term_review";

@@ -2,10 +2,10 @@
  * Match fixtures, results, lineups and events (goals, cards, substitutions).
  * Sport-specific scoring comes from the sport registry.
  */
-import type { Id, Iso } from "../ids";
-import { sport, type SportKey } from "../sports";
+import type { Id, Iso } from "../core/ids";
+import { sport, type SportKey } from "../sports/sports";
 import { scoringStrategy } from "../competition/scoring";
-import type { MatchResult } from "../schedule";
+import type { MatchResult } from "../scheduling/schedule";
 
 export type MatchStatus = "scheduled" | "live" | "completed" | "postponed" | "cancelled";
 

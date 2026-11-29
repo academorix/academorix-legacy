@@ -1085,6 +1085,9 @@ export namespace assistant {
             this.generateMatchReports = this.generateMatchReports.bind(this)
             this.matchReports = this.matchReports.bind(this)
             this.mcp = this.mcp.bind(this)
+            this.mcpResourceMetadata = this.mcpResourceMetadata.bind(this)
+            this.mcpResourceMetadataRoot = this.mcpResourceMetadataRoot.bind(this)
+            this.mcpServer = this.mcpServer.bind(this)
             this.myAssistantJobs = this.myAssistantJobs.bind(this)
             this.operatorPlatformGuides = this.operatorPlatformGuides.bind(this)
             this.platformGuides = this.platformGuides.bind(this)
@@ -1611,10 +1614,31 @@ export namespace assistant {
         }
 
         /**
-         * `POST /assistant/mcp` — the MCP endpoint (signed-in families; tenant from the session).
+         * `POST /assistant/mcp` — the session MCP endpoint (signed-in families; tenant from the session).
          */
         public async mcp(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/assistant/mcp`, body, options)
+        }
+
+        /**
+         * RFC 9728 protected-resource metadata for `/mcp`.
+         */
+        public async mcpResourceMetadata(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/.well-known/oauth-protected-resource/mcp`, body, options)
+        }
+
+        /**
+         * The same metadata at the bare well-known path (clients that look there first).
+         */
+        public async mcpResourceMetadataRoot(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/.well-known/oauth-protected-resource`, body, options)
+        }
+
+        /**
+         * `/mcp` — the MCP endpoint for outside assistants (OAuth bearer tokens only; mcp/endpoint.ts).
+         */
+        public async mcpServer(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/mcp`, body, options)
         }
 
         public async myAssistantJobs(): Promise<{

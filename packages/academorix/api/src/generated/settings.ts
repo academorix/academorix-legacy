@@ -6,11 +6,12 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1c7p5dx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1g6tzho";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
+  | "ai.academy.tools"
   | "ai.academyKey.anthropic"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
@@ -428,6 +429,7 @@ export type SettingKey =
 export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
+  "ai.academy.tools": unknown;
   "ai.academyKey.anthropic": string | null;
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
@@ -997,6 +999,30 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "academy",
     "order": 8,
+    "customPage": "sidekick"
+  }),
+  "ai.academy.tools": /* @__PURE__ */ formMeta("ai.academy.tools", {
+    "module": "assistant",
+    "type": "json",
+    "default": {
+      "on": [],
+      "off": []
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "academy",
+      "tools",
+      "mcp",
+      "claude",
+      "chatgpt",
+      "outside assistants"
+    ],
+    "page": "assistant",
+    "group": "academy",
+    "order": 10,
     "customPage": "sidekick"
   }),
   "ai.academyKey.anthropic": /* @__PURE__ */ formMeta("ai.academyKey.anthropic", {
@@ -10229,6 +10255,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.accessibility.keepMessagesLonger.description",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
+  "setting.ai.academy.tools",
+  "setting.ai.academy.tools.description",
   "setting.ai.academyKey.anthropic",
   "setting.ai.academyKey.description",
   "setting.ai.consent.answeredAt",

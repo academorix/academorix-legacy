@@ -3,7 +3,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 
-import { can, tenantCaller } from "../../lib/authz";
+import { academyRootOf, can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { AnnouncementRow } from "./entities";
 import { getOrm } from "./orm";
@@ -41,8 +41,10 @@ export const markAnnouncementRead = api(
         });
         const me = fromPublicId("user", a.userID);
         const recipient = !!ann?.recipientIds.some((id) => String(id) === me);
-        // Staff who may send see every announcement; the rest only the ones they received.
-        if (!ann || (!recipient && !can(a, "announcements.send", null)))
+        // Staff who may send academy-wide see every announcement; the rest only the ones they
+        // received. An announcement's audience names nodes by id, so "every" is the academy
+        // root's: a branch sender never learns of another branch's (ACA-2649).
+        if (!ann || (!recipient && !can(a, "announcements.send", academyRootOf(a))))
           throw coded.notFound("notifications_announcement_not_found", "announcement not found");
         if (!recipient) return { recorded: false };
         await recordAnnouncementReads(em, a.tenantID, a.userID, [announcementId], new Date());

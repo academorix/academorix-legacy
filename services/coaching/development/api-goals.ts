@@ -28,6 +28,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
+import { allowedOn } from "../../lib/relations";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
@@ -772,7 +773,19 @@ export const cheerGoal = api(
           const out = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const g = await visibleGoal(em, v, req.goalId);
-            if (!v.childIds.has(g.athleteId) || !mayHave(a, "goals.view"))
+            const team = g.teamId ? (await teamsById(em, [g.teamId])).get(g.teamId) : undefined;
+            // `goals.view` on the goal's own node (its team, else the academy) for the athlete's
+            // guardian (own-children): a grant elsewhere never cheers it (ACA-2649).
+            const node = team?.scopePath ?? rootOf(a);
+            if (
+              !v.childIds.has(g.athleteId) ||
+              !allowedOn(
+                a,
+                "goals.view",
+                { type: "athlete", id: g.athleteId, scopePath: node, ownerIds: [g.athleteId] },
+                { childIds: [...v.childIds] },
+              )
+            )
               throw coded.permissionDenied(
                 "development_only_athlete_s_guardians_can_cheer",
                 "Only the athlete's guardians can cheer",
@@ -795,13 +808,12 @@ export const cheerGoal = api(
               createdAt: new Date(),
             });
             await em.flush();
-            const team = g.teamId ? (await teamsById(em, [g.teamId])).get(g.teamId) : undefined;
             return {
               c,
               g,
               audience: await audienceOf(em, g),
               detail: await goalDetail(em, v, g),
-              scopePath: team?.scopePath ?? rootOf(a),
+              scopePath: node,
             };
           });
           await goalCheered.publish({

@@ -14,7 +14,7 @@ import { people } from "~encore/clients";
 
 import { deliveryUpdated, inboundKeyword } from "../../platform/notifications/events";
 import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
+import { academyRootOf, can } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hitIp, retryAfterOf } from "../../lib/rate-limit";
@@ -104,8 +104,12 @@ async function personView(
 
 const staffMayRead = (a: Caller) =>
   can(a, "marketing.view", null) || can(a, "registrations.review", null);
+/**
+ * Recording a person's marketing consent writes the academy's own consent ledger (a person has no
+ * branch here): on the academy root, never from a branch grant (ACA-2649).
+ */
 const staffMayRecord = (a: Caller) =>
-  can(a, "marketing.manage", null) || can(a, "registrations.review", null);
+  can(a, "marketing.manage", academyRootOf(a)) || can(a, "registrations.review", academyRootOf(a));
 
 const LEDGER_PAGE_MAX = 200;
 const LEDGER_BATCH = 200;

@@ -8,7 +8,7 @@ import { logAiAccess } from "./ai-access-log";
 import { api, type Header } from "encore.dev/api";
 import { ai, config } from "~encore/clients";
 
-import { can, tenantCaller } from "../../lib/authz";
+import { academyRootOf, can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
@@ -149,8 +149,9 @@ export const assistantRun = api(
         throw coded.invalidArgument("assistant_subjectid_is_too_long", "subjectId is too long");
       if ((capability === "assistant.ask" || capability === "onboarding.guide") && !text)
         throw coded.invalidArgument("assistant_ask_question_first", "Ask a question first");
-      // The guide serves the academy journey only, which needs the same permission.
-      if (capability === "onboarding.guide" && !can(a, "settings.tenant.edit", null))
+      // The guide serves the academy journey only, which needs the same permission on the academy
+      // itself: a grant on one branch never sets the academy up (ACA-2649).
+      if (capability === "onboarding.guide" && !can(a, "settings.tenant.edit", academyRootOf(a)))
         throw coded.permissionDenied(
           "assistant_only_people_who_set_academy_up",
           "only people who set the academy up can use the guide",

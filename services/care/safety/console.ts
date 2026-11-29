@@ -219,6 +219,13 @@ export const safeguardingCases = api(
     }),
 );
 
+/** A case's node (ACA-2649): its athlete's, or the academy root for a concern with no athlete. */
+async function caseNode(em: Em, a: Caller, c: Pick<Case, "athleteId">): Promise<string> {
+  const id = c.athleteId ? String(c.athleteId) : null;
+  const x = id ? (await athletesById(em, [id])).get(id) : undefined;
+  return x?.scopePath ?? academyRootOf(a) ?? "";
+}
+
 async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
   fromPublicId("safeguardingCase", id);
   const c = await withCases(em, () => em.findOne(CaseRow, { id: id as never }));
@@ -362,11 +369,13 @@ export const updateSafeguardingCase = api(
       let notices: NotificationIntent[] = [];
       const out = await write(a, "updateSafeguardingCase", req.idempotencyKey, async (em) => {
         const c = await caseOr404(em, a, req.caseId);
-        if (!can(a, "safeguarding.cases.manage", null) && !canRead(a, c))
-          throw coded.permissionDenied(
-            "safety_missing_permission_safeguarding_cases_manage",
-            "missing permission safeguarding.cases.manage",
-          );
+        // On the case's own node (ACA-2649): the rota's permissions decide there, never from a
+        // grant on another branch; the people the case names (assigned, added) keep their access.
+        const node = await caseNode(em, a, c);
+        const named = c.assignedTo === a.userID || c.restrictedTo.includes(a.userID);
+        const rota = can(a, "safeguarding.cases.read", node);
+        if (!can(a, "safeguarding.cases.manage", node) && !named && !rota)
+          throw coded.notFound("safety_case_not_found", "case not found");
         const before = {
           status: c.status,
           assignedTo: c.assignedTo ?? null,
@@ -380,7 +389,7 @@ export const updateSafeguardingCase = api(
         } else if (!note && req.assignTo === undefined && !req.addReader && !evidence.length)
           throw coded.invalidArgument("safety_add_note", "Add a note");
         // Assigning / adding readers widens the case: DSL rota only.
-        if ((req.assignTo !== undefined || req.addReader) && !holdsDsl(a))
+        if ((req.assignTo !== undefined || req.addReader) && !rota)
           throw coded.permissionDenied(
             "safety_only_dsl_rota_can_share",
             "Only the DSL rota can share a case",

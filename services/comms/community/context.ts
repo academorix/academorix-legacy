@@ -15,7 +15,7 @@ import { APIError } from "encore.dev/api";
 import { people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
+import { can, ownNodeOf } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
 import { factsMode } from "./athlete-order";
 import { centreAnswerNewer } from "./consent-order";
@@ -91,6 +91,36 @@ export function staffAllowed(
       ownerIds: [scopePath],
     })
   );
+}
+
+/**
+ * Whether the caller is in a node's audience (ACA-2649): they hold `community.view` on the node or
+ * on a node inside it (a branch member reads the academy's own posts), or a family member's team
+ * or branch sits inside it. The record-node form of the door in `before`, which admits on a grant
+ * anywhere: every write about an item checks the item's own node here, so a grant on one branch
+ * never reaches another branch's posts, comments or live sessions.
+ */
+export function inAudience(c: Pick<Ctx, "a" | "viewer">, scopePath: string): boolean {
+  if (!scopePath) return false;
+  return (
+    can(c.a, "community.view", scopePath) ||
+    c.viewer.staffPaths.some((g) => isWithin(g, scopePath) && can(c.a, "community.view", g)) ||
+    c.viewer.familyPaths.some((f) => isWithin(f, scopePath))
+  );
+}
+
+/**
+ * The node of a member record with no node of its own (their rules acceptance, their blocks): the
+ * caller's own grant that carries `community.view`, else their family's first team or branch.
+ */
+export function memberNode(c: Pick<Ctx, "a" | "viewer">): string {
+  return ownNodeOf(c.a, "community.view") || (c.viewer.familyPaths[0] ?? "");
+}
+
+/** A write to the caller's own member record: they must be in the audience of their own node. */
+export function requireMember(c: Pick<Ctx, "a" | "viewer">): void {
+  if (!inAudience(c, memberNode(c)))
+    throw APIError.permissionDenied("missing permission community.view");
 }
 
 export const canModerate = (a: AuthData, scopePath: string) =>

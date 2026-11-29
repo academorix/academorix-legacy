@@ -11,6 +11,8 @@ import { createFactsReader, loadTypeScript } from "./lib/handler-facts.mjs";
 import {
   BY_DESIGN,
   LEDGER_PATH,
+  NODE_SCOPED,
+  nodeScopedFindings,
   pendingGrowth,
   prune,
   readCatalogue,
@@ -637,6 +639,254 @@ export const helperAnswerGuarded = api({ expose: true, auth: true, method: "POST
   }
   for (const n of ["helperGuarded", "helperAnswerGuarded"])
     assert.deepEqual(by[`h.${n}`].permission, ["settings.tenant.edit"], n);
+});
+
+/** The catalogue of one fixture file read with the real reader (as the tests above build it). */
+function catalogueOf(service, SRC) {
+  const ts = loadTypeScript(repoRoot);
+  const file = `/repo/services/${service}/api.ts`;
+  const reader = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const lines = SRC.split("\n");
+  const names = [...SRC.matchAll(/^export const (\w+) = api/gm)].map((m) => m[1]);
+  const lineOf = (name) => lines.findIndex((l) => l.startsWith(`export const ${name} = api`)) + 1;
+  return buildCatalogue({
+    inventory: {
+      endpoints: names.map((name) => ({
+        service,
+        endpoint: name,
+        kind: "typed",
+        methods: ["POST"],
+        path: /path: "([^"]+)"/.exec(lines[lineOf(name) - 1])[1],
+        expose: true,
+        auth: true,
+        fields: [],
+        response: null,
+        source: `services/${service}/api.ts:${lineOf(name)}`,
+      })),
+    },
+    factsFor: (r) => reader.factsAt(file, lineOf(r.endpoint)),
+  });
+}
+
+test("from source: a permission asked on no node never decides a write (record-node rule, ACA-2649)", () => {
+  // The narrow form (CTO 28 Nov, FIG-88): `can(a, "x", null)`, `holdsAsStaff`, a set resolved on a
+  // null node (`resolvePermissions(…, null).has / .mayHave`, `mayHave`), and a helper whose scope
+  // parameter the call site hands `null`, answer for a grant anywhere in the academy, so a grant on
+  // one branch would decide a write about another's record: each is only a flag. The same asks on
+  // the record's node gate; `requirePermission` / `requireOn` with a null node still gate here.
+  const SRC = `import { api } from "encore.dev/api";
+import { resolvePermissions } from "@academorix/iam";
+import { can, holdsAsStaff, requirePermission, tenantCaller, toIamGrants } from "../lib/authz";
+
+function desk(a, scopePath) {
+  if (!can(a, "reception.checkin", scopePath)) throw new Error("no");
+}
+function mayHave(a, permission) {
+  return resolvePermissions(toIamGrants(a), null).mayHave(permission);
+}
+
+export const anyNodeCan = api({ expose: true, auth: true, method: "POST", path: "/n/can" }, async () => {
+  const a = tenantCaller();
+  if (!can(a, "reception.checkin", null)) throw new Error("no");
+  await sideEffect(a);
+  return {};
+});
+export const anyNodeStaff = api({ expose: true, auth: true, method: "POST", path: "/n/staff" }, async () => {
+  const a = tenantCaller();
+  if (!holdsAsStaff(a, "reception.checkin")) throw new Error("no");
+  await sideEffect(a);
+  return {};
+});
+export const anyNodeSet = api({ expose: true, auth: true, method: "POST", path: "/n/set" }, async () => {
+  const a = tenantCaller();
+  if (!resolvePermissions(toIamGrants(a), null).has("reception.checkin")) throw new Error("no");
+  await sideEffect(a);
+  return {};
+});
+export const anyNodeMayHave = api({ expose: true, auth: true, method: "POST", path: "/n/may" }, async () => {
+  const a = tenantCaller();
+  if (!mayHave(a, "reception.checkin")) throw new Error("no");
+  await sideEffect(a);
+  return {};
+});
+export const nullParam = api({ expose: true, auth: true, method: "POST", path: "/n/null-param" }, async () => {
+  const a = tenantCaller();
+  desk(a, null);
+  await sideEffect(a);
+  return {};
+});
+export const nodeCan = api({ expose: true, auth: true, method: "POST", path: "/n/node" }, async (req) => {
+  const a = tenantCaller();
+  const row = await load(req.id);
+  if (!can(a, "reception.checkin", row.scopePath)) throw new Error("not found");
+  await sideEffect(a);
+  return {};
+});
+export const nodeParam = api({ expose: true, auth: true, method: "POST", path: "/n/node-param" }, async (req) => {
+  const a = tenantCaller();
+  const row = await load(req.id);
+  desk(a, row.scopePath);
+  await sideEffect(a);
+  return {};
+});
+export const nodeSet = api({ expose: true, auth: true, method: "POST", path: "/n/node-set" }, async (req) => {
+  const a = tenantCaller();
+  const row = await load(req.id);
+  if (!resolvePermissions(toIamGrants(a), row.scopePath).has("reception.checkin")) throw new Error("no");
+  await sideEffect(a);
+  return {};
+});
+export const requireNull = api({ expose: true, auth: true, method: "POST", path: "/n/require" }, async () => {
+  const a = tenantCaller();
+  requirePermission(a, "reception.checkin", null);
+  await sideEffect(a);
+  return {};
+});
+`;
+  const catalogue = catalogueOf("n", SRC);
+  const empty = { public: {}, own: {}, operator: {}, pending: [] };
+  const f = writePermissionFindings(catalogue, empty).filter((x) => x.severity === "error");
+  const mustFail = ["anyNodeCan", "anyNodeMayHave", "anyNodeSet", "anyNodeStaff", "nullParam"];
+  assert.deepEqual(
+    f.map((x) => `${x.rule}: ${x.message.split(" ")[0]}`),
+    mustFail.map((n) => `new-write-without-permission: n.${n}`),
+  );
+  const by = Object.fromEntries(catalogue.actions.map((a) => [a.key, a]));
+  for (const n of mustFail) {
+    assert.equal(by[`n.${n}`].permissionSource, "flag", n);
+    assert.deepEqual(by[`n.${n}`].permissionChecks, ["reception.checkin"], n);
+  }
+  for (const n of ["nodeCan", "nodeParam", "nodeSet", "requireNull"])
+    assert.deepEqual(by[`n.${n}`].permission, ["reception.checkin"], n);
+});
+
+test("from source: a helper's if that leaves only by return gates only the work after it in the helper", () => {
+  // CTO ruling (28 Nov, FIG-88) on ACA-2649: inside a helper (depth > 0) whose caller ignores its
+  // answer, `if (!can(…)) return` ends only the helper, as a catch that leaves by return does.
+  // It gates the work that follows it in the helper; a throw, or a caller that guards on the
+  // helper's answer, keeps it a gate.
+  const SRC = `import { api } from "encore.dev/api";
+import { can, tenantCaller } from "../lib/authz";
+
+function outer(a) {
+  if (!can(a, "settings.tenant.edit", a.root)) return;
+}
+function outerWork(a) {
+  if (!can(a, "settings.tenant.edit", a.root)) return;
+  return sideEffect(a);
+}
+function outerThrow(a) {
+  if (!can(a, "settings.tenant.edit", a.root)) throw new Error("no");
+}
+function outerAnswer(a) {
+  if (!can(a, "settings.tenant.edit", a.root)) return false;
+  return true;
+}
+function outerLoop(a, ids) {
+  for (const id of ids) {
+    if (!can(a, "settings.tenant.edit", a.root)) continue;
+  }
+}
+
+export const ignored = api({ expose: true, auth: true, method: "POST", path: "/d/ignored" }, async () => {
+  const a = tenantCaller();
+  outer(a);
+  await sideEffect(a);
+  return {};
+});
+export const answerIgnored = api({ expose: true, auth: true, method: "POST", path: "/d/answer-ignored" }, async () => {
+  const a = tenantCaller();
+  outerAnswer(a);
+  await sideEffect(a);
+  return {};
+});
+export const loopIgnored = api({ expose: true, auth: true, method: "POST", path: "/d/loop" }, async (req) => {
+  const a = tenantCaller();
+  outerLoop(a, req.ids);
+  await sideEffect(a);
+  return {};
+});
+export const workInside = api({ expose: true, auth: true, method: "POST", path: "/d/work" }, async () => {
+  const a = tenantCaller();
+  await outerWork(a);
+  return {};
+});
+export const thrown = api({ expose: true, auth: true, method: "POST", path: "/d/thrown" }, async () => {
+  const a = tenantCaller();
+  outerThrow(a);
+  await sideEffect(a);
+  return {};
+});
+export const guardedAnswer = api({ expose: true, auth: true, method: "POST", path: "/d/guarded" }, async () => {
+  const a = tenantCaller();
+  if (!outerAnswer(a)) throw new Error("no");
+  await sideEffect(a);
+  return {};
+});
+export const ownReturn = api({ expose: true, auth: true, method: "POST", path: "/d/own" }, async () => {
+  const a = tenantCaller();
+  if (!can(a, "settings.tenant.edit", a.root)) return {};
+  await sideEffect(a);
+  return {};
+});
+`;
+  const catalogue = catalogueOf("d", SRC);
+  const empty = { public: {}, own: {}, operator: {}, pending: [] };
+  const f = writePermissionFindings(catalogue, empty).filter((x) => x.severity === "error");
+  const mustFail = ["answerIgnored", "ignored", "loopIgnored"];
+  assert.deepEqual(
+    f.map((x) => `${x.rule}: ${x.message.split(" ")[0]}`),
+    mustFail.map((n) => `new-write-without-permission: d.${n}`),
+  );
+  const by = Object.fromEntries(catalogue.actions.map((a) => [a.key, a]));
+  for (const n of mustFail) assert.equal(by[`d.${n}`].permissionSource, "flag", n);
+  for (const n of ["guardedAnswer", "ownReturn", "thrown", "workInside"])
+    assert.deepEqual(by[`d.${n}`].permission, ["settings.tenant.edit"], n);
+});
+
+test("nodeScoped: a listed write must keep a permission that gates on a node", () => {
+  const scoped = {
+    actions: [
+      row("s.node", "literal"),
+      row("s.helper", "helper"),
+      row("s.flag", "flag"),
+      row("s.none", "none"),
+      row("s.read", "literal", { write: false }),
+    ],
+  };
+  const f = nodeScopedFindings(scoped, {
+    [NODE_SCOPED]: ["s.node", "s.helper", "s.flag", "s.none", "s.read", "s.gone"],
+  });
+  assert.deepEqual(
+    f.map((x) => `${x.rule}: ${x.message.split(" ")[0]}`),
+    ["s.flag", "s.none", "s.read", "s.gone"].map((k) => `node-scoped-write-ungated: ${k}`),
+  );
+  assert.ok(f.every((x) => x.severity === "error"));
+  assert.deepEqual(nodeScopedFindings(scoped, {}), []);
+});
+
+test("the repository ledger: the narrow 90 (and mediaday's two) each gate on the record's node (ACA-2649)", () => {
+  const real = readLedger(repoRoot);
+  const list = real[NODE_SCOPED];
+  assert.ok(Array.isArray(list), `${LEDGER_PATH} lists "${NODE_SCOPED}"`);
+  assert.equal(list.length, 92);
+  assert.equal(new Set(list).size, list.length, "no key twice");
+  assert.deepEqual([...list].sort(), list, "kept sorted");
+  for (const key of [
+    "assistant.saveGuide",
+    "attendance.revokeCredential",
+    "community.setReaction",
+    "messaging.startThread",
+    "reports.runReport",
+    "safety.updateSafeguardingCase",
+    "studio.saveStudioDrill",
+    "video-analysis.approveMatch",
+    "workforce.approveLeave",
+    "workforce.createShift",
+  ])
+    assert.ok(list.includes(key), key);
+  for (const key of list) assert.ok(!real.pending.includes(key), `${key} is not pending`);
+  assert.deepEqual(nodeScopedFindings(readCatalogue(repoRoot), real), []);
 });
 
 test("summary and prune", () => {

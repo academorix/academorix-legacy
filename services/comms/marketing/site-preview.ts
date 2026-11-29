@@ -21,7 +21,7 @@ import { StructKeyspace, expireInSeconds } from "encore.dev/storage/cache";
 import { commerce, config, files, iam, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, requirePermission } from "../../lib/authz";
+import { academyRootOf, can, requirePermission } from "../../lib/authz";
 import { cluster } from "../../lib/cache-cluster";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { ALL_SITE_APEXES, envConfig, type EnvConfig } from "../../lib/env-config";
@@ -457,7 +457,8 @@ export const mintPreviewView = api(
       if (!g || g.expiresAt <= Date.now() || g.tenant !== a.tenantID || g.user !== a.userID)
         throw notFound();
       if (!(await storedGrantStands(hash, g))) throw notFound();
-      if (!can(a, "site.content.edit", null)) throw notFound();
+      // On the academy root: the website is the academy's, never a branch's (ACA-2649).
+      if (!can(a, "site.content.edit", academyRootOf(a))) throw notFound();
       if (!(await config.capabilityFlag({ key: "sites.builder" })).on) throw notFound();
       const handle = randomBytes(24).toString("base64url");
       const expiresAt = Date.now() + VIEW_HANDLE_TTL_SECONDS * 1000;
@@ -496,7 +497,7 @@ export const mintPreviewDocument = api(
       const g = await previewGrants.get({ hash }).catch(() => undefined);
       if (!g || g.expiresAt <= Date.now() || g.tenant !== a.tenantID || g.user !== a.userID)
         throw notFound();
-      if (!can(a, "site.content.edit", null)) throw notFound();
+      if (!can(a, "site.content.edit", academyRootOf(a))) throw notFound();
       if (!(await config.capabilityFlag({ key: "sites.builder" })).on) throw notFound();
       if (!isSiteV2(req.document))
         throw coded.invalidArgument("marketing_site_schema_unsupported", "schema: must be 2");

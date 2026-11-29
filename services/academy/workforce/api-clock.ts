@@ -8,7 +8,8 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
-  assertVenueReach,
+  assertStaffWrite,
+  assertVenueWrite,
   auditScopePath,
   checkId,
   inReach,
@@ -39,7 +40,7 @@ import {
   type ClockTimes,
 } from "./rules-clock";
 import { workforceSettings } from "./settings-read";
-import { venuePin } from "./venues";
+import { readAcademy, venuePin } from "./venues";
 import { clockEventWire, type ClockEventWire } from "./wire";
 
 /*
@@ -63,9 +64,11 @@ import { clockEventWire, type ClockEventWire } from "./wire";
  * with no reading and the flag `weak_location`; "refuse" answers `workforce_location_required`
  * before anything is written. An imprecise reading or a venue with no pin is never refused.
  *
- * Venue reach (setting `workforce.rota.branchManagersSeeAll`, `authz.ts` header): with it off, a manual
- * entry that names a shift needs that shift's venue in the manager's reach (else `workforce_shift_not_found`),
- * and the log for `workforce.view` holders shows only events of shifts at venues they reach, plus their
+ * Writes check the record's own node (ACA-2649): a manual entry that names a shift needs
+ * `workforce.manage` on that shift's venue (else `workforce_shift_not_found`), one with no shift on
+ * the staff member's branch (else `workforce_staff_not_found`), whatever the setting says.
+ * Venue reach (setting `workforce.rota.branchManagersSeeAll`, `authz.ts` header): with it off,
+ * the log for `workforce.view` holders shows only events of shifts at venues they reach, plus their
  * own events; an event with no shift is seen by callers with an academy-wide reach only.
  *
  * `at` is always the server's time for a phone event; `phoneSeenAt` keeps the phone's own time and
@@ -372,9 +375,14 @@ export const clockManual = api(
           "workforce_missing_permission",
           "you can't enter a clock event for yourself; ask another manager",
         );
+      const staffNotFound = () =>
+        coded.notFound("workforce_staff_not_found", "staff member not found");
       if (!(await iam.activeStaff({ userIds: [staffId] })).userIds.includes(staffId))
-        throw coded.notFound("workforce_staff_not_found", "staff member not found");
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+        throw staffNotFound();
+      // The record's own node (ACA-2649): an entry on a shift is the shift venue's; one with no
+      // shift is the staff member's, whose branch the caller must manage.
+      if (!shiftId) await assertStaffWrite(a, "workforce.manage", staffId, staffNotFound);
+      const { venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -388,7 +396,7 @@ export const clockManual = api(
             if (shiftId) {
               const shift = await em.findOne(ShiftRow, { id: shiftId as never });
               if (!shift) throw coded.notFound("workforce_shift_not_found", "shift not found");
-              assertVenueReach(reach, shift.venueId as string, () =>
+              assertVenueWrite(a, "workforce.manage", venues, String(shift.venueId), () =>
                 coded.notFound("workforce_shift_not_found", "shift not found"),
               );
             }

@@ -3,7 +3,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { academyRootOf, can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { presentExpenses } from "./api";
 import {
@@ -126,7 +126,12 @@ async function knownStaff(a: Caller, staffId: string) {
 }
 
 const canCareer = (a: Caller) => can(a, "structure.view", null) || can(a, "payroll.view", null);
-const canEditCareer = (a: Caller) => can(a, "structure.edit", null);
+/**
+ * Career entries (experience, achievements) are the academy's HR record of a staff member, who
+ * has no node of their own here: they are edited on the academy root, never from a branch grant
+ * (ACA-2649).
+ */
+const canEditCareer = (a: Caller) => can(a, "structure.edit", academyRootOf(a));
 
 // --- views ---------------------------------------------------------------------------------------
 

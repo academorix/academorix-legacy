@@ -50,7 +50,7 @@ import { error, warn } from "encore.dev/log";
 import { files, iam, identity, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
+import { academyRootOf, can } from "../../lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -227,8 +227,22 @@ async function viewer(a: Caller): Promise<Viewer> {
     isStaff: canSend,
     canSend,
     canReply: rel.childIds.length > 0 || !!rel.selfAthleteId,
-    canOversee: can(a, "messages.oversee", null),
+    // Oversight is the academy's safeguarding lead's: on the academy root, never from a branch
+    // grant (ACA-2649).
+    canOversee: can(a, "messages.oversee", academyRootOf(a)),
   };
+}
+
+/**
+ * Whether the caller may message an athlete's family (ACA-2649): `messages.send` on the athlete's
+ * own node or one of their teams', or as the coach of one of their teams. A grant on one branch
+ * never reaches another branch's families.
+ */
+export function sendsAbout(v: Pick<Viewer, "a" | "coachedTeamIds">, x: CareAthlete): boolean {
+  if (can(v.a, "messages.send", x.scopePath)) return true;
+  return x.teams.some(
+    (t) => v.coachedTeamIds.includes(t.teamId) || can(v.a, "messages.send", t.teamPath),
+  );
 }
 
 const fullName = (x: CareAthlete) => `${x.firstName} ${x.lastName}`;
@@ -276,8 +290,7 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
   const coached = new Set(v.coachedTeamIds);
   if (v.canSend)
     for (const x of ctx.athletes)
-      if (can(v.a, "messages.send", null) || x.teams.some((t) => coached.has(t.teamId)))
-        familyOf(x);
+      if (sendsAbout(v, x) || x.teams.some((t) => coached.has(t.teamId))) familyOf(x);
   // Staff ↔ staff (Staff → Message / Request documents, S.7): colleagues, about no child.
   if (v.isStaff)
     for (const p of ctx.people)
@@ -343,6 +356,17 @@ function plan(
   });
   const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
   const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
+  // A family contact is reached through one of their athletes: the caller's own child (or self),
+  // or an athlete the caller may message about on that athlete's own node (ACA-2649). Staff are
+  // colleagues, about no child. Anyone else is not found.
+  const reaches = (c: ContactWire) =>
+    c.kind === "staff" ||
+    c.athleteIds.some((id) => {
+      const x = athletes.get(id);
+      return own.includes(id) || (x !== undefined && sendsAbout(v, x));
+    });
+  if (!chosen.every(reaches))
+    throw coded.notFound("messaging_person_not_found", "person not found");
   const shared = chosen.flatMap((c) => c.athleteIds);
   let about: string[];
   if (aboutId) {

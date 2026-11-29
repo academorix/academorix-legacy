@@ -11,14 +11,21 @@ import {
   type ReportKey,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { resolvePermissions } from "@academorix/iam";
+import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
 import { api, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { iam, identity, reports } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller, toIamGrants } from "../../lib/authz";
+import {
+  academyRootOf,
+  can,
+  ownNodeOf,
+  scopeWithinGrants,
+  tenantCaller,
+  toIamGrants,
+} from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -90,8 +97,21 @@ export const CONSOLE = envConfig().consoleUrl;
 export const rootOf = (a: Caller) =>
   [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "";
 
+/**
+ * The node a report is run on (ACA-2649): the caller's active scope (the header switcher) when it
+ * lies inside their grants, else their own grant that carries `permission` (the widest first).
+ * Report permissions are checked there, never on a null node, so a grant on one branch never
+ * decides a report run, export or schedule for the whole academy.
+ */
+export function reportNode(a: Caller, permission: AcademorixPermission): string {
+  return scopeWithinGrants(a, a.activeScopePath) ?? ownNodeOf(a, permission);
+}
+
+/** Someone else's saved report or schedule is the academy's to change: on the academy root. */
+export const editsOthersReports = (a: Caller) => can(a, "structure.edit", academyRootOf(a));
+
 export function needView(a: Caller) {
-  if (!can(a, "reports.view", null))
+  if (!can(a, "reports.view", reportNode(a, "reports.view")))
     throw coded.permissionDenied(
       "reports_your_role_cannot_see_reports",
       "Your role can't see reports",
@@ -101,7 +121,10 @@ export function needView(a: Caller) {
 function needReport(a: Caller, key: string) {
   needView(a);
   if (!isReportKey(key)) throw coded.invalidArgument("reports_unknown_report", "Unknown report");
-  if (reportDefinition(key as ReportKey).financeSensitive && !can(a, "reports.finance", null))
+  if (
+    reportDefinition(key as ReportKey).financeSensitive &&
+    !can(a, "reports.finance", reportNode(a, "reports.finance"))
+  )
     throw coded.permissionDenied(
       "reports_finance_reports_are_for_owners_admins",
       "Finance reports are for owners, admins and finance",
@@ -266,7 +289,7 @@ export const runReport = api(
 
 function needExport(a: Caller, key: string) {
   needReport(a, key);
-  if (!can(a, "reports.export", null))
+  if (!can(a, "reports.export", reportNode(a, "reports.export")))
     throw coded.permissionDenied(
       "reports_your_role_cannot_export_reports",
       "Your role can't export reports",
@@ -504,7 +527,7 @@ export const saveReport = api(
             let x: SavedReportRec;
             if (req.id) {
               x = await savedOr404(em, a, req.id);
-              if (x.ownerUserId !== a.userID && !can(a, "structure.edit", null))
+              if (x.ownerUserId !== a.userID && !editsOthersReports(a))
                 throw coded.permissionDenied(
                   "reports_only_person_who_saved_it_can",
                   "Only the person who saved it can change it",
@@ -566,7 +589,7 @@ export const removeSavedReport = api(
           const orm = await getOrm();
           const name = await withTenant(orm, a, async (em) => {
             const x = await savedOr404(em, a, req.id);
-            if (x.ownerUserId !== a.userID && !can(a, "structure.edit", null))
+            if (x.ownerUserId !== a.userID && !editsOthersReports(a))
               throw coded.permissionDenied(
                 "reports_only_person_who_saved_it_can_2",
                 "Only the person who saved it can remove it",
@@ -714,7 +737,7 @@ export const saveReportSchedule = api(
   async (req: SaveScheduleRequest): Promise<ReportScheduleViewWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!can(a, "reports.export", null))
+      if (!can(a, "reports.export", reportNode(a, "reports.export")))
         throw coded.permissionDenied(
           "reports_your_role_cannot_schedule_reports",
           "Your role can't schedule reports",
@@ -770,7 +793,10 @@ export const saveReportSchedule = api(
             let s: ScheduleRec;
             if (req.id) {
               const found = await em.findOne(ScheduleRow, { id: req.id as never });
-              if (!found) throw coded.notFound("reports_schedule_not_found", "schedule not found");
+              // Someone else's schedule is the academy root's to change (ACA-2649); to anyone
+              // else it answers as missing, so a branch grant can't overwrite or probe it.
+              if (!found || (found.createdBy !== a.userID && !editsOthersReports(a)))
+                throw coded.notFound("reports_schedule_not_found", "schedule not found");
               s = Object.assign(found, fields);
             } else
               s = em.create(ScheduleRow, {

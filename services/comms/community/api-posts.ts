@@ -35,6 +35,7 @@ import { idemScope, idempotencyStore } from "./cache";
 import {
   audienceWithinReach,
   canModerate,
+  inAudience,
   resolveAudience,
   run,
   staffAllowed,
@@ -360,7 +361,8 @@ export const communityAlbum = api(
 export async function memberPost(em: Em, c: Ctx, postId: string): Promise<Post> {
   fromPublicId("communityPost", postId);
   const p = await em.findOne(PostRow, { id: postId as never });
-  if (!p || !visiblePost(c, p)) throw APIError.notFound("post not found");
+  if (!p || !visiblePost(c, p) || !inAudience(c, p.scopePath))
+    throw APIError.notFound("post not found");
   return p;
 }
 
@@ -763,7 +765,8 @@ export const createPost = api(
 async function ownPost(em: Em, c: Ctx, postId: string): Promise<Post> {
   fromPublicId("communityPost", postId);
   const p = await em.findOne(PostRow, { id: postId as never });
-  if (!p || p.authorUserId !== c.a.userID || p.state === "removed")
+  // The author's own post, on a node they are still in the audience of (ACA-2649).
+  if (!p || p.authorUserId !== c.a.userID || p.state === "removed" || !inAudience(c, p.scopePath))
     throw APIError.notFound("post not found");
   return p;
 }
@@ -1058,7 +1061,8 @@ export const requestClipUpload = api(
       await countWrite("post", a.tenantID, a.userID);
       return run(a, async (em, c) => {
         requireReady(c);
-        if (c.postPaths.length === 0)
+        // The clip goes to one of the caller's own post nodes: they must be in its audience.
+        if (!c.postPaths.some((p) => inAudience(c, p)))
           throw APIError.permissionDenied("Your role can't post in the community");
         if (!provider) throw APIError.failedPrecondition(VIDEO_OFF);
         const up = await provider.createUpload({

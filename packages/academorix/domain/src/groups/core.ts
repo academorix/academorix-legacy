@@ -40,6 +40,7 @@ export * from "../organizations";
 export * from "../signin-realm";
 export * from "../ai-provider-status";
 export * from "../ai-providers";
+export * from "../assistant-quality-modes";
 export * from "../ui-routes";
 export * from "../ui-actions";
 export * from "../guide-anchors";

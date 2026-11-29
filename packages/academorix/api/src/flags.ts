@@ -1809,6 +1809,16 @@ export const CAPABILITY_FLAGS = {
    * refuse while it is off, and the console hides the page. Never in an all-on list.
    */
   "console.layoutOverview": offEverywhere("Console: layout overview settings page", true),
+  /**
+   * Assistant quality as named modes (AI-L7, ACA-1515): Fast, Balanced and Smart instead of model
+   * names, the academy's default mode and its lock (Settings › AI), and the mode picker in the
+   * console and mobile composers. Off in every environment until a Platform Operator turns it on
+   * for one academy or for all (ideas workflow, owner 28 Nov: built behind its own flag, off).
+   * In effect only while `ai.routing.smallModel` is on too. The server enforces it:
+   * `ai.aiQualityModes` / `ai.updateAiQualityModes` refuse while it is off and the engine ignores
+   * any mode sent. Never in an all-on list.
+   */
+  "ai.assistant.qualityModes": offEverywhere("Academorix AI: Assistant quality modes", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

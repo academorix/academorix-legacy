@@ -1,6 +1,10 @@
 import { AI_IMAGE_CONSENT_MESSAGE, type AiNotice } from "@academorix/api";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
+import {
+  AI_NOTICE_VERSION,
+  aiCreditAllowance,
+  type AssistantQualityMode,
+} from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -101,8 +105,9 @@ import { AiSettingsRow, AiUsageRow } from "./entities";
 import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
+import { qualityModeFor } from "./quality-modes";
 import {
-  anthropicTierFor,
+  anthropicCallTier,
   bedrockCallTier,
   pickAnthropicModel,
   tierOf,
@@ -256,7 +261,9 @@ function tierFlag(tier: ModelTier): Promise<{ value: string }> {
  * while the operator's `ai.routing.smallModel` flag is on; off, every text call runs on main. A
  * Bedrock call that carries an image runs on the vision tier (`ai.model.vision`) whatever its tier
  * and whatever the routing flag: an image never goes to a text-only model (image-input.ts). On the
- * Claude API an image call keeps the product's tier (every Claude model reads images).
+ * Claude API an image call keeps the product's tier (every Claude model reads images). The
+ * Assistant's quality mode (ACA-1515, quality-modes.ts), when one applies, asks for its tier
+ * instead (`QUALITY_MODE_TIER`), under the same routing flag and allow-lists.
  */
 export async function routedModel(
   p: AiProvider,
@@ -264,9 +271,13 @@ export async function routedModel(
   capability: string | null = null,
   /** The call needs vision (it carries an image, or asked for `needs: ["vision"]`). */
   vision = false,
+  /** The question's quality mode (null: none applies). */
+  mode: AssistantQualityMode | null = null,
 ): Promise<{ model: string; tier: ModelTier }> {
   const want: ModelTier =
-    p === "bedrock" ? bedrockCallTier(capability, asked, vision) : anthropicTierFor(asked);
+    p === "bedrock"
+      ? bedrockCallTier(capability, asked, vision, mode)
+      : anthropicCallTier(capability, asked, mode);
   const routingOn =
     want === "vision" ||
     (want !== "main" && (await flags.capabilityFlag({ key: "ai.routing.smallModel" })).on);
@@ -312,9 +323,11 @@ export async function pickProvider(
   needs: readonly RequirableFeature[] = [],
   /** Providers the academy holds its own key for (AI-D11): no platform secret needed for them. */
   own: ReadonlySet<AiProvider> = new Set(),
+  /** The question's quality mode (ACA-1515); null: none applies. */
+  mode: AssistantQualityMode | null = null,
 ): Promise<ProviderPick> {
   const { provider } = resolveProvider({ stored, ...(await providerFlags()), capability });
-  return pickFor(provider, tier, needs, own, capability);
+  return pickFor(provider, tier, needs, own, capability, mode);
 }
 
 /**
@@ -328,12 +341,19 @@ async function pickFor(
   needs: readonly RequirableFeature[],
   own: ReadonlySet<AiProvider> = new Set(),
   capability: string | null = null,
+  mode: AssistantQualityMode | null = null,
 ): Promise<ProviderPick> {
   const missing = missingFeature(provider, needs);
   if (missing) throw coded.failedPrecondition("ai_not_with_provider", NOT_WITH_PROVIDER[missing]);
   // A call that needs vision (every call with an image needs it, `prepare`) runs on a model that
   // reads images: on Bedrock the vision tier.
-  const { model, tier } = await routedModel(provider, asked, capability, needs.includes("vision"));
+  const { model, tier } = await routedModel(
+    provider,
+    asked,
+    capability,
+    needs.includes("vision"),
+    mode,
+  );
   const region = provider === "bedrock" ? await bedrockRegion() : null;
   // The model must be offered in that Region (AI-D7): a pair off the allow-list never runs.
   if (region !== null && !bedrockOffered(model, region))
@@ -479,6 +499,13 @@ export interface GenerateRequest {
    * and deep / fast run only while the operator's routing flag is on; otherwise the main model.
    */
   tier?: string;
+  /**
+   * The Assistant's quality mode for this call (ACA-1515): "fast", "balanced" or "smart", never a
+   * model. Read only for the Assistant's own answers while `ai.assistant.qualityModes` is on;
+   * absent = the academy's default. A mode the academy locked out is refused
+   * (`ai_quality_mode_locked`) before anything is spent.
+   */
+  qualityMode?: string | null;
   /**
    * Tools the product defines for this call (generate only, not stream). With tools the model
    * must answer with a tool call; nothing here executes it — the product validates the input
@@ -629,6 +656,8 @@ export interface AdmittedRoute {
    * with no image, takes no fallback (it is never answered without vision).
    */
   images: boolean;
+  /** The question's quality mode (ACA-1515): a fallback keeps it. Null: none applies. */
+  qualityMode: AssistantQualityMode | null;
 }
 
 const routeOf = (
@@ -639,12 +668,14 @@ const routeOf = (
     capability?: string | null;
     images?: boolean;
   },
+  qualityMode: AssistantQualityMode | null,
 ): AdmittedRoute => ({
   stored: stored ?? null,
   tier: opts.tier ?? "main",
   needs: [...(opts.needs ?? [])],
   capability: opts.capability ?? null,
   images: opts.images ?? false,
+  qualityMode,
 });
 
 /** What every model call needs before it may go ahead (generate, stream and each step). */
@@ -657,6 +688,11 @@ export interface Admitted {
   region: string | null;
   /** The model tier the call runs on (routing.ts). Stored on the ai_usage row. */
   tier: ModelTier;
+  /**
+   * The Assistant's quality mode the call runs in (ACA-1515): a mode word, never a model. Stored
+   * on the ai_usage row (`quality_mode`) and in the audit record; null when none applies.
+   */
+  qualityMode?: AssistantQualityMode | null;
   fromTopUp: boolean;
   /**
    * What the provider decision read, so a failed call can take its one fallback (AI-D9) through
@@ -729,6 +765,8 @@ export async function admit(
     needs?: readonly RequirableFeature[];
     /** The call carries an image (no provider fallback; a vision fallback drops it). */
     images?: boolean;
+    /** The quality mode the product asked for (ACA-1515; quality-modes.ts decides). */
+    qualityMode?: unknown;
   } = {
     chargesCredit: true,
     userLimit: true,
@@ -743,6 +781,9 @@ export async function admit(
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
   if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
+  // The Assistant's quality mode (ACA-1515): a mode the academy locked out is refused here,
+  // before the provider, the credit and the limits.
+  const mode = await qualityModeFor(opts.capability ?? null, opts.qualityMode, cfg);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
   const own = await academyKeysOf();
   const pick = await pickProvider(
@@ -751,6 +792,7 @@ export async function admit(
     opts.tier ?? "main",
     opts.needs,
     ownSet(own),
+    mode,
   );
   // The academy's own key (AI-D11): billed by its provider, so no credit, cap or allowance.
   const ownKey = onAcademyKey(a, pick.provider, own);
@@ -769,8 +811,9 @@ export async function admit(
   return {
     a,
     ...pick,
+    qualityMode: mode,
     fromTopUp,
-    route: routeOf(cfg.provider, opts),
+    route: routeOf(cfg.provider, opts, mode),
     keySource: ownKey ? "academy" : "platform",
   };
 }
@@ -792,6 +835,7 @@ async function admitPriced(
     capability?: string | null;
     needs?: readonly RequirableFeature[];
     images?: boolean;
+    qualityMode?: unknown;
   },
 ): Promise<Admitted> {
   const legacy = await withTenant(await getOrm(), a, async (em) =>
@@ -800,6 +844,8 @@ async function admitPriced(
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
   if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
+  // The Assistant's quality mode (ACA-1515): refused here when locked out, before any hold.
+  const mode = await qualityModeFor(opts.capability ?? null, opts.qualityMode, cfg);
   const own = await academyKeysOf();
   const pick = await pickProvider(
     cfg.provider,
@@ -807,6 +853,7 @@ async function admitPriced(
     opts.tier ?? "main",
     opts.needs,
     ownSet(own),
+    mode,
   );
   // The academy's own key (AI-D11): billed by its provider, so no hold, cap or allowance.
   const ownKey = onAcademyKey(a, pick.provider, own);
@@ -847,8 +894,9 @@ async function admitPriced(
   return {
     a,
     ...pick,
+    qualityMode: mode,
     fromTopUp,
-    route: routeOf(cfg.provider, opts),
+    route: routeOf(cfg.provider, opts, mode),
     tokenPriced: true,
     holdId,
     allowance,
@@ -903,6 +951,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     capability: req.capability,
     needs,
     images: hasImages,
+    qualityMode: req.qualityMode,
   });
 
   const s = redactPii(req.system);
@@ -1076,6 +1125,7 @@ export async function meterRow(
       source: ownKey ? ACADEMY_KEY_SOURCE : charged.source,
       region: x.region,
       tier: x.tier,
+      qualityMode: x.qualityMode ?? null,
       fallbackFrom: opts.fallback?.fromModel ?? null,
       fallbackTrigger: opts.fallback?.trigger ?? null,
     });
@@ -1108,6 +1158,10 @@ export async function meterRow(
       { field: "capability", after: req.capability, class: "internal" },
       { field: "model", after: e.model, class: "internal" },
       { field: "tier", after: x.tier, class: "internal" },
+      // The Assistant's quality mode (ACA-1515): the mode word only, never a model.
+      ...(x.qualityMode
+        ? [{ field: "qualityMode", after: x.qualityMode, class: "internal" as const }]
+        : []),
       { field: "outcome", after: outcome, class: "internal" },
       { field: "contextRecords", after: contextRecords, class: "internal" },
       { field: "redactions", after: x.redactions, class: "internal" },
@@ -1223,7 +1277,14 @@ export async function fallbackFor(
       inferenceGeo: geo,
     });
     if (!target) return null;
-    const pick = await pickFor(target, x.route.tier, x.route.needs, new Set(), x.route.capability);
+    const pick = await pickFor(
+      target,
+      x.route.tier,
+      x.route.needs,
+      new Set(),
+      x.route.capability,
+      x.route.qualityMode,
+    );
     if (x.tokenPriced && !isPriced(pick.model, new Date(), pick.region)) return null;
     const status = await modelStatusOf(pick.provider, pick.model);
     if (status !== "unknown" && status !== "callable") return null;

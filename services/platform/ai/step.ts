@@ -91,6 +91,13 @@ export interface StepRequestFrame {
    */
   tier?: string;
   /**
+   * The Assistant's quality mode for this question (ACA-1515): "fast", "balanced" or "smart",
+   * never a model. Read only for the Assistant's own answers while `ai.assistant.qualityModes` is
+   * on; absent = the academy's default. A mode the academy locked out refuses the step
+   * (`ai_quality_mode_locked`) before anything is spent. Web mode always runs on main.
+   */
+  qualityMode?: string | null;
+  /**
    * Reference text the engine adds as a system block after the product's instructions (item 7:
    * the public help corpus), ≤ 120 000 characters, redacted; marked for the prompt cache while
    * `ai.promptCaching` is on. Never academy records.
@@ -276,6 +283,8 @@ async function runStep(
         // Web mode always runs on the main model (the web tools need it, C13).
         tier: mode === "web" ? "main" : tierOf(req.tier),
         capability: req.capability,
+        // A web step runs on main whatever mode the question asked for (C13).
+        ...(mode === "web" ? {} : { qualityMode: req.qualityMode }),
         // Web search is the Claude API's (provider-features.ts): with Bedrock in effect the step
         // is refused here, before the credit and before any provider is called, with a clear
         // "not available with this AI provider" — never answered without the web.

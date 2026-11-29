@@ -6,12 +6,14 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1dpfz14";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1lgzrns";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
   | "ai.academyKey.anthropic"
+  | "ai.assistant.qualityMode"
+  | "ai.assistant.qualityMode.locked"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
   | "ai.dictation"
@@ -442,6 +444,8 @@ export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
   "ai.academyKey.anthropic": string | null;
+  "ai.assistant.qualityMode": "fast" | "balanced" | "smart";
+  "ai.assistant.qualityMode.locked": boolean;
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
@@ -1044,6 +1048,60 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "ai",
     "group": "engine",
     "order": 5,
+    "customPage": "ai"
+  }),
+  "ai.assistant.qualityMode": /* @__PURE__ */ formMeta("ai.assistant.qualityMode", {
+    "module": "ai",
+    "type": "enum",
+    "default": "balanced",
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "assistant",
+      "quality",
+      "mode",
+      "fast",
+      "balanced",
+      "smart"
+    ],
+    "page": "ai",
+    "group": "assistant",
+    "order": 1,
+    "customPage": "ai",
+    "options": [
+      {
+        "id": "fast",
+        "i18n": "setting.option.aiQualityMode.fast"
+      },
+      {
+        "id": "balanced",
+        "i18n": "setting.option.aiQualityMode.balanced"
+      },
+      {
+        "id": "smart",
+        "i18n": "setting.option.aiQualityMode.smart"
+      }
+    ]
+  }),
+  "ai.assistant.qualityMode.locked": /* @__PURE__ */ formMeta("ai.assistant.qualityMode.locked", {
+    "module": "ai",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "assistant",
+      "quality",
+      "mode",
+      "lock"
+    ],
+    "page": "ai",
+    "group": "assistant",
+    "order": 2,
     "customPage": "ai"
   }),
   "ai.consent.answeredAt": /* @__PURE__ */ formMeta("ai.consent.answeredAt", {
@@ -10630,6 +10688,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.academy.features.description",
   "setting.ai.academyKey.anthropic",
   "setting.ai.academyKey.description",
+  "setting.ai.assistant.qualityMode",
+  "setting.ai.assistant.qualityMode.description",
+  "setting.ai.assistant.qualityMode.locked",
+  "setting.ai.assistant.qualityMode.locked.description",
   "setting.ai.consent.answeredAt",
   "setting.ai.consent.answeredAt.description",
   "setting.ai.credits.memberCap",
@@ -11076,6 +11138,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.aiProvider.anthropic",
   "setting.option.aiProvider.bedrock",
   "setting.option.aiProvider.default",
+  "setting.option.aiQualityMode.balanced",
+  "setting.option.aiQualityMode.fast",
+  "setting.option.aiQualityMode.smart",
   "setting.option.aiTone.formal",
   "setting.option.aiTone.friendly",
   "setting.option.analytics.denied",

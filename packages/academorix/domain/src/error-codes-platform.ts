@@ -882,6 +882,10 @@ export const PLATFORM_ERROR_CODES = [
   "ai_public_help_daily_cap_reached",
   "ai_web_not_on_bedrock",
   "ai_web_off",
+  // Assistant quality as named modes (ai/quality-modes.ts, ACA-1515)
+  "ai_quality_mode_locked",
+  "ai_quality_mode_unknown",
+  "ai_quality_modes_off",
   "identity_member_auth_refused",
   "identity_tenantid_and_userid_must_be_public_ids",
   "tenancy_brand_import_bad_site",

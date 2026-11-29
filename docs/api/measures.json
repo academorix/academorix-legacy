@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 50,
-  "sourceFiles": 2324,
-  "sourceLines": 485130,
-  "testFiles": 1404,
-  "testLines": 319197,
-  "endpoints": 2650
+  "sourceFiles": 2325,
+  "sourceLines": 485658,
+  "testFiles": 1406,
+  "testLines": 319755,
+  "endpoints": 2653
  },
  "casts": {
   "services": {
@@ -210,20 +210,20 @@
  },
  "ceremony": {
   "apiError": 412,
-  "can": 451,
-  "coded": 4505,
+  "can": 452,
+  "coded": 4511,
   "defineEndpoint": 0,
   "fromPublicId": 1798,
-  "guard": 2275,
-  "idempotent": 705,
-  "recordAudit": 610,
+  "guard": 2278,
+  "idempotent": 706,
+  "recordAudit": 611,
   "recordSystemAudit": 81,
-  "requirePermission": 366,
-  "tenantCaller": 1136,
+  "requirePermission": 367,
+  "tenantCaller": 1139,
   "withTenant": 1874
  },
  "handlers": {
-  "endpoints": 2650,
+  "endpoints": 2653,
   "unmeasured": 2,
   "median": 32,
   "p90": 89,
@@ -374,8 +374,8 @@
    }
   },
   "ai": {
-   "sourceLines": 11739,
-   "testLines": 10937,
+   "sourceLines": 12215,
+   "testLines": 11356,
    "casts": {
     "asAny": 0,
     "asNever": 1,
@@ -383,28 +383,28 @@
    },
    "ceremony": {
     "apiError": 3,
-    "can": 11,
-    "coded": 111,
+    "can": 12,
+    "coded": 117,
     "defineEndpoint": 0,
     "fromPublicId": 12,
-    "guard": 38,
-    "idempotent": 6,
-    "recordAudit": 8,
+    "guard": 41,
+    "idempotent": 7,
+    "recordAudit": 9,
     "recordSystemAudit": 1,
-    "requirePermission": 0,
-    "tenantCaller": 25,
+    "requirePermission": 1,
+    "tenantCaller": 28,
     "withTenant": 40
    },
    "handlers": {
-    "endpoints": 41,
-    "median": 36,
+    "endpoints": 44,
+    "median": 33,
     "p90": 85,
     "max": 136
    }
   },
   "assistant": {
-   "sourceLines": 20846,
-   "testLines": 14544,
+   "sourceLines": 20890,
+   "testLines": 14683,
    "casts": {
     "asAny": 0,
     "asNever": 53,
@@ -1826,7 +1826,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 20163,
+   "sourceLines": 20171,
    "testLines": 10643,
    "casts": {
     "asAny": 0,

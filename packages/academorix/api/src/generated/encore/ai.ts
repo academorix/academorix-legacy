@@ -193,6 +193,36 @@ export namespace ai {
 
     export type AiProviderId = "bedrock" | "anthropic"
 
+    /**
+     * `GET /ai/quality-modes` (explicit unions: the Encore parser reads wire types).
+     */
+    export interface AiQualityModesWire {
+        /**
+         * Every mode, quickest first.
+         */
+        modes: ("fast" | "balanced" | "smart")[]
+
+        /**
+         * The academy's default mode.
+         */
+        academyDefault: "fast" | "balanced" | "smart"
+
+        /**
+         * The academy locked its default for every member.
+         */
+        locked: boolean
+
+        /**
+         * The caller may pick a mode for their questions (false while locked).
+         */
+        canChoose: boolean
+
+        /**
+         * The caller may change the default and the lock (`settings.tenant.edit`).
+         */
+        canManage: boolean
+    }
+
     export interface AiSettingsWire {
         enabled: boolean
         /**
@@ -770,6 +800,19 @@ export namespace ai {
         pass: boolean
     }
 
+    export interface UpdateAiQualityModesRequest {
+        idempotencyKey: string
+        /**
+         * The academy's default mode; absent or null keeps what is stored.
+         */
+        academyDefault?: string | null
+
+        /**
+         * Lock the default for every member; absent or null keeps what is stored.
+         */
+        locked?: boolean | null
+    }
+
     export interface UpdateAiSettingsRequest {
         idempotencyKey: string
         enabled: boolean
@@ -929,6 +972,7 @@ export namespace ai {
             this.academyAiCredits = this.academyAiCredits.bind(this)
             this.academyKey = this.academyKey.bind(this)
             this.aiAllowances = this.aiAllowances.bind(this)
+            this.aiQualityModes = this.aiQualityModes.bind(this)
             this.aiSettings = this.aiSettings.bind(this)
             this.checkAiProvider = this.checkAiProvider.bind(this)
             this.checkModels = this.checkModels.bind(this)
@@ -939,6 +983,7 @@ export namespace ai {
             this.setMemberAiCap = this.setMemberAiCap.bind(this)
             this.testAcademyKey = this.testAcademyKey.bind(this)
             this.tierSmoke = this.tierSmoke.bind(this)
+            this.updateAiQualityModes = this.updateAiQualityModes.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
         }
 
@@ -961,6 +1006,12 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/allowances`)
             return await resp.json() as AiAllowancesWire
+        }
+
+        public async aiQualityModes(): Promise<AiQualityModesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/quality-modes`)
+            return await resp.json() as AiQualityModesWire
         }
 
         public async aiSettings(): Promise<AiSettingsWire> {
@@ -1098,6 +1149,23 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/tier-smoke`)
             return await resp.json() as TierSmokeWire
+        }
+
+        public async updateAiQualityModes(params: UpdateAiQualityModesRequest): Promise<AiQualityModesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academyDefault: params.academyDefault,
+                locked:         params.locked,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/quality-modes`, JSON.stringify(body), {headers})
+            return await resp.json() as AiQualityModesWire
         }
 
         public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {

@@ -1786,6 +1786,30 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Venue cameras (ACA-2830 / ACA-2832), the academy's Ops switch: cameras at its venues (a camera that sends its own
+   * stream, or a venue recorder's RTSP cameras) may connect and record booked sessions that have recording switched on,
+   * behind the automatic consent gate; a recorder may pair. Off in every environment; an operator turns it on for one
+   * academy (owner, 28 Nov: live venue at 100% behind Ops switches). Never per member. Needs
+   * `venue.cameras.available` too.
+   */
+  "venue.cameras": offEverywhere(
+    "Venue: cameras, streams and recorders (academy Ops switch)",
+    true,
+  ),
+  /**
+   * Venue cameras, the platform kill switch: off stops every camera and recorder of every academy at once (no arm
+   * lease is given, nothing new records, uploads wait) whatever the academy switches say. Off in every environment;
+   * platform only.
+   */
+  "venue.cameras.available": {
+    label: "Venue: cameras are available on the platform (kill switch)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
    * On everywhere from day 1 (owner rule, 20 Nov: every feature ships enabled); an academy or a

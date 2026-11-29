@@ -800,12 +800,20 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
       "community.externalPublishing.available",
       // Cloudflare Stream stores community video outside the UAE.
       "community.video.available",
+      // Venue cameras (ACA-2830): the platform kill switch; live video sits on Cloudflare Stream.
+      "venue.cameras.available",
     ]) {
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBe("not_overridable");
       expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
       expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
     }
+  });
+
+  it("venue cameras (ACA-2830): the academy Ops switch is off everywhere and per academy only", () => {
+    for (const env of ENVS) expect([env, at(env, "venue.cameras")]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras", "user", true)).toBe("not_overridable");
   });
 
   it("what the owner kept off stays off, and the video runner stays the fake", () => {

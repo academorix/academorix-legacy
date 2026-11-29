@@ -871,6 +871,18 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "waits for a video provider that fits data residency",
   },
+  "venue.cameras": {
+    owner: "operator",
+    permanent: true,
+    reason:
+      "the academy's Ops switch for venue cameras and recorders (ACA-2830, ACA-2832), kept so an operator can pull cameras per academy",
+  },
+  "venue.cameras.available": {
+    owner: "operator",
+    permanent: true,
+    reason:
+      "the platform kill switch for venue cameras and recorders (ACA-2830, ACA-2832): stops every camera at once",
+  },
   "console.shell.v2": {
     owner: "build-lane",
     expires: "2026-12-04",

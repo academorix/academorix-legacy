@@ -2,12 +2,16 @@ import type { Me, Role as DomainRole } from "@academorix/domain";
 
 import type { EvalOptions } from "@academorix/iam-core";
 import { createIamAccessControl, type IamAccessControl } from "@academorix/iam-core/refine";
-import { academorixIam, type AcademorixGrant } from "./bound";
-import type { AcademorixSubject } from "./conditions";
-import { canOpenConsolePath } from "./console-areas";
-import { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-resources";
-import type { AcademorixPermission } from "./permissions";
-import { CONSOLE_ROLE_KEYS, TEAM_SCOPED_CONSOLE_ROLES, type AcademorixRole } from "./roles";
+import { academorixIam, type AcademorixGrant } from "../permissions/bound";
+import type { AcademorixSubject } from "../permissions/conditions";
+import { canOpenConsolePath } from "../console/console-areas";
+import { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "../console/console-resources";
+import type { AcademorixPermission } from "../permissions/permissions";
+import {
+  CONSOLE_ROLE_KEYS,
+  TEAM_SCOPED_CONSOLE_ROLES,
+  type AcademorixRole,
+} from "../permissions/roles";
 
 /*
  * Academorix's bound iam: the catalog, the roles and the conditions in one evaluator, plus
@@ -192,16 +196,20 @@ export {
   type AcademorixCondition,
   type AcademorixObject,
   type AcademorixSubject,
-} from "./conditions";
+} from "../permissions/conditions";
 export {
   CONSOLE_AREAS,
   canOpenConsolePath,
   consoleAreaFor,
   type ConsoleArea,
-} from "./console-areas";
-export { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-resources";
-export { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
-export { PERMISSION_RISK, permissionRisk, type PermissionWithRisk } from "./permission-risk";
+} from "../console/console-areas";
+export { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "../console/console-resources";
+export { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "../permissions/permissions";
+export {
+  PERMISSION_RISK,
+  permissionRisk,
+  type PermissionWithRisk,
+} from "../permissions/permission-risk";
 export {
   aboveCeiling,
   API_KEY_GROUPS,
@@ -221,4 +229,4 @@ export {
   STAFF_ROLE_KEYS,
   TEAM_SCOPED_CONSOLE_ROLES,
   type AcademorixRole,
-} from "./roles";
+} from "../permissions/roles";

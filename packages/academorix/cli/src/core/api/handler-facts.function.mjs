@@ -43,7 +43,7 @@ export const ROLE_GATE_HELPERS = new Set([
 
 /**
  * The role names a raw `x.role === "<name>"` compares against: every iam role
- * (packages/academorix/iam/src/roles.ts, `ACADEMORIX_ROLES`), the domain spellings that map onto
+ * (packages/academorix/iam/src/permissions/roles.ts, `ACADEMORIX_ROLES`), the domain spellings that map onto
  * them (`parent_guardian`, `staff`) and the organization roles (owner, admin, viewer). The
  * catalogue test keeps it in step with roles.ts.
  */

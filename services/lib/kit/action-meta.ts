@@ -42,7 +42,7 @@ export interface ActionToolMeta {
 }
 
 export interface ActionMeta {
-  /** The permission's risk level (packages/academorix/iam/src/permission-risk.ts). */
+  /** The permission's risk level (packages/academorix/iam/src/permissions/permission-risk.ts). */
   risk: ActionRisk;
   actors?: readonly ActionActor[];
   /** The ADR 0053 app key (an add-on id) the academy must have, or null for the core. */

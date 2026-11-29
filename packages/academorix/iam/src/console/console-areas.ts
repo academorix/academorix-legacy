@@ -1,4 +1,4 @@
-import type { AcademorixPermission } from "./permissions";
+import type { AcademorixPermission } from "../permissions/permissions";
 
 /*
  * Which console areas a role may open. Every console role except the coach holds

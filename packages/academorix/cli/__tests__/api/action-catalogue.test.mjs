@@ -531,7 +531,10 @@ export const data = api({ expose: true, auth: true, method: "POST", path: "/d" }
 });
 
 test("ROLE_NAMES covers every iam role in roles.ts", () => {
-  const text = readFileSync(resolve(root, "packages/academorix/iam/src/roles.ts"), "utf8");
+  const text = readFileSync(
+    resolve(root, "packages/academorix/iam/src/permissions/roles.ts"),
+    "utf8",
+  );
   const body = text.slice(text.indexOf("export const ACADEMORIX_ROLES"));
   const keys = [...body.slice(0, body.indexOf("\n});")).matchAll(/^ {2}([a-z_]+): \{/gm)].map(
     (m) => m[1],

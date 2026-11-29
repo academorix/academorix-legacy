@@ -1,7 +1,7 @@
 import { isWithin } from "@academorix/domain";
 
-import { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
-import { academorixIam, type AcademorixGrant } from "./bound";
+import { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "../permissions/permissions";
+import { academorixIam, type AcademorixGrant } from "../permissions/bound";
 
 /*
  * Scoped academy API keys (row 20.30). A key carries a scope (a node path, or the whole

@@ -6,7 +6,7 @@ import {
   type AcademorixPermission,
   type AcademorixRole,
   type AcademorixSubject,
-} from "../academy";
+} from "../access/academy";
 
 /*
  * Academorix's React bindings: the product-free `createIamReact` (@academorix/iam-core/react)

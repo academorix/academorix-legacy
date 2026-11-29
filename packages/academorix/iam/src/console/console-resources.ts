@@ -1,6 +1,6 @@
 import type { AccessMessages, ResourcePolicy } from "@academorix/iam-core/refine";
-import type { AcademorixPermission } from "./permissions";
-import type { AcademorixRole } from "./roles";
+import type { AcademorixPermission } from "../permissions/permissions";
+import type { AcademorixRole } from "../permissions/roles";
 
 /*
  * The console's Refine resources → permissions. Replaces the hand-written role matrix that

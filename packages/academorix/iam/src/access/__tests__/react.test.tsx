@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import type { AcademorixGrant } from "../../academy";
-import { Can, IamProvider, useCan, useCanFn, useExplain } from "../index";
+import type { AcademorixGrant } from "../academy";
+import { Can, IamProvider, useCan, useCanFn, useExplain } from "../../react/index";
 
 const NOW = new Date("2026-09-28T09:00:00Z");
 const grants: AcademorixGrant[] = [

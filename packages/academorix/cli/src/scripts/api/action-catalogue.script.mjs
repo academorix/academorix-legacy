@@ -20,7 +20,7 @@
 //                                  sensitive, tool, resource, invalidates, actors) of a declared endpoint
 //                                  (read as text by packages/academorix/cli/src/core/api/declaration-facts.function.mjs)
 //   services/endpoints.json        resource and invalidations of the registered endpoints
-//   packages/academorix/iam/src/permission-risk.ts   the risk level per permission (F5)
+//   packages/academorix/iam/src/permissions/permission-risk.ts   the risk level per permission (F5)
 //   packages/academorix/cli/src/config/api/service-apps.json                      service -> ADR 0047 app key
 //
 // Request and response shapes are not copied here: they stay in the inventory, and each row
@@ -441,7 +441,7 @@ export function catalogueFindings(doc) {
           severity: "info",
           path: a.source,
           message: `${a.key} requires ${a.permission.join(", ")} and none has a risk level.`,
-          fix: "Add the key to packages/academorix/iam/src/permission-risk.ts.",
+          fix: "Add the key to packages/academorix/iam/src/permissions/permission-risk.ts.",
         }),
       );
     if (a.tool.default !== false)
@@ -544,7 +544,7 @@ export function buildFromDisk(repoRoot = root, { findings = null } = {}) {
     throw new Error("apps/e2e/api/inventory.json is missing: run `pnpm academorix api inventory`");
   const ts = loadTypeScript(repoRoot);
   const reader = createFactsReader(ts);
-  const riskPath = join(repoRoot, "packages/academorix/iam/src/permission-risk.ts");
+  const riskPath = join(repoRoot, "packages/academorix/iam/src/permissions/permission-risk.ts");
   const riskTable = existsSync(riskPath) ? parseRiskTable(readFileSync(riskPath, "utf8")) : {};
   const appsDoc = readJson(
     join(repoRoot, "packages/academorix/cli/src/config/api/service-apps.json"),

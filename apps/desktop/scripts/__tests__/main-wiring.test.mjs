@@ -53,3 +53,9 @@ test("the shell bridges are registered with the others, and the menu exists befo
     /trayWanted = \{ entries, tooltip, accelerator \};\s*if \(!prefsNow\.tray\) return;/,
   );
 });
+
+test("a notification is held until clicked or closed, and its click brings the window forward", () => {
+  assert.match(main, /shown\.add\(note\);/);
+  assert.match(main, /note\.on\("click", \(\) => \{\s*shown\.delete\(note\);\s*reveal\(\);/);
+  assert.match(main, /note\.on\("close", \(\) => shown\.delete\(note\)\);/);
+});

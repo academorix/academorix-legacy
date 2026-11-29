@@ -136,6 +136,7 @@ async function start(): Promise<void> {
   const prefs = prefsStore(files, warn);
   let prefsNow: ShellPrefs = await prefs.get();
   let unread = 0;
+  const shown = new Set<Notification>();
   /** The last menu bar the launcher asked for, so turning the tray preference back on shows it again. */
   let trayWanted: { entries: readonly TrayEntry[]; tooltip: string; accelerator: string } | null =
     null;
@@ -408,7 +409,13 @@ async function start(): Promise<void> {
           supported: () => Notification.isSupported(),
           show: (title, body) => {
             const note = new Notification({ title, ...(body ? { body } : {}) });
-            note.on("click", () => reveal());
+            // Held until it is clicked or closed, so a collected object never loses its click.
+            shown.add(note);
+            note.on("click", () => {
+              shown.delete(note);
+              reveal();
+            });
+            note.on("close", () => shown.delete(note));
             note.show();
           },
         },

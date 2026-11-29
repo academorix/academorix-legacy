@@ -99,6 +99,8 @@ export const ID_PREFIX = {
   cameraStreamWindow: "vsw",
   /** Facilities: a one-time code that pairs a phone camera with one venue (10 minutes, once; ACA-2830). */
   phoneCameraCode: "vpc",
+  /** Facilities: a recorded session filed as its match video, or why not (ACA-2831). */
+  cameraSessionVideo: "vsv",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",

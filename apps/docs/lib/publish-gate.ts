@@ -21,6 +21,17 @@ import { REVIEWED_PRODUCTS } from "./products.ts";
  *   on main, fast-forwarded or merged from any branch), a rename, a move or an entry added by hand
  *   drops the excuse.
  *
+ * What the excuse trusts, and where the control really is (CTO Idris, 29 Nov 2026):
+ *
+ * - excuse dates are trusted from git, through main's first-parent history; a merge commit's
+ *   committer date is trusted as the time main took the change, because main takes changes
+ *   through merges GitHub makes. A merge commit someone with merge rights lands on main is
+ *   believed as it is;
+ * - so the real control is who can land on `main` (the branch protection and the merge rights),
+ *   not this proof: the gate cannot be stronger than the people allowed to merge;
+ * - revisit this when the excused list (lib/publish-excused.json `pages`) gets its first entry:
+ *   it is empty today, so no page is excused yet and nothing depends on that trust.
+ *
  * This module is pure: the git reads live in lib/publish-git.mjs (the build script, the tests and
  * next.config.mjs, never the Worker). Plain TypeScript Node runs as it is.
  */

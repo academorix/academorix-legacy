@@ -16,9 +16,21 @@ same store): a Workers Analytics Engine dataset (`HELP_FEEDBACK`; Cloudflare cre
 write and keeps each data point three months) and a Workers Rate Limiting counter
 (`HELP_FEEDBACK_LIMITER`, namespaces 3001-3004). Both are declared per environment in
 `apps/docs/wrangler.jsonc`, so a deploy makes them; nobody creates anything by hand. No KV
-namespace, no D1 database, no R2 bucket, no Worker secret: every page is prerendered at build and
-served from the Worker's own static assets (`apps/docs/open-next.config.ts`). The Worker's one
-variable, `ACADEMORIX_APP_ENV`, is in `apps/docs/wrangler.jsonc` per environment.
+namespace, no D1 database, no R2 bucket: every page is prerendered at build and served from the
+Worker's own static assets (`apps/docs/open-next.config.ts`). The Worker's one variable,
+`ACADEMORIX_APP_ENV`, is in `apps/docs/wrangler.jsonc` per environment.
+
+The Worker has one secret, `HELP_FEEDBACK_KEY`: the HMAC key the store's rate limiter uses to turn
+a network (an IPv4 address or an IPv6 /64) and the day into its counter key, so every isolate makes
+the same key for one network and the edge counter counts per network, while nobody without the key
+can work an address back from it. The key is never stored with an answer and never logged. Only the
+owner sets it (owner step 2a below); until it is set the store still answers, with a random key per
+isolate (the edge then counts per isolate, so the effective limit is looser).
+
+Invocation logs and traces are off in every environment (`observability` in
+`apps/docs/wrangler.jsonc`, held by `apps/docs/scripts/check-worker-entry.mjs`): an invocation log
+would keep each request's address, user agent and location. Do not turn them on, even to debug: use
+a short live tail instead, and say so in the incident notes.
 
 ### Reading the feedback
 
@@ -62,6 +74,12 @@ own answers a plain "Nothing here" page from the console Worker (`apps/console/w
    is the one that already deploys the landing and the ops console (it created
    `staging.ops.academorix.com`). It needs *Workers Scripts: Edit* on the account and *Workers
    Routes / DNS: Edit* on the `academorix.com` zone; nothing to change if those deploys work.
+2a. **The limiter key, once per environment (owner only).** A random value of at least 32
+   characters from the owner's secret store, never reused between environments, never in this repo
+   or a chat. Cloudflare → **Workers & Pages** → the Worker (`academorix-docs-staging`, then
+   `academorix-docs-staging-aws`, `academorix-docs-dev` and, for production, `academorix-docs`) →
+   **Settings** → **Variables and Secrets** → **Add** → type **Secret**, name
+   `HELP_FEEDBACK_KEY`. Changing it later is safe: it only restarts the day's counts.
 3. **Staging.** After the PR reaches `main`, the push runs `frontends.yml` (target `all`), or run it
    by hand: GitHub → Actions → **frontends** → **Run workflow** → env `staging`, target `docs`. The
    first deploy creates the Worker `academorix-docs-staging`, the Custom Domain

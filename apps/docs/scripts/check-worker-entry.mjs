@@ -15,6 +15,9 @@
 //              without credentials and answers through the same two steps; every environment
 //              names its own HELP_FEEDBACK dataset and HELP_FEEDBACK_LIMITER (wrangler does not
 //              inherit bindings)
+//   logs       invocation logs and traces are off in the top-level block and in every
+//              environment: an invocation log keeps each request's address, user agent and
+//              location, which the store's threat model forbids
 //
 //   node scripts/check-worker-entry.mjs                 check this app
 //   import { workerEntryProblems, edgeBehaviourProblems }   for the tests
@@ -54,6 +57,14 @@ export function workerEntryProblems(wranglerJsonc, entrySource) {
       const seen = config.split(name).length - 1;
       if (seen !== envs + 1) out.push(`${name} is declared ${seen} times, not ${envs + 1}`);
     }
+    // No per-request log of the visitor: each block turns invocation logs and traces off.
+    const offLogs = (config.match(/"invocation_logs"\s*:\s*false/g) ?? []).length;
+    if (offLogs !== envs + 1 || /"invocation_logs"\s*:\s*true/.test(config))
+      out.push(`"invocation_logs": false is set ${offLogs} times, not ${envs + 1}`);
+    const offTraces = (config.match(/"traces"\s*:\s*\{\s*"enabled"\s*:\s*false\s*\}/g) ?? [])
+      .length;
+    if (offTraces !== envs + 1)
+      out.push(`"traces": { "enabled": false } is set ${offTraces} times, not ${envs + 1}`);
   }
   return out;
 }

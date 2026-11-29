@@ -3,9 +3,15 @@
 // rate-limited, and abuse of the store cannot identify a person.
 //   - the store keeps the page, product, language, yes / no and a scrubbed note: never the address,
 //     the user agent, the country, a cookie or an id; it answers 204 with no body and no Set-Cookie
+//   - the scrub takes out numbers in any script's digits, dates, e-mail addresses with spaces or
+//     invisible marks around the @, and links
 //   - it refuses another origin, another type, a big body, an unknown key, a note with a yes, a
-//     page path that is not one; over the limit it answers 429; it never logs what was typed
-//   - the Worker entry hands it the request without credentials and strips Set-Cookie
+//     page the site does not have, a section the page does not declare; over the limit it answers
+//     429 (one IPv6 /64 is one network; a full counter refuses, never resets); it never logs
+//   - the limiter key is an HMAC under the Worker secret, the same in every isolate; nothing
+//     random is made when the module loads (Workers refuse that in the global scope)
+//   - the Worker entry hands it the request without credentials and strips Set-Cookie; the
+//     Worker's invocation logs and traces are off in every environment
 //   - the widget sends no credentials, keeps nothing in the browser and says what it does
 import "./tsx-hooks.mjs";
 
@@ -21,6 +27,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import * as edge from "../lib/edge.mjs";
 import * as store from "../lib/feedback.mjs";
 import { ENTRY, workerEntryProblems } from "./check-worker-entry.mjs";
+import { feedbackPages, feedbackPagesFile } from "./feedback-pages-gen.mjs";
 
 const client = await import("../lib/feedback-client.ts");
 const { FeedbackWidget } = await import("../components/feedback-widget.tsx");
@@ -36,18 +43,21 @@ const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://help.academorix.com";
 const ADDRESS = "203.0.113.7";
 const AGENT = "Mozilla/5.0 (test agent)";
+/** The limiter's HMAC key in the tests: an obviously fake value of the right length. */
+const FAKE_KEY = "fake-help-feedback-key-for-tests-only-0000";
 
 /** A fake Analytics Engine dataset and rate limiter that remember what they were given. */
-function fakeEnv({ allow = true, limiterThrows = false } = {}) {
+function fakeEnv({ allow = true, limiterThrows = false, key = FAKE_KEY } = {}) {
   const points = [];
   const keys = [];
   return {
     points,
     keys,
+    ...(key ? { HELP_FEEDBACK_KEY: key } : {}),
     HELP_FEEDBACK: { writeDataPoint: (p) => points.push(p) },
     HELP_FEEDBACK_LIMITER: {
-      limit: async ({ key }) => {
-        keys.push(key);
+      limit: async ({ key: counted }) => {
+        keys.push(counted);
         if (limiterThrows) throw new Error("down");
         return { success: allow };
       },
@@ -113,7 +123,35 @@ test("a no keeps its note with e-mail addresses, links and numbers taken out", a
   assert.match(kept, /\[link\]/);
   assert.ok(kept.length <= store.NOTE_MAX);
   assert.equal(store.scrubNote("a".repeat(900)).length, store.NOTE_MAX);
-  assert.equal(store.scrubNote("line\u0000one‮two"), "line one two");
+  // Control characters become a space; invisible format marks (a bidi override) are deleted.
+  assert.equal(store.scrubNote("line\u0000one\u202etwo"), "line onetwo");
+});
+
+test("the scrub takes out numbers in every script, dates, and e-mail addresses however spaced", () => {
+  for (const [typed, kept] of [
+    // Arabic-Indic, Persian and Devanagari digits: NFKC leaves them, \p{Nd} catches them.
+    ["call me ٠٥٠١٢٣٤٥٦٧", "call me [number]"],
+    ["اتصل ٠٥٠ ١٢٣ ٤٥٦٧ شكرا", "اتصل [number] شكرا"],
+    ["۰۵۰۱۲۳۴۵۶۷", "[number]"],
+    ["०५०१२३४५६७", "[number]"],
+    // Split by slashes, underscores, commas, dots, dashes or zero-width marks.
+    ["05/01/23/45/67", "[number]"],
+    ["050_123_4567", "[number]"],
+    ["050,123,4567", "[number]"],
+    ["05\u200b01234567", "[number]"],
+    ["dob 12/05/19", "dob [number]"],
+    ["dob 1/5/19", "dob [number]"],
+    ["dob ١٢/٠٥/١٩", "dob [number]"],
+    // Spaces around the @, or an invisible mark that used to become a space.
+    ["john @gmail.com", "[email]"],
+    ["john@ gmail.com", "[email]"],
+    ["john @ gmail.com", "[email]"],
+    ["john\u200b@gmail.com", "[email]"],
+    ["john＠gmail.com", "[email]"],
+    // Short numbers that name nobody stay, so a note can still point at a step.
+    ["step 12 is wrong, steps 1, 2 and 3 too", "step 12 is wrong, steps 1, 2 and 3 too"],
+  ])
+    assert.equal(store.scrubNote(typed), kept, JSON.stringify(typed));
 });
 
 test("the store refuses what the widget never sends", async () => {
@@ -127,6 +165,13 @@ test("the store refuses what the widget never sends", async () => {
     [post({ page: PAGE, lang: "ar", helpful: true }), 400],
     [post({ page: "https://evil.example/x", lang: "en", helpful: true }), 400],
     [post({ page: "/en/<script>", lang: "en", helpful: true }), 400],
+    // Only pages the site has: a made-up path cannot carry a name, a number or an address.
+    [post({ page: "/en/john-smith/0501234567/jsmith-gmail-com", lang: "en", helpful: true }), 400],
+    [post({ page: "/en/maryam-0501234567/x", lang: "en", helpful: true }), 400],
+    [post({ page: "/en/academorix/attendance/registers-x", lang: "en", helpful: true }), 400],
+    // Only sections the page declares (this page declares none).
+    [post({ page: PAGE, lang: "en", helpful: true, section: "john-smith-971501234567" }), 400],
+    [post({ page: PAGE, lang: "en", helpful: true, section: "jsmith-gmail-com" }), 400],
     [post({ page: PAGE, lang: "en", helpful: "yes" }), 400],
     [post("not json"), 400],
     [post(JSON.stringify({ page: PAGE, lang: "en", helpful: false, note: "x".repeat(4000) })), 413],
@@ -173,6 +218,56 @@ test("too many answers from one network are refused, at the edge and in the isol
     (await store.handleFeedback(post({ page: PAGE, lang: "en", helpful: true }), edgeDown)).status,
     204,
   );
+});
+
+test("one IPv6 /64 is one network: rotating addresses inside it gets no more answers", async () => {
+  store.resetHits();
+  const env = fakeEnv();
+  const statuses = [];
+  for (let i = 1; i <= 60; i++) {
+    const res = await store.handleFeedback(
+      post(
+        { page: PAGE, lang: "en", helpful: true },
+        { "cf-connecting-ip": `2001:db8:1:2:${i.toString(16)}::${i.toString(16)}` },
+      ),
+      env,
+    );
+    statuses.push(res.status);
+  }
+  assert.equal(statuses.filter((s) => s === 204).length, store.NETWORK_RULE.limit);
+  assert.equal(statuses.filter((s) => s === 429).length, 60 - store.NETWORK_RULE.limit);
+  assert.equal(new Set(env.keys).size, 1, "one edge key for the whole /64");
+  for (const [address, network] of [
+    ["203.0.113.7", "203.0.113.7"],
+    ["2001:db8:1:2::5", "2001:db8:1:2::/64"],
+    ["2001:DB8:1:2:aaaa:bbbb:cccc:dddd", "2001:db8:1:2::/64"],
+    ["2001:db8::1", "2001:db8:0:0::/64"],
+    ["::ffff:198.51.100.2", "198.51.100.2"],
+  ])
+    assert.equal(store.networkOf(address), network, address);
+  // Another /64 is another network.
+  const other = await store.handleFeedback(
+    post({ page: PAGE, lang: "en", helpful: true }, { "cf-connecting-ip": "2001:db8:1:3::1" }),
+    env,
+  );
+  assert.equal(other.status, 204);
+});
+
+test("a full counter refuses new networks and never wipes a limited one", () => {
+  store.resetHits();
+  const now = Date.UTC(2026, 10, 29, 9);
+  const limited = "limited-network";
+  for (let i = 0; i < store.NETWORK_RULE.limit; i++)
+    assert.equal(store.countHit(limited, store.NETWORK_RULE, now), true);
+  assert.equal(store.countHit(limited, store.NETWORK_RULE, now), false, "over its limit");
+  for (let i = 0; store.countHit(`other-${i}`, store.NETWORK_RULE, now); i++)
+    assert.ok(i < store.MAX_KEYS, "the counter fills at MAX_KEYS");
+  assert.equal(store.countHit("one-more", store.NETWORK_RULE, now), false, "full: refused");
+  assert.equal(store.countHit(limited, store.NETWORK_RULE, now), false, "still limited");
+  // Once the windows run out, expired entries make room again.
+  const later = now + store.NETWORK_RULE.windowMs + 1;
+  assert.equal(store.countHit("one-more", store.NETWORK_RULE, later), true);
+  store.resetHits();
 });
 
 test("without its dataset the store says it is unavailable, and it never logs a word", async () => {
@@ -395,56 +490,79 @@ test("View as Markdown is the page's title, description and Markdown, nothing in
   );
 });
 
-test("a section answer keeps the author's section id, and only a short slug", async () => {
-  store.resetHits();
-  const env = fakeEnv();
-  const res = await store.handleFeedback(
-    post({
+test("a section answer keeps a section id the page declares, and nothing else", () => {
+  const pages = new Map([["academorix/attendance/registers", ["responses"]]]);
+  const parsed = store.parseFeedback(
+    {
       page: PAGE,
       lang: "en",
       helpful: false,
       note: "the forbidden row is wrong",
       section: "responses",
-    }),
-    env,
-  );
-  assert.equal(res.status, 204);
-  assert.deepEqual(env.points, [
-    {
-      indexes: ["academorix"],
-      blobs: [PAGE, "en", "no", "the forbidden row is wrong", "responses"],
-      doubles: [0],
     },
-  ]);
+    pages,
+  );
+  assert.ok(parsed);
+  assert.deepEqual(store.feedbackPoint(parsed), {
+    indexes: ["academorix"],
+    blobs: [PAGE, "en", "no", "the forbidden row is wrong", "responses"],
+    doubles: [0],
+  });
   for (const section of [
     "Responses",
+    "response",
     "a b",
     "x".repeat(65),
     "<script>",
     "sara.k@example.com",
+    "john-smith-971501234567",
     "",
     "-lead",
     7,
     null,
-  ]) {
-    store.resetHits();
-    const refused = fakeEnv();
-    const answer = await store.handleFeedback(
-      post({ page: PAGE, lang: "en", helpful: true, section }),
-      refused,
+  ])
+    assert.equal(
+      store.parseFeedback({ page: PAGE, lang: "en", helpful: true, section }, pages),
+      null,
+      `section ${JSON.stringify(section)}`,
     );
-    assert.equal(answer.status, 400, `section ${JSON.stringify(section)}`);
-    assert.equal(refused.points.length, 0);
-  }
 });
 
-test("the rate-limit key is salted in this isolate: it cannot be worked back to an address", async () => {
+test("the store's page list is every article and its declared sections, and nothing else", () => {
+  const content = join(app, "content", "docs");
+  const file = readFileSync(join(app, "lib", "feedback-pages.generated.json"), "utf8");
+  assert.equal(file, feedbackPagesFile(content), "run node scripts/feedback-pages-gen.mjs");
+  const { pages, problems } = feedbackPages(content);
+  assert.deepEqual(problems, []);
+  assert.ok(Object.hasOwn(pages, "academorix/attendance/registers"));
+  assert.ok(!Object.hasOwn(pages, ""), "the home takes no answer");
+  for (const [page, sections] of Object.entries(pages)) {
+    assert.doesNotMatch(page, /\.(ar|ru)$|index$/, page);
+    for (const s of sections) assert.match(s, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `${page}#${s}`);
+  }
+  // build:cf refuses a stale list.
+  const pkg = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
+  assert.match(pkg.scripts["build:cf"], /node scripts\/feedback-pages-gen\.mjs --check/);
+});
+
+test("the limiter key is an HMAC under the Worker secret: one key per network in every isolate", async () => {
   store.resetHits();
   const now = Date.UTC(2026, 10, 29, 9);
+  const env = fakeEnv();
   const req = () => post({ page: PAGE, lang: "en", helpful: true });
-  const first = await store.networkKey(req(), now);
-  assert.equal(await store.networkKey(req(), now), first, "one network, one key in an isolate");
-  // Without the salt, the hash of the address and the day is not the key.
+  const first = await store.networkKey(req(), env, now);
+  assert.match(first, /^[0-9a-f]{32}$/);
+  // A new isolate with the same secret makes the same key, so the edge counts per network.
+  store.resetHits();
+  assert.equal(await store.networkKey(req(), env, now), first, "same key in another isolate");
+  // A new day, another network or another secret gives another key.
+  assert.notEqual(await store.networkKey(req(), env, now + 86_400_000), first);
+  assert.notEqual(
+    await store.networkKey(post({}, { "cf-connecting-ip": "198.51.100.2" }), env, now),
+    first,
+  );
+  assert.notEqual(await store.networkKey(req(), fakeEnv({ key: `${FAKE_KEY}-other` }), now), first);
+  // Without the secret, the plain hash of the address and the day is not the key.
   const day = new Date(now).toISOString().slice(0, 10);
   for (const guess of [`help-feedback|${day}|${ADDRESS}`, `${day}|${ADDRESS}`, ADDRESS]) {
     const digest = new Uint8Array(
@@ -453,14 +571,51 @@ test("the rate-limit key is salted in this isolate: it cannot be worked back to 
     const hex = Array.from(digest.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
     assert.notEqual(first, hex, guess);
   }
-  // A new isolate (a new salt) and a new day each give another key.
-  assert.notEqual(await store.networkKey(req(), now + 86_400_000), first);
+  // A missing or short secret: a random key made in this isolate on first use stands in.
   store.resetHits();
-  assert.notEqual(await store.networkKey(req(), now), first);
-  // The salt is made from random bytes and kept in memory: never a binding, a variable or a file.
+  const bare = await store.networkKey(req(), fakeEnv({ key: "" }), now);
+  assert.equal(await store.networkKey(req(), fakeEnv({ key: "short" }), now), bare);
+  assert.notEqual(bare, first);
+  store.resetHits();
+  assert.notEqual(await store.networkKey(req(), fakeEnv({ key: "" }), now), bare);
+  store.resetHits();
+});
+
+test("loading the store makes nothing random: Workers refuse that in the global scope", async () => {
+  const real = crypto.getRandomValues;
+  let calls = 0;
+  crypto.getRandomValues = (bytes) => {
+    calls++;
+    return real.call(crypto, bytes);
+  };
+  try {
+    const fresh = await import(`../lib/feedback.mjs?load=${Date.now()}`);
+    assert.equal(calls, 0, "no random values at module load");
+    // The stand-in key is made on the first request that needs it, and only then.
+    await fresh.networkKey(post({}), {}, Date.UTC(2026, 10, 29));
+    assert.equal(calls, 1);
+    await fresh.networkKey(post({}), { HELP_FEEDBACK_KEY: FAKE_KEY }, Date.UTC(2026, 10, 29));
+    assert.equal(calls, 1, "the secret needs no random key");
+  } finally {
+    crypto.getRandomValues = real;
+  }
+  // The secret is read from the Worker's env; the code holds no key or salt of its own.
   const source = readFileSync(join(app, "lib", "feedback.mjs"), "utf8");
-  assert.match(source, /crypto\.getRandomValues\(bytes\)/);
-  assert.doesNotMatch(source, /env\??\.\w*SALT/);
+  assert.match(source, /env\?\.HELP_FEEDBACK_KEY/);
+  assert.doesNotMatch(source, /^(?:let|const|var) \w+ = \w*[Ss]alt\(|^let salt = /m);
+});
+
+test("the Worker keeps no invocation log or trace in any environment", () => {
+  const wrangler = readFileSync(join(app, "wrangler.jsonc"), "utf8");
+  const entry = readFileSync(join(app, ENTRY), "utf8");
+  assert.deepEqual(workerEntryProblems(wrangler, entry), []);
+  const logging = wrangler.replace(/"invocation_logs": false/, '"invocation_logs": true');
+  assert.ok(workerEntryProblems(logging, entry).some((p) => p.includes("invocation_logs")));
+  const tracing = wrangler.replace(
+    /"traces": \{ "enabled": false \}/,
+    '"traces": { "enabled": true }',
+  );
+  assert.ok(workerEntryProblems(tracing, entry).some((p) => p.includes("traces")));
 });
 
 test("the section widget asks under a reference section and sends the section id", async () => {
@@ -501,7 +656,9 @@ test("the section widget asks under a reference section and sends the section id
     note: "typo",
     section: "responses",
   });
-  assert.ok(store.parseFeedback(JSON.parse(calls[0].body)));
+  // On a page that declares that section, the store takes the body as it is.
+  const declared = new Map([["academorix/attendance/registers", ["responses"]]]);
+  assert.ok(store.parseFeedback(JSON.parse(calls[0].body), declared));
   // Like the page widget, it touches no cookie, storage or id.
   const code = readFileSync(join(app, "components", "section-feedback.tsx"), "utf8").replace(
     /\/\*[\s\S]*?\*\/|\/\/.*$/gm,

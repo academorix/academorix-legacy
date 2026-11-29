@@ -8,22 +8,31 @@
 //
 //   in     POST /api/feedback, JSON {page, lang, helpful, note?, section?}, from this site's own
 //          pages only (Origin = the site), at most 2 KB. Any other key is refused, so nothing else
-//          can ride in. `section` is the id the page's author gave a reference section (a slug).
+//          can ride in. `page` must be a page this site has (lib/feedback-pages.generated.json, made
+//          from content/docs by scripts/feedback-pages-gen.mjs) and `section` an id that page's
+//          author declared with <SectionFeedback section="…" />: no free text rides in either.
 //   kept   one Workers Analytics Engine data point per answer: the page path, its product, the
-//          language, yes or no, the note with e-mail addresses, links and numbers taken out, and
-//          the section id (empty for the whole page).
+//          language, yes or no, the note with e-mail addresses, links and numbers (in any script's
+//          digits) taken out, and the section id (empty for the whole page).
 //          Never the IP, the user agent, the country, a time finer than the platform's own, or an
 //          id. Analytics Engine keeps a data point for three months, then drops it.
-//   limit  per network: a salted hash of the address and the day counts hits at the edge (the
-//          Workers Rate Limiting binding) and in this isolate's memory. The salt is 16 random bytes
-//          made in this isolate's memory and never written anywhere, so the hash cannot be worked
-//          back to an address even by someone who reads it, and it dies with the isolate (or the
-//          day). Neither counter keeps the address, and the hash never reaches the store.
+//   limit  per network (an IPv4 address, or an IPv6 /64): an HMAC of the network and the day counts
+//          hits at the edge (the Workers Rate Limiting binding, shared by every isolate) and in this
+//          isolate's memory. The HMAC key is the Worker secret HELP_FEEDBACK_KEY (set by the owner,
+//          never in this repo), so every isolate makes the same key for one network and the edge
+//          count is per network; without the secret the key cannot be worked back to an address.
+//          Should the secret be missing, a random key made in this isolate's memory on the first
+//          request stands in (the edge then counts per isolate; the isolate window still holds).
+//          Nothing is made at module load: Workers refuse random values in the global scope.
+//          Neither counter keeps the address, and the key never reaches the store or a log.
 //   out    204 with no body (nothing typed is echoed back), never a Set-Cookie (the entry strips
 //          it anyway), Cache-Control: no-store.
-//   logs   nothing: no console line names a page, an answer or a note.
+//   logs   nothing: no console line names a page, an answer or a note, and the Worker's
+//          invocation logs and traces are off in every environment (wrangler.jsonc), so the
+//          platform keeps no per-request record of the address or headers either.
 //
 // Support reads the answers with the Analytics Engine SQL API (docs/runbooks/help-centre.md).
+import known from "./feedback-pages.generated.json" with { type: "json" };
 
 /** Where the widget sends its answer (the Worker answers it; no Next route exists there). */
 export const FEEDBACK_PATH = "/api/feedback";
@@ -37,52 +46,71 @@ export const BODY_MAX = 2048;
 /** Per network: answers per window in this isolate (the binding counts its own 10 a minute). */
 export const NETWORK_RULE = { limit: 10, windowMs: 10 * 60_000 };
 
+/** The most networks this isolate counts at once; past it a new network is refused, never reset. */
+export const MAX_KEYS = 10_000;
+
+/** The shortest HELP_FEEDBACK_KEY taken as the limiter's HMAC key (32 characters). */
+export const KEY_MIN = 32;
+
 const LANGS = new Set(["en", "ar", "ru"]);
 const KEYS = new Set(["page", "lang", "helpful", "note", "section"]);
-/** A reference section's id, as the page's author wrote it: a lower-case slug, at most 64. */
-const SECTION = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SECTION_MAX = 64;
 /** `/<lang>/<product>/<section>/<page>`: lower-case slugs only, at most five folders deep. */
 const PAGE = /^\/(en|ar|ru)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){1,5}$/;
-const MAX_KEYS = 10_000;
+
+/** The site's pages (without the language) and the section ids each one declares. */
+const PAGES = new Map(Object.entries(known.pages));
 
 /**
- * A note with what could name or reach a person taken out: e-mail addresses, links, phone numbers
- * and any other run of digits (an id, a date of birth), control and invisible format characters
- * (bidi overrides, zero-width marks), extra spaces. A name typed in plain words cannot be told from
- * other words, so the widget asks for none ("Don't include a child's name or health details.").
+ * A run of digits, in any script (Arabic-Indic, Persian, Devanagari … as well as 0-9), that may be
+ * split by spaces, brackets, dots, slashes, underscores, commas, colons or dashes.
+ */
+const DIGIT_RUN = /\+?\p{Nd}(?:[\s()./_,،٫٬:-]*\p{Nd})*/gu;
+
+/** Whether a digit run could name or reach a person: four digits or more, or three together. */
+const isIdentifying = (run) => (run.match(/\p{Nd}/gu) ?? []).length >= 4 || /\p{Nd}{3}/u.test(run);
+
+/**
+ * A note with what could name or reach a person taken out: e-mail addresses (spaces around the @
+ * too), links, phone numbers, dates and any other run of four or more digits in any script (an id,
+ * a date of birth), control characters, invisible format characters (bidi overrides, zero-width
+ * marks: deleted, so they cannot split an address or a number), extra spaces. A name typed in
+ * plain words cannot be told from other words, so the widget asks for none ("Don't include a
+ * child's name or health details.").
  */
 export function scrubNote(raw) {
   if (typeof raw !== "string") return "";
   const clean = raw
     .normalize("NFKC")
-    .replace(/[\p{Cc}\p{Cf}]/gu, " ")
-    .replace(/[^\s@]+@[^\s@]+/g, "[email]")
-    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[link]")
-    .replace(/\+?\d[\d\s().-]{5,}\d/g, "[number]")
-    .replace(/\d{3,}/g, "[number]")
-    .replace(/\s+/g, " ")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/\p{Cc}/gu, " ")
+    .replace(/\S+\s*@\s*\S+/gu, "[email]")
+    .replace(/\b(?:https?:\/\/|www\.)\S+/giu, "[link]")
+    .replace(DIGIT_RUN, (run) => (isIdentifying(run) ? "[number]" : run))
+    .replace(/\s+/gu, " ")
     .trim();
   return clean.slice(0, NOTE_MAX);
 }
 
+/** The page path without its language (`/en/academorix/x` → `academorix/x`). */
+const pageKey = (page, lang) => page.slice(lang.length + 2);
+
 /**
  * The answer in a body, or null when the body is anything else: an object with exactly the keys
- * the widgets send, a known page path in a known language, a yes or no, a note only with a no, and
- * a section id only as a short lower-case slug.
+ * the widgets send, a page this site has in a known language, a yes or no, a note only with a no,
+ * and a section only when it is one the page declares. `pages` is the site's list (the tests hand
+ * in their own).
  */
-export function parseFeedback(body) {
+export function parseFeedback(body, pages = PAGES) {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return null;
   for (const key of Object.keys(body)) if (!KEYS.has(key)) return null;
   const { page, lang, helpful, note, section } = body;
   if (typeof page !== "string" || !PAGE.test(page)) return null;
   if (typeof lang !== "string" || !LANGS.has(lang) || !page.startsWith(`/${lang}/`)) return null;
+  const sections = pages.get(pageKey(page, lang));
+  if (!sections) return null;
   if (typeof helpful !== "boolean") return null;
   if (note !== undefined && (typeof note !== "string" || helpful)) return null;
-  if (
-    section !== undefined &&
-    (typeof section !== "string" || section.length > SECTION_MAX || !SECTION.test(section))
-  )
+  if (section !== undefined && (typeof section !== "string" || !sections.includes(section)))
     return null;
   return {
     page,
@@ -110,21 +138,17 @@ export function feedbackPoint(answer) {
 
 const hits = new Map();
 
-/** This isolate's salt for the rate-limit key: random, in memory only, never written or logged. */
-const newSalt = () => {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-};
-let salt = newSalt();
-
-/** Count one hit on `key` in this isolate's memory (a fixed window per key). */
+/**
+ * Count one hit on `key` in this isolate's memory (a fixed window per key). When MAX_KEYS networks
+ * are being counted, expired windows are dropped; if none has expired, a new network is refused
+ * (fail closed): a count is never wiped, so a flood of other networks cannot free a limited one.
+ */
 export function countHit(key, rule = NETWORK_RULE, now = Date.now()) {
   const cur = hits.get(key);
   if (!cur || cur.resetAt <= now) {
-    if (hits.size >= MAX_KEYS) {
+    if (!cur && hits.size >= MAX_KEYS) {
       for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
-      if (hits.size >= MAX_KEYS) hits.clear();
+      if (hits.size >= MAX_KEYS) return false;
     }
     hits.set(key, { count: 1, resetAt: now + rule.windowMs });
     return true;
@@ -133,24 +157,67 @@ export function countHit(key, rule = NETWORK_RULE, now = Date.now()) {
   return cur.count <= rule.limit;
 }
 
-/** Test hook: forget every count, and take a new salt as a new isolate would. */
+/** This isolate's stand-in key, made on the first request that needs it (never at load). */
+let isolateKey;
+
+const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
+/** Test hook: forget every count, and drop the stand-in key as a new isolate would. */
 export function resetHits() {
   hits.clear();
-  salt = newSalt();
+  isolateKey = undefined;
+}
+
+/** The limiter's HMAC key: the Worker secret, or this isolate's random stand-in. */
+function limiterSecret(env) {
+  const secret = env?.HELP_FEEDBACK_KEY;
+  if (typeof secret === "string" && secret.length >= KEY_MIN) return secret;
+  if (isolateKey === undefined) {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    isolateKey = hex(bytes);
+  }
+  return isolateKey;
 }
 
 /**
- * The rate-limit key of a request: a SHA-256 of this isolate's random salt, the network address
- * and the day, shortened. It lives only in the two counters (this isolate's memory and the edge
- * binding's window), never in the store or a log; without the salt, which never leaves memory, it
+ * The network an address belongs to: an IPv4 address as it is; an IPv6 address cut to its /64
+ * (one home or phone gets a whole /64, so counting single IPv6 addresses would count nothing); an
+ * IPv4-mapped IPv6 address as its IPv4 address.
+ */
+export function networkOf(address) {
+  const a = address.trim().toLowerCase().split("%")[0];
+  if (!a.includes(":")) return a;
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(a);
+  if (mapped) return mapped[1];
+  const [head, tail] = a.split("::");
+  const front = head ? head.split(":") : [];
+  const back = tail ? tail.split(":") : [];
+  const gap = a.includes("::") ? Math.max(0, 8 - front.length - back.length) : 0;
+  const groups = [...front, ...Array(gap).fill("0"), ...back].slice(0, 4);
+  while (groups.length < 4) groups.push("0");
+  return `${groups.map((g) => (Number.parseInt(g, 16) || 0).toString(16)).join(":")}::/64`;
+}
+
+/**
+ * The rate-limit key of a request: an HMAC-SHA-256, under the limiter's key, of the network and
+ * the day, shortened. It lives only in the two counters (this isolate's memory and the edge
+ * binding's window), never in the store or a log; without the key, which is a Worker secret, it
  * cannot be matched to an address.
  */
-export async function networkKey(request, now = Date.now()) {
-  const address = request.headers.get("cf-connecting-ip") ?? "unknown";
+export async function networkKey(request, env, now = Date.now()) {
+  const network = networkOf(request.headers.get("cf-connecting-ip") ?? "unknown");
   const day = new Date(now).toISOString().slice(0, 10);
-  const bytes = new TextEncoder().encode(`help-feedback|${salt}|${day}|${address}`);
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return Array.from(digest.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(limiterSecret(env)),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, enc.encode(`help-feedback|${day}|${network}`));
+  return hex(new Uint8Array(mac).slice(0, 16));
 }
 
 const answer = (status, extra = {}) =>
@@ -160,8 +227,9 @@ const answer = (status, extra = {}) =>
 export const isFeedbackRequest = (request) => new URL(request.url).pathname === FEEDBACK_PATH;
 
 /**
- * Answer one feedback request. `env.HELP_FEEDBACK` is the Analytics Engine dataset and
- * `env.HELP_FEEDBACK_LIMITER` the Workers Rate Limiting binding (wrangler.jsonc). Never throws.
+ * Answer one feedback request. `env.HELP_FEEDBACK` is the Analytics Engine dataset,
+ * `env.HELP_FEEDBACK_LIMITER` the Workers Rate Limiting binding (wrangler.jsonc) and
+ * `env.HELP_FEEDBACK_KEY` the limiter's HMAC key (a Worker secret). Never throws.
  */
 export async function handleFeedback(request, env, now = Date.now()) {
   try {
@@ -173,7 +241,7 @@ export async function handleFeedback(request, env, now = Date.now()) {
     const declared = Number(request.headers.get("content-length") ?? "0");
     if (declared > BODY_MAX) return answer(413);
 
-    const key = await networkKey(request, now);
+    const key = await networkKey(request, env, now);
     if (!countHit(key, NETWORK_RULE, now)) return answer(429, { "Retry-After": "600" });
     const limiter = env?.HELP_FEEDBACK_LIMITER;
     if (limiter) {

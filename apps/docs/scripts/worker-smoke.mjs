@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // `pnpm --filter @academorix/docs smoke:cf` (after build:cf): the built help centre Worker must
 // serve under local workerd before it is deployed: English, Arabic right-to-left, Russian, a path
-// without a language sent to English, the static search index, robots, the sitemap and a 404.
+// without a language sent to English, the static search index, robots, the sitemap, a 404 and the
+// feedback store's refusal of a GET.
 // See tools/scripts/worker-smoke.mjs.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,5 +61,15 @@ await smokeMain("help centre", {
       expect: withEdge(redirectsTo("/en/start/sign-in/sign-in-and-security")),
     },
     { path: "/en/this-page-does-not-exist", expect: withEdge(answers(404)) },
+    // The feedback store loads with the entry and answers (a GET is refused with 405 and Allow):
+    // a store that throws at load (random values in the global scope) fails every path above.
+    {
+      path: "/api/feedback",
+      expect: withEdge((res) =>
+        res.status === 405 && res.headers.get("allow") === "POST"
+          ? null
+          : `answered ${res.status}, expected 405 with Allow: POST`,
+      ),
+    },
   ],
 });

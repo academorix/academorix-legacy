@@ -29,6 +29,7 @@ export * from "./private-sessions";
 export * from "./regions";
 export * from "./registers";
 export * from "./rosters";
+export * from "./safety";
 export * from "./scheduling";
 export * from "./search";
 export * from "./security";

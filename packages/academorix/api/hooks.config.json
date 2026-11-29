@@ -2168,6 +2168,299 @@
         "support.setAnnouncement": { "hooks": [{ "name": "useSetAnnouncementMutation" }] },
         "support.setUserFlag": { "hooks": [{ "name": "useSetUserFlagMutation" }] }
       }
+    },
+    "safety": {
+      "resources": ["safety"],
+      "endpoints": {
+        "safety.familySafety": {
+          "hooks": [
+            { "name": "useFamilySafety", "key": ["safety", "family"], "refetchInterval": 30000 }
+          ]
+        },
+        "safety.pickupOverview": {
+          "hooks": [{ "name": "usePickupOverview", "nullable": true, "key": ["safety", "pickup"] }]
+        },
+        "safety.sessionTracker": {
+          "hooks": [
+            {
+              "name": "useSessionTracker",
+              "nullable": true,
+              "key": ["safety", "tracker"],
+              "refetchInterval": 20000
+            }
+          ]
+        },
+        "safety.consentCenter": {
+          "hooks": [{ "name": "useConsentCenter", "nullable": true, "key": ["safety", "consents"] }]
+        },
+        "safety.accessLog": {
+          "hooks": [{ "name": "useAccessLog", "nullable": true, "key": ["safety", "accessLog"] }]
+        },
+        "medical.medicalCardPrompts": {
+          "hooks": [
+            { "name": "useMedicalCardPrompts", "gate": "opts", "key": ["safety", "medicalPrompts"] }
+          ]
+        },
+        "safety.pickupPersonPhoto": {
+          "hooks": [
+            {
+              "name": "usePickupPersonPhotoFor",
+              "nullable": true,
+              "key": ["safety", "pickupPhoto"],
+              "staleTime": 240000,
+              "retry": false,
+              "refetchInterval": 240000
+            }
+          ]
+        },
+        "safety.incidents": {
+          "hooks": [{ "name": "useIncidentList", "key": ["safety", "incidents"] }]
+        },
+        "safety.incident": {
+          "hooks": [{ "name": "useIncident", "nullable": true, "key": ["safety", "incident"] }]
+        },
+        "safety.incidentAttachmentUrl": {
+          "hooks": [
+            {
+              "name": "useIncidentAttachmentUrlFor",
+              "nullable": true,
+              "key": ["safety", "incidentAttachment"],
+              "staleTime": 240000,
+              "retry": false,
+              "refetchInterval": 240000
+            }
+          ]
+        },
+        "safety.myEmergencyAlerts": {
+          "hooks": [
+            {
+              "name": "useMyEmergencyAlerts",
+              "key": ["safety", "alerts"],
+              "refetchInterval": 30000
+            }
+          ]
+        },
+        "safety.sessionSafety": {
+          "hooks": [
+            {
+              "name": "useSessionSafety",
+              "nullable": true,
+              "key": ["safety", "session"],
+              "refetchInterval": 30000
+            }
+          ]
+        },
+        "safety.safetyAthleteName": {
+          "hooks": [
+            { "name": "useSafetyAthleteName", "nullable": true, "key": ["safety", "athleteName"] }
+          ]
+        },
+        "safety.emergencyBroadcast": {
+          "hooks": [
+            {
+              "name": "useEmergencyBroadcast",
+              "nullable": true,
+              "key": ["safety", "broadcast"],
+              "refetchInterval": 5000
+            }
+          ]
+        },
+        "safety.safeguardingCases": {
+          "hooks": [{ "name": "useSafeguardingCases", "key": ["safety", "cases"], "retry": false }]
+        },
+        "safety.safeguardingCase": {
+          "hooks": [
+            {
+              "name": "useSafeguardingCase",
+              "nullable": true,
+              "key": ["safety", "case"],
+              "retry": false
+            }
+          ]
+        },
+        "safety.credentialBoard": {
+          "hooks": [{ "name": "useCredentialBoard", "key": ["safety", "credentials"] }]
+        },
+        "safety.safetySettings": {
+          "hooks": [{ "name": "useSafetySettings", "key": ["safety", "settings"] }]
+        },
+        "safety.consentReport": {
+          "hooks": [{ "name": "useConsentReport", "key": ["safety", "consentReport"] }]
+        },
+        "safety.familyConsentStatus": {
+          "hooks": [
+            { "name": "useFamilyConsentStatus", "gate": true, "key": ["safety", "familyConsent"] }
+          ]
+        },
+        "safety.familyConsentReport": {
+          "hooks": [{ "name": "useFamilyConsentReport", "key": ["safety", "familyConsentReport"] }]
+        },
+        "safety.adminAccessLog": {
+          "hooks": [{ "name": "useAdminAccessLog", "key": ["safety", "adminAccessLog"] }]
+        },
+        "safety.adminIncidents": {
+          "hooks": [
+            { "name": "useAdminIncidents", "gate": true, "key": ["safety", "adminIncidents"] }
+          ]
+        },
+        "safety.adminIncidentReporting": {
+          "hooks": [
+            { "name": "useAdminIncidentReporting", "key": ["safety", "adminIncidentReporting"] }
+          ]
+        },
+        "safety.emergencyCandidates": {
+          "hooks": [{ "name": "useEmergencyCandidates", "key": ["safety", "emergencyCandidates"] }]
+        },
+        "safety.emergencyBroadcasts": {
+          "hooks": [
+            {
+              "name": "useEmergencyBroadcasts",
+              "key": ["safety", "broadcasts"],
+              "refetchInterval": 5000
+            }
+          ]
+        },
+        "safety.savePickupPerson": {
+          "hooks": [
+            { "name": "useSavePickupPersonMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.revokePickupPerson": {
+          "hooks": [
+            { "name": "useRevokePickupPersonMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.issuePickupCode": {
+          "hooks": [
+            { "name": "useIssuePickupCodeMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.cancelPickupCode": {
+          "hooks": [
+            { "name": "useCancelPickupCodeMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.setConsent": {
+          "hooks": [{ "name": "useSetConsentMutation", "legacyInvalidates": ["notifications"] }]
+        },
+        "medical.updateMedicalCard": {
+          "hooks": [
+            { "name": "useUpdateMedicalCardMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "medical.postponeMedicalCardPrompt": {
+          "hooks": [
+            {
+              "name": "usePostponeMedicalCardPromptMutation",
+              "legacyInvalidates": ["notifications"]
+            }
+          ]
+        },
+        "safety.signOffIncident": {
+          "hooks": [
+            { "name": "useSignOffIncidentMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.acknowledgeEmergency": {
+          "hooks": [
+            { "name": "useAcknowledgeEmergencyMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.advanceSession": {
+          "hooks": [
+            {
+              "name": "useAdvanceSessionMutation",
+              "legacyInvalidates": ["notifications", "coachToday", "event"]
+            }
+          ]
+        },
+        "safety.verifyPickup": {
+          "hooks": [{ "name": "useVerifyPickupMutation", "legacyInvalidates": ["notifications"] }]
+        },
+        "safety.reportIncident": {
+          "hooks": [{ "name": "useReportIncidentMutation", "legacyInvalidates": ["notifications"] }]
+        },
+        "safety.advanceRtp": {
+          "hooks": [{ "name": "useAdvanceRtpMutation", "legacyInvalidates": ["notifications"] }]
+        },
+        "safety.raiseConcern": {
+          "hooks": [{ "name": "useRaiseConcernMutation", "legacyInvalidates": ["notifications"] }]
+        },
+        "safety.updateSafeguardingCase": {
+          "hooks": [
+            { "name": "useUpdateSafeguardingCaseMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.saveCredential": {
+          "hooks": [{ "name": "useSaveCredentialMutation", "legacyInvalidates": ["notifications"] }]
+        },
+        "safety.saveRatioRules": {
+          "hooks": [{ "name": "useSaveRatioRulesMutation", "legacyInvalidates": ["notifications"] }]
+        },
+        "safety.savePickupPolicy": {
+          "hooks": [
+            { "name": "useSavePickupPolicyMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.saveAutonomyPolicy": {
+          "hooks": [
+            { "name": "useSaveAutonomyPolicyMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.recordRtpClearance": {
+          "hooks": [
+            { "name": "useRecordRtpClearanceMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.sendEmergencyBroadcast": {
+          "hooks": [
+            {
+              "name": "useSendEmergencyBroadcastMutation",
+              "legacyInvalidates": [
+                "notifications",
+                "events",
+                "event",
+                "coachToday",
+                "family",
+                "admin"
+              ]
+            }
+          ]
+        },
+        "safety.closeEmergencyBroadcast": {
+          "hooks": [
+            { "name": "useCloseEmergencyBroadcastMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.confirmEmergencyReached": {
+          "hooks": [
+            { "name": "useConfirmEmergencyReachedMutation", "legacyInvalidates": ["notifications"] }
+          ]
+        },
+        "safety.resendEmergencyBroadcast": {
+          "hooks": [
+            {
+              "name": "useResendEmergencyBroadcastMutation",
+              "legacyInvalidates": [
+                "notifications",
+                "events",
+                "event",
+                "coachToday",
+                "family",
+                "admin"
+              ]
+            }
+          ]
+        },
+        "safety.discardEmergencyBroadcast": {
+          "hooks": [
+            {
+              "name": "useDiscardEmergencyBroadcastMutation",
+              "legacyInvalidates": ["notifications"]
+            }
+          ]
+        }
+      }
     }
   }
 }

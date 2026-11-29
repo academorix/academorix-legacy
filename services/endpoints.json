@@ -3488,5 +3488,420 @@
     "resource": "support",
     "invalidates": ["support", "opsTrail"],
     "idempotent": true
+  },
+  "safety.familySafety": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/family",
+    "resource": "safety"
+  },
+  "safety.pickupOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/pickup-overview/:athleteId",
+    "resource": "safety"
+  },
+  "safety.sessionTracker": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/tracker/:athleteId",
+    "resource": "safety"
+  },
+  "safety.consentCenter": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/consents/:athleteId",
+    "resource": "safety"
+  },
+  "safety.accessLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/access-log/:athleteId",
+    "resource": "safety"
+  },
+  "medical.medicalCardPrompts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/medical/card-prompts",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.pickupPersonPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/sessions/:eventId/pickup-photo/:authorisationId",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.incidents": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/incidents",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.incident": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/incidents/:id",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.incidentAttachmentUrl": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/incidents/:incidentId/attachments/:fileId",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.myEmergencyAlerts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/alerts/mine",
+    "resource": "safety"
+  },
+  "safety.sessionSafety": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/sessions/:eventId",
+    "resource": "safety"
+  },
+  "safety.safetyAthleteName": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/athletes/:athleteId/name",
+    "resource": "safety"
+  },
+  "safety.emergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/emergency-broadcasts/:id",
+    "resource": "safety"
+  },
+  "safety.safeguardingCases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/safeguarding/cases",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.safeguardingCase": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/safeguarding/cases/:id",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.credentialBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/credentials",
+    "resource": "safety"
+  },
+  "safety.safetySettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/settings",
+    "resource": "safety"
+  },
+  "safety.consentReport": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/consents",
+    "resource": "safety"
+  },
+  "safety.familyConsentStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/family-consent",
+    "resource": "safety"
+  },
+  "safety.familyConsentReport": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/family-consents",
+    "resource": "safety"
+  },
+  "safety.adminAccessLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/access-log",
+    "resource": "safety"
+  },
+  "safety.adminIncidents": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/incidents",
+    "resource": "safety",
+    "sensitive": true
+  },
+  "safety.adminIncidentReporting": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/admin/incidents/reporting",
+    "resource": "safety"
+  },
+  "safety.emergencyCandidates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/emergency-candidates",
+    "resource": "safety"
+  },
+  "safety.emergencyBroadcasts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/safety/emergency-broadcasts",
+    "resource": "safety"
+  },
+  "safety.savePickupPerson": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/pickup-people",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.revokePickupPerson": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/pickup-people/:id/revoke",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.issuePickupCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/pickup-codes",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.cancelPickupCode": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/pickup-codes/cancel",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.setConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/consents/:athleteId",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "medical.updateMedicalCard": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/medical/cards/:athleteId",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "medical.postponeMedicalCardPrompt": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/medical/card-prompts/:athleteId/later",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.signOffIncident": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/incidents/:incidentId/sign-off",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.acknowledgeEmergency": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/alerts/:broadcastId/ack",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.advanceSession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/sessions/:eventId/stage",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.verifyPickup": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/pickup-verify",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.reportIncident": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/incidents",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.advanceRtp": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/incidents/:incidentId/rtp",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.raiseConcern": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/concerns",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.updateSafeguardingCase": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/safety/safeguarding/cases/:caseId",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.saveCredential": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/credentials",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.saveRatioRules": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/settings/ratio",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.savePickupPolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/settings/pickup",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.saveAutonomyPolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/settings/autonomy",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.recordRtpClearance": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/incidents/:incidentId/clearance",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.sendEmergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/safety/emergency-broadcasts",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.closeEmergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/emergency-broadcasts/:id/close",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.confirmEmergencyReached": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/emergency-broadcasts/:id/reached",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.resendEmergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/emergency-broadcasts/:id/resend",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
+  },
+  "safety.discardEmergencyBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/safety/emergency-broadcasts/:id/discard",
+    "resource": "safety",
+    "invalidates": ["safety"],
+    "idempotent": true
   }
 }

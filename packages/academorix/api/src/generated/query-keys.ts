@@ -2621,6 +2621,443 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  safety: {
+    /** `GET /medical/card-prompts` (medical.medicalCardPrompts) */
+    medicalCardPrompts: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["safety", "medicalPrompts"],
+    },
+    /** `POST /medical/card-prompts/:athleteId/later` (medical.postponeMedicalCardPrompt) */
+    postponeMedicalCardPrompt: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["athleteId"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /medical/cards/:athleteId` (medical.updateMedicalCard) */
+    updateMedicalCard: {
+      resource: "safety",
+      op: "update",
+      method: "PUT",
+      params: [
+        "athleteId",
+        "allergies",
+        "bloodType",
+        "conditions",
+        "emergencyContacts",
+        "expectedVersion",
+        "medications",
+      ],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/access-log/:athleteId` (safety.accessLog) */
+    accessLog: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "accessLog"],
+    },
+    /** `PUT /safety/alerts/:broadcastId/ack` (safety.acknowledgeEmergency) */
+    acknowledgeEmergency: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["broadcastId", "note", "status"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/admin/access-log` (safety.adminAccessLog) */
+    adminAccessLog: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      params: ["actorUserId", "athleteId", "resource"],
+      key: ["safety", "adminAccessLog"],
+    },
+    /** `GET /safety/admin/incidents/reporting` (safety.adminIncidentReporting) */
+    adminIncidentReporting: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "adminIncidentReporting"],
+    },
+    /** `GET /safety/admin/incidents` (safety.adminIncidents) */
+    adminIncidents: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["safety", "adminIncidents"],
+    },
+    /** `PUT /safety/incidents/:incidentId/rtp` (safety.advanceRtp) */
+    advanceRtp: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["incidentId", "fromStage"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/sessions/:eventId/stage` (safety.advanceSession) */
+    advanceSession: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["eventId", "at", "athleteIds", "holdNotice", "stage"],
+      invalidates: ["safety", "notifications", "coachToday", "event"],
+      idempotent: true,
+    },
+    /** `PUT /safety/pickup-codes/cancel` (safety.cancelPickupCode) */
+    cancelPickupCode: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["code", "codeId"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/emergency-broadcasts/:id/close` (safety.closeEmergencyBroadcast) */
+    closeEmergencyBroadcast: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/consents/:athleteId` (safety.consentCenter) */
+    consentCenter: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "consents"],
+    },
+    /** `GET /safety/admin/consents` (safety.consentReport) */
+    consentReport: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "consentReport"],
+    },
+    /** `GET /safety/credentials` (safety.credentialBoard) */
+    credentialBoard: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "credentials"],
+    },
+    /** `PUT /safety/emergency-broadcasts/:id/discard` (safety.discardEmergencyBroadcast) */
+    discardEmergencyBroadcast: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/emergency-broadcasts/:id` (safety.emergencyBroadcast) */
+    emergencyBroadcast: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["safety", "broadcast"],
+    },
+    /** `GET /safety/emergency-broadcasts` (safety.emergencyBroadcasts) */
+    emergencyBroadcasts: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "broadcasts"],
+    },
+    /** `GET /safety/emergency-candidates` (safety.emergencyCandidates) */
+    emergencyCandidates: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "emergencyCandidates"],
+    },
+    /** `GET /safety/family` (safety.familySafety) */
+    familySafety: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "family"],
+    },
+    /** `GET /safety/incidents/:id` (safety.incident) */
+    incident: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+      key: ["safety", "incident"],
+    },
+    /** `GET /safety/incidents/:incidentId/attachments/:fileId` (safety.incidentAttachmentUrl) */
+    incidentAttachmentUrlFor: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["incidentId", "fileId"],
+      sensitive: true,
+      key: ["safety", "incidentAttachment"],
+    },
+    /** `GET /safety/incidents` (safety.incidents) */
+    incidentList: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      sensitive: true,
+      key: ["safety", "incidents"],
+    },
+    /** `POST /safety/pickup-codes` (safety.issuePickupCode) */
+    issuePickupCode: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "authorisationId"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/alerts/mine` (safety.myEmergencyAlerts) */
+    myEmergencyAlerts: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "alerts"],
+    },
+    /** `GET /safety/pickup-overview/:athleteId` (safety.pickupOverview) */
+    pickupOverview: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "pickup"],
+    },
+    /** `GET /safety/sessions/:eventId/pickup-photo/:authorisationId` (safety.pickupPersonPhoto) */
+    pickupPersonPhotoFor: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["eventId", "authorisationId"],
+      sensitive: true,
+      key: ["safety", "pickupPhoto"],
+    },
+    /** `POST /safety/concerns` (safety.raiseConcern) */
+    raiseConcern: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "category", "evidenceFileIds", "severity", "summary"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/incidents/:incidentId/clearance` (safety.recordRtpClearance) */
+    recordRtpClearance: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["incidentId", "clinician", "reference"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/incidents` (safety.reportIncident) */
+    reportIncident: {
+      resource: "safety",
+      op: "create",
+      method: "POST",
+      params: [
+        "athleteId",
+        "attachmentFileIds",
+        "bodyPart",
+        "description",
+        "eventId",
+        "firstAidGiven",
+        "kind",
+        "location",
+        "occurredAt",
+        "outcome",
+        "suspectedConcussion",
+      ],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/emergency-broadcasts/:id/resend` (safety.resendEmergencyBroadcast) */
+    resendEmergencyBroadcast: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["safety", "notifications", "events", "event", "coachToday", "family", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /safety/pickup-people/:id/revoke` (safety.revokePickupPerson) */
+    revokePickupPerson: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /safety/safeguarding/cases/:id` (safety.safeguardingCase) */
+    safeguardingCase: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+      key: ["safety", "case"],
+    },
+    /** `GET /safety/safeguarding/cases` (safety.safeguardingCases) */
+    safeguardingCases: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["safety", "cases"],
+    },
+    /** `GET /safety/athletes/:athleteId/name` (safety.safetyAthleteName) */
+    safetyAthleteName: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "athleteName"],
+    },
+    /** `GET /safety/settings` (safety.safetySettings) */
+    safetySettings: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "settings"],
+    },
+    /** `PUT /safety/settings/autonomy` (safety.saveAutonomyPolicy) */
+    saveAutonomyPolicy: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["policy"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/credentials` (safety.saveCredential) */
+    saveCredential: {
+      resource: "safety",
+      op: "create",
+      method: "POST",
+      params: ["expiresOn", "issuedOn", "issuer", "kind", "referenceLast4", "staffId"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/pickup-people` (safety.savePickupPerson) */
+    savePickupPerson: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: [
+        "athleteId",
+        "days",
+        "id",
+        "name",
+        "phone",
+        "photoRef",
+        "relationship",
+        "validFrom",
+        "validUntil",
+      ],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/settings/pickup` (safety.savePickupPolicy) */
+    savePickupPolicy: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["policy"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/settings/ratio` (safety.saveRatioRules) */
+    saveRatioRules: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["rules"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/emergency-broadcasts` (safety.sendEmergencyBroadcast) */
+    sendEmergencyBroadcast: {
+      resource: "safety",
+      op: "create",
+      method: "POST",
+      params: ["cancelSessions", "eventIds", "kind", "message", "title"],
+      invalidates: ["safety", "notifications", "events", "event", "coachToday", "family", "admin"],
+      idempotent: true,
+    },
+    /** `GET /safety/sessions/:eventId` (safety.sessionSafety) */
+    sessionSafety: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["eventId"],
+      key: ["safety", "session"],
+    },
+    /** `GET /safety/tracker/:athleteId` (safety.sessionTracker) */
+    sessionTracker: {
+      resource: "safety",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["safety", "tracker"],
+    },
+    /** `PUT /safety/consents/:athleteId` (safety.setConsent) */
+    setConsent: {
+      resource: "safety",
+      op: "update",
+      method: "PUT",
+      params: ["athleteId", "granted", "kind", "note", "shownTextVersion"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /safety/incidents/:incidentId/sign-off` (safety.signOffIncident) */
+    signOffIncident: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["incidentId", "agreed", "comment"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `PATCH /safety/safeguarding/cases/:caseId` (safety.updateSafeguardingCase) */
+    updateSafeguardingCase: {
+      resource: "safety",
+      op: "update",
+      method: "PATCH",
+      params: ["caseId", "addEvidence", "addReader", "assignTo", "note", "status"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /safety/pickup-verify` (safety.verifyPickup) */
+    verifyPickup: {
+      resource: "safety",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "eventId", "presented"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
+  },
   scheduling: {
     /** `GET /calendar-sync` (calendar-sync.calendarSync) */
     calendarSync: {
@@ -4312,6 +4749,32 @@ export const endpointKeys = {
   rosters: {
     adminRosters: (params: object = {}) => endpointKey(endpointSpecs.rosters.adminRosters, params),
   },
+  safety: {
+    medicalCardPrompts: () => endpointKey(endpointSpecs.safety.medicalCardPrompts),
+    accessLog: (athleteId: unknown) => endpointKey(endpointSpecs.safety.accessLog, { athleteId }),
+    adminAccessLog: (params: object = {}) => endpointKey(endpointSpecs.safety.adminAccessLog, params),
+    adminIncidentReporting: () => endpointKey(endpointSpecs.safety.adminIncidentReporting),
+    adminIncidents: () => endpointKey(endpointSpecs.safety.adminIncidents),
+    consentCenter: (athleteId: unknown) => endpointKey(endpointSpecs.safety.consentCenter, { athleteId }),
+    consentReport: () => endpointKey(endpointSpecs.safety.consentReport),
+    credentialBoard: () => endpointKey(endpointSpecs.safety.credentialBoard),
+    emergencyBroadcast: (id: unknown) => endpointKey(endpointSpecs.safety.emergencyBroadcast, { id }),
+    emergencyBroadcasts: () => endpointKey(endpointSpecs.safety.emergencyBroadcasts),
+    emergencyCandidates: () => endpointKey(endpointSpecs.safety.emergencyCandidates),
+    familySafety: () => endpointKey(endpointSpecs.safety.familySafety),
+    incident: (id: unknown) => endpointKey(endpointSpecs.safety.incident, { id }),
+    incidentAttachmentUrlFor: (params: object = {}) => endpointKey(endpointSpecs.safety.incidentAttachmentUrlFor, params),
+    incidentList: (params: object = {}) => endpointKey(endpointSpecs.safety.incidentList, params),
+    myEmergencyAlerts: () => endpointKey(endpointSpecs.safety.myEmergencyAlerts),
+    pickupOverview: (athleteId: unknown) => endpointKey(endpointSpecs.safety.pickupOverview, { athleteId }),
+    pickupPersonPhotoFor: (params: object = {}) => endpointKey(endpointSpecs.safety.pickupPersonPhotoFor, params),
+    safeguardingCase: (id: unknown) => endpointKey(endpointSpecs.safety.safeguardingCase, { id }),
+    safeguardingCases: () => endpointKey(endpointSpecs.safety.safeguardingCases),
+    safetyAthleteName: (athleteId: unknown) => endpointKey(endpointSpecs.safety.safetyAthleteName, { athleteId }),
+    safetySettings: () => endpointKey(endpointSpecs.safety.safetySettings),
+    sessionSafety: (eventId: unknown) => endpointKey(endpointSpecs.safety.sessionSafety, { eventId }),
+    sessionTracker: (athleteId: unknown) => endpointKey(endpointSpecs.safety.sessionTracker, { athleteId }),
+  },
   scheduling: {
     calendarSync: () => endpointKey(endpointSpecs.scheduling.calendarSync),
     calendarFeeds: () => endpointKey(endpointSpecs.scheduling.calendarFeeds),
@@ -4471,6 +4934,7 @@ export const resourceRoots = {
   regions: ["regions"],
   registers: ["registers"],
   rosters: ["rosters"],
+  safety: ["safety"],
   schedule: ["schedule"],
   search: ["search"],
   security: ["security"],

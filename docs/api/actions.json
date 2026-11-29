@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 423,
+  "withResource": 471,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -55906,7 +55906,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -56051,8 +56051,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -56515,8 +56517,10 @@
    "audit": [
     "medical_card.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -71671,7 +71675,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -71716,8 +71720,10 @@
    "audit": [
     "emergency.acknowledged"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -71765,7 +71771,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -71814,7 +71820,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -71861,7 +71867,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -71958,8 +71964,10 @@
    "audit": [
     "incident.rtp_updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -72007,8 +72015,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -72095,8 +72105,10 @@
    "audit": [
     "pickup_code.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -72234,8 +72246,10 @@
    "audit": [
     "emergency.closed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -72279,7 +72293,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72326,7 +72340,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72373,7 +72387,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72510,8 +72524,10 @@
    "audit": [
     "emergency.discarded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -72598,7 +72614,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72645,7 +72661,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72692,7 +72708,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72778,7 +72794,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72826,7 +72842,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72874,7 +72890,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72919,7 +72935,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -72966,8 +72982,10 @@
    "audit": [
     "pickup_code.issued"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -73224,7 +73242,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -73398,7 +73416,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -73446,7 +73464,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -73672,8 +73690,10 @@
    "audit": [
     "safeguarding_case.raised"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -73807,8 +73827,10 @@
    "audit": [
     "incident.rtp_updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -73943,8 +73965,10 @@
    "audit": [
     "incident.reported"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74033,8 +74057,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74123,8 +74149,10 @@
    "audit": [
     "pickup_person.revoked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74303,7 +74331,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -74348,7 +74376,7 @@
    "risk": "L4",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -74394,7 +74422,7 @@
    "risk": "L4",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -74441,7 +74469,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -74488,8 +74516,10 @@
    "audit": [
     "policy.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74535,8 +74565,10 @@
    "audit": [
     "credential.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74582,8 +74614,10 @@
    "audit": [
     "pickup_person.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74629,8 +74663,10 @@
    "audit": [
     "policy.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74676,8 +74712,10 @@
    "audit": [
     "policy.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74721,8 +74759,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74816,7 +74856,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -74859,7 +74899,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "safety",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -74906,8 +74946,10 @@
    "audit": [
     "consent.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -74954,8 +74996,10 @@
    "audit": [
     "incident.signed_off"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -75346,8 +75390,10 @@
    "audit": [
     "safeguarding_case.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -75394,8 +75440,10 @@
    "audit": [
     "pickup.verified"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "safety",
+   "invalidates": [
+    "safety"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

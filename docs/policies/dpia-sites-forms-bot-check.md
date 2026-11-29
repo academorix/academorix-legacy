@@ -7,7 +7,7 @@ ADR 0021 §10 (amendment 2026-11-26).
 
 ## What runs
 
-The setting `sites.forms.botCheck` (`services/platform/forms/settings-definitions.ts`) picks the
+The setting `sites.forms.botCheck` (`services/platform/forms/src/modules/forms/functions/settings-definitions.function.ts`) picks the
 check. Ops holds the global value; an academy may only tighten it (first-party is the strictest
 option), and there is no "off" value.
 

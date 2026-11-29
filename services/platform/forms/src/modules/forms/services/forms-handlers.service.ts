@@ -1,10 +1,15 @@
+// Academorix file contract:
+// Purpose: Holds the academy-root permission scope, the key and target input checks, the version wire mapper and the seven handler functions (list, draft, save, publish, discard, assign, get published) that the generated api.ts calls inside its transaction.
+// Boundary: what forms-handlers.service declares and nothing the rest of the forms module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { newPublicId } from "@academorix/db";
 import type { StoredForm } from "@academorix/forms/stored";
 import { APIError } from "encore.dev/api";
 
-import type { AuthData } from "../../lib/auth-data";
-import { coded, withCode } from "../../lib/errors";
-import type { ActionContext, ActionResult, Em } from "../../lib/kit/action";
+import type { AuthData } from "../../../../../../lib/auth-data";
+import { coded, withCode } from "../../../../../../lib/errors";
+import type { ActionContext, ActionResult, Em } from "../../../../../../lib/kit/action";
 import {
   fieldCount,
   FORM_KEY,
@@ -12,8 +17,12 @@ import {
   nextVersion,
   prepareDocument,
   type FormSubmitTarget,
-} from "./domain";
-import { FormAssignmentRow, FormDefinitionRow, type FormDefinitionEntity } from "./entities";
+} from "../functions/forms-domain.function";
+import {
+  FormAssignmentRow,
+  FormDefinitionRow,
+  type FormDefinitionEntity,
+} from "../../../../entities";
 import type {
   AssignRequest,
   FormAssignmentWire,
@@ -23,7 +32,7 @@ import type {
   GetPublishedRequest,
   PublishRequest,
   SaveDraftRequest,
-} from "./wire";
+} from "../../../../wire";
 
 /*
  * Academy-authored forms (row 12.37, ADR 0027). Tenant and editor come from AuthData only:

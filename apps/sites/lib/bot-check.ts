@@ -5,7 +5,7 @@ import { classicTable, type ClassicSiteLocale } from "./labels.ts";
  * academy chooses the check in the setting `sites.forms.botCheck`: `first-party` (the default; our
  * own honeypot, signed challenge and proof of work, no third party sees anything) or `turnstile` (an
  * opt-in residency exception: Cloudflare Turnstile on form pages only, and this notice names
- * Cloudflare). The check itself is `services/platform/forms/bot-check.ts`; the form page's policy
+ * Cloudflare). The check itself is `services/platform/forms/src/modules/forms/functions/bot-check.function.ts`; the form page's policy
  * is `formPageContentSecurityPolicy` in `security-headers.mjs`.
  */
 

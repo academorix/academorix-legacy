@@ -12,7 +12,7 @@ import files from "../files/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
 import documents from "../../care/documents/src/modules/documents/functions/settings-definitions.function";
 import finance from "../../money/finance/settings-definitions";
-import forms from "../forms/settings-definitions";
+import forms from "../forms/src/modules/forms/functions/settings-definitions.function";
 import frontdesk from "../../academy/front-desk/settings-definitions";
 import identity from "../identity/settings";
 import marketing from "../../comms/marketing/settings-definitions";

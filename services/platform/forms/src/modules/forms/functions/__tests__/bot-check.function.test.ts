@@ -12,8 +12,8 @@ import {
   workDone,
   type BotCheckDeps,
   type BotCheckInput,
-} from "./bot-check";
-import forms from "./settings-definitions";
+} from "../bot-check.function";
+import forms from "../settings-definitions.function";
 
 const KEY = "test-signing-key";
 const HOST = "falcons.academorix.com";

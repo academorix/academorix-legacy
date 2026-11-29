@@ -1,6 +1,11 @@
+// Academorix file contract:
+// Purpose: settings definitions function, part of the forms module.
+// Boundary: what settings-definitions.function declares and nothing the rest of the forms module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { defineSettings } from "@academorix/settings";
 
-import { BOT_CHECK_MODES, DEFAULT_BOT_CHECK } from "./bot-check";
+import { BOT_CHECK_MODES, DEFAULT_BOT_CHECK } from "./bot-check.function";
 
 /*
  * Forms settings (spec 049 Definitions File: data and pure validators only; the Settings

@@ -36875,7 +36875,7 @@
     "type": null,
     "hash": "4bb0a36864ee"
    },
-   "source": "services/platform/forms/internal.ts"
+   "source": "services/platform/forms/src/modules/forms/actions/forms-internal.action.ts"
   },
   {
    "key": "forms.discardDraft",
@@ -36967,7 +36967,7 @@
     "type": null,
     "hash": "23885386971d"
    },
-   "source": "services/platform/forms/internal.ts"
+   "source": "services/platform/forms/src/modules/forms/actions/forms-internal.action.ts"
   },
   {
    "key": "forms.getDraft",

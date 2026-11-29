@@ -1692,7 +1692,7 @@
    "files": 25,
    "source": 15,
    "tests": 6,
-   "lines": 2694,
+   "lines": 2792,
    "database": "forms",
    "tables": [
     "form_assignments",
@@ -2287,7 +2287,7 @@
     "files": 4169,
     "source": 2246,
     "tests": 1084,
-    "lines": 543363
+    "lines": 543461
    },
    "shop": {
     "files": 69,
@@ -2391,7 +2391,7 @@
     "files": 262,
     "source": 136,
     "tests": 68,
-    "lines": 62714
+    "lines": 62812
    },
    "os:files": {
     "files": 107,

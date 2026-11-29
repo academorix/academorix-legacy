@@ -183,10 +183,19 @@
   the email's own link and words that never send the member back to the email (the mailbox may be the attacker's);
   its text goes every time. Keep the flag OFF outside development until the cancel page its links open exists.
 
+- **Account changes** (ACA-2772, README "Account changes: one table"): every change to how an account is reached is a
+  row in `account-events.ts` and is told ONLY through `recordAccountChange` (account-change.ts): claimed once by a hash
+  of (event, key) in `account_changes`, then the security event, one audit line per active academy, the
+  `account-change` mail (15 languages; the change, time, device label, coarse place, "This wasn't me" → recovery),
+  the push and the operator trail, as the row says. A new way to change an account adds a row and calls the
+  dispatcher; never send a factor / password mail or write its event by hand. Events and audit lines stay value-free
+  (ids and the event word); never put an address, a credential id, a code, a device or a place in them.
+
 ## PII
 
 | Data                                                 | Table                      | Class        | Notes                                                               |
 | ---------------------------------------------------- | -------------------------- | ------------ | ------------------------------------------------------------------- |
+| Account changes told (event word, SHA-256 of the change's key, user id) and countries signed in from (HMAC of user + country code) | `account_changes`, `known_countries` | internal | global by design, code-enforced; never returned or logged; `account_changes` swept after 30 days (sign-in residue job) and with the account; the code of a country is never stored |
 | Name, email                                          | `user`                     | pii          | the user themselves; staff through memberships; an organization's owners / admins for its members (internal `userDirectory`, read at request time, never stored by tenancy) |
 | Password hash                                        | `account.password`         | secret       | never read outside Better Auth                                      |
 | Session tokens, IP, user agent                       | `session`                  | secret / pii | never returned except the bearer token to its owner                 |

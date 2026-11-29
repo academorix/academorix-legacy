@@ -921,3 +921,75 @@ cookie is set by the API's own host with the session cookie's own name, domain a
 that host carries it from the next request. The desktop console (bearer) and the phone (session token) keep the new
 token from the answer's body. One Playwright run on staging covers the console passkey step-up (WebAuthn), outside
 the box.
+
+## Account changes: one table (ACA-2772)
+
+Every change to how an account is reached, and every sign-in fact worth telling, is one row in
+`account-events.ts` (`ACCOUNT_EVENTS`) and is told only through `recordAccountChange`
+(`account-change.ts`). The row says what the change leaves behind:
+
+| Event | Security email | Push | Security event | Audit line (every active academy) | Operator trail | Raised in |
+| --- | --- | --- | --- | --- | --- | --- |
+| `password.changed` | yes (`password_changed`) | yes | `password.changed` | `account.password_changed` | yes | `security-hooks.ts` (`/change-password`), `better-auth.ts` (reset link) |
+| `sign_in.password_failed` | no | no | `sign_in.password_failed` | `account.sign_in_failed` | no | `sign-in-lockout.ts` (after the answer) |
+| `sign_in.locked` | yes (`sign-in-attempts`) | no | `sign_in.locked` | `account.sign_in_locked` | no | `sign-in-lockout.ts` |
+| `sign_in.new_country` | yes (`new_country`) | yes | `sign_in.new_country` | `account.new_country` | yes | `sign-in-country.ts` `noteSignInCountry` |
+| `totp.enabled` | yes (`totp_on`) | yes | `totp.enabled` | `account.factor_added` | yes | `backup-codes-plugin.ts` (the first code) |
+| `totp.disabled` | yes (`totp_off`) | yes | `totp.disabled` | `account.factor_removed` | yes | `security-hooks.ts` (`/two-factor/disable`) |
+| `passkey.added` | yes (`passkey_added`) | yes | `passkey.added` | `account.factor_added` | yes | `security-hooks.ts` |
+| `passkey.removed` | yes (`passkey_removed`) | yes | `passkey.removed` | `account.factor_removed` | yes | `security-hooks.ts` |
+| `backup_codes.regenerated` | yes (`backup_codes_regenerated`) | no | `backup_codes.issued` (via regenerate) | `account.backup_codes_regenerated` | yes | `backup-codes-plugin.ts` |
+| `email.changed` | yes, old and new address (`email_changed`) | yes | `email.changed` | `account.email_changed` | yes | the change-email flow (ACA-2771) |
+| `api_key.created` | yes (`api_key_created`) | yes | `api_key.created` | the key's academy, by `api-keys.ts` | no | `api-keys.ts` (create, rotate) |
+| `session.revoked` | yes (`session_revoked`) | no | `session.revoked` | `account.session_revoked` | yes | `security-hooks.ts` (revoke one, others, all; signing out is an event only) |
+| `recovery.started` | yes (`recovery_started`) | yes | `operator_recovery.requested`, by the request | `account.recovery_started` | yes | `operator-recovery.ts` |
+| `recovery.finished` | yes (`recovery_finished`) | yes | `operator_recovery.used`, in the spend's transaction | `account.recovery_finished` | yes | `backup-codes-plugin.ts` (the factor that spent it) |
+| an operator's step-up | no | no | `step_up.succeeded`, by `step-up.ts` | `step_up.confirmed`, by `step-up.ts` | yes (`operator.step_up`) | `step-up.ts`, `step-up-passkey.ts` (ACA-2769) |
+
+- **Once.** The dispatcher claims each change by a SHA-256 of (event, the change's own key) in
+  `account_changes` (migration 46) before anything else: a retried Better Auth hook, a retried
+  request or a second instance finds it told. The mail and the push also carry a key derived from
+  the claim, so a provider retry is dropped too. Claims are swept after 30 days (the daily sign-in
+  residue job) and erased with the account.
+- **The email** (`account-change` template, `@academorix/emails`): the change, the time (UTC, Latin
+  digits), the device label (browser and OS family, never a user agent) and the coarse place (the
+  edge's country, named in the mail's language), with "This wasn't me" → recovery (Ops for an
+  operator, else "Forgot password?", which signs every session out; ACA-2768's self-serve recovery
+  takes the link over). In the account's language (15). Only to a verified address; an email change
+  tells the old address too. No code, token, sign-in link or anyone's address: pinned by the
+  template's grep test and the mailer's shape test. The look is the existing frame and parts; the
+  security email family's board (ACA-2786 item 6) restyles it.
+- **The push** (notifications `sendSecurityPush`): the change's line and "If this wasn't you, open
+  Academorix", to the person's live devices in the academies they are an active member of, once
+  per device. No inbox row, no preference, no device or place.
+- **Value-free records.** Events and audit lines carry ids and the event word (and words such as
+  `via`); never an address, a credential id, a code, a device or a place. A change made by an
+  administrator names them; one that happened TO the account (a wrong password, the lockout) names
+  the system.
+- **New country.** The edge country (Cloudflare's, trusted only on a request it connected) is kept per
+  account as an HMAC in `known_countries`; the first is silent, a new one is told once per country.
+
+### Threat model
+
+| Threat | Answer |
+| --- | --- |
+| A stolen session quietly adds a passkey or an authenticator, turns one off, or changes the password to keep access | every such change emails the account's address and pushes its devices, with the device and the place, and "This wasn't me" → recovery; the change is in the academies' audit and, for an operator, the operator trail |
+| An attacker spams changes (or retries a hook) to flood the inbox or the audit | one claim per change key; a wrong password is one line per counted try (5 per 15 minutes per account, the lockout), and the lockout mail one per window |
+| The email leaks something useful (a code, a link that signs in, another address) | the template takes no such prop (pinned), the grep test renders every change in 15 languages, the mailer variant carries no url or code |
+| The answer's timing says whether an address has an account (wrong password) | the wrong try is told without being waited for (`raceToFloor(…, 0)`); the lockout keeps its 700 ms floor |
+| A trail row is forged about another operator | `recordOperatorAccountChange` writes only a fixed word list about the roster operator named by identity, never free text; internal only |
+| An academy learns about an account that isn't its member | audit lines go only to the account's active memberships (tenant isolation test) |
+
+### What each route parses (auth-read rule, 24 Nov)
+
+No new route: the hooks ride Better Auth's own `/change-password`, `/two-factor/disable`,
+`/passkey/verify-registration`, `/passkey/delete-passkey`, `/revoke-session(s)`,
+`/revoke-other-sessions`, `/two-factor/verify-totp`, `/two-factor/generate-backup-codes` and
+`/sign-in/email`, after Better Auth parsed them (JSON and form bodies alike reach the same `ctx.body`),
+and record only after a successful answer (`refused`). The two internal endpoints
+(`notifications.sendSecurityPush`, `support.recordOperatorAccountChange`) are `expose: false`.
+
+### Following the flow to where the user lands
+
+The mail's links are the console's `/me/security` (Ops for an operator) and the sign-in host's
+`/forgot-password`: pages that already exist on trusted origins; nothing in the mail signs anyone in.

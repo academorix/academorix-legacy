@@ -132,6 +132,39 @@ describe("check-peripherals-imports (ACA-2792)", () => {
     );
   });
 
+  it("keeps the web console's keystroke scanner behind its home's index (wave h3)", () => {
+    const home = "apps/console/src/peripherals";
+    assert.equal(homeOf(`${home}/drivers/keystroke-barcode-scanner.driver.ts`)?.dir, home);
+    const driver = `${home}/drivers/keystroke-barcode-scanner.driver.ts`;
+    assert.deepEqual(check(driver, "@academorix/peripherals/drivers", ALIASES), []);
+    assert.deepEqual(check("apps/console/src/lib/desk-scanner.ts", "@/peripherals", ALIASES), []);
+    assert.deepEqual(check("apps/console/src/lib/desk-scanner.ts", "../peripherals", ALIASES), []);
+    assert.deepEqual(
+      check("apps/console/src/lib/desk-scanner.ts", "../peripherals/index", ALIASES),
+      [],
+    );
+    for (const spec of [
+      "@/peripherals/drivers/keystroke-barcode-scanner.driver",
+      "@/peripherals/coordinator",
+      "../peripherals/functions/window-key-source.function",
+    ])
+      assert.deepEqual(check("apps/console/src/lib/desk-scanner.ts", spec, ALIASES), [
+        "driver-home",
+      ]);
+    assert.deepEqual(
+      check("apps/console/src/routes/desk.tsx", "@academorix/peripherals/drivers", ALIASES),
+      ["peripherals-entry"],
+    );
+    assert.deepEqual(
+      check(
+        "apps/console/src/lib/desk-scanner.test.ts",
+        "../peripherals/functions/create-console-peripherals.function",
+        ALIASES,
+      ),
+      [],
+    );
+  });
+
   it("lets one driver home use another (the native provider wraps the modules)", () => {
     assert.deepEqual(
       check("apps/mobile/peripherals/native-provider.ts", "../modules/receipt-printer", ALIASES),

@@ -21,8 +21,9 @@
 //                      home's own entry where the home has one (`entry: true`), or into the package's `src/`
 //
 // Driver homes (DRIVER_HOMES) are where drivers live: this package; the Electron main drivers and their Bridge
-// handlers (apps/desktop/src/peripherals/, wave h2); the copied Expo peripheral modules and the native provider
-// (wave h4). A wave that adds a home adds it here, with a test.
+// handlers (apps/desktop/src/peripherals/, wave h2); the web console's keystroke scanner and tab leader election
+// (apps/console/src/peripherals/, wave h3, reached through its index only); the copied Expo peripheral modules and the
+// native provider (wave h4). A wave that adds a home adds it here, with a test.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,6 +32,7 @@ import { fileURLToPath } from "node:url";
 export const DRIVER_HOMES = [
   { dir: "packages/academorix/peripherals", entry: false },
   { dir: "apps/desktop/src/peripherals", entry: true },
+  { dir: "apps/console/src/peripherals", entry: true },
   { dir: "apps/mobile/peripherals", entry: true },
   { dir: "apps/mobile/modules/receipt-printer", entry: false },
   { dir: "apps/mobile/modules/cash-drawer", entry: false },

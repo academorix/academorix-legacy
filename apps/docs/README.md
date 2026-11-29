@@ -83,6 +83,14 @@ docs/standards/ui.md applies: Fumadocs UI is themed only with the brand's tokens
 (`public/brand`, copied from `packages/academorix/brand/assets/logos`) and the brand illustration set
 (`components/brand-illustration.tsx`).
 
+The home's people (Help Centre style v2 "People", HelpV2Home) are the fictional cast from the design
+repository (`imagery/CAST.md`), 256 px WebP in `public/people`: the staff official photos
+(`_assets/mobile-staff-<name>.webp` as `staff-<name>.webp`: Khalid owner, Mariam admin, Dalia staff,
+Noor front desk, Yusuf finance, Omar coach, Leila medical), the athlete's 3D head
+(`_assets/mobile-char-layla-head-256.webp`) and the support person (`_assets/mobile-support-qossai.webp`,
+with the verified mark). The parent tile keeps the brand guardian pictogram (CTO ruling 29 Nov: no
+realistic guardian photo as a profile picture).
+
 ## Search, SEO, privacy
 
 - **Search**: Fumadocs' built-in static search. `app/api/search/route.ts` writes one

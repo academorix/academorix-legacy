@@ -67,10 +67,18 @@ export interface ShellCopy {
     pages: Plural;
     rolesEyebrow: string;
     rolesTitle: string;
+    /** The roles section's action link, to the Roles page. */
+    rolesLink: string;
+    /** A role tile's foot, from its path: "7 pages · about 45 min" (pages + minutes). */
+    aboutMinutes: Plural;
     popularTitle: string;
+    /** The popular tasks' action link, to the search page's start lists. */
+    popularLink: string;
     newsTitle: string;
     helpTitle: string;
     helpBody: string;
+    /** The support person's picture: "<name>, official photo" (ui.md, verified mark). */
+    supportPhoto: string;
   };
 }
 
@@ -151,10 +159,14 @@ export const SHELL: Record<Lang, ShellCopy> = {
       pages: { one: "1 page", other: "{n} pages" },
       rolesEyebrow: "Start here",
       rolesTitle: "Pick your role and follow the pages in order",
+      rolesLink: "Which role am I?",
+      aboutMinutes: { one: "about 1 min", other: "about {n} min" },
       popularTitle: "Popular tasks",
+      popularLink: "More popular tasks",
       newsTitle: "What's new",
       helpTitle: "Still need help?",
       helpBody: "Send a support request. We reply in working hours.",
+      supportPhoto: "Qossai, official photo",
     },
   },
   ar: {
@@ -231,10 +243,19 @@ export const SHELL: Record<Lang, ShellCopy> = {
       },
       rolesEyebrow: "ابدأ هنا",
       rolesTitle: "اختر دورك واتبع الصفحات بالترتيب",
+      rolesLink: "ما دوري؟",
+      aboutMinutes: {
+        one: "نحو دقيقة",
+        two: "نحو دقيقتين",
+        few: "نحو {n} دقائق",
+        other: "نحو {n} دقيقة",
+      },
       popularTitle: "مهام شائعة",
+      popularLink: "مهام شائعة أخرى",
       newsTitle: "ما الجديد",
       helpTitle: "هل ما زلت بحاجة إلى مساعدة؟",
       helpBody: "أرسل طلب دعم. نردّ خلال ساعات العمل.",
+      supportPhoto: "قصي، صورة رسمية",
     },
   },
   ru: {
@@ -306,10 +327,14 @@ export const SHELL: Record<Lang, ShellCopy> = {
       },
       rolesEyebrow: "С чего начать",
       rolesTitle: "Выберите роль и читайте страницы по порядку",
+      rolesLink: "Какая у меня роль?",
+      aboutMinutes: { other: "около {n} мин" },
       popularTitle: "Частые задачи",
+      popularLink: "Другие частые задачи",
       newsTitle: "Что нового",
       helpTitle: "Остались вопросы?",
       helpBody: "Отправьте запрос в поддержку. Мы отвечаем в рабочие часы.",
+      supportPhoto: "Косай, официальное фото",
     },
   },
 };

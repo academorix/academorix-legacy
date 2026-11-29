@@ -12,7 +12,7 @@
 import "./tsx-hooks.mjs";
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -104,6 +104,59 @@ test("the home: map and roles from the menu, one lime key to support, no Operato
   const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
   assert.match(css, /\.help-night \{[^}]*background: var\(--night\)/, "the map is the Night stage");
   assert.match(css, /#nd-notebook-layout:has\(#nd-page\[data-help-home\]\) #nd-sidebar/);
+});
+
+test("the home's people, role feet and section links follow the HelpV2Home board", async () => {
+  const { rolePathSteps } = await import("../lib/role-path-facts.ts");
+  const home = readFileSync(join(app, "components", "help-home.tsx"), "utf8");
+  // Staff roles show an official photo, the athlete the 3D head, the parent the pictogram only.
+  const roles = join(app, "content", "docs", "start", "choose-your-role");
+  for (const slug of ["owner", "admin", "staff", "front-desk", "finance", "coach", "medical"]) {
+    const photo = new RegExp(`"?${slug}"?: "/people/(staff-[a-z]+\\.webp)"`).exec(home);
+    assert.ok(photo, `${slug} has a staff photo`);
+    assert.ok(existsSync(join(app, "public", "people", photo[1])), `${photo[1]} is shipped`);
+    assert.ok(existsSync(join(roles, `${slug}.mdx`)), `${slug} is a role page`);
+  }
+  assert.match(home, /athlete: "\/people\/athlete-layla-head\.webp"/);
+  assert.doesNotMatch(home, /parent: "\/people\//, "no realistic guardian photo (CTO 29 Nov)");
+  assert.match(home, /<Pictogram name="guardian" \/>/);
+  // The support person: the official photo, "<name>, official photo", the verified mark.
+  assert.ok(existsSync(join(app, "public", "people", "support-qossai.webp")));
+  assert.match(home, /alt=\{words\.supportPhoto\}/);
+  assert.match(home, /<CircleCheckFill aria-hidden className="help-verified" \/>/);
+  assert.equal(SHELL.en.home.supportPhoto, "Qossai, official photo");
+  // A role tile's foot comes from the role page's own path: the coach's six pages, 26 minutes.
+  const coach = readFileSync(join(roles, "coach.mdx"), "utf8");
+  const steps = rolePathSteps(coach);
+  assert.equal(steps.length, 6);
+  assert.equal(
+    steps.reduce((sum, st) => sum + st.minutes, 0),
+    26,
+  );
+  assert.deepEqual(rolePathSteps("No path here."), []);
+  assert.equal(
+    `${plural(SHELL.en.home.pages, 6, "en")} · ${plural(SHELL.en.home.aboutMinutes, 26, "en")}`,
+    "6 pages · about 26 min",
+  );
+  assert.equal(plural(SHELL.ar.home.aboutMinutes, 2, "ar"), "نحو دقيقتين");
+  assert.equal(plural(SHELL.ar.home.aboutMinutes, 5, "ar"), "نحو 5 دقائق");
+  assert.equal(plural(SHELL.ar.home.aboutMinutes, 26, "ar"), "نحو 26 دقيقة");
+  // The section links land on pages that exist.
+  assert.match(home, /langPath\("\/academorix\/settings-and-roles\/roles", lang\)/);
+  assert.ok(
+    existsSync(join(app, "content", "docs", "academorix", "settings-and-roles", "roles.mdx")),
+  );
+  assert.match(
+    home,
+    /link=\{\{ href: langPath\("\/search", lang\), label: words\.popularLink \}\}/,
+  );
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.match(
+    css,
+    /\.help-verified \{[^}]*color: var\(--success\)/,
+    "the mark is success, on a ring",
+  );
+  assert.match(css, /\.help-home-action \{[^}]*text-decoration: none/, "a quiet action link");
 });
 
 test("every shell word is written in en, ar and ru", () => {

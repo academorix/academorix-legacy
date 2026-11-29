@@ -1,3 +1,4 @@
+import { CircleCheckFill } from "@gravity-ui/icons";
 import Link from "fumadocs-core/link";
 
 import { guideEntry, helpFolder, helpFolders, pageCount, type GuideEntry } from "@/lib/catalog";
@@ -6,32 +7,100 @@ import { formatDay } from "@/lib/chrome-copy";
 import { newGuides, POPULAR } from "@/lib/guides";
 import { productBadge } from "@/lib/help-nav";
 import { langPath, type Lang } from "@/lib/i18n";
+import { rolePathSteps } from "@/lib/role-path-facts";
 import { MAP_GROUPS, plural, SHELL, type MapGroup } from "@/lib/shell-copy";
 import { SUPPORT_URL } from "@/lib/site";
+import { source } from "@/lib/source";
 
 import { AiMark } from "./ai-mark";
 import { HeroSearch } from "./hero-search";
 import { LineIcon } from "./line-icons";
-import { Pictogram, type HelpPictogram } from "./pictogram";
+import { Pictogram } from "./pictogram";
 import { ProductMark } from "./product-mark";
 import { ProductStageBadge } from "./status-badge";
 
 /**
- * Each role page's picture: one treatment for the whole row (Help Centre style v2 "People"). Staff
- * photos and athletes' 3D heads are not in the help app yet, so every tile shows the role's brand
- * pictogram; the parent tile keeps the guardian pictogram by ruling (CTO 29 Nov), never a photo.
+ * Each role page's picture (Help Centre style v2 "People"; HelpV2Home): staff roles show a
+ * fictional staff member's official photo, round, with no tick on a role tile; the athlete shows
+ * the 3D character's head; the parent keeps the brand guardian pictogram by ruling (CTO 29 Nov: no
+ * realistic guardian photo as a profile picture). The pictures are decorative (the tile's words
+ * name the role), from the design repository's cast (public/people/; sources in apps/docs/README.md).
  */
-const ROLE_PICTOGRAMS: Record<string, HelpPictogram> = {
-  owner: "ui-home",
-  admin: "ui-sliders",
-  staff: "ui-me",
-  "front-desk": "attendance",
-  finance: "invoice",
-  coach: "coach",
-  medical: "ui-ok",
-  parent: "guardian",
-  athlete: "athlete",
+const ROLE_PHOTOS: Record<string, string> = {
+  owner: "/people/staff-khalid.webp",
+  admin: "/people/staff-mariam.webp",
+  staff: "/people/staff-dalia.webp",
+  "front-desk": "/people/staff-noor.webp",
+  finance: "/people/staff-yusuf.webp",
+  coach: "/people/staff-omar.webp",
+  medical: "/people/staff-leila.webp",
+  athlete: "/people/athlete-layla-head.webp",
 };
+
+/** The support person on "Still need help?": the official photo with the verified mark. */
+const SUPPORT_PHOTO = "/people/support-qossai.webp";
+
+/** A role tile's picture: the role's photo, or the guardian pictogram for the parent. */
+function RolePicture({ slug }: { slug: string }) {
+  const photo = ROLE_PHOTOS[slug];
+  return (
+    <span className="help-role-pic" data-photo={photo ? true : undefined}>
+      {photo ? (
+        <img alt="" decoding="async" height={56} loading="lazy" src={photo} width={56} />
+      ) : (
+        <Pictogram name="guardian" />
+      )}
+    </span>
+  );
+}
+
+/** "7 pages · about 45 min" from the role page's own path, or nothing when it has none. */
+async function roleFoot(path: string, lang: Lang): Promise<string | undefined> {
+  const page = source.getPage(path.split("/").filter(Boolean), lang);
+  if (!page) return undefined;
+  const steps = rolePathSteps(await page.data.getText("raw")).filter((s) =>
+    source.getPage(s.href.split("/").filter(Boolean), lang),
+  );
+  if (steps.length === 0) return undefined;
+  const words = SHELL[lang].home;
+  const minutes = steps.reduce((sum, s) => sum + s.minutes, 0);
+  return `${plural(words.pages, steps.length, lang)} · ${plural(words.aboutMinutes, minutes, lang)}`;
+}
+
+/** A home section's head: its eyebrow and title, and its action link at the end. */
+function SectionHead({
+  id,
+  eyebrow,
+  title,
+  link,
+}: {
+  id: string;
+  eyebrow?: string;
+  title: string;
+  link?: { href: string; label: string };
+}) {
+  return (
+    <div className="help-home-head">
+      <div>
+        {eyebrow ? (
+          <p className="help-kicker">
+            <span aria-hidden className="help-tick" />
+            {eyebrow}
+          </p>
+        ) : null}
+        <h2 className="help-home-h2" id={id}>
+          {title}
+        </h2>
+      </div>
+      {link ? (
+        <Link className="help-home-action" href={link.href}>
+          {link.label}
+          <LineIcon name="chevronEnd" />
+        </Link>
+      ) : null}
+    </div>
+  );
+}
 
 /** A product folder of the menu with pages, for the product map. */
 interface MapProduct {
@@ -78,11 +147,15 @@ const entries = (paths: readonly string[], lang: Lang) =>
  * one hero field that searches (the same Fumadocs search dialog as the header and ⌘K) with the
  * questions to try (each opens the search page with its words); the product map as the page's one
  * Night stage, each product with its stage chip and page count, read from the menu; the role pages
- * in one tile treatment; the editor's Popular tasks beside What's new (lib/guides.ts: the Help Centre
- * keeps no analytics); and "Still need help?" with the page's one lime key, Contact support, on the
- * Zoho Desk request page. Every word from the catalogues; every look in the help stylesheet.
+ * in one tile treatment (staff photos, the athlete's 3D head, the parent's pictogram), each with
+ * its path's page count and minutes when the role page has a path, and "Which role am I?" to the
+ * Roles page; the editor's Popular tasks ("More popular tasks" to the search page's start lists)
+ * beside What's new (lib/guides.ts: the Help Centre keeps no analytics); and "Still need help?"
+ * with the support person's official photo and verified mark and the page's one lime key, Contact
+ * support, on the Zoho Desk request page. Every word from the catalogues; every look in the help
+ * stylesheet.
  */
-export function HelpHome({ lang }: { lang: Lang }) {
+export async function HelpHome({ lang }: { lang: Lang }) {
   const copy = COPY[lang];
   const words = SHELL[lang].home;
   const roles = helpFolder("start/choose-your-role", lang)?.folder.children ?? [];
@@ -99,6 +172,11 @@ export function HelpHome({ lang }: { lang: Lang }) {
     const entry = guideEntry(path, lang);
     return entry ? [{ entry, date }] : [];
   });
+  const feet = new Map(
+    await Promise.all(
+      roleEntries.map(async (r) => [r.path, await roleFoot(r.path, lang)] as const),
+    ),
+  );
   return (
     <div className="help-home not-prose">
       <section aria-labelledby="help-home-title" className="help-hero">
@@ -164,24 +242,26 @@ export function HelpHome({ lang }: { lang: Lang }) {
 
       {roleEntries.length > 0 ? (
         <section aria-labelledby="help-roles-title" className="help-home-section">
-          <p className="help-kicker">
-            <span aria-hidden className="help-tick" />
-            {words.rolesEyebrow}
-          </p>
-          <h2 className="help-home-h2" id="help-roles-title">
-            {words.rolesTitle}
-          </h2>
+          <SectionHead
+            eyebrow={words.rolesEyebrow}
+            id="help-roles-title"
+            link={{
+              href: langPath("/academorix/settings-and-roles/roles", lang),
+              label: words.rolesLink,
+            }}
+            title={words.rolesTitle}
+          />
           <ul className="help-roles">
             {roleEntries.map((r) => {
               const slug = r.path.split("/").pop() ?? "";
+              const foot = feet.get(r.path);
               return (
                 <li key={r.path}>
                   <Link className="help-role" href={r.url}>
-                    <span className="help-role-pic">
-                      <Pictogram name={ROLE_PICTOGRAMS[slug] ?? "ui-me"} />
-                    </span>
+                    <RolePicture slug={slug} />
                     <span className="help-role-title">{r.title}</span>
                     <span className="help-role-line">{r.description}</span>
+                    {foot ? <span className="help-role-foot">{foot}</span> : null}
                   </Link>
                 </li>
               );
@@ -190,9 +270,13 @@ export function HelpHome({ lang }: { lang: Lang }) {
         </section>
       ) : null}
 
-      <section className="help-home-two">
-        <div>
-          <h2 className="help-home-h2">{words.popularTitle}</h2>
+      <div className="help-home-two">
+        <section aria-labelledby="help-popular-title">
+          <SectionHead
+            id="help-popular-title"
+            link={{ href: langPath("/search", lang), label: words.popularLink }}
+            title={words.popularTitle}
+          />
           <ul className="help-home-list">
             {entries(POPULAR, lang)
               .slice(0, 4)
@@ -211,7 +295,7 @@ export function HelpHome({ lang }: { lang: Lang }) {
                 </li>
               ))}
           </ul>
-        </div>
+        </section>
         {news.length > 0 ? (
           <div>
             <h2 className="help-home-h2">{words.newsTitle}</h2>
@@ -230,9 +314,20 @@ export function HelpHome({ lang }: { lang: Lang }) {
             </ul>
           </div>
         ) : null}
-      </section>
+      </div>
 
       <section aria-labelledby="help-still-title" className="help-still">
+        <span className="help-still-person">
+          <img
+            alt={words.supportPhoto}
+            decoding="async"
+            height={56}
+            loading="lazy"
+            src={SUPPORT_PHOTO}
+            width={56}
+          />
+          <CircleCheckFill aria-hidden className="help-verified" />
+        </span>
         <div className="help-still-text">
           <h2 className="help-home-h2" id="help-still-title">
             {words.helpTitle}

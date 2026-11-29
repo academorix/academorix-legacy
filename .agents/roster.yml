@@ -67,7 +67,7 @@ seats:
   - { id: venue-build, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the Venue product: services/venue/facilities, packages/venue/venue, the venue editor and live page" }
   - { id: video-day1, kind: lane, since: 2026-11-17, role: backend-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "the video analysis service and worker (services/vision/video-analysis, workers/video-analysis)" }
+      owns: "the video analysis service and worker (services/vision/video-analysis, workers/vision/video-analysis)" }
 
   # Builders, web
   - { id: console-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: opus, effort: medium, status: running,

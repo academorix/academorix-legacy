@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the worker move (ACA-2841 step 7): workers/vision/video-analysis becomes workers/vision/video-analysis with the Python src layout (worker/ becomes src/worker/); plans the moves, rewrites every live reference, applies the few path fixups.
+// Purpose: the worker move (ACA-2841 step 7): the video analysis worker moves under workers/vision/ with the Python src layout (worker/ becomes src/worker/); plans the moves, rewrites every live reference, applies the few path fixups.
 // Boundary: idempotent; git mv and text edits only; docs/adr, docs/plans, docs/history, docs/policies (hash-pinned legal text) and the committed structure plans are records and stay as written.
 // Runtime: node
 // Governing contract: .generated/structure/worker.json
@@ -8,19 +8,30 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { workerFixups } from "../../config/worker-fixups.config.mjs";
 
-export const OLD = "workers/vision/video-analysis";
+export const OLD = ["workers", "video-analysis"].join("/");
 export const NEW = "workers/vision/video-analysis";
 
 const git = (root, ...args) =>
   execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
 
+// the worker engine itself names the old path as data
 const SKIP = [
+  /^packages\/academorix\/cli\/(src\/core\/structure\/worker-move|src\/commands\/structure\/worker|src\/config\/worker-fixups|__tests__\/core\/structure\/worker-move)/,
   /^docs\/(history|plans|adr|oversight|policies)\//,
   /^\.agents\/(specs|skills)\//,
   /^pnpm-lock\.yaml$/,
   /^\.generated\//,
   /\.(png|jpe?g|gif|webp|svg|ico|woff2?|ttf|otf|pdf|zip|mp4|mov|patch|wasm)$/i,
 ];
+
+/** Tracked text files that name the old folder (git grep exits 1 when none do). */
+function oldPathFiles(root) {
+  try {
+    return git(root, "grep", "-lI", "-e", OLD, "--", ".").split("\n").filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
 /** New path of a tracked file under the old worker folder, or null. */
 export function mapWorkerFile(path) {
@@ -54,8 +65,20 @@ export function buildWorkerPlan(root, committed = null) {
   };
 }
 
+/** Live files that still name the old path, and fixups not yet applied. */
+export function staleWorkerReferences(root) {
+  let stale = 0;
+  for (const f of oldPathFiles(root)) if (!SKIP.some((re) => re.test(f))) stale += 1;
+  for (const fx of workerFixups) {
+    const abs = join(root, fx.file);
+    if (existsSync(abs) && readFileSync(abs, "utf8").includes(fx.from)) stale += 1;
+  }
+  return stale;
+}
+
 export const pendingWorker = (root, plan) =>
-  Object.keys(plan.moves).filter((f) => existsSync(join(root, f))).length;
+  Object.keys(plan.moves).filter((f) => existsSync(join(root, f))).length +
+  staleWorkerReferences(root);
 
 export function applyWorkerMoves(root, plan) {
   let n = 0;
@@ -71,9 +94,7 @@ export function applyWorkerMoves(root, plan) {
 /** Rewrites every live reference, then applies the fixups. Returns { changed, unmatched }. */
 export function rewriteWorkerReferences(root) {
   const changed = [];
-  const files = git(root, "grep", "-lI", "-e", "workers/vision/video-analysis", "--", ".")
-    .split("\n")
-    .filter(Boolean);
+  const files = oldPathFiles(root);
   for (const f of files) {
     if (SKIP.some((re) => re.test(f))) continue;
     const abs = join(root, f);

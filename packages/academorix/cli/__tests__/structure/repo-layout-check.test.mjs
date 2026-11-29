@@ -96,7 +96,7 @@ test("banned folders: one finding per folder in apps / packages / workers; servi
     "apps/landing/lib/b.ts",
     "apps/landing/lib/deep/utils/c.ts",
     "packages/figentra/db/src/helpers/x.ts",
-    "workers/edge/src/lib/y.ts",
+    "workers/p/edge/src/lib/y.ts",
     "services/lib/z.ts",
     "services/platform/iam/utils/w.ts",
     "tools/scripts/lib/not-checked.mjs",
@@ -105,7 +105,7 @@ test("banned folders: one finding per folder in apps / packages / workers; servi
     "apps/landing/lib",
     "apps/landing/lib/deep/utils",
     "packages/figentra/db/src/helpers",
-    "workers/edge/src/lib",
+    "workers/p/edge/src/lib",
   ]);
   assert.match(f.find((x) => x.path === "apps/landing/lib").message, /3 files/);
   assert.deepEqual(of(f, "services-lib"), ["services/lib", "services/platform/iam/utils"]);
@@ -161,8 +161,8 @@ test("units: apps, workers, nested packages, services; a deeper package.json in 
   const units = findUnits([
     "apps/console/package.json",
     "apps/console/src-tauri/e2e/package.json",
-    "workers/edge/package.json",
-    "workers/video-analysis/main.py",
+    "workers/p/edge/package.json",
+    "workers/vision/video-analysis/main.py",
     "packages/academorix/domain/package.json",
     "packages/academorix/domain/core/package.json",
     "services/package.json",
@@ -176,7 +176,7 @@ test("units: apps, workers, nested packages, services; a deeper package.json in 
     { path: "packages/academorix/domain/core", kind: "package" },
     { path: "services", kind: "services" },
     { path: "services/academy/attendance", kind: "service" },
-    { path: "workers/edge", kind: "worker" },
+    { path: "workers/p/edge", kind: "worker" },
   ]);
 });
 
@@ -233,7 +233,7 @@ test("tests outside __tests__/ are reported; fixtures and other roots are skippe
     "apps/console/src/x/__tests__/deep/c.spec.tsx",
     "packages/figentra/db/src/fixtures/d.test.ts",
     "services/lib/e.test.mjs",
-    "workers/edge/f.spec.js",
+    "workers/p/edge/f.spec.js",
     "tests/e2e/g.spec.ts",
     "tools/scripts/h.test.mjs",
     "apps/console/src/i.test.snap",
@@ -241,7 +241,7 @@ test("tests outside __tests__/ are reported; fixtures and other roots are skippe
   assert.deepEqual(of(f, "test-location"), [
     "apps/console/src/a.test.ts",
     "services/lib/e.test.mjs",
-    "workers/edge/f.spec.js",
+    "workers/p/edge/f.spec.js",
   ]);
 });
 

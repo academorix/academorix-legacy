@@ -340,8 +340,9 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
   const deployable = new Set();
   for (const f of files) {
     const seg = f.split("/");
-    if (seg.length >= 3 && ["apps", "workers"].includes(seg[0]))
-      deployable.add(`${seg[0]}/${seg[1]}`);
+    if (seg.length >= 3 && seg[0] === "apps") deployable.add(`${seg[0]}/${seg[1]}`);
+    // a worker is workers/<product>/<name> (product folders in every layer)
+    if (seg.length >= 4 && seg[0] === "workers") deployable.add(`workers/${seg[1]}/${seg[2]}`);
     // infra: a stack (infra/stacks/<product>/<name>) is deployable; modules, bootstrap and policies are not
     if (seg.length >= 5 && seg[0] === "infra" && seg[1] === "stacks")
       deployable.add(`infra/stacks/${seg[2]}/${seg[3]}`);

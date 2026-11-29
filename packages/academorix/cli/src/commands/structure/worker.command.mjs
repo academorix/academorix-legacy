@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix structure worker`: plans and applies the move of workers/vision/video-analysis to workers/vision/video-analysis with the Python src layout.
+// Purpose: `academorix structure worker`: plans and applies the move of the video analysis worker to workers/vision/video-analysis with the Python src layout.
 // Boundary: --plan writes .generated/structure/worker.json; --apply moves the files (git mv) and rewrites every live reference; --check fails while moves are pending. Never builds an image or runs a cloud call.
 // Runtime: node
 // Governing contract: workers/vision/video-analysis/README.md

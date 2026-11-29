@@ -28,7 +28,7 @@
 // What a unit is (decided from how the repo is laid out on 19 Nov 2026):
 //   - an app: `apps/<name>` with a package.json (a package.json deeper inside an app, such as
 //     apps/console/src-tauri/e2e, is part of that app, not a unit of its own);
-//   - a worker: `workers/<name>` with a package.json (workers/video-analysis is Python today and has
+//   - a worker: `workers/<name>` with a package.json (workers/vision/video-analysis is Python today and has
 //     none, so it is not read as a unit until it gets one);
 //   - a package: any folder under packages/ with a package.json (the families nest:
 //     packages/<family>/<name>, and deeper);
@@ -179,8 +179,9 @@ export function findUnits(files) {
     const name = parts.at(-1);
     const dir = parts.slice(0, -1).join("/");
     if (name === "package.json") {
-      if ((parts[0] === "apps" || parts[0] === "workers") && parts.length === 3)
-        units.push({ path: dir, kind: parts[0] === "apps" ? "app" : "worker" });
+      if (parts[0] === "apps" && parts.length === 3) units.push({ path: dir, kind: "app" });
+      else if (parts[0] === "workers" && parts.length === 4)
+        units.push({ path: dir, kind: "worker" });
       else if (parts[0] === "packages" && parts.length >= 3)
         units.push({ path: dir, kind: "package" });
       else if (f === "services/package.json") units.push({ path: "services", kind: "services" });

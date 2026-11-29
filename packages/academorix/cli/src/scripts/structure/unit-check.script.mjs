@@ -136,15 +136,24 @@ export function listUnits(root = defaultRoot) {
     for (const s of listServicesAt(root))
       units.push({ key: `services/${s.key}`, kind: "service", dir: s.dir, root });
   }
-  for (const [folder, kind] of [
-    ["apps", "app"],
-    ["workers", "worker"],
-  ]) {
-    const base = join(root, folder);
-    if (!existsSync(base)) continue;
-    for (const name of readdirSync(base).sort()) {
-      const dir = join(base, name);
-      if (isDir(dir)) units.push({ key: `${folder}/${name}`, kind, dir, root });
+  const appsBase = join(root, "apps");
+  if (existsSync(appsBase)) {
+    for (const name of readdirSync(appsBase).sort()) {
+      const dir = join(appsBase, name);
+      if (isDir(dir)) units.push({ key: `apps/${name}`, kind: "app", dir, root });
+    }
+  }
+  // workers/<product>/<name>
+  const workersBase = join(root, "workers");
+  if (existsSync(workersBase)) {
+    for (const product of readdirSync(workersBase).sort()) {
+      const productDir = join(workersBase, product);
+      if (!isDir(productDir)) continue;
+      for (const name of readdirSync(productDir).sort()) {
+        const dir = join(productDir, name);
+        if (isDir(dir))
+          units.push({ key: `workers/${product}/${name}`, kind: "worker", dir, root });
+      }
     }
   }
   const packagesRoot = join(root, "packages");

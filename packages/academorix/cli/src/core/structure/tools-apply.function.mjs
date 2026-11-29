@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fixups } from "../../config/tools-fixups.config.mjs";
 import { BUILTIN_COMMANDS, RUNWAY_BIN, shimPaths } from "../../config/tools-map.config.mjs";
-import { CLI, parseBody } from "./tools-plan.function.mjs";
+import { CLI, isShim, parseBody } from "./tools-plan.function.mjs";
 
 const CLI_BIN = `${CLI}/bin/academorix.mjs`;
 const git = (root, ...args) =>
@@ -28,7 +28,7 @@ const SKIP = [
 
 export function pendingMoves(root, plan) {
   const tracked = new Set(git(root, "ls-files").split("\n"));
-  return Object.keys(plan.files).filter((from) => tracked.has(from));
+  return Object.keys(plan.files).filter((from) => tracked.has(from) && !isShim(root, from));
 }
 
 export function applyMoves(root, plan, { only } = {}) {

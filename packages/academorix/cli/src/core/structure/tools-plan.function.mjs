@@ -249,8 +249,19 @@ function findCallers(root, toolFiles, scriptNames) {
   return out;
 }
 
+/** A file left at an old path by the shims phase (never a tool to move). */
+export function isShim(root, path) {
+  try {
+    return readFileSync(join(root, path), "utf8").includes("temporary shim (ACA-2841)");
+  } catch {
+    return false;
+  }
+}
+
 export function buildToolsPlan(root) {
-  const toolFiles = lines(git(root, "ls-files", ...TOOL_DIRS.map((d) => `tools/${d}`))).sort();
+  const toolFiles = lines(git(root, "ls-files", ...TOOL_DIRS.map((d) => `tools/${d}`)))
+    .sort()
+    .filter((p) => !isShim(root, p));
   const scriptsPart = resolveRootScripts(root);
   const files = {};
   const undecidedFiles = [];

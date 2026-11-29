@@ -37,7 +37,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../../../../../..");
-const base = join(here, "fixtures/to-declaration/base");
+const base = join(here, "../../fixtures/codemod/codemods/fixtures/to-declaration/base");
 const script = join(here, "../../../src/scripts/codemod/codemods/to-declaration.script.mjs");
 const ts = loadTypeScript(repo);
 const ID = "platform/trinkets";
@@ -161,7 +161,10 @@ describe("the plan (dry run)", () => {
   });
 
   test("every reason the analyser can give has a sentence", () => {
-    const src = readFileSync(join(here, "to-declaration/analyse.mjs"), "utf8");
+    const src = readFileSync(
+      join(here, "../../../src/core/codemod/codemods/to-declaration/analyse.function.mjs"),
+      "utf8",
+    );
     const ids = new Set([...src.matchAll(/\b(?:hand|why)\("([a-z-]+)"/g)].map((m) => m[1]));
     assert.ok(ids.size > 20);
     for (const id of ids) assert.ok(id in REASONS, `reason ${id} is in REASONS`);

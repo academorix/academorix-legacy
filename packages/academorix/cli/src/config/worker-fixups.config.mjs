@@ -66,4 +66,17 @@ export const workerFixups = [
     to: "HERE.parents[3]",
     note: "same",
   },
+  {
+    file: `${W}/README.md`,
+    from: " ../../packages/",
+    to: " ../../../packages/",
+    all: true,
+    note: "the worker is one folder deeper",
+  },
+  {
+    file: `${W}/README.md`,
+    from: "(cd ../.. &&",
+    to: "(cd ../../.. &&",
+    note: "same",
+  },
 ];

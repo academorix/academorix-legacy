@@ -73,7 +73,23 @@ export function listUnits(root, files = trackedFiles(root)) {
       add(m[1], "package", { name: JSON.parse(readText(root, f)).name ?? null });
       continue;
     }
-    m = /^(apps|workers|infra|tests)\/([a-z0-9-]+)\//.exec(f);
+    m = /^workers\/([a-z]+)\/([a-z0-9-]+)\//.exec(f);
+    if (m) {
+      if (!units.has(`workers/${m[1]}/${m[2]}`)) {
+        const pj = existsSync(resolve(root, "workers", m[1], m[2], "package.json"))
+          ? JSON.parse(readText(root, `workers/${m[1]}/${m[2]}/package.json`)).name
+          : null;
+        add(`workers/${m[1]}/${m[2]}`, "worker", { name: pj ?? null });
+      }
+      continue;
+    }
+    // infra: a stack is infra/stacks/<product>/<name>, modules group by cloud (infra/modules/<cloud>)
+    m = /^infra\/(stacks\/[a-z]+\/[a-z0-9-]+|modules\/[a-z]+)\//.exec(f);
+    if (m) {
+      if (!units.has(`infra/${m[1]}`)) add(`infra/${m[1]}`, "infra", { name: null });
+      continue;
+    }
+    m = /^(apps|infra|tests)\/([a-z0-9-]+)\//.exec(f);
     if (m && !units.has(`${m[1]}/${m[2]}`)) {
       const pj = existsSync(resolve(root, m[1], m[2], "package.json"))
         ? JSON.parse(readText(root, `${m[1]}/${m[2]}/package.json`)).name

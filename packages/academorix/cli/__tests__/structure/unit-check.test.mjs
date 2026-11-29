@@ -43,8 +43,8 @@ put(`${flat}/README.md`, "# x\n");
 put(`${flat}/AGENTS.md`, "# no pii here\n");
 
 // A Python worker and the console, which another lane owns.
-put("workers/py/pyproject.toml", "[project]\n");
-put("workers/py/README.md", "# x\n");
+put("workers/p/py/pyproject.toml", "[project]\n");
+put("workers/p/py/README.md", "# x\n");
 put("apps/console/package.json", "{}");
 
 const rows = Object.fromEntries(checkUnits({ root }).map((r) => [r.unit, r]));
@@ -79,7 +79,7 @@ test("rules that wait for the pilot are pending, not failed", () => {
 
 test("a Python worker has no package.json, tsconfig or turbo file to fail", () => {
   for (const id of ["package-json", "tsconfig-role", "turbo-jsonc"])
-    assert.equal(status("workers/py", id), "n/a");
+    assert.equal(status("workers/p/py", id), "n/a");
 });
 
 test("a unit another lane owns is listed and carries its owner", () => {

@@ -1113,7 +1113,7 @@ client, a graph database driver, vLLM, Ultralytics or BoxMOT (both AGPL-3.0).
 - The job runs through `runner.ts`: `LocalFakeRunner` returns the shared fixture result (the Python
   worker's fake pipeline output, `packages/academorix/domain/src/video/fixtures/result-v1.json`);
   `BatchRunner` refuses until the video DPIA is signed. Results are validated against the strict
-  `VideoResultV1` (zod in the domain, pydantic in `workers/video-analysis`).
+  `VideoResultV1` (zod in the domain, pydantic in `workers/vision/video-analysis`).
 - Identity: shirt number plus the coach's confirmation, only for athletes with the `video_analysis`
   consent (`safety.videoConsents`); a withdrawal unlinks tracks and deletes their numbers.
 - Families see numbers only after the coach approves, only at or above 0.7 confidence; approved

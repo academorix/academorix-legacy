@@ -27,7 +27,7 @@ import { chooseGpuJobs, CLOUDRUN, CLOUDRUN_GPU } from "./runner-choice";
  * The Doha CPU job (ADR 0073): one Cloud Run job per Encore environment NAME, in GCP me-central1.
  *
  * - The map is EMPTY on purpose until infrastructure creates the job (Artifact Registry repository,
- *   the job from `workers/video-analysis/Dockerfile.cpu`, its own service account, and
+ *   the job from `workers/vision/video-analysis/Dockerfile.cpu`, its own service account, and
  *   `run.jobs.runWithOverrides` + execution read / cancel for this service's account on that job
  *   only; docs/runbooks/video-worker.md). Nothing is applied in this phase.
  * - It is validated when this module loads: an entry outside me-central1, or with a malformed

@@ -467,7 +467,7 @@
       "product": "oversight",
       "labels": ["os:unknown"]
     },
-    "workers/video-analysis": {
+    "workers/vision/video-analysis": {
       "product": "vision",
       "labels": ["os:unknown"]
     },
@@ -489,6 +489,26 @@
       "labels": ["os:unknown"]
     },
     "infra/stacks/figentra/ops": {
+      "product": "platform",
+      "labels": ["os:unknown"]
+    },
+    "infra/stacks/academorix/vision": {
+      "product": "vision",
+      "labels": ["os:unknown"]
+    },
+    "infra/stacks/academorix/edge": {
+      "product": "platform",
+      "labels": ["os:unknown"]
+    },
+    "infra/bootstrap": {
+      "product": "platform",
+      "labels": ["os:unknown"]
+    },
+    "infra/policies": {
+      "product": "platform",
+      "labels": ["os:unknown"]
+    },
+    "packages/academorix/typescript-config": {
       "product": "platform",
       "labels": ["os:unknown"]
     },
@@ -2437,6 +2457,6 @@
     "apps/sites/runway.yaml": "sites",
     "infra/stacks/academorix/platform/runway.yaml": "",
     "services/runway.yaml": "",
-    "workers/video-analysis/runway.yaml": "vision"
+    "workers/vision/video-analysis/runway.yaml": "vision"
   }
 }

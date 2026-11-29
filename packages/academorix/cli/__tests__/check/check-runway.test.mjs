@@ -163,9 +163,9 @@ test("R2: two files with the same unit key", () => {
 });
 
 test("R3: a folder nobody owns, one owned twice, one that does not exist", () => {
-  let r = runCheck({ root: base({ "workers/lonely/main.py": "x" }) });
+  let r = runCheck({ root: base({ "workers/p/lonely/main.py": "x" }) });
   assert.ok(
-    has(r.errors, "R3", /workers\/lonely: deployable folder workers\/lonely is in no unit/),
+    has(r.errors, "R3", /workers\/p\/lonely: deployable folder workers\/p\/lonely is in no unit/),
   );
   r = runCheck({
     root: base({
@@ -441,10 +441,10 @@ test("R10: a sha256 image digest is not a secret, a bare 64-hex run still is", (
 });
 
 test("--rules limits what is reported; a version 1 tree with no root file has no R0", () => {
-  const r = runCheck({ root: base({ "workers/lonely/main.py": "x" }), rules: "R1,R2" });
+  const r = runCheck({ root: base({ "workers/p/lonely/main.py": "x" }), rules: "R1,R2" });
   assert.deepEqual(r.errors, []);
   assert.equal(
-    runCheck({ root: base({ "workers/lonely/main.py": "x" }), rules: ["r3"] }).errors.length,
+    runCheck({ root: base({ "workers/p/lonely/main.py": "x" }), rules: ["r3"] }).errors.length,
     1,
   );
   assert.ok(!runCheck({ root: base() }).errors.some((f) => f.id === "R0"));
@@ -470,21 +470,21 @@ test("CLI: exit 0 and a count line on a passing tree, exit 1 with ERROR lines on
   const ok = cli("--root", base());
   assert.equal(ok.code, 0, ok.out);
   assert.match(ok.out, /check-runway: 0 errors, 0 warnings \(1 runway file\)/);
-  const bad = cli("--root", base({ "workers/lonely/main.py": "x" }));
+  const bad = cli("--root", base({ "workers/p/lonely/main.py": "x" }));
   assert.equal(bad.code, 1);
-  assert.match(bad.out, /^ERROR R3 workers\/lonely: /m);
+  assert.match(bad.out, /^ERROR R3 workers\/p\/lonely: /m);
   assert.match(bad.out, /check-runway: 1 error, 0 warnings/);
 });
 
 test("CLI: --rules filters the findings and the exit code follows what is reported", () => {
-  const tree1 = base({ "workers/lonely/main.py": "x" });
+  const tree1 = base({ "workers/p/lonely/main.py": "x" });
   assert.equal(cli("--root", tree1, "--rules", "R1,R2").code, 0);
   assert.equal(cli("--root", tree1, "--rules", "R3").code, 1);
   assert.equal(cli("--root", tree1, "--rules", "NOPE").code, 2);
 });
 
 test("CLI: --json prints errors and warnings", () => {
-  const r = cli("--root", base({ "workers/lonely/main.py": "x" }), "--json");
+  const r = cli("--root", base({ "workers/p/lonely/main.py": "x" }), "--json");
   const parsed = JSON.parse(r.out);
   assert.equal(parsed.errors[0].id, "R3");
   assert.deepEqual(parsed.warnings, []);

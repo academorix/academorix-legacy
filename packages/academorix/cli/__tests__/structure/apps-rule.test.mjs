@@ -121,6 +121,7 @@ test("the files the rule leaves alone", () => {
     "tools/scripts/codemods/rules/__tests__/x.mjs",
     ".agents/skills/turborepo/SKILL.md",
     "docs/adr/0060-oversight.md",
+    "apps/docs/src/internal/adr/0060-oversight.md",
     "docs/plans/signin-by-realm-2026-11-16.md",
     "docs/history/launch-2026-10/x.md",
     "docs/specs/051/x.md",

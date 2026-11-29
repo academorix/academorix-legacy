@@ -3,7 +3,7 @@
 //     translations (content/), every route (app/) and every public file (public/), taken from the tree of that commit;
 //     none of them may be missing now (a new page may be added, a page may never be lost)
 //   - the map of the docs move (.generated/structure/docs.json) sends no document into a public folder, and every file
-//     it keeps from the deleted plans goes to the internal collection
+//     it keeps from the deleted plans goes to the internal collection, as do the architecture decision records
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -63,10 +63,10 @@ test("the child-safety FAQ and the guides, which are not public today, stay inte
   );
 });
 
-test("the architecture decision records are not in the map: they stay where code and Linear cite them", () => {
-  assert.ok(!Object.keys(plan.files).some((f) => f.startsWith("docs/adr/")));
-  assert.deepEqual(
-    plan.stays.map((s) => s.folder),
-    ["docs/adr"],
-  );
+test("the architecture decision records move into the internal collection: nothing stays at the root", () => {
+  const adrs = Object.keys(plan.files).filter((f) => f.startsWith("docs/adr/"));
+  assert.ok(adrs.length >= 70);
+  for (const f of adrs)
+    assert.equal(plan.files[f].to, `${plan.internalRoot}/adr/${f.slice("docs/adr/".length)}`, f);
+  assert.equal(plan.stays, undefined);
 });

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix structure docs`: plans and applies moving the root docs/ folders (not docs/adr) into apps/docs/src/internal (the collection the public Help Centre build excludes), deleting docs/plans and docs/history, merging duplicates and rewriting every reference.
+// Purpose: `academorix structure docs`: plans and applies moving every root docs/ folder, the ADRs included, into apps/docs/src/internal (the collection the public Help Centre build excludes), deleting docs/plans and docs/history, merging duplicates and rewriting every reference, so no root docs/ folder is left.
 // Boundary: --plan writes .generated/structure/docs.json; --apply [--only <collection>] applies the committed map (idempotent; also fixes references added after the move); --check fails while a file is left to move or a reference still names an old path.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
@@ -19,7 +19,7 @@ export default defineCommand({
   group: "structure",
   name: "docs",
   summary:
-    "plan and apply the move of docs/ into apps/docs/src/internal (ADRs stay; plans and history deleted)",
+    "plan and apply the move of docs/ into apps/docs/src/internal (ADRs included; plans and history deleted)",
   options: {
     ...structureOptions,
     only: {

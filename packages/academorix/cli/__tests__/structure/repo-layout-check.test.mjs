@@ -123,7 +123,9 @@ test("root folders and loose root files outside the standard are reported, with 
     "tests/e2e/x.spec.ts",
     "docs/adr/0001.md",
   ]);
-  assert.deepEqual(of(f, "root-folder"), ["ci", "tests"]);
+  // a root docs/ folder is a finding: every document lives in apps/docs/src/internal (sections 1 and 8)
+  assert.deepEqual(of(f, "root-folder"), ["ci", "docs", "tests"]);
+  assert.match(f.find((x) => x.path === "docs").message, /apps\/docs\/src\/internal/);
   assert.deepEqual(of(f, "root-file").sort(), ["REMAINING-TASKS.md", "tsconfig.base.json"]);
   assert.match(f.find((x) => x.path === "REMAINING-TASKS.md").message, /Linear is the work list/);
   assert.match(f.find((x) => x.path === "ci").message, /tools\/ci/);

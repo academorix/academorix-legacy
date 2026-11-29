@@ -1,10 +1,10 @@
 // Academorix file contract:
-// Purpose: the decisions of `academorix structure docs` (Window B, ACA-2841): which root docs/ folder becomes which internal collection of apps/docs/src, which folders stay where they are (the ADRs), what is deleted, which files of the deleted folders are kept because live code, a test, an ADR or an AGENTS.md references them, and which files merge into another.
+// Purpose: the decisions of `academorix structure docs` (Window B, ACA-2841): which root docs/ folder becomes which internal collection of apps/docs/src (every folder, the ADRs included: no root docs/ folder is left), what is deleted, which files of the deleted folders are kept because live code, a test, an ADR or an AGENTS.md references them, and which files merge into another.
 // Boundary: data only; the planner (core/structure/docs-plan.function.mjs) turns it and the tracked tree into .generated/structure/docs.json.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
 
-/** The folder whose files move (the folders in STAYS keep their place in it). */
+/** The root folder whose files all move: nothing of it stays (no root docs/ folder). */
 export const DOCS_ROOT = "docs";
 
 /** The internal collection: read in the repository, never part of the public Help Centre build. */
@@ -25,9 +25,12 @@ export const REMOVED_AT = "cbc6fc6270";
  * generated into TypeScript modules from docs/policies/legal (the markdown itself is never served), and
  * docs/guides/README.md says the pilot guides are handed to academy staff and are not the Help Centre. A restructure
  * never changes what is public (apps/docs/scripts/public-pages.test.mjs pins it).
- * A folder that is in none of this table, STAYS and DELETED stops the planner, so a new folder needs a decision first.
+ * The architecture decision records are a collection like the others (the owner's rule, 30 Nov, ACA-2841: no root
+ * docs/ folder; it replaces the ruling of 29 Nov that kept them at docs/adr).
+ * A folder that is in neither this table nor DELETED stops the planner, so a new folder needs a decision first.
  */
 export const INTERNAL_COLLECTIONS = {
+  adr: "the architecture decision records",
   api: "the generated API catalogues (actions, events, measures, add-ons, residency) and the release baseline",
   blueprints: "generic how-tos that are not Academorix-specific",
   "domain-connect": "the Domain Connect template for custom domains",
@@ -42,15 +45,6 @@ export const INTERNAL_COLLECTIONS = {
   security: "the threat model, the pen-test pack and security audits",
   specs: "product specifications",
   standards: "engineering, UI and content standards",
-};
-
-/**
- * Folders of docs/ that do not move. The ADRs are repo-level decision records cited by their path from code, from
- * AGENTS.md files and from Linear (CTO ruling, 29 Nov, ACA-2841): they stay at docs/adr. Text inside a stay folder
- * still has its references to moved files rewritten, so its links keep resolving.
- */
-export const STAYS = {
-  adr: "architecture decision records: cited by path from code, AGENTS.md and Linear",
 };
 
 /** Folders that are deleted: Linear is their home and git keeps their history. */
@@ -266,7 +260,7 @@ export const KEEP_OLD_PATHS = [
   {
     path: "apps/docs/__tests__/internal-collection.test.mjs",
     keep: "none",
-    why: "the docs move: it names the root docs folder that now holds only the ADRs",
+    why: "the docs move: it checks that the root docs folder is gone",
   },
   {
     path: "packages/academorix/cli/src/config/structure/docs-fixups.config.mjs",
@@ -282,6 +276,16 @@ export const KEEP_OLD_PATHS = [
     path: "packages/academorix/cli/__tests__/structure/docs-rewrite.test.mjs",
     keep: "none",
     why: "fixtures of this move",
+  },
+  {
+    path: "packages/academorix/cli/__tests__/structure/docs-rule.test.mjs",
+    keep: "none",
+    why: "fixtures of the WB-6 docs-homes rule: an ADR at either home",
+  },
+  {
+    path: "packages/academorix/cli/__tests__/structure/repo-layout-check.test.mjs",
+    keep: "none",
+    why: "fixtures of the layout check: a root docs folder is a finding",
   },
 ];
 

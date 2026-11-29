@@ -97,7 +97,6 @@ export const ROOT_FOLDERS = [
   "workers",
   "tools",
   "infra",
-  "docs",
   "assets",
   ".agents",
   ".claude",
@@ -107,6 +106,7 @@ export const ROOT_FOLDERS = [
 /** Where a root folder outside the list goes, when the standard says so. */
 const ROOT_FOLDER_HINTS = {
   ci: "merges into tools/ci/ (section 8, stage 1)",
+  docs: "goes: every document, the ADRs included, lives in apps/docs/src/internal/ (sections 1 and 8)",
   ".opencode": "is deleted (section 8)",
   tests: "open point (section 10): recommended to become the apps/e2e unit",
 };

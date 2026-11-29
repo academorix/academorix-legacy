@@ -16,7 +16,7 @@ import {
 import { dirname, join } from "node:path";
 import { fixups as defaultFixups } from "../../config/structure/docs-fixups.config.mjs";
 import * as defaults from "../../config/structure/docs-homes.config.mjs";
-import { collectionOf, staysPut } from "./docs-plan.function.mjs";
+import { collectionOf } from "./docs-plan.function.mjs";
 import { makeMapper, rewriteReferences, treeOracle } from "./docs-rewrite.function.mjs";
 
 const git = (root, ...args) =>
@@ -115,13 +115,8 @@ export function planRewrites(root, plan, { active, moving, cfg = defaults }) {
   const exists = treeOracle([...now, ...done]);
   const mapper = makeMapper(plan, active);
   const pinned = pinnedFiles(root, now);
-  // A file of a folder that stays (the ADRs) names moved files by relative links that carry no "docs": it is read too.
-  const staying = now.filter((f) => staysPut(f, cfg));
-  const files = new Set([
-    ...candidates(root),
-    ...staying,
-    ...[...moving].filter((f) => nowSet.has(f)),
-  ]);
+  // A moving file names its siblings by relative links that carry no "docs": it is read too.
+  const files = new Set([...candidates(root), ...[...moving].filter((f) => nowSet.has(f))]);
   const texts = new Map();
   const notes = [];
   const index = `${plan.internalRoot}/README.md`; // written from the map, old paths and all
@@ -169,14 +164,14 @@ export function internalIndex(plan) {
   const lines = [
     "# Internal documents",
     "",
-    "The internal collection of `apps/docs`: runbooks, security, policies, DPIAs, specs and standards. It is read in the",
-    "repository and is never part of the public Help Centre: `source.config.ts` builds only",
+    "The internal collection of `apps/docs`: architecture decision records, runbooks, security, policies, DPIAs, specs and",
+    "standards. It is read in the repository and is never part of the public Help Centre: `source.config.ts` builds only",
     `\`${plan.publicRoot.replace("apps/docs/", "")}\`, and \`scripts/check-public-build.mjs\` fails the build when any`,
     "document of this folder reaches the build output (`scripts/public-build.test.mjs` tests the check).",
     "",
     "Moved here from the root `docs/` folder by `academorix structure docs` (Window B, ACA-2841; the map is",
-    "`.generated/structure/docs.json`). The architecture decision records stay at `docs/adr`: code, AGENTS.md files and",
-    "Linear cite them by that path. `docs/plans` and `docs/history` were deleted: Linear holds the plans and git keeps",
+    "`.generated/structure/docs.json`), the architecture decision records included: the repository has no root `docs/`",
+    "folder. `docs/plans` and `docs/history` were deleted: Linear holds the plans and git keeps",
     `the history. A reference to a deleted document is written \`${plan.removedAt}:<path>\`; read it with`,
     `\`git show ${plan.removedAt}:<path>\`.`,
     "",

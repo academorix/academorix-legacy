@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as realConfig from "../../src/config/structure/docs-homes.config.mjs";
 import { formattable } from "../../src/core/structure/docs-apply.function.mjs";
-import { buildDocsPlan, entryFor, staysPut } from "../../src/core/structure/docs-plan.function.mjs";
+import { buildDocsPlan, entryFor } from "../../src/core/structure/docs-plan.function.mjs";
 import { makeMapper } from "../../src/core/structure/docs-rewrite.function.mjs";
 
 /** A small configuration in the shape of docs-homes.config.mjs. */
@@ -11,8 +11,7 @@ const cfg = {
   INTERNAL_ROOT: "apps/docs/src/internal",
   PUBLIC_ROOT: "apps/docs/content/docs",
   REMOVED_AT: "abc1234567",
-  INTERNAL_COLLECTIONS: { runbooks: "procedures", blueprints: "how-tos" },
-  STAYS: { adr: "decisions cited by path" },
+  INTERNAL_COLLECTIONS: { adr: "decisions", runbooks: "procedures", blueprints: "how-tos" },
   DELETED: ["plans", "history"],
   RESCUES: [
     {
@@ -43,10 +42,10 @@ const tree = [
   "docs/history/old/notes.md",
 ];
 
-test("every docs file gets one decision, and the ADRs have none: they stay", () => {
-  assert.equal(entryFor("docs/adr/0001-first.md", cfg), null);
-  assert.equal(staysPut("docs/adr/0001-first.md", cfg), true);
-  assert.equal(staysPut("docs/runbooks/ci.md", cfg), false);
+test("every docs file gets one decision, the ADRs too: nothing stays at the root", () => {
+  assert.deepEqual(entryFor("docs/adr/0001-first.md", cfg), {
+    to: "apps/docs/src/internal/adr/0001-first.md",
+  });
   assert.deepEqual(entryFor("docs/runbooks/ci.md", cfg), {
     to: "apps/docs/src/internal/runbooks/ci.md",
   });
@@ -60,18 +59,24 @@ test("every docs file gets one decision, and the ADRs have none: they stay", () 
   assert.equal(entryFor("docs/unknown/x.md", cfg), null);
 });
 
-test("an unclassified folder stops the planner with the file named", () => {
+test("an unclassified folder or a loose docs file stops the planner with the file named: nothing stays", () => {
   assert.throws(
     () => buildDocsPlan({ tracked: [...tree, "docs/sales/deck.md"], cfg }),
     /unclassified \(add its folder to docs-homes\.config\.mjs\): docs\/sales\/deck\.md/,
   );
+  assert.throws(
+    () => buildDocsPlan({ tracked: [...tree, "docs/README.md"], cfg }),
+    /unclassified \(add its folder to docs-homes\.config\.mjs\): docs\/README\.md/,
+  );
 });
 
-test("the map leaves the ADRs out, records that they stay and who references each kept file", () => {
+test("the map moves the ADRs into the internal collection and records who references each kept file", () => {
   const plan = buildDocsPlan({ tracked: tree, cfg });
-  assert.ok(!Object.keys(plan.files).some((f) => f.startsWith("docs/adr/")));
-  assert.equal(plan.collections.adr, undefined);
-  assert.deepEqual(plan.stays, [{ folder: "docs/adr", why: "decisions cited by path" }]);
+  assert.deepEqual(plan.files["docs/adr/0001-first.md"], {
+    to: "apps/docs/src/internal/adr/0001-first.md",
+  });
+  assert.equal(plan.collections.adr.home, "apps/docs/src/internal/adr");
+  assert.equal(Object.hasOwn(plan, "stays"), false);
   assert.deepEqual(
     plan.rescues.map((r) => [r.from, r.referencedBy]),
     [
@@ -83,7 +88,7 @@ test("the map leaves the ADRs out, records that they stay and who references eac
 
 test("the map counts every collection and is stable before, during and after the move", () => {
   const before = buildDocsPlan({ tracked: tree, cfg });
-  assert.deepEqual(before.summary, { files: 7, moved: 2, rescued: 2, merged: 1, deleted: 2 });
+  assert.deepEqual(before.summary, { files: 8, moved: 3, rescued: 2, merged: 1, deleted: 2 });
   assert.equal(before.collections.plans.kind, "deleted");
   assert.equal(before.collections.plans.rescued, 2);
   assert.equal(before.collections.runbooks.home, "apps/docs/src/internal/runbooks");
@@ -92,14 +97,31 @@ test("the map counts every collection and is stable before, during and after the
     .filter((f) => f !== "docs/runbooks/ci.md")
     .concat("apps/docs/src/internal/runbooks/ci.md");
   assert.deepEqual(buildDocsPlan({ tracked: half, committed: before, cfg }), before);
-  // after: only the ADRs are left under docs/
+  // after: nothing is left under docs/
   const after = [
+    "README.md",
+    "apps/docs/src/internal/adr/0001-first.md",
+    "apps/docs/src/internal/runbooks/ci.md",
+    "apps/docs/src/internal/blueprints/new.md",
+  ];
+  assert.deepEqual(buildDocsPlan({ tracked: after, committed: before, cfg }), before);
+});
+
+test("a tree an earlier map left with the ADRs at docs/adr plans the same map as the tree before any move", () => {
+  const full = buildDocsPlan({ tracked: tree, cfg });
+  const earlier = {
+    ...full,
+    files: Object.fromEntries(
+      Object.entries(full.files).filter(([f]) => !f.startsWith("docs/adr/")),
+    ),
+  };
+  const halfway = [
     "README.md",
     "docs/adr/0001-first.md",
     "apps/docs/src/internal/runbooks/ci.md",
     "apps/docs/src/internal/blueprints/new.md",
   ];
-  assert.deepEqual(buildDocsPlan({ tracked: after, committed: before, cfg }), before);
+  assert.deepEqual(buildDocsPlan({ tracked: halfway, committed: earlier, cfg }), full);
 });
 
 test("collisions are refused, also by letter case", () => {
@@ -121,22 +143,20 @@ test("a merge into a file that does not move is refused", () => {
   );
 });
 
-test("a merge into an ADR is refused: the ADRs do not move", () => {
-  const bad = {
+test("a merge into an ADR follows the ADR to its new home", () => {
+  const into = {
     ...cfg,
     MERGES: [{ from: "docs/runbooks/old.md", into: "docs/adr/0001-first.md", why: "x" }],
   };
-  assert.throws(
-    () => buildDocsPlan({ tracked: tree, cfg: bad }),
-    /merge target is not a moved file/,
-  );
+  const { map } = makeMapper(buildDocsPlan({ tracked: tree, cfg: into }));
+  assert.equal(map("docs/runbooks/old.md"), "apps/docs/src/internal/adr/0001-first.md");
 });
 
-test("the mapper: files, merges, deleted documents and folders; an ADR maps to nothing", () => {
+test("the mapper: files, merges, deleted documents and folders, the ADRs among them", () => {
   const plan = buildDocsPlan({ tracked: tree, cfg });
   const { map } = makeMapper(plan);
-  assert.equal(map("docs/adr/0001-first.md"), undefined);
-  assert.equal(map("docs/adr"), undefined);
+  assert.equal(map("docs/adr/0001-first.md"), "apps/docs/src/internal/adr/0001-first.md");
+  assert.equal(map("docs/adr"), "apps/docs/src/internal/adr");
   assert.equal(map("docs/runbooks/ci.md"), "apps/docs/src/internal/runbooks/ci.md");
   assert.equal(map("docs/runbooks/old.md"), "apps/docs/src/internal/blueprints/new.md");
   assert.equal(map("docs/plans/a.md"), "abc1234567:docs/plans/a.md");
@@ -177,9 +197,9 @@ test("the apply formats what it wrote with the files the pre-commit oxfmt job ch
   );
 });
 
-test("the real configuration: the ADRs stay, every kept plan file names who references it", () => {
-  assert.deepEqual(Object.keys(realConfig.STAYS), ["adr"]);
-  assert.equal(Object.hasOwn(realConfig.INTERNAL_COLLECTIONS, "adr"), false);
+test("the real configuration: the ADRs are an internal collection, nothing stays, every kept plan file names who references it", () => {
+  assert.equal("STAYS" in realConfig, false);
+  assert.equal(realConfig.INTERNAL_COLLECTIONS.adr, "the architecture decision records");
   for (const r of realConfig.RESCUES) {
     assert.ok(r.referencedBy.length > 0, `${r.from} has no referencer`);
     assert.ok(

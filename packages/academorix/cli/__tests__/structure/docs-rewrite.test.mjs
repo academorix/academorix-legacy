@@ -239,56 +239,66 @@ function gitFiles(root) {
     .filter(Boolean);
 }
 
-test("apply: the ADRs stay in place, their links to moved files follow, and a fixup with a shell pattern is written as it is", () => {
-  const stays = {
-    ...cfg,
-    INTERNAL_COLLECTIONS: { runbooks: "procedures", standards: "rules" },
-    STAYS: { adr: "cited" },
+test("apply: ADRs an earlier map left at docs/adr move with a later one; links and references follow, a shell-pattern fixup is written as it is, and a second run changes nothing", () => {
+  // The tree before any move, and the map of an earlier apply that left the ADRs where they were.
+  const before = buildDocsPlan({
+    tracked: [
+      "README.md",
+      ".github/previews.yml",
+      "docs/adr/0001-first.md",
+      "docs/runbooks/ci.md",
+      "docs/standards/ui.md",
+      "docs/plans/p.md",
+    ],
+    cfg,
+  });
+  const earlier = {
+    ...before,
+    files: Object.fromEntries(
+      Object.entries(before.files).filter(([f]) => !f.startsWith("docs/adr/")),
+    ),
   };
+  // The tree that earlier apply left: the ADR still at docs/adr, its links climbing to the moved files.
   const { root, read } = repo({
     "README.md": "Decisions: docs/adr/0001-first.md\n",
-    ".github/previews.yml": "if grep -qvE '^(docs/|\\.claude/)|\\.md$' <<<\"$files\"; then x; fi\n",
+    ".github/previews.yml":
+      "if grep -qvE '^(docs/|apps/docs/src/internal/|\\.claude/)|\\.md$' <<<\"$files\"; then x; fi\n",
     "docs/adr/0001-first.md":
-      "# First\n\nSee [ui](../standards/ui.md) and [ci](../runbooks/ci.md).\n",
-    "docs/runbooks/ci.md": "# CI\n\nDecision: [first](../adr/0001-first.md)\n",
-    "docs/standards/ui.md": "# UI\n",
-    "docs/plans/p.md": "# Plan\n",
+      "# First\n\nSee [ui](../../apps/docs/src/internal/standards/ui.md) and [ci](../../apps/docs/src/internal/runbooks/ci.md).\n",
+    "apps/docs/src/internal/runbooks/ci.md":
+      "# CI\n\nDecision: [first](../../../../../docs/adr/0001-first.md)\n",
+    "apps/docs/src/internal/standards/ui.md": "# UI\n",
   });
   const fixups = [
     {
       file: ".github/previews.yml",
-      from: "'^(docs/|\\.claude/)|\\.md$'",
-      to: "'^(docs/|apps/docs/src/internal/|\\.claude/)|\\.md$'",
+      from: "'^(docs/|apps/docs/src/internal/|\\.claude/)|\\.md$'",
+      to: "'^(apps/docs/src/internal/|\\.claude/)|\\.md$'",
       note: "a replacement text that holds $'",
     },
   ];
   try {
-    const plan = buildDocsPlan({ tracked: gitFiles(root), cfg: stays });
-    assert.deepEqual(Object.keys(plan.files).sort(), [
-      "docs/plans/p.md",
-      "docs/runbooks/ci.md",
-      "docs/standards/ui.md",
-    ]);
-    const done = applyDocs(root, plan, { cfg: stays, fixups });
-    assert.equal(done.moved, 2);
-    assert.equal(done.removed, 1);
-    assert.ok(existsSync(join(root, "docs/adr/0001-first.md")), "the ADR stays");
+    const plan = buildDocsPlan({ tracked: gitFiles(root), committed: earlier, cfg });
+    assert.deepEqual(plan, before, "the same map as from the tree before any move");
+    const done = applyDocs(root, plan, { cfg, fixups });
+    assert.deepEqual([done.moved, done.removed, done.fixups], [1, 0, 1]);
+    assert.equal(existsSync(join(root, "docs")), false, "no root docs/ folder is left");
     assert.equal(
-      read("docs/adr/0001-first.md"),
-      "# First\n\nSee [ui](../../apps/docs/src/internal/standards/ui.md) and [ci](../../apps/docs/src/internal/runbooks/ci.md).\n",
+      read("apps/docs/src/internal/adr/0001-first.md"),
+      "# First\n\nSee [ui](../standards/ui.md) and [ci](../runbooks/ci.md).\n",
     );
     assert.equal(
       read("apps/docs/src/internal/runbooks/ci.md"),
-      "# CI\n\nDecision: [first](../../../../../docs/adr/0001-first.md)\n",
+      "# CI\n\nDecision: [first](../adr/0001-first.md)\n",
     );
-    assert.equal(read("README.md"), "Decisions: docs/adr/0001-first.md\n");
+    assert.equal(read("README.md"), "Decisions: apps/docs/src/internal/adr/0001-first.md\n");
     assert.equal(
       read(".github/previews.yml"),
-      "if grep -qvE '^(docs/|apps/docs/src/internal/|\\.claude/)|\\.md$' <<<\"$files\"; then x; fi\n",
+      "if grep -qvE '^(apps/docs/src/internal/|\\.claude/)|\\.md$' <<<\"$files\"; then x; fi\n",
     );
     assert.deepEqual(pendingMoves(root, plan), []);
-    assert.deepEqual(staleReferences(root, plan, stays), []);
-    const again = applyDocs(root, plan, { cfg: stays, fixups });
+    assert.deepEqual(staleReferences(root, plan, cfg), []);
+    const again = applyDocs(root, plan, { cfg, fixups });
     assert.deepEqual([again.moved, again.removed, again.rewritten, again.fixups], [0, 0, 0, 0]);
   } finally {
     rmSync(root, { recursive: true, force: true });

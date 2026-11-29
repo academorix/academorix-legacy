@@ -1,23 +1,27 @@
 {
   "area": "docs",
-  "note": "Window B (ACA-2841): the root docs/ folders move into apps/docs/src/internal, a collection the public Help Centre build excludes, except docs/adr, which stays (repo-level decision records cited by path); docs/plans and docs/history are deleted (Linear holds the plans, git keeps the history) except the files live code, a test, an ADR or an AGENTS.md references, which are kept in the internal collection; duplicates merge. Nothing that is public today changes. A reference to a deleted document is written <removedAt>:<path>, which git show reads.",
+  "note": "Window B (ACA-2841): the root docs/ folders move into apps/docs/src/internal, a collection the public Help Centre build excludes, the architecture decision records included (docs/adr becomes its adr folder), so no root docs/ folder is left; docs/plans and docs/history are deleted (Linear holds the plans, git keeps the history) except the files live code, a test, an ADR or an AGENTS.md references, which are kept in the internal collection; duplicates merge. Nothing that is public today changes. A reference to a deleted document is written <removedAt>:<path>, which git show reads.",
   "removedAt": "cbc6fc6270",
   "internalRoot": "apps/docs/src/internal",
   "publicRoot": "apps/docs/content/docs",
-  "stays": [
-    {
-      "folder": "docs/adr",
-      "why": "architecture decision records: cited by path from code, AGENTS.md and Linear"
-    }
-  ],
   "summary": {
-    "files": 680,
-    "moved": 261,
+    "files": 754,
+    "moved": 335,
     "rescued": 49,
     "merged": 2,
     "deleted": 368
   },
   "collections": {
+    "adr": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/adr",
+      "purpose": "the architecture decision records",
+      "files": 74,
+      "moved": 74,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
     "api": {
       "kind": "internal",
       "home": "apps/docs/src/internal/api",
@@ -297,6 +301,228 @@
     }
   ],
   "files": {
+    "docs/adr/0001-delegation-to-opencode.md": {
+      "to": "apps/docs/src/internal/adr/0001-delegation-to-opencode.md"
+    },
+    "docs/adr/0002-alternate-app-icons.md": {
+      "to": "apps/docs/src/internal/adr/0002-alternate-app-icons.md"
+    },
+    "docs/adr/0003-whatsapp-cloud-api.md": {
+      "to": "apps/docs/src/internal/adr/0003-whatsapp-cloud-api.md"
+    },
+    "docs/adr/0004-malware-scanning-guardduty.md": {
+      "to": "apps/docs/src/internal/adr/0004-malware-scanning-guardduty.md"
+    },
+    "docs/adr/0005-native-passkeys-react-native-passkey.md": {
+      "to": "apps/docs/src/internal/adr/0005-native-passkeys-react-native-passkey.md"
+    },
+    "docs/adr/0006-academorix-pay-and-subscription-billing.md": {
+      "to": "apps/docs/src/internal/adr/0006-academorix-pay-and-subscription-billing.md"
+    },
+    "docs/adr/0006-research-pay-go-live-checks.md": {
+      "to": "apps/docs/src/internal/adr/0006-research-pay-go-live-checks.md"
+    },
+    "docs/adr/0007-ai-engine.md": {
+      "to": "apps/docs/src/internal/adr/0007-ai-engine.md"
+    },
+    "docs/adr/0008-sentry-mobile-errors.md": {
+      "to": "apps/docs/src/internal/adr/0008-sentry-mobile-errors.md"
+    },
+    "docs/adr/0009-native-social-sign-in-and-app-auth-links.md": {
+      "to": "apps/docs/src/internal/adr/0009-native-social-sign-in-and-app-auth-links.md"
+    },
+    "docs/adr/0010-package-and-service-structure.md": {
+      "to": "apps/docs/src/internal/adr/0010-package-and-service-structure.md"
+    },
+    "docs/adr/0011-uae-pass-in-identity.md": {
+      "to": "apps/docs/src/internal/adr/0011-uae-pass-in-identity.md"
+    },
+    "docs/adr/0012-identity-verification-service.md": {
+      "to": "apps/docs/src/internal/adr/0012-identity-verification-service.md"
+    },
+    "docs/adr/0013-desktop-app-scope.md": {
+      "to": "apps/docs/src/internal/adr/0013-desktop-app-scope.md"
+    },
+    "docs/adr/0014-domain-map-and-tenant-hosts.md": {
+      "to": "apps/docs/src/internal/adr/0014-domain-map-and-tenant-hosts.md"
+    },
+    "docs/adr/0015-ops-console.md": {
+      "to": "apps/docs/src/internal/adr/0015-ops-console.md"
+    },
+    "docs/adr/0016-durable-workflows-engine.md": {
+      "to": "apps/docs/src/internal/adr/0016-durable-workflows-engine.md"
+    },
+    "docs/adr/0017-provider-fakes.md": {
+      "to": "apps/docs/src/internal/adr/0017-provider-fakes.md"
+    },
+    "docs/adr/0018-api-hooks-generator.md": {
+      "to": "apps/docs/src/internal/adr/0018-api-hooks-generator.md"
+    },
+    "docs/adr/0019-define-endpoint-and-registry.md": {
+      "to": "apps/docs/src/internal/adr/0019-define-endpoint-and-registry.md"
+    },
+    "docs/adr/0020-session-entitlements-and-pricing-in-commerce.md": {
+      "to": "apps/docs/src/internal/adr/0020-session-entitlements-and-pricing-in-commerce.md"
+    },
+    "docs/adr/0021-academy-website.md": {
+      "to": "apps/docs/src/internal/adr/0021-academy-website.md"
+    },
+    "docs/adr/0022-outbound-webhooks.md": {
+      "to": "apps/docs/src/internal/adr/0022-outbound-webhooks.md"
+    },
+    "docs/adr/0023-wallet-passes-service.md": {
+      "to": "apps/docs/src/internal/adr/0023-wallet-passes-service.md"
+    },
+    "docs/adr/0024-ocr-document-processing.md": {
+      "to": "apps/docs/src/internal/adr/0024-ocr-document-processing.md"
+    },
+    "docs/adr/0026-shared-platform-packages-home-and-scopes.md": {
+      "to": "apps/docs/src/internal/adr/0026-shared-platform-packages-home-and-scopes.md"
+    },
+    "docs/adr/0027-tenant-form-builder-service.md": {
+      "to": "apps/docs/src/internal/adr/0027-tenant-form-builder-service.md"
+    },
+    "docs/adr/0028-expo-insights-no-observe.md": {
+      "to": "apps/docs/src/internal/adr/0028-expo-insights-no-observe.md"
+    },
+    "docs/adr/0029-coach-studio-operations-and-board-comments.md": {
+      "to": "apps/docs/src/internal/adr/0029-coach-studio-operations-and-board-comments.md"
+    },
+    "docs/adr/0030-organizations-above-academies.md": {
+      "to": "apps/docs/src/internal/adr/0030-organizations-above-academies.md"
+    },
+    "docs/adr/0031-document-template-body-format.md": {
+      "to": "apps/docs/src/internal/adr/0031-document-template-body-format.md"
+    },
+    "docs/adr/0032-custom-roles.md": {
+      "to": "apps/docs/src/internal/adr/0032-custom-roles.md"
+    },
+    "docs/adr/0033-academy-community-service.md": {
+      "to": "apps/docs/src/internal/adr/0033-academy-community-service.md"
+    },
+    "docs/adr/0034-video-provider-interface.md": {
+      "to": "apps/docs/src/internal/adr/0034-video-provider-interface.md"
+    },
+    "docs/adr/0035-community-client-dependencies.md": {
+      "to": "apps/docs/src/internal/adr/0035-community-client-dependencies.md"
+    },
+    "docs/adr/0036-kiosk-pin-lock-in-the-webview.md": {
+      "to": "apps/docs/src/internal/adr/0036-kiosk-pin-lock-in-the-webview.md"
+    },
+    "docs/adr/0037-ai-client-ui-tools.md": {
+      "to": "apps/docs/src/internal/adr/0037-ai-client-ui-tools.md"
+    },
+    "docs/adr/0038-ai-credits-ledger.md": {
+      "to": "apps/docs/src/internal/adr/0038-ai-credits-ledger.md"
+    },
+    "docs/adr/0039-ai-live-board-participant.md": {
+      "to": "apps/docs/src/internal/adr/0039-ai-live-board-participant.md"
+    },
+    "docs/adr/0040-background-job-resume-and-locks.md": {
+      "to": "apps/docs/src/internal/adr/0040-background-job-resume-and-locks.md"
+    },
+    "docs/adr/0041-video-analysis-pipeline.md": {
+      "to": "apps/docs/src/internal/adr/0041-video-analysis-pipeline.md"
+    },
+    "docs/adr/0042-object-detector-licence.md": {
+      "to": "apps/docs/src/internal/adr/0042-object-detector-licence.md"
+    },
+    "docs/adr/0043-ai-model-routing-and-prompt-caching.md": {
+      "to": "apps/docs/src/internal/adr/0043-ai-model-routing-and-prompt-caching.md"
+    },
+    "docs/adr/0044-platform-infrastructure-self-hosted-ops.md": {
+      "to": "apps/docs/src/internal/adr/0044-platform-infrastructure-self-hosted-ops.md"
+    },
+    "docs/adr/0045-video-worker-deployment.md": {
+      "to": "apps/docs/src/internal/adr/0045-video-worker-deployment.md"
+    },
+    "docs/adr/0046-regional-cells-data-residency.md": {
+      "to": "apps/docs/src/internal/adr/0046-regional-cells-data-residency.md"
+    },
+    "docs/adr/0047-apps-built-in-add-on-connection-pack.md": {
+      "to": "apps/docs/src/internal/adr/0047-apps-built-in-add-on-connection-pack.md"
+    },
+    "docs/adr/0048-modules-thin-services-logic-in-packages.md": {
+      "to": "apps/docs/src/internal/adr/0048-modules-thin-services-logic-in-packages.md"
+    },
+    "docs/adr/0049-add-on-boundary-and-manifest.md": {
+      "to": "apps/docs/src/internal/adr/0049-add-on-boundary-and-manifest.md"
+    },
+    "docs/adr/0050-api-catalogue-from-code.md": {
+      "to": "apps/docs/src/internal/adr/0050-api-catalogue-from-code.md"
+    },
+    "docs/adr/0050-website-revamp-exceptions.md": {
+      "to": "apps/docs/src/internal/adr/0050-website-revamp-exceptions.md"
+    },
+    "docs/adr/0051-service-and-package-structure.md": {
+      "to": "apps/docs/src/internal/adr/0051-service-and-package-structure.md"
+    },
+    "docs/adr/0052-shared-platform-packages-stay-local.md": {
+      "to": "apps/docs/src/internal/adr/0052-shared-platform-packages-stay-local.md"
+    },
+    "docs/adr/0053-apps-catalogue-row-and-gate.md": {
+      "to": "apps/docs/src/internal/adr/0053-apps-catalogue-row-and-gate.md"
+    },
+    "docs/adr/0054-ai-agent-tools-and-approvals-as-built.md": {
+      "to": "apps/docs/src/internal/adr/0054-ai-agent-tools-and-approvals-as-built.md"
+    },
+    "docs/adr/0055-support-stack-chatwoot-twenty.md": {
+      "to": "apps/docs/src/internal/adr/0055-support-stack-chatwoot-twenty.md"
+    },
+    "docs/adr/0056-realm-registry-and-sign-in-context.md": {
+      "to": "apps/docs/src/internal/adr/0056-realm-registry-and-sign-in-context.md"
+    },
+    "docs/adr/0057-authority-principal.md": {
+      "to": "apps/docs/src/internal/adr/0057-authority-principal.md"
+    },
+    "docs/adr/0058-venue-shape-model-and-3d-engine.md": {
+      "to": "apps/docs/src/internal/adr/0058-venue-shape-model-and-3d-engine.md"
+    },
+    "docs/adr/0060-oversight-own-contract-package.md": {
+      "to": "apps/docs/src/internal/adr/0060-oversight-own-contract-package.md"
+    },
+    "docs/adr/0061-oversight-privacy-levels-and-suppression.md": {
+      "to": "apps/docs/src/internal/adr/0061-oversight-privacy-levels-and-suppression.md"
+    },
+    "docs/adr/0062-oversight-route-table-source-of-truth.md": {
+      "to": "apps/docs/src/internal/adr/0062-oversight-route-table-source-of-truth.md"
+    },
+    "docs/adr/0063-oversight-wire-protocol.md": {
+      "to": "apps/docs/src/internal/adr/0063-oversight-wire-protocol.md"
+    },
+    "docs/adr/0064-oversight-jurisdiction-profile-and-languages.md": {
+      "to": "apps/docs/src/internal/adr/0064-oversight-jurisdiction-profile-and-languages.md"
+    },
+    "docs/adr/0065-oversight-authority-audit-and-governed-writes.md": {
+      "to": "apps/docs/src/internal/adr/0065-oversight-authority-audit-and-governed-writes.md"
+    },
+    "docs/adr/0066-oversight-regional-cells-and-apps-catalogue.md": {
+      "to": "apps/docs/src/internal/adr/0066-oversight-regional-cells-and-apps-catalogue.md"
+    },
+    "docs/adr/0067-landing-architecture-and-delivery.md": {
+      "to": "apps/docs/src/internal/adr/0067-landing-architecture-and-delivery.md"
+    },
+    "docs/adr/0068-landing-languages.md": {
+      "to": "apps/docs/src/internal/adr/0068-landing-languages.md"
+    },
+    "docs/adr/0069-generated-live-shot-frames.md": {
+      "to": "apps/docs/src/internal/adr/0069-generated-live-shot-frames.md"
+    },
+    "docs/adr/0070-ops-website-control.md": {
+      "to": "apps/docs/src/internal/adr/0070-ops-website-control.md"
+    },
+    "docs/adr/0071-console-base-components-stackra-ui.md": {
+      "to": "apps/docs/src/internal/adr/0071-console-base-components-stackra-ui.md"
+    },
+    "docs/adr/0072-one-layout-for-every-repo.md": {
+      "to": "apps/docs/src/internal/adr/0072-one-layout-for-every-repo.md"
+    },
+    "docs/adr/0073-video-analysis-cpu-doha.md": {
+      "to": "apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md"
+    },
+    "docs/adr/README.md": {
+      "to": "apps/docs/src/internal/adr/README.md"
+    },
     "docs/api/actions.json": {
       "to": "apps/docs/src/internal/api/actions.json"
     },

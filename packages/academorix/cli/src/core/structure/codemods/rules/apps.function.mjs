@@ -4,7 +4,7 @@
 //   tool or a developer follows) and the old package name (@academorix/<old>: package.json, pnpm filters, turbo filters,
 //   manifests, changesets), the placement table and the generated product map and measures that name an app, and the formatter.
 // Boundary: whole app folders only (a plan move whose from and to are both apps/<name>); never edits the lockfile (the window runner
-//   regenerates it), third-party skill texts (.agents/skills), records (docs/adr, plans, history, specs, releases, dated files),
+//   regenerates it), third-party skill texts (.agents/skills), records (the ADRs at docs/adr or apps/docs/src/internal/adr, plans, history, specs, releases, dated files),
 //   move plans and rules; a path or a package name only, never a host, worker, cookie, environment or debt-id name; dry run
 //   prints every file and line it would change and writes nothing.
 // Runtime: node
@@ -23,6 +23,8 @@ const LIVE_DOCS =
   /^docs\/(standards|runbooks|policies|api|blueprints|integrations|product\/sales)\//;
 // Record homes inside the docs tree (the docs-homes plan, window B WB-6): left alone even under a live home.
 const RECORD_DOCS = /^docs\/(history|product\/design|policies\/legal)\//;
+// The ADRs at their home since the docs move (ACA-2841, no root docs/ folder): records there as under docs/adr.
+const ADR_HOME = /^apps\/docs\/src\/internal\/adr\//;
 /** True for a file the rule leaves alone. */
 const CODEMOD_FILES =
   /^packages\/academorix\/cli\/(?:src\/(?:scripts|core|config)\/(?:structure|codemod)\/codemods\/|__tests__\/(?:structure|codemod)\/)/;
@@ -31,6 +33,7 @@ export function skipFile(f) {
   if (f === "pnpm-lock.yaml" || GENERATED.has(f)) return true; // the lockfile and the product map are made again
   if (f.startsWith("tools/scripts/codemods/") || CODEMOD_FILES.test(f)) return true; // plans, rules and their tests name the old paths on purpose
   if (f.startsWith(".agents/skills/")) return true; // third-party skill texts use `apps/web` as a generic example
+  if (ADR_HOME.test(f)) return true; // the architecture decision records are records
   if (f.startsWith("docs/")) {
     if (/\d{4}-\d{2}-\d{2}/.test(f)) return true; // a dated file is a record
     return RECORD_DOCS.test(f) || !(/^docs\/[^/]+\.md$/.test(f) || LIVE_DOCS.test(f)); // adr, plans, history, specs, releases are records

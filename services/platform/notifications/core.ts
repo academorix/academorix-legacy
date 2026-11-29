@@ -74,7 +74,7 @@ import {
   type FamilyContext,
 } from "./family-copy";
 import { staffCopy } from "./templates";
-import { smsText, textNotice } from "./text-copy";
+import { kindOnlyPush, pushNotice, smsText, textNotice } from "./text-copy";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -1686,6 +1686,16 @@ export async function fallbackAfterAsyncFailure(
  * The words one channel sends: the academy's published copy for the recipient's language (2.47),
  * else — for a staff kind — the kind-only staff copy in that language (row 15.12, templates.ts),
  * else the producer's text. `context` resolves the language once, only when it is needed.
+ *
+ * A push of a safeguarding, attendance, document or progress kind (spec 050 Requirement 15.2,
+ * `kindOnlyPush`) never sends the producer's text, which may name the child or the person who
+ * collected them: it sends the kind-only words (`pushNotice`), and an academy's own push wording
+ * fills its `{{defaultTitle}}` / `{{defaultBody}}` with those words and reads none of the notice's
+ * data. Built-in family copy (name-free) still wins where the kind has it. A team family's goal
+ * push (`schedule.match_goal`) sends its own words, team and score with no child's name or id, and
+ * an academy's wording for it may place only the common slots (`copy.ts` `LISTED_VARIABLES_ONLY`);
+ * only the scorer's own guardians and the scorer themself are addressed the named
+ * `schedule.match_goal_own_child` (`matchIntents`, ACA-368 CTO ruling 28 Nov).
  */
 export async function channelText(
   em: EntityManager,
@@ -1693,12 +1703,18 @@ export async function channelText(
   channel: string,
   context: Parameters<typeof renderCopy>[3],
 ): Promise<{ title: string; body: string; overridden: boolean }> {
-  const copy = await renderCopy(em, n, channel, context);
+  let resolved: Awaited<ReturnType<typeof context>> | undefined;
+  const once = async () => (resolved ??= await context());
+  const source =
+    channel === "push" && kindOnlyPush(n)
+      ? { ...n, ...pushNotice(n, (await once()).locale), data: {} }
+      : n;
+  const copy = await renderCopy(em, source, channel, once);
   if (copy.overridden) return copy;
   if (n.category !== "staff") {
     // U3: the built-in family wording in the recipient's language, times in the academy's zone.
     if (!hasFamilyCopy(n.category, n.kind)) return copy;
-    const c = await context();
+    const c = await once();
     const family = familyCopy(n.category, n.kind, n.data, {
       locale: c.locale,
       timeZone: c.timeZone ?? DEFAULT_TIME_ZONE,
@@ -1706,7 +1722,7 @@ export async function channelText(
     });
     return family ? { ...family, overridden: false } : copy;
   }
-  const staff = staffCopy(n.category, n.kind, (await context()).locale);
+  const staff = staffCopy(n.category, n.kind, (await once()).locale);
   return staff ? { ...staff, overridden: false } : copy;
 }
 

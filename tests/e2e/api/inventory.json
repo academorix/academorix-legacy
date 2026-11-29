@@ -338929,7 +338929,7 @@
      "breaks"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:836"
+   "source": "services/academy/scheduling/internal.ts:845"
   },
   {
    "service": "scheduling",
@@ -339664,7 +339664,7 @@
      "labels"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:1101"
+   "source": "services/academy/scheduling/internal.ts:1110"
   },
   {
    "service": "scheduling",
@@ -339737,7 +339737,7 @@
      "lineupId"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:1051"
+   "source": "services/academy/scheduling/internal.ts:1060"
   },
   {
    "service": "scheduling",
@@ -340024,7 +340024,7 @@
      "sessions"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:661"
+   "source": "services/academy/scheduling/internal.ts:670"
   },
   {
    "service": "scheduling",
@@ -340852,7 +340852,7 @@
      "users"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:616"
+   "source": "services/academy/scheduling/internal.ts:625"
   },
   {
    "service": "scheduling",
@@ -340992,7 +340992,7 @@
      "created"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:891"
+   "source": "services/academy/scheduling/internal.ts:900"
   },
   {
    "service": "scheduling",
@@ -341042,14 +341042,33 @@
         "relation"
        ]
       }
+     },
+     "selves": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "userId": {
+         "type": "string"
+        },
+        "athleteId": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "userId",
+        "athleteId"
+       ]
+      }
      }
     },
     "required": [
      "teamName",
-     "users"
+     "users",
+     "selves"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:572"
+   "source": "services/academy/scheduling/internal.ts:574"
   },
   {
    "service": "scheduling",
@@ -341204,7 +341223,7 @@
      "teams"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:773"
+   "source": "services/academy/scheduling/internal.ts:782"
   },
   {
    "service": "scheduling",
@@ -341496,7 +341515,7 @@
     ],
     "name": "ResourceWire"
    },
-   "source": "services/academy/scheduling/internal.ts:947"
+   "source": "services/academy/scheduling/internal.ts:956"
   },
   {
    "service": "scheduling",

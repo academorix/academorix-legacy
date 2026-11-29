@@ -127,6 +127,23 @@ export interface CopySource {
 }
 
 /**
+ * ACA-368: keys whose copy is filled from the common slots and the key's own list only, never from
+ * another `data` field. A team family's goal push names no child: even a row stored without the
+ * save check (`unknownVariables`, which already refuses any other slot) can't place the scorer's
+ * name or athlete id.
+ */
+export const LISTED_VARIABLES_ONLY: ReadonlySet<string> = new Set(["schedule.match_goal"]);
+
+/** The notice's `data` an academy's copy may read for this key. */
+function copyData(key: string, data: unknown): Record<string, unknown> {
+  if (typeof data !== "object" || data === null) return {};
+  const entries = Object.entries(data);
+  if (!LISTED_VARIABLES_ONLY.has(key)) return Object.fromEntries(entries);
+  const listed = TEMPLATE_VARIABLES[key] ?? {};
+  return Object.fromEntries(entries.filter(([name]) => name in listed));
+}
+
+/**
  * Pick the published row for the recipient's language and fill it. No row for that language ⇒
  * the producer's text (the catalogue default); never another language's copy.
  */
@@ -140,7 +157,7 @@ export function applyCopy(
   const row = rows.find((r) => r.locale === locale);
   if (!row) return { title: n.title, body: n.body };
   const vars = {
-    ...(n.data as Record<string, unknown>),
+    ...copyData(`${n.category}.${n.kind}`, n.data),
     academyName,
     defaultTitle: n.title,
     defaultBody: n.body,

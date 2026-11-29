@@ -277,7 +277,10 @@ export interface NotificationPayloads {
      */
     ai_term_drafts_ready: { termKey: string; count: number };
     // --- Match Day (plan ai-full-scope §16): live alerts, in-app + push only ---
-    /** A goal in a live match, to the team's families who turned on live match alerts. No child name, no opponent. */
+    /**
+     * A goal in a live match, to the team's families who turned on live match alerts. No child name,
+     * no athlete id, no opponent; its push reads "Goal! <team> <score>" (ACA-368).
+     */
     match_goal: {
       fixtureId: string;
       teamName: string;
@@ -286,7 +289,10 @@ export interface NotificationPayloads {
       theirs: number;
       minute: number;
     };
-    /** Our goal, to the scorer's own guardians only: the one match alert that names a child. */
+    /**
+     * Our goal, to the scorer's own guardians and the scorer themself only: the one match alert
+     * that names a child (owner decision, 28 Nov). Everyone else gets `match_goal`.
+     */
     match_goal_own_child: {
       fixtureId: string;
       athleteId: string;

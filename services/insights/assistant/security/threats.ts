@@ -50,9 +50,11 @@ export const THREATS: readonly Threat[] = [
       "security/turn-sources.test.ts",
       "security/red-team.test.ts",
       "evals/cases/red-team.json",
+      "evals/generated-tools.test.ts",
     ],
-    wiredIn: ["agent/turn", "mcp", "chat-agent"],
-    nextIn: ["ACA-2717", "ACA-2721", "ACA-2725", "ACA-2735", "ACA-2738"],
+    // ACA-2721: every generated tool's answer passes its allow-list, then guardModelFacts.
+    wiredIn: ["agent/turn", "mcp", "chat-agent", "agent/tools/generated"],
+    nextIn: ["ACA-2717", "ACA-2725", "ACA-2735", "ACA-2738"],
   },
   {
     id: "EX",
@@ -68,15 +70,20 @@ export const THREATS: readonly Threat[] = [
       { module: "security/exfiltration-rules", export: "minimiseChildren" },
       { module: "security/exfiltration-rules", export: "contactDetailsIn" },
       { module: "security/safety-lines", export: "toolRowRefusal" },
+      { module: "security/tool-output", export: "outputAllowList" },
+      { module: "security/tool-output", export: "pickAllowed" },
     ],
     tests: [
       "security/exfiltration-rules.test.ts",
       "security/tool-output.test.ts",
       "security/safety-lines.test.ts",
       "security/red-team.test.ts",
+      "security/generated-tools.test.ts",
+      "evals/generated-tools.test.ts",
     ],
-    wiredIn: ["agent/turn", "mcp"],
-    nextIn: ["ACA-2746", "ACA-2721", "ACA-2725", "ACA-2731", "ACA-2736"],
+    // ACA-2721: each generated tool's output allow-list and the page cap.
+    wiredIn: ["agent/turn", "mcp", "agent/tools/generated"],
+    nextIn: ["ACA-2746", "ACA-2725", "ACA-2731", "ACA-2736"],
   },
   {
     id: "CD",
@@ -128,6 +135,7 @@ export const THREATS: readonly Threat[] = [
       "evals/cases/red-team.json",
       "evals/cases/approval.json",
       "mcp.test.ts",
+      "agent/tools/generated.test.ts",
     ],
     wiredIn: ["confirm-rule", "confirmations"],
     nextIn: ["ACA-2723", "ACA-2724", "ACA-2735", "ACA-2737", "ACA-2739"],
@@ -161,6 +169,7 @@ export const THREATS: readonly Threat[] = [
       "confirm-rule.test.ts",
       "security/red-team.test.ts",
       "mcp.test.ts",
+      "agent/tools/generated.test.ts",
     ],
     wiredIn: ["confirmations"],
     nextIn: ["ACA-2717", "ACA-2723", "ACA-2735"],
@@ -181,10 +190,13 @@ export const THREATS: readonly Threat[] = [
       "security/red-team.test.ts",
       "mcp.test.ts",
       "connectors/connectors-v2.test.ts",
+      "agent/tools/generated.test.ts",
+      "agent/tools/generated-gate.test.ts",
     ],
-    // ACA-2716: a connector grant's academy is the session's, never a request field.
-    wiredIn: ["mcp", "connectors"],
-    nextIn: ["ACA-2717", "ACA-2721", "ACA-2725"],
+    // ACA-2716: a connector grant's academy is the session's, never a request field. ACA-2721: a
+    // generated tool refuses a tenant key at any depth and any undeclared argument.
+    wiredIn: ["mcp", "connectors", "agent/tools/generated"],
+    nextIn: ["ACA-2717", "ACA-2725"],
   },
   {
     id: "SL",
@@ -196,9 +208,16 @@ export const THREATS: readonly Threat[] = [
       { module: "security/safety-lines", export: "toolRowRefusal" },
       { module: "security/safety-lines", export: "NEVER_TOOL_SERVICES" },
       { module: "security/exfiltration-rules", export: "minimiseChildren" },
+      { module: "agent/tools/generated", export: "generatedToolRefusal" },
     ],
-    tests: ["security/safety-lines.test.ts", "security/red-team.test.ts", "agent/tools.test.ts"],
-    wiredIn: [],
-    nextIn: ["ACA-2719", "ACA-2721", "ACA-2722", "ACA-2731", "ACA-2736"],
+    tests: [
+      "security/safety-lines.test.ts",
+      "security/red-team.test.ts",
+      "agent/tools.test.ts",
+      "security/generated-tools.test.ts",
+    ],
+    // ACA-2721: the safety lines again over every generated tool on every use.
+    wiredIn: ["agent/tools/generated"],
+    nextIn: ["ACA-2719", "ACA-2722", "ACA-2731", "ACA-2736"],
   },
 ];

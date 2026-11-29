@@ -32,3 +32,27 @@ only with the person's single-use approval token, re-checked inside the write an
 ## Consequences
 
 - The owner decides, after a privacy review and the AI addendum, which rows become tools for which persona.
+
+## As built (ACA-2721, 29 Nov 2026)
+
+- **Which rows:** `tools/scripts/mcp-manifest.mjs` writes one row per catalogue row `toolRowRefusal` allows that is an
+  L0-L1 read or an approved write (decision 5), and leaves out a row whose arguments name a tenant, academy or scope.
+  `pnpm ai:tool-table` turns those rows into `services/insights/assistant/generated/tool-table.ts`, checking each again
+  against the catalogue; any row that would cross a line stops the generation.
+- **Output allow-lists (decision 3):** derived per tool from its endpoint's answer schema (`outputAllowList`): no special,
+  secret or personal field, no person's name, contact, bank detail, free text, secret, link, picture or health word.
+  A declaration's own `tool.fields` may only narrow it. Every answer is cut to the list (`pickAllowed`), then passes
+  `guardModelFacts`.
+- **Off by default (decision 2):** `tool.default` is false everywhere; the flag `ai.tools.generated` is off in
+  production and in no all-on list; an academy offers a tool only once its owner or admin lists it in the tenant
+  setting `ai.tools.generated.on` (empty by default). The gate also needs the person's iam permissions, the connector
+  grant's scope and their AI permission, and never serves an athlete under 18 or a role with no AI.
+- **Writes (decision 1):** a generated write returns the server-built card and runs only with a `ConfirmedWrite` for
+  exactly its arguments, with the token's Idempotency-Key.
+- **Evals (decision 6):** `services/insights/assistant/evals/generated/tool-cases.json` holds a case per tool;
+  `evals/generated-tools.test.ts` fails on a tool with no case and runs every case through the runtime.
+- **Denylist (decision 4):** `security/generated-tools.test.ts` over the table, shown to fail on planted L3 / L4,
+  sensitive and never-service rows.
+- **Open:** a generated write that no existing act permission fits (most of them) has no AI permission, so it is
+  offered only while `ai.permissions` is off; which permission governs such acts is the owner's call. The transport
+  (`tools/list` and `tools/call` on the MCP server module) is ACA-2725.

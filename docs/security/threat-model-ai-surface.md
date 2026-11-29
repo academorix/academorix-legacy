@@ -87,9 +87,11 @@ write their own copy.
 - **Tests:** `security/tool-output.test.ts`, `security/turn-sources.test.ts`, `security/red-team.test.ts`,
   `evals/cases/red-team.json`.
 - **Applied today:** `agent/turn.ts` (every read and write result), `mcp.ts` (every result), `chat-agent.ts`
-  (attachments).
-- **Must apply:** ACA-2717 channel adapter (forwarded messages); ACA-2738 email (bodies); ACA-2721 generated tools;
-  ACA-2725 MCP module; ACA-2735 WhatsApp.
+  (attachments). The generated tools (ACA-2721, `agent/tools/generated.ts`): every answer passes its output
+  allow-list, then `guardModelFacts` (`generatedFacts`), and the allow-list itself leaves out every free-text field,
+  description, subject, preview, draft and file name (`outputAllowList`).
+- **Must apply:** ACA-2717 channel adapter (forwarded messages); ACA-2738 email (bodies); ACA-2725 MCP module;
+  ACA-2735 WhatsApp.
 
 ### EX. Exfiltration
 
@@ -110,11 +112,17 @@ write their own copy.
   - `minimiseChildren` keeps a consented child's first name and handle and counts the rest.
   - `contactDetailsIn` finds an email address or phone number in text bound for a channel.
   - `toolRowRefusal` refuses every export row.
+  - `outputAllowList` and `pickAllowed` (`security/tool-output.ts`, ACA-2721): a generated tool's output allow-list
+    is derived from its endpoint's answer schema and keeps only scalar fields that cross no line (no special, secret
+    or personal field, no person's name, contact, bank detail, free text, secret, link, picture or health word, and
+    nothing the schema can't show). Every answer is cut to that list before the model reads it. A generated tool
+    names nobody, so a child is only ever counted.
 - **Tests:** `security/exfiltration-rules.test.ts`, `security/tool-output.test.ts`, `security/safety-lines.test.ts`,
-  `security/red-team.test.ts`.
-- **Applied today:** `agent/turn.ts` and `mcp.ts` (page cap and allow-lists).
-- **Must apply:** ACA-2746 (counts per grant and link, with `rateVerdict`); ACA-2721; ACA-2725; ACA-2731 (channel
-  fallback text through `contactDetailsIn`); ACA-2736 morning brief (`minimiseChildren`).
+  `security/red-team.test.ts`, `security/generated-tools.test.ts`, `evals/generated-tools.test.ts`.
+- **Applied today:** `agent/turn.ts` and `mcp.ts` (page cap and allow-lists); `agent/tools/generated.ts` (each
+  generated tool's allow-list and the page cap, ACA-2721).
+- **Must apply:** ACA-2746 (counts per grant and link, with `rateVerdict`); ACA-2725; ACA-2731 (channel fallback text
+  through `contactDetailsIn`); ACA-2736 morning brief (`minimiseChildren`).
 
 ### CD. Confused deputy
 
@@ -208,11 +216,15 @@ write their own copy.
   - `undeclaredArguments`: a tool's `additionalProperties: false` is enforced, not only advertised.
   - `grantAcademyMatches`.
 - **Tests:** `security/deputy-rules.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`,
-  `connectors/connectors-v2.test.ts`.
+  `connectors/connectors-v2.test.ts`, `agent/tools/generated.test.ts`, `agent/tools/generated-gate.test.ts`.
 - **Applied today:** `mcp.ts`. The chat agent's tool inputs are strict zod schemas of handles, so a tenant key is
   refused there already (`evals/cases/red-team.json`, the TI case). `connectors.ts` (ACA-2716): a connector grant
-  lives in the session's academy, never one a request names; another academy's grant or token finds nothing.
-- **Must apply:** ACA-2717, ACA-2721, ACA-2725.
+  lives in the session's academy, never one a request names; another academy's grant or token finds nothing. The
+  generated tools (ACA-2721): a catalogue row whose arguments name a tenant, academy or scope is never a tool
+  (`tenant_argument`, 13 rows); at call time `checkGeneratedArgs` refuses a tenant key at any depth and any
+  undeclared argument before the endpoint is called, and the gate (`generated-gate.ts`) reads the academy's own
+  switches from the session's academy only.
+- **Must apply:** ACA-2717, ACA-2725.
 
 ### SL. Safety lines
 
@@ -239,11 +251,17 @@ write their own copy.
     - an output allow-list naming a special or secret field (`docs/privacy/field-classes.json`).
   - `minimiseChildren`.
   - The chat agent's closed tool list (`agent/tools.test.ts`).
+  - `generatedToolRefusal` (`agent/tools/generated.ts`, ACA-2721): the same lines over every generated tool again
+    on every use, whatever the table says, plus off by default, no tenant argument and no refused output field.
 - **Tests:** `security/safety-lines.test.ts` (over the whole catalogue: every row switched on must pass),
-  `security/red-team.test.ts`, `agent/tools.test.ts`.
-- **Applied today:** the catalogue denylist test runs on every CI run. No generated tool is on (`ai.tools.generated`
-  off).
-- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2721, ACA-2722, ACA-2731, ACA-2736.
+  `security/red-team.test.ts`, `agent/tools.test.ts`, `security/generated-tools.test.ts` (the denylist test over the
+  generated tools: it fails on any L3 or L4 row, any sensitive row, the named services and every never-pattern, each
+  shown on a planted row).
+- **Applied today:** the catalogue denylist test runs on every CI run. The generated tools (ACA-2721): the manifest
+  (`pnpm api:mcp-manifest`) and the tool table (`pnpm ai:tool-table`) hold only eligible rows and refuse to generate
+  otherwise; `generatedToolRefusal` runs on every use. No generated tool is on: `ai.tools.generated` is off in
+  production and every academy's own list (`ai.tools.generated.on`) starts empty.
+- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2722, ACA-2731, ACA-2736.
 
 ## 3. Field classes the tools may return
 

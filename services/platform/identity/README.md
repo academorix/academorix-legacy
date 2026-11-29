@@ -154,6 +154,34 @@ with a kill switch). There is no sign-up.
   (seven days from an invite or an approved factor reset; until an approved recovery's usable time ends). So the
   inbox alone never gives a factor.
 
+## Backup codes for every account and the operator floor (ACA-2764)
+
+- **Every account with a second step has backup codes**, not only operators: ten are made when the account's first
+  factor of any kind turns on (an authenticator's first code, or a passkey registration on an account with none
+  left; `settleFactorOn`). A passkey added in the console or the app hands them back in its answer (the native
+  route `POST /identity/me/passkeys/native/verify` returns them outside the idempotency record, so a replay never
+  carries a code) and the page shows them once with copy and download (console) or save / share (mobile).
+- **Regenerating** (`/two-factor/generate-backup-codes`) needs a factor proved in the last ten minutes, voids every
+  earlier code, sends the `backup_codes_regenerated` email (the factor-changed alert, "backup codes regenerated", in
+  the account's language) and records `backup_codes.regenerated` (a count, never a code).
+- **Accepted** at the sign-in's second step, at step-up (`POST /identity/me/step-up` takes a backup code on an
+  account with a passkey and no authenticator) and at the lock screen; a reused code gets the same single refusal as
+  a wrong one.
+- **`GET /identity/me/security`** reports `backupCodesRemaining` for any account with a factor and
+  `backupCodesNeeded` (a factor, no unused code). The apps show "N of 10 left" on Sign-in and security (console
+  card, mobile row and screen) and nudge at 2 or fewer (`backupCodesView`, `@academorix/identity`).
+- **Members**: where the academy requires a second step for the role (`security.factor.requireFor`), the
+  requirement is a factor AND unused backup codes (`factor-enforcement.ts`, `securityStatusFrom`): past the grace
+  period a member with a factor but no codes keeps the session, loses the academy's grants and is sent to make codes.
+- **Operators, server rule** (`operatorEnrolmentComplete`, backup-code-rule.ts): Ops opens only with TWO second
+  factors (a passkey and the authenticator app, or two passkeys) plus unused backup codes. Below it the authHandler
+  keeps the session's factor stamp (so it can add the missing factor) but sets the operator state to `enrol`, which
+  every operator surface refuses (`operatorSessionBlock`, refusal `operator_enrolment_incomplete`). Ops's gate shows
+  what the account has and offers what is missing (board AuthSetup). Only a complete answer is cached (60 s); a
+  removed factor or the last code spent closes Ops again within that minute.
+- **TOTP window pinned** to six digits, 30 seconds and ±1 step (`TOTP_POLICY`; `totp-window.test.ts` proves ±1
+  accepted and ±2 refused through Better Auth's real route).
+
 ## Second-factor fallbacks, backup codes and operator recovery (ACA-2707)
 
 The owner was locked out of staging Ops on 28 Nov 2026: one passkey (iCloud Keychain), no authenticator app, no

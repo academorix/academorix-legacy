@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { safeFeed, safePlayback } from "./live-provider";
 import { FakeLiveProvider } from "./live-provider-fake";
+import { fakeLiveAllowed } from "./live-provider-env";
 
 describe("no WHIP ingest (ADR 0034 section 7, CD-21)", () => {
   it("passes an SRT or RTMPS feed through unchanged", () => {
@@ -79,5 +80,37 @@ describe("playback for the coach's app", () => {
       "deleteInput",
       "playback",
     ]);
+  });
+});
+
+describe("which provider serves the remote way (ADR 0081)", () => {
+  // Encore types staging, and even production-gcp, as "development": the type alone must never let the fake in.
+  const clouds = [
+    { name: "staging", type: "development", cloud: "encore" },
+    { name: "staging-gcp", type: "development", cloud: "gcp" },
+    { name: "staging-aws", type: "development", cloud: "aws" },
+    { name: "staging-gcp", type: "production", cloud: "gcp" },
+    { name: "production", type: "production", cloud: "encore" },
+    { name: "production-gcp", type: "development", cloud: "gcp" },
+    { name: "prod-aws", type: "production", cloud: "aws" },
+    { name: "prod", type: "development", cloud: "aws" },
+    { name: "dev", type: "development", cloud: "aws" },
+    { name: "pr42", type: "ephemeral", cloud: "encore" },
+  ];
+
+  it("offers no provider in staging, production or any other cloud environment", () => {
+    for (const env of clouds)
+      expect([env.name, env.type, fakeLiveAllowed(env)]).toEqual([env.name, env.type, false]);
+  });
+
+  it("refuses a staging or production name even when it claims to be a test run or local", () => {
+    expect(fakeLiveAllowed({ name: "staging-gcp", type: "test", cloud: "local" })).toBe(false);
+    expect(fakeLiveAllowed({ name: "production", type: "test", cloud: "local" })).toBe(false);
+    expect(fakeLiveAllowed({ name: "prod-eu", type: "development", cloud: "local" })).toBe(false);
+  });
+
+  it("allows the fake only under encore test and on a developer's own machine", () => {
+    expect(fakeLiveAllowed({ name: "test", type: "test", cloud: "local" })).toBe(true);
+    expect(fakeLiveAllowed({ name: "local", type: "development", cloud: "local" })).toBe(true);
   });
 });

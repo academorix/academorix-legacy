@@ -37,8 +37,9 @@
   (`liveForRecorder`) ends and leaves out any view whose session the gate no longer arms. A venue ticket is stored as
   SHA-256 only, opens one connection in one minute, and is checked by the box with its credential
   (`recorderLiveCheck`). Ingest to the provider is SRT or RTMPS only: every provider answer goes through `safeFeed`,
-  never around it, and WHIP is never handed to a box. The real remote provider is not chosen (the registry gives the fake
-  in tests and on a developer's machine, none in staging and production). No picture, name, check-in or consent answer
+  never around it, and WHIP is never handed to a box. The remote provider is ADR 0081's option (a), our own SRT to WHEP
+  server, built in its own follow-up; until then the registry gives the fake only under `encore test` and on a
+  developer's machine, and none in any cloud environment (staging and production names refuse it whatever their type). No picture, name, check-in or consent answer
   is stored; the audit holds ids, the way and a reason word.
 
 ## PII

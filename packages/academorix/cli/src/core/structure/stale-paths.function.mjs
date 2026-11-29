@@ -166,7 +166,7 @@ export function stalePathFindings({ files, read, productOf = new Map(), skip = P
 
 /**
  * shim: a temporary shim left at an old path (the callers outside the repo are moved, the shim goes). A tracked file at one of `shimPaths`,
- * or a code or script file that says in its first lines that it is a temporary shim.
+ * or a code or script file whose header comment starts with `Temporary shim`.
  */
 export function shimFindings({ files, read = null, paths = shimPaths }) {
   const out = [];
@@ -184,7 +184,7 @@ export function shimFindings({ files, read = null, paths = shimPaths }) {
     const text = read(f);
     if (
       typeof text === "string" &&
-      /^(?:\/\/|#)[^\n]*\btemporary shim\b/im.test(text.split("\n", 8).join("\n"))
+      /^(?:\/\/|#)\s*temporary shim\b/im.test(text.split("\n", 8).join("\n"))
     )
       out.push({
         rule: "shim",

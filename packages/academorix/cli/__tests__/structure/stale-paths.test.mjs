@@ -199,6 +199,7 @@ test("shim: a tracked file at a listed shim path, or one that says it is a tempo
     "tools/scripts/full-checks.sh",
     "scripts/old.sh",
     "scripts/new.sh",
+    "scripts/mention.sh",
     "apps/academorix/console/src/a.ts",
   ];
   const f = shimFindings({
@@ -208,6 +209,7 @@ test("shim: a tracked file at a listed shim path, or one that says it is a tempo
       "scripts/old.sh":
         "#!/bin/sh\n# Temporary shim: forwards to the CLI until the box cutover.\nexec x\n",
       "scripts/new.sh": "#!/bin/sh\n# temporary shims are listed in the config\nexec x\n",
+      "scripts/mention.sh": "#!/bin/sh\n# Purpose: a gate: no temporary shim is left\nexec x\n",
       "apps/academorix/console/src/a.ts": "// ordinary file\n",
     }),
   });

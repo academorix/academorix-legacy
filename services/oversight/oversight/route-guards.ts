@@ -65,6 +65,8 @@ export const OVERSIGHT_ROUTE_ROLES: Readonly<Record<string, readonly string[]>> 
   getOversightFigures: FIGURES_ROLES,
   listAuditEntries: AUDIT_READER_ROLES,
   getAnswerMediaSettings: ANSWER_MEDIA_READER_ROLES,
+  // The device key (ACA-860): the caller's own, for the role that carries out visits (`conductInspections`).
+  getInspectorDeviceKey: ["inspector"],
   getOversightMapTiles: MAP_ROLES,
   getOversightMapTileStyle: MAP_ROLES,
   getOversightMapTile: MAP_ROLES,

@@ -3,7 +3,8 @@ import { defineFieldClasses } from "@academorix/audit";
 /*
  * The data class of every field of oversight's entities (read by `tools/scripts/field-classes.mjs` into
  * `docs/privacy/field-classes.json`; nothing reads it at run time). Nothing here is personal: register
- * references, office / area ids, sport keys, licence words, dates and counts of academies.
+ * references, office / area ids, sport keys, licence words, dates and counts of academies; the one
+ * secret is an inspector's sealed device key.
  */
 export const FIELD_CLASSES = defineFieldClasses({
   RegisterAcademyRow: {
@@ -88,5 +89,18 @@ export const FIELD_CLASSES = defineFieldClasses({
     maxDurationMs: "internal",
     maxBytes: "internal",
     retainUntil: "internal",
+  },
+  // An inspector's device key (ACA-860): the official's user id (no name), the key id and times are
+  // internal; the sealed key is a key: never shown, never returned except to its own official.
+  InspectorDeviceKeyRow: {
+    authorityId: "internal",
+    officialId: "internal",
+    slot: "internal",
+    keyId: "internal",
+    sealKeyId: "internal",
+    keyBlob: "secret",
+    issuedAt: "internal",
+    rotateAt: "internal",
+    retiredAt: "internal",
   },
 });

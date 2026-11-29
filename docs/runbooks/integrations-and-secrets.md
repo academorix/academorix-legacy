@@ -51,6 +51,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `CalendarTokenEncryptionKey` | encrypts Google/Microsoft calendar tokens at rest | rotating breaks stored connections (users reconnect) |
 | `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
+| `OversightDeviceKeyEncryptionKey` | oversight: seals the inspectors' device keys at rest (ACA-860; the key each inspector's phone or tablet encrypts its offline outbox with). A keyring `<kid>:<base64 32 bytes>[,…]` (`echo "k1:$(openssl rand -base64 32)"`); the first entry seals, every entry opens. Infisical `/services/backend` first, then `sync-to-encore.sh`. Unset outside local runs: no key is handed out and the inspector app keeps its outbox in memory only (fails closed, nothing in the clear) | add a new first entry; remove the old one only 44 days later (no stored key is sealed under it then). Removing it sooner replaces every inspector's key, and an unsent offline visit sealed under the old one cannot be opened |
 | `SettingsEnvelopeKey` | encrypts secret-type settings | re-encrypt or re-enter |
 | `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | not set in staging on 2026-10-14 — set it before ZATCA testing (`REMAINING-TASKS.md` 18.15) |
 | `PhoneHashKey` | notifications: HMAC key of the SMS / WhatsApp suppression list (`text_suppressions`, ACA-2203). A keyring `<kid>:<value>[,…]`, each value 32+ random characters (`openssl rand -base64 32`); the first entry writes, every entry matches. Unset: a development key writes and always matches, so entries made before it was set keep holding | never remove an entry that wrote entries: a number listed under it would be texted again after STOP; add a new first entry instead |
@@ -75,8 +76,8 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 
 **Needed outside local / test** (the service refuses to run, or uses a dev key only locally): `BetterAuthSecret`
 (identity), `CalendarTokenEncryptionKey` (calendar-sync), `FootbarTokenEncryptionKey` (wearables),
-`SettingsEnvelopeKey` (settings), `PickupCodePepper` (safety), and the keyrings `SsoSecretKeyring` (identity) and
-`WebhookSecretKeyring` (webhooks). Keyrings are `<kid>:<base64 32 bytes>[,…]`; the first entry encrypts.
+`SettingsEnvelopeKey` (settings), `PickupCodePepper` (safety), and the keyrings `SsoSecretKeyring` (identity),
+`WebhookSecretKeyring` (webhooks) and `OversightDeviceKeyEncryptionKey` (oversight). Keyrings are `<kid>:<base64 32 bytes>[,…]`; the first entry encrypts.
 `ResendApiKey` is needed for real email (unset: email is skipped and links go to the local dev outbox); the SES pair
 only with `email.provider = ses`.
 

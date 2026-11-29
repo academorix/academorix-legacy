@@ -8,10 +8,11 @@
  *   node docs/reviews/lang-l06-sites/make.mjs --ingest <returned.csv> --lang ar     write fixes/<code>.json
  *
  * Two parts, from the real sources (needs no install; Node 22.18+ strips the types itself):
- *   FRAME   the words an academy site says itself: apps/sites/lib/labels.ts and v2-labels.ts.
- *           Only en, ar and ru exist in code (SiteLocale = en | ar | ru). For the other twelve the
- *           sheet pre-fills a word only when the landing dictionary has that exact English text,
- *           and says so in the "source" column.
+ *   FRAME   the words an academy site says itself: the `labels` and `v2` areas of the site word
+ *           catalogue (services/comms/marketing/seed/site-words.json; the retired
+ *           apps/sites/lib/labels.ts and v2-labels.ts held the same two tables). The seed writes en,
+ *           ar and ru. For the other twelve the sheet pre-fills a word only when the landing
+ *           dictionary has that exact English text, and says so in the "source" column.
  *   EDITOR  the console website editor and its settings: the catalog keys console.website.*,
  *           console.settings.website.*, console.onb.website.*, settings.item.website*,
  *           console.settings.domains.*. Translations come from the language's own catalog.
@@ -19,7 +20,7 @@
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import {
   ROOT,
@@ -68,21 +69,25 @@ function areaOf(key) {
   return p.slice(0, 3).join(".");
 }
 
-async function frameStrings() {
-  const [{ LABELS }, { V2_LABELS }] = await Promise.all([
-    import(pathToFileURL(join(ROOT, "apps/sites/lib/labels.ts")).href),
-    import(pathToFileURL(join(ROOT, "apps/sites/lib/v2-labels.ts")).href),
-  ]);
-  const flat = (o, p) =>
-    Object.entries(o).flatMap(([k, v]) =>
-      typeof v === "object" ? flat(v, `${p}.${k}`) : [[`${p}.${k}`, v]],
-    );
+/** The site word catalogue's seed: the frame's words in en, ar and ru. */
+const SITE_WORDS = "services/comms/marketing/seed/site-words.json";
+/** The catalogue areas of the frame, and the sheet id prefix each keeps. */
+const FRAME_AREAS = { labels: "sites.frame", v2: "sites.v2" };
+
+function frameStrings() {
+  const seed = JSON.parse(readFileSync(join(ROOT, SITE_WORDS), "utf8"));
+  const frame = (Array.isArray(seed) ? seed : []).flatMap((e) => {
+    const dot = typeof e?.key === "string" ? e.key.indexOf(".") : -1;
+    const prefix = dot > 0 ? FRAME_AREAS[e.key.slice(0, dot)] : undefined;
+    return prefix ? [{ id: `${prefix}.${e.key.slice(dot + 1)}`, entry: e }] : [];
+  });
   const get = (code) => {
     const c = code === "ar" || code === "ru" ? code : "en";
-    return Object.fromEntries([
-      ...flat(LABELS[c], "sites.frame"),
-      ...flat(V2_LABELS[c], "sites.v2"),
-    ]);
+    return Object.fromEntries(
+      frame
+        .filter(({ entry }) => typeof entry[c] === "string")
+        .map(({ id, entry }) => [id, entry[c]]),
+    );
   };
   return { en: get("en"), get };
 }
@@ -97,13 +102,7 @@ function frameUsage(key) {
       if (n.name === "node_modules" || n.name.startsWith(".")) continue;
       const p = join(d, n.name);
       if (n.isDirectory()) walk(p);
-      else if (
-        /\.tsx?$/.test(n.name) &&
-        !/\.test\./.test(n.name) &&
-        p !== join(dir, "lib/labels.ts") &&
-        p !== join(dir, "lib/v2-labels.ts")
-      )
-        hits.push(p);
+      else if (/\.tsx?$/.test(n.name) && !/\.test\./.test(n.name)) hits.push(p);
     }
   };
   walk(dir);
@@ -122,7 +121,7 @@ export async function buildRows(lang, shared) {
     const tr = lang.code === "ar" || lang.code === "ru" ? frame[key] : (dict[english] ?? "");
     const source =
       lang.code === "ar" || lang.code === "ru"
-        ? "site code (labels.ts)"
+        ? "site word catalogue"
         : tr
           ? "landing dictionary, exact English"
           : "none yet";
@@ -194,7 +193,7 @@ function ingest() {
     `${lang.code}: ${r.fix} fixes (${Object.keys(r.fixes).length} with text), ${r.fixWithoutText.length} marked Fix without text, ${r.open} still open`,
   );
   console.log(
-    "Keys starting console., settings. or mobile. go into the language's catalog file; keys starting sites. go into apps/sites/lib/labels.ts / v2-labels.ts.",
+    "Keys starting console., settings. or mobile. go into the language's catalog file; keys starting sites. go into the site word catalogue (Ops > Website words; sites.frame.* is labels.*, sites.v2.* is v2.*).",
   );
 }
 

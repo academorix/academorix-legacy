@@ -19,10 +19,7 @@
   "registry": "../../../services/endpoints.json",
   "encoreClient": "src/generated/encore-client.ts",
   "outDir": "src/generated",
-  "client": {
-    "type": "AcademorixClient",
-    "module": "src/client.ts"
-  },
+  "client": { "type": "AcademorixClient", "module": "src/client.ts" },
   "runtime": {
     "hooks": "src/react/endpoint-hooks.ts",
     "rules": "src/endpoint-registry.ts"
@@ -162,13 +159,7 @@
         },
         "people.athleteProfile": {
           "op": "get",
-          "hooks": [
-            {
-              "name": "useAthlete",
-              "call": "athlete",
-              "key": ["athlete", "profile"]
-            }
-          ]
+          "hooks": [{ "name": "useAthlete", "call": "athlete", "key": ["athlete", "profile"] }]
         },
         "people.athleteTimeline": {
           "hooks": [
@@ -179,27 +170,9 @@
             }
           ]
         },
-        "people.createAthlete": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["invoices"]
-            }
-          ]
-        },
-        "people.quickAddAthlete": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["invites"]
-            }
-          ]
-        },
-        "people.importAthletes": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["notifications"]
-            }
-          ]
-        },
+        "people.createAthlete": { "hooks": [{ "legacyInvalidates": ["invoices"] }] },
+        "people.quickAddAthlete": { "hooks": [{ "legacyInvalidates": ["invites"] }] },
+        "people.importAthletes": { "hooks": [{ "legacyInvalidates": ["notifications"] }] },
         "people.archiveAthletes": {
           "hooks": [],
           "why": "one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5)."
@@ -210,29 +183,12 @@
       "resources": ["walletPasses"],
       "legacyInvalidates": ["admin", "audit"],
       "endpoints": {
-        "wallet.listPasses": {
-          "hooks": [
-            {
-              "name": "useWalletPasses",
-              "call": "walletPasses"
-            }
-          ]
-        },
+        "wallet.listPasses": { "hooks": [{ "name": "useWalletPasses", "call": "walletPasses" }] },
         "wallet.issuePass": {
-          "hooks": [
-            {
-              "name": "useIssueWalletPassMutation",
-              "call": "issueWalletPass"
-            }
-          ]
+          "hooks": [{ "name": "useIssueWalletPassMutation", "call": "issueWalletPass" }]
         },
         "wallet.revokePass": {
-          "hooks": [
-            {
-              "name": "useRevokeWalletPassMutation",
-              "call": "revokeWalletPass"
-            }
-          ]
+          "hooks": [{ "name": "useRevokeWalletPassMutation", "call": "revokeWalletPass" }]
         }
       }
     },
@@ -247,10 +203,7 @@
           "hooks": [
             {
               "name": "useSearchEntities",
-              "arg": {
-                "kind": "scalar",
-                "name": "q"
-              },
+              "arg": { "kind": "scalar", "name": "q" },
               "nullable": true,
               "keepPrevious": true,
               "staleTime": 15000,
@@ -264,13 +217,7 @@
       "resources": ["trials"],
       "legacyInvalidates": ["admin", "audit"],
       "endpoints": {
-        "people.convertTrialCandidate": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["enrollment"]
-            }
-          ]
-        }
+        "people.convertTrialCandidate": { "hooks": [{ "legacyInvalidates": ["enrollment"] }] }
       }
     },
     "enrollment": {
@@ -289,11 +236,7 @@
       "endpoints": {
         "people.leadBoard": {
           "hooks": [
-            {
-              "name": "useAdminLeads",
-              "call": "adminLeads",
-              "key": ["enrollment", "leads"]
-            }
+            { "name": "useAdminLeads", "call": "adminLeads", "key": ["enrollment", "leads"] }
           ]
         },
         "people.getLead": {
@@ -308,11 +251,7 @@
         },
         "people.trialSessions": {
           "hooks": [
-            {
-              "name": "useTrialSessions",
-              "key": ["enrollment", "trialSessions"],
-              "gate": true
-            }
+            { "name": "useTrialSessions", "key": ["enrollment", "trialSessions"], "gate": true }
           ]
         },
         "people.listRegistrations": {
@@ -366,57 +305,24 @@
         },
         "people.registrationOptions": {
           "hooks": [
-            {
-              "name": "useRegistrationOptions",
-              "key": ["enrollment", "registrationOptions"]
-            }
+            { "name": "useRegistrationOptions", "key": ["enrollment", "registrationOptions"] }
           ]
         },
-        "people.updateLead": {
-          "hooks": [{}]
-        },
-        "people.moveLead": {
-          "hooks": [{}]
-        },
-        "people.logLeadActivity": {
-          "hooks": [{}]
-        },
-        "people.messageLeads": {
-          "hooks": [{}]
-        },
-        "people.bookTrial": {
-          "hooks": [{}]
-        },
-        "people.recordTrial": {
-          "hooks": [{}]
-        },
-        "people.submitRegistration": {
-          "hooks": [{}]
-        },
-        "people.decideRegistration": {
-          "hooks": [{}]
-        },
-        "people.joinWaitlist": {
-          "hooks": [{}]
-        },
-        "people.removeFromWaitlist": {
-          "hooks": [{}]
-        },
-        "people.sendOffer": {
-          "hooks": [{}]
-        },
-        "people.runWaitlist": {
-          "hooks": [{}]
-        },
-        "people.withdrawOffer": {
-          "hooks": [{}]
-        },
-        "people.extendOffer": {
-          "hooks": [{}]
-        },
-        "people.respondOffer": {
-          "hooks": [{}]
-        }
+        "people.updateLead": { "hooks": [{}] },
+        "people.moveLead": { "hooks": [{}] },
+        "people.logLeadActivity": { "hooks": [{}] },
+        "people.messageLeads": { "hooks": [{}] },
+        "people.bookTrial": { "hooks": [{}] },
+        "people.recordTrial": { "hooks": [{}] },
+        "people.submitRegistration": { "hooks": [{}] },
+        "people.decideRegistration": { "hooks": [{}] },
+        "people.joinWaitlist": { "hooks": [{}] },
+        "people.removeFromWaitlist": { "hooks": [{}] },
+        "people.sendOffer": { "hooks": [{}] },
+        "people.runWaitlist": { "hooks": [{}] },
+        "people.withdrawOffer": { "hooks": [{}] },
+        "people.extendOffer": { "hooks": [{}] },
+        "people.respondOffer": { "hooks": [{}] }
       }
     },
     "registers": {
@@ -436,34 +342,14 @@
     "invites": {
       "resources": ["invites"],
       "legacyInvalidates": ["admin", "audit"],
-      "endpoints": {
-        "people.familiesToChase": {
-          "hooks": [
-            {
-              "gate": true
-            }
-          ]
-        }
-      }
+      "endpoints": { "people.familiesToChase": { "hooks": [{ "gate": true }] } }
     },
     "regions": {
       "resources": ["regions"],
       "legacyInvalidates": ["tenancy", "admin", "audit"],
       "endpoints": {
-        "tenancy.moveBranchToRegion": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["data"]
-            }
-          ]
-        },
-        "tenancy.saveBillingRegion": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["data", "commerce"]
-            }
-          ]
-        }
+        "tenancy.moveBranchToRegion": { "hooks": [{ "legacyInvalidates": ["data"] }] },
+        "tenancy.saveBillingRegion": { "hooks": [{ "legacyInvalidates": ["data", "commerce"] }] }
       }
     },
     "rosters": {
@@ -475,12 +361,7 @@
       "legacyInvalidates": ["admin", "audit"],
       "endpoints": {
         "structure.listCustomAttributes": {
-          "hooks": [
-            {
-              "name": "useCustomAttributes",
-              "call": "customAttributes"
-            }
-          ]
+          "hooks": [{ "name": "useCustomAttributes", "call": "customAttributes" }]
         }
       }
     },
@@ -494,54 +375,23 @@
               "name": "useOcrJob",
               "call": "ocrJob",
               "nullable": true,
-              "pollWhile": {
-                "module": "src/ocr.ts",
-                "name": "ocrReading",
-                "ms": 2000
-              }
+              "pollWhile": { "module": "src/ocr.ts", "name": "ocrReading", "ms": 2000 }
             }
           ]
         },
         "ocr.submitJob": {
-          "hooks": [
-            {
-              "name": "useSubmitOcrJobMutation",
-              "call": "submitOcrJob"
-            }
-          ]
+          "hooks": [{ "name": "useSubmitOcrJobMutation", "call": "submitOcrJob" }]
         },
         "ocr.editField": {
-          "hooks": [
-            {
-              "name": "useEditOcrFieldMutation",
-              "call": "editOcrField"
-            }
-          ]
+          "hooks": [{ "name": "useEditOcrFieldMutation", "call": "editOcrField" }]
         },
         "ocr.confirmJob": {
-          "hooks": [
-            {
-              "name": "useConfirmOcrJobMutation",
-              "call": "confirmOcrJob"
-            }
-          ]
+          "hooks": [{ "name": "useConfirmOcrJobMutation", "call": "confirmOcrJob" }]
         },
         "ocr.discardJob": {
-          "hooks": [
-            {
-              "name": "useDiscardOcrJobMutation",
-              "call": "discardOcrJob"
-            }
-          ]
+          "hooks": [{ "name": "useDiscardOcrJobMutation", "call": "discardOcrJob" }]
         },
-        "ocr.retryJob": {
-          "hooks": [
-            {
-              "name": "useRetryOcrJobMutation",
-              "call": "retryOcrJob"
-            }
-          ]
-        }
+        "ocr.retryJob": { "hooks": [{ "name": "useRetryOcrJobMutation", "call": "retryOcrJob" }] }
       }
     },
     "hire": {
@@ -549,105 +399,42 @@
       "legacyInvalidates": ["facilities", "audit"],
       "endpoints": {
         "facilities.hireTerms": {
-          "hooks": [
-            {
-              "name": "useHireTerms",
-              "call": "hireTerms",
-              "gate": true
-            }
-          ]
+          "hooks": [{ "name": "useHireTerms", "call": "hireTerms", "gate": true }]
         },
         "facilities.setHireTerms": {
-          "hooks": [
-            {
-              "name": "useSetHireTermsMutation",
-              "call": "setHireTerms"
-            }
-          ]
+          "hooks": [{ "name": "useSetHireTermsMutation", "call": "setHireTerms" }]
         },
         "facilities.setHireTermsOff": {
-          "hooks": [
-            {
-              "name": "useSetHireTermsOffMutation",
-              "call": "setHireTermsOff"
-            }
-          ]
+          "hooks": [{ "name": "useSetHireTermsOffMutation", "call": "setHireTermsOff" }]
         },
         "facilities.hireExtras": {
-          "hooks": [
-            {
-              "name": "useHireExtras",
-              "call": "hireExtras",
-              "gate": true
-            }
-          ]
+          "hooks": [{ "name": "useHireExtras", "call": "hireExtras", "gate": true }]
         },
         "facilities.createHireExtra": {
-          "hooks": [
-            {
-              "name": "useCreateHireExtraMutation",
-              "call": "createHireExtra"
-            }
-          ]
+          "hooks": [{ "name": "useCreateHireExtraMutation", "call": "createHireExtra" }]
         },
         "facilities.updateHireExtra": {
-          "hooks": [
-            {
-              "name": "useUpdateHireExtraMutation",
-              "call": "updateHireExtra"
-            }
-          ]
+          "hooks": [{ "name": "useUpdateHireExtraMutation", "call": "updateHireExtra" }]
         },
         "facilities.setHireExtraActive": {
-          "hooks": [
-            {
-              "name": "useSetHireExtraActiveMutation",
-              "call": "setHireExtraActive"
-            }
-          ]
+          "hooks": [{ "name": "useSetHireExtraActiveMutation", "call": "setHireExtraActive" }]
         },
         "facilities.hireQuotes": {
           "hooks": [
-            {
-              "name": "useHireQuotes",
-              "call": "hireQuotes",
-              "keepPrevious": true,
-              "gate": true
-            }
+            { "name": "useHireQuotes", "call": "hireQuotes", "keepPrevious": true, "gate": true }
           ]
         },
         "facilities.hireQuote": {
-          "hooks": [
-            {
-              "name": "useHireQuote",
-              "call": "hireQuote",
-              "nullable": true
-            }
-          ]
+          "hooks": [{ "name": "useHireQuote", "call": "hireQuote", "nullable": true }]
         },
         "facilities.createHireQuote": {
-          "hooks": [
-            {
-              "name": "useCreateHireQuoteMutation",
-              "call": "createHireQuote"
-            }
-          ]
+          "hooks": [{ "name": "useCreateHireQuoteMutation", "call": "createHireQuote" }]
         },
         "facilities.setHireQuoteStatus": {
-          "hooks": [
-            {
-              "name": "useSetHireQuoteStatusMutation",
-              "call": "setHireQuoteStatus"
-            }
-          ]
+          "hooks": [{ "name": "useSetHireQuoteStatusMutation", "call": "setHireQuoteStatus" }]
         },
         "facilities.replaceHireQuote": {
-          "hooks": [
-            {
-              "name": "useReplaceHireQuoteMutation",
-              "call": "replaceHireQuote"
-            }
-          ]
+          "hooks": [{ "name": "useReplaceHireQuoteMutation", "call": "replaceHireQuote" }]
         }
       }
     },
@@ -655,15 +442,7 @@
       "resources": ["forms"],
       "legacyInvalidates": ["admin", "audit"],
       "endpoints": {
-        "forms.listForms": {
-          "hooks": [
-            {
-              "name": "useForms",
-              "call": "forms",
-              "gate": true
-            }
-          ]
-        },
+        "forms.listForms": { "hooks": [{ "name": "useForms", "call": "forms", "gate": true }] },
         "forms.getDraft": {
           "hooks": [
             {
@@ -686,41 +465,19 @@
           ]
         },
         "forms.saveDraft": {
-          "hooks": [
-            {
-              "name": "useSaveFormDraftMutation",
-              "call": "saveFormDraft"
-            }
-          ]
+          "hooks": [{ "name": "useSaveFormDraftMutation", "call": "saveFormDraft" }]
         },
         "forms.discardDraft": {
-          "hooks": [
-            {
-              "name": "useDiscardFormDraftMutation",
-              "call": "discardFormDraft"
-            }
-          ]
+          "hooks": [{ "name": "useDiscardFormDraftMutation", "call": "discardFormDraft" }]
         },
-        "forms.assignForm": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["enrollment"]
-            }
-          ]
-        }
+        "forms.assignForm": { "hooks": [{ "legacyInvalidates": ["enrollment"] }] }
       }
     },
     "gate-credentials": {
       "resources": ["gateCredentials"],
       "endpoints": {
         "attendance.listCredentials": {
-          "hooks": [
-            {
-              "name": "useAccessCredentials",
-              "call": "accessCredentials",
-              "gate": true
-            }
-          ]
+          "hooks": [{ "name": "useAccessCredentials", "call": "accessCredentials", "gate": true }]
         },
         "attendance.reportCredentialLost": {
           "hooks": [
@@ -732,10 +489,7 @@
         },
         "attendance.revokeCredential": {
           "hooks": [
-            {
-              "name": "useRevokeAccessCredentialMutation",
-              "call": "revokeAccessCredential"
-            }
+            { "name": "useRevokeAccessCredentialMutation", "call": "revokeAccessCredential" }
           ]
         }
       }
@@ -775,44 +529,19 @@
           ]
         },
         "webhooks.createEndpoint": {
-          "hooks": [
-            {
-              "name": "useCreateWebhookEndpointMutation",
-              "call": "createWebhookEndpoint"
-            }
-          ]
+          "hooks": [{ "name": "useCreateWebhookEndpointMutation", "call": "createWebhookEndpoint" }]
         },
         "webhooks.updateEndpoint": {
-          "hooks": [
-            {
-              "name": "useUpdateWebhookEndpointMutation",
-              "call": "updateWebhookEndpoint"
-            }
-          ]
+          "hooks": [{ "name": "useUpdateWebhookEndpointMutation", "call": "updateWebhookEndpoint" }]
         },
         "webhooks.rotateSecret": {
-          "hooks": [
-            {
-              "name": "useRotateWebhookSecretMutation",
-              "call": "rotateWebhookSecret"
-            }
-          ]
+          "hooks": [{ "name": "useRotateWebhookSecretMutation", "call": "rotateWebhookSecret" }]
         },
         "webhooks.sendTest": {
-          "hooks": [
-            {
-              "name": "useSendWebhookTestMutation",
-              "call": "sendWebhookTest"
-            }
-          ]
+          "hooks": [{ "name": "useSendWebhookTestMutation", "call": "sendWebhookTest" }]
         },
         "webhooks.replayDelivery": {
-          "hooks": [
-            {
-              "name": "useReplayWebhookDeliveryMutation",
-              "call": "replayWebhookDelivery"
-            }
-          ]
+          "hooks": [{ "name": "useReplayWebhookDeliveryMutation", "call": "replayWebhookDelivery" }]
         }
       }
     },
@@ -820,66 +549,23 @@
       "resources": ["privateSessions"],
       "legacyInvalidates": ["admin", "audit"],
       "endpoints": {
-        "scheduling.privateSessions": {
-          "hooks": [
-            {
-              "key": ["privateSessions", "board"]
-            }
-          ]
-        },
+        "scheduling.privateSessions": { "hooks": [{ "key": ["privateSessions", "board"] }] },
         "scheduling.availabilityExceptions": {
           "hooks": [
             {
               "key": ["privateSessions", "exceptions"],
-              "arg": {
-                "kind": "object",
-                "optional": false
-              },
+              "arg": { "kind": "object", "optional": false },
               "nullable": true
             }
           ]
         },
-        "scheduling.createPrivateBooking": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
-        },
-        "scheduling.cancelPrivateBooking": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
-        },
-        "scheduling.markPrivateNoShow": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
-        },
-        "scheduling.acceptPrivateSession": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
-        },
-        "scheduling.addAvailabilityException": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["schedule"]
-            }
-          ]
-        },
+        "scheduling.createPrivateBooking": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.cancelPrivateBooking": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.markPrivateNoShow": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.acceptPrivateSession": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.addAvailabilityException": { "hooks": [{ "legacyInvalidates": ["schedule"] }] },
         "scheduling.removeAvailabilityException": {
-          "hooks": [
-            {
-              "legacyInvalidates": ["schedule"]
-            }
-          ]
+          "hooks": [{ "legacyInvalidates": ["schedule"] }]
         }
       }
     },
@@ -887,28 +573,10 @@
       "resources": ["family-invites"],
       "endpoints": {
         "people.previewFamilyInvite": {
-          "hooks": [
-            {
-              "name": "useFamilyInvitePreview",
-              "nullable": true,
-              "retry": false
-            }
-          ]
+          "hooks": [{ "name": "useFamilyInvitePreview", "nullable": true, "retry": false }]
         },
-        "people.acceptFamilyInvite": {
-          "hooks": [
-            {
-              "refreshAll": true
-            }
-          ]
-        },
-        "people.declineFamilyInvite": {
-          "hooks": [
-            {
-              "refreshAll": true
-            }
-          ]
-        }
+        "people.acceptFamilyInvite": { "hooks": [{ "refreshAll": true }] },
+        "people.declineFamilyInvite": { "hooks": [{ "refreshAll": true }] }
       }
     },
     "security": {
@@ -947,49 +615,16 @@
     },
     "shares": {
       "resources": ["shares"],
-      "endpoints": {
-        "development.publicShare": {
-          "hooks": [
-            {
-              "nullable": true
-            }
-          ]
-        }
-      }
+      "endpoints": { "development.publicShare": { "hooks": [{ "nullable": true }] } }
     },
     "assistant": {
       "resources": ["assistant"],
       "endpoints": {
-        "ai.aiSettings": {
-          "op": "get",
-          "hooks": [
-            {
-              "gate": true,
-              "staleTime": 60000
-            }
-          ]
-        },
-        "ai.updateAiSettings": {
-          "op": "update",
-          "hooks": [{}]
-        },
-        "ai.checkAiProvider": {
-          "op": "action",
-          "hooks": [{}]
-        },
-        "assistant.myAssistantJobs": {
-          "op": "list",
-          "hooks": [
-            {
-              "gate": true,
-              "retry": false
-            }
-          ]
-        },
-        "assistant.assistantRun": {
-          "op": "action",
-          "hooks": [{}]
-        }
+        "ai.aiSettings": { "op": "get", "hooks": [{ "gate": true, "staleTime": 60000 }] },
+        "ai.updateAiSettings": { "op": "update", "hooks": [{}] },
+        "ai.checkAiProvider": { "op": "action", "hooks": [{}] },
+        "assistant.myAssistantJobs": { "op": "list", "hooks": [{ "gate": true, "retry": false }] },
+        "assistant.assistantRun": { "op": "action", "hooks": [{}] }
       }
     },
     "coach-notes": {
@@ -999,21 +634,12 @@
           "hooks": [
             {
               "key": ["coachNotes", "athlete"],
-              "arg": {
-                "kind": "scalar",
-                "name": "athleteId"
-              },
+              "arg": { "kind": "scalar", "name": "athleteId" },
               "nullable": true
             }
           ]
         },
-        "development.coachNotes": {
-          "hooks": [
-            {
-              "key": ["coachNotes", "feed"]
-            }
-          ]
-        }
+        "development.coachNotes": { "hooks": [{ "key": ["coachNotes", "feed"] }] }
       }
     },
     "identity": {
@@ -1022,33 +648,16 @@
         "identity.requestDeletion": {
           "op": "action",
           "hooks": [
-            {
-              "name": "useRequestAccountDeletionMutation",
-              "call": "requestAccountDeletion"
-            }
+            { "name": "useRequestAccountDeletionMutation", "call": "requestAccountDeletion" }
           ]
         },
         "identity.stepUp": {
           "op": "action",
-          "hooks": [
-            {
-              "name": "useConfirmSecondFactorMutation",
-              "call": "confirmSecondFactor"
-            }
-          ]
+          "hooks": [{ "name": "useConfirmSecondFactorMutation", "call": "confirmSecondFactor" }]
         },
-        "identity.saveMyProfile": {
-          "op": "update",
-          "hooks": [{}]
-        },
-        "identity.dataExportStatus": {
-          "op": "get",
-          "hooks": [{}]
-        },
-        "identity.requestDataExport": {
-          "op": "action",
-          "hooks": [{}]
-        },
+        "identity.saveMyProfile": { "op": "update", "hooks": [{}] },
+        "identity.dataExportStatus": { "op": "get", "hooks": [{}] },
+        "identity.requestDataExport": { "op": "action", "hooks": [{}] },
         "identity.passkeyStepUpVerify": {
           "hooks": [
             {
@@ -1066,11 +675,7 @@
         "person-registry.linksOverview": {
           "op": "get",
           "hooks": [
-            {
-              "name": "usePersonLinks",
-              "call": "personLinks",
-              "key": ["personLinks", "overview"]
-            }
+            { "name": "usePersonLinks", "call": "personLinks", "key": ["personLinks", "overview"] }
           ]
         },
         "person-registry.sharedRecord": {
@@ -1088,43 +693,22 @@
         },
         "person-registry.myAcademorixIds": {
           "op": "get",
-          "hooks": [
-            {
-              "key": ["personLinks", "family"],
-              "gate": true
-            }
-          ]
+          "hooks": [{ "key": ["personLinks", "family"], "gate": true }]
         },
         "person-registry.requestLink": {
           "op": "create",
-          "hooks": [
-            {
-              "name": "useRequestPersonLinkMutation",
-              "call": "requestPersonLink"
-            }
-          ]
+          "hooks": [{ "name": "useRequestPersonLinkMutation", "call": "requestPersonLink" }]
         },
         "person-registry.endLinkRequest": {
           "op": "action",
           "hooks": [
-            {
-              "name": "useWithdrawPersonLinkMutation",
-              "call": "withdrawPersonLink"
-            },
-            {
-              "name": "useRevokePersonLinkMutation",
-              "call": "revokePersonLink"
-            }
+            { "name": "useWithdrawPersonLinkMutation", "call": "withdrawPersonLink" },
+            { "name": "useRevokePersonLinkMutation", "call": "revokePersonLink" }
           ]
         },
         "person-registry.decideLinkRequest": {
           "op": "action",
-          "hooks": [
-            {
-              "name": "useDecidePersonLinkMutation",
-              "call": "decidePersonLink"
-            }
-          ]
+          "hooks": [{ "name": "useDecidePersonLinkMutation", "call": "decidePersonLink" }]
         }
       }
     },
@@ -1133,30 +717,16 @@
       "legacyInvalidates": ["studio", "audit", "safety"],
       "endpoints": {
         "medical.medicalRoster": {
-          "hooks": [
-            {
-              "key": ["medical", "roster"],
-              "keepPrevious": true,
-              "gate": true
-            }
-          ]
+          "hooks": [{ "key": ["medical", "roster"], "keepPrevious": true, "gate": true }]
         },
         "medical.medicalProfile": {
           "hooks": [],
           "why": "the client's medicalProfile takes (athleteId, { eventId, reason }): the on-duty coach's session and the read reason travel with it; react/medical.tsx keeps the audited read (gcTime 0, no refetch on focus, no retry)."
         },
         "medical.teamMedicalStatus": {
-          "hooks": [
-            {
-              "key": ["medical", "team"],
-              "nullable": true
-            }
-          ]
+          "hooks": [{ "key": ["medical", "team"], "nullable": true }]
         },
-        "medical.updateMedicalProfile": {
-          "op": "update",
-          "hooks": [{}]
-        }
+        "medical.updateMedicalProfile": { "op": "update", "hooks": [{}] }
       }
     },
     "verification": {
@@ -1169,12 +739,7 @@
         },
         "verification.requestCheck": {
           "op": "create",
-          "hooks": [
-            {
-              "name": "useRequestVerificationMutation",
-              "call": "requestVerification"
-            }
-          ]
+          "hooks": [{ "name": "useRequestVerificationMutation", "call": "requestVerification" }]
         },
         "verification.myCases": {
           "hooks": [
@@ -1199,10 +764,7 @@
         "verification.openBusinessCase": {
           "op": "action",
           "hooks": [
-            {
-              "name": "useOpenBusinessVerificationMutation",
-              "call": "openBusinessVerification"
-            }
+            { "name": "useOpenBusinessVerificationMutation", "call": "openBusinessVerification" }
           ]
         },
         "verification.addBusinessParty": {
@@ -1215,18 +777,12 @@
         },
         "verification.recordConsent": {
           "hooks": [
-            {
-              "name": "useStartVerificationCheckMutation",
-              "call": "startVerificationCheck"
-            }
+            { "name": "useStartVerificationCheckMutation", "call": "startVerificationCheck" }
           ]
         },
         "verification.appealCase": {
           "hooks": [
-            {
-              "name": "useAppealVerificationCaseMutation",
-              "call": "appealVerificationCase"
-            }
+            { "name": "useAppealVerificationCaseMutation", "call": "appealVerificationCase" }
           ]
         },
         "verification.reviewQueue": {
@@ -1259,10 +815,7 @@
         },
         "verification.decideCase": {
           "hooks": [
-            {
-              "name": "useDecideVerificationCaseMutation",
-              "call": "decideVerificationCase"
-            }
+            { "name": "useDecideVerificationCaseMutation", "call": "decideVerificationCase" }
           ]
         },
         "verification.listRequirements": {
@@ -1276,12 +829,7 @@
         },
         "verification.submitRequirement": {
           "op": "create",
-          "hooks": [
-            {
-              "name": "useSubmitRequirementMutation",
-              "call": "submitRequirement"
-            }
-          ]
+          "hooks": [{ "name": "useSubmitRequirementMutation", "call": "submitRequirement" }]
         },
         "verification.requirementQueue": {
           "hooks": [
@@ -1305,10 +853,7 @@
         "verification.openRequirementDocument": {
           "op": "action",
           "hooks": [
-            {
-              "name": "useOpenRequirementDocumentMutation",
-              "call": "openRequirementDocument"
-            }
+            { "name": "useOpenRequirementDocumentMutation", "call": "openRequirementDocument" }
           ]
         },
         "verification.requirementOpenings": {
@@ -1330,21 +875,11 @@
           ]
         },
         "verification.decideRequirementReview": {
-          "hooks": [
-            {
-              "name": "useDecideRequirementMutation",
-              "call": "decideRequirement"
-            }
-          ]
+          "hooks": [{ "name": "useDecideRequirementMutation", "call": "decideRequirement" }]
         },
         "verification.askRequirement": {
           "op": "create",
-          "hooks": [
-            {
-              "name": "useAskRequirementMutation",
-              "call": "askRequirement"
-            }
-          ]
+          "hooks": [{ "name": "useAskRequirementMutation", "call": "askRequirement" }]
         },
         "verification.decidedRequirements": {
           "hooks": [
@@ -1369,104 +904,36 @@
         "schedule"
       ],
       "endpoints": {
-        "competition.competitions": {
-          "hooks": [
-            {
-              "key": ["competition", "list"]
-            }
-          ]
-        },
+        "competition.competitions": { "hooks": [{ "key": ["competition", "list"] }] },
         "competition.competition": {
-          "hooks": [
-            {
-              "key": ["competition", "detail"],
-              "nullable": true
-            }
-          ]
+          "hooks": [{ "key": ["competition", "detail"], "nullable": true }]
         },
-        "competition.fixtures": {
-          "hooks": [
-            {
-              "key": ["competition", "fixtures"],
-              "gate": true
-            }
-          ]
-        },
+        "competition.fixtures": { "hooks": [{ "key": ["competition", "fixtures"], "gate": true }] },
         "competition.fixture": {
-          "hooks": [
-            {
-              "key": ["competition", "fixture"],
-              "nullable": true
-            }
-          ]
+          "hooks": [{ "key": ["competition", "fixture"], "nullable": true }]
         },
-        "competition.ladders": {
-          "hooks": [
-            {
-              "key": ["competition", "ladders"],
-              "gate": true
-            }
-          ]
-        },
+        "competition.ladders": { "hooks": [{ "key": ["competition", "ladders"], "gate": true }] },
         "competition.ladder": {
-          "hooks": [
-            {
-              "key": ["competition", "ladder"],
-              "nullable": true
-            }
-          ]
+          "hooks": [{ "key": ["competition", "ladder"], "nullable": true }]
         }
       }
     },
     "match": {
       "resources": ["matchLog", "matchLive", "matchReports"],
       "endpoints": {
-        "competition.matchEventLog": {
-          "op": "get",
-          "hooks": [
-            {
-              "nullable": true,
-              "gate": true
-            }
-          ]
-        },
-        "competition.matchLive": {
-          "op": "get",
-          "hooks": [
-            {
-              "nullable": true,
-              "gate": true
-            }
-          ]
-        },
-        "assistant.matchReports": {
-          "hooks": [
-            {
-              "gate": true
-            }
-          ]
-        }
+        "competition.matchEventLog": { "op": "get", "hooks": [{ "nullable": true, "gate": true }] },
+        "competition.matchLive": { "op": "get", "hooks": [{ "nullable": true, "gate": true }] },
+        "assistant.matchReports": { "hooks": [{ "gate": true }] }
       }
     },
     "highlights": {
       "resources": ["highlights"],
       "endpoints": {
         "video-analysis.highlightQueue": {
-          "hooks": [
-            {
-              "key": ["highlights", "queue"],
-              "gate": true
-            }
-          ]
+          "hooks": [{ "key": ["highlights", "queue"], "gate": true }]
         },
         "video-analysis.highlightReview": {
-          "hooks": [
-            {
-              "key": ["highlights", "review"],
-              "nullable": true,
-              "staleTime": 0
-            }
-          ]
+          "hooks": [{ "key": ["highlights", "review"], "nullable": true, "staleTime": 0 }]
         },
         "video-analysis.fixtureHighlightReels": {
           "hooks": [
@@ -1487,50 +954,16 @@
       "endpoints": {
         "development.athleteGoals": {
           "op": "list",
-          "hooks": [
-            {
-              "key": ["goals", "athlete"],
-              "nullable": true
-            }
-          ]
+          "hooks": [{ "key": ["goals", "athlete"], "nullable": true }]
         },
-        "development.goal": {
-          "hooks": [
-            {
-              "key": ["goals", "goal"],
-              "nullable": true
-            }
-          ]
-        },
+        "development.goal": { "hooks": [{ "key": ["goals", "goal"], "nullable": true }] },
         "development.goalOptions": {
           "op": "list",
-          "hooks": [
-            {
-              "key": ["goals", "options"],
-              "nullable": true
-            }
-          ]
+          "hooks": [{ "key": ["goals", "options"], "nullable": true }]
         },
-        "development.teamGoals": {
-          "hooks": [
-            {
-              "key": ["goals", "team"],
-              "gate": true
-            }
-          ]
-        },
-        "development.goalSettings": {
-          "op": "get",
-          "hooks": [
-            {
-              "key": ["goals", "settings"]
-            }
-          ]
-        },
-        "development.saveGoalSettings": {
-          "op": "update",
-          "hooks": [{}]
-        }
+        "development.teamGoals": { "hooks": [{ "key": ["goals", "team"], "gate": true }] },
+        "development.goalSettings": { "op": "get", "hooks": [{ "key": ["goals", "settings"] }] },
+        "development.saveGoalSettings": { "op": "update", "hooks": [{}] }
       }
     },
     "player-card": {
@@ -1538,31 +971,12 @@
       "endpoints": {
         "development.playerCardSettings": {
           "op": "get",
-          "hooks": [
-            {
-              "key": ["playerCard", "settings"]
-            }
-          ]
+          "hooks": [{ "key": ["playerCard", "settings"] }]
         },
-        "development.savePlayerCardSettings": {
-          "op": "update",
-          "hooks": [{}]
-        },
-        "development.playerCardExtras": {
-          "hooks": [
-            {
-              "key": ["playerCard", "extras"]
-            }
-          ]
-        },
-        "development.setCardPhoto": {
-          "op": "update",
-          "hooks": [{}]
-        },
-        "development.createCardAvatar": {
-          "op": "action",
-          "hooks": [{}]
-        }
+        "development.savePlayerCardSettings": { "op": "update", "hooks": [{}] },
+        "development.playerCardExtras": { "hooks": [{ "key": ["playerCard", "extras"] }] },
+        "development.setCardPhoto": { "op": "update", "hooks": [{}] },
+        "development.createCardAvatar": { "op": "action", "hooks": [{}] }
       }
     },
     "tenancy": {
@@ -1588,9 +1002,7 @@
         },
         "tenancy.saveScopeNode": {
           "hooks": [
-            {
-              "legacyInvalidates": ["admin", "tenant", "data"]
-            },
+            { "legacyInvalidates": ["admin", "tenant", "data"] },
             {
               "name": "useSaveRegionMutation",
               "call": "saveRegion",
@@ -1605,13 +1017,7 @@
         },
         "tenancy.closureStatus": {
           "op": "get",
-          "hooks": [
-            {
-              "name": "useAcademyClosure",
-              "call": "academyClosure",
-              "gate": true
-            }
-          ]
+          "hooks": [{ "name": "useAcademyClosure", "call": "academyClosure", "gate": true }]
         },
         "tenancy.closureCertificate": {
           "op": "get",
@@ -1624,67 +1030,33 @@
             }
           ]
         },
-        "tenancy.closeAcademy": {
-          "op": "action",
-          "hooks": [{}]
-        },
+        "tenancy.closeAcademy": { "op": "action", "hooks": [{}] },
         "tenancy.cancelClosing": {
-          "hooks": [
-            {
-              "name": "useCancelAcademyClosureMutation",
-              "call": "cancelAcademyClosure"
-            }
-          ]
+          "hooks": [{ "name": "useCancelAcademyClosureMutation", "call": "cancelAcademyClosure" }]
         },
         "tenancy.staffAssignments": {
           "op": "get",
-          "hooks": [
-            {
-              "name": "useStaffAssignments",
-              "nullable": true
-            }
-          ]
+          "hooks": [{ "name": "useStaffAssignments", "nullable": true }]
         },
         "tenancy.staffTransferInbox": {
           "op": "get",
-          "hooks": [
-            {
-              "name": "useStaffTransferInbox",
-              "key": ["staffAssignments", "inbox"]
-            }
-          ]
+          "hooks": [{ "name": "useStaffTransferInbox", "key": ["staffAssignments", "inbox"] }]
         },
         "tenancy.assignStaff": {
           "op": "action",
-          "hooks": [
-            {
-              "legacyInvalidates": ["admin"]
-            }
-          ]
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
         },
         "tenancy.requestStaffTransfer": {
           "op": "action",
-          "hooks": [
-            {
-              "legacyInvalidates": ["admin"]
-            }
-          ]
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
         },
         "tenancy.decideStaffTransfer": {
           "op": "action",
-          "hooks": [
-            {
-              "legacyInvalidates": ["admin"]
-            }
-          ]
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
         },
         "tenancy.removeMyStaffPhoto": {
           "op": "action",
-          "hooks": [
-            {
-              "legacyInvalidates": ["admin"]
-            }
-          ]
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
         },
         "tenancy.photosElsewhere": {
           "op": "get",
@@ -1699,11 +1071,7 @@
         },
         "tenancy.reuseMyStaffPhoto": {
           "op": "action",
-          "hooks": [
-            {
-              "legacyInvalidates": ["admin"]
-            }
-          ]
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
         }
       }
     },
@@ -2092,13 +1460,7 @@
         "opsRequests"
       ],
       "endpoints": {
-        "support.operatorTicket": {
-          "hooks": [
-            {
-              "nullable": true
-            }
-          ]
-        },
+        "support.operatorTicket": { "hooks": [{ "nullable": true }] },
         "support.operatorReply": {
           "op": "action",
           "hooks": [
@@ -2111,79 +1473,32 @@
         },
         "support.operatorResolveTicket": {
           "op": "action",
-          "hooks": [
-            {
-              "legacyInvalidates": ["support"]
-            }
-          ]
+          "hooks": [{ "legacyInvalidates": ["support"] }]
         },
-        "support.operatorReleases": {
-          "hooks": [{}]
-        },
-        "support.operatorLiveReleases": {
-          "hooks": [
-            {
-              "staleTime": 60000
-            }
-          ]
-        },
+        "support.operatorReleases": { "hooks": [{}] },
+        "support.operatorLiveReleases": { "hooks": [{ "staleTime": 60000 }] },
         "support.setOperatorRoster": {
           "op": "action",
-          "hooks": [
-            {
-              "legacyInvalidates": ["support"]
-            }
-          ]
+          "hooks": [{ "legacyInvalidates": ["support"] }]
         },
         "support.removeOperatorRoster": {
           "op": "action",
-          "hooks": [
-            {
-              "legacyInvalidates": ["support"]
-            }
-          ]
+          "hooks": [{ "legacyInvalidates": ["support"] }]
         },
-        "support.operatorTrail": {
-          "hooks": [
-            {
-              "arg": {
-                "kind": "none"
-              }
-            }
-          ]
-        },
-        "support.operatorTenantRequests": {
-          "hooks": [{}]
-        }
+        "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] },
+        "support.operatorTenantRequests": { "hooks": [{}] }
       }
     },
     "scheduling": {
       "resources": ["schedule"],
       "endpoints": {
         "scheduling.scheduleBoard": {
-          "hooks": [
-            {
-              "key": ["schedule", "board"],
-              "nullable": true,
-              "keepPrevious": true
-            }
-          ]
+          "hooks": [{ "key": ["schedule", "board"], "nullable": true, "keepPrevious": true }]
         },
-        "scheduling.calendarFeeds": {
-          "hooks": [
-            {
-              "key": ["schedule", "feeds"]
-            }
-          ]
-        },
+        "scheduling.calendarFeeds": { "hooks": [{ "key": ["schedule", "feeds"] }] },
         "calendar-sync.calendarSync": {
           "op": "get",
-          "hooks": [
-            {
-              "key": ["schedule", "sync"],
-              "gate": true
-            }
-          ]
+          "hooks": [{ "key": ["schedule", "sync"], "gate": true }]
         },
         "scheduling.createSessions": {
           "op": "action",
@@ -2201,18 +1516,9 @@
             }
           ]
         },
-        "calendar-sync.connectCalendar": {
-          "op": "action",
-          "hooks": [{}]
-        },
-        "calendar-sync.disconnectCalendar": {
-          "op": "action",
-          "hooks": [{}]
-        },
-        "calendar-sync.setCalendarSyncPrefs": {
-          "op": "update",
-          "hooks": [{}]
-        }
+        "calendar-sync.connectCalendar": { "op": "action", "hooks": [{}] },
+        "calendar-sync.disconnectCalendar": { "op": "action", "hooks": [{}] },
+        "calendar-sync.setCalendarSyncPrefs": { "op": "update", "hooks": [{}] }
       }
     },
     "workforce-board": {
@@ -2245,91 +1551,48 @@
       "endpoints": {
         "commerce.wallet": {
           "hooks": [
-            {
-              "name": "useWallet",
-              "arg": {
-                "kind": "none"
-              },
-              "key": ["commerce", "wallet"]
-            }
+            { "name": "useWallet", "arg": { "kind": "none" }, "key": ["commerce", "wallet"] }
           ]
         },
         "commerce.myEntitlements": {
-          "hooks": [
-            {
-              "name": "useMyEntitlements",
-              "key": ["commerce", "entitlements"]
-            }
-          ]
+          "hooks": [{ "name": "useMyEntitlements", "key": ["commerce", "entitlements"] }]
         },
         "commerce.savedPaymentMethods": {
-          "hooks": [
-            {
-              "name": "useSavedPaymentMethods",
-              "key": ["commerce", "methods"]
-            }
-          ]
+          "hooks": [{ "name": "useSavedPaymentMethods", "key": ["commerce", "methods"] }]
         },
         "commerce.myOrders": {
           "hooks": [
             {
               "name": "useMyOrderList",
               "call": "myOrders",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "orders"]
             }
           ]
         },
         "commerce.order": {
-          "hooks": [
-            {
-              "name": "useOrder",
-              "nullable": true,
-              "key": ["commerce", "order"]
-            }
-          ]
+          "hooks": [{ "name": "useOrder", "nullable": true, "key": ["commerce", "order"] }]
         },
         "commerce.paymentQuote": {
           "hooks": [
             {
               "name": "usePaymentQuoteFor",
               "call": "paymentQuote",
-              "arg": {
-                "kind": "object"
-              },
+              "arg": { "kind": "object" },
               "nullable": true,
               "key": ["commerce", "quote"]
             }
           ]
         },
-        "commerce.myCases": {
-          "hooks": [
-            {
-              "name": "useMyCases",
-              "key": ["commerce", "cases"]
-            }
-          ]
-        },
+        "commerce.myCases": { "hooks": [{ "name": "useMyCases", "key": ["commerce", "cases"] }] },
         "commerce.resolutionCase": {
-          "hooks": [
-            {
-              "name": "useResolutionCase",
-              "nullable": true,
-              "key": ["commerce", "case"]
-            }
-          ]
+          "hooks": [{ "name": "useResolutionCase", "nullable": true, "key": ["commerce", "case"] }]
         },
         "commerce.adminOrders": {
           "hooks": [
             {
               "name": "useAdminOrders",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "adminOrders"],
               "infinite": false
             }
@@ -2337,21 +1600,14 @@
         },
         "commerce.adminProducts": {
           "hooks": [
-            {
-              "name": "useAdminProducts",
-              "staleTime": 300000,
-              "key": ["commerce", "products"]
-            }
+            { "name": "useAdminProducts", "staleTime": 300000, "key": ["commerce", "products"] }
           ]
         },
         "commerce.adminPayers": {
           "hooks": [
             {
               "name": "useAdminPayers",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "payers"]
             }
           ]
@@ -2361,10 +1617,7 @@
             {
               "name": "useAdminRefundList",
               "call": "adminRefunds",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "refunds"]
             }
           ]
@@ -2374,60 +1627,37 @@
             {
               "name": "useAdminReturnList",
               "call": "adminReturns",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "returns"]
             }
           ]
         },
         "commerce.adminDisputes": {
-          "hooks": [
-            {
-              "name": "useAdminDisputes",
-              "key": ["commerce", "disputes"]
-            }
-          ]
+          "hooks": [{ "name": "useAdminDisputes", "key": ["commerce", "disputes"] }]
         },
         "commerce.adminCases": {
           "hooks": [
             {
               "name": "useAdminCases",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "adminCases"]
             }
           ]
         },
         "commerce.adminAssignees": {
           "hooks": [
-            {
-              "name": "useAdminAssignees",
-              "staleTime": 300000,
-              "key": ["commerce", "assignees"]
-            }
+            { "name": "useAdminAssignees", "staleTime": 300000, "key": ["commerce", "assignees"] }
           ]
         },
         "commerce.adminWallets": {
-          "hooks": [
-            {
-              "name": "useAdminWallets",
-              "key": ["commerce", "wallets"]
-            }
-          ]
+          "hooks": [{ "name": "useAdminWallets", "key": ["commerce", "wallets"] }]
         },
         "commerce.adminWalletActivity": {
           "hooks": [
             {
               "name": "useAdminWalletActivityFor",
               "call": "adminWalletActivity",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "walletActivity"]
             }
           ]
@@ -2436,62 +1666,29 @@
           "hooks": [
             {
               "name": "useAdminWallet",
-              "arg": {
-                "kind": "scalar",
-                "name": "payerUserId"
-              },
+              "arg": { "kind": "scalar", "name": "payerUserId" },
               "nullable": true,
               "key": ["commerce", "adminWallet"]
             }
           ]
         },
         "commerce.adminLedgerSummary": {
-          "hooks": [
-            {
-              "name": "useAdminLedgerSummary",
-              "key": ["commerce", "ledger"]
-            }
-          ]
+          "hooks": [{ "name": "useAdminLedgerSummary", "key": ["commerce", "ledger"] }]
         },
         "commerce.adminDiscounts": {
-          "hooks": [
-            {
-              "name": "useAdminDiscounts",
-              "key": ["commerce", "discounts"]
-            }
-          ]
+          "hooks": [{ "name": "useAdminDiscounts", "key": ["commerce", "discounts"] }]
         },
         "commerce.adminPaymentPlans": {
-          "hooks": [
-            {
-              "name": "useAdminPaymentPlans",
-              "key": ["commerce", "plans"]
-            }
-          ]
+          "hooks": [{ "name": "useAdminPaymentPlans", "key": ["commerce", "plans"] }]
         },
         "commerce.adminDunning": {
-          "hooks": [
-            {
-              "name": "useAdminDunning",
-              "key": ["commerce", "dunning"]
-            }
-          ]
+          "hooks": [{ "name": "useAdminDunning", "key": ["commerce", "dunning"] }]
         },
         "commerce.commerceSettings": {
-          "hooks": [
-            {
-              "name": "useCommerceSettings",
-              "key": ["commerce", "settings"]
-            }
-          ]
+          "hooks": [{ "name": "useCommerceSettings", "key": ["commerce", "settings"] }]
         },
         "commerce.creditForecast": {
-          "hooks": [
-            {
-              "name": "useCreditForecast",
-              "key": ["commerce", "creditForecast"]
-            }
-          ]
+          "hooks": [{ "name": "useCreditForecast", "key": ["commerce", "creditForecast"] }]
         },
         "scheduling.sessionBookings": {
           "hooks": [
@@ -2506,9 +1703,7 @@
           "hooks": [
             {
               "name": "useSessionBookingQuote",
-              "arg": {
-                "kind": "object"
-              },
+              "arg": { "kind": "object" },
               "nullable": true,
               "key": ["commerce", "sessionBookingQuote"]
             }
@@ -2537,9 +1732,7 @@
             {
               "name": "useSessionReportWhen",
               "call": "sessionReport",
-              "arg": {
-                "kind": "object"
-              },
+              "arg": { "kind": "object" },
               "gate": true,
               "key": ["commerce", "sessionReport"]
             }
@@ -2565,21 +1758,14 @@
           ]
         },
         "commerce.invoicingSettings": {
-          "hooks": [
-            {
-              "name": "useInvoicingSettings",
-              "key": ["commerce", "invoicing"]
-            }
-          ]
+          "hooks": [{ "name": "useInvoicingSettings", "key": ["commerce", "invoicing"] }]
         },
         "commerce.zatcaPreview": {
           "hooks": [
             {
               "name": "useZatcaPreviewFor",
               "call": "zatcaPreview",
-              "arg": {
-                "kind": "object"
-              },
+              "arg": { "kind": "object" },
               "nullable": true,
               "key": ["commerce", "zatca"]
             }
@@ -2618,49 +1804,30 @@
         },
         "commerce.deskSavedCards": {
           "hooks": [
-            {
-              "name": "useDeskSavedCards",
-              "nullable": true,
-              "key": ["commerce", "deskSavedCards"]
-            }
+            { "name": "useDeskSavedCards", "nullable": true, "key": ["commerce", "deskSavedCards"] }
           ]
         },
         "scheduling.sessionFillForecast": {
           "hooks": [
             {
               "name": "useSessionFillForecast",
-              "arg": {
-                "kind": "none"
-              },
+              "arg": { "kind": "none" },
               "key": ["commerce", "sessionFill"]
             }
           ]
         },
         "commerce.packCatalogue": {
-          "hooks": [
-            {
-              "name": "usePackCatalogue",
-              "key": ["commerce", "packs"]
-            }
-          ]
+          "hooks": [{ "name": "usePackCatalogue", "key": ["commerce", "packs"] }]
         },
         "commerce.myExtras": {
-          "hooks": [
-            {
-              "name": "useMyExtras",
-              "key": ["commerce", "myExtras"]
-            }
-          ]
+          "hooks": [{ "name": "useMyExtras", "key": ["commerce", "myExtras"] }]
         },
         "commerce.listExtraAuthorizations": {
           "hooks": [
             {
               "name": "useExtraAuthorizations",
               "call": "extraAuthorizations",
-              "arg": {
-                "kind": "scalar",
-                "name": "athleteId"
-              },
+              "arg": { "kind": "scalar", "name": "athleteId" },
               "nullable": true,
               "key": ["commerce", "extraAuthorizations"]
             }
@@ -2681,10 +1848,7 @@
             {
               "name": "usePriceVersions",
               "call": "priceVersions",
-              "arg": {
-                "kind": "scalar",
-                "name": "offerId"
-              },
+              "arg": { "kind": "scalar", "name": "offerId" },
               "nullable": true,
               "key": ["commerce", "priceVersions"]
             }
@@ -2715,10 +1879,7 @@
             {
               "name": "useEntitlementPlayers",
               "call": "entitlementPlayers",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "entitlementPlayers"]
             }
           ]
@@ -2747,10 +1908,7 @@
             {
               "name": "useStaffExtras",
               "call": "staffExtras",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "staffExtras"]
             }
           ]
@@ -2760,10 +1918,7 @@
             {
               "name": "useEntitlementExceptions",
               "call": "entitlementExceptions",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "entitlementExceptions"]
             }
           ]
@@ -2773,10 +1928,7 @@
             {
               "name": "useZatcaSubmissionList",
               "call": "zatcaSubmissions",
-              "arg": {
-                "kind": "object",
-                "optional": true
-              },
+              "arg": { "kind": "object", "optional": true },
               "key": ["commerce", "zatcaSubmissions"]
             }
           ]
@@ -2825,10 +1977,7 @@
             {
               "name": "useHelpFor",
               "call": "helpForRoute",
-              "arg": {
-                "kind": "object",
-                "optional": false
-              },
+              "arg": { "kind": "object", "optional": false },
               "gate": "opts",
               "key": ["support", "help"],
               "staleTime": 300000
@@ -2962,20 +2111,12 @@
         },
         "support.operatorLeads": {
           "hooks": [
-            {
-              "name": "useOperatorLeads",
-              "key": ["support", "operatorLeads"],
-              "staleTime": 60000
-            }
+            { "name": "useOperatorLeads", "key": ["support", "operatorLeads"], "staleTime": 60000 }
           ]
         },
         "support.operatorFlags": {
           "hooks": [
-            {
-              "name": "useOperatorFlags",
-              "key": ["support", "operatorFlags"],
-              "staleTime": 0
-            }
+            { "name": "useOperatorFlags", "key": ["support", "operatorFlags"], "staleTime": 0 }
           ]
         },
         "support.operatorAnnouncement": {
@@ -2991,10 +2132,7 @@
           "hooks": [
             {
               "name": "useOperatorHealthFor",
-              "arg": {
-                "kind": "scalar",
-                "name": "days"
-              },
+              "arg": { "kind": "scalar", "name": "days" },
               "key": ["support", "operatorHealthHistory"],
               "staleTime": 300000,
               "refetchInterval": 600000
@@ -3023,56 +2161,20 @@
           ]
         },
         "support.createTicket": {
-          "hooks": [
-            {
-              "name": "useCreateSupportTicketMutation",
-              "call": "createSupportTicket"
-            }
-          ]
+          "hooks": [{ "name": "useCreateSupportTicketMutation", "call": "createSupportTicket" }]
         },
         "support.postTicketMessage": {
           "hooks": [
-            {
-              "name": "usePostSupportTicketMessageMutation",
-              "call": "postSupportTicketMessage"
-            }
+            { "name": "usePostSupportTicketMessageMutation", "call": "postSupportTicketMessage" }
           ]
         },
-        "support.sendRequestedFile": {
-          "hooks": [
-            {
-              "name": "useSendRequestedFileMutation"
-            }
-          ]
-        },
+        "support.sendRequestedFile": { "hooks": [{ "name": "useSendRequestedFileMutation" }] },
         "support.resolveCountryReview": {
-          "hooks": [
-            {
-              "name": "useResolveCountryReviewMutation"
-            }
-          ]
+          "hooks": [{ "name": "useResolveCountryReviewMutation" }]
         },
-        "support.setGlobalFlag": {
-          "hooks": [
-            {
-              "name": "useSetGlobalFlagMutation"
-            }
-          ]
-        },
-        "support.setAnnouncement": {
-          "hooks": [
-            {
-              "name": "useSetAnnouncementMutation"
-            }
-          ]
-        },
-        "support.setUserFlag": {
-          "hooks": [
-            {
-              "name": "useSetUserFlagMutation"
-            }
-          ]
-        }
+        "support.setGlobalFlag": { "hooks": [{ "name": "useSetGlobalFlagMutation" }] },
+        "support.setAnnouncement": { "hooks": [{ "name": "useSetAnnouncementMutation" }] },
+        "support.setUserFlag": { "hooks": [{ "name": "useSetUserFlagMutation" }] }
       }
     },
     "safety": {
@@ -3080,21 +2182,11 @@
       "endpoints": {
         "safety.familySafety": {
           "hooks": [
-            {
-              "name": "useFamilySafety",
-              "key": ["safety", "family"],
-              "refetchInterval": 30000
-            }
+            { "name": "useFamilySafety", "key": ["safety", "family"], "refetchInterval": 30000 }
           ]
         },
         "safety.pickupOverview": {
-          "hooks": [
-            {
-              "name": "usePickupOverview",
-              "nullable": true,
-              "key": ["safety", "pickup"]
-            }
-          ]
+          "hooks": [{ "name": "usePickupOverview", "nullable": true, "key": ["safety", "pickup"] }]
         },
         "safety.sessionTracker": {
           "hooks": [
@@ -3107,30 +2199,14 @@
           ]
         },
         "safety.consentCenter": {
-          "hooks": [
-            {
-              "name": "useConsentCenter",
-              "nullable": true,
-              "key": ["safety", "consents"]
-            }
-          ]
+          "hooks": [{ "name": "useConsentCenter", "nullable": true, "key": ["safety", "consents"] }]
         },
         "safety.accessLog": {
-          "hooks": [
-            {
-              "name": "useAccessLog",
-              "nullable": true,
-              "key": ["safety", "accessLog"]
-            }
-          ]
+          "hooks": [{ "name": "useAccessLog", "nullable": true, "key": ["safety", "accessLog"] }]
         },
         "medical.medicalCardPrompts": {
           "hooks": [
-            {
-              "name": "useMedicalCardPrompts",
-              "gate": "opts",
-              "key": ["safety", "medicalPrompts"]
-            }
+            { "name": "useMedicalCardPrompts", "gate": "opts", "key": ["safety", "medicalPrompts"] }
           ]
         },
         "safety.pickupPersonPhoto": {
@@ -3146,21 +2222,10 @@
           ]
         },
         "safety.incidents": {
-          "hooks": [
-            {
-              "name": "useIncidentList",
-              "key": ["safety", "incidents"]
-            }
-          ]
+          "hooks": [{ "name": "useIncidentList", "key": ["safety", "incidents"] }]
         },
         "safety.incident": {
-          "hooks": [
-            {
-              "name": "useIncident",
-              "nullable": true,
-              "key": ["safety", "incident"]
-            }
-          ]
+          "hooks": [{ "name": "useIncident", "nullable": true, "key": ["safety", "incident"] }]
         },
         "safety.incidentAttachmentUrl": {
           "hooks": [
@@ -3195,11 +2260,7 @@
         },
         "safety.safetyAthleteName": {
           "hooks": [
-            {
-              "name": "useSafetyAthleteName",
-              "nullable": true,
-              "key": ["safety", "athleteName"]
-            }
+            { "name": "useSafetyAthleteName", "nullable": true, "key": ["safety", "athleteName"] }
           ]
         },
         "safety.emergencyBroadcast": {
@@ -3213,13 +2274,7 @@
           ]
         },
         "safety.safeguardingCases": {
-          "hooks": [
-            {
-              "name": "useSafeguardingCases",
-              "key": ["safety", "cases"],
-              "retry": false
-            }
-          ]
+          "hooks": [{ "name": "useSafeguardingCases", "key": ["safety", "cases"], "retry": false }]
         },
         "safety.safeguardingCase": {
           "hooks": [
@@ -3232,28 +2287,13 @@
           ]
         },
         "safety.credentialBoard": {
-          "hooks": [
-            {
-              "name": "useCredentialBoard",
-              "key": ["safety", "credentials"]
-            }
-          ]
+          "hooks": [{ "name": "useCredentialBoard", "key": ["safety", "credentials"] }]
         },
         "safety.safetySettings": {
-          "hooks": [
-            {
-              "name": "useSafetySettings",
-              "key": ["safety", "settings"]
-            }
-          ]
+          "hooks": [{ "name": "useSafetySettings", "key": ["safety", "settings"] }]
         },
         "safety.consentReport": {
-          "hooks": [
-            {
-              "name": "useConsentReport",
-              "key": ["safety", "consentReport"]
-            }
-          ]
+          "hooks": [{ "name": "useConsentReport", "key": ["safety", "consentReport"] }]
         },
         "safety.familyConsentStatus": {
           "hooks": [
@@ -3264,37 +2304,20 @@
           "hooks": [{ "name": "useFamilyConsentReport", "key": ["safety", "familyConsentReport"] }]
         },
         "safety.adminAccessLog": {
-          "hooks": [
-            {
-              "name": "useAdminAccessLog",
-              "key": ["safety", "adminAccessLog"]
-            }
-          ]
+          "hooks": [{ "name": "useAdminAccessLog", "key": ["safety", "adminAccessLog"] }]
         },
         "safety.adminIncidents": {
           "hooks": [
-            {
-              "name": "useAdminIncidents",
-              "gate": true,
-              "key": ["safety", "adminIncidents"]
-            }
+            { "name": "useAdminIncidents", "gate": true, "key": ["safety", "adminIncidents"] }
           ]
         },
         "safety.adminIncidentReporting": {
           "hooks": [
-            {
-              "name": "useAdminIncidentReporting",
-              "key": ["safety", "adminIncidentReporting"]
-            }
+            { "name": "useAdminIncidentReporting", "key": ["safety", "adminIncidentReporting"] }
           ]
         },
         "safety.emergencyCandidates": {
-          "hooks": [
-            {
-              "name": "useEmergencyCandidates",
-              "key": ["safety", "emergencyCandidates"]
-            }
-          ]
+          "hooks": [{ "name": "useEmergencyCandidates", "key": ["safety", "emergencyCandidates"] }]
         },
         "safety.emergencyBroadcasts": {
           "hooks": [
@@ -3307,50 +2330,30 @@
         },
         "safety.savePickupPerson": {
           "hooks": [
-            {
-              "name": "useSavePickupPersonMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useSavePickupPersonMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.revokePickupPerson": {
           "hooks": [
-            {
-              "name": "useRevokePickupPersonMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useRevokePickupPersonMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.issuePickupCode": {
           "hooks": [
-            {
-              "name": "useIssuePickupCodeMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useIssuePickupCodeMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.cancelPickupCode": {
           "hooks": [
-            {
-              "name": "useCancelPickupCodeMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useCancelPickupCodeMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.setConsent": {
-          "hooks": [
-            {
-              "name": "useSetConsentMutation",
-              "legacyInvalidates": ["notifications"]
-            }
-          ]
+          "hooks": [{ "name": "useSetConsentMutation", "legacyInvalidates": ["notifications"] }]
         },
         "medical.updateMedicalCard": {
           "hooks": [
-            {
-              "name": "useUpdateMedicalCardMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useUpdateMedicalCardMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "medical.postponeMedicalCardPrompt": {
@@ -3363,18 +2366,12 @@
         },
         "safety.signOffIncident": {
           "hooks": [
-            {
-              "name": "useSignOffIncidentMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useSignOffIncidentMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.acknowledgeEmergency": {
           "hooks": [
-            {
-              "name": "useAcknowledgeEmergencyMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useAcknowledgeEmergencyMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.advanceSession": {
@@ -3386,83 +2383,41 @@
           ]
         },
         "safety.verifyPickup": {
-          "hooks": [
-            {
-              "name": "useVerifyPickupMutation",
-              "legacyInvalidates": ["notifications"]
-            }
-          ]
+          "hooks": [{ "name": "useVerifyPickupMutation", "legacyInvalidates": ["notifications"] }]
         },
         "safety.reportIncident": {
-          "hooks": [
-            {
-              "name": "useReportIncidentMutation",
-              "legacyInvalidates": ["notifications"]
-            }
-          ]
+          "hooks": [{ "name": "useReportIncidentMutation", "legacyInvalidates": ["notifications"] }]
         },
         "safety.advanceRtp": {
-          "hooks": [
-            {
-              "name": "useAdvanceRtpMutation",
-              "legacyInvalidates": ["notifications"]
-            }
-          ]
+          "hooks": [{ "name": "useAdvanceRtpMutation", "legacyInvalidates": ["notifications"] }]
         },
         "safety.raiseConcern": {
-          "hooks": [
-            {
-              "name": "useRaiseConcernMutation",
-              "legacyInvalidates": ["notifications"]
-            }
-          ]
+          "hooks": [{ "name": "useRaiseConcernMutation", "legacyInvalidates": ["notifications"] }]
         },
         "safety.updateSafeguardingCase": {
           "hooks": [
-            {
-              "name": "useUpdateSafeguardingCaseMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useUpdateSafeguardingCaseMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.saveCredential": {
-          "hooks": [
-            {
-              "name": "useSaveCredentialMutation",
-              "legacyInvalidates": ["notifications"]
-            }
-          ]
+          "hooks": [{ "name": "useSaveCredentialMutation", "legacyInvalidates": ["notifications"] }]
         },
         "safety.saveRatioRules": {
-          "hooks": [
-            {
-              "name": "useSaveRatioRulesMutation",
-              "legacyInvalidates": ["notifications"]
-            }
-          ]
+          "hooks": [{ "name": "useSaveRatioRulesMutation", "legacyInvalidates": ["notifications"] }]
         },
         "safety.savePickupPolicy": {
           "hooks": [
-            {
-              "name": "useSavePickupPolicyMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useSavePickupPolicyMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.saveAutonomyPolicy": {
           "hooks": [
-            {
-              "name": "useSaveAutonomyPolicyMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useSaveAutonomyPolicyMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.recordRtpClearance": {
           "hooks": [
-            {
-              "name": "useRecordRtpClearanceMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useRecordRtpClearanceMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.sendEmergencyBroadcast": {
@@ -3482,10 +2437,7 @@
         },
         "safety.closeEmergencyBroadcast": {
           "hooks": [
-            {
-              "name": "useCloseEmergencyBroadcastMutation",
-              "legacyInvalidates": ["notifications"]
-            }
+            { "name": "useCloseEmergencyBroadcastMutation", "legacyInvalidates": ["notifications"] }
           ]
         },
         "safety.confirmEmergencyReached": {
@@ -3522,13 +2474,7 @@
       "resources": ["reports"],
       "endpoints": {
         "reports.reportCatalog": {
-          "hooks": [
-            {
-              "name": "useReportCatalog",
-              "gate": true,
-              "key": ["reports", "catalog"]
-            }
-          ]
+          "hooks": [{ "name": "useReportCatalog", "gate": true, "key": ["reports", "catalog"] }]
         },
         "reports.attendanceAnalytics": {
           "hooks": [
@@ -3550,30 +2496,14 @@
           ]
         },
         "reports.savedReports": {
-          "hooks": [
-            {
-              "name": "useSavedReports",
-              "gate": true,
-              "key": ["reports", "saved"]
-            }
-          ]
+          "hooks": [{ "name": "useSavedReports", "gate": true, "key": ["reports", "saved"] }]
         },
         "reports.reportSchedules": {
-          "hooks": [
-            {
-              "name": "useReportSchedules",
-              "gate": true,
-              "key": ["reports", "schedules"]
-            }
-          ]
+          "hooks": [{ "name": "useReportSchedules", "gate": true, "key": ["reports", "schedules"] }]
         },
         "reports.reportRecipients": {
           "hooks": [
-            {
-              "name": "useReportRecipients",
-              "gate": true,
-              "key": ["reports", "recipients"]
-            }
+            { "name": "useReportRecipients", "gate": true, "key": ["reports", "recipients"] }
           ]
         },
         "reports.ownerSnapshot": {
@@ -3651,28 +2581,13 @@
           ]
         },
         "reports.saveReport": {
-          "hooks": [
-            {
-              "name": "useSaveReportMutation",
-              "legacyInvalidates": ["audit"]
-            }
-          ]
+          "hooks": [{ "name": "useSaveReportMutation", "legacyInvalidates": ["audit"] }]
         },
         "reports.removeSavedReport": {
-          "hooks": [
-            {
-              "name": "useRemoveSavedReportMutation",
-              "legacyInvalidates": ["audit"]
-            }
-          ]
+          "hooks": [{ "name": "useRemoveSavedReportMutation", "legacyInvalidates": ["audit"] }]
         },
         "reports.saveReportSchedule": {
-          "hooks": [
-            {
-              "name": "useSaveReportScheduleMutation",
-              "legacyInvalidates": ["audit"]
-            }
-          ]
+          "hooks": [{ "name": "useSaveReportScheduleMutation", "legacyInvalidates": ["audit"] }]
         }
       }
     },
@@ -3681,85 +2596,37 @@
       "endpoints": {
         "marketing.marketingOverview": {
           "hooks": [
-            {
-              "name": "useMarketingOverview",
-              "gate": "opts",
-              "key": ["marketing", "overview"]
-            }
+            { "name": "useMarketingOverview", "gate": "opts", "key": ["marketing", "overview"] }
           ]
         },
         "marketing.campaigns": {
-          "hooks": [
-            {
-              "name": "useCampaigns",
-              "key": ["marketing", "campaigns"]
-            }
-          ]
+          "hooks": [{ "name": "useCampaigns", "key": ["marketing", "campaigns"] }]
         },
         "marketing.campaign": {
-          "hooks": [
-            {
-              "name": "useCampaign",
-              "nullable": true,
-              "key": ["marketing", "campaign"]
-            }
-          ]
+          "hooks": [{ "name": "useCampaign", "nullable": true, "key": ["marketing", "campaign"] }]
         },
         "marketing.audiences": {
-          "hooks": [
-            {
-              "name": "useAudiences",
-              "key": ["marketing", "audiences"]
-            }
-          ]
+          "hooks": [{ "name": "useAudiences", "key": ["marketing", "audiences"] }]
         },
         "marketing.audienceOptions": {
           "hooks": [
-            {
-              "name": "useMarketingAudienceOptions",
-              "key": ["marketing", "audienceOptions"]
-            }
+            { "name": "useMarketingAudienceOptions", "key": ["marketing", "audienceOptions"] }
           ]
         },
         "marketing.marketingTemplates": {
-          "hooks": [
-            {
-              "name": "useMarketingTemplates",
-              "key": ["marketing", "templates"]
-            }
-          ]
+          "hooks": [{ "name": "useMarketingTemplates", "key": ["marketing", "templates"] }]
         },
         "marketing.automations": {
-          "hooks": [
-            {
-              "name": "useMarketingAutomations",
-              "key": ["marketing", "automations"]
-            }
-          ]
+          "hooks": [{ "name": "useMarketingAutomations", "key": ["marketing", "automations"] }]
         },
         "marketing.marketingReport": {
-          "hooks": [
-            {
-              "name": "useMarketingReport",
-              "key": ["marketing", "report"]
-            }
-          ]
+          "hooks": [{ "name": "useMarketingReport", "key": ["marketing", "report"] }]
         },
         "marketing.marketingSettings": {
-          "hooks": [
-            {
-              "name": "useMarketingSettings",
-              "key": ["marketing", "settings"]
-            }
-          ]
+          "hooks": [{ "name": "useMarketingSettings", "key": ["marketing", "settings"] }]
         },
         "marketing.marketingConsentLedger": {
-          "hooks": [
-            {
-              "name": "useConsentLedger",
-              "key": ["marketing", "consentLedger"]
-            }
-          ]
+          "hooks": [{ "name": "useConsentLedger", "key": ["marketing", "consentLedger"] }]
         },
         "marketing.personMarketingConsent": {
           "hooks": [
@@ -3771,12 +2638,7 @@
           ]
         },
         "marketing.myMarketingConsent": {
-          "hooks": [
-            {
-              "name": "useMyMarketingConsent",
-              "key": ["marketing", "myConsent"]
-            }
-          ]
+          "hooks": [{ "name": "useMyMarketingConsent", "key": ["marketing", "myConsent"] }]
         },
         "notifications.smsProviderConfig": {
           "hooks": [
@@ -3789,252 +2651,79 @@
           ]
         },
         "marketing.referrals": {
-          "hooks": [
-            {
-              "name": "useReferrals",
-              "key": ["marketing", "referrals"]
-            }
-          ]
+          "hooks": [{ "name": "useReferrals", "key": ["marketing", "referrals"] }]
         },
         "marketing.myReferral": {
-          "hooks": [
-            {
-              "name": "useMyReferral",
-              "key": ["marketing", "myReferral"]
-            }
-          ]
+          "hooks": [{ "name": "useMyReferral", "key": ["marketing", "myReferral"] }]
         },
         "marketing.inAppCampaigns": {
-          "hooks": [
-            {
-              "name": "useInAppCampaigns",
-              "key": ["marketing", "inApp"]
-            }
-          ]
+          "hooks": [{ "name": "useInAppCampaigns", "key": ["marketing", "inApp"] }]
         },
         "marketing.myInAppMessage": {
           "hooks": [
             {
               "name": "useMyInAppMessageFor",
-              "arg": {
-                "kind": "scalar",
-                "name": "format"
-              },
+              "arg": { "kind": "scalar", "name": "format" },
               "gate": "opts",
               "key": ["marketing", "myInApp"]
             }
           ]
         },
         "marketing.siteEditor": {
-          "hooks": [
-            {
-              "name": "useSiteEditor",
-              "gate": "opts",
-              "key": ["marketing", "site"]
-            }
-          ]
+          "hooks": [{ "name": "useSiteEditor", "gate": "opts", "key": ["marketing", "site"] }]
         },
         "marketing.contactImports": {
-          "hooks": [
-            {
-              "name": "useContactImports",
-              "key": ["marketing", "imports"]
-            }
-          ]
+          "hooks": [{ "name": "useContactImports", "key": ["marketing", "imports"] }]
         },
         "marketing.shortLinks": {
-          "hooks": [
-            {
-              "name": "useShortLinks",
-              "key": ["marketing", "shortLinks"]
-            }
-          ]
+          "hooks": [{ "name": "useShortLinks", "key": ["marketing", "shortLinks"] }]
         },
-        "marketing.createCampaign": {
-          "hooks": [
-            {
-              "name": "useCreateCampaignMutation"
-            }
-          ]
-        },
-        "marketing.updateCampaign": {
-          "hooks": [
-            {
-              "name": "useUpdateCampaignMutation"
-            }
-          ]
-        },
-        "marketing.scheduleCampaign": {
-          "hooks": [
-            {
-              "name": "useScheduleCampaignMutation"
-            }
-          ]
-        },
-        "marketing.approveCampaign": {
-          "hooks": [
-            {
-              "name": "useApproveCampaignMutation"
-            }
-          ]
-        },
-        "marketing.cancelCampaign": {
-          "hooks": [
-            {
-              "name": "useCancelCampaignMutation"
-            }
-          ]
-        },
-        "marketing.testSendCampaign": {
-          "hooks": [
-            {
-              "name": "useTestSendCampaignMutation"
-            }
-          ]
-        },
-        "marketing.createAudience": {
-          "hooks": [
-            {
-              "name": "useCreateAudienceMutation"
-            }
-          ]
-        },
-        "marketing.updateAudience": {
-          "hooks": [
-            {
-              "name": "useUpdateAudienceMutation"
-            }
-          ]
-        },
+        "marketing.createCampaign": { "hooks": [{ "name": "useCreateCampaignMutation" }] },
+        "marketing.updateCampaign": { "hooks": [{ "name": "useUpdateCampaignMutation" }] },
+        "marketing.scheduleCampaign": { "hooks": [{ "name": "useScheduleCampaignMutation" }] },
+        "marketing.approveCampaign": { "hooks": [{ "name": "useApproveCampaignMutation" }] },
+        "marketing.cancelCampaign": { "hooks": [{ "name": "useCancelCampaignMutation" }] },
+        "marketing.testSendCampaign": { "hooks": [{ "name": "useTestSendCampaignMutation" }] },
+        "marketing.createAudience": { "hooks": [{ "name": "useCreateAudienceMutation" }] },
+        "marketing.updateAudience": { "hooks": [{ "name": "useUpdateAudienceMutation" }] },
         "marketing.createMarketingTemplate": {
-          "hooks": [
-            {
-              "name": "useCreateMarketingTemplateMutation"
-            }
-          ]
+          "hooks": [{ "name": "useCreateMarketingTemplateMutation" }]
         },
         "marketing.updateMarketingTemplate": {
-          "hooks": [
-            {
-              "name": "useUpdateMarketingTemplateMutation"
-            }
-          ]
+          "hooks": [{ "name": "useUpdateMarketingTemplateMutation" }]
         },
-        "marketing.createAutomation": {
-          "hooks": [
-            {
-              "name": "useCreateAutomationMutation"
-            }
-          ]
-        },
-        "marketing.updateAutomation": {
-          "hooks": [
-            {
-              "name": "useUpdateAutomationMutation"
-            }
-          ]
-        },
+        "marketing.createAutomation": { "hooks": [{ "name": "useCreateAutomationMutation" }] },
+        "marketing.updateAutomation": { "hooks": [{ "name": "useUpdateAutomationMutation" }] },
         "marketing.setAutomationStatus": {
-          "hooks": [
-            {
-              "name": "useSetAutomationStatusMutation"
-            }
-          ]
+          "hooks": [{ "name": "useSetAutomationStatusMutation" }]
         },
-        "marketing.saveSite": {
-          "hooks": [
-            {
-              "name": "useSaveSiteMutation"
-            }
-          ]
-        },
-        "marketing.publishSite": {
-          "hooks": [
-            {
-              "name": "usePublishSiteMutation"
-            }
-          ]
-        },
+        "marketing.saveSite": { "hooks": [{ "name": "useSaveSiteMutation" }] },
+        "marketing.publishSite": { "hooks": [{ "name": "usePublishSiteMutation" }] },
         "marketing.updateMarketingSettings": {
-          "hooks": [
-            {
-              "name": "useUpdateMarketingSettingsMutation"
-            }
-          ]
+          "hooks": [{ "name": "useUpdateMarketingSettingsMutation" }]
         },
         "marketing.recordMarketingConsent": {
-          "hooks": [
-            {
-              "name": "useRecordMarketingConsentMutation"
-            }
-          ]
+          "hooks": [{ "name": "useRecordMarketingConsentMutation" }]
         },
         "marketing.setMyMarketingConsent": {
-          "hooks": [
-            {
-              "name": "useSetMyMarketingConsentMutation"
-            }
-          ]
+          "hooks": [{ "name": "useSetMyMarketingConsentMutation" }]
         },
         "notifications.updateSmsProviderConfig": {
-          "hooks": [
-            {
-              "name": "useUpdateSmsProviderMutation",
-              "call": "updateSmsProvider"
-            }
-          ]
+          "hooks": [{ "name": "useUpdateSmsProviderMutation", "call": "updateSmsProvider" }]
         },
         "notifications.setSmsProviderCredentials": {
-          "hooks": [
-            {
-              "name": "useSetSmsCredentialsMutation",
-              "call": "setSmsCredentials"
-            }
-          ]
+          "hooks": [{ "name": "useSetSmsCredentialsMutation", "call": "setSmsCredentials" }]
         },
         "notifications.verifySmsProviderConfig": {
-          "hooks": [
-            {
-              "name": "useVerifySmsProviderMutation",
-              "call": "verifySmsProvider"
-            }
-          ]
+          "hooks": [{ "name": "useVerifySmsProviderMutation", "call": "verifySmsProvider" }]
         },
         "marketing.applyReferralReward": {
-          "hooks": [
-            {
-              "name": "useApplyReferralRewardMutation"
-            }
-          ]
+          "hooks": [{ "name": "useApplyReferralRewardMutation" }]
         },
-        "marketing.recordInAppEvent": {
-          "hooks": [
-            {
-              "name": "useRecordInAppEventMutation"
-            }
-          ]
-        },
-        "marketing.importContacts": {
-          "hooks": [
-            {
-              "name": "useImportContactsMutation"
-            }
-          ]
-        },
-        "marketing.createShortLink": {
-          "hooks": [
-            {
-              "name": "useCreateShortLinkMutation"
-            }
-          ]
-        },
-        "marketing.revokeShortLink": {
-          "hooks": [
-            {
-              "name": "useRevokeShortLinkMutation"
-            }
-          ]
-        },
+        "marketing.recordInAppEvent": { "hooks": [{ "name": "useRecordInAppEventMutation" }] },
+        "marketing.importContacts": { "hooks": [{ "name": "useImportContactsMutation" }] },
+        "marketing.createShortLink": { "hooks": [{ "name": "useCreateShortLinkMutation" }] },
+        "marketing.revokeShortLink": { "hooks": [{ "name": "useRevokeShortLinkMutation" }] },
         "marketing.siteOfferChoices": {
           "hooks": [
             {
@@ -4063,97 +2752,39 @@
       "resources": ["academyAdmin"],
       "endpoints": {
         "tenancy.sandboxStatus": {
-          "hooks": [
-            {
-              "name": "useSandbox",
-              "gate": true,
-              "key": ["admin", "sandbox"]
-            }
-          ]
+          "hooks": [{ "name": "useSandbox", "gate": true, "key": ["admin", "sandbox"] }]
         },
         "identity.listApiKeys": {
           "hooks": [
-            {
-              "name": "useApiKeys",
-              "call": "apiKeys",
-              "gate": true,
-              "key": ["admin", "apiKeys"]
-            }
+            { "name": "useApiKeys", "call": "apiKeys", "gate": true, "key": ["admin", "apiKeys"] }
           ]
         },
         "tenancy.customDomains": {
-          "hooks": [
-            {
-              "name": "useCustomDomains",
-              "gate": true,
-              "key": ["admin", "domains"]
-            }
-          ]
+          "hooks": [{ "name": "useCustomDomains", "gate": true, "key": ["admin", "domains"] }]
         },
         "tenancy.domainConnectOffer": {
           "hooks": [
             {
               "name": "useDomainConnectOfferFor",
-              "arg": {
-                "kind": "object",
-                "optional": false
-              },
+              "arg": { "kind": "object", "optional": false },
               "gate": true,
               "key": ["admin", "domainConnect"],
               "staleTime": 60000
             }
           ]
         },
-        "identity.revokeApiKey": {
-          "hooks": [
-            {
-              "name": "useRevokeApiKeyMutation"
-            }
-          ]
-        },
-        "identity.rotateApiKey": {
-          "hooks": [
-            {
-              "name": "useRotateApiKeyMutation"
-            }
-          ]
-        },
-        "tenancy.addCustomDomain": {
-          "hooks": [
-            {
-              "name": "useAddCustomDomainMutation"
-            }
-          ]
-        },
-        "tenancy.verifyCustomDomain": {
-          "hooks": [
-            {
-              "name": "useVerifyCustomDomainMutation"
-            }
-          ]
-        },
+        "identity.revokeApiKey": { "hooks": [{ "name": "useRevokeApiKeyMutation" }] },
+        "identity.rotateApiKey": { "hooks": [{ "name": "useRotateApiKeyMutation" }] },
+        "tenancy.addCustomDomain": { "hooks": [{ "name": "useAddCustomDomainMutation" }] },
+        "tenancy.verifyCustomDomain": { "hooks": [{ "name": "useVerifyCustomDomainMutation" }] },
         "tenancy.emailDomainSteps": {
           "hooks": [
-            {
-              "name": "useEmailCustomDomainStepsMutation",
-              "call": "emailCustomDomainSteps"
-            }
+            { "name": "useEmailCustomDomainStepsMutation", "call": "emailCustomDomainSteps" }
           ]
         },
-        "tenancy.removeCustomDomain": {
-          "hooks": [
-            {
-              "name": "useRemoveCustomDomainMutation"
-            }
-          ]
-        },
+        "tenancy.removeCustomDomain": { "hooks": [{ "name": "useRemoveCustomDomainMutation" }] },
         "people.athleteDataExport": {
-          "hooks": [
-            {
-              "name": "useAthleteDataExportMutation",
-              "legacyInvalidates": ["audit"]
-            }
-          ]
+          "hooks": [{ "name": "useAthleteDataExportMutation", "legacyInvalidates": ["audit"] }]
         }
       }
     },
@@ -4161,12 +2792,7 @@
       "resources": ["finance"],
       "endpoints": {
         "finance.financeSetup": {
-          "hooks": [
-            {
-              "name": "useFinanceSetup",
-              "key": ["finance", "setup"]
-            }
-          ]
+          "hooks": [{ "name": "useFinanceSetup", "key": ["finance", "setup"] }]
         },
         "finance.expenses": {
           "hooks": [
@@ -4180,21 +2806,11 @@
         },
         "finance.recurringExpenses": {
           "hooks": [
-            {
-              "name": "useRecurringExpenses",
-              "gate": true,
-              "key": ["finance", "recurring"]
-            }
+            { "name": "useRecurringExpenses", "gate": true, "key": ["finance", "recurring"] }
           ]
         },
         "finance.payProfiles": {
-          "hooks": [
-            {
-              "name": "usePayProfiles",
-              "gate": true,
-              "key": ["finance", "profiles"]
-            }
-          ]
+          "hooks": [{ "name": "usePayProfiles", "gate": true, "key": ["finance", "profiles"] }]
         },
         "finance.payrollPreview": {
           "hooks": [
@@ -4206,89 +2822,34 @@
           ]
         },
         "finance.payRuns": {
-          "hooks": [
-            {
-              "name": "usePayRuns",
-              "gate": true,
-              "key": ["finance", "runs"]
-            }
-          ]
+          "hooks": [{ "name": "usePayRuns", "gate": true, "key": ["finance", "runs"] }]
         },
         "finance.payRun": {
-          "hooks": [
-            {
-              "name": "usePayRun",
-              "nullable": true,
-              "key": ["finance", "run"]
-            }
-          ]
+          "hooks": [{ "name": "usePayRun", "nullable": true, "key": ["finance", "run"] }]
         },
         "finance.financeOverview": {
-          "hooks": [
-            {
-              "name": "useFinanceOverview",
-              "gate": true,
-              "key": ["finance", "overview"]
-            }
-          ]
+          "hooks": [{ "name": "useFinanceOverview", "gate": true, "key": ["finance", "overview"] }]
         },
         "finance.budgets": {
-          "hooks": [
-            {
-              "name": "useBudgetsFor",
-              "gate": true,
-              "key": ["finance", "budgets"]
-            }
-          ]
+          "hooks": [{ "name": "useBudgetsFor", "gate": true, "key": ["finance", "budgets"] }]
         },
         "finance.staffFile": {
-          "hooks": [
-            {
-              "name": "useStaffFile",
-              "nullable": true,
-              "key": ["finance", "staffFile"]
-            }
-          ]
+          "hooks": [{ "name": "useStaffFile", "nullable": true, "key": ["finance", "staffFile"] }]
         },
         "finance.saveBudget": {
-          "hooks": [
-            {
-              "name": "useSaveBudgetMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useSaveBudgetMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.submitExpense": {
-          "hooks": [
-            {
-              "name": "useSubmitExpenseMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useSubmitExpenseMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.decideExpenses": {
-          "hooks": [
-            {
-              "name": "useDecideExpensesMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useDecideExpensesMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.payExpenses": {
-          "hooks": [
-            {
-              "name": "usePayExpensesMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "usePayExpensesMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.saveVendor": {
-          "hooks": [
-            {
-              "name": "useSaveVendorMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useSaveVendorMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.saveCategory": {
           "hooks": [
@@ -4301,27 +2862,14 @@
         },
         "finance.saveRecurringExpense": {
           "hooks": [
-            {
-              "name": "useSaveRecurringExpenseMutation",
-              "legacyInvalidates": ["commerce"]
-            }
+            { "name": "useSaveRecurringExpenseMutation", "legacyInvalidates": ["commerce"] }
           ]
         },
         "finance.savePayProfile": {
-          "hooks": [
-            {
-              "name": "useSavePayProfileMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useSavePayProfileMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.preparePayRun": {
-          "hooks": [
-            {
-              "name": "usePreparePayRunMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "usePreparePayRunMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.adjustPayRun": {
           "hooks": [
@@ -4333,59 +2881,28 @@
           ]
         },
         "finance.approvePayRun": {
-          "hooks": [
-            {
-              "name": "useApprovePayRunMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useApprovePayRunMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.markPayRunPaid": {
-          "hooks": [
-            {
-              "name": "useMarkPayRunPaidMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useMarkPayRunPaidMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.saveStaffDocument": {
-          "hooks": [
-            {
-              "name": "useSaveStaffDocumentMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useSaveStaffDocumentMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.saveStaffExperience": {
-          "hooks": [
-            {
-              "name": "useSaveStaffExperienceMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useSaveStaffExperienceMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.saveStaffBenefit": {
-          "hooks": [
-            {
-              "name": "useSaveStaffBenefitMutation",
-              "legacyInvalidates": ["commerce"]
-            }
-          ]
+          "hooks": [{ "name": "useSaveStaffBenefitMutation", "legacyInvalidates": ["commerce"] }]
         },
         "finance.saveStaffAchievement": {
           "hooks": [
-            {
-              "name": "useSaveStaffAchievementMutation",
-              "legacyInvalidates": ["commerce"]
-            }
+            { "name": "useSaveStaffAchievementMutation", "legacyInvalidates": ["commerce"] }
           ]
         },
         "finance.archiveStaffFileEntry": {
           "hooks": [
-            {
-              "name": "useArchiveStaffFileEntryMutation",
-              "legacyInvalidates": ["commerce"]
-            }
+            { "name": "useArchiveStaffFileEntryMutation", "legacyInvalidates": ["commerce"] }
           ]
         }
       }
@@ -4395,98 +2912,49 @@
       "endpoints": {
         "development.testBattery": {
           "hooks": [
-            {
-              "name": "useTestBattery",
-              "nullable": true,
-              "key": ["development", "battery"]
-            }
+            { "name": "useTestBattery", "nullable": true, "key": ["development", "battery"] }
           ]
         },
         "development.testSessions": {
-          "hooks": [
-            {
-              "name": "useTestSessionList",
-              "key": ["development", "sessions"]
-            }
-          ]
+          "hooks": [{ "name": "useTestSessionList", "key": ["development", "sessions"] }]
         },
         "development.testSession": {
           "hooks": [
-            {
-              "name": "useTestSession",
-              "nullable": true,
-              "key": ["development", "session"]
-            }
+            { "name": "useTestSession", "nullable": true, "key": ["development", "session"] }
           ]
         },
         "development.teamTestBoard": {
           "hooks": [
-            {
-              "name": "useTeamTestBoard",
-              "nullable": true,
-              "key": ["development", "board"]
-            }
+            { "name": "useTeamTestBoard", "nullable": true, "key": ["development", "board"] }
           ]
         },
         "development.athletePerformance": {
           "hooks": [
-            {
-              "name": "useAthletePerformance",
-              "nullable": true,
-              "key": ["development", "athlete"]
-            }
+            { "name": "useAthletePerformance", "nullable": true, "key": ["development", "athlete"] }
           ]
         },
         "development.athleteAssessments": {
           "hooks": [
-            {
-              "name": "useAthleteAssessments",
-              "nullable": true,
-              "key": ["athlete", "assessments"]
-            }
+            { "name": "useAthleteAssessments", "nullable": true, "key": ["athlete", "assessments"] }
           ]
         },
         "development.developmentOverview": {
-          "hooks": [
-            {
-              "name": "useDevelopmentOverview",
-              "key": ["athlete", "developmentOverview"]
-            }
-          ]
+          "hooks": [{ "name": "useDevelopmentOverview", "key": ["athlete", "developmentOverview"] }]
         },
         "development.normTable": {
-          "hooks": [
-            {
-              "name": "useNormTable",
-              "nullable": true,
-              "key": ["development", "norms"]
-            }
-          ]
+          "hooks": [{ "name": "useNormTable", "nullable": true, "key": ["development", "norms"] }]
         },
         "development.pbSuggestions": {
           "hooks": [
-            {
-              "name": "usePbSuggestions",
-              "gate": true,
-              "key": ["development", "pbSuggestions"]
-            }
+            { "name": "usePbSuggestions", "gate": true, "key": ["development", "pbSuggestions"] }
           ]
         },
         "development.pathways": {
-          "hooks": [
-            {
-              "name": "usePathways",
-              "key": ["development", "pathways"]
-            }
-          ]
+          "hooks": [{ "name": "usePathways", "key": ["development", "pathways"] }]
         },
         "development.pathwayBoard": {
           "hooks": [
-            {
-              "name": "usePathwayBoard",
-              "nullable": true,
-              "key": ["development", "pathway"]
-            }
+            { "name": "usePathwayBoard", "nullable": true, "key": ["development", "pathway"] }
           ]
         },
         "development.scoutingOverview": {
@@ -4510,39 +2978,17 @@
         },
         "development.awardTemplates": {
           "hooks": [
-            {
-              "name": "useAwardTemplates",
-              "gate": true,
-              "key": ["development", "awardTemplates"]
-            }
+            { "name": "useAwardTemplates", "gate": true, "key": ["development", "awardTemplates"] }
           ]
         },
         "development.awards": {
-          "hooks": [
-            {
-              "name": "useAwards",
-              "gate": true,
-              "key": ["development", "awards"]
-            }
-          ]
+          "hooks": [{ "name": "useAwards", "gate": true, "key": ["development", "awards"] }]
         },
         "development.gradings": {
-          "hooks": [
-            {
-              "name": "useGradings",
-              "gate": true,
-              "key": ["development", "gradings"]
-            }
-          ]
+          "hooks": [{ "name": "useGradings", "gate": true, "key": ["development", "gradings"] }]
         },
         "development.grading": {
-          "hooks": [
-            {
-              "name": "useGrading",
-              "nullable": true,
-              "key": ["development", "grading"]
-            }
-          ]
+          "hooks": [{ "name": "useGrading", "nullable": true, "key": ["development", "grading"] }]
         },
         "development.gradingReadiness": {
           "hooks": [
@@ -4555,27 +3001,11 @@
         },
         "development.athleteGradings": {
           "hooks": [
-            {
-              "name": "useAthleteGradings",
-              "nullable": true,
-              "key": ["athlete", "gradings"]
-            }
+            { "name": "useAthleteGradings", "nullable": true, "key": ["athlete", "gradings"] }
           ]
         },
-        "development.saveNormTable": {
-          "hooks": [
-            {
-              "name": "useSaveNormTableMutation"
-            }
-          ]
-        },
-        "development.recordTestResults": {
-          "hooks": [
-            {
-              "name": "useRecordTestResultsMutation"
-            }
-          ]
-        },
+        "development.saveNormTable": { "hooks": [{ "name": "useSaveNormTableMutation" }] },
+        "development.recordTestResults": { "hooks": [{ "name": "useRecordTestResultsMutation" }] },
         "development.decidePbSuggestion": {
           "hooks": [
             {
@@ -4584,56 +3014,17 @@
             }
           ]
         },
-        "development.savePathway": {
-          "hooks": [
-            {
-              "name": "useSavePathwayMutation"
-            }
-          ]
-        },
+        "development.savePathway": { "hooks": [{ "name": "useSavePathwayMutation" }] },
         "development.recommendForPromotion": {
-          "hooks": [
-            {
-              "name": "useRecommendForPromotionMutation"
-            }
-          ]
+          "hooks": [{ "name": "useRecommendForPromotionMutation" }]
         },
         "development.promoteAthlete": {
-          "hooks": [
-            {
-              "name": "usePromoteAthleteMutation",
-              "legacyInvalidates": ["admin"]
-            }
-          ]
+          "hooks": [{ "name": "usePromoteAthleteMutation", "legacyInvalidates": ["admin"] }]
         },
-        "development.addScoutingNote": {
-          "hooks": [
-            {
-              "name": "useAddScoutingNoteMutation"
-            }
-          ]
-        },
-        "development.saveProspect": {
-          "hooks": [
-            {
-              "name": "useSaveProspectMutation"
-            }
-          ]
-        },
-        "development.saveWatchList": {
-          "hooks": [
-            {
-              "name": "useSaveWatchListMutation"
-            }
-          ]
-        },
-        "development.setWatchListEntry": {
-          "hooks": [
-            {
-              "name": "useSetWatchListEntryMutation"
-            }
-          ]
-        },
+        "development.addScoutingNote": { "hooks": [{ "name": "useAddScoutingNoteMutation" }] },
+        "development.saveProspect": { "hooks": [{ "name": "useSaveProspectMutation" }] },
+        "development.saveWatchList": { "hooks": [{ "name": "useSaveWatchListMutation" }] },
+        "development.setWatchListEntry": { "hooks": [{ "name": "useSetWatchListEntryMutation" }] },
         "development.inviteProspectToTrial": {
           "hooks": [
             {
@@ -4642,41 +3033,11 @@
             }
           ]
         },
-        "development.saveAwardTemplate": {
-          "hooks": [
-            {
-              "name": "useSaveAwardTemplateMutation"
-            }
-          ]
-        },
-        "development.issueAward": {
-          "hooks": [
-            {
-              "name": "useIssueAwardMutation"
-            }
-          ]
-        },
-        "development.revokeAward": {
-          "hooks": [
-            {
-              "name": "useRevokeAwardMutation"
-            }
-          ]
-        },
-        "development.createGrading": {
-          "hooks": [
-            {
-              "name": "useCreateGradingMutation"
-            }
-          ]
-        },
-        "development.updateGrading": {
-          "hooks": [
-            {
-              "name": "useUpdateGradingMutation"
-            }
-          ]
-        },
+        "development.saveAwardTemplate": { "hooks": [{ "name": "useSaveAwardTemplateMutation" }] },
+        "development.issueAward": { "hooks": [{ "name": "useIssueAwardMutation" }] },
+        "development.revokeAward": { "hooks": [{ "name": "useRevokeAwardMutation" }] },
+        "development.createGrading": { "hooks": [{ "name": "useCreateGradingMutation" }] },
+        "development.updateGrading": { "hooks": [{ "name": "useUpdateGradingMutation" }] },
         "development.recordGradingResult": {
           "hooks": [
             {
@@ -4685,20 +3046,8 @@
             }
           ]
         },
-        "development.completeGrading": {
-          "hooks": [
-            {
-              "name": "useCompleteGradingMutation"
-            }
-          ]
-        },
-        "development.cancelGrading": {
-          "hooks": [
-            {
-              "name": "useCancelGradingMutation"
-            }
-          ]
-        }
+        "development.completeGrading": { "hooks": [{ "name": "useCompleteGradingMutation" }] },
+        "development.cancelGrading": { "hooks": [{ "name": "useCancelGradingMutation" }] }
       }
     },
     "documents": {
@@ -4715,21 +3064,11 @@
           ]
         },
         "documents.myDocuments": {
-          "hooks": [
-            {
-              "name": "useMyDocuments",
-              "gate": true,
-              "key": ["documents", "mine"]
-            }
-          ]
+          "hooks": [{ "name": "useMyDocuments", "gate": true, "key": ["documents", "mine"] }]
         },
         "documents.documentTemplates": {
           "hooks": [
-            {
-              "name": "useDocumentTemplateList",
-              "gate": true,
-              "key": ["documents", "templates"]
-            }
+            { "name": "useDocumentTemplateList", "gate": true, "key": ["documents", "templates"] }
           ]
         },
         "documents.documentTemplateVersions": {
@@ -4753,11 +3092,7 @@
         },
         "documents.signatureRequest": {
           "hooks": [
-            {
-              "name": "useSignatureRequest",
-              "nullable": true,
-              "key": ["documents", "request"]
-            }
+            { "name": "useSignatureRequest", "nullable": true, "key": ["documents", "request"] }
           ]
         },
         "documents.rejectDocument": {
@@ -4887,29 +3222,17 @@
       "endpoints": {
         "wearables.footbarStatus": {
           "hooks": [
-            {
-              "name": "useFootbarStatus",
-              "nullable": true,
-              "key": ["wearables", "status"]
-            }
+            { "name": "useFootbarStatus", "nullable": true, "key": ["wearables", "status"] }
           ]
         },
         "wearables.wearableSessions": {
           "hooks": [
-            {
-              "name": "useWearableSessions",
-              "gate": true,
-              "key": ["wearables", "sessions"]
-            }
+            { "name": "useWearableSessions", "gate": true, "key": ["wearables", "sessions"] }
           ]
         },
         "wearables.wearableSession": {
           "hooks": [
-            {
-              "name": "useWearableSession",
-              "nullable": true,
-              "key": ["wearables", "session"]
-            }
+            { "name": "useWearableSession", "nullable": true, "key": ["wearables", "session"] }
           ]
         },
         "development.wearableSuggestions": {
@@ -4923,41 +3246,15 @@
         },
         "wearables.footbarIntegration": {
           "hooks": [
-            {
-              "name": "useFootbarIntegration",
-              "gate": "opts",
-              "key": ["wearables", "integration"]
-            }
+            { "name": "useFootbarIntegration", "gate": "opts", "key": ["wearables", "integration"] }
           ]
         },
-        "wearables.connectFootbar": {
-          "hooks": [
-            {
-              "name": "useConnectFootbarMutation"
-            }
-          ]
-        },
+        "wearables.connectFootbar": { "hooks": [{ "name": "useConnectFootbarMutation" }] },
         "wearables.confirmFootbarConnect": {
-          "hooks": [
-            {
-              "name": "useConfirmFootbarConnectMutation"
-            }
-          ]
+          "hooks": [{ "name": "useConfirmFootbarConnectMutation" }]
         },
-        "wearables.disconnectFootbar": {
-          "hooks": [
-            {
-              "name": "useDisconnectFootbarMutation"
-            }
-          ]
-        },
-        "wearables.fetchEpts": {
-          "hooks": [
-            {
-              "name": "useFetchEptsMutation"
-            }
-          ]
-        }
+        "wearables.disconnectFootbar": { "hooks": [{ "name": "useDisconnectFootbarMutation" }] },
+        "wearables.fetchEpts": { "hooks": [{ "name": "useFetchEptsMutation" }] }
       }
     },
     "organizations": {
@@ -4965,20 +3262,12 @@
       "endpoints": {
         "tenancy.myOrganizations": {
           "hooks": [
-            {
-              "name": "useMyOrganizations",
-              "gate": true,
-              "key": ["organizations", "mine"]
-            }
+            { "name": "useMyOrganizations", "gate": true, "key": ["organizations", "mine"] }
           ]
         },
         "tenancy.organizationHome": {
           "hooks": [
-            {
-              "name": "useOrganizationHome",
-              "nullable": true,
-              "key": ["organizations", "home"]
-            }
+            { "name": "useOrganizationHome", "nullable": true, "key": ["organizations", "home"] }
           ]
         },
         "tenancy.organizationMembersList": {
@@ -4998,13 +3287,7 @@
       "resources": ["heldInvites"],
       "endpoints": {
         "people.heldInviteCount": {
-          "hooks": [
-            {
-              "name": "useHeldInviteCount",
-              "gate": true,
-              "key": ["invites", "heldCount"]
-            }
-          ]
+          "hooks": [{ "name": "useHeldInviteCount", "gate": true, "key": ["invites", "heldCount"] }]
         }
       }
     },
@@ -5012,21 +3295,9 @@
       "resources": ["audit"],
       "endpoints": {
         "audit.auditSummary": {
-          "hooks": [
-            {
-              "name": "useAuditSummary",
-              "staleTime": 0,
-              "key": ["audit", "summary"]
-            }
-          ]
+          "hooks": [{ "name": "useAuditSummary", "staleTime": 0, "key": ["audit", "summary"] }]
         },
-        "audit.revealAuditEvent": {
-          "hooks": [
-            {
-              "name": "useRevealAuditEventMutation"
-            }
-          ]
-        }
+        "audit.revealAuditEvent": { "hooks": [{ "name": "useRevealAuditEventMutation" }] }
       }
     },
     "access": {
@@ -5036,33 +3307,16 @@
           "hooks": [
             {
               "name": "useCustomRoles",
+              "call": "customRoles",
               "gate": true,
-              "key": ["access", "custom-roles"],
-              "call": "customRoles"
+              "key": ["access", "custom-roles"]
             }
           ]
         },
-        "iam.createCustomRole": {
-          "hooks": [
-            {
-              "name": "useCreateCustomRoleMutation"
-            }
-          ]
-        },
-        "iam.updateCustomRole": {
-          "hooks": [
-            {
-              "name": "useUpdateCustomRoleMutation"
-            }
-          ]
-        },
+        "iam.createCustomRole": { "hooks": [{ "name": "useCreateCustomRoleMutation" }] },
+        "iam.updateCustomRole": { "hooks": [{ "name": "useUpdateCustomRoleMutation" }] },
         "iam.updateGrant": {
-          "hooks": [
-            {
-              "name": "useChangeAccessGrantMutation",
-              "call": "changeAccessGrant"
-            }
-          ]
+          "hooks": [{ "name": "useChangeAccessGrantMutation", "call": "changeAccessGrant" }]
         }
       }
     },
@@ -5073,8 +3327,8 @@
           "hooks": [
             {
               "name": "useSettingsScopes",
-              "key": ["settings-fw", "scopes"],
-              "call": "settingsScopes"
+              "call": "settingsScopes",
+              "key": ["settings-fw", "scopes"]
             }
           ]
         }
@@ -5085,21 +3339,11 @@
       "endpoints": {
         "identity.mySessionLock": {
           "hooks": [
-            {
-              "name": "useSessionLockState",
-              "gate": true,
-              "staleTime": 0,
-              "call": "sessionLock"
-            }
+            { "name": "useSessionLockState", "call": "sessionLock", "gate": true, "staleTime": 0 }
           ]
         },
         "identity.lockMySession": {
-          "hooks": [
-            {
-              "name": "useLockSessionMutation",
-              "call": "lockSession"
-            }
-          ]
+          "hooks": [{ "name": "useLockSessionMutation", "call": "lockSession" }]
         }
       }
     }

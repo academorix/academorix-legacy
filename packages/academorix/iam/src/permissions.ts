@@ -411,6 +411,15 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   // restricted, so an academy may add it to a custom role. Adding one's own photo needs no
   // permission (any staff role, tenancy/staff-photos.ts).
   "staff.photos.review": { group: "Staff", label: "Approve or reject staff official photos" },
+  // Reset a staff member's second step (ACA-2767, services/platform/identity/staff-factor-reset.ts):
+  // owners and admins of the whole academy, through "*". Role-only (role-only.ts): never in a custom
+  // role, a direct permission grant or an API key.
+  "staff.security.reset": {
+    group: "Staff",
+    label: "Reset a staff member's second step",
+    description:
+      "Removes their passkeys, authenticator app and backup codes and signs them out everywhere. Needs your own fresh second step and a reason; recorded in the audit log.",
+  },
   // Workforce (services/academy/workforce): the duty rota, swaps, availability, leave and
   // clocking. Owners / admins through "*"; not restricted, so a custom role may hold any of them.
   "workforce.view": {

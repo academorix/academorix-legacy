@@ -556,9 +556,21 @@ Details the server must honour:
   deletes every entry of another official and keeps the inspector's own, and refuses with
   `step_up_required` unless the session's own answer (`auth.authLevel` `elevated` and
   `auth.stepUpUntil` after `auth.serverNow`) shows a step-up that still counts. The step-up's
-  purpose is `security_setting` (`DISCARD_OTHERS_STEP_UP`, always asked). Nothing reaches the
-  server: the discard is a device action, and the step-up sheet asks the person to press again
-  rather than discarding behind their back.
+  purpose is `security_setting` (`DISCARD_OTHERS_STEP_UP`, always asked). The step-up sheet asks
+  the person to press again rather than discarding behind their back.
+- **The discard is audited on the server (ACA-862, the CTO's ruling of 26 Nov 2026).** A discard
+  that deleted anything queues exactly one event on the device, `inspection.foreign_unsent.discarded`,
+  with `DEVICE_AUDIT_EVENT_FIELDS` only: a `clientEventId` made on the device, the actor's official
+  id, the step-up's id (`stepUpIdOf`: `stp_` and 32 hex digits of the session and its window's end,
+  never the session's handle), the item count, the other officials' ids and the deletion day. It
+  never carries an item, its content, a key or ciphertext. When the device is next online
+  (`reportPendingEvents`) it sends the event with `reportDeviceEvent`; only the official who
+  discarded sends it, and a failed send keeps it for the next time. The server takes the authority
+  from the session, accepts the allowlisted fields only (`invalid_argument` names any other),
+  answers `not_found` for an actor other than the caller or an official outside the caller's
+  authority, and is idempotent on `clientEventId`: a replay answers the first receipt with
+  `recorded: false` and adds no line. It records one audit line (kind `inspection`,
+  `foreign_unsent_discarded`, reference the step-up id) through `@academorix/audit`.
 - **Photos are of places.** A photo is kept only when the device's check finds no person in it;
   otherwise it is deleted on the device and nothing of it is sent. A reply from an academy whose
   attachment names children is `blocked`: not opened, not kept, and the academy is told to send a

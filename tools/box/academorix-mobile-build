@@ -15,9 +15,9 @@
 #                              Infisical (the value is held in memory for the check, then dropped; never printed);
 #                              no export, no install, no eas, nothing built
 #
-# Steps: 1. check the arguments against the hub (no network); 2. preflight: tools, folders, free inodes; 3. a fresh
-# `git archive` of <sha> under /work/tmp/mobile-build/<sha>-<platform>-<profile>/ and a frozen, offline,
-# scripts-off install from the hard-link store; 4. EXPO_TOKEN from Infisical (project of the box identity, environment
+# Steps: 1. check the arguments against the hub (no network); 2. preflight: core dumps (T6), tools, folders, free
+# inodes; 3. a fresh `git archive` of <sha> under /work/tmp/mobile-build/<sha>-<platform>-<profile>/ and a frozen,
+# offline, scripts-off install from the hard-link store; 4. EXPO_TOKEN from Infisical (project of the box identity, environment
 # prod, folder /box/deploy); 5. `eas build --no-wait --json`, then `eas build:view` with backoff until FINISHED, ERRORED
 # or CANCELED (or the timeout); 6. the token is dropped; 7. the artifact is downloaded to
 # /work/state/idris-box/artifacts/<sha>-<platform>-<profile>-<buildId>.<aab|apk|ipa>; 8. for an .aab, bundletool
@@ -39,7 +39,12 @@
 #      Infisical gets the identity and its access token the same way and returns the token on stdout.
 #   T5 other children: the token is never exported; an EXPO_TOKEN or INFISICAL_* the caller exported is unset first,
 #      and no wrapper (timeout, env, a shell function) stands between the assignment and eas.
-#   T6 core dumps: `ulimit -c 0` for this shell and every child.
+#   T6 core dumps: `ulimit -c 0` (soft and hard) for this shell and every child stops a core file only while
+#      /proc/sys/kernel/core_pattern is a plain file pattern. A piped pattern ("|…", e.g. apport on box 1) or a
+#      socket one ("@…") makes the kernel ignore RLIMIT_CORE, and apport writes /var/crash/<exe>.<uid>.crash with
+#      the full core of a packaged program (bash holds the token; infisical holds its access token and the token).
+#      So the preflight refuses such a pattern (and an unreadable one) before any Infisical call, also for --check,
+#      printing the owner step that turns apport off, and read_expo_token checks again just before the read.
 #   T7 git tree: the export is a `git archive` outside the hub; nothing is written to the hub.
 #   T8 lifetime: read just before `eas build`, unset after the last eas call and on every exit path.
 #   T9 injection: arguments are checked against strict patterns before use, the commit must be on the hub's
@@ -66,7 +71,8 @@
 #   3. On box 1 (exact commands: docs/runbooks/mobile-release.md, section 4f): install this file as
 #      /usr/local/lib/academorix-deploy/academorix-mobile-build (+ /usr/local/bin link and a sudoers line), eas-cli
 #      27.11.0 under /usr/local/lib/academorix-deploy/eas-cli, bundletool 1.18.3 next to it, the three folders, and
-#      academorix-deploy in group build (the shared pnpm store is group-writable: hard links and its index need it).
+#      academorix-deploy in group build (the shared pnpm store is group-writable: hard links and its index need it),
+#      and apport off so core_pattern reads `core` (T6).
 #
 # Runs as academorix-deploy: the box identity (/etc/academorix-deploy/infisical.env) is readable by that user only.
 # sudo resets the environment, so the MOBILE_BUILD_* overrides below exist for the tests and never reach a sudo run.
@@ -86,6 +92,7 @@ readonly SECRET_NAME=EXPO_TOKEN INF_ENV=prod INF_PATH=/box/deploy
 readonly BUNDLETOOL_VERSION=1.18.3
 readonly BUNDLETOOL_PIN=a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
 readonly EAS_CLI_VERSION=27.11.0
+readonly CORE_STEP="sudo systemctl disable --now apport.service && sudo sed -i 's/^enabled=1/enabled=0/' /etc/default/apport && cat /proc/sys/kernel/core_pattern"
 
 hub="${MOBILE_BUILD_HUB:-/work/git/academorix.git}"
 work_root="${MOBILE_BUILD_WORK_ROOT:-/work/tmp/mobile-build}"
@@ -98,6 +105,7 @@ jar_pin="${MOBILE_BUILD_BUNDLETOOL_SHA256:-$BUNDLETOOL_PIN}"
 poll_base="${MOBILE_BUILD_POLL_BASE:-30}"
 poll_max="${MOBILE_BUILD_POLL_MAX:-120}"
 min_inodes="${MOBILE_BUILD_MIN_FREE_INODES:-2000000}"
+core_pattern_file="${MOBILE_BUILD_CORE_PATTERN_FILE:-/proc/sys/kernel/core_pattern}"
 artifacts_dir="$state_dir/artifacts"
 log_dir="$state_dir/logs/mobile-build"
 log_file="$log_dir/mobile-build.log"
@@ -167,6 +175,22 @@ cleanup() {
   if [ -n "$export_dir" ]; then remove_target "$export_dir" || true; fi
   if [ -n "$run_dir" ]; then remove_target "$run_dir" || true; fi
   exit "$rc"
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Core dumps (T6): a piped or socket core_pattern ignores `ulimit -c 0`, so it must not be in place
+# ---------------------------------------------------------------------------------------------------------------
+# core_dumps_unsafe: succeeds (unsafe) when the kernel's core pattern is unreadable or empty, or hands a crash to a
+# pipe ("|…": apport, systemd-coredump) or a socket ("@…"); fails (safe) for a plain file pattern such as "core".
+core_dumps_unsafe() {
+  local pattern=""
+  if [ ! -f "$core_pattern_file" ] || [ ! -r "$core_pattern_file" ]; then return 0; fi
+  IFS= read -r pattern <"$core_pattern_file" || [ -n "$pattern" ] || pattern=""
+  case "$pattern" in '' | '|'* | '@'*) return 0 ;; esac
+  return 1
+}
+core_step() { # the owner step, as printed by the preflight and by the re-check before the token is read
+  printf '%s' "core dumps go to a crash handler that ignores ulimit -c 0 (or $core_pattern_file is unreadable or empty), so a crash could write the token into /var/crash: $CORE_STEP (it must print \`core\`; apport --stop writes that)"
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -277,6 +301,8 @@ infisical_read() { # infisical_read ACCESS: the secret's value on stdout (captur
 
 read_expo_token() {
   local access=""
+  # T6, again: the pattern may have changed since the preflight (the install can take minutes).
+  if core_dumps_unsafe; then fail 1 "$SECRET_NAME was not read: $(core_step)"; fi
   [ -n "$run_dir" ] && [ -d "$run_dir/home" ] && [ -d "$run_dir/tmp" ] ||
     fail 1 "internal: no run folder for the Infisical calls, so $SECRET_NAME was not read"
   command -v infisical >/dev/null || fail 1 "infisical CLI not found, so $SECRET_NAME cannot be read"
@@ -507,6 +533,8 @@ log "START sha=$full_sha platform=$platform profile=$profile on=$reviewed timeou
 # 2. Preflight: tools, folders, inodes (owner steps printed exactly)
 # ---------------------------------------------------------------------------------------------------------------
 owner_steps=()
+# T6 first: before any Infisical call, for a build and for --check alike.
+if core_dumps_unsafe; then owner_steps+=("$(core_step)"); fi
 for c in git tar jq curl flock sha256sum awk df node timeout; do
   command -v "$c" >/dev/null || owner_steps+=("the $c command is missing (Ubuntu package: coreutils, util-linux, jq, curl, git or nodejs)")
 done

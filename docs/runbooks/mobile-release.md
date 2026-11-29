@@ -620,7 +620,8 @@ is `/work/state/idris-box/logs/mobile-build/mobile-build.log`. The threat model 
 header; `tools/box/academorix-mobile-build.test.mjs` proves it with fakes (never real EAS or
 Infisical). It builds only commits on the hub's `development` or `main`: EAS evaluates the commit's
 `app.config.ts` on the box, inside the process that holds the token. `--check` proves readiness without
-building: the arguments, every tool and folder, and that `EXPO_TOKEN` is present and non-empty in
+building: the arguments, that core dumps cannot reach a crash handler (no piped `core_pattern`), every
+tool and folder, and that `EXPO_TOKEN` is present and non-empty in
 Infisical (the value is held in memory for the check and dropped; it is never printed).
 
 **Owner steps (once).**
@@ -656,6 +657,10 @@ sudo curl -fsSL -o "$L/bundletool-all-1.18.3.jar" \
   https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
 echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $L/bundletool-all-1.18.3.jar" | sha256sum -c -
 sudo chmod 0644 "$L/bundletool-all-1.18.3.jar"
+# Core dumps off (T6): apport's piped core_pattern ignores `ulimit -c 0`, so a crashing bash or infisical would
+# land in /var/crash with the token inside. The tool refuses to read the token until this prints `core`
+# (apport --stop writes that).
+sudo systemctl disable --now apport.service && sudo sed -i 's/^enabled=1/enabled=0/' /etc/default/apport && cat /proc/sys/kernel/core_pattern
 # Readiness, nothing built: must end with "ready: EXPO_TOKEN is present in Infisical prod:/box/deploy".
 sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production --check
 ```

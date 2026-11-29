@@ -183,6 +183,8 @@ record pnpm "$@"
 note "pnpm-cwd $PWD"
 note "pnpm-umask $(umask)"
 [ "\${FAKE_PNPM:-ok}" = ok ] || { echo "ERR_PNPM_NO_OFFLINE_TARBALL" >&2; exit 1; }
+# Someone turns apport back on while the install runs: the re-check before the token read must catch it.
+if [ "\${FAKE_PNPM_PIPE_CORES:-}" = yes ]; then echo '|/usr/share/apport/apport -p%p -- %E' > "$MOBILE_BUILD_CORE_PATTERN_FILE"; fi
 mkdir -p node_modules apps/mobile/node_modules`,
     curl: `record curl "$@"
 out=""; url=""
@@ -335,6 +337,9 @@ function run(args, opts = {}) {
   mkdirSync(tools);
   const fakeLog = join(base, "fake.log");
   writeFileSync(fakeLog, "");
+  // The kernel's core pattern, per run: a plain "core" unless the test asks for a piped one (box 1 has apport).
+  const corePattern = join(base, "core_pattern");
+  writeFileSync(corePattern, opts.corePattern ?? "core\n");
   if (opts.prepare) opts.prepare({ base, state, work, store });
   const env = {
     PATH: `${opts.fakebin ?? fakebin}:${sysbin}`,
@@ -353,6 +358,7 @@ function run(args, opts = {}) {
     MOBILE_BUILD_POLL_BASE: "0",
     MOBILE_BUILD_POLL_MAX: "1",
     MOBILE_BUILD_MIN_FREE_INODES: "0",
+    MOBILE_BUILD_CORE_PATTERN_FILE: corePattern,
     FAKE_LIB: fakelib,
     FAKE_SECRETS: secretsDir,
     FAKE_LOG: fakeLog,
@@ -905,6 +911,52 @@ test("preflight: a wrong bundletool jar or missing tools stop before any network
   for (const r of [pin, bare, oldPnpm, noFolders, inodes]) assert.equal(networkCalls(r), 0);
 });
 
+const APPORT = "|/usr/share/apport/apport -p%p -s%s -c%c -d%d -P%P -u%u -g%g -F%F -- %E\n";
+const CORE_STEP =
+  "sudo systemctl disable --now apport.service && sudo sed -i 's/^enabled=1/enabled=0/' /etc/default/apport && cat /proc/sys/kernel/core_pattern (it must print `core`; apport --stop writes that)";
+
+test("core dumps: a piped, socket, empty or unreadable core pattern stops before any network call (T6)", () => {
+  for (const args of [
+    [SHA, "android", "production"],
+    [SHA, "android", "production", "--check"],
+  ]) {
+    const r = run(args, { corePattern: APPORT });
+    assert.equal(r.status, 1, `${args.join(" ")}: ${r.stderr}`);
+    assert.match(r.stderr, /not ready; owner steps:/);
+    assert.ok(r.stderr.includes(CORE_STEP), r.stderr);
+    assert.equal(networkCalls(r), 0);
+    for (const tool of ["pnpm", "eas", "curl", "java"])
+      assert.equal(calls(r, tool).length, 0, tool);
+    assert.deepEqual(leaks(r), []);
+    assert.deepEqual(readdirSync(r.work), []);
+  }
+  for (const [what, opts] of [
+    ["socket", { corePattern: "@/run/systemd/coredump\n" }],
+    ["empty", { corePattern: "" }],
+    ["unreadable", { env: { MOBILE_BUILD_CORE_PATTERN_FILE: join(dir, "no-such-core-pattern") } }],
+  ]) {
+    const r = run([SHA, "android", "production", "--check"], opts);
+    assert.equal(r.status, 1, what);
+    assert.ok(r.stderr.includes(CORE_STEP), what);
+    assert.equal(networkCalls(r), 0, what);
+  }
+  // A plain file pattern is fine: `ulimit -c 0` (soft and hard) holds for it.
+  const plain = run([SHA, "android", "production", "--check"], {
+    corePattern: "/var/tmp/core.%e.%p\n",
+  });
+  assert.equal(plain.status, 0, plain.stderr);
+
+  // apport switched back on during the install: the re-check stops before Infisical is asked.
+  const late = run([SHA, "android", "production"], { env: { FAKE_PNPM_PIPE_CORES: "yes" } });
+  assert.equal(late.status, 1, late.stderr);
+  assert.equal(calls(late, "pnpm").length, 1);
+  assert.match(late.stderr, /EXPO_TOKEN was not read: core dumps go to a crash handler/);
+  assert.ok(late.stderr.includes(CORE_STEP), late.stderr);
+  assert.equal(networkCalls(late), 0);
+  assert.deepEqual(leaks(late), []);
+  assert.deepEqual(readdirSync(late.work), [".academorix-mobile-build.lock"]);
+});
+
 test("copy guard: unsafe work roots and a planted symlink are refused; a crashed run's leftovers are replaced", () => {
   for (const root of ["/", "relative/path", `${dir}/a/../work`, `${dir}/trailing/`]) {
     const r = run([SHA, "android", "production"], { workRoot: root });
@@ -1249,6 +1301,29 @@ const MUTANTS = [
     bites: (r) => /eas-env ulimit=(?!0 )/.test(r.fake),
   },
   {
+    rule: "a piped core pattern is refused (T6)",
+    edits: [["  case \"$pattern\" in '' | '|'* | '@'*) return 0 ;; esac\n", ""]],
+    args: [SHA, "android", "production", "--check"],
+    corePattern: APPORT,
+    bites: (r) => calls(r, "infisical-login").length > 0,
+  },
+  {
+    rule: "the core pattern is checked in the preflight, before the install",
+    edits: [['if core_dumps_unsafe; then owner_steps+=("$(core_step)"); fi', ":"]],
+    args: [SHA, "android", "production"],
+    corePattern: APPORT,
+    bites: (r) => calls(r, "pnpm").length > 0,
+  },
+  {
+    rule: "the core pattern is checked again just before the token is read",
+    edits: [
+      ['  if core_dumps_unsafe; then fail 1 "$SECRET_NAME was not read: $(core_step)"; fi\n', ""],
+    ],
+    args: [SHA, "android", "production"],
+    env: { FAKE_PNPM_PIPE_CORES: "yes" },
+    bites: (r) => calls(r, "infisical-login").length > 0,
+  },
+  {
     rule: "FOREGROUND_SERVICE* permissions are detected",
     edits: [["yn(. as $p | $perms | index([$p]) != null)", "yn(false)"]],
     args: [SHA, "android", "production"],
@@ -1351,6 +1426,7 @@ test("mutation check: every rule bites", () => {
       workRoot: m.workRoot,
       timeout: m.timeout,
       bashFlags: m.bashFlags,
+      corePattern: m.corePattern,
     });
     assert.equal(m.bites(r), true, `mutant "${m.rule}" survived: ${r.status} ${r.stderr}`);
   }
@@ -1365,6 +1441,7 @@ test("the unmutated tool passes every mutant's check", () => {
       workRoot: m.workRoot,
       timeout: 30_000,
       bashFlags: m.bashFlags,
+      corePattern: m.corePattern,
     });
     assert.equal(
       m.bites(r),

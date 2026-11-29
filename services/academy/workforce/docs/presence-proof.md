@@ -33,9 +33,15 @@ about who they are beyond "the person the manager approved this phone for".
    - **clock:** `POST /workforce/clock` takes `proofId`; the proof must be the caller's own, a yes,
      of the matching purpose (`in` -> `clock_in`), unspent and fresh. The event's `proof` column
      keeps `{ v: 1, proofId, deviceId, verified: true, at }` and the proof row records the event id.
-   - **inspection visit:** the oversight handshake calls the contract's internal
-     `usePresenceProof` (`services/lib/contracts/workforce.ts`) with the handshake id as the
-     subject; the same rules apply and the answer is the proof's yes / no, method and device id.
+   - **inspection visit:** the oversight handshake's confirm step (`POST /inspections/handshake/confirm`
+     with `presenceProofId`) calls the contract's internal `usePresenceProof`
+     (`services/lib/contracts/workforce.ts`). The person types the inspector's code, so the phone can't
+     know the handshake id when it asks for the challenge: it asks with purpose `inspection_visit` and no
+     subject, and the handshake names itself as the contract's `ref` (kept as what spent the proof). The
+     proof is spent only once the code matched an open handshake, while its row is locked; a wrong code
+     spends nothing, a refused proof confirms nothing. The same rules apply (the caller's own, a yes or an
+     accepted manual entry, unspent, five minutes) and the handshake keeps the method, yes / no, device
+     id and time; the inspector sees the method, yes / no and time.
 5. **Setting `workforce.clock.presenceProof`.** `optional` (platform default: a clock-in without a
    proof is recorded as today) or `require` (stricter only: a phone clock-in without a valid proof is
    refused with `workforce_presence_proof_required`). With `require` an offline clock-in is refused:
@@ -77,6 +83,8 @@ do). Tenant erasure deletes every row.
   `api-presence.ts` (challenge, proof, manual, the contract's `usePresenceProof`), migration
   `6_workforce_presence`, the clock's `proofId` in `api-clock.ts`, the setting
   `workforce.clock.presenceProof`.
+- Oversight (`services/oversight/handshake`): the confirm step's `presenceProofId`, spent through
+  `usePresenceProof` with `ref` = the handshake id; migration `2_handshake_presence` keeps it.
 - Still to build to this contract: the phone side (the key in the secure chip, the Face ID prompt,
-  the clock-in screen sending `proofId`) in the mobile workforce feature, and the inspection
-  handshake's confirm step spending a proof through `usePresenceProof`.
+  the clock-in screen sending `proofId`, the handshake confirm screen sending `presenceProofId`) in
+  the mobile workforce feature.

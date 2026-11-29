@@ -1,8 +1,10 @@
 import { fromPublicId, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
+import { workforce } from "~encore/clients";
 
 import { authorityCaller, holdsAsStaff, tenantCaller } from "../../lib/authz";
+import { WORKFORCE_CONTRACT_VERSION } from "../../lib/contracts/workforce";
 import { coded, guard } from "../../lib/errors";
 import { sendContactCode } from "./mail";
 import { getOrm } from "./orm";
@@ -31,8 +33,10 @@ import {
   readLicenceContact,
   saveLicenceContact,
   type Confirmation,
+  type PresenceRefusalReason,
   type Refusal,
   type Representative,
+  type SpendPresence,
 } from "./store";
 import type {
   BeginHandshakeRequest,
@@ -61,6 +65,10 @@ import type {
  *
  * Every refusal of a code reads the same (`oversight_code_invalid`); five wrong tries lock the handshake
  * (`rate_limited`). Codes, tokens and addresses are never logged; the endpoints are `sensitive`.
+ *
+ * Presence (ACA-1975, CTO decision 26 Nov): the academy's person may send the presence proof their bound phone
+ * just made (`presenceProofId`); the confirm step spends it through the workforce contract (`usePresenceProof`)
+ * and the inspector sees its yes / no and time. A refused proof is `oversight_presence_refused`.
  */
 
 const now = () => Date.now();
@@ -77,9 +85,50 @@ function representativeFrom(v: WireRepresentative | undefined): Representative {
   return { role: v.role, displayName };
 }
 
+const PRESENCE_REFUSED: Record<PresenceRefusalReason, string> = {
+  not_found: "That presence check isn't yours or no longer exists. Check again on your phone.",
+  module_off: "Presence checks are off at your academy. Confirm without one.",
+  used: "That presence check was already used. Check again on your phone.",
+  wrong_purpose: "That presence check was made for something else. Check again for this visit.",
+  stale: "That presence check is more than five minutes old. Check again on your phone.",
+  not_verified:
+    "Your phone's check did not pass. Try again, or ask a manager to record your presence.",
+  manual_not_accepted: "A manual entry can't be used here. Check again on your phone.",
+};
+
+/** The presence proof id the request carries, checked for shape; undefined when none was sent. */
+function presenceProofIdOf(v: unknown): string | undefined {
+  if (v === undefined || v === null || v === "") return undefined;
+  try {
+    if (typeof v !== "string") throw new Error("not a string");
+    fromPublicId("workforcePresenceProof", v);
+  } catch {
+    throw coded.invalidArgument("invalid_input", "presenceProofId is not a presence proof.");
+  }
+  return v;
+}
+
+/** Spends the caller's own proof through the workforce contract (the person comes from the AuthData it carries). */
+function presenceSpender(proofId: string): SpendPresence {
+  return async (handshakeId) => {
+    const r = await workforce.usePresenceProof({
+      version: WORKFORCE_CONTRACT_VERSION,
+      proofId,
+      purpose: "inspection_visit",
+      ref: handshakeId,
+      acceptManual: true,
+    });
+    if (!r.moduleOn) return { ok: false, reason: "module_off" };
+    if (!r.accepted || !r.proof) return { ok: false, reason: r.refusal ?? "not_found" };
+    return { ok: true, proof: r.proof };
+  };
+}
+
 /** Throws the one error a refused code gets, after the transaction counted the try. */
 function confirmedOrThrow(r: Confirmation | Refusal): HandshakeConfirmationResponse {
   if ("refused" in r) {
+    if (r.refused === "presence_refused")
+      throw coded.failedPrecondition("oversight_presence_refused", PRESENCE_REFUSED[r.reason]);
     if (r.refused === "locked")
       throw coded.resourceExhausted(
         "rate_limited",
@@ -257,7 +306,8 @@ export const getHandshakeLicenceContact = api(
 /**
  * `POST /inspections/handshake/confirm`: the academy's person on duty types the code on the inspector's
  * phone. The academy is the session's active one (never a parameter); the role must hold
- * `inspections.confirm`; an operator in a support session cannot confirm for the academy.
+ * `inspections.confirm`; an operator in a support session cannot confirm for the academy. With
+ * `presenceProofId` the person's presence proof is spent once the code matched (ACA-1975).
  */
 export const confirmInspectionHandshake = api(
   {
@@ -283,6 +333,7 @@ export const confirmInspectionHandshake = api(
       if (typeof req.code !== "string" || req.code.length > 32)
         throw coded.permissionDenied("oversight_code_invalid", "That code does not work.");
       const representative = representativeFrom(req.representative);
+      const proofId = presenceProofIdOf(req.presenceProofId);
       const key = handshakeKey();
       const orm = await getOrm();
       const r = await withGlobal(orm, (em) =>
@@ -291,10 +342,15 @@ export const confirmInspectionHandshake = api(
           userId: a.userID,
           code: req.code,
           representative,
+          ...(proofId ? { spendPresence: presenceSpender(proofId) } : {}),
         }),
       );
       const out = confirmedOrThrow(r);
-      info("inspection handshake confirmed", { handshakeId: out.handshakeId, via: "academy_app" });
+      info("inspection handshake confirmed", {
+        handshakeId: out.handshakeId,
+        via: "academy_app",
+        presence: out.presence?.method ?? "none",
+      });
       return out;
     }),
 );

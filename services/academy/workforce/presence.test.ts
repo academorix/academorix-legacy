@@ -425,6 +425,30 @@ describe("manual entry and the contract", () => {
     });
   });
 
+  it("keeps the reader's ref as what spent a proof asked with no subject (the handshake)", async () => {
+    const w = await academy("wpr");
+    const k = await bindPhone(w, w.staff);
+    const p = await prove(w.staff, k, "inspection_visit");
+    const ref = "0b8f3a52-6f7e-4c1d-9a3b-2f4e5d6c7b8a";
+    const r = await workforce.usePresenceProof(
+      { version: WORKFORCE_CONTRACT_VERSION, proofId: p.id, purpose: "inspection_visit", ref },
+      { authData: w.staff },
+    );
+    expect(r).toMatchObject({ accepted: true, proof: { proofId: p.id, verified: true } });
+    const bad = await fail(
+      workforce.usePresenceProof(
+        {
+          version: WORKFORCE_CONTRACT_VERSION,
+          proofId: p.id,
+          purpose: "inspection_visit",
+          ref: "not an id!",
+        },
+        { authData: w.staff },
+      ),
+    );
+    expect(bad.status).toBe("invalid_argument");
+  });
+
   it("answers moduleOn false while the module is off", async () => {
     vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
     const r = await workforce.usePresenceProof(

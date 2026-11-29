@@ -226,6 +226,13 @@ export interface WorkforceUsePresenceProofRequest {
   subject?: string;
   /** Whether a manager's manual entry is acceptable to this reader (default false). */
   acceptManual?: boolean;
+  /**
+   * What spends it (the inspection handshake id), kept with the proof as what it proved: an id of 1 to 64 letters,
+   * digits, - or _. Default: the subject, else the proof id. A reader that cannot know its id when the phone asks
+   * for the challenge (the handshake: the person types the inspector's code) asks with no subject and names
+   * itself here.
+   */
+  ref?: string;
 }
 
 export interface WorkforcePresenceProofWire {

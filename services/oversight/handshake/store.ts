@@ -55,11 +55,43 @@ export interface BegunHandshake {
   publicToken: string;
 }
 
+/** The confirming person's presence proof as the inspector and the academy see it: a yes / no and a time. */
+export interface PresenceView {
+  method: "device" | "manual";
+  verified: boolean;
+  at: string;
+}
+
+/** The proof as the workforce contract spent it; the ids stay in this table, never on the wire. */
+export interface SpentPresence extends PresenceView {
+  proofId: string;
+  deviceId: string | null;
+}
+
+/** Why the workforce contract did not spend the proof (its refusal, or the academy's workforce module is off). */
+export type PresenceRefusalReason =
+  | "not_found"
+  | "used"
+  | "wrong_purpose"
+  | "stale"
+  | "not_verified"
+  | "manual_not_accepted"
+  | "module_off";
+
+/**
+ * Spends the confirming person's presence proof for the matched handshake (ACA-1975). The endpoint passes the
+ * workforce contract's `usePresenceProof`; tests pass a fake. Called only once the code matched an open handshake.
+ */
+export type SpendPresence = (
+  handshakeId: string,
+) => Promise<{ ok: true; proof: SpentPresence } | { ok: false; reason: PresenceRefusalReason }>;
+
 export interface Confirmation {
   handshakeId: string;
   phase: HandshakePhase;
   confirmedAt: string;
   representative: Representative;
+  presence?: PresenceView;
 }
 
 export type HandshakeState = "open" | "confirmed" | "locked" | "cancelled" | "expired";
@@ -74,13 +106,18 @@ export interface HandshakeStatus {
   confirmedAt?: string;
   confirmedVia?: "academy_app" | "licence_contact";
   representative?: Representative;
+  presence?: PresenceView;
 }
 
-/** A refusal the endpoint turns into one error: every failure of a code reads the same. */
+/**
+ * A refusal the endpoint turns into one error: every failure of a code reads the same. `presence_refused`: the
+ * code was right but the presence proof sent with it was not spent; no try is counted and nothing changes.
+ */
 export type Refusal =
   | { refused: "code_invalid" }
   | { refused: "locked" }
-  | { refused: "already_confirmed" };
+  | { refused: "already_confirmed" }
+  | { refused: "presence_refused"; reason: PresenceRefusalReason };
 
 interface HandshakeDbRow {
   id: string;
@@ -100,6 +137,9 @@ interface HandshakeDbRow {
   representative_role: RepresentativeRole | null;
   representative_name: string | null;
   token_used_at: Date | string | null;
+  presence_method: "device" | "manual" | null;
+  presence_verified: boolean | null;
+  presence_at: Date | string | null;
 }
 
 const iso = (v: Date | string): string => new Date(v).toISOString();
@@ -107,7 +147,7 @@ const ms = (v: Date | string): number => new Date(v).getTime();
 
 const COLUMNS = `id, authority_id, inspector_id, inspection_id, phase, academy_ref, academy_tenant_id, nonce,
   state, failed_attempts, expires_at, confirmed_at, confirmed_by, confirmed_via, representative_role,
-  representative_name, token_used_at`;
+  representative_name, token_used_at, presence_method, presence_verified, presence_at`;
 
 const seedOf = (r: HandshakeDbRow) => ({
   handshakeId: r.id,
@@ -121,12 +161,20 @@ function representativeOf(r: HandshakeDbRow): Representative | undefined {
     : undefined;
 }
 
+function presenceOf(r: HandshakeDbRow): PresenceView | undefined {
+  return r.presence_method && r.presence_at && r.presence_verified !== null
+    ? { method: r.presence_method, verified: r.presence_verified, at: iso(r.presence_at) }
+    : undefined;
+}
+
 function confirmationOf(r: HandshakeDbRow): Confirmation {
+  const presence = presenceOf(r);
   return {
     handshakeId: r.id,
     phase: r.phase,
     confirmedAt: iso(r.confirmed_at!),
     representative: representativeOf(r)!,
+    ...(presence ? { presence } : {}),
   };
 }
 
@@ -228,6 +276,7 @@ export async function handshakeStatus(
   if (!r) return null;
   const expired = r.state === "open" && ms(r.expires_at) <= nowMs;
   const representative = representativeOf(r);
+  const presence = presenceOf(r);
   return {
     handshakeId: r.id,
     inspectionId: r.inspection_id,
@@ -238,6 +287,7 @@ export async function handshakeStatus(
     ...(r.confirmed_at ? { confirmedAt: iso(r.confirmed_at) } : {}),
     ...(r.confirmed_via ? { confirmedVia: r.confirmed_via } : {}),
     ...(representative ? { representative } : {}),
+    ...(presence ? { presence } : {}),
   };
 }
 
@@ -249,6 +299,8 @@ export interface ConfirmInAppInput {
   userId: string;
   code: string;
   representative: Representative;
+  /** Spends the person's presence proof once the code matched (ACA-1975); omitted: confirmed without one. */
+  spendPresence?: SpendPresence;
 }
 
 /**
@@ -257,6 +309,11 @@ export interface ConfirmInAppInput {
  * `code_invalid`, the same answer as a wrong code). A wrong code counts against every open handshake
  * of the academy; five lock them. The same person sending the same code again (a retry) gets the same
  * confirmation; anyone else gets `already_confirmed`.
+ *
+ * Presence (ACA-1975): with `spendPresence`, the proof is spent only after the code matched an OPEN handshake,
+ * while its row is locked, so a wrong code never spends a proof and a refused proof confirms nothing (and
+ * counts no try: the code was right). The handshake keeps the proof's id, method, yes / no, device id and time.
+ * A retry of a confirmed handshake spends nothing.
  */
 export async function confirmInApp(
   em: Em,
@@ -288,10 +345,18 @@ export async function confirmInApp(
     return hit.confirmed_by === input.userId
       ? confirmationOf(hit)
       : { refused: "already_confirmed" };
+  let presence: SpentPresence | null = null;
+  if (input.spendPresence) {
+    const spent = await input.spendPresence(hit.id);
+    if (!spent.ok) return { refused: "presence_refused", reason: spent.reason };
+    presence = spent.proof;
+  }
   const updated = await em.execute<HandshakeDbRow[]>(
     `UPDATE inspection_handshakes
         SET state = 'confirmed', confirmed_at = ?, confirmed_by = ?, confirmed_via = 'academy_app',
-            representative_role = ?, representative_name = ?
+            representative_role = ?, representative_name = ?,
+            presence_proof_id = ?, presence_method = ?, presence_verified = ?, presence_device_id = ?,
+            presence_at = ?
       WHERE id = ?::uuid AND state = 'open'
       RETURNING ${COLUMNS}`,
     [
@@ -299,6 +364,11 @@ export async function confirmInApp(
       input.userId,
       input.representative.role,
       input.representative.displayName,
+      presence?.proofId ?? null,
+      presence?.method ?? null,
+      presence ? presence.verified : null,
+      presence?.deviceId ?? null,
+      presence ? new Date(presence.at) : null,
       hit.id,
     ],
   );

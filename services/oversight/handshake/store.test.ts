@@ -14,6 +14,7 @@ import {
   issueContactCode,
   saveLicenceContact,
   type BegunHandshake,
+  type SpendPresence,
 } from "./store";
 
 /*
@@ -176,6 +177,135 @@ describe("the academy's own app", () => {
     expect(await confirm(w.academy, codeNow(b))).toEqual({ refused: "code_invalid" });
     const s = await tx((em) => handshakeStatus(em, T0, w, b.handshakeId));
     expect(s).toMatchObject({ state: "locked", attemptsLeft: 0 });
+  });
+});
+
+describe("presence (ACA-1975)", () => {
+  const PROOF_AT = new Date(T0 - 30_000).toISOString();
+  /** A fake of the workforce contract's spend: records which handshakes it was asked for. */
+  const spender = (answer: Awaited<ReturnType<SpendPresence>>) => {
+    const asked: string[] = [];
+    const spend: SpendPresence = async (handshakeId) => {
+      asked.push(handshakeId);
+      return answer;
+    };
+    return { asked, spend };
+  };
+  const deviceYes = {
+    ok: true as const,
+    proof: {
+      proofId: "wpp_test_1",
+      method: "device" as const,
+      verified: true,
+      deviceId: "wdv_test_1",
+      at: PROOF_AT,
+    },
+  };
+  const confirmWith = (
+    academy: string,
+    code: string,
+    spend: SpendPresence,
+    userId = "usr_member_1",
+  ) =>
+    tx((em) =>
+      confirmInApp(em, KEY, T0, {
+        academyTenantUuid: academy,
+        userId,
+        code,
+        representative: REP,
+        spendPresence: spend,
+      }),
+    );
+
+  it("spends the proof for the matched handshake; the inspector sees the yes and the time, never the ids", async () => {
+    const w = world();
+    const b = await begin(w);
+    const s = spender(deviceYes);
+    const r = await confirmWith(w.academy, codeNow(b), s.spend);
+    expect(s.asked).toEqual([b.handshakeId]);
+    expect(r).toMatchObject({
+      handshakeId: b.handshakeId,
+      presence: { method: "device", verified: true, at: PROOF_AT },
+    });
+    const status = await tx((em) => handshakeStatus(em, T0, w, b.handshakeId));
+    expect(status).toMatchObject({
+      state: "confirmed",
+      presence: { method: "device", verified: true, at: PROOF_AT },
+    });
+    expect(JSON.stringify(status)).not.toContain("wdv_test_1");
+    expect(JSON.stringify(status)).not.toContain("wpp_test_1");
+    const rows = await tx((em) =>
+      em.execute<{ presence_proof_id: string; presence_device_id: string }[]>(
+        "SELECT presence_proof_id, presence_device_id FROM inspection_handshakes WHERE id = ?::uuid",
+        [b.handshakeId],
+      ),
+    );
+    expect(rows[0]).toEqual({ presence_proof_id: "wpp_test_1", presence_device_id: "wdv_test_1" });
+  });
+
+  it("a wrong code never spends a proof and still counts the try", async () => {
+    const w = world();
+    const b = await begin(w);
+    const s = spender(deviceYes);
+    expect(await confirmWith(w.academy, wrongCode(b), s.spend)).toEqual({
+      refused: "code_invalid",
+    });
+    expect(s.asked).toEqual([]);
+    const status = await tx((em) => handshakeStatus(em, T0, w, b.handshakeId));
+    expect(status?.attemptsLeft).toBe(MAX_ATTEMPTS - 1);
+  });
+
+  it("a refused proof confirms nothing and counts no try", async () => {
+    const w = world();
+    const b = await begin(w);
+    const s = spender({ ok: false, reason: "stale" });
+    expect(await confirmWith(w.academy, codeNow(b), s.spend)).toEqual({
+      refused: "presence_refused",
+      reason: "stale",
+    });
+    const status = await tx((em) => handshakeStatus(em, T0, w, b.handshakeId));
+    expect(status).toMatchObject({ state: "open", attemptsLeft: MAX_ATTEMPTS });
+    expect(status?.presence).toBeUndefined();
+    expect(await confirmWith(w.academy, codeNow(b), spender(deviceYes).spend)).toMatchObject({
+      presence: { verified: true },
+    });
+  });
+
+  it("a manager's manual entry is kept as manual and never a yes", async () => {
+    const w = world();
+    const b = await begin(w);
+    const s = spender({
+      ok: true,
+      proof: {
+        proofId: "wpp_manual_1",
+        method: "manual",
+        verified: false,
+        deviceId: null,
+        at: PROOF_AT,
+      },
+    });
+    expect(await confirmWith(w.academy, codeNow(b), s.spend)).toMatchObject({
+      presence: { method: "manual", verified: false },
+    });
+  });
+
+  it("a retry of a confirmed handshake spends nothing again", async () => {
+    const w = world();
+    const b = await begin(w);
+    await confirmWith(w.academy, codeNow(b), spender(deviceYes).spend);
+    const again = spender(deviceYes);
+    expect(await confirmWith(w.academy, codeNow(b), again.spend)).toMatchObject({
+      handshakeId: b.handshakeId,
+      presence: { method: "device", verified: true },
+    });
+    expect(again.asked).toEqual([]);
+  });
+
+  it("without a proof the confirmation carries no presence", async () => {
+    const w = world();
+    const b = await begin(w);
+    const r = await confirm(w.academy, codeNow(b));
+    expect(r).not.toHaveProperty("presence");
   });
 });
 

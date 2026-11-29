@@ -158,6 +158,7 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   person_in_photo: ["invalid_argument"],
   person_in_text: ["invalid_argument"],
   photo_refused: ["failed_precondition", "invalid_argument"],
+  presence_refused: ["failed_precondition"],
   projection_needed: ["failed_precondition"],
   provider_down: ["failed_precondition"],
   publication_pending: ["failed_precondition"],

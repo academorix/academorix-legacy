@@ -441,6 +441,12 @@ export const usePresenceProof = api(
       checkId("workforcePresenceProof", req.proofId);
       const purpose = purposeOf(req.purpose);
       const subject = subjectOf(req.subject);
+      const ref = cleanSubject(req.ref);
+      if (!ref.ok)
+        throw coded.invalidArgument(
+          "workforce_presence_purpose_invalid",
+          "ref is an id of 1 to 64 letters, digits, - or _",
+        );
       if (!(await moduleOn(a)))
         return {
           version: WORKFORCE_CONTRACT_VERSION,
@@ -456,7 +462,7 @@ export const usePresenceProof = api(
           callerId: a.userID,
           purpose,
           subject,
-          ref: subject ?? req.proofId,
+          ref: ref.subject ?? subject ?? req.proofId,
           now,
           acceptManual: req.acceptManual === true,
         }),

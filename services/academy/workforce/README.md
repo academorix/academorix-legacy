@@ -88,7 +88,7 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | presence (api-presence)          | POST   | `/workforce/presence/challenge`         | self               | ACA-1975: a 60-second one-time challenge for the caller's active phone (purpose `clock_in` / `clock_out` / `inspection_visit`, subject?) with the exact text to sign; at most five open |
 |                                  | POST   | `/workforce/presence/proof`             | self               | the phone's signature over that text: a yes / no proof with the device id and the server's time; the signature is never kept; a challenge is answered once |
 |                                  | POST   | `/workforce/presence/manual`            | manage             | a manager's entry for someone else's inspection visit (reason 10 to 500 characters, audited); never a yes, never one's own |
-| `usePresenceProof` (api-presence) | POST  | `/internal/workforce/presence/use`      | internal           | the contract's spend: the caller's own proof for a purpose and subject, once, inside five minutes (the inspection handshake's confirm step) |
+| `usePresenceProof` (api-presence) | POST  | `/internal/workforce/presence/use`      | internal           | the contract's spend: the caller's own proof for a purpose and subject, once, inside five minutes; `ref` names what spent it (the inspection handshake's confirm step, which asks with no subject) |
 
 The insight board (W13, ACA-1358) is read only, ids, counts and whole minutes. Its pure rules are in
 `rules-insight-board.ts`; the cover facts come from safety's internal `staffCover` (by user id: a valid

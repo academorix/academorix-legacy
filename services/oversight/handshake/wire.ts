@@ -19,6 +19,22 @@ export interface WireRepresentative {
   displayName: string;
 }
 
+/** `device`: the confirming person's bound phone signed a challenge after its own Face ID or fingerprint check.
+ * `manual`: a manager recorded the person's presence for the visit (never a yes). */
+export type WirePresenceMethod = "device" | "manual";
+
+/**
+ * The confirming person's presence proof (ACA-1975): a yes / no and the server's time. Nothing biometric, no
+ * signature and no device id crosses to the inspector.
+ */
+export interface WirePresence {
+  method: WirePresenceMethod;
+  /** True only for a bound phone's signature that verified. */
+  verified: boolean;
+  /** When the workforce service recorded the proof (ISO). */
+  at: string;
+}
+
 export interface BeginHandshakeRequest {
   inspectionId: string;
   phase: WirePhase;
@@ -54,11 +70,19 @@ export interface HandshakeStatusResponse {
   confirmedAt?: string;
   confirmedVia?: "academy_app" | "licence_contact";
   representative?: WireRepresentative;
+  /** The confirming person's presence proof, when the confirmation carried one. */
+  presence?: WirePresence;
 }
 
 export interface ConfirmHandshakeRequest {
   code: string;
   representative: WireRepresentative;
+  /**
+   * The presence proof (`wpp_…`) the person's bound phone just made for this visit (purpose `inspection_visit`,
+   * no subject; ACA-1975), or a manager's manual entry for them. Spent once by this confirmation; omitted, the
+   * visit is confirmed without one and the inspector sees none.
+   */
+  presenceProofId?: string;
 }
 
 export interface HandshakeConfirmationResponse {
@@ -66,6 +90,7 @@ export interface HandshakeConfirmationResponse {
   phase: WirePhase;
   confirmedAt: string;
   representative: WireRepresentative;
+  presence?: WirePresence;
 }
 
 export interface RequestContactCodeRequest {

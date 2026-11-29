@@ -41,6 +41,12 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "worker",
+    summary: "plan and apply the move of the video analysis worker to workers/vision/ (src layout)",
+    load: () => import("./structure/worker.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "tools",
     summary: "plan and apply the move of tools/ into the CLI (root scripts become commands)",
     load: () => import("./structure/tools.command.mjs"),

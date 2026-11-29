@@ -116,7 +116,7 @@ describe("tracker.mjs survives a restart", () => {
       const run = (...a: string[]) =>
         execFileSync("node", ["scripts/tracker.mjs", "--state", dir, ...a], {
           encoding: "utf8",
-          cwd: join(__dirname, "..", ".."),
+          cwd: join(__dirname, "..", "..", ".."),
         });
       expect(run("init", "ar")).toMatch(/ar: \d+ rows/);
       expect(run("next", "ar", "--size", "5")).toMatch(/batch 1, 5 keys, tool codex/);

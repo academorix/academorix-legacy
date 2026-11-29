@@ -3963,7 +3963,7 @@ describe("jurisdiction: the same product for any authority", () => {
         else if (/\.(ts|tsx)$/.test(entry.name)) files.push(p);
       }
     };
-    collect(fileURLToPath(new URL(".", import.meta.url)));
+    collect(fileURLToPath(new URL("../../", import.meta.url)));
     const allowed = [/fixture[\\/]authorities\.ts$/, /contract\.test\.ts$/];
     const found: string[] = [];
     for (const file of files.filter((f) => !allowed.some((a) => a.test(f)))) {

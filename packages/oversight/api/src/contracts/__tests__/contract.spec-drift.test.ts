@@ -332,7 +332,7 @@ describe("spec prose", () => {
   });
 
   it("lists every ApiError reason the fixture throws", () => {
-    const dir = resolve(HERE, "fixture");
+    const dir = resolve(HERE, "..", "..", "fixture");
     const reasons = new Set<string>();
     for (const file of readdirSync(dir).filter(
       (f) => f.endsWith(".ts") && !f.endsWith(".test.ts"),

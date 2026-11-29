@@ -15,7 +15,7 @@ import * as demo from "../demo-proofs";
 
 const DEMO = ["demoAssertionOf", "handshakeCodeOf", "handshakeCodeMatches"] as const;
 const here = import.meta.dirname;
-const repo = join(here, "../../../..");
+const repo = join(here, "../../../../../..");
 
 function sources(dir: string, keep: (file: string) => boolean): string[] {
   if (!existsSync(dir)) return [];
@@ -41,7 +41,7 @@ describe("demo-grade proofs", () => {
   });
 
   it("are defined nowhere in the shared rules folder", () => {
-    const files = sources(join(here, "checklist"), (f) => !/\.test\./.test(f));
+    const files = sources(join(here, "..", "..", "checklist"), (f) => !/\.test\./.test(f));
     expect(files.length).toBeGreaterThan(3);
     for (const file of files) {
       const text = readFileSync(file, "utf8");

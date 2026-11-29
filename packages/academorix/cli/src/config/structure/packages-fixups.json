@@ -16,6 +16,36 @@
       "file": "packages/academorix/api/src/http/__tests__/contract.test.ts",
       "find": "resolve(here, \"__recorded__\",",
       "replace": "resolve(here, \"..\", \"__recorded__\","
+    },
+    {
+      "file": "packages/oversight/api/src/contracts/__tests__/contract.spec-drift.test.ts",
+      "find": "resolve(HERE, \"fixture\")",
+      "replace": "resolve(HERE, \"..\", \"..\", \"fixture\")"
+    },
+    {
+      "file": "packages/oversight/api/src/fixture/__tests__/contract.api-keys.test.ts",
+      "find": "\"contracts/api-keys.ts\", \"contract.api-keys.test.ts\"]",
+      "replace": "\"contracts/api-keys.ts\", \"fixture/__tests__/contract.api-keys.test.ts\"]"
+    },
+    {
+      "file": "packages/oversight/api/src/fixture/__tests__/contract.test.ts",
+      "find": "collect(fileURLToPath(new URL(\".\", import.meta.url)));",
+      "replace": "collect(fileURLToPath(new URL(\"../../\", import.meta.url)));"
+    },
+    {
+      "file": "packages/oversight/api/src/fixture/__tests__/demo-proofs.guard.test.ts",
+      "find": "const repo = join(here, \"../../../..\");",
+      "replace": "const repo = join(here, \"../../../../../..\");"
+    },
+    {
+      "file": "packages/oversight/api/src/fixture/__tests__/demo-proofs.guard.test.ts",
+      "find": "sources(join(here, \"checklist\")",
+      "replace": "sources(join(here, \"..\", \"..\", \"checklist\")"
+    },
+    {
+      "file": "packages/figentra/i18n/src/check/__tests__/tracker.test.ts",
+      "find": "cwd: join(__dirname, \"..\", \"..\"),",
+      "replace": "cwd: join(__dirname, \"..\", \"..\", \"..\"),"
     }
   ]
 }

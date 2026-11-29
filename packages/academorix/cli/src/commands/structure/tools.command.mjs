@@ -7,6 +7,7 @@ import { defineCommand } from "../../core/define-command.function.mjs";
 import {
   applyMoves,
   applyRegistry,
+  applyShims,
   pendingMoves,
   rewriteReferences,
 } from "../../core/structure/tools-apply.function.mjs";
@@ -23,7 +24,7 @@ export default defineCommand({
     phase: {
       type: "string",
       summary:
-        "with --apply: moves | registry | rewrite | all (default all); commit between phases",
+        "with --apply: moves | registry | rewrite | shims | all (default all); commit between phases",
     },
     group: { type: "string", summary: "with --apply --phase moves: only this tool group" },
   },
@@ -38,7 +39,7 @@ export default defineCommand({
         return 1;
       }
       const phase = ctx.options.phase ?? "all";
-      if (!["moves", "registry", "rewrite", "all"].includes(phase)) {
+      if (!["moves", "registry", "rewrite", "shims", "all"].includes(phase)) {
         ctx.io.err(`structure tools: unknown phase ${phase}`);
         return 2;
       }
@@ -55,6 +56,8 @@ export default defineCommand({
         ctx.io.out(`rewrite: ${changed.length} file(s) rewritten`);
         for (const u of changed.unmatched) ctx.io.err(`fixup no longer fits: ${u}`);
       }
+      if (phase === "shims" || phase === "all")
+        ctx.io.out(`shims: ${applyShims(ctx.repoRoot, committed).length} written`);
       return 0;
     }
     return runStructure(ctx, {

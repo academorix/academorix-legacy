@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fixups } from "../../config/tools-fixups.config.mjs";
-import { BUILTIN_COMMANDS, RUNWAY_BIN } from "../../config/tools-map.config.mjs";
+import { BUILTIN_COMMANDS, RUNWAY_BIN, shimPaths } from "../../config/tools-map.config.mjs";
 import { CLI, parseBody } from "./tools-plan.function.mjs";
 
 const CLI_BIN = `${CLI}/bin/academorix.mjs`;
@@ -564,4 +564,43 @@ export function rewriteReferences(root, plan, { dry = false } = {}) {
   }
   changed.unmatched = unmatched;
   return changed;
+}
+
+// ---- phase 4: temporary shims ------------------------------------------------------------------------
+
+export const SHIM_MARK = "temporary shim (ACA-2841): remove after box cutover";
+
+/** The text of a shim: a tiny exec of the moved file, so a caller outside the repo that still names the old path keeps working. */
+export function shimText(oldPath, newPath) {
+  const toRoot = posix.relative(posix.dirname(oldPath), ".");
+  if (oldPath.endsWith(".mjs"))
+    return `#!/usr/bin/env node
+// ${SHIM_MARK}
+import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const target = join(dirname(fileURLToPath(import.meta.url)), ${JSON.stringify(`${toRoot}/${newPath}`)});
+process.exit(spawnSync(process.execPath, [target, ...process.argv.slice(2)], { stdio: "inherit" }).status ?? 1);
+`;
+  return `#!/usr/bin/env bash
+# ${SHIM_MARK}
+exec bash "$(dirname "\${BASH_SOURCE[0]}")/${toRoot}/${newPath}" "$@"
+`;
+}
+
+/** Writes the shims; each replaces nothing (the old path is gone after the move). @returns {string[]} the shim paths written */
+export function applyShims(root, plan) {
+  const written = [];
+  for (const old of shimPaths) {
+    const to = plan.files[old]?.to;
+    if (!to) throw new Error(`no planned target for the shim ${old}`);
+    const abs = join(root, old);
+    const text = shimText(old, to);
+    if (existsSync(abs) && readFileSync(abs, "utf8") === text) continue;
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, text, { mode: 0o755 });
+    written.push(old);
+  }
+  return written;
 }

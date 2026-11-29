@@ -4,9 +4,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
+  SHIM_MARK,
   applyMoves,
   applyRegistry,
   rewriteReferences,
+  shimText,
 } from "../../../src/core/structure/tools-apply.function.mjs";
 import { tempRepo } from "../../../src/testing/index.mjs";
 
@@ -126,4 +128,29 @@ test("the wrapper runs the moved script with the same arguments", () => {
     wrapper,
     /@repo\/packages\/academorix\/cli\/src\/scripts\/check\/check-x\.script\.mjs/,
   );
+});
+
+test("a shim is a tiny exec of the moved file and carries the removal mark", () => {
+  const sh = shimText(
+    "tools/scripts/seed-env.sh",
+    "packages/academorix/cli/src/scripts/deploy/seed-env.sh",
+  );
+  assert.match(
+    sh,
+    /^#!\/usr\/bin\/env bash\n# temporary shim \(ACA-2841\): remove after box cutover\n/,
+  );
+  assert.match(
+    sh,
+    /exec bash .*\.\.\/\.\.\/packages\/academorix\/cli\/src\/scripts\/deploy\/seed-env\.sh" "\$@"/,
+  );
+  const mjs = shimText(
+    "tools/scripts/api-inventory.mjs",
+    "packages/academorix/cli/src/scripts/api/api-inventory.script.mjs",
+  );
+  assert.match(mjs, /^#!\/usr\/bin\/env node\n\/\/ temporary shim \(ACA-2841\)/);
+  assert.match(
+    mjs,
+    /\.\.\/\.\.\/packages\/academorix\/cli\/src\/scripts\/api\/api-inventory\.script\.mjs/,
+  );
+  assert.equal(SHIM_MARK, "temporary shim (ACA-2841): remove after box cutover");
 });

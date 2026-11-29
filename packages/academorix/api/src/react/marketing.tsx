@@ -46,6 +46,10 @@ export const marketingKeys = {
   myInApp: (format?: string) => ["marketing", "my-in-app", format ?? null] as const,
   shortLinkScans: (id: string, days?: number) =>
     ["marketing", "short-link-scans", id, days ?? null] as const,
+  metaAds: ["marketing", "meta-ads"] as const,
+  boosts: ["marketing", "boosts"] as const,
+  boost: (id: string) => ["marketing", "boost", id] as const,
+  boostPictures: ["marketing", "boost-pictures"] as const,
 };
 
 function useMarketingWrite<K extends keyof AcademorixClient>(method: K) {
@@ -286,6 +290,74 @@ export const useShortLinkScans = (linkId: Id<"shortLink"> | null | undefined, da
 
 export const useCreateShortLink = () => useMarketingWrite("createShortLink");
 export const useRevokeShortLink = () => useMarketingWrite("revokeShortLink");
+
+// --- the Meta ad-account connector + Boost (ACA-1521) ---------------------------------------------
+//
+// Under the one "marketing" root, so a boost write also refreshes the connection and the reverse (a
+// disconnect pauses boosts; a launch can change the connection's state). Off in production: the
+// server answers `available: false` and refuses every write while the switches are off.
+
+/**
+ * The academy's Meta connection. `waiting`: the member is signing in on Meta's page in another tab,
+ * so it is asked again every 3 s until the server says the sign-in came back.
+ */
+export const useMetaAdsConnection = (opts: { enabled?: boolean; waiting?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.metaAds,
+    queryFn: () => api.metaAdsConnection(),
+    enabled: opts.enabled ?? true,
+    refetchInterval: opts.waiting ? 3_000 : false,
+  });
+};
+
+export const useConnectMetaAds = () => useMarketingWrite("connectMetaAds");
+export const useChooseMetaAdAccount = () => useMarketingWrite("chooseMetaAdAccount");
+export const useDisconnectMetaAds = () => useMarketingWrite("disconnectMetaAds");
+
+/** The academy's boosts, newest first, with Meta's figures as Meta reports them. */
+export const useBoosts = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.boosts,
+    queryFn: () => api.boosts(),
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/** One boost with the server's answers (`canManage`, `canApprove`) and its picture's consent check now. */
+export const useBoost = (boostId: Id<"boost"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.boost(boostId ?? ""),
+    queryFn: () => (boostId ? api.boost(boostId) : Promise.reject(new Error("no boost"))),
+    enabled: !!boostId,
+  });
+};
+
+/**
+ * The pictures an advert may use, each with its photo-consent check now. Never cached between
+ * mounts (`gcTime: 0`): a family can take back a consent at any time, and the list names athletes.
+ */
+export const useBoostPictures = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.boostPictures,
+    queryFn: () => api.boostPictures(),
+    enabled: opts.enabled ?? true,
+    gcTime: 0,
+  });
+};
+
+export const useCreateBoost = () => useMarketingWrite("createBoost");
+export const useUpdateBoost = () => useMarketingWrite("updateBoost");
+export const useSubmitBoost = () => useMarketingWrite("submitBoost");
+export const useReturnBoost = () => useMarketingWrite("returnBoost");
+export const useCancelBoost = () => useMarketingWrite("cancelBoost");
+export const useApproveBoost = () => useMarketingWrite("approveBoost");
+export const usePauseBoost = () => useMarketingWrite("pauseBoost");
+export const useResumeBoost = () => useMarketingWrite("resumeBoost");
+export const useEndBoost = () => useMarketingWrite("endBoost");
 
 /**
  * CSV export (5.3) — a background job (row 20.14): answers the job at once and refreshes the

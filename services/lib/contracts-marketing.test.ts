@@ -1,6 +1,9 @@
 import type {
   AudienceView,
   AutomationView,
+  BoostDetail,
+  BoostList,
+  BoostPicture,
   CampaignDetail,
   CampaignResultsView,
   CampaignSummary,
@@ -14,6 +17,7 @@ import type {
   MarketingReport,
   MarketingSettingsView,
   MarketingTemplateView,
+  MetaAdsView,
   MyMarketingConsent,
   MyReferral,
   PersonConsentView,
@@ -45,6 +49,12 @@ import type {
   TemplateViewWire,
 } from "../comms/marketing/wire";
 import type { ContactImportWire } from "../comms/marketing/imports";
+import type {
+  BoostDetailWire,
+  BoostListWire,
+  BoostPicturesWire,
+  MetaAdsWire,
+} from "../comms/marketing/wire-boost";
 import type { SmsProviderViewWire } from "../platform/notifications/sms-api";
 
 /*
@@ -89,6 +99,10 @@ describe("marketing wire types cover the client contract", () => {
       fits<Fits<InAppCampaigns, InAppCampaignsWire>>(true),
       fits<Fits<InAppResults, InAppResultsWire>>(true),
       fits<Fits<MyInAppMessage, MyInAppMessageWire>>(true),
-    ]).toHaveLength(21);
+      fits<Fits<MetaAdsView, MetaAdsWire>>(true),
+      fits<Fits<BoostList, BoostListWire>>(true),
+      fits<Fits<BoostDetail, BoostDetailWire>>(true),
+      fits<Fits<{ items: readonly BoostPicture[] }, BoostPicturesWire>>(true),
+    ]).toHaveLength(25);
   });
 });

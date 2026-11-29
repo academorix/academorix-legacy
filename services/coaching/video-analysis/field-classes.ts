@@ -44,6 +44,10 @@ export const FIELD_CLASSES = defineFieldClasses({
     status: "internal",
     attempts: "internal",
     runner: "internal",
+    kind: "internal",
+    ownerId: "internal",
+    footageSeconds: "internal",
+    footageMinutes: "internal",
     gpuSeconds: "internal",
     credits: "internal",
     errorCode: "internal",
@@ -56,6 +60,12 @@ export const FIELD_CLASSES = defineFieldClasses({
     workerSpec: "internal",
     rosterSnapshot: "personal",
     outputsClearedAt: "internal",
+    // ADR 0073 phase B: the Doha blur pass a GPU job reads, and the consent read when the job was made
+    // (who may be identified: athlete or candidate ids and shirt numbers, so personal like the roster).
+    blurId: "internal",
+    blurVersion: "internal",
+    consentRecord: "personal",
+    consentReadAt: "internal",
   },
   VideoTrackIdentityRow: {
     id: "internal",
@@ -135,8 +145,8 @@ export const FIELD_CLASSES = defineFieldClasses({
 });
 
 /*
- * The 11 child-video entities declared beside `entities.ts` (`highlight-entities.ts`,
- * `trial-entities.ts`, `skills-entities.ts`), classed the same way. `tools/scripts/field-classes.mjs`
+ * The 12 child-video entities declared beside `entities.ts` (`highlight-entities.ts`,
+ * `trial-entities.ts`, `skills-entities.ts`, `blur-entities.ts`), classed the same way. `tools/scripts/field-classes.mjs`
  * reads only `entities.ts` today, so it does not see these entities and would report each one as
  * "classed but not an entity of the service". They stay out of `defineFieldClasses` until the
  * generator also reads a service's `*-entities.ts` files; then they move into FIELD_CLASSES above.
@@ -300,5 +310,27 @@ export const SIBLING_FIELD_CLASSES = {
     reviewedBy: "internal",
     reviewedAt: "internal",
     retentionUntil: "internal",
+  },
+  // blur-entities.ts: one Doha face-blur pass of one stored file; ids, codes and counts only.
+  VideoBlurRow: {
+    id: "internal",
+    tenantId: "internal",
+    ownerId: "internal",
+    fileId: "internal",
+    blurVersion: "internal",
+    paramsSha256: "internal",
+    status: "internal",
+    jobId: "internal",
+    jobAttempt: "internal",
+    sizeBytes: "internal",
+    sha256: "internal",
+    durationMs: "internal",
+    regionsBlurred: "internal",
+    errorCode: "internal",
+    createdBy: "internal",
+    createdAt: "internal",
+    finishedAt: "internal",
+    expiresAt: "internal",
+    deletedAt: "internal",
   },
 } as const satisfies FieldClassTable;

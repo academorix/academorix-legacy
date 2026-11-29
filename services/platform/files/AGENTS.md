@@ -50,11 +50,13 @@
 - Match video (`match_video`, video analysis phase 5a, ADR 0041; `video-upload.ts`, `video-storage.ts`):
   only `coaching/video-analysis` asks for the slot (internal `requestVideoUpload` /
   `completeVideoUpload`, as the coach); signed single-use part URLs into the private bucket through
-  `LocalFakeVideoStorage`, or, for 3 GB browser uploads, through `S3MultipartVideoStorage` (the real
-  private bucket in me-central-1: S3 multipart, presigned UploadPart links for 60 minutes, resumable
-  by object key with no database column, the server completes with the ETags it lists; no SDK:
-  `s3-multipart.ts` over `lib/sigv4.ts`). `videoStorage()` is async and picks by the global flag
-  `video.storage.provider` (`fake` everywhere). **The real bucket stays closed:** every method except deletion (`remove`, `removeTenantObjects`: bucket and keys only, so closing the switch never traps video) refuses
+  `LocalFakeVideoStorage`, or the real store: the private GCS bucket in Qatar (Doha, GCP me-central1)
+  through `GcsResumableVideoStorage` (the Doha bucket item below, ADR 0073; the path to use). History
+  (superseded by ADR 0073, refused everywhere, kept only in the deletion sweep): `S3MultipartVideoStorage`
+  was the private bucket in AWS me-central-1 for 3 GB browser uploads (S3 multipart, presigned UploadPart
+  links for 60 minutes, resumable by object key with no database column, the server completes with the
+  ETags it lists; no SDK: `s3-multipart.ts` over `lib/sigv4.ts`). `videoStorage()` is async and picks by
+  the global flag `video.storage.provider` (`fake` everywhere). **The S3 bucket stays closed:** every method except deletion (`remove`, `removeTenantObjects`: bucket and keys only, so closing the switch never traps video) refuses
   with `files_video_storage_not_configured` unless the global flag `video.privacy.assessmentSigned` is
   on (an operator sets it only after the owner has signed `docs/policies/dpia-video-analysis.md`; off
   in every environment), the environment has its bucket (`VIDEO_BUCKET_BY_ENV_NAME` in
@@ -70,6 +72,18 @@
   (`setVideoStorageForTests`), never real ones. It ends `stored`, never
   `clean`: `downloadUrl` refuses it for everyone, its uploader included; only the worker reads it by
   object key. Its owner purges it after 30 days (`removeOwnedFiles` removes every part).
+- The Doha bucket (ADR 0073; `gcs-video.ts`, `video.storage.provider` = `gcs`, the path to use; S3 above is
+  superseded, refused everywhere and kept only in the deletion sweep): `GcsResumableVideoStorage` hands
+  the uploader ONE GCS resumable session for the server-built key (`<tenant uuid>/(video|skills)/<file uuid>`,
+  checked against the caller's academy), size and type pinned, create only (`ifGenerationMatch=0`); the
+  session URI is a bearer credential: return it in the `sensitive` response only, never log, store, cache
+  or put it in an error. Reads are V4 signed GET URLs (7 days at most) signed through IAM `signBlob`;
+  access is the runtime service account from the metadata server: no key, no secret. Same gates as S3
+  (privacy flag, bucket mapped in `VIDEO_GCS_BUCKET_BY_ENV_NAME`) plus GCP only, and the bucket must be
+  me-central1 twice over: the map is validated at load (`checkGcsVideoBuckets`) and GCS's own location
+  answer is checked before first use. Deletion needs bucket + identity only. `withRealBucketDeletion`
+  and `removeFromVideoBucket` reach every store (fake, s3, gcs) whichever the flag picks. Pure tests
+  (`gcs-video.test.ts`, plain vitest over `fake-gcs.ts`) never touch the network.
 - Highlight clips and reels (`highlight_clip`, `highlight_reel`, video.highlights): `storeGenerated` by
   `coaching/video-analysis` only (MP4, 40 MB at most), owned by the reel. `downloadUrl` refuses them
   for everyone (sealed, like `match_video`); they are signed only through `ownedFileUrl` after
@@ -100,7 +114,8 @@
 | File names, uploader | `files` | pii      | the bytes (scans, photos, attachments) are in the bucket and may be special category |
 | Readers (user ids)   | `files` | internal |                                                                                      |
 | Staff official photo (one adult staff member's face) | files (staff_official_photo) | pii | owner = the tenancy staff record; never downloadable except by its uploader; deleted on rejection, replacement, 30 days after leaving, erasure |
-| Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` (local fake) or one object `<tenant uuid>/video/<file uuid>` in the private video bucket in me-central-1 (SSE-S3; closed until the privacy assessment is signed) | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
+| Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` (local fake) or one object `<tenant uuid>/video/<file uuid>` stored in the private Qatar (Doha) GCS store (GCP me-central1, ADR 0073; closed until the privacy assessment is signed). Processing uses a temporary copy in Doha, or on the EU GPU job (europe-west4) with the owner's assessments, deleted when the run ends. History: the AWS S3 bucket in me-central-1 (ADR 0045) is superseded and refused | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
+| Face-blurred copy of a match / trial / skills video (no audio; ADR 0073 phase B) and job outputs | the Doha GCS store's `derived/<tenant uuid>/<job uuid>/<attempt>/` (`blurred.mp4`, `result.json`, clip MP4s), written only through create-only signed PUTs (`video-job-files.ts`); `care-files` `<tenant uuid>/video-jobs/` with the local fake | special-category risk | the GPU job's only input (one 15-minute signed GET, `videoJobDerivedInputUrl`, key built from the blur job's ids, never a `raw/` key); a copy lives 20 hours then video-analysis removes it (2-day lifecycle on `derived/`); swept with the academy |
 | Highlight clips / reels (blurred, no audio) | `files` (`highlight_clip`, `highlight_reel`) | special-category risk | one featured child; everyone else blurred; signed only through video-analysis; deleted on withdrawal and at the season's end |
 | Trial clips (blurred, no audio, one trialist) | `files` (`trial_clip`) | special-category risk | owned by a video-analysis trial assessment; signed only through video-analysis for `registrations.review` staff while the trialist's consent stands; deleted at the trial's retention date or on withdrawal |
 | Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |
@@ -110,6 +125,18 @@
 | Export expiry queue  | `export_expiry` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
 | Website pictures (photos the academy puts on its public site, which may show children) | `files` (purpose `site_image`, owner `site`), private bucket; EXIF-free widths 480 / 960 / 1600 only | special-category risk (children) | owned by marketing (`site_images`); served only through `GET /sites/image` (302 to a signed URL) and the sites Worker's same-origin `/~img/`; public only while every tagged athlete's photo answers and Consent Centre Photo are yes; on withdrawal the page stops drawing it at once (a copy cached by the Worker or a browser can show for up to 5 minutes), the file is deleted when the owners confirm; deleted 30 days after no document uses it |
 | Website downloads (a PDF the academy publishes, like a camp timetable) | `files` (purpose `site_download`, owner `site`), private bucket | public (a document the academy chose to publish) | PDF only, ≤ 10 MB, scan-gated; signed only through `GET /sites/download/:key` (302, a few minutes); deleted 30 days after no document uses it; the file name is the academy's own words |
+| Assistant attachments (an image or PDF a member attaches to one AI chat question; may show or name a child) | `files` (purpose `assistant_attachment`), private bucket; `export_expiry` entry | personal (may be special category; refused when it matches a care-service or special-category file) | the uploader only (`downloadUrl`); the AI engine gets a two-minute signed URL per model step through `assistantAttachmentUrls`, as the uploader, never stored, logged or audited; removed with its object a day after upload |
 | Object cleanup queue (C-12) | `object_cleanup` | internal | global by design: bucket, object key, tenant uuid, a reason word, attempts and an error class name; no name, uploader or content; the hourly `files-object-cleanup` sweep retries the deletion with backoff and audits `file.object_cleanup_stuck` once at the platform's `files.cleanup.stuckAttempts` (Ops setting, default 5; key and attempts only); runbook `docs/runbooks/file-cleanup.md`; deleted with the academy by tenant erasure after its objects are confirmed gone |
 
+- Assistant attachments (`assistant_attachment`, ACA-1513; `assistant-attachment.ts`): JPEG, PNG,
+  WebP or PDF only (no HEIC: the model can't read it), the document slot's 10 MB, never reused from
+  an earlier upload (M11) and never attached to a record. `completeUpload` keeps the server's own
+  SHA-256 of the stored bytes (and checks a PDF's magic), so a copy of a care-service or
+  special-category file (`CARE_SERVICE_FILE_PURPOSES` / `SPECIAL_CATEGORY_FILE_PURPOSES` in
+  `@academorix/domain`) is recognised and refused. Two internal reads only, both as the caller and
+  both re-running `assistantAttachmentVerdict`: `assistantAttachmentCheck` (the assistant: a verdict
+  per file, never a URL) and `assistantAttachmentUrls` (the AI engine, one model step: a two-minute
+  signed URL per file; any refusal refuses all). Never log, audit or store those URLs, and never add
+  another caller. Removed a day after upload through the export purge queue (`export_expiry`,
+  `ASSISTANT_ATTACHMENT_TTL_MS`).
 - Demo wipes and objects (C-12 step 4): `purgeAll` and `purgeSample` (non-production) delete rows only and leave their objects in the buckets, by design; the review academy's refresh (`purgeReviewTenant`, the one purge production runs) does not: it records the tenant's object keys in `object_cleanup` (`review_purge`) before its rows go and removes the objects after, and a failed removal is left to the hourly sweep.

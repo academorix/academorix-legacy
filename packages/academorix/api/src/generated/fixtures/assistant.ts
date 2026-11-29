@@ -170,6 +170,7 @@ export const assistantRunFixture: Res<assistant.ServiceClient, "assistantRun"> =
     },
   ],
   sample: false,
+  processedIn: null,
   credits: null,
   remaining: null,
   allowance: null,

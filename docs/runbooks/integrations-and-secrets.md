@@ -299,7 +299,7 @@ Google verification before going beyond 100 test users).
 | `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
 | `WebPushVapidPrivateKey` | generate locally: `npx web-push generate-vapid-keys` — the **private** key goes here; the **public** key goes in the console build as `VITE_WEB_PUSH_PUBLIC_KEY` (not secret; set it as a GitHub Environment secret of that name per environment, read by `frontends.yml`) | — | browser push to the console PWA (row 11.17); unset = web devices skipped, Expo unaffected. Rotating it invalidates every browser subscription |
 | `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` | AWS IAM user with only the file-scanning permissions | — | staging + prod only; prefer short-lived credentials later |
-| `VideoBucketAwsAccessKeyId` / `VideoBucketAwsSecretAccessKey` | AWS IAM user limited to the private video bucket in me-central-1 (`docs/runbooks/video-storage.md`) | — | match video storage (`video.storage.provider` = `s3`); unset = the real video bucket refuses every call. Not read until the owner has signed the video privacy assessment and an operator set `video.privacy.assessmentSigned`; not deployed or set by any lane |
+| `VideoBucketAwsAccessKeyId` / `VideoBucketAwsSecretAccessKey` | History (superseded by ADR 0073: video is stored in the Qatar (Doha) GCS store, which needs no key): an AWS IAM user limited to the private video bucket in me-central-1 (`docs/runbooks/video-storage.md`) | — | match video storage (`video.storage.provider` = `s3`); unset = the real video bucket refuses every call. Not read until the owner has signed the video privacy assessment and an operator set `video.privacy.assessmentSigned`; not deployed or set by any lane |
 | `OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey` | AWS IAM user (eu-west-1) allowed only `textract:AnalyzeID`, `textract:AnalyzeExpense`, `textract:AnalyzeDocument` | — | document scanning (row 12.13, ADR 0024); unset = scans fail "not configured"; staging + prod only |
 | `ChatwootIdentityValidationToken` | Chatwoot (`support.academorix.com`) → Settings → Inboxes → website inbox → Configuration → Identity validation (HMAC token) | — | signs the Chatwoot `identifier_hash`; empty = no Chatwoot widget. Used only while `support.chat.provider` is `chatwoot` (`docs/runbooks/ops-integrations-uae.md`) |
 | `TwentyApiKey` / `TwentyBaseUrl` | Twenty (`crm.academorix.com`) → Settings → APIs & Webhooks → API key; the base URL is `https://crm.academorix.com` | — | website leads → Twenty (marketing `crm-twenty.ts`); either empty = nothing stored or sent. Also needs the flag `marketing.crm.twenty`. `--live` check reads one person |
@@ -373,8 +373,9 @@ the project secrets standard; see the top of this runbook). No `encore secret se
 | `ai.provider.bedrock` | off | Bedrock allowed at all. Off: Bedrock is hidden and refused everywhere |
 | `ai.provider.default` | `anthropic` | The provider for academies on "Platform default" (`anthropic` \| `bedrock`; `bedrock` only while the flag above is on) |
 | `ai.provider.byCapability` | empty | JSON of capability → provider, e.g. `{"assistant.web":"anthropic"}`; beats the academy's choice |
-| `ai.bedrock.model` | `zai.glm-5` | Locked: anything else is refused |
-| `ai.bedrock.smallModel` | empty (= GLM-5) | Locked to GLM-5: anything else is refused |
+| `ai.model.deep` | `moonshotai.kimi-k2.5` | Deep tier (planning): Kimi K2.5 or GLM-5 only (ACA-2616) |
+| `ai.model.main` | `zai.glm-5` | Main tier (chat, help): GLM-5, MiniMax M2.5 or Kimi K2.5 only; replaces `ai.bedrock.model` |
+| `ai.model.fast` | `zai.glm-4.7-flash` | Fast tier (summaries, labels): GLM-4.7 Flash, or gpt-oss-20b once it has a price; replaces `ai.bedrock.smallModel` |
 | `ai.bedrock.region` | `eu-north-1` | Locked: anything else is refused |
 | `ai.engine` | on | The kill switch for both providers |
 

@@ -104,10 +104,7 @@ function undeclared(src: string, known: Set<string>): string[] {
 const RESERVED: Record<string, string> = {
   // services/platform/ai/api.ts modelIdFor picks the key per provider (a computed key the scan can't see).
   "ai.anthropic.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
-  "ai.bedrock.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
   "ai.anthropic.smallModel":
-    "Read per call through services/platform/ai/routing.ts smallModelFlag (computed key).",
-  "ai.bedrock.smallModel":
     "Read per call through services/platform/ai/routing.ts smallModelFlag (computed key).",
   "ai.workflows.coachBrief":
     "Read by services/insights/assistant/workflows/api.ts flagOn via WORKFLOW_FLAG (computed key).",

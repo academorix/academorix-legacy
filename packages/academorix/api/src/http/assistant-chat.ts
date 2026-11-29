@@ -55,6 +55,11 @@ export interface AssistantTurnStart extends AssistantChatAsk {
   regenerate?: boolean;
   /** Ask on the web (no-record mode, `features.webSearch`): never kept in a conversation. */
   web?: boolean;
+  /**
+   * The ids of clean files attached to the question (`features.attachments`, ACA-1513). Sent on
+   * an `ask` only, never with `web`; the server checks each one again.
+   */
+  attachments?: readonly string[];
 }
 
 export interface AssistantTurnHandlers {
@@ -289,6 +294,9 @@ export function createAssistantChat(open: SocketOpener, path = "/assistant/chat"
         locale: q.locale,
         ...(q.threadId && !q.web ? { threadId: q.threadId } : {}),
         ...(q.web && !q.regenerate ? { mode: "web" as const } : {}),
+        ...(q.attachments?.length && !q.web && !q.regenerate
+          ? { attachments: [...q.attachments] }
+          : {}),
       };
       connect().send(start);
 

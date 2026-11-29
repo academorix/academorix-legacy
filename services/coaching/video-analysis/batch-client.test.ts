@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,7 +11,8 @@ import {
   type AwsCredentials,
   type FetchLike,
 } from "./batch-client";
-import { batchTargetFor } from "./batch-config";
+import { batchTargetFor, SUPERSEDED_BATCH_REGION, VIDEO_GPU_REGION } from "./batch-config";
+import { GPU_REGIONS } from "./cloudrun-client";
 import { attemptSeconds, deadlineFor } from "./batch-plan";
 
 /*
@@ -185,5 +190,27 @@ describe("timeouts", () => {
     expect(attemptSeconds(null)).toBe(21_600); // unknown length: one full 2-hour video
     const now = new Date("2026-11-12T00:00:00Z");
     expect(deadlineFor(now, 5400).toISOString()).toBe("2026-11-12T11:00:00.000Z");
+  });
+});
+
+describe("VIDEO_GPU_REGION is the infrastructure's GPU region (ACA-2506)", () => {
+  it("equals gpu_region in infra/gcp-vision (both tfvars, the only value allowed) and GPU_REGIONS.eu", () => {
+    const infra = join(dirname(fileURLToPath(import.meta.url)), "../../../infra/gcp-vision");
+    const value = (rel: string, re: RegExp) => re.exec(readFileSync(join(infra, rel), "utf8"))?.[1];
+    for (const env of ["staging", "production"])
+      expect([env, value(`envs/${env}.tfvars`, /^gpu_region\s*=\s*"([^"]*)"\s*$/m)]).toEqual([
+        env,
+        VIDEO_GPU_REGION,
+      ]);
+    expect(value("variables.tf", /condition\s*=\s*var\.gpu_region\s*==\s*"([^"]*)"/)).toBe(
+      VIDEO_GPU_REGION,
+    );
+    expect(VIDEO_GPU_REGION).toBe(GPU_REGIONS.eu);
+    expect(VIDEO_GPU_REGION).toBe("europe-west4");
+  });
+
+  it("the refused AWS Batch seam keeps its own AWS region, never the GPU region", () => {
+    expect(batchTargetFor("staging")?.region).toBe(SUPERSEDED_BATCH_REGION);
+    expect(SUPERSEDED_BATCH_REGION).not.toBe(VIDEO_GPU_REGION);
   });
 });

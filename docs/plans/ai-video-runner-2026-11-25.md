@@ -1,5 +1,10 @@
 # Video engine production runner: design note and owner list (lane A4, 25 Nov 2026)
 
+> **Superseded in part by [ADR 0073](../adr/0073-video-analysis-cpu-doha.md) (27 Nov 2026).** Its
+> region recommendation (section 2) is replaced: children's footage is stored and processed in Google
+> Cloud me-central1 (Doha) only, on a CPU Cloud Run job with the generic RF-DETR Small weights. No
+> other region is used for video. The rest of this note is kept as history.
+
 - For: Idris (CTO), to rule before any infrastructure, account or spend. Selim (HoE) for the plan.
 - Programme: `/work/state/ai-production-program-2026-11-25.md`, lane A4; Linear ACA-2255.
 - Base: `launch/2026-11-25` at `210befa55a`. Builds on ADR 0041 (pipeline), 0042 (detector licence),

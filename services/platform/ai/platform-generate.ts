@@ -45,7 +45,7 @@ export interface PlatformGenerateRequest {
   system: string;
   prompt: string;
   maxOutputTokens?: number;
-  /** "main" (default) or "small" (only with the operator's routing flag on). */
+  /** "main" (default) or "small" / "fast" (the small model, only with the operator's routing flag on). */
   tier?: string;
 }
 
@@ -110,7 +110,7 @@ export const generatePlatform = api(
         { bucket: `ai-platform-${bucket}`, max: PLATFORM_HOURLY[bucket], windowMs: 3_600_000 },
         bucket,
       );
-      const model = await routedModel(provider, tierOf(req.tier));
+      const { model } = await routedModel(provider, tierOf(req.tier), req.capability);
       const geo = await inferenceGeo();
       const engine = engineFor(provider, model, geo);
       const system = redactPii(req.system).text;

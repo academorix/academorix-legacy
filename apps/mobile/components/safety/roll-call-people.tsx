@@ -1,11 +1,12 @@
 /*
- * One group of people in the emergency roll-call (needs help, has not answered, is safe): a face,
+ * One group of people in the emergency roll-call (needs help, not delivered, has not answered, is
+ * safe, reached another way; ACA-2251 added the not delivered and reached groups): a face,
  * name, role, when and what they said, and an icon plus word for the state, so colour is never the
  * only signal. Staff show the approved official photo; guardians their drawn avatar; athletes their
  * character (the `Face` kit). Calm: no motion, the live poll just updates the rows.
  */
 import { avatarRoleFor, type EmergencyRecipient } from "@academorix/domain";
-import { CircleCheck, Clock, LifeBuoy } from "lucide-react-native";
+import { BellOff, CircleCheck, Clock, LifeBuoy, PhoneCall } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { splitName } from "@/components/safety/labels";
@@ -22,7 +23,7 @@ const ROLE: Record<EmergencyRecipient["role"], AcademorixMessageKey> = {
   athlete: "mobile.safety.rollCall.role.athlete",
 };
 
-export type RollCallGroup = "help" | "pending" | "safe";
+export type RollCallGroup = "help" | "pending" | "safe" | "undelivered" | "reached";
 
 export function RollCallPeople({
   people,
@@ -39,13 +40,24 @@ export function RollCallPeople({
     >
       {people.map((p, i) => {
         const { firstName, lastName } = splitName(p.name);
-        const status = t(
-          kind === "help"
-            ? "mobile.safety.rollCall.statusHelp"
-            : kind === "safe"
-              ? "mobile.safety.rollCall.statusSafe"
-              : "mobile.safety.rollCall.statusPending",
-        );
+        const status =
+          kind === "undelivered"
+            ? t("mobile.safety.rollCall.statusNotDelivered", {
+                reason: t(
+                  p.deliveryReason === "no_device"
+                    ? "mobile.safety.rollCall.reasonNoDevice"
+                    : "mobile.safety.rollCall.reasonFailed",
+                ),
+              })
+            : t(
+                kind === "help"
+                  ? "mobile.safety.rollCall.statusHelp"
+                  : kind === "safe"
+                    ? "mobile.safety.rollCall.statusSafe"
+                    : kind === "reached"
+                      ? "mobile.safety.rollCall.statusReached"
+                      : "mobile.safety.rollCall.statusPending",
+              );
         const role = avatarRoleFor(p.role);
         return (
           <View
@@ -78,20 +90,33 @@ export function RollCallPeople({
               </Text>
               <Text className="font-body text-xs text-muted">
                 {t(ROLE[p.role])}
+                {kind === "undelivered" || kind === "reached" ? ` · ${status}` : ""}
                 {p.ack ? ` · ${time(p.ack.at)}` : ""}
                 {p.ack?.note ? ` · “${memberText(p.ack.note)}”` : ""}
               </Text>
             </View>
             <View className="items-center gap-0.5">
               <Icon
-                as={kind === "help" ? LifeBuoy : kind === "safe" ? CircleCheck : Clock}
+                as={
+                  kind === "help"
+                    ? LifeBuoy
+                    : kind === "safe"
+                      ? CircleCheck
+                      : kind === "undelivered"
+                        ? BellOff
+                        : kind === "reached"
+                          ? PhoneCall
+                          : Clock
+                }
                 size={18}
                 color={
                   kind === "help"
                     ? "danger-soft-foreground"
                     : kind === "safe"
                       ? "success-soft-foreground"
-                      : "muted"
+                      : kind === "undelivered"
+                        ? "warning-soft-foreground"
+                        : "muted"
                 }
               />
             </View>

@@ -690,7 +690,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "video-batch-poll",
-    title: "Video analysis: reconcile AWS Batch jobs (timeouts, lost callbacks, leftover outputs)",
+    title: "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)",
     schedule: "every 10m",
     service: "coaching/video-analysis",
   },

@@ -19,7 +19,8 @@
      member, no secret value; the job is a Cloud Run JOB of 8 vCPU / 32 GiB with one task;
    - the GPU job (owner decision 27 Nov, FIG-88; ACA-2269): europe-west4 only, us-central1 the one declared
      fallback (off by default), an L4 Cloud Run JOB; it stores nothing outside Doha (no bucket there, video
-     by signed URL into an in-memory volume), its account reads no video and only creates under derived/;
+     by a signed URL of the blurred derived/ object into an in-memory volume), its account holds no grant on
+     the video bucket (every derived/ write is an API-signed URL; the face-blur pass runs in Doha first);
      production needs the signed EU / US processing addendum (gpu_transfer_assessed) first;
    - the image job (ACA-2506): workflow_dispatch with `images` on main only, in Environment staging (the gate),
      the deploy identity by WIF, both images built from the guarded context and pinned by the digest read back
@@ -711,7 +712,9 @@ test("bootstrap: the runtime custom roles carry exactly the permissions the brie
     "storage.objects.get",
     "storage.objects.list",
   ]);
+  // create backs the signed PUT URLs (blurred copy, result.json); derived/ only, by the Terraform binding
   assert.deepEqual(perms("academorixVisionApiResults"), [
+    "storage.objects.create",
     "storage.objects.delete",
     "storage.objects.get",
   ]);
@@ -931,7 +934,7 @@ test("least privilege: no project-wide role, no additive grant, no public member
   ]);
 });
 
-test("bindings: the API runs one job; the worker reads raw/ and creates under derived/ only", () => {
+test("bindings: the API runs one job; the worker reads raw/ only; derived/ writes are API-signed URLs", () => {
   const job = block(tf["job.tf"], 'data "google_iam_policy" "job"');
   assert.match(job, /role\s+= local\.roles\.job_runner\s+members = \[local\.api_member\]/);
   assert.equal((job.match(/binding \{/g) ?? []).length, 1);
@@ -953,9 +956,9 @@ test("bindings: the API runs one job; the worker reads raw/ and creates under de
     ],
     ["local.roles.api_results", "local.api_member", "local.under.derived"],
     ['"roles/storage.objectViewer"', "local.worker_member", "local.under.raw"],
-    ['"roles/storage.objectCreator"', "local.worker_member", "local.under.derived"],
-    ['"roles/storage.objectCreator"', "local.gpu_member", "local.under.derived"],
   ]);
+  // no direct create grant for any runtime account: the blurred copy and result.json arrive by signed URL
+  assert.doesNotMatch(video, /objectCreator|objectAdmin/);
   assert.match(
     video,
     /var\.enable_worker_job \? \[/,
@@ -993,6 +996,7 @@ test("the job: a Cloud Run JOB (no service), 8 vCPU / 32 GiB, one task, timeout 
     "VIDEO_DERIVED_PREFIX",
     "VIDEO_RAW_PREFIX",
     "VIDEO_RUNNER",
+    "VIDEO_SCRATCH_DIR",
     "WEIGHTS_BUCKET",
     "WEIGHTS_KEY",
     "WEIGHTS_SHA256",
@@ -1001,6 +1005,19 @@ test("the job: a Cloud Run JOB (no service), 8 vCPU / 32 GiB, one task, timeout 
   assert.match(job, /name\s+= "VIDEO_RUNNER"\s+value = "cloudrun"/);
   assert.match(job, /name\s+= "WEIGHTS_STORE"\s+value = "gcs"/);
   assert.match(block(tf["variables.tf"], 'variable "worker_image"'), /@sha256:\[0-9a-f\]\{64\}\$/);
+  // the face-blur pass works in RAM: one in-memory volume within the 32 GiB, mounted at VIDEO_SCRATCH_DIR
+  assert.equal((job.match(/volumes \{/g) ?? []).length, 1);
+  assert.match(
+    job,
+    /empty_dir \{\s+medium\s+= "MEMORY"\s+size_limit = "\$\{var\.cpu_scratch_gib\}Gi"/,
+  );
+  assert.match(job, /name\s+= "VIDEO_SCRATCH_DIR"\s+value = local\.job_scratch/);
+  assert.match(job, /mount_path = local\.job_scratch/);
+  assert.doesNotMatch(job, /gcs \{|nfs \{|cloud_sql_instance/);
+  assert.match(
+    block(tf["variables.tf"], 'variable "cpu_scratch_gib"'),
+    /var\.cpu_scratch_gib <= 16/,
+  );
 });
 
 test("the callback secret: named VideoWorkerCallbackSecret, the Encore secret the API reads; never a value here", () => {
@@ -1073,7 +1090,7 @@ test("the GPU job: a Cloud Run JOB with one NVIDIA L4, 8 vCPU / 32 GiB, no zonal
     block(tf["gpu.tf"], 'resource "google_artifact_registry_repository" "gpu"'),
     /location\s+= var\.gpu_region/,
   );
-  // plain settings only: no raw/ prefix (the video comes by signed URL), no secret
+  // plain settings only: no raw/ prefix (a signed URL of the blurred derived/ object), no secret
   const envNames = [...job.matchAll(/name\s+= "([A-Z0-9_]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(envNames, [
     "ACADEMORIX_DETECTOR_WEIGHTS",
@@ -1120,7 +1137,7 @@ test("footage is never stored outside Doha: signed URL into an in-memory volume,
   assert.deepEqual(buckets.sort(), ["eval", "models", "video"]);
 });
 
-test("the GPU account: creates under derived/ in Doha and reads the weights; never reads video; the API runs the job", () => {
+test("the GPU account: no grant on the video bucket (signed URLs only), reads the weights; the API runs the job", () => {
   assert.match(
     tf["gpu.tf"],
     /gpu_sa\s+= "academorix-vision-gpu@\$\{var\.project\}\.iam\.gserviceaccount\.com"/,
@@ -1135,8 +1152,12 @@ test("the GPU account: creates under derived/ in Doha and reads the weights; nev
       /\{\s+role\s+= ([^\n]+)\s+member\s+= local\.gpu_member\s+title\s+= [^\n]+\s+expression = ([^\n]+)\s+\}/g,
     ),
   ].map((m) => [m[1].trim(), m[2].trim()]);
-  assert.deepEqual(gpuGrants, [['"roles/storage.objectCreator"', "local.under.derived"]]);
-  assert.match(video, /var\.enable_gpu_job \? \[/, "the GPU grants exist only with the GPU job");
+  assert.deepEqual(gpuGrants, []);
+  assert.doesNotMatch(
+    video,
+    /local\.gpu_member/,
+    "the signed URLs of the blurred derived/ object carry the API's grants; the GPU account needs none",
+  );
   assert.match(
     st,
     /var\.enable_gpu_job \? \[local\.gpu_member\]/,
@@ -1149,6 +1170,17 @@ test("the GPU account: creates under derived/ in Doha and reads the weights; nev
     block(tf["gpu.tf"], 'resource "google_cloud_run_v2_job_iam_policy" "gpu"'),
     /for_each\s+= local\.gpu_jobs/,
   );
+});
+
+test("derived/ outlives the GPU deadline: 2 days by default and in both tfvars, checked against the timeout", () => {
+  const v = block(tf["variables.tf"], 'variable "derived_retention_days"');
+  assert.match(v, /default\s+= 2\b/);
+  assert.match(
+    v,
+    /!var\.enable_gpu_job \|\| var\.derived_retention_days \* 24 > var\.gpu_task_timeout_hours \* \(var\.max_retries \+ 1\)/,
+  );
+  for (const env of ["staging", "production"])
+    assert.match(tfvars(env), /^derived_retention_days = 2$/m, env);
 });
 
 test("the US fallback: off by default and in both tfvars, only with the EU job, only in us-central1", () => {

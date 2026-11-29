@@ -4,6 +4,14 @@ import {
   applyError,
   applyFrame,
   assistantLocale,
+  attachmentChipView,
+  attachmentHintVars,
+  attachmentRoom,
+  attachmentRefusalView,
+  attachmentWaitLine,
+  sentAttachmentsView,
+  turnAttachmentsOf,
+  turnWithoutAttachmentNames,
   historyOf,
   isApiError,
   newTurn,
@@ -13,12 +21,15 @@ import {
   uiSettled,
   type AssistantChatFrame,
   type AssistantSavedRequest,
+  type AttachmentLine,
   type Turn,
+  type TurnAttachment,
 } from "@academorix/api";
 import {
   assistantKeys,
   useAiSettings,
   useApi,
+  useAssistantAttachments,
   useAssistantAvailability,
   useLoadedMemberConfig,
   useSidekickSettings,
@@ -33,6 +44,7 @@ import {
 } from "@academorix/api/react";
 import {
   ChevronsCollapseHorizontal,
+  CircleExclamation,
   ChevronsExpandHorizontal,
   CircleCheck,
   CircleQuestion,
@@ -41,11 +53,17 @@ import {
   Comments,
   Display,
   ListCheck,
+  Paperclip,
   Pencil,
   Person,
   Persons,
   Xmark,
 } from "@gravity-ui/icons";
+import {
+  ChatAttachment,
+  ChatAttachmentGroup,
+  ChatAttachmentInput,
+} from "@heroui-pro/react/chat-attachment";
 import { ChatConversation } from "@heroui-pro/react/chat-conversation";
 import { ChatListView } from "@heroui-pro/react/chat-list-view";
 
@@ -75,6 +93,7 @@ import { AiNotForRole } from "@/components/platform/ai-not-for-role";
 import { AiStatus } from "@/components/platform/ai-status";
 import { ErrorState } from "@/components/platform/error-state";
 import { AiThinking } from "@/components/platform/ai-thinking";
+import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import {
   screenUiActions,
@@ -88,6 +107,7 @@ import { formatNumber } from "../datetime";
 import { OverlaySheet, StackedOverlayProvider } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
 import { escapeFellToPage } from "./escape-model";
+import { failedReply } from "./failed-reply-model";
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
 import { AssistantConsent, useAssistantConsent } from "./assistant-consent";
@@ -103,6 +123,7 @@ import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "
 import { StepProgress } from "./step-progress";
 import { ConversationsMenu, ThreadTitle } from "./thread-menu";
 import { WebToggle } from "./web-toggle";
+import { ATTACH_ACCEPT, consoleAttachmentFormat, outsideAccept } from "./attachments-model";
 import { MentionMenu, useMention } from "./composer-mentions";
 import { DictationButton, dictationSupported, useSpeechPacks } from "./composer-voice";
 
@@ -121,6 +142,9 @@ import { DictationButton, dictationSupported, useSpeechPacks } from "./composer-
  *     registry — never safeguarding or medical.
  *   - Stop cancels the turn; Regenerate re-runs the last question; thumbs up / down go to the
  *     drafts feedback endpoint (the answer's `draftId`).
+ *   - An answer the server stopped after some text (a provider error mid-answer, ACA-2616) keeps
+ *     that text, read-only, under a danger notice "The answer stopped." with Try again
+ *     (`failed-reply-model.ts`); never a silent cut.
  *   - Quick drafts run one capability (`assistantRun`) on the record on screen.
  *   - Every answer is labelled AI-generated and can be edited in place before it is copied —
  *     nothing is saved or sent from here.
@@ -188,7 +212,8 @@ function writeSaved(s: Saved) {
       JSON.stringify(
         s.threadId
           ? { turns: [], threadId: s.threadId }
-          : { turns: s.turns.slice(-30), threadId: null },
+          : // ACA-1513: attached files' names stay in memory, never in session storage.
+            { turns: s.turns.slice(-30).map(turnWithoutAttachmentNames), threadId: null },
       ),
     );
   } catch {
@@ -254,6 +279,13 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   });
   const choosing = docked && consent.gate !== "skip" && consent.gate !== "answered";
   const [web, setWeb] = useState(false);
+  /** ACA-1513: images and PDFs on a question, only while the server says `features.attachments`. */
+  const attachOn = availability.data?.features?.attachments === true;
+  const attach = useAssistantAttachments({ web: webOn && web });
+  const fileFormat = consoleAttachmentFormat(formatNumber);
+  const lineText = (l: AttachmentLine) => ("text" in l ? l.text : t(l.key, l.vars));
+  /** Each sent question's file ids, in memory only, so Try again sends the same files. */
+  const sentFiles = useRef(new Map<number, readonly string[]>());
   /** ADR 0037: the screen's UI actions go with a question only while `ai.uiTools` is on. */
   const uiOn = availability.data?.features?.uiTools === true;
   const runner = useUiRunner();
@@ -366,14 +398,20 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
     base: readonly Turn[],
     regenerate = false,
     onWeb = false,
+    /** ACA-1513: the clean files' ids and, for the bubble, their names (memory only). */
+    files: { ids: readonly string[]; attachments: readonly TurnAttachment[] } | null = null,
   ) => {
     const id = nextId();
-    const asked = newTurn(id, question, {
+    const created = newTurn(id, question, {
       // A web question carries no record from the page.
       about: onWeb ? { kind: null, label: null } : { kind: ctx.kind, label: ctx.label },
       capability: null,
       subjectId: null,
     });
+    // A web question never carries files (the server refuses them too).
+    const withFiles = files?.ids.length && !onWeb ? files : null;
+    const asked = withFiles ? { ...created, attachments: withFiles.attachments } : created;
+    if (withFiles) sentFiles.current.set(id, withFiles.ids);
     setTurns([...base, onWeb ? { ...asked, web: true } : asked]);
     if (!chat) return fail(id, "generic");
     stop();
@@ -393,6 +431,8 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
         threadId: threadRef.current,
         regenerate,
         ...(onWeb ? { web: true } : {}),
+        // A regenerate re-sends the stored question's own files on the server.
+        ...(withFiles ? { attachments: withFiles.ids } : {}),
       },
       {
         thread: (f) => {
@@ -464,6 +504,14 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
     const question = text.trim();
     // Not before the first-open choice is made (the docked panel asks it first).
     if (!question || busy || choosing) return;
+    // Send waits while a file uploads or is checked, a refused chip is still there, or the web
+    // question has files (the line beside Send says which).
+    const files = attachOn ? attach.send : null;
+    if (files?.blocked) return;
+    const sent = files?.ids.length
+      ? { ids: files.ids, attachments: turnAttachmentsOf(attach.drafts) }
+      : null;
+    if (attach.drafts.length) attach.clear();
     setDraft("");
     // The caller's own history of typed prompts ("Recent requests").
     void api
@@ -475,7 +523,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
       })
       .then(() => qc.invalidateQueries({ queryKey: REQUESTS_KEY }))
       .catch(() => undefined);
-    startTurn(question, turns, false, webOn && web);
+    startTurn(question, turns, false, webOn && web, sent);
   };
 
   const runAction = (a: QuickAction, label: string, base: readonly Turn[] = turns) => {
@@ -511,8 +559,11 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
         base,
       );
     const last = turn.web ? false : turns.at(-1)?.id === turn.id;
+    // The same files go again (the files service keeps them for a day and checks them again).
+    const ids = sentFiles.current.get(turn.id);
+    const files = ids?.length && turn.attachments ? { ids, attachments: turn.attachments } : null;
     // A web answer asks the web again (it is never in a saved conversation to regenerate).
-    startTurn(turn.prompt, base, last && !!turn.agent, !!turn.web && webOn);
+    startTurn(turn.prompt, base, last && !!turn.agent, !!turn.web && webOn, files);
   };
 
   const answerAsk = (turn: Turn, a: AskAnswer, label: string) => {
@@ -565,6 +616,8 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
     setOpening(null);
     setDraft("");
     setHandoff(null);
+    attach.clear();
+    sentFiles.current.clear();
   };
 
   const pickThread = (id: string) => {
@@ -830,6 +883,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
             {turns.map((turn) => (
               <li key={turn.id} className="flex flex-col gap-4">
                 <ChatMessage.User>
+                  <SentFiles turn={turn} />
                   <ChatMessage.Bubble>
                     <ChatMessage.Content>
                       {turn.promptRefused ? (
@@ -875,6 +929,121 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
       <ChatConversation.ScrollAnchor />
     </ChatConversation>
   );
+  const attachRoom = attachOn ? attachmentRoom(attach.drafts) : 0;
+  const chips = attach.drafts.map((d) => attachmentChipView(d, fileFormat));
+  const refusedChips = chips.filter((c) => c.problem);
+  const waitLine = attachOn ? attachmentWaitLine(attach.send.blocked, fileFormat) : null;
+  /** The composer's shell: chips, the text, the toolbar (wrapped in the drop zone while attaching). */
+  const shell = (
+    <>
+      <PromptInput.Content>
+        {attachOn && chips.length ? (
+          <PromptInput.Attachments data-testid="assistant-attachments">
+            <ChatAttachmentGroup aria-label={t("ai.attach.list")} role="list">
+              {chips.map((c) => {
+                const stateLine = t(c.stateLine.key, c.stateLine.vars);
+                return (
+                  <ChatAttachment
+                    key={c.key}
+                    aria-label={t("ai.attach.chip", {
+                      name: c.name,
+                      size: c.size,
+                      state: stateLine,
+                    })}
+                    data-state={c.state}
+                    data-testid="assistant-attachment"
+                    mimeType={c.mime}
+                    name={c.name}
+                    role="listitem"
+                  >
+                    <ChatAttachment.Preview />
+                    <ChatAttachment.Info>
+                      <ChatAttachment.Name />
+                      <ChatAttachment.Size
+                        className={clsx(c.state === "failed" && "text-danger")}
+                      >{`${c.size} · ${stateLine}`}</ChatAttachment.Size>
+                    </ChatAttachment.Info>
+                    <ChatAttachment.Remove
+                      aria-label={t("ai.attach.remove", { name: c.name })}
+                      onPress={() => attach.remove(c.key)}
+                    />
+                  </ChatAttachment>
+                );
+              })}
+            </ChatAttachmentGroup>
+            {refusedChips.length ? (
+              // Why a chip can't go: field-message style under the chips, never a box.
+              <ul
+                className="m-0 flex list-none flex-col gap-1 p-0"
+                data-testid="assistant-attach-problems"
+              >
+                {refusedChips.map((c) => (
+                  <li key={c.key} className="type-small flex items-start gap-1.5 text-danger">
+                    <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="font-medium">{c.name}</span>{" "}
+                      {c.problem ? lineText(c.problem) : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </PromptInput.Attachments>
+        ) : null}
+        <PromptInput.TextArea
+          aria-label={t("console.assistant.input")}
+          data-testid="assistant-input"
+          placeholder={t("console.assistant.placeholder")}
+        />
+      </PromptInput.Content>
+      <PromptInput.Toolbar>
+        {webOn || attachOn ? (
+          <PromptInput.ToolbarStart>
+            {attachOn ? (
+              <ChatAttachmentInput.Trigger
+                render={(triggerProps) => (
+                  <PromptInput.Action
+                    {...triggerProps}
+                    aria-label={t("ai.attach.button")}
+                    data-testid="assistant-attach"
+                    tooltip={t("ai.attach.button")}
+                  >
+                    <Paperclip aria-hidden className="size-4" />
+                  </PromptInput.Action>
+                )}
+              />
+            ) : null}
+            {webOn ? <WebToggle isDisabled={busy} selected={web} onChange={setWeb} /> : null}
+          </PromptInput.ToolbarStart>
+        ) : null}
+        <PromptInput.ToolbarEnd>
+          {waitLine && !busy ? (
+            <span
+              className="type-small min-w-0 text-end text-muted"
+              data-testid="assistant-attach-wait"
+              role="status"
+            >
+              {lineText(waitLine)}
+            </span>
+          ) : null}
+          {dictation ? (
+            <DictationButton
+              academyLocale={academyLocale}
+              isDisabled={busy}
+              locale={locale}
+              packs={speech}
+              onText={(said) => setDraft((d) => (d.trim() ? `${d.trimEnd()} ${said}` : said))}
+            />
+          ) : null}
+          <PromptInput.Send
+            aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
+            // Sending waits for the files; Stop never does.
+            isDisabled={!busy && waitLine !== null}
+          />
+        </PromptInput.ToolbarEnd>
+      </PromptInput.Toolbar>
+    </>
+  );
   const footerContent = (
     <>
       {notForRole ? <AiNotForRole className="py-2" /> : null}
@@ -896,39 +1065,39 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
             onSubmit={() => ask(draft)}
             onValueChange={setDraft}
           >
-            <PromptInput.Shell>
-              <PromptInput.Content>
-                <PromptInput.TextArea
-                  aria-label={t("console.assistant.input")}
-                  data-testid="assistant-input"
-                  placeholder={t("console.assistant.placeholder")}
+            {attachOn ? (
+              <ChatAttachmentInput
+                accept={ATTACH_ACCEPT}
+                disabled={attachRoom === 0}
+                onFilesSelected={attach.add}
+              >
+                <ChatAttachmentInput.Dropzone
+                  // The drop zone's filter drops a wrong type without a word: add those too, so
+                  // each one shows as a refused chip saying why.
+                  onDropCapture={(e) => {
+                    if (attachRoom === 0) return;
+                    const outside = outsideAccept(Array.from(e.dataTransfer?.files ?? []));
+                    if (outside.length) attach.add(outside);
+                  }}
+                  render={(dropProps) => (
+                    <PromptInput.Shell
+                      {...dropProps}
+                      className="data-[dragging=true]:border-accent data-[dragging=true]:bg-surface-secondary"
+                    >
+                      {shell}
+                    </PromptInput.Shell>
+                  )}
                 />
-              </PromptInput.Content>
-              <PromptInput.Toolbar>
-                {webOn ? (
-                  <PromptInput.ToolbarStart>
-                    <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
-                  </PromptInput.ToolbarStart>
-                ) : null}
-                <PromptInput.ToolbarEnd>
-                  {dictation ? (
-                    <DictationButton
-                      academyLocale={academyLocale}
-                      isDisabled={busy}
-                      locale={locale}
-                      packs={speech}
-                      onText={(said) =>
-                        setDraft((d) => (d.trim() ? `${d.trimEnd()} ${said}` : said))
-                      }
-                    />
-                  ) : null}
-                  <PromptInput.Send
-                    aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
-                  />
-                </PromptInput.ToolbarEnd>
-              </PromptInput.Toolbar>
-            </PromptInput.Shell>
+              </ChatAttachmentInput>
+            ) : (
+              <PromptInput.Shell>{shell}</PromptInput.Shell>
+            )}
             <PromptInput.Footer>
+              {attachOn ? (
+                <span className="block" data-testid="assistant-attach-hint">
+                  {t("ai.attach.hint", attachmentHintVars(fileFormat))}
+                </span>
+              ) : null}
               {webOn && web ? (
                 <span className="block" data-testid="assistant-web-hint">
                   {t("console.assistant.web.hint")}
@@ -1249,7 +1418,33 @@ function Reply({
     );
 
   if (turn.status === "failed") {
-    const f = turn.failure ?? "generic";
+    // ACA-1513: the server's typed refusal of the question's files, in our words, no retry.
+    const refused = attachmentRefusalView(turn, consoleAttachmentFormat(formatNumber));
+    if (refused)
+      return (
+        <>
+          {progress}
+          {trail}
+          <Notice data-testid="assistant-attach-refused" kind="danger" title={t(refused.title)}>
+            {"text" in refused.body ? refused.body.text : t(refused.body.key, refused.body.vars)}
+          </Notice>
+        </>
+      );
+    const { failure: f, partial, retry } = failedReply(turn);
+    const why = (
+      <>
+        {turn.notKept
+          ? t("console.assistant.threads.notKept")
+          : f === "generic" && turn.message
+            ? turn.message
+            : t(AI_FAILURE_KEY[f])}{" "}
+        {!turn.notKept && (f === "off" || f === "notConfigured")
+          ? canManage
+            ? t("console.assistant.error.fixAbove")
+            : t("console.assistant.error.askAdmin")
+          : null}
+      </>
+    );
     return (
       <>
         {progress}
@@ -1257,20 +1452,29 @@ function Reply({
         {f === "cap" && !turn.notKept ? (
           <AiStatus credits={myCredits.data?.used ?? 0} state="paused" />
         ) : null}
-        <ChatMessage.Content className="text-danger" role="alert">
-          {turn.notKept
-            ? t("console.assistant.threads.notKept")
-            : f === "generic" && turn.message
-              ? turn.message
-              : t(AI_FAILURE_KEY[f])}{" "}
-          {!turn.notKept && (f === "off" || f === "notConfigured")
-            ? canManage
-              ? t("console.assistant.error.fixAbove")
-              : t("console.assistant.error.askAdmin")
-            : null}
-        </ChatMessage.Content>
-        {/* No retry for "budget": the same question would spend a credit and stop again. */}
-        {f === "generic" || f === "rate" ? rerun : null}
+        {partial ? (
+          // ACA-2616: the stream stopped after some text. The text stays, read-only (no Copy, Edit
+          // or thumbs: it is not a finished answer), and the notice says it stopped and why.
+          <>
+            <AnswerText className="motion-answer" text={partial} />
+            <Notice
+              actions={retry ? rerun : null}
+              data-testid="assistant-answer-stopped"
+              kind="danger"
+              title={t("console.assistant.error.answerStopped")}
+            >
+              {why}
+            </Notice>
+          </>
+        ) : (
+          <>
+            <ChatMessage.Content className="text-danger" role="alert">
+              {why}
+            </ChatMessage.Content>
+            {/* No retry for "budget": the same question would spend a credit and stop again. */}
+            {retry ? rerun : null}
+          </>
+        )}
       </>
     );
   }
@@ -1361,6 +1565,34 @@ function Reply({
         ) : null}
       </ChatMessageActions>
     </>
+  );
+}
+
+/**
+ * The files a question went with (ACA-1513): file cards with name and size above its bubble, no
+ * preview. The names live in memory only; a reopened conversation has none to show.
+ */
+function SentFiles({ turn }: { turn: Turn }) {
+  const t = useT();
+  const sent = sentAttachmentsView(turn, consoleAttachmentFormat(formatNumber));
+  if (!sent) return null;
+  return (
+    <ChatAttachmentGroup
+      aria-label={t("ai.attach.sent", { count: sent.count })}
+      className="mb-2"
+      data-testid="assistant-sent-files"
+      role="list"
+    >
+      {sent.items.map((a, i) => (
+        <ChatAttachment key={i} mimeType={a.mime} name={a.name} role="listitem">
+          <ChatAttachment.Preview />
+          <ChatAttachment.Info>
+            <ChatAttachment.Name />
+            <ChatAttachment.Size>{a.size}</ChatAttachment.Size>
+          </ChatAttachment.Info>
+        </ChatAttachment>
+      ))}
+    </ChatAttachmentGroup>
   );
 }
 

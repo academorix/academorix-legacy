@@ -1,31 +1,86 @@
 """RF-DETR detector (Apache-2.0, Roboflow ``rfdetr``) behind the ``Detector`` interface.
 
+- Which weights, and what their labels become, is a register record (``weights.py``, ADR 0073): by
+  default the GENERIC RF-DETR Small COCO checkpoint, ``person`` -> player and ``sports ball`` ->
+  ball. The football fine-tune is not shipped and is refused unless a local evaluation names it.
 - Weights come from a local path (``ACADEMORIX_RFDETR_WEIGHTS``, or the job's config), never from
-  the repository and never downloaded at run time. The checkpoint is opened with
-  ``torch.load(weights_only=True)`` first (no pickled code runs); a checkpoint that needs more than
-  plain tensors and argument namespaces is refused.
+  the repository and never downloaded at run time. The file's SHA-256 must match the record's, and
+  the checkpoint is opened with ``torch.load(weights_only=True)`` first (no pickled code runs); a
+  checkpoint that needs more than plain tensors and argument namespaces is refused.
 - One forward pass per frame at the lowest per-class threshold, then each class is cut at its own
-  threshold (the owner's fine-tuned weights: ball 0.33, goalkeeper 0.62, player 0.22, referee 0.60).
-- Runs on Apple MPS when available, else CUDA, else CPU.
+  threshold (the record's, a job may override the classes the weights produce).
+- Runs on Apple MPS when available, else CUDA, else CPU. With a CPU backend other than ``torch``
+  (``backends.py``: ``onnx``, ``onnx-int8``, ``openvino``; ADR 0073), the verified model is
+  exported at start into a private temporary directory and that artifact runs instead, on the CPU.
 
 Ultralytics code or weights are never used here (AGPL-3.0; ``ci/scripts/check-ai-deps.mjs``).
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
+import tempfile
 from typing import Optional, Sequence
 
+from .backends import (
+    BACKEND_ENV,
+    DEFAULT_BACKEND,
+    ExportedRuntime,
+    configured_backend,
+    cpu_only,
+    cpu_threads,
+    export_artifact,
+)
 from .base import Detection, Detector, Frame
 from .kit import kit_colour
+from .weights import FOOTBALL_LABELS, DetectorWeights, configured_record, thresholds_for
 
-CLASSES = ("ball", "goalkeeper", "player", "referee")
-DEFAULT_THRESHOLDS = {"ball": 0.33, "goalkeeper": 0.62, "player": 0.22, "referee": 0.60}
+# The football fine-tune's labels (``class_names_of``); the generic weights use COCO ids instead.
+CLASSES = FOOTBALL_LABELS
 WEIGHTS_ENV = "ACADEMORIX_RFDETR_WEIGHTS"
+CHUNK = 1 << 20
 
 
 class WeightsRefused(RuntimeError):
     """The checkpoint is missing or holds more than tensors (weights_only load failed)."""
+
+
+def verify_digest(path: str, rec: DetectorWeights) -> None:
+    """Refuse a file that is missing or whose SHA-256 is not the record's (fail closed)."""
+    if not path or not os.path.isfile(path):
+        raise WeightsRefused("weights file not found")
+    if not rec.sha256:
+        raise WeightsRefused(f"no SHA-256 recorded for {rec.key}")
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(CHUNK), b""):
+            h.update(chunk)
+    if not hmac.compare_digest(h.hexdigest(), rec.sha256.lower()):
+        raise WeightsRefused(f"weights file is not {rec.key} (SHA-256 differs)")
+
+
+def to_detections(
+    rec: DetectorWeights,
+    thresholds: dict[str, float],
+    class_names: list[str],
+    boxes,
+    scores,
+    class_ids,
+    pixels,
+) -> list[Detection]:
+    """Model output -> our detections: labels mapped by the record, unmapped labels dropped, each
+    class cut at its threshold, kit colour read for people (never for the ball)."""
+    out: list[Detection] = []
+    for box, score, cid in zip(boxes, scores, class_ids):
+        c = rec.map_class(int(cid), class_names)
+        if c is None or float(score) < thresholds[c]:
+            continue
+        b = (float(box[0]), float(box[1]), float(box[2]), float(box[3]))
+        kit = kit_colour(pixels, b) if c != "ball" else None
+        out.append(Detection(cls=c, score=float(score), box=b, kit_rgb=kit))
+    return out
 
 
 def check_weights(path: str) -> dict:
@@ -90,40 +145,68 @@ class RfDetrDetector(Detector):
         self,
         weights_path: Optional[str] = None,
         thresholds: Optional[dict[str, float]] = None,
-        variant: str = "small",
+        variant: Optional[str] = None,
+        record: Optional[DetectorWeights] = None,
+        backend: Optional[str] = None,
     ):
+        rec = record or configured_record()
+        # Refused before any file is read: an unknown backend or thread count never builds a model.
+        self.backend = configured_backend(None if backend is None else {BACKEND_ENV: backend})
+        threads = cpu_threads()
+        on_cpu = cpu_only() or self.backend != DEFAULT_BACKEND
         path = weights_path or os.environ.get(WEIGHTS_ENV, "")
+        verify_digest(path, rec)
         ckpt = check_weights(path)
-        names = class_names_of(ckpt)
+        # The football fine-tune names its logits in the checkpoint; COCO ids are fixed (weights.py).
+        names = class_names_of(ckpt) if rec.label_space == "football" else []
         del ckpt
         import rfdetr
 
-        cls = {"small": rfdetr.RFDETRSmall, "medium": rfdetr.RFDETRMedium}[variant]
-        self.name = f"rf-detr-{variant}"
-        self.device = device_name()
+        size = variant or rec.variant
+        cls = {"small": rfdetr.RFDETRSmall, "medium": rfdetr.RFDETRMedium}[size]
+        self.name = f"rf-detr-{size}"
+        self.version = rec.key
+        self.record = rec
+        # An exported CPU backend is built on the CPU, whatever accelerator the machine has.
+        self.device = "cpu" if on_cpu else device_name()
+        if self.device == "cpu":
+            import torch
+
+            torch.set_num_threads(threads)
         # trust_checkpoint stays False: rfdetr reloads the file with weights_only too.
         self.model = cls(pretrain_weights=path, device=self.device)
         self.class_names: list[str] = names
-        self.thresholds = dict(DEFAULT_THRESHOLDS, **(thresholds or {}))
+        self.thresholds = thresholds_for(rec, thresholds)
         self.min_threshold = min(self.thresholds.values())
+        self.runtime: Optional[ExportedRuntime] = None
+        self._export_dir: Optional[tempfile.TemporaryDirectory] = None
+        if self.backend != DEFAULT_BACKEND:
+            # The artifact lives in a private temporary directory (the job's TMPDIR), removed on close.
+            self._export_dir = tempfile.TemporaryDirectory(prefix="vdet-")
+            os.chmod(self._export_dir.name, 0o700)
+            artifact = export_artifact(self.model, self.backend, self._export_dir.name)
+            self.runtime = ExportedRuntime(self.backend, artifact, self.model.model_config.resolution, threads)
+            self.name = f"{self.name}-{self.backend}"
 
-    def _class(self, class_id: int) -> Optional[str]:
-        names = self.class_names
-        if 0 <= class_id < len(names):
-            n = names[class_id].strip().lower()
-            return n if n in CLASSES else None
-        return None
+    def close(self) -> None:
+        """Remove the exported artifact (also removed when the process ends)."""
+        if self._export_dir is not None:
+            self._export_dir.cleanup()
+            self._export_dir = None
 
     def detect(self, frame: Frame) -> Sequence[Detection]:
         if frame.pixels is None:
             return []
-        dets = self.model.predict(frame.pixels, threshold=self.min_threshold)
-        out: list[Detection] = []
-        for box, score, cid in zip(dets.xyxy, dets.confidence, dets.class_id):
-            c = self._class(int(cid))
-            if c is None or float(score) < self.thresholds[c]:
-                continue
-            b = (float(box[0]), float(box[1]), float(box[2]), float(box[3]))
-            kit = kit_colour(frame.pixels, b) if c != "ball" else None  # type: ignore[arg-type]
-            out.append(Detection(cls=c, score=float(score), box=b, kit_rgb=kit))  # type: ignore[arg-type]
-        return out
+        if self.runtime is not None:
+            dets = self.runtime.predict(frame.pixels, threshold=self.min_threshold)
+        else:
+            dets = self.model.predict(frame.pixels, threshold=self.min_threshold)
+        return to_detections(
+            self.record,
+            self.thresholds,
+            self.class_names,
+            dets.xyxy,
+            dets.confidence,
+            dets.class_id,
+            frame.pixels,
+        )

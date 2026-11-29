@@ -66,6 +66,7 @@ import {
   shownResultsSections,
 } from "./site-results";
 import { purgeSiteCache } from "./site-purge";
+import { siteOpenTo } from "./site-visibility";
 import { recordSiteVersion } from "./site-version-store";
 import { authAs } from "../../lib/synthetic-auth";
 import { tid } from "./tenant-sql";
@@ -1314,9 +1315,12 @@ async function formsLive(
 /** The published v2 document of the academy a host resolves to, with what keys its cache entry. */
 async function publishedV2(
   host: string,
+  access?: string,
 ): Promise<{ tenantId: string; doc: SiteDocumentV2; salt: string; version: string } | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return null;
+  // Not live for this visitor (coming soon, maintenance, password without access): no live data.
+  if (!(await siteOpenTo(academy.id, access))) return null;
   const r = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
     const [row] = await em.execute<
       {
@@ -1345,16 +1349,21 @@ async function publishedV2(
 /**
  * `GET /sites/data?host=` — PUBLIC on purpose: what the academy chose to show from its records.
  * `not_found` (the same for every miss) for an unknown host, an unpublished or suspended
- * academy, a classic site, or a site with no live section. Rate-limited per IP and per academy.
+ * academy, a site that is not live for this visitor (site-visibility.ts), a classic site, or a
+ * site with no live section. Rate-limited per IP and per academy.
  * Cached per academy and published version for at most 120 s (no stale answer, F5).
  */
 export const siteData = api(
   { expose: true, auth: false, method: "GET", path: "/sites/data" },
-  async (req: { host: Query<"host"> }): Promise<SiteLiveData> =>
+  async (req: {
+    host: Query<"host">;
+    /** A password-mode site's visitor access value (site-visibility.ts). */
+    siteAccess?: Header<"X-Site-Access">;
+  }): Promise<SiteLiveData> =>
     guard(async () => {
       await hitIp(sendLimits, DATA_IP);
       const host = (req.host ?? "").slice(0, 253);
-      const live = host ? await publishedV2(host) : null;
+      const live = host ? await publishedV2(host, req.siteAccess?.slice(0, 80)) : null;
       if (!live) throw coded.notFound("marketing_site_not_found", "site not found");
       const k = { tenant: live.tenantId, version: live.version };
       // The words, trial and VAT terms and policies are composed beside the cached data (their own

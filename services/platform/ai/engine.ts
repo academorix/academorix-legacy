@@ -1,15 +1,18 @@
+import type * as BedrockSdk from "@ai-sdk/amazon-bedrock";
 import type * as BedrockMantleSdk from "@ai-sdk/amazon-bedrock/mantle";
 import type * as AnthropicSdk from "@ai-sdk/anthropic";
 import type * as AiSdk from "ai";
 import type { LanguageModel, ToolSet } from "ai";
 
+import { converseFetch, echoConverse } from "../../lib/ai/bedrock-converse-fake";
 import {
   echoMantle,
   mantleFetch,
   type MantleScript,
   type MantleSeen,
 } from "../../lib/ai/bedrock-mantle-fake";
-import { BEDROCK_REGION } from "./bedrock-policy";
+import { BEDROCK_REGION, bedrockAdapterOf, type BedrockAdapter } from "./bedrock-policy";
+import { liveLegalVersion, routeOf, routeRefusalOf } from "./bedrock-route-gate";
 import {
   MODEL_ID,
   PROVIDER_SECRET,
@@ -18,6 +21,7 @@ import {
   usesFakeEngine,
   type AiProvider,
 } from "./config";
+import { IMAGE_TEXT_ONLY_REFUSED, imagesFitModel, type EngineImage } from "./image-input";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
 import { coded } from "../../lib/errors";
@@ -33,6 +37,7 @@ import {
 // The SDKs load on the first model call, not at startup (ACA-2096: one 512 MiB process).
 const aiSdk = lazyRequire<typeof AiSdk>("ai");
 const bedrockMantleSdk = lazyRequire<typeof BedrockMantleSdk>("@ai-sdk/amazon-bedrock/mantle");
+const bedrockSdk = lazyRequire<typeof BedrockSdk>("@ai-sdk/amazon-bedrock");
 const anthropicSdk = lazyRequire<typeof AnthropicSdk>("@ai-sdk/anthropic");
 
 /*
@@ -53,6 +58,16 @@ export interface EngineRequest {
   maxOutputTokens: number;
   /** Product-defined tools (input schema already parsed); when set the model must call one. */
   tools?: readonly EngineTool[];
+  /**
+   * Images for the model (image-input.ts: shape and consent already checked). Sent only to a model
+   * that takes images: any other model refuses the call before the SDK is reached (`sdkEngine`).
+   */
+  images?: readonly EngineImage[];
+  /**
+   * The AI SDK's retries for this call; absent = the SDK's default (2). api.ts sets 0 for a call
+   * that has a Bedrock model fallback, so it falls back after one attempt as ai.step does.
+   */
+  maxRetries?: number;
 }
 
 export interface EngineTool {
@@ -127,10 +142,27 @@ function model(
 ): LanguageModel {
   const f = fetchImpl ? { fetch: fetchImpl } : {};
   return p === "bedrock"
-    ? bedrockMantleSdk()
-        .createBedrockMantle({ region, apiKey, ...f })
-        .chat(modelId)
+    ? bedrockModel(bedrockAdapterOf(modelId), { region, apiKey, modelId, ...f })
     : anthropicSdk().createAnthropic({ apiKey, ...f })(modelId);
+}
+
+/**
+ * A Bedrock model through the adapter its catalogue entry names (bedrock-offers.ts
+ * `BEDROCK_MODEL_INFO`, ACA-2616): "mantle" (every offered model: Chat Completions on
+ * `bedrock-mantle`) or "converse" (the Converse API on `bedrock-runtime`, which Anthropic's Claude
+ * needs in the EU, through its EU geo profile id). Both take the same Bedrock API key as the bearer
+ * token, so adding a Converse model is data only (its entry, offer and price), never a new path.
+ */
+export function bedrockModel(
+  adapter: BedrockAdapter,
+  o: { region: string; apiKey: string; modelId: string; fetch?: typeof fetch },
+): LanguageModel {
+  const f = o.fetch ? { fetch: o.fetch } : {};
+  return adapter === "converse"
+    ? bedrockSdk().createAmazonBedrock({ region: o.region, apiKey: o.apiKey, ...f })(o.modelId)
+    : bedrockMantleSdk()
+        .createBedrockMantle({ region: o.region, apiKey: o.apiKey, ...f })
+        .chat(o.modelId);
 }
 
 /** Tests only: what the fake Bedrock answers (null = the echo). */
@@ -146,9 +178,16 @@ export function overrideBedrockMantle(next: ((seen: MantleSeen) => MantleScript)
   mantleOverride = next;
 }
 
-/** The fake Bedrock model under `encore test` (never a real key: the fake checks the shape only). */
+/**
+ * The fake Bedrock model under `encore test` (never a real key: the fake checks the shape only):
+ * the real SDK of the model's adapter over that endpoint's fake.
+ */
 function fakeBedrockModel(modelId: string, region: string): LanguageModel {
-  return model("bedrock", "test", modelId, region, mantleFetch(mantleOverride ?? echoMantle));
+  const fake =
+    bedrockAdapterOf(modelId) === "converse"
+      ? converseFetch(echoConverse)
+      : mantleFetch(mantleOverride ?? echoMantle);
+  return model("bedrock", "test", modelId, region, fake);
 }
 
 /**
@@ -246,6 +285,31 @@ export function providerFailure(e: unknown): {
   };
 }
 
+/** One field of an unknown value, read without a cast; undefined for a non-object. */
+function fieldOf(v: unknown, key: string): unknown {
+  return typeof v === "object" && v !== null ? Reflect.get(v, key) : undefined;
+}
+
+/**
+ * The Bedrock exception name behind a failure (AccessDeniedException, ThrottlingException, ...):
+ * the `x-amzn-errortype` header of the error, cut at the first ":", read through an AI SDK
+ * RetryError's last error and a wrapped error's cause. Bedrock Mantle answers in OpenAI's body
+ * shape, so `providerFailure(e).type` is the generic body type (`permission_error`,
+ * `rate_limit_error`); the operator's Bedrock checks show this name instead. A name, never the
+ * provider's text; null when there is no such header (a network error, a timeout, another
+ * provider) or it is not a plain name.
+ */
+export function bedrockExceptionName(e: unknown): string | null {
+  let cur: unknown = e;
+  for (let depth = 0; depth < 4 && typeof cur === "object" && cur !== null; depth++) {
+    const raw = fieldOf(fieldOf(cur, "responseHeaders"), "x-amzn-errortype");
+    const name = typeof raw === "string" ? (raw.split(":").at(0) ?? "").trim() : "";
+    if (/^[A-Za-z]{1,40}$/.test(name)) return name;
+    cur = fieldOf(cur, "lastError") ?? fieldOf(cur, "cause");
+  }
+  return null;
+}
+
 let engineOverride: TextEngine | null = null;
 
 /**
@@ -278,8 +342,25 @@ function providerOptionsFor(p: AiProvider, geo: InferenceGeo, modelId: string) {
 }
 
 /**
+ * The AI route gate (bedrock-route-gate.ts, ACA-2616 r3) as a refusal: throws `failed_precondition`
+ * with the Ops sentence when the legal text in force does not name where this call would process
+ * (Amazon Bedrock's Region, the Claude API's inference location), or when the legal version in
+ * force has no approved list at all. Every environment; before any key is read or SDK loaded.
+ */
+export function assertRouteApproved(
+  p: AiProvider,
+  region: string | null | undefined,
+  geo: InferenceGeo,
+): void {
+  const refusal = routeRefusalOf(routeOf(p, region, geo), liveLegalVersion());
+  if (refusal) throw coded.failedPrecondition(refusal.code, refusal.message);
+}
+
+/**
  * The engine for a provider and model id. The model id comes from the `ai.<provider>.model`
  * flag (operator-set, read per call in api.ts); MODEL_ID is the default when none is given.
+ * Every engine passes the AI route gate first (`assertRouteApproved`): nothing is built, faked
+ * or called for a provider and place the legal text in force does not name.
  */
 export function engineFor(
   p: AiProvider,
@@ -289,6 +370,7 @@ export function engineFor(
   /** The academy's own key (academy-keys.ts, AI-D11); absent = the platform's secret. */
   academyKey?: string,
 ): TextEngine {
+  assertRouteApproved(p, region, geo);
   if (p === "bedrock" && mantleOverride && isTestEnv())
     return sdkEngine(p, fakeBedrockModel(modelId, region), modelId, geo);
   if (engineOverride) return engineOverride;
@@ -320,6 +402,36 @@ export function providerEngine(
   return sdkEngine(p, model(p, apiKey, modelId, region, fetchImpl), modelId, geo);
 }
 
+/**
+ * The prompt the SDK gets: the text alone, or (with images) one user message with the images first
+ * and the text after them (Moonshot's model cards: images before text read best). Refuses an image
+ * for a model that reads text only, the engine's last check (Idris r2): an image is NEVER sent to
+ * a text-only model, whatever routed it here.
+ */
+export function promptFor(
+  p: AiProvider,
+  modelId: string,
+  r: Pick<EngineRequest, "prompt" | "images">,
+): AiSdk.ModelMessage[] | string {
+  const images = r.images ?? [];
+  if (!images.length) return r.prompt;
+  if (!imagesFitModel(p, modelId, images))
+    throw coded.failedPrecondition("ai_image_text_only_model", IMAGE_TEXT_ONLY_REFUSED);
+  return [
+    {
+      role: "user",
+      content: [
+        ...images.map((i) => ({ type: "image" as const, image: i.data, mediaType: i.mediaType })),
+        { type: "text" as const, text: r.prompt },
+      ],
+    },
+  ];
+}
+
+/** The request's SDK retries when it sets them; otherwise the SDK's default. */
+const retriesOf = (r: EngineRequest): { maxRetries?: number } =>
+  r.maxRetries === undefined ? {} : { maxRetries: r.maxRetries };
+
 /** The engine over an AI SDK model (the real providers, and Bedrock's SDK under its fake). */
 function sdkEngine(
   p: AiProvider,
@@ -343,11 +455,13 @@ function sdkEngine(
       // No `execute`: the SDK returns the calls and stops; the product applies them after review.
       // toolChoice "auto": current Claude models reject forced tool use (any / tool → 400); the
       // product's prompt names the tool and treats "no call" as an empty proposal.
+      const prompt = promptFor(p, modelId, r);
       const res = await generateText({
         model: m,
         system: r.system,
-        prompt: r.prompt,
+        prompt,
         maxOutputTokens: r.maxOutputTokens,
+        ...retriesOf(r),
         ...(tools ? { tools, toolChoice: "auto" as const } : {}),
         ...providerOptionsFor(p, geo, modelId),
       });
@@ -362,11 +476,13 @@ function sdkEngine(
       };
     },
     stream(r) {
+      const prompt = promptFor(p, modelId, r);
       const res = aiSdk().streamText({
         model: m,
         system: r.system,
-        prompt: r.prompt,
+        prompt,
         maxOutputTokens: r.maxOutputTokens,
+        ...retriesOf(r),
         ...providerOptionsFor(p, geo, modelId),
       });
       const done = Promise.resolve(res.finishReason).then((f) => {
@@ -375,7 +491,17 @@ function sdkEngine(
       done.catch(() => undefined); // never an unhandled rejection when a caller stops early
       const usage = Promise.resolve(res.usage).then(usageOf);
       usage.catch(() => undefined); // a failed stream's usage is never awaited (api.ts meters 0)
-      return { deltas: res.textStream, usage, done };
+      // The SDK's `textStream` drops an error part and ends as if the answer were empty, so a
+      // throttle, an outage or a rejected key would reach api.ts as an empty answer and the tier's
+      // fallback (`fallbackFor`) would never run. Read every part and throw the error part's error
+      // itself (a RetryError when the SDK retried, the AI_APICallError when `maxRetries` is 0).
+      const deltas = async function* (): AsyncGenerator<string> {
+        for await (const part of res.fullStream) {
+          if (part.type === "text-delta") yield part.text;
+          else if (part.type === "error") throw part.error;
+        }
+      };
+      return { deltas: deltas(), usage, done };
     },
   };
 }
@@ -410,9 +536,26 @@ export function fakeFinish(
   };
 }
 
-/** The words the provider would read in a step call (system, user and tool text). */
+/**
+ * The fakes' input tokens for one attached file (ACA-1513): a real provider counts an image or a
+ * PDF page as input tokens (about 1,600 for a 1,092 px square image), so the fake does the same
+ * and an attachment's tokens reach the token-priced credits in tests.
+ */
+export const FAKE_ATTACHMENT_TOKENS = 1_600;
+
+/**
+ * The words the provider would read in a step call (system, user and tool text), plus
+ * `FAKE_ATTACHMENT_TOKENS` per attached file (its signed URL is not counted as words).
+ */
 export function promptWords(o: StepCallOptions): number {
-  return words(JSON.stringify(o.prompt));
+  let files = 0;
+  const textOnly = o.prompt.map((m) => {
+    if (m.role !== "user") return m;
+    const kept = m.content.filter((c) => c.type !== "file");
+    files += m.content.length - kept.length;
+    return { ...m, content: kept };
+  });
+  return words(JSON.stringify(textOnly)) + files * FAKE_ATTACHMENT_TOKENS;
 }
 
 /**

@@ -432,8 +432,10 @@ API notes, which matter because the current models changed:
 
 - **Model routing** (`ai.routing.smallModel`, global, on from launch): a product marks a short task
   `tier: "small"` on `ai.generate` / `ai.step`; the engine (`services/platform/ai/routing.ts`)
-  runs it on `ai.anthropic.smallModel` (`claude-haiku-5-5`) or `ai.bedrock.smallModel` (empty =
-  main model) only while the flag is on; otherwise the main model, exactly as before. Haiku-class
+  runs it on `ai.anthropic.smallModel` (`claude-haiku-5-5`) only while the flag is on; otherwise
+  the main model, exactly as before. On Bedrock the model tiers (ACA-2616) apply instead: the
+  capability → tier map in `routing.ts` (`TIER_MAP`) picks deep / main / fast and the tier flags
+  `ai.model.deep` / `.main` / `.fast` name the model (`services/platform/ai/README.md`). Haiku-class
   models get no `fallbacks` (C8). First use: a new saved conversation's title, one more step of
   the same question (`assistant.title`, no tools, no extra credit).
 - **Prompt caching** (`ai.promptCaching`, global, on from launch): on each agent step the engine marks the
@@ -1089,8 +1091,8 @@ until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` carry the 
 | Vectors | Later and small: pgvector for consented clip search only. | Structured event queries come first (phase 5). |
 | vLLM / a self-hosted LLM | **No.** Language stays on the Claude API (US inference, owner decision 2026-11-11) or Z.ai GLM-5 on Amazon Bedrock in eu-north-1 (§11). | Revisit only for a UAE-only data requirement or a volume where self-hosting is cheaper. |
 | Vision models | Self-hosted, open licences (RF-DETR, ByteTrack, PaddleOCR, RTMPose) as batch jobs (PyTorch / ONNX / TensorRT); Triton only for live (5b / 5c). | No face recognition; detector licence in ADR 0042. |
-| Python | **One video worker only**: a container in ECR on AWS Batch (`g6` GPUs, me-central-1). A worker, not a web service. | The Encore backend owns the API, permissions, tenancy, consent and credits; the worker only turns video into structured events (ADR 0041). |
-| Kafka | **No.** Encore pub/sub plus an AWS Batch queue; live video on MediaConnect → MediaLive → MediaPackage. | Revisit Kinesis Data Streams or MSK Serverless only at 5b, if per-frame events need many real-time consumers. |
+| Python | **One video worker only**, a worker, not a web service: the Cloud Run CPU job in Qatar (Doha, me-central1), or with the owner's assessments the Cloud Run GPU job in the EU (europe-west4), us-central1 only as a declared fallback (off); the video stays stored in Doha (ADR 0073 and its EU GPU addendum). History: this row first said AWS Batch on `g6` GPUs in me-central-1 (ADR 0045), superseded by ADR 0073. | The Encore backend owns the API, permissions, tenancy, consent and credits; the worker only turns video into structured events (ADR 0041). |
+| Kafka | **No.** Encore pub/sub plus Cloud Run job executions (ADR 0073); live video (5b, a later plan) on MediaConnect → MediaLive → MediaPackage. History: this row first said an AWS Batch queue (ADR 0045, superseded). | Revisit Kinesis Data Streams or MSK Serverless only at 5b, if per-frame events need many real-time consumers. |
 | LangChain / LangGraph | **No.** | The language side has its own audited agent loop (AI SDK, `ai.step`) with our safety rules; a framework would add a second, unaudited path. The video side is a deterministic pipeline. |
 | Time series | Postgres; TimescaleDB only if volume needs it. | Per-player series from video and wearables. |
 
@@ -1160,9 +1162,10 @@ Bedrock runs **an allow-list** (AI-D7, ACA-1383; `BEDROCK_OFFERS` in
 `packages/academorix/api/src/bedrock-offers.ts`, used by `services/platform/ai/bedrock-policy.ts`):
 one entry per model per Region, each Region in the EU, the US or the UAE (`BEDROCK_REGION_AREA`).
 It is the one source: the flags' formats in `flags.ts` (`BEDROCK_MODEL_ID`, the
-`ai.bedrock.region` enum) are derived from it. `ai.bedrock.model` and `ai.bedrock.smallModel`
-accept an allow-listed model (empty = GLM-5), `ai.bedrock.region` a Region holding at least one
-offer (empty = eu-north-1), and the pair must be an offer. Every offer has its own price per model
+`ai.bedrock.region` enum) are derived from it. The tier flags `ai.model.deep` / `.main` / `.fast`
+(and `ai.model.vision`, below) (ACA-2616; they replace `ai.bedrock.model` and `ai.bedrock.smallModel`) accept their tier's
+allow-list (`MODEL_TIER_ALLOW`; empty = the tier's default), `ai.bedrock.region` a Region holding
+at least one offer (empty = eu-north-1), and each tier's model must be offered there. Every offer has its own price per model
 and Region (`prices.ts` `regional`, checked by `prices.test.ts`). Any other value is **refused**
 (failed_precondition, before Bedrock is called), never replaced silently; Settings → AI then
 shows Bedrock as not callable. Today the list holds `zai.glm-5` in `eu-north-1` (the default in
@@ -1173,6 +1176,53 @@ means confirming In-Region availability in the AWS model card and a price in the
 a new price table with its regional price, and the entry. Pointing `ai.bedrock.region` away from
 eu-north-1 changes the processing location: the public sub-processor text and the DPIA name it
 first (owner step).
+
+**The AI route gate (ACA-2616 r3, `services/platform/ai/bedrock-route-gate.ts`).** An offer only
+makes a Region possible; where Academorix AI may actually process follows the legal version in force
+(`LEGAL_VERSION`, @academorix/domain), as data: `LEGAL_AI_ROUTES` maps a full legal version
+(major.minor.patch) to the providers and places its approved text names. Legal v1.0 and v1.0.1:
+Amazon Bedrock in eu-north-1 only and the Claude API in the United States only; nothing else runs,
+and a refused call answers `failed_precondition` with a sentence naming the version and what it
+allows. A version with no entry (unknown, future, malformed) runs nothing. A later version gets its
+entry only with its approved text, and with exactly what that text names. The cross-provider
+fallback (`ai.fallback.crossProvider`, default on) passes the same gate and the academy's AI consent
+as a first call; switched off, a call never moves between the two providers.
+
+**Modalities and the vision tier (ACA-2616 r2, Idris r2 + addendum).** Each allow-listed model
+carries its input modalities from its AWS model card (`BEDROCK_MODEL_INFO.input`, read 2026-11-28):
+Kimi K2.5 takes text and images (3 MB per image); GLM-5, GLM-4.7 Flash, MiniMax M2.5 and
+gpt-oss-20b take text only. A fourth tier flag, `ai.model.vision` (allow-list `moonshotai.kimi-k2.5`
+only, default Kimi K2.5, Ops → Flags → AI model tiers, same second factor, reason and audit as the
+other three), runs every call that carries an image, whatever its capability's tier. A text-only
+model is never sent an image (routing, then `engine.ts` `promptFor` refuses before the SDK). When
+Kimi is throttled or down, GLM-5 answers WITHOUT the image and the answer carries the
+`ai_image_not_read` notice, shown to the person. The image privacy rule:
+
+> An image of kind `photo` may show a child. It is sent to a model only when every athlete it may
+> show is named in `athleteIds` and each has BOTH a photo consent in force (safety
+> `photoConsents`) AND a current AI consent (safety `aiConsents`), both read on every call as the
+> caller, in the caller's academy, at the point the image enters the engine (`ai.generate` /
+> `ai.stream`). A photo that names no athlete, or any athlete without both consents, is refused with
+> `ai_image_consent_missing` (one message for both, naming no child) before any credit, limit or
+> provider is touched. Images of kind `document` or `receipt` (no person) need no athlete consent,
+> but only from a capability on the no-person list (`NO_PERSON_IMAGE_CAPABILITIES`, empty today):
+> the kind is the calling service's word, so from any other capability the image is a `photo`.
+> A safety error refuses the call. Images are never redacted, stored, logged or audited, and an
+> image call never moves to the other provider.
+
+No Bedrock video or audio runs in this build. **Later option, not built:** Amazon Nova through its
+EU cross-Region inference profiles (the Converse API on `bedrock-runtime`, IAM credentials rather
+than the Bedrock API key) could add video and audio understanding; it needs an owner IAM decision
+first (a new IAM principal and policy, Nova in the legal text and the DPIA). No credential for it
+exists or is added.
+
+**Research note (model cards read 2026-11-28; nothing added).** Kimi K3 (`moonshotai.kimi-k3`) and
+Kimi K3.1 Pro - Highspeed (`moonshotai.kimi-k3.1`) take text and images but run on `bedrock-runtime`
+only (not Mantle) and reach eu-north-1 only through the GLOBAL cross-Region profile (no In-Region,
+no EU geo profile; geo profiles are US and India). GLM-5.3 (`zai.glm-5.3`, text only, "eligible
+customers" only) is cross-Region only: the US geo profile or the global profile, no In-Region and
+no EU geo option. A global profile is never an offer, so none of the three can run in eu-north-1
+under the current rules.
 
 ### 11.1a Provider fallback in the engine (AI-D9, ACA-1388)
 

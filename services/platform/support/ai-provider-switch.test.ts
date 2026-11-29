@@ -99,17 +99,40 @@ describe("the Ops provider switch (ACA-1386)", () => {
       region: "eu-north-1",
       area: "eu",
     });
-    expect(view.rules).toMatchObject({ defaultModel: "zai.glm-5", defaultRegion: "eu-north-1" });
+    expect(view.rules.defaultRegion).toBe("eu-north-1");
+    // The model tiers (ACA-2616): each tier's allow-list and default, and what runs now.
+    expect(view.rules.tiers).toEqual({
+      deep: {
+        allowed: ["moonshotai.kimi-k2.5", "zai.glm-5"],
+        defaultModel: "moonshotai.kimi-k2.5",
+      },
+      main: {
+        allowed: ["zai.glm-5", "minimax.minimax-m2.5", "moonshotai.kimi-k2.5"],
+        defaultModel: "zai.glm-5",
+      },
+      fast: {
+        allowed: ["zai.glm-4.7-flash", "minimax.minimax-m2.5", "openai.gpt-oss-20b"],
+        defaultModel: "zai.glm-4.7-flash",
+      },
+      vision: { allowed: ["moonshotai.kimi-k2.5"], defaultModel: "moonshotai.kimi-k2.5" },
+    });
+    expect(view.effective.tierModels).toEqual({
+      deep: "moonshotai.kimi-k2.5",
+      main: "zai.glm-5",
+      fast: "zai.glm-4.7-flash",
+      vision: "moonshotai.kimi-k2.5",
+    });
     expect(view.version).toMatch(/^[0-9a-f]{16}$/);
   });
 
-  it("refuses a model or a Region that is not on the allow-list, and writes nothing", async () => {
+  it("refuses a Region off the allow-list or one that lacks a tier's model, and writes nothing", async () => {
     const view = await support.operatorAiProviderSwitch(opts(configOnly));
+    // us-east-1 offers GLM-5 only: the deep tier's Kimi K2.5 is not there.
     expect(
       await outcome(
-        write(configOnly, view.version, { ...view.current, bedrockModel: "anthropic.claude-x" }),
+        write(configOnly, view.version, { ...view.current, bedrockRegion: "us-east-1" }),
       ),
-    ).toBe("failed_precondition/ai_bedrock_model_refused");
+    ).toBe("failed_precondition/ai_bedrock_model_not_in_region");
     expect(
       await outcome(
         write(configOnly, view.version, { ...view.current, bedrockRegion: "me-central-1" }),
@@ -163,5 +186,56 @@ describe("the Ops provider switch (ACA-1386)", () => {
     const first = await write(configOnly, view.version, view.current, { idempotencyKey: key });
     const again = await write(configOnly, view.version, view.current, { idempotencyKey: key });
     expect(again).toEqual(first);
+  });
+});
+
+describe("the model tiers through Ops → Flags (ACA-2616)", () => {
+  const setFlag = (key: string, value: string | null) =>
+    support.setGlobalFlag({ idempotencyKey: idem(), key, value, reason }, opts(configOnly));
+
+  it("sets a tier to another of its models, audited, and back to the default", async () => {
+    expect(await outcome(setFlag("ai.model.main", "minimax.minimax-m2.5"))).toBe("ok");
+    const view = await support.operatorAiProviderSwitch(opts(configOnly));
+    expect(view.effective.tierModels.main).toBe("minimax.minimax-m2.5");
+    expect(await outcome(setFlag("ai.model.main", null))).toBe("ok");
+    expect(
+      (await support.operatorAiProviderSwitch(opts(configOnly))).effective.tierModels.main,
+    ).toBe("zai.glm-5");
+  });
+
+  it("refuses a model off the tier's list or with no offer in the Region (gpt-oss-20b: no price yet)", async () => {
+    expect(await outcome(setFlag("ai.model.fast", "openai.gpt-oss-20b"))).toBe(
+      "failed_precondition/ai_bedrock_model_not_in_region",
+    );
+    expect(await outcome(setFlag("ai.model.deep", "zai.glm-4.7-flash"))).toBe(
+      "failed_precondition/ai_bedrock_model_refused",
+    );
+    expect((await support.operatorAiProviderSwitch(opts(configOnly))).effective.tierModels).toEqual(
+      {
+        deep: "moonshotai.kimi-k2.5",
+        main: "zai.glm-5",
+        fast: "zai.glm-4.7-flash",
+        vision: "moonshotai.kimi-k2.5",
+      },
+    );
+  });
+
+  it("needs platform_config and a fresh second factor, like every flag", async () => {
+    expect(
+      await outcome(
+        support.setGlobalFlag(
+          { idempotencyKey: idem(), key: "ai.model.main", value: "zai.glm-5", reason },
+          opts(supportOnly),
+        ),
+      ),
+    ).toMatch(/^(not_found|permission_denied)\//);
+    expect(
+      await outcome(
+        support.setGlobalFlag(
+          { idempotencyKey: idem(), key: "ai.model.main", value: "zai.glm-5", reason },
+          opts(staleFactor),
+        ),
+      ),
+    ).toBe("permission_denied/operator_step_up_required");
   });
 });

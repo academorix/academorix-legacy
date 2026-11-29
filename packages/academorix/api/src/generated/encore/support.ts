@@ -95,11 +95,6 @@ export namespace support {
         byCapability: { [key: string]: ai.AiProviderId }
 
         /**
-         * `ai.bedrock.model`, or null for the default model.
-         */
-        bedrockModel: string | null
-
-        /**
          * `ai.bedrock.region`, or null for the default Region.
          */
         bedrockRegion: string | null
@@ -3640,7 +3635,6 @@ export namespace support {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 bedrock:         params.bedrock,
-                bedrockModel:    params.bedrockModel,
                 bedrockRegion:   params.bedrockRegion,
                 byCapability:    params.byCapability,
                 platformDefault: params.platformDefault,

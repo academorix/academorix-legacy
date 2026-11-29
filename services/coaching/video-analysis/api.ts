@@ -24,12 +24,14 @@ import {
   familyAthletes,
   playerStatsOn,
   requireVideoOn,
-  runnerValue,
+  runnerChoice,
   NOT_FOUND,
 } from "./access";
 import { allowanceFor } from "./allowance";
 import { recordAudit } from "./audit-publish";
+import { REMOTE_RUNNERS } from "./batch-plan";
 import { cancelOpenBatchJobs, purgeMatchJobOutputs } from "./batch-runner";
+import { purgeBlursOf } from "./blur";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";
 import {
@@ -46,6 +48,7 @@ import {
   excludeUnlinked,
   identitiesWire,
   linkTrack,
+  matchResultFacts,
   matchSample,
   matchWire,
   metricWire,
@@ -53,6 +56,7 @@ import {
   startWorkflow,
 } from "./pipeline";
 import { runnerFor } from "./runner";
+import { choiceGates } from "./runner-choice";
 import { mayLeaveVideoAnalysis } from "./sample-result";
 import { sharedByNames } from "./shared-by";
 import type {
@@ -234,7 +238,8 @@ export const matchUploaded = api(
       const a = await caller();
       const { m, fixture } = await coachedMatch(a, req.id);
       // The runner first: anything but the local fake is refused before anything changes.
-      const runner = runnerFor(await runnerValue(a));
+      const choice = await runnerChoice(a, "match");
+      const runner = runnerFor(choice.value, choiceGates(choice));
       return once(a, "matchUploaded", req.idempotencyKey, async () => {
         if (m.videoState === "stored" && m.status !== "awaiting_upload") return view(a, m.id);
         if (!m.fileId) throw APIError.failedPrecondition("Upload the video first");
@@ -261,7 +266,8 @@ export const matchUploaded = api(
             idempotencyKey: req.idempotencyKey,
           });
         });
-        await startWorkflow(a, m.id, fixture, runner);
+        // Two upload calls at once (two keys): only one creates the job, the other is aborted.
+        await startWorkflow(a, m.id, fixture, runner, { firstJob: true });
         return view(a, m.id);
       });
     }),
@@ -280,7 +286,8 @@ export const retryMatchAnalysis = api(
     guard(async () => {
       const a = await caller();
       const { m, fixture } = await coachedMatch(a, req.id);
-      const runner = runnerFor(await runnerValue(a));
+      const choice = await runnerChoice(a, "match");
+      const runner = runnerFor(choice.value, choiceGates(choice));
       return once(a, "retryMatchAnalysis", req.idempotencyKey, async () => {
         if (m.status !== "failed")
           throw APIError.failedPrecondition("Only a failed analysis can be tried again");
@@ -289,7 +296,7 @@ export const retryMatchAnalysis = api(
             "The raw video is no longer kept (30 days after upload): delete this analysis and start a new one",
           );
         const attempts = await withTenant(await getOrm(), a, (em) =>
-          em.count(VideoJobRow, { matchId: m.id as never }),
+          em.count(VideoJobRow, { matchId: m.id as never, kind: "match" }),
         );
         if (attempts >= MAX_ANALYSIS_ATTEMPTS)
           throw APIError.failedPrecondition(
@@ -314,6 +321,7 @@ export const retryMatchAnalysis = api(
           await withTenant(await getOrm(), a, async (em) => {
             const open = await em.count(VideoJobRow, {
               matchId: m.id as never,
+              kind: "match",
               status: { $in: ["queued", "running"] },
             });
             if (!open)
@@ -356,13 +364,15 @@ export const cancelMatchAnalysis = api(
         if (m.status !== "processing")
           throw APIError.failedPrecondition("Only an analysis that is running can be cancelled");
         await cancelOpenBatchJobs(a.tenantID, m.id);
-        // Runs that are not on Batch (the local runners) have no process to end: give their videos
-        // back (the fake is never metered) and close them here.
+        // Runs that are not remote (the local runners) have no process to end: give their videos
+        // back (the fake is never metered) and close them here. Batch and Cloud Run jobs were
+        // stopped and released just above.
         const local = await withTenant(await getOrm(), a, (em) =>
           em.find(VideoJobRow, {
             matchId: m.id as never,
+            kind: "match",
             status: { $in: ["queued", "running"] },
-            runner: { $ne: "batch" },
+            runner: { $nin: [...REMOTE_RUNNERS] },
           }),
         );
         for (const j of local)
@@ -378,7 +388,7 @@ export const cancelMatchAnalysis = api(
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeUpdate(
             VideoJobRow,
-            { matchId: m.id as never, status: { $in: ["queued", "running"] } },
+            { matchId: m.id as never, kind: "match", status: { $in: ["queued", "running"] } },
             { status: "failed", errorCode: "cancelled", finishedAt: new Date() },
           );
           await em.nativeUpdate(
@@ -524,7 +534,7 @@ export const approveMatch = api(
           });
           const job = await em.findOne(
             VideoJobRow,
-            { matchId: m.id, status: "succeeded" },
+            { matchId: m.id, kind: "match", status: "succeeded" },
             { orderBy: { createdAt: "desc" } },
           );
           for (const t of linked) {
@@ -636,10 +646,13 @@ export const deleteVideoMatch = api(
       const a = await caller();
       const { m } = await coachedMatch(a, req.id);
       return once(a, "deleteVideoMatch", req.idempotencyKey, async () => {
-        // A job still out on AWS Batch is stopped and its videos given back (batch-runner.ts).
+        // A job still out on AWS Batch or the Doha Cloud Run job is stopped and its videos given
+        // back (batch-runner.ts).
         await cancelOpenBatchJobs(a.tenantID, m.id);
         // Job outputs have no files row and the job rows go with the match: remove them first.
         await purgeMatchJobOutputs(a.tenantID, m.id);
+        // Its face-blurred copies go with it too (blur.ts).
+        await purgeBlursOf(a.tenantID, m.id);
         await files.purgeMatchVideo({ tenantId: a.tenantID, ownerId: m.id });
         await removeMatchHighlights(a, m.id);
         await withTenant(await getOrm(), a, async (em) => {
@@ -717,7 +730,7 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
           approvedAt: (m.approvedAt ?? m.createdAt).toISOString(),
           approvedBy: (m.approvedBy as string | null) ?? null,
           athletes,
-          sample: await matchSample(em, m.id),
+          ...(await matchResultFacts(em, m.id)),
         });
     }
     return out;

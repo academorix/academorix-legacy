@@ -10,6 +10,7 @@ import { Alert, Text, View } from "react-native";
 import { Empty } from "@/components/ui/empty";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { useChalk } from "@/components/story/dark";
+import { ProcessedInNotice } from "@/components/video/processed-in-notice";
 import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
@@ -102,8 +103,9 @@ function ReelCard({ reel: r }: { reel: HighlightReelView }) {
   const seconds = formatNumber(r.durationMs / 1000, { maximumFractionDigits: 0 });
   return (
     <View className="gap-2">
-      {/* Each reel carries the server's marker. */}
+      {/* Each reel carries the server's marker, and where it was processed. */}
       <SampleResultNotice sample={r.sample} />
+      <ProcessedInNotice processedIn={r.processedIn} />
       <PhotoCard
         testID={`video.highlights.watch.${r.id}`}
         programme={programmeOf(r.sportKey)}

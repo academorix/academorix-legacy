@@ -21,6 +21,36 @@ export const anySampleResult = (
   results: readonly ({ readonly sample: boolean } | null | undefined)[] | null | undefined,
 ): boolean => !!results?.some((r) => r?.sample === true);
 
+/**
+ * Where a video analysis result was processed (the server's `processedIn`, ADR 0073 and its EU GPU
+ * addendum), on every analysis read of every kind (match, identities, events, moment, family
+ * summary, highlight reels, skills attempts and boards, trial day): "eu" (the GPU job in the
+ * Netherlands), "us" (its fallback, off by default), or null (the CPU job in Doha, where the video
+ * is stored; the demo engine; or no succeeded run yet: a run in progress or one that failed says
+ * nothing). The server no longer sends "doha"; the value stays in the type for older builds. The apps say "Analysed on secure servers in the EU" (or "in the US") from it, never
+ * from a runner.
+ */
+export type VideoProcessedIn = "doha" | "eu" | "us" | null;
+
+/** The processing place a screen discloses: the EU or the US only (Doha is where the video is). */
+export const processedAbroad = (p: VideoProcessedIn | undefined): "eu" | "us" | null =>
+  p === "eu" || p === "us" ? p : null;
+
+/**
+ * The processing place a screen that shows several results discloses (a skills board and its
+ * attempts, a trial session and its trialists): the US when any of them was processed there, else
+ * the EU, else nothing. Like `anySampleResult`, it only folds the server's marks.
+ */
+export const processedAbroadOf = (
+  results:
+    | readonly ({ readonly processedIn: VideoProcessedIn } | null | undefined)[]
+    | null
+    | undefined,
+): "eu" | "us" | null => {
+  const places = (results ?? []).map((r) => processedAbroad(r?.processedIn));
+  return places.includes("us") ? "us" : places.includes("eu") ? "eu" : null;
+};
+
 export type VideoMatchStatus = "awaiting_upload" | "processing" | "review" | "approved" | "failed";
 export type VideoState = "none" | "stored" | "purged";
 
@@ -48,8 +78,41 @@ export interface VideoRunsAcademy {
   credits: number;
   videosUsed: number;
   videosHeld: number;
-  /** GPU seconds x the GPU's hourly price, micro-US$ (an estimate, not a bill). */
+  /** GPU seconds x the GPU's hourly price, micro-US$ (an estimate, not a bill); priced runners only. */
   estimatedCostMicros: number;
+  /** Runs of a runner with no price yet (the CPU Cloud Run job), left out of the estimate. */
+  unpricedRuns: number;
+  /** Footage minutes metered on the runs (the catalogue's per-job rounding; the fake never). */
+  footageMinutes: number;
+  /** Those minutes at the owner's price, integer minor units; null while no price is set. */
+  footageAmountMinor: number | null;
+}
+
+/** What kind of work a run was (ADR 0073 decision 13). */
+export type VideoRunKind =
+  | "match"
+  | "highlights"
+  | "skills"
+  | "trial_analysis"
+  | "trial_clips"
+  // The Doha face-blur pass a GPU job waits on (ADR 0073 phase B).
+  | "blur";
+
+/** The runs of one kind of work across the academies in the window. */
+export interface VideoRunsKind {
+  kind: VideoRunKind;
+  runs: number;
+  footageMinutes: number;
+  /** GPU seconds, or CPU seconds for the Doha job. */
+  computeSeconds: number;
+}
+
+/** The rates the view used: both set by an operator in platform settings; neither has a default. */
+export interface VideoRunsRates {
+  /** The owner's price of a footage minute (integer minor units), or null: no price set. */
+  footagePrice: { currency: "AED" | "SAR" | "USD"; minor: number } | null;
+  /** The CPU job's cost per job-hour in micro-US$, or null: CPU runs are not priced. */
+  cloudRunMicrosPerHour: number | null;
 }
 
 /** One run: what ran, how it ended, how long the GPU held it. */
@@ -57,14 +120,18 @@ export interface VideoRun {
   jobId: string;
   tenantId: string;
   name: string;
-  runner: "fake" | "rfdetr" | "batch";
+  /** "batch" is the retired AWS Batch runner (ADR 0045); "cloudrun-gpu" the EU GPU job (ADR 0073). */
+  runner: "fake" | "rfdetr" | "batch" | "cloudrun" | "cloudrun-gpu";
+  kind: VideoRunKind;
+  /** Footage minutes the run is metered for (0 for the fake and for work on metered footage). */
+  footageMinutes: number;
   status: "queued" | "running" | "succeeded" | "failed";
   /** The stable error code of a failed run; never an error text. */
   errorCode: string | null;
   attempts: number;
   gpuSeconds: number;
-  /** An estimate in micro-US$ from the GPU seconds. */
-  estimatedCostMicros: number;
+  /** An estimate in micro-US$ from the compute seconds; null while the runner has no rate (cloudrun). */
+  estimatedCostMicros: number | null;
   createdAt: Iso;
   finishedAt: Iso | null;
 }
@@ -75,6 +142,10 @@ export interface VideoRunsMonth {
   spendMicros: number;
   budgetMicros: number;
   perDay: readonly { day: string; runs: number }[];
+  /** Footage minutes metered this month across the academies. */
+  footageMinutes: number;
+  /** Those minutes at the owner's price, integer minor units; null while no price is set. */
+  footageAmountMinor: number | null;
 }
 
 /** The Ops app's view of video runs (platform operators only). */
@@ -82,8 +153,10 @@ export interface VideoOperatorRuns {
   days: number;
   month: VideoRunsMonth;
   academies: readonly VideoRunsAcademy[];
+  kinds: readonly VideoRunsKind[];
   failures: readonly { errorCode: string; count: number }[];
   recent: readonly VideoRun[];
+  rates: VideoRunsRates;
 }
 
 /** One event on the review timeline. */
@@ -117,6 +190,8 @@ export interface VideoEventsView {
   editable: boolean;
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface VideoMatchView {
@@ -147,6 +222,8 @@ export interface VideoMatchView {
    * Screens show the "Sample result" notice when true and never work it out from `job.runner`.
    */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface VideoMetricView {
@@ -198,6 +275,8 @@ export interface VideoIdentities {
   playerStats: boolean;
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 /** One marked landmark: where it sits in the video, as shares of the frame (0..1). */
@@ -228,7 +307,18 @@ export interface VideoUploadStart {
   partSize: number;
   /** Single-use signed part URLs (PUT the bytes with the declared content type). */
   parts: readonly { partNumber: number; url: string; sizeBytes: number }[];
+  /**
+   * The Doha bucket's one resumable session instead of parts (then `parts` is empty): the bytes go
+   * to `url` in order, `chunkBytes` at a time. A bearer URL: kept in memory only, never stored.
+   */
+  resumable?: VideoResumableSession;
   expiresAt: Iso;
+}
+
+/** A GCS resumable upload session for one object (see `VideoUploadStart.resumable`). */
+export interface VideoResumableSession {
+  url: string;
+  chunkBytes: number;
 }
 
 export interface VideoSummary {
@@ -246,6 +336,8 @@ export interface VideoSummary {
     }[];
     /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
     sample: boolean;
+    /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+    processedIn: VideoProcessedIn;
   }[];
 }
 
@@ -278,6 +370,8 @@ export interface VideoMoment {
   keyMoments: readonly { tMs: number; kind: string }[];
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface VideoMomentBoard {

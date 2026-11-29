@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
 
-import { SITE_IMAGE_MIMES, storageRefusalBytes, validateFile } from "@academorix/domain";
+import {
+  ASSISTANT_ATTACHMENT_MESSAGE,
+  ASSISTANT_ATTACHMENT_PURPOSE,
+  ASSISTANT_ATTACHMENT_TTL_MS,
+  SITE_IMAGE_MIMES,
+  storageRefusalBytes,
+  validateFile,
+} from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -14,6 +21,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
+import { attachmentMimeAllowed, isAssistantAttachment } from "./assistant-attachment";
 import { recordAudit } from "./audit-publish";
 import {
   brandAssetUrl,
@@ -38,6 +46,7 @@ import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpo
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
+import { CLIP_OUTPUT_FILE, readJobOutput } from "./video-job-files";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
@@ -153,6 +162,11 @@ const PURPOSES = [
   // portrait job. Attached to the athlete by mediaday; never readable through `downloadUrl`.
   "portrait_reference",
   "portrait_kit",
+  // assistant (ACA-1513): an image or PDF attached to one chat question. Images (JPEG, PNG, WebP)
+  // and PDFs only, the document slot's 10 MB; never attached to a record; read only by the AI
+  // engine for that question's steps (a two-minute signed URL, `assistant-attachment.ts`) and
+  // removed a day after upload (the export purge queue).
+  ASSISTANT_ATTACHMENT_PURPOSE,
 ] as const;
 
 /**
@@ -302,7 +316,9 @@ async function reuseEarlier(
   allowance: number | null,
 ): Promise<FileEntity | null> {
   const sha = reuseFingerprint(req.sha256);
-  if (!sha) return null;
+  // An assistant attachment is never a copy of an earlier file (ACA-1513): it is uploaded and
+  // scanned on its own, and its hash is the server's own (`completeUpload`).
+  if (!sha || isAssistantAttachment(req.purpose)) return null;
   const now = new Date();
   const orm = await getOrm();
   const src = await withTenant(orm, a, (em) =>
@@ -452,6 +468,12 @@ export const requestUpload = api(
         { voice: req.purpose === "message", allowSvg },
       );
       if (why) throw coded.invalidArgument("files_invalid_argument", why);
+      // An assistant attachment is an image the model reads (no HEIC) or a PDF (ACA-1513).
+      if (isAssistantAttachment(req.purpose) && !attachmentMimeAllowed(req.mime))
+        throw coded.invalidArgument(
+          "files_assistant_attachment_type",
+          ASSISTANT_ATTACHMENT_MESSAGE.assistant_attachment_type,
+        );
       // A share image is a picture a link preview shows: never a PDF (ACA-712).
       if (req.purpose === SITE_SHARE_IMAGE_PURPOSE && !req.mime.startsWith("image/"))
         throw coded.invalidArgument(
@@ -496,6 +518,16 @@ export const requestUpload = api(
             // A safety record may use the margin above the allowance (assertRoomFor).
             if (allowance !== null)
               assertRoomFor(req.purpose, allowance, await storedBytes(em), req.sizeBytes);
+            // An assistant attachment lives one day (ACA-1513): queued for removal with its row.
+            if (isAssistantAttachment(req.purpose))
+              await scheduleExportExpiry(
+                em,
+                a.tenantID,
+                id,
+                key,
+                new Date(),
+                ASSISTANT_ATTACHMENT_TTL_MS,
+              );
             return em.create(FileRow, {
               id: id as never,
               tenantId: a.tenantID as never,
@@ -614,6 +646,16 @@ export const completeUpload = api(
             "files_uploaded_file_does_not_match_what",
             "The uploaded file doesn't match what was declared",
           );
+        }
+        if (isAssistantAttachment(f.purpose)) {
+          // ACA-1513: the hash the restricted-file match uses is the server's own, from the stored
+          // bytes (never the client's claim), and a declared PDF must start like one.
+          const stored = await careFiles.download(f.objectKey);
+          if (f.mime === "application/pdf" && !hasPdfMagic(stored)) {
+            await careFiles.remove(f.objectKey).catch(() => undefined);
+            throw coded.invalidArgument(NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE);
+          }
+          f.sha256 = createHash("sha256").update(stored).digest("hex");
         }
         if (needsPdfMagic(f.purpose) && !hasPdfMagic(await careFiles.download(f.objectKey))) {
           // Finding 47: a website download declared as a PDF must start like one (size is checked above).
@@ -1191,76 +1233,138 @@ export const storeGenerated = api(
       // would sit in `scanning` forever, never served; the owning service shows its own failure.
       if (!scanAvailable())
         throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
-      if (!GENERATED[req.purpose]?.includes(req.mime))
-        throw coded.invalidArgument(
-          "files_unknown_generated_file_kind",
-          "unknown generated file kind",
-        );
-      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
-      // generated file takes the scan queue too, so refuse before any object or row exists. It
-      // would sit in `scanning` forever, never served; the owning service shows its own failure.
-      if (!scanAvailable())
-        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
-      const bytes = Buffer.from(req.base64, "base64");
-      const isExport = req.purpose === EXPORT_PURPOSE;
-      const unattached = req.purpose === "brand_logo";
-      const max = isExport
-        ? EXPORT_MAX_BYTES
-        : HIGHLIGHT_PURPOSES.has(req.purpose)
-          ? HIGHLIGHT_MAX_BYTES
-          : GENERATED_MAX_BYTES;
-      if (bytes.length === 0 || bytes.length > max)
-        throw coded.invalidArgument(
-          "files_generated_file_is_empty_or_too",
-          "generated file is empty or too large",
-        );
-      const id = newPublicId("file");
-      const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
-      const allowance = isExport ? null : storageRefusalBytes((await tenancy.planLimits()).plan);
-      await careFiles.upload(key, bytes, { contentType: req.mime });
-      let event: FileUploadedV1 | null = null;
-      const f = await withTenant(await getOrm(), a, async (em) => {
-        if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), bytes.length);
-        const now = new Date();
-        const row = em.create(FileRow, {
-          id: id as never,
-          tenantId: a.tenantID as never,
-          purpose: req.purpose,
-          ownerId: unattached ? null : req.ownerId,
-          name: req.name.trim(),
-          mime: req.mime,
-          sizeBytes: bytes.length,
-          sha256: null,
-          objectKey: key,
-          status: "scanning",
-          uploadedBy: a.userID as never,
-          readers: [],
-          variants: [],
-          createdAt: now,
-          uploadedAt: now,
-          scannedAt: null,
-        });
-        await enqueueScan(a.tenantID, id, key, em);
-        if (req.purpose === EXPORT_PURPOSE)
-          await scheduleExportExpiry(em, a.tenantID, id, key, now);
-        event = {
-          version: 1,
-          dedupeKey: `file-uploaded:${id}`,
-          tenantId: a.tenantID,
-          fileId: id,
-          purpose: req.purpose,
-          ownerId: unattached ? null : req.ownerId,
-          mime: req.mime,
-          sizeBytes: bytes.length,
-          occurredAt: now.toISOString(),
-        };
-        return row;
-      }).catch(async (e: unknown) => {
-        await careFiles.remove(key).catch(() => undefined);
-        throw e;
-      });
-      if (event) await fileUploaded.publish(event);
-      return { file: fileWire(f) };
+      assertGeneratedKind(req.purpose, req.mime);
+      return storeGeneratedBytes(a, req, Buffer.from(req.base64, "base64"));
+    }),
+);
+
+/** A generated file's purpose and type must be a known pair (GENERATED). */
+function assertGeneratedKind(purpose: string, mime: string): void {
+  if (!GENERATED[purpose]?.includes(mime))
+    throw coded.invalidArgument("files_unknown_generated_file_kind", "unknown generated file kind");
+}
+
+/**
+ * Store a generated file's bytes as the caller's academy: the size cap of its kind, the plan's
+ * storage room, the scan queue and `file-uploaded` (`storeGenerated`, and a Doha CPU job's clip
+ * copied into its slot, `storeVideoJobOutput` below). The kind was checked before.
+ */
+async function storeGeneratedBytes(
+  a: ReturnType<typeof tenantCaller>,
+  req: { purpose: string; ownerId: string; name: string; mime: string },
+  bytes: Buffer,
+): Promise<{ file: StoredFileWire }> {
+  // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
+  // generated file takes the scan queue too, so refuse before any object or row exists. It
+  // would sit in `scanning` forever, never served; the owning service shows its own failure.
+  if (!scanAvailable())
+    throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+  const isExport = req.purpose === EXPORT_PURPOSE;
+  const unattached = req.purpose === "brand_logo";
+  const max = isExport
+    ? EXPORT_MAX_BYTES
+    : HIGHLIGHT_PURPOSES.has(req.purpose)
+      ? HIGHLIGHT_MAX_BYTES
+      : GENERATED_MAX_BYTES;
+  if (bytes.length === 0 || bytes.length > max)
+    throw coded.invalidArgument(
+      "files_generated_file_is_empty_or_too",
+      "generated file is empty or too large",
+    );
+  const id = newPublicId("file");
+  const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
+  const allowance = isExport ? null : storageRefusalBytes((await tenancy.planLimits()).plan);
+  await careFiles.upload(key, bytes, { contentType: req.mime });
+  let event: FileUploadedV1 | null = null;
+  const f = await withTenant(await getOrm(), a, async (em) => {
+    if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), bytes.length);
+    const now = new Date();
+    const row = em.create(FileRow, {
+      id: id as never,
+      tenantId: a.tenantID as never,
+      purpose: req.purpose,
+      ownerId: unattached ? null : req.ownerId,
+      name: req.name.trim(),
+      mime: req.mime,
+      sizeBytes: bytes.length,
+      sha256: null,
+      objectKey: key,
+      status: "scanning",
+      uploadedBy: a.userID as never,
+      readers: [],
+      variants: [],
+      createdAt: now,
+      uploadedAt: now,
+      scannedAt: null,
+    });
+    await enqueueScan(a.tenantID, id, key, em);
+    if (req.purpose === EXPORT_PURPOSE) await scheduleExportExpiry(em, a.tenantID, id, key, now);
+    event = {
+      version: 1,
+      dedupeKey: `file-uploaded:${id}`,
+      tenantId: a.tenantID,
+      fileId: id,
+      purpose: req.purpose,
+      ownerId: unattached ? null : req.ownerId,
+      mime: req.mime,
+      sizeBytes: bytes.length,
+      occurredAt: now.toISOString(),
+    };
+    return row;
+  }).catch(async (e: unknown) => {
+    await careFiles.remove(key).catch(() => undefined);
+    throw e;
+  });
+  if (event) await fileUploaded.publish(event);
+  return { file: fileWire(f) };
+}
+
+/**
+ * Copy one clip a Doha CPU job wrote into its file slot, as the person who started the job
+ * (video-analysis' server-built caller; the tenant comes from the caller, never the request): a
+ * blurred MP4 named by its clip or reel id, at most a reel's size, stored like a generated file
+ * (scan queue, plan storage room, `file-uploaded`). The job's copy goes when the job settles.
+ */
+export const storeVideoJobOutput = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/video-jobs/outputs/store",
+    tags: ["writes-as-caller"],
+  },
+  async (req: {
+    jobId: string;
+    name: string;
+    purpose: string;
+    ownerId: string;
+    fileName: string;
+    /** The attempt that wrote it (the job row's `attempts`): the Doha outputs are per attempt. */
+    attempt?: number;
+  }): Promise<{ file: StoredFileWire }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!HIGHLIGHT_PURPOSES.has(req.purpose) || !CLIP_OUTPUT_FILE.test(req.name))
+        throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
+      assertGeneratedKind(req.purpose, "video/mp4");
+      const bytes = await readJobOutput(
+        a.tenantID,
+        req.jobId,
+        req.attempt,
+        req.name,
+        HIGHLIGHT_MAX_BYTES,
+        () =>
+          coded.invalidArgument(
+            "files_generated_file_is_empty_or_too",
+            "generated file is empty or too large",
+          ),
+      );
+      if (!bytes) throw coded.notFound("files_job_output_not_found", "the job left no such file");
+      return storeGeneratedBytes(
+        a,
+        { purpose: req.purpose, ownerId: req.ownerId, name: req.fileName, mime: "video/mp4" },
+        bytes,
+      );
     }),
 );
 

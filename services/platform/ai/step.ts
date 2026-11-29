@@ -1,5 +1,6 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
+import { files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
@@ -29,14 +30,17 @@ import {
   isServerToolUse,
   parseCachedContext,
   outPart,
+  parseStepAttachments,
   parseStepCall,
   StepCallError,
   stepModeOf,
   stepUsage,
   turnBudgetOf,
   turnTokenCapFrom,
+  WEB_NO_ATTACHMENTS,
   WEB_OFF,
   webTools,
+  withAttachments,
   type StepStreamPart,
   type StepUsage,
   type TurnBudget,
@@ -106,6 +110,16 @@ export interface StepRequestFrame {
    * 0038). Anything that is not a UUID is ignored.
    */
   conversationId?: string | null;
+  /**
+   * The question's attachments (ACA-1513): up to five file ids the caller uploaded for the
+   * assistant (`assistant_attachment`). For every step the engine asks the files service, as the
+   * caller, for a two-minute signed URL per file (every rule checked again: the caller's own, clean,
+   * image or PDF, never a care-service or special-category file) and adds the files to the
+   * question. Refused in web mode, and with a provider that can't read images and PDFs (Bedrock):
+   * "… is not available with this AI provider", before the credit. The URLs are never stored,
+   * logged or audited; the usage row counts the files' tokens like any input.
+   */
+  attachments?: string[] | null;
 }
 
 export interface StepFrame {
@@ -198,6 +212,21 @@ const NO_STEP_USAGE: StepUsage = {
  */
 const OPENING_PARTS: ReadonlySet<string> = new Set(["stream-start", "response-metadata"]);
 
+/** The refusal for attachments the files service would not sign (nothing says which or why). */
+export const ATTACHMENT_REFUSED = "An attachment can't be sent to Academorix AI";
+
+/**
+ * The signed links for a step's attachments, from the files service as the caller (two minutes
+ * each). Any refusal there refuses the step before the credit: `ai_attachment_refused`.
+ */
+async function attachmentLinks(ids: readonly string[]): Promise<{ mime: string; url: string }[]> {
+  try {
+    return (await files.assistantAttachmentUrls({ fileIds: [...ids] })).files;
+  } catch {
+    throw coded.failedPrecondition("ai_attachment_refused", ATTACHMENT_REFUSED);
+  }
+}
+
 const asApiError = (e: unknown): APIError =>
   e instanceof APIError
     ? e
@@ -222,6 +251,8 @@ async function runStep(
     const call = parseStepCall(req.call);
     const reference = parseCachedContext(req.cachedContext);
     const mode = stepModeOf(req.mode);
+    const attachments = parseStepAttachments(req.attachments);
+    if (mode === "web" && attachments.length) throw new StepCallError(WEB_NO_ATTACHMENTS);
     let domains: string[] | null = null;
     if (mode === "web") {
       // Checked before the budget, the limits and the credit: refused = nothing spent.
@@ -234,6 +265,9 @@ async function runStep(
     }
     const ok = admitStep(await turnBudget(a, turnId), n, await turnTokenCap());
     if (!ok.ok) throw coded.resourceExhausted("ai_turn_budget_exhausted", ok.message);
+    // ACA-1513: the attachments' links for this step only, every file rule checked again as the
+    // caller. A refusal is one fixed sentence (never which file, its name or its link).
+    const attached = attachments.length ? await attachmentLinks(attachments) : [];
     const x = await guard(() =>
       admit(a, {
         chargesCredit: n === 1,
@@ -245,7 +279,8 @@ async function runStep(
         // Web search is the Claude API's (provider-features.ts): with Bedrock in effect the step
         // is refused here, before the credit and before any provider is called, with a clear
         // "not available with this AI provider" — never answered without the web.
-        needs: mode === "web" ? ["webSearch"] : [],
+        // Attachments need a provider that reads images and PDFs (the Claude API; never Bedrock).
+        needs: mode === "web" ? ["webSearch"] : attachments.length ? ["vision"] : [],
       }),
     );
     const redactions = call.redactions + reference.redactions;
@@ -273,7 +308,10 @@ async function runStep(
       usage = NO_STEP_USAGE;
       // Prompt caching is the Claude API's: on Bedrock no cache marker is sent.
       const caching = supports(y.provider, "promptCaching") && (await promptCaching());
-      const sent = assembleStep(call, reference.text, caching);
+      const assembled = assembleStep(call, reference.text, caching);
+      // ACA-1513: the question's attachments, the same signed links for the first pick and its
+      // fallback (both admitted with `vision`).
+      const sent = { ...assembled, prompt: withAttachments(assembled.prompt, attached) };
       const tools = domains ? webTools(domains) : sent.tools;
       const model = stepModelFor(y.provider, y.model, y.region ?? undefined, callKeyOf(y));
       engine.provider = model.provider === "test" ? "test" : y.provider;
@@ -349,7 +387,7 @@ async function runStep(
         }
         // The failed attempt: an error row that keeps the question's credit hold for the fallback.
         await meter(usage, "error", { keepHold: true });
-        moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+        moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
         y = { ...x, ...fb.pick };
         fellBack = true;
       }

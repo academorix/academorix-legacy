@@ -358,10 +358,26 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "platform-wide AI kill switch; the switch stays when production turns on",
   },
-  "ai.bedrock.model": {
+  "ai.model.deep": {
     owner: "ai",
     permanent: true,
-    reason: "configuration value, not a rollout",
+    reason: "configuration value (the deep tier's Bedrock model), not a rollout",
+  },
+  "ai.model.main": {
+    owner: "ai",
+    permanent: true,
+    reason: "configuration value (the main tier's Bedrock model), not a rollout",
+  },
+  "ai.model.fast": {
+    owner: "ai",
+    permanent: true,
+    reason: "configuration value (the fast tier's Bedrock model), not a rollout",
+  },
+  "ai.model.vision": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "configuration value (the vision tier's Bedrock model, calls with an image), not a rollout",
   },
   "ai.bedrock.region": {
     owner: "ai",
@@ -440,14 +456,14 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.routing.smallModel": {
     owner: "ai",
     permanent: true,
-    reason: "kill switch for small-model routing",
+    reason: "kill switch for the deep and fast model tiers (off = the main model for everything)",
   },
-  "ai.anthropic.smallModel": {
+  "ai.fallback.crossProvider": {
     owner: "ai",
     permanent: true,
-    reason: "configuration value, not a rollout",
+    reason: "kill switch for the provider fallback between Amazon Bedrock and the Claude API",
   },
-  "ai.bedrock.smallModel": {
+  "ai.anthropic.smallModel": {
     owner: "ai",
     permanent: true,
     reason: "configuration value, not a rollout",
@@ -586,6 +602,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "ai.attachments": {
+    owner: "owner",
+    expires: "2026-12-31",
+    reason:
+      "on in staging; production waits for the owner's go (files from people reach the model)",
+    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+  },
   "studio.layout.v2": {
     owner: "design-lane",
     expires: "2027-03-31",
@@ -666,6 +689,21 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "configuration value, not a rollout",
   },
+  "video.highlights.runner": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
+  },
+  "video.skills.runner": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
+  },
+  "video.trialDay.runner": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
+  },
   "video.storage.provider": {
     owner: "coaching",
     permanent: true,
@@ -676,6 +714,17 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "waits for the owner's signature on the video privacy assessment",
     removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.privacy.gpuTransferAssessed": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "waits for the owner's and counsel's sign-off on EU / US GPU processing",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.gpu.usFallback": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
   },
   "ai.video.summaries": {
     owner: "ai",

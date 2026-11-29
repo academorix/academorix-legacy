@@ -1,17 +1,23 @@
 import { FLAG_CATALOGUE } from "@academorix/api";
 import { LEGAL_VERSION } from "@academorix/domain";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { BEDROCK_REGION } from "./bedrock-policy";
+import { BEDROCK_REGION, MODEL_TIER_DEFAULT } from "./bedrock-policy";
 import {
-  BEDROCK_LEGAL_FROM,
-  BEDROCK_ROUTE_REGION,
+  LEGAL_AI_ROUTES,
+  approvedRoutes,
   bedrockRegionInEffect,
   bedrockRouteGateApplies,
   bedrockRouteOpen,
-  bedrockRouteRefusal,
-  legalVersionAtLeast,
+  fullLegalVersion,
+  legalVersionKnown,
   liveLegalVersion,
+  routeOf,
+  routeRefusal,
+  routeRefusalOf,
+  type ApprovedRoute,
 } from "./bedrock-route-gate";
 import { environmentDefaultProvider } from "./provider-policy";
 import {
@@ -23,106 +29,195 @@ import {
 } from "./provider-switch";
 
 /*
- * ACA-2523 (CTO ruling 28 Nov): legal v1.0 stays until v2.2 takes effect, and live routing must
- * never disagree with the live legal text. Amazon Bedrock may be switched on only in eu-west-1
- * (Ireland) under legal v2.2 or later; production keeps Bedrock off by default.
+ * The AI route gate (ACA-2523, reshaped by ACA-2616 r3, Idris's rulings 28 Nov): where each AI
+ * provider may process follows the legal version in force, as data. Legal v1.0 and v1.0.1 name
+ * Amazon Bedrock in eu-north-1 only and the Claude API in the United States only; nothing else
+ * runs, and a version with no approved list (unknown, future, malformed) runs nothing.
  */
 
 const OFF: OpsProviderSwitch = {
   bedrock: false,
   platformDefault: null,
   byCapability: {},
-  bedrockModel: null,
   bedrockRegion: null,
 };
-const ON_IRELAND: OpsProviderSwitch = { ...OFF, bedrock: true, bedrockRegion: "eu-west-1" };
+const TIERS = { ...MODEL_TIER_DEFAULT };
+const ON_STOCKHOLM: OpsProviderSwitch = { ...OFF, bedrock: true, bedrockRegion: "eu-north-1" };
 
-describe("the gate", () => {
-  it("is refused with Region us-east-1, whatever the legal version", () => {
-    for (const legalVersion of ["1.0", "2.2", "3.0"])
-      expect(bedrockRouteRefusal({ region: "us-east-1", legalVersion })).toBe(
-        "bedrock_region_not_ireland",
-      );
+const bedrockIn = (region: string | null) => routeOf("bedrock", region, "");
+const claudeOn = (geo: string) => routeOf("anthropic", null, geo);
+
+describe("the legal version table", () => {
+  it("holds legal v1.0 and v1.0.1 only, each naming Bedrock in eu-north-1 and the Claude API in the US", () => {
+    expect(Object.keys(LEGAL_AI_ROUTES).sort()).toEqual(["1.0.0", "1.0.1"]);
+    for (const v of ["1.0", "1.0.0", "1.0.1"])
+      expect(
+        approvedRoutes(v).map((r) => [r.provider, r.location]),
+        v,
+      ).toEqual([
+        ["anthropic", "us"],
+        ["bedrock", "eu-north-1"],
+      ]);
   });
 
-  it("is refused with legal 1.0, even in Ireland", () => {
-    expect(bedrockRouteRefusal({ region: "eu-west-1", legalVersion: "1.0" })).toBe(
-      "bedrock_legal_first",
-    );
-    expect(bedrockRouteRefusal({ region: "eu-west-1", legalVersion: "2.1" })).toBe(
-      "bedrock_legal_first",
-    );
-    // v1.0.1 (the company's name corrected, ACA-2547) names the same processors as v1.0.
-    for (const legalVersion of ["1.0.1", "2.1.9"])
-      expect(bedrockRouteRefusal({ region: "eu-west-1", legalVersion })).toBe(
-        "bedrock_legal_first",
-      );
-  });
-
-  it("is allowed with eu-west-1 and legal 2.2 or later", () => {
-    expect(BEDROCK_ROUTE_REGION).toBe("eu-west-1");
-    expect(BEDROCK_LEGAL_FROM).toBe("2.2");
-    for (const legalVersion of ["2.2", "2.10", "3.0", "2.2.1"])
-      expect(bedrockRouteRefusal({ region: " eu-west-1 ", legalVersion })).toBeNull();
-  });
-
-  it("reads an empty Region as the default Region (eu-north-1), which is refused", () => {
-    expect(bedrockRegionInEffect("")).toBe(BEDROCK_REGION);
-    expect(bedrockRegionInEffect(null)).toBe(BEDROCK_REGION);
-    expect(bedrockRouteRefusal({ region: "", legalVersion: "2.2" })).toBe(
-      "bedrock_region_not_ireland",
-    );
-  });
-
-  it("fails closed on a malformed legal version", () => {
-    // "major.minor.patch" is a version (a correction, ACA-2547); a fourth part or a trailing dot is not.
-    for (const v of [null, undefined, "", "v2.2", "2", "2.2.1.1", "2.2.", "garbled"]) {
-      expect(liveLegalVersion(v)).toBe("1.0");
-      expect(bedrockRouteRefusal({ region: "eu-west-1", legalVersion: v })).toBe(
-        "bedrock_legal_first",
-      );
+  it("follows the approved v1.0 text: Bedrock processed in the EU (Sweden), the Claude API in the US", () => {
+    const root = join(__dirname, "../../../docs/legal/v1.0");
+    for (const doc of ["privacy.en.md", "dpa.en.md"]) {
+      const text = readFileSync(join(root, doc), "utf8");
+      expect(text, doc).toMatch(/Amazon Bedrock\)[^\n]*Processed in the EU \(Sweden\)/);
+      expect(text, doc).toMatch(/Anthropic[^\n]*Processed in the United States/);
+      expect(text, doc).not.toMatch(/Bedrock[^\n]*Ireland/);
     }
-    expect(legalVersionAtLeast("1.10", "2.2")).toBe(false);
-    expect(legalVersionAtLeast("2.2", "2.2")).toBe(true);
-    expect(legalVersionAtLeast("2.2.1", "2.2")).toBe(true);
-    expect(legalVersionAtLeast("2.2", "2.2.1")).toBe(false);
-    expect(legalVersionAtLeast("1.0.1", "2.2")).toBe(false);
-    expect(legalVersionAtLeast("2.2", "garbled")).toBe(false);
   });
 
-  it("reads the legal version in force from the server's source of truth: today v1.0.1, refused", () => {
-    expect(liveLegalVersion()).toBe(LEGAL_VERSION);
+  it("compares the FULL version: 1.0 is 1.0.0, and 1.0.1 and 1.0.2 are different versions", () => {
+    expect(fullLegalVersion("1.0")).toBe("1.0.0");
+    expect(fullLegalVersion(" 1.0.1 ")).toBe("1.0.1");
+    expect(fullLegalVersion("01.00.02")).toBe("1.0.2");
+    expect(legalVersionKnown("1.0.1")).toBe(true);
+    expect(legalVersionKnown("1.0.2")).toBe(false);
+    expect(approvedRoutes("1.0.2")).toEqual([]);
+    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.1")).toBeNull();
+    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.2")).toBe("legal_version_unknown");
+    expect(routeRefusal(claudeOn("us"), "1.0.1")).toBeNull();
+    expect(routeRefusal(claudeOn("us"), "1.0.2")).toBe("legal_version_unknown");
+  });
+
+  it("fails closed on an unknown, future, blank or malformed version", () => {
+    for (const v of [
+      "1.1",
+      "2.2",
+      "2.2.0",
+      "9.0.0",
+      null,
+      undefined,
+      "",
+      "v1.0",
+      "1",
+      "1.0.0.1",
+      "garbled",
+    ]) {
+      expect(approvedRoutes(v), String(v)).toEqual([]);
+      for (const route of [bedrockIn("eu-north-1"), bedrockIn(null), claudeOn("us")])
+        expect(routeRefusal(route, v), `${String(v)} ${route.provider}`).toBe(
+          "legal_version_unknown",
+        );
+    }
+    expect(fullLegalVersion("v1.0")).toBeNull();
+    expect(fullLegalVersion("1.0.0.1")).toBeNull();
+  });
+
+  it("reads the legal version in force from the server's source of truth: today v1.0.1", () => {
+    // v1.0.1 corrects only the company's registered name (ACA-2547): the same list as v1.0.
     expect(LEGAL_VERSION).toBe("1.0.1");
-    expect(bedrockRouteRefusal({ region: "eu-west-1", legalVersion: liveLegalVersion() })).toBe(
-      "bedrock_legal_first",
-    );
+    expect(liveLegalVersion()).toBe("1.0.1");
+    expect(routeRefusal(bedrockIn(null), liveLegalVersion())).toBeNull();
+    expect(routeRefusal(claudeOn("us"), liveLegalVersion())).toBeNull();
+  });
+
+  it("applies a later version's own approved list when its entry exists (a fixture table)", () => {
+    // A made-up version whose text would say "the EU or the US": the mechanism, not real data.
+    const fixture: Record<string, readonly ApprovedRoute[]> = {
+      ...LEGAL_AI_ROUTES,
+      "7.1.0": [
+        { provider: "anthropic", location: "us", place: "the United States" },
+        { provider: "bedrock", location: "eu-north-1", place: "the EU" },
+        { provider: "bedrock", location: "us-east-1", place: "the US" },
+      ],
+    };
+    expect(routeRefusal(bedrockIn("us-east-1"), "7.1", fixture)).toBeNull();
+    expect(routeRefusal(bedrockIn("us-east-1"), "7.1.0", fixture)).toBeNull();
+    expect(routeRefusal(bedrockIn("us-west-2"), "7.1", fixture)).toBe("route_not_approved");
+    expect(routeRefusal(claudeOn("global"), "7.1", fixture)).toBe("route_not_approved");
+    // Its patch successor has no entry, so it runs nothing; v1.0 keeps its own narrower list.
+    expect(routeRefusal(bedrockIn("eu-north-1"), "7.1.1", fixture)).toBe("legal_version_unknown");
+    expect(routeRefusal(bedrockIn("us-east-1"), "1.0", fixture)).toBe("route_not_approved");
+  });
+});
+
+describe("the gate under legal v1.0 and v1.0.1", () => {
+  it("allows Amazon Bedrock in eu-north-1 only (an empty Region is eu-north-1)", () => {
+    expect(bedrockRegionInEffect("")).toBe(BEDROCK_REGION);
+    expect(bedrockRegionInEffect(null)).toBe("eu-north-1");
+    for (const v of ["1.0", "1.0.1"]) {
+      for (const region of ["eu-north-1", " eu-north-1 ", "", null])
+        expect(routeRefusal(bedrockIn(region), v), `${v} ${String(region)}`).toBeNull();
+      for (const region of [
+        "eu-west-1",
+        "eu-central-1",
+        "us-east-1",
+        "us-east-2",
+        "us-west-2",
+        "me-central-1",
+      ])
+        expect(routeRefusal(bedrockIn(region), v), `${v} ${region}`).toBe("route_not_approved");
+    }
+  });
+
+  it("allows the Claude API in the United States only, never on global inference", () => {
+    for (const v of ["1.0", "1.0.1"]) {
+      expect(routeRefusal(claudeOn("us"), v)).toBeNull();
+      expect(routeRefusal(claudeOn("global"), v)).toBe("route_not_approved");
+      expect(routeRefusal(claudeOn(""), v)).toBe("route_not_approved");
+    }
+  });
+
+  it("words each refusal for Ops: the version and what its text allows, never Ireland", () => {
+    const bedrock = routeRefusalOf(bedrockIn("us-east-1"), "1.0");
+    expect(bedrock).toEqual({
+      code: "ai_bedrock_route_region_refused",
+      message:
+        "Amazon Bedrock can't run in us-east-1: legal v1.0.0 names Amazon Bedrock in eu-north-1, the EU (Sweden) only",
+    });
+    expect(routeRefusalOf(claudeOn("global"), "1.0.1")).toEqual({
+      code: "ai_claude_route_refused",
+      message:
+        "The Claude API can't run with inference location global: legal v1.0.1 names the Claude API in the United States (inference location us) only",
+    });
+    expect(routeRefusalOf(claudeOn("us"), "1.0.2")).toEqual({
+      code: "ai_route_legal_version_unknown",
+      message:
+        "Academorix AI is stopped: legal version 1.0.2 has no approved list of AI providers and Regions (bedrock-route-gate.ts LEGAL_AI_ROUTES), so nothing runs until its list is added",
+    });
+    expect(routeRefusalOf(bedrockIn(null), "1.0")).toBeNull();
+    for (const region of ["us-east-1", "eu-west-1"])
+      expect(routeRefusalOf(bedrockIn(region), "1.0")?.message).not.toMatch(/Ireland/);
   });
 });
 
 describe("the Ops provider switch", () => {
-  it("refuses to turn Bedrock on in us-east-1", () => {
-    const next = { ...ON_IRELAND, bedrockRegion: "us-east-1" };
-    expect(bedrockRouteProblems(next, "2.2")).toEqual(["bedrock_region_not_ireland"]);
-    expect(switchRefusal("bedrock_region_not_ireland", next).code).toBe(
-      "ai_bedrock_route_region_refused",
-    );
+  it("refuses to turn Bedrock on in a Region legal v1.0 does not name", () => {
+    for (const bedrockRegion of ["us-east-1", "eu-west-1"]) {
+      const next = { ...ON_STOCKHOLM, bedrockRegion };
+      expect(bedrockRouteProblems(next, "1.0"), bedrockRegion).toEqual([
+        "bedrock_region_not_approved",
+      ]);
+      expect(switchRefusal("bedrock_region_not_approved", next, TIERS, "1.0")).toEqual({
+        code: "ai_bedrock_route_region_refused",
+        message: `Amazon Bedrock can't run in ${bedrockRegion}: legal v1.0.0 names Amazon Bedrock in eu-north-1, the EU (Sweden) only`,
+      });
+    }
   });
 
-  it("refuses to turn Bedrock on under legal 1.0 (and so today)", () => {
-    expect(bedrockRouteProblems(ON_IRELAND, "1.0")).toEqual(["bedrock_legal_first"]);
-    expect(bedrockRouteProblems(ON_IRELAND, liveLegalVersion())).toEqual(["bedrock_legal_first"]);
-    expect(switchRefusal("bedrock_legal_first", ON_IRELAND).code).toBe(
-      "ai_bedrock_route_legal_first",
-    );
+  it("lets Bedrock be switched on in eu-north-1 under legal v1.0 and v1.0.1 (and so today)", () => {
+    for (const v of ["1.0", "1.0.1", liveLegalVersion()])
+      expect(bedrockRouteProblems(ON_STOCKHOLM, v)).toEqual([]);
+    expect(bedrockRouteProblems({ ...ON_STOCKHOLM, bedrockRegion: null }, "1.0")).toEqual([]);
   });
 
-  it("lets the gate through with eu-west-1 and legal 2.2", () => {
-    expect(bedrockRouteProblems(ON_IRELAND, "2.2")).toEqual([]);
+  it("refuses to turn Bedrock on at all under a legal version with no approved list", () => {
+    for (const v of ["1.0.2", "2.2", "", null]) {
+      expect(bedrockRouteProblems(ON_STOCKHOLM, v), String(v)).toEqual(["legal_version_unknown"]);
+      expect(switchRefusal("legal_version_unknown", ON_STOCKHOLM, TIERS, v).code).toBe(
+        "ai_route_legal_version_unknown",
+      );
+    }
   });
 
   it("never stops a switch that keeps Bedrock off (switching off always works)", () => {
     expect(bedrockRouteProblems(OFF, "1.0")).toEqual([]);
     expect(bedrockRouteProblems({ ...OFF, bedrockRegion: "us-east-1" }, "1.0")).toEqual([]);
+    expect(bedrockRouteProblems(OFF, "1.0.2")).toEqual([]);
   });
 
   it("is the one door: the generic flag write may only switch Bedrock off", () => {
@@ -131,7 +226,8 @@ describe("the Ops provider switch", () => {
     expect(switchOnlyWrite("ai.bedrock.region", "us-east-1")).toBe(true);
     expect(switchOnlyWrite("ai.provider.default", "bedrock")).toBe(true);
     expect(switchOnlyWrite("ai.provider.byCapability", '{"assistant.web":"bedrock"}')).toBe(true);
-    expect(switchOnlyWrite("ai.bedrock.model", "zai.glm-5")).toBe(true);
+    // The model tiers are set on Ops → Flags (ACA-2616), not through the switch.
+    expect(switchOnlyWrite("ai.model.main", "zai.glm-5")).toBe(false);
     expect(switchOnlyWrite("ai.provider.bedrock", false)).toBe(false);
     expect(switchOnlyWrite("ai.provider.bedrock", null)).toBe(false);
     expect(switchOnlyWrite("ai.engine", false)).toBe(false);
@@ -145,17 +241,25 @@ describe("production", () => {
     expect(environmentDefaultProvider("production")).toBe("anthropic");
   });
 
-  it("re-checks the gate per call: a flag set on anyway still never routes to Bedrock today", () => {
+  it("decides per call: Bedrock is picked only in a Region the legal text in force names", () => {
     expect(bedrockRouteGateApplies("production")).toBe(true);
     expect(bedrockRouteGateApplies("prod-doha")).toBe(true);
     const today = { legalVersion: liveLegalVersion() };
-    for (const region of ["", "eu-north-1", "us-east-1", "eu-west-1"])
-      expect(bedrockRouteOpen("production", { ...today, region })).toBe(false);
-    expect(bedrockRouteOpen("production", { region: "eu-west-1", legalVersion: "2.2" })).toBe(true);
+    for (const region of ["", "eu-north-1"])
+      expect(bedrockRouteOpen("production", { ...today, region }), region).toBe(true);
+    for (const region of ["us-east-1", "eu-west-1"])
+      expect(bedrockRouteOpen("production", { ...today, region }), region).toBe(false);
+    expect(bedrockRouteOpen("production", { region: "eu-north-1", legalVersion: "1.0.2" })).toBe(
+      false,
+    );
   });
 
-  it("leaves the per-call re-check to production only", () => {
+  it("leaves the decision to the hard gate elsewhere (which refuses the call itself)", () => {
     for (const env of ["staging", "dev", "pr12", "local", "", null])
       expect(bedrockRouteOpen(env, { region: "us-east-1", legalVersion: "1.0" })).toBe(true);
+    // The hard gate (engine.ts `assertRouteApproved`, fake-ai.test.ts) refuses the call itself.
+    expect(routeRefusalOf(bedrockIn("us-east-1"), "1.0")?.code).toBe(
+      "ai_bedrock_route_region_refused",
+    );
   });
 });

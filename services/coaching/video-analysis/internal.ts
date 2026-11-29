@@ -12,6 +12,9 @@ import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events"
 import { coachedFixture, requireVideoOn, NOT_FOUND } from "./access";
 import { summaryFor } from "./api";
 import { recordSystemAudit } from "./audit-publish";
+import { purgeBlursOf } from "./blur";
+import { purgeMatchesShowing } from "./consent-purge";
+import { consentPurgeAudit, type ConsentPurgeCounts } from "./consent-purge-rules";
 import { VideoEventRow, VideoJobRow, VideoMatchRow } from "./entities";
 import { getOrm } from "./orm";
 import { inTenant, ingestResult, RAW_RETENTION_MS, unlinkAthlete } from "./pipeline";
@@ -36,7 +39,7 @@ export const submitJobResult = api(
       await requireVideoOn(a);
       fromPublicId("videoJob", req.id);
       const job = await inTenant(a.tenantID, (em) =>
-        em.findOne(VideoJobRow, { id: req.id as never }),
+        em.findOne(VideoJobRow, { id: req.id as never, kind: "match" }),
       );
       if (!job) throw APIError.notFound(NOT_FOUND);
       const m = await inTenant(a.tenantID, (em) =>
@@ -64,17 +67,36 @@ export const videoMatchStats = api(
 
 // --- consent withdrawal -----------------------------------------------------------------------
 
+const NOTHING: ConsentPurgeCounts = {
+  matchIds: [],
+  jobsCancelled: 0,
+  blursRemoved: 0,
+  outputsRemoved: 0,
+};
+
 /**
- * `safety.consent-changed`: a `video_analysis` (or, for a child, `video`) withdrawal unlinks the
- * athlete's tracks in every match, deletes the linked tracks' derived metrics, and has
- * development forget their video readings. Idempotent: a redelivery unlinks nothing new. A
- * withdrawal of the first-use family consent (`data_processing`, owner decision of 27 Nov 2026)
- * does the same.
+ * `safety.consent-changed`: a `video_analysis` (or, for a child, `video`) withdrawal first removes,
+ * at once, every face-blurred copy and job output in `derived/` of every match that can show the
+ * athlete and cancels its open jobs (consent-purge.ts; never the bucket's 2-day backstop), audited
+ * with ids and counts only; then it unlinks the athlete's tracks in every match, deletes the
+ * linked tracks' derived metrics, and has development forget their video readings. Idempotent: a
+ * redelivery removes and unlinks nothing new. A withdrawal of the first-use family consent
+ * (`data_processing`, owner decision of 27 Nov 2026) does the same.
  */
-export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ unlinked: number }> {
-  if (msg.version !== 1 || msg.granted) return { unlinked: 0 };
+export async function onConsentChanged(
+  msg: ConsentChangedV1,
+): Promise<{ unlinked: number; purged: ConsentPurgeCounts }> {
+  if (msg.version !== 1 || msg.granted) return { unlinked: 0, purged: NOTHING };
   if (msg.kind !== "video_analysis" && msg.kind !== "video" && msg.kind !== FAMILY_CONSENT_KIND)
-    return { unlinked: 0 };
+    return { unlinked: 0, purged: NOTHING };
+  // Before the unlink: a linked or suggested track is one way a match is known to show them.
+  const purged = await purgeMatchesShowing(msg.tenantId, msg.athleteId);
+  if (purged.matchIds.length)
+    await recordSystemAudit(
+      msg.tenantId,
+      "video-analysis",
+      consentPurgeAudit(msg.tenantId, msg, purged),
+    );
   const unlinked = await inTenant(msg.tenantId, (em) => unlinkAthlete(em, msg.athleteId));
   await development.forgetVideoMeasurements({ tenantId: msg.tenantId, athleteId: msg.athleteId });
   if (unlinked)
@@ -85,7 +107,7 @@ export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ unlinke
       changes: [{ field: "tracks", after: unlinked, class: "internal" }],
       dedupeKey: `video-consent:${msg.tenantId}:${msg.athleteId}:${msg.occurredAt}`,
     });
-  return { unlinked };
+  return { unlinked, purged };
 }
 
 export const _consentChanged = new Subscription(consentChanged, "video-analysis-consent", {
@@ -155,6 +177,8 @@ export async function runRetention(now: Date = new Date()): Promise<{ purged: nu
         em.find(VideoMatchRow, { videoState: "stored", retentionUntil: { $lte: now } }),
       );
       for (const m of due) {
+        // A blurred copy never outlives its original (blur.ts).
+        await purgeBlursOf(tenantId, m.id);
         await files.purgeMatchVideo({ tenantId, ownerId: m.id });
         await inTenant(tenantId, async (em) => {
           const row = await em.findOne(VideoMatchRow, { id: m.id as never });

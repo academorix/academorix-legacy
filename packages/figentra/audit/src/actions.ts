@@ -1881,6 +1881,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // ACA-2251: staff confirmed reaching people the alert could not be delivered to another way
+  // (their acknowledgement); user ids and a count only.
+  "emergency.reached_otherwise": a(
+    "Emergency recipients confirmed reached another way",
+    "safety",
+    "emergency",
+    "update",
+    "safeguarding",
+  ),
   "emergency.discarded": a(
     "Unsent emergency broadcast discarded",
     "safety",
@@ -2139,6 +2148,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "development",
     "video_match",
     "update",
+  ),
+  // A consent withdrawal removed every derived copy (face-blurred copies, job outputs) of the
+  // matches that can show the athlete and cancelled their open jobs (video-analysis
+  // consent-purge.ts, ACA-2506): the athlete's id and counts only, never a key, a frame or a name.
+  "video_match.consent_purged": a(
+    "Match video copies purged and jobs cancelled (consent withdrawn)",
+    "development",
+    "video_match",
+    "delete",
   ),
   // video core (AI scope wave 2): a venue's pitch calibration — landmark count only, never a frame.
   "video_match.calibration_set": a(
@@ -2438,6 +2456,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site.published": a("Website published", "settings", "site", "transition"),
   "site.reverted": a("Website returned to the classic design", "settings", "site", "transition"),
   "site.unpublished": a("Website taken offline", "settings", "site", "transition"),
+  // who sees the website (coming soon, password, live, maintenance): the modes and "set" / "changed"
+  // only, never the password, the contact details or the end time (marketing site-visibility.ts)
+  "site.visibility_changed": a("Website visibility changed", "settings", "site", "transition"),
   "site_image.registered": a("Website picture added", "settings", "site", "create"),
   "site_image.removed": a("Website picture removed", "settings", "site", "delete"),
   "site_image.updated": a("Website picture details changed", "settings", "site", "update"),

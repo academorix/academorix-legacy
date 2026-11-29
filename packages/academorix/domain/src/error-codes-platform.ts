@@ -753,6 +753,10 @@ export const PLATFORM_ERROR_CODES = [
   "files_this_svg_could_not_be_made_safe",
   // a website download must be a real PDF (finding 47, files pdf-magic.ts)
   "files_website_download_is_not_a_pdf",
+  // assistant attachments (ACA-1513): the upload slot's type rule and the engine's step check
+  "files_assistant_attachment_type",
+  "files_assistant_attachment_refused",
+  "ai_attachment_refused",
   "settings_node_rows_need_nodeid",
   "support_give_reason_of_10_to_500_characters",
   "support_offer_is_founding_offer_key_or_null",
@@ -841,13 +845,19 @@ export const PLATFORM_ERROR_CODES = [
   // added for the AI phase 4 branch (video, skills, stories, guides, connectors, credits)
   "ai_bedrock_model_refused",
   "ai_bedrock_region_refused",
+  // images in an engine call (ACA-2616 r2, image-input.ts)
+  "ai_image_invalid",
+  "ai_image_consent_missing",
+  "ai_image_text_only_model",
   // the Ops provider switch (ACA-1386)
   "ai_bedrock_model_not_in_region",
   "ai_provider_switch_capability_invalid",
   "ai_provider_switch_stale",
-  // the Bedrock route gate (ACA-2523): Ireland + legal v2.2, and the switch as the one door
+  // the AI route gate (ACA-2523, ACA-2616 r3): where each provider may run follows the legal
+  // version in force, and the switch as the one door
   "ai_bedrock_route_region_refused",
-  "ai_bedrock_route_legal_first",
+  "ai_claude_route_refused",
+  "ai_route_legal_version_unknown",
   "ai_provider_switch_only",
   "ai_cap_must_be_whole_number_from_0",
   "ai_cost_must_be_whole_micro_dollars",
@@ -875,6 +885,7 @@ export const PLATFORM_ERROR_CODES = [
   "config_keys_at_most_40_capability_flags",
   "files_clip_hasnt_been_uploaded_yet",
   "files_clip_is_too_large_record_up_to",
+  "files_job_output_not_found",
   "files_local_video_staging_runs_on_developer_machine",
   "files_pendingbefore_must_be_date",
   "files_result_is_not_json",
@@ -888,6 +899,9 @@ export const PLATFORM_ERROR_CODES = [
   "files_video_is_larger_than_8_gb",
   "files_video_not_found",
   "files_video_storage_not_configured",
+  // the Doha blur pass and per-attempt job outputs (ADR 0073 phase B, video-job-files.ts)
+  "files_blurred_video_not_found",
+  "files_job_attempt_required",
   "tenancy_choose_paid_plan_before_buying_video_packs",
   "tenancy_count_must_be_1_100",
   "tenancy_refid_is_required_1_64_letters_digits",

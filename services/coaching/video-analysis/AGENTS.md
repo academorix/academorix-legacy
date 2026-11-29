@@ -4,19 +4,72 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 `docs/policies/dpia-video-analysis.md` (DRAFT) before changing anything here.
 
 - **Behind flags, on in staging, off in production until a real runner exists.** `video.analysis` (tenant): off → every endpoint is `not_found`
-  and no workflow starts. `video.analysis.runner` (global text): `"fake"` everywhere; `"rfdetr"`
-  only on a developer machine; `"batch"` runs only where its GPU stack and secret exist (below);
-  anything else is refused before a job is created. Switching to `"batch"` is an operator step
-  (`docs/runbooks/video-worker.md`), after the owner signs the video DPIA and the detector licence
-  (ADR 0042).
+  and no workflow starts. `video.analysis.runner` (text, global default with a one-academy override
+  for the pilot): `"fake"` everywhere; `"rfdetr"` only on a developer machine; `"batch"` is refused
+  outright (`BATCH_REFUSED`, coded `video_batch_runner_refused`: the Doha blur rule, video never on
+  AWS); anything else is refused before a job is created.
+- **One runner flag per kind of work** (ADR 0073, `runner-choice.ts`): `video.analysis.runner` (matches),
+  `video.highlights.runner` (reels and clips), `video.skills.runner` (skills clips), `video.trialDay.runner`
+  (trial day analysis and clips); `"fake"` everywhere by default. **The pilot (ACA-2506,
+  `docs/runbooks/vision-pilot.md`):** a Platform Operator may override a runner flag (and
+  `video.analysis`) for ONE academy (tenant layer, never per member); the privacy and GPU switches stay
+  global only, so an academy override can choose `"cloudrun"` but never turn the GPU on
+  (`gpuOverrideRefusal`; `pilot-cpu-doha.test.ts`). `"cloudrun"` (the CPU Cloud Run job in
+  me-central1) is refused at selection unless the server reads `video.privacy.assessmentSigned` as on from
+  the store (`access.ts` `runnerChoice`), and refused while the environment has no Cloud Run job
+  (`cloudrun-config.ts`, map empty) or no allowance. Every kind runs on it once its own flag says so
+  (ADR 0073 decision 13): a match (`CloudRunJobRunner`), and as kind jobs (`kind-jobs.ts`, one
+  `video_jobs` row with its `kind`) a highlight cut (`CloudRunClipRunner`), a skills clip
+  (`CloudRunSkillRunner`) and a trial day's analysis and clips; results go to the kind's loader
+  (`kind-loaders.ts`). A clip job may write only the `<id>.mp4` files its own spec names
+  (`kind-jobs-rules.ts`), copied into their slots at load; a cut needs the match / trial session
+  analysed on the job (the worker re-runs it for the boxes, `tracks_mismatch` otherwise). A trial day
+  never takes `"rfdetr"` or `"batch"`.
+- **Withdrawal, kill switches, held jobs (ACA-2506, ADR 0073 phase B decisions 11 to 13).** A
+  `video` / `video_analysis` withdrawal purges at once every blurred copy and job output of the matches
+  that can show the athlete and cancels their open jobs (`consent-purge.ts`, before the unlink; audited
+  `video_match.consent_purged`, ids and counts); a skills withdrawal stops the attempts' jobs too. Every
+  worker call that moves a job on, and every held-job release, re-reads the kill switches
+  (`kill-switch-rules.ts`): off → 409 `stopped` / `switched_off`, execution cancelled, job failed, no
+  output kept, no result loaded. A held GPU job is released once (conditional claim), failed
+  `held_spec_missing` after an hour without a spec; two upload calls for one match create one job.
+  Tests: `consent-purge.test.ts`, `kill-switch.test.ts`, `start-race.test.ts`, `blur.test.ts`.
+- **The EU GPU job** (`"cloudrun-gpu"`, ADR 0073 addendum; owner decision 27 Nov 2026): the same
+  `CloudRunJobRunner` on the GPU job in europe-west4 (ids in env-config `VIDEO_GPU_JOBS_BY_ENV_NAME`,
+  empty), for every kind. Refused unless the server reads `video.privacy.assessmentSigned` AND
+  `video.privacy.gpuTransferAssessed`; the US job (us-central1) only while `video.gpu.usFallback` is on
+  (`runner-choice.ts` `chooseGpuJobs`, capacity refusals only). Storage stays in Doha: the job reads one
+  15-minute signed URL into RAM scratch. Every analysis read of every kind carries `processedIn`
+  (`processing-place.ts`: doha | eu | us | null): a match (identities, events, moment, Ask read, family
+  summary), a highlight reel (its analysis and its cut), a skills attempt and board, a trial session,
+  trialist and assessment (`processed-in-reads.ts` reads the jobs). It comes only from the SUCCEEDED job
+  whose result the read shows (null for a queued, running or failed job and for the demo engine);
+  server-set; the apps show "Analysed on secure servers in the EU" beside every result.
+- **Metering per footage minute** (ADR 0073 decision 14): every job records `footage_seconds` and
+  `footage_minutes` (`ceil_minute_min10`; a match and a trial day's analysis only, never the fake;
+  `kind-jobs-rules.ts`). The CPU job's seconds are kept on the row, never turned into credits. The
+  two rates (`video.metering.footageMinutePrice`, `video.metering.cloudRunMicrosPerHour`) are platform
+  settings with NO default (`metering-rules.ts`): unset, Ops shows minutes and seconds only.
+- **The Doha CPU job** (`"cloudrun"`, ADR 0073): `cloudrun-client.ts` (Cloud Run Admin API v2, no SDK,
+  metadata-server token, executions of this environment's job in me-central1 only) runs one execution
+  per analysis with overrides: task count 1, the attempt timeout, and the same four values as a Batch
+  job (job id, academy's public id, callback URL, enrol token). It uses the same signed callback,
+  result loading, outputs sweep, open-job cap and allowance as the batch runner (`batch-runner.ts`);
+  `start` is accepted once per task attempt while Cloud Run reports the execution running. The poll
+  (`pollCloudRunTenant`) settles deadlines (cancel + `timeout`), failures and lost callbacks; deleting
+  or cancelling a match cancels its execution. Tests use `FakeCloudRunClient` via
+  `setCloudRunRuntimeForTests`.
 - **No outside provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default
   everywhere); `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
   `~/.cache/academorix/video-venv` with the weights under `~/.cache/academorix/video-models/` — local
   and test environments only, refused on any cloud or without the venv / weights, nothing leaves the
-  machine; `BatchRunner` (`batch-runner.ts`, ADR 0045): AWS Batch in the GPU stack's region
-  (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
-  (`batch-config.ts`), `VideoWorkerCallbackSecret` (read through `readAppSecret`), an AWS runtime
-  identity AND a registered Video Analytics allowance; no static AWS keys exist. The worker gets
+  machine; `BatchRunner` (`batch-runner.ts`, ADR 0045; superseded by ADR 0073, history: video is
+  processed on the Cloud Run jobs in Doha or, with the owner's assessments, the EU, never on AWS): AWS
+  Batch in AWS `SUPERSEDED_BATCH_REGION` (`infra/video-analysis`, never deployed); `VIDEO_GPU_REGION` is
+  the EU GPU job's region (europe-west4), tied to `infra/gcp-vision` `gpu_region` by tests. **"batch" is refused at selection whatever
+  is wired** (`runner.ts`, the Doha blur rule); a batch row from before is refused at its signed start
+  (it has no Doha blur) and still settles through the poll and the cancel path (`batch.test.ts`). The
+  shared protocol below is proven on the Doha CPU job (`worker-protocol.test.ts`). The worker gets
   presigned URLs only (`platform/files` `video-job-files.ts`), calls back to
   `POST /video/worker/callback` with HMAC signatures (`worker-auth.ts`: timestamp ±5 min, single-use
   nonce). **No key that can read video goes into the Batch job's environment** (DescribeJobs and
@@ -27,8 +80,8 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   two GPU jobs open. The `video-batch-poll` cron handles timeouts, lost callbacks and the outputs
   sweep. Tests use `FakeBatchClient` via `setBatchRuntimeForTests`.
 - **Video Analytics allowance.** Reserved before a job exists, settled on a loaded result, released
-  on failure / timeout / deletion, through `allowance.ts`. **Fail closed:** "batch" is refused until
-  an allowance is registered (`registerVideoAllowance`, wired to the allowances lane's
+  on failure / timeout / deletion, through `allowance.ts`. **Fail closed:** every remote runner is
+  refused until an allowance is registered (`registerVideoAllowance`, wired to the allowances lane's
   `ai.reserveVideo` / `settleVideo` / `releaseVideo`). The fake runner stays unmetered.
 - **Calibration and player stats have their own flags** (`video.analysis.calibration`,
   `video.analysis.playerStats`, tenant, on in staging, off in production until a real runner exists). Calibration off: its endpoints are
@@ -59,7 +112,13 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 - **Consent decides who exists.** Only an athlete with `safety.videoConsents` (guardian's
   `video_analysis` + `video` yes; an adult's own `video_analysis` yes) can be suggested, assigned or
   shown — re-checked at assignment, approval and every family read. Everyone else stays an
-  unidentified track with no numbers. `safety.consent-changed` (a withdrawal) unlinks the tracks
+  unidentified track with no numbers. **The consent gate (V3, `consent-snapshot.ts`):** a match job
+  reads its roster's consent when it is created (`rosterConsent`) and again at the worker's signed
+  start (`consentAtStart`, narrowing only), and keeps it on the job (`consent_record`,
+  `consent_read_at`); the worker's `squadNumbers` are the consented players' numbers only (a shared
+  number never), and at load a shirt number is kept and a suggestion made only for an athlete in the
+  snapshot who is still consented (`identifiableByNumber`; no snapshot = nobody). A trial day's video is
+  analysed only with a live consented trialist (`trialAnalysisRefusal`, before the upload completes). `safety.consent-changed` (a withdrawal) unlinks the tracks
   (linked or suggested), deletes their metrics, heat maps and position paths, detaches their
   events, clears their shirt numbers and has development forget the video readings.
 - **People review before families see anything.** Numbers reach development
@@ -159,9 +218,10 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 ## Skills challenges (AI scope wave 2, `skills-*.ts`)
 
 - **Behind its own flag**, `video.skillsChallenges` (tenant, on in staging, off in production until a real runner exists): off → every skills
-  endpoint is `not_found` and nothing is scored. The runner is the same global
-  `video.analysis.runner`: only `"fake"` runs (`skills-runner.ts`; `BatchSkillRunner` refuses
-  until the video DPIA section 16 is signed).
+  endpoint is `not_found` and nothing is scored. The runner is its own global
+  `video.skills.runner`: `"fake"`, or `"cloudrun"` once the video privacy assessment is signed and the
+  job is wired (`CloudRunSkillRunner`, a kind job; it fails `engine_not_configured` until the pose
+  weights are on the worker image); `BatchSkillRunner` refuses everywhere.
 - **Who.** The team, the coach check (`development.tests.record` on the team) and the caller's own
   athletes (children; themself when 18 or over) come from `development.skillsTeam` as the caller.
   A coach sets / closes challenges (kinds from `skillChallengesFor(sport)`) and checks uncertain
@@ -186,15 +246,45 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   metered into credits through `ai.meterExternal` (capability `video.skills`, ref = the attempt)
   meanwhile, admitted by `ai.admitExternal` against the month's credits.
 
+## The Doha blur pass (ADR 0073 phase B, `blur*.ts`)
+
+- A GPU job (`"cloudrun-gpu"`) reads only a face-blurred copy made first by a Doha CPU job of kind
+  `blur` (`blur.ts`); it is held until the blur succeeds and refused at its signed start otherwise
+  (`blur-rules.ts` `gpuBlurRefusal`, `batch-runner.ts`). **Fail closed:** only the Doha CPU job
+  (`"cloudrun"`, `runner-choice.ts` `rawInputAllowed`) is ever given `videoJobInputUrls` of `raw/`;
+  every other runner, known or added later, goes through `gpuBlurRefusal` (`attemptInput`).
+- A held GPU job is released only once its worker spec is stored (`heldSpecRecorded`): the match
+  pipeline creates the row first and stores the spec just after (`recordHeld`), so a blur finishing
+  in between leaves it held for the next settle (the 10-minute poll).
+- A blur's copy goes with its owner: a match or trial session deleted, and a skills attempt deleted,
+  its clip purged, or its athlete's `skills_challenges` / `video` consent withdrawn (`purgeBlursOf`;
+  `skills-blur-purge.test.ts`).
+- The blur parameters are versioned (`BLUR_VERSIONS`, mirrored in `workers/video-analysis/worker/face_blur.py`
+  with the same SHA-256): change a parameter only by adding a version, in both places.
+- The match pipeline and the kind jobs reach the blur pass through `blur-hold.ts` (no import cycle);
+  `blur.ts` registers itself when `kind-loaders.ts` loads.
+- A blur pass counts with its GPU job against the open-job cap, never on its own.
+
+## Worker links and stopping (V4)
+
+- Every link the worker gets lives 15 minutes (`WORKER_URL_TTL_S`, `batch-plan.ts`), reads and uploads.
+  The signed `input` call answers fresh read links for the attempt the runtime still runs, through
+  `attemptInput` (the same checks as `start`: the stored file, a GPU job's usable blur); never add a
+  path that hands out a longer-lived link.
+- The worker refreshes before a transfer when its links expire within a minute and retries a refused
+  transfer once (`worker/batch.py`); after SIGTERM it is gone within 10 seconds (bounded child stop,
+  cleanup, a hard-exit timer). Tests: `cloudrun.test.ts` (input), `tests/test_batch.py` (the worker).
+
 ## PII
 
 | Data | Table | Class | Who | Notes |
 | --- | --- | --- | --- | --- |
-| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real S3 bucket in me-central-1, SSE-S3, presigned links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says |
+| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real video bucket in Qatar (Doha), GCP me-central1, signed links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says; processed in Doha (the CPU job) or, with the owner's assessments, as a transient copy on the GPU job in europe-west4 (us-central1 only as the declared fallback, off), which keeps nothing; every read says where (`processedIn`) |
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
 | Events (kind, time, track, pitch position, confidence, source, who edited and when) | `video_events` | internal | the team's coaches | track ids only, no athlete id; edits only in review, audited with kind and time; `edited_by` is the coach's user id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
 | Job record (stage, runner, attempts, GPU seconds, credits, error code, AWS job id, deadline, worker spec; one row per try, at most three per match) | `video_jobs` | internal | the team's coaches | no frames, no logs with content; the worker spec holds sizes, rates and shirt numbers only; the error code is never in a notice |
+| Consent snapshot (who the job may identify: athlete or trial candidate ids, the shirt numbers it may read, how many stay anonymous; when it was read) | `video_jobs.consent_record`, `consent_read_at` | pii | the team's coaches (through the job), operators | ids, numbers and a count only, never a name or a consent text; read strictly back (`parseConsentSnapshot`); goes with the job (match deletion, academy erasure) |
 | Analysis notices to the coach (match id and fixture id in the inbox row's data; kind-only title and body) | `services/platform/notifications` (written through `notifications.emitIntents`; nothing stored here) | internal | the coach who started the job only | no child, team, opponent, count or error text; in-app (ready) or in-app + push (failed) |
 | Squad snapshot of a batch job (athlete ids + shirt numbers) | `video_jobs.roster_snapshot` | pii | the service only (identity suggestions at ingest) | cleared when the job settles; consent re-checked at ingest |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only; deleted on tenant erasure |

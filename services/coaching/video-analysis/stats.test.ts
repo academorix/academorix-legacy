@@ -24,6 +24,7 @@ import { onConsentChanged } from "./internal";
 import { getOrm } from "./orm";
 import { jobSpecFor, startWorkflow } from "./pipeline";
 import {
+  GENERIC_WEIGHTS_KEY,
   LOCAL_ONLY,
   LocalWorkerRunner,
   runnerFor,
@@ -357,7 +358,9 @@ describe("video.analysis.calibration", () => {
       sprintMinS: cfg.sprintMinS,
       involvementRadiusM: cfg.involvementRadiusM,
     });
-    expect(spec.squadNumbers).toEqual(expect.arrayContaining([1, 2, 3, 4, 5]));
+    // Only consented players' numbers (V3): P2, P3 and P4 wear 3, 4 and 5; P0 (#1) and P1 (#2)
+    // have no video consent, so their numbers are never read.
+    expect(spec.squadNumbers).toEqual([3, 4, 5]);
     expect(spec.ourSide).toBe("home");
     // Never an athlete id or a name in what the worker receives.
     expect(JSON.stringify(spec)).not.toMatch(/ath_|P3|U10Boys/);
@@ -416,8 +419,16 @@ describe("runner rfdetr", () => {
     expect(got).toEqual({ ok: 1 });
     expect(seenArgs.slice(0, 3)).toEqual(["-I", "-m", "worker.main"]);
     expect(Object.keys(seenEnv).sort()).toEqual(
-      ["ACADEMORIX_RFDETR_WEIGHTS", "HOME", "PATH", "PYTHONDONTWRITEBYTECODE"].sort(),
+      [
+        "ACADEMORIX_DETECTOR_WEIGHTS",
+        "ACADEMORIX_RFDETR_WEIGHTS",
+        "HOME",
+        "PATH",
+        "PYTHONDONTWRITEBYTECODE",
+      ].sort(),
     );
+    // No weights key given: the generic detector's key (runner.ts), never a per-academy one.
+    expect(seenEnv.ACADEMORIX_DETECTOR_WEIGHTS).toBe(GENERIC_WEIGHTS_KEY);
     // Wait for the cleanup that follows the hook.
     for (let i = 0; i < 50 && existsSync(video); i++) await new Promise((r) => setTimeout(r, 20));
     expect(existsSync(video)).toBe(false);

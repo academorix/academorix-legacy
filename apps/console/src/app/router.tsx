@@ -559,6 +559,11 @@ const ConnectApproval = named(
 );
 const widgetsPage = () => import("@/components/website/widgets/widgets-page");
 const WebsiteWidgets = named(widgetsPage, "WidgetsRoute");
+// Who sees the academy website (Website → Visibility): coming soon, password, live, maintenance.
+const WebsiteVisibility = named(
+  () => import("@/components/website/visibility-page"),
+  "WebsiteVisibilityRoute",
+);
 // An organisation's website hub (board SiteOrgHub): the hub page's settings.
 const WebsiteOrgHub = named(() => import("@/components/website/org-hub"), "OrgHubRoute");
 // Which teams the website shows (board TeamWebsiteSwitches): the Teams page's Website view.
@@ -1730,6 +1735,14 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <WebsiteOrgHub />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "website/visibility",
+            element: (
+              <RoutePage>
+                <WebsiteVisibility />
               </RoutePage>
             ),
           },

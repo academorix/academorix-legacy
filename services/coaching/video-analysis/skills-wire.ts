@@ -67,6 +67,12 @@ export interface SkillAttemptWire {
    * result". Server-set from the runner that scored it; a client never works it out.
    */
   sample: boolean;
+  /**
+   * Where the clip was scored (`processing-place.ts`): the succeeded job that scored it, Doha, the
+   * EU or the US; null for the demo engine or before it was scored. The apps say "Analysed on secure
+   * servers in the EU" (or "in the US") from it; never worked out by a client.
+   */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface SkillBoardRowWire {
@@ -89,6 +95,11 @@ export interface SkillChallengeDetailWire {
   leaderboard: SkillBoardRowWire[];
   /** The leaderboard ranks at least one score the demo engine made ("Sample result"). */
   sample: boolean;
+  /**
+   * Where the scores the leaderboard ranks were processed: the farthest from Doha of them (see
+   * `SkillAttemptWire.processedIn`); null when none was scored on a real job.
+   */
+  processedIn: "doha" | "eu" | "us" | null;
   /** Coaches: every attempt; families: their own athletes' attempts. */
   attempts: SkillAttemptWire[];
   /** The caller's own athletes who may record (video analysis consent); others are listed apart. */
@@ -108,5 +119,7 @@ export interface SkillUploadStartWire {
   uploadId: string;
   partSize: number;
   parts: { partNumber: number; url: string; sizeBytes: number }[];
+  /** The Doha bucket's one resumable session (then `parts` is empty); keep it in memory only. */
+  resumable?: { url: string; chunkBytes: number };
   expiresAt: string;
 }

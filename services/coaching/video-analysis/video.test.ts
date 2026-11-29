@@ -19,9 +19,12 @@ import {
 } from "./entities";
 import { onConsentChanged, runRetention } from "./internal";
 import { getOrm } from "./orm";
-import { BATCH_UNAVAILABLE } from "./batch-config";
+import { runnerChoice } from "./access";
+import { LocalFakeClipRunner, clipRunnerFor } from "./highlight-runner";
 import { LocalFakeRunner, runnerFor } from "./runner";
+import { BATCH_REFUSED, CLOUDRUN_NEEDS_ASSESSMENT, CLOUDRUN_UNAVAILABLE } from "./runner-choice";
 import { SAMPLE_RUNNER } from "./sample-result";
+import { LocalFakeSkillRunner, skillRunnerFor } from "./skills-runner";
 import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
@@ -31,8 +34,9 @@ import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world"
  * allowance.test.ts and batch.test.ts); athletes without video consent stay unidentified
  * and get no numbers; nothing reaches development before approval, and the fake's sample result
  * never does (a real engine's approved, confident numbers do: stats.test.ts); families see their
- * own child only; a withdrawal unlinks and deletes; raw video is
- * purged after 30 days; "batch" without its GPU stack, and any unknown runner, is refused.
+ * own child only; a withdrawal unlinks and deletes; raw video is purged after 30 days; "batch"
+ * (the Doha blur rule), and any unknown runner, is refused; each kind of work has its own runner
+ * flag and "cloudrun" is refused until the video privacy assessment is signed (ADR 0073).
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -47,6 +51,8 @@ const code = async (p: Promise<unknown>) => {
 let w: VideoWorld;
 let matchId = "";
 const as = () => ({ authData: w.coach });
+/** The coach as the service sees a caller (its academy set). */
+const coachCaller = () => ({ ...w.coach, tenantID: w.tenantId });
 
 const rows = async () =>
   withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => ({
@@ -169,6 +175,10 @@ describe("coach review", () => {
     expect((await video_analysis.videoMatch({ id: matchId }, as())).sample).toBe(true);
     expect((await video_analysis.matchIdentities({ id: matchId }, as())).sample).toBe(true);
     expect((await video_analysis.videoEvents({ id: matchId }, as())).sample).toBe(true);
+    // The demo engine ran nowhere real: no read says where it was processed (ADR 0073 addendum).
+    expect(m.processedIn).toBeNull();
+    expect((await video_analysis.matchIdentities({ id: matchId }, as())).processedIn).toBeNull();
+    expect((await video_analysis.videoEvents({ id: matchId }, as())).processedIn).toBeNull();
     // Paid in Video Analytics videos, never in credits (and the fake is never metered): the GPU
     // seconds stay on the job for cost tracking only.
     expect(m.job!.credits).toBe(0);
@@ -190,10 +200,24 @@ describe("coach review", () => {
       em.find(VideoEventRow, { trackId: { $in: [...theirIds] } }),
     );
     expect(events).toHaveLength(0);
-    // Our side keeps its shirt numbers and metrics for the review.
+    // Our side keeps its metrics for the review, and a shirt number only where it names a
+    // consented player (V3): #4 is P3 (consented); #1 is P0 (no consent) and 6, 8, 10 and 14 are on
+    // nobody in the roster, so those tracks are anonymous, with no number.
     const ours = r.identities.filter((x) => x.teamSide === "home" && x.role !== "referee");
-    expect(ours.every((x) => x.shirtNumber !== null)).toBe(true);
+    expect(ours.length).toBeGreaterThan(1);
+    const numbered = ours.filter((x) => x.shirtNumber !== null);
+    expect(numbered.map((x) => [x.trackId, x.shirtNumber])).toEqual([["t2", 4]]);
+    expect(ours.filter((x) => x.shirtNumber === null).every((x) => x.numberConfidence === 0)).toBe(
+      true,
+    );
     expect(r.metrics.some((x) => x.trackId === "t1")).toBe(true);
+    // The job keeps the consent it ran under: ids, numbers and a count, never a name.
+    const job = (await rows()).jobs.find((j) => j.matchId === matchId);
+    if (!job) throw new Error("test: expected the match's job");
+    expect(job.consentRecord).toMatchObject({ basis: "roster", numbers: [3, 4, 5] });
+    expect(job.consentRecord?.identified).toContain(w.p[3]);
+    expect(job.consentRecord?.identified).not.toContain(w.p[0]);
+    expect(job.consentReadAt).not.toBeNull();
     const wire = await video_analysis.matchIdentities({ id: matchId }, as());
     for (const x of wire.identities.filter((y) => !y.ours)) {
       expect(x.shirtNumber).toBeNull();
@@ -429,13 +453,94 @@ describe("coach review", () => {
 });
 
 describe("the runner seam", () => {
-  it("the fake runs; batch is refused without its GPU stack; anything else is refused", () => {
+  it("the fake runs; batch is refused outright (the Doha blur rule); anything else is refused", () => {
     expect(runnerFor("fake")).toBeInstanceOf(LocalFakeRunner);
     // The marker's rule names the fake by the same name the runner carries.
     expect(new LocalFakeRunner().name).toBe(SAMPLE_RUNNER);
-    // No batch runtime under `encore test` (no callback secret, no GPU stack for "test").
-    expect(() => runnerFor("batch")).toThrow(BATCH_UNAVAILABLE);
+    // Whatever the environment has: video never goes to AWS, nothing outside Doha reads an original.
+    expect(() => runnerFor("batch")).toThrow(BATCH_REFUSED);
+    expect(() => runnerFor("batch", { assessmentSigned: true, gpuTransferAssessed: true })).toThrow(
+      BATCH_REFUSED,
+    );
     expect(() => runnerFor("gpu-cloud")).toThrow(/not a runner/);
+  });
+
+  it("cloudrun is refused by every selector without a signed video privacy assessment (ADR 0073)", () => {
+    expect(() => runnerFor("cloudrun")).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+    expect(() => runnerFor("cloudrun", { kind: "trialDay" })).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+    expect(() => clipRunnerFor("cloudrun")).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+    expect(() => clipRunnerFor("cloudrun", { kind: "trialDay" })).toThrow(
+      CLOUDRUN_NEEDS_ASSESSMENT,
+    );
+    expect(() => skillRunnerFor("cloudrun")).toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+    // Signed, but no Cloud Run job wired in this environment: still refused, with its own reason.
+    const signed = { assessmentSigned: true };
+    expect(() => runnerFor("cloudrun", signed)).toThrow(CLOUDRUN_UNAVAILABLE);
+    expect(() => clipRunnerFor("cloudrun", signed)).toThrow(CLOUDRUN_UNAVAILABLE);
+    expect(() => skillRunnerFor("cloudrun", signed)).toThrow(CLOUDRUN_UNAVAILABLE);
+    // The fake is unaffected by the privacy switch either way.
+    expect(runnerFor("fake", signed)).toBeInstanceOf(LocalFakeRunner);
+    expect(clipRunnerFor("fake")).toBeInstanceOf(LocalFakeClipRunner);
+    expect(skillRunnerFor("fake")).toBeInstanceOf(LocalFakeSkillRunner);
+  });
+
+  it("a trial day takes only fake or cloudrun: the local and batch runners are refused up front", () => {
+    expect(runnerFor("fake", { kind: "trialDay" })).toBeInstanceOf(LocalFakeRunner);
+    expect(() => runnerFor("rfdetr", { kind: "trialDay", allowed: true })).toThrow(
+      /not a trial day runner/,
+    );
+    expect(() => runnerFor("batch", { kind: "trialDay" })).toThrow(/not a trial day runner/);
+  });
+
+  it("each kind reads its own flag, and cloudrun stays refused until the server reads the assessment as signed", async () => {
+    const setGlobal = (key: string, value: string | boolean | null) =>
+      config.setFlagOverride(
+        { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+        { authData: w.operator },
+      );
+    for (const kind of ["match", "highlights", "skills", "trialDay"] as const)
+      expect(await runnerChoice(coachCaller(), kind)).toEqual({
+        kind,
+        value: "fake",
+        assessmentSigned: false,
+      });
+    await setGlobal("video.analysis.runner", "cloudrun");
+    try {
+      // Only the match kind moved; the others stay on their own (fake) flags.
+      expect(await runnerChoice(coachCaller(), "match")).toEqual({
+        kind: "match",
+        value: "cloudrun",
+        assessmentSigned: false,
+      });
+      for (const kind of ["highlights", "skills", "trialDay"] as const)
+        expect((await runnerChoice(coachCaller(), kind)).value).toBe("fake");
+
+      const m = await video_analysis.createVideoMatch(
+        { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+        as(),
+      );
+      await upload(m.id);
+      const before = (await rows()).jobs.length;
+      await expect(
+        video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as()),
+      ).rejects.toThrow(CLOUDRUN_NEEDS_ASSESSMENT);
+
+      await setGlobal("video.privacy.assessmentSigned", true);
+      try {
+        expect((await runnerChoice(coachCaller(), "match")).assessmentSigned).toBe(true);
+        // Signed, but no Cloud Run job in the test environment: refused all the same.
+        await expect(
+          video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as()),
+        ).rejects.toThrow(CLOUDRUN_UNAVAILABLE);
+      } finally {
+        await setGlobal("video.privacy.assessmentSigned", null);
+      }
+      expect((await rows()).jobs.length).toBe(before);
+      expect((await video_analysis.videoMatch({ id: m.id }, as())).status).toBe("awaiting_upload");
+      await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
+    } finally {
+      await setGlobal("video.analysis.runner", null);
+    }
   });
 
   it("with the runner flag set to anything but fake, an upload starts no job", async () => {

@@ -51,7 +51,8 @@ export const myVideoJobs = api(
       const items = await withTenant(await getOrm(), a, async (em) => {
         const jobs = await em.find(
           VideoJobRow,
-          { startedBy: me },
+          // A match's own analysis runs (other kinds of work list themselves below).
+          { startedBy: me, kind: "match" },
           { orderBy: { createdAt: "desc" }, limit: LIMIT },
         );
         const matches = jobs.length

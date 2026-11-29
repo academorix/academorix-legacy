@@ -3,6 +3,7 @@ import { mkdtemp, open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { fromPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -11,6 +12,12 @@ import { config } from "~encore/clients";
 import { careFiles } from "./bucket";
 import { uploadSlots } from "./cache";
 import { coded } from "../../lib/errors";
+import {
+  GcsResumableVideoStorage,
+  metadataIdentity,
+  type GcsIdentity,
+  type GcsVideoSource,
+} from "./gcs-video";
 import {
   abortMultipartUpload,
   completeMultipartUpload,
@@ -28,11 +35,11 @@ import {
   type S3Env,
 } from "./s3-multipart";
 import type { S3Target } from "./s3";
-import { videoBucketFor, videoTarget } from "./video-bucket";
+import { gcsVideoBucketFor, videoBucketFor, videoTarget } from "./video-bucket";
 
 /*
  * Storage seam for the `match_video` and `skill_clip` file slots (video analysis phase 5a,
- * ADR 0041; endpoints in video-upload.ts and skill-clip.ts). Two implementations:
+ * ADR 0041; endpoints in video-upload.ts and skill-clip.ts). Three implementations:
  *
  *  - `LocalFakeVideoStorage`, the one that runs everywhere today: one single-use part URL per part
  *    on our own API (`PUT /file-uploads/:token`, the same 15-minute token scheme as every other
@@ -41,15 +48,24 @@ import { videoBucketFor, videoTarget } from "./video-bucket";
  *    S3 multipart upload with presigned UploadPart links (60 minutes), resumable without a database
  *    column (the in-flight upload is found by its object key; only the missing parts get fresh
  *    links), the browser never needs an ETag (the server completes the upload with the ETags it
- *    lists). Built over lib/sigv4.ts and s3-multipart.ts: no SDK.
+ *    lists). Built over lib/sigv4.ts and s3-multipart.ts: no SDK. Superseded by the Doha store
+ *    (ADR 0073: children's footage stays in GCP me-central1); kept refused, and kept in the
+ *    deletion sweep, until a later step removes it.
+ *  - `GcsResumableVideoStorage` (gcs-video.ts), the private bucket in GCP me-central1 (Doha), ADR
+ *    0073: one GCS resumable session per object (size and type pinned, create only; the session
+ *    URI goes to the uploader only, never logged or stored), short V4 signed reads, keyless (the
+ *    runtime service account through the metadata server and IAM signBlob), and a bucket outside
+ *    me-central1 refused both in config (video-bucket.ts) and by GCS's own answer.
  *
  * `videoStorage()` picks one from the global flag `video.storage.provider` ("fake" in every
- * environment). The real bucket stays CLOSED: every method of `S3MultipartVideoStorage` refuses
+ * environment). The real buckets stay CLOSED: every method of `S3MultipartVideoStorage` (and of
+ * `GcsResumableVideoStorage`) but deletion refuses
  * with `files_video_storage_not_configured` unless ALL of these hold: the platform flag
  * `video.privacy.assessmentSigned` is on (an operator sets it only after the owner has signed the
  * video privacy assessment, docs/policies/dpia-video-analysis.md; off in every environment), the
- * environment has its bucket (video-bucket.ts, empty until infrastructure fills it) and both bucket
- * secrets exist. A provider of "s3" with the flag off refuses; it never falls back to the fake.
+ * environment has its bucket (video-bucket.ts, empty until infrastructure fills it) and its access
+ * (S3: both bucket secrets; GCS: the runtime identity on GCP). A provider of "s3" or "gcs" with the
+ * flag off refuses; it never falls back to the fake.
  * Nothing here is deployed or switched on by the code (docs/runbooks/video-storage.md).
  */
 
@@ -83,8 +99,18 @@ export interface VideoUploadPart {
   sizeBytes: number;
 }
 
+/**
+ * A GCS resumable session for one object (the Doha store): the bytes go to `url` in order, in
+ * chunks of `chunkBytes` (a multiple of 256 KiB) but the last. The URL is a bearer credential: it
+ * goes to the uploader in the response only, never into a log, a database row or a cache.
+ */
+export interface VideoResumableSession {
+  url: string;
+  chunkBytes: number;
+}
+
 export interface MatchVideoStorage {
-  readonly name: "fake" | "s3";
+  readonly name: "fake" | "s3" | "gcs";
   /** The part size this storage cuts a file of that size into (pure, never refuses). */
   partSizeFor(sizeBytes: number): number;
   /**
@@ -94,7 +120,9 @@ export interface MatchVideoStorage {
   assertReady(): Promise<void>;
   /**
    * Start (or, for S3, resume) an upload. `parts` are the parts still to upload, each with a
-   * link; `ttlSeconds` is how long those links work (the caller's `expiresAt`).
+   * link; `ttlSeconds` is how long those links work (the caller's `expiresAt`). The GCS store
+   * answers no parts and one `resumable` session instead (sequential chunks); with neither, the
+   * storage already holds the whole object.
    */
   createUpload(slot: {
     objectKey: string;
@@ -103,7 +131,15 @@ export interface MatchVideoStorage {
     /** The pending file row and its academy: a part is refused once the row is not pending. */
     fileId?: string;
     tenantId?: string;
-  }): Promise<{ uploadId: string; partSize: number; parts: VideoUploadPart[]; ttlSeconds: number }>;
+    /** The uploader's browser origin (GCS binds the session's CORS answers to it); else none. */
+    origin?: string;
+  }): Promise<{
+    uploadId: string;
+    partSize: number;
+    parts: VideoUploadPart[];
+    ttlSeconds: number;
+    resumable?: VideoResumableSession;
+  }>;
   /** The stored size once every part is there, or null while a part is missing or the wrong size. */
   completedSize(objectKey: string, sizeBytes: number, partSize: number): Promise<number | null>;
   remove(objectKey: string, sizeBytes: number, partSize: number): Promise<void>;
@@ -452,6 +488,34 @@ export class S3MultipartVideoStorage implements MatchVideoStorage {
   }
 }
 
+let gcsIdentity: GcsIdentity | null = null;
+
+/**
+ * What the Doha store needs, from this environment: the privacy flag, the environment's bucket
+ * (video-bucket.ts, validated to me-central1) and, on GCP only, the runtime identity (metadata
+ * server; no key). Anywhere else there is no identity, so the store refuses.
+ */
+const gcsSource = async (): Promise<GcsVideoSource> => ({
+  privacySigned: await privacyAssessmentSigned(),
+  bucket: gcsVideoBucketFor(appMeta().environment.name),
+  identity: appMeta().environment.cloud === "gcp" ? (gcsIdentity ??= metadataIdentity()) : null,
+});
+
+const gcsRefusals = {
+  notConfigured: refusal,
+  localOnly: () =>
+    coded.failedPrecondition(
+      "files_local_video_staging_runs_on_developer_machine",
+      "Local video staging runs on a developer machine only",
+    ),
+};
+
+/** The Doha store over this environment's source (or, in tests, an injected one). */
+export const gcsVideoStorage = (
+  source: () => Promise<GcsVideoSource> = gcsSource,
+): GcsResumableVideoStorage =>
+  new GcsResumableVideoStorage(source, gcsRefusals, (t) => fromPublicId("tenant", t));
+
 let testStorage: MatchVideoStorage | null = null;
 
 /** Tests only: the storage `videoStorage()` returns (e.g. the real class over a fake S3), or null. */
@@ -463,10 +527,21 @@ export function setVideoStorageForTests(s: MatchVideoStorage | null): void {
 
 let fake: LocalFakeVideoStorage | null = null;
 let s3: S3MultipartVideoStorage | null = null;
+let gcs: GcsResumableVideoStorage | null = null;
+
+/** Every store, by name (one instance each). */
+const storeNamed = (name: MatchVideoStorage["name"]): MatchVideoStorage =>
+  name === "fake"
+    ? (fake ??= new LocalFakeVideoStorage())
+    : name === "s3"
+      ? (s3 ??= new S3MultipartVideoStorage())
+      : (gcs ??= gcsVideoStorage());
+const REAL_STORES = ["s3", "gcs"] as const;
 
 /**
  * The storage in use, from the global flag `video.storage.provider`: the local fake ("fake", the
- * default everywhere) or the real bucket's class ("s3", which still refuses until it may run). When
+ * default everywhere), the Doha bucket ("gcs", ADR 0073) or the superseded S3 bucket ("s3"); both
+ * real ones still refuse until they may run. When
  * the flag store can't be read the answer is a refusal, never a guess: a wrong guess would leave
  * real video in the bucket undeleted.
  */
@@ -474,16 +549,37 @@ export async function videoStorage(): Promise<MatchVideoStorage> {
   if (testStorage) return testStorage;
   const p = await config.platformCapabilityText({ key: VIDEO_PROVIDER_FLAG });
   if (p.source !== "store") throw refusal();
-  if (p.value === "fake") return (fake ??= new LocalFakeVideoStorage());
-  if (p.value === "s3") return (s3 ??= new S3MultipartVideoStorage());
+  if (p.value === "fake" || p.value === "s3" || p.value === "gcs") return storeNamed(p.value);
   throw refusal();
 }
 
 /**
+ * Where job outputs and the blurred copy live (ADR 0073 phase B): the Doha bucket's `derived/`
+ * prefix when the provider is the Doha store ("gcs"), else null (the local fake keeps them in
+ * `care-files` under `<tenant uuid>/video-jobs/`, video-job-files.ts). A provider flag that can't be
+ * read is a refusal, as for `videoStorage()`.
+ */
+export async function derivedVideoStore(): Promise<GcsResumableVideoStorage | null> {
+  const s = await videoStorage();
+  return s instanceof GcsResumableVideoStorage ? s : null;
+}
+
+/**
+ * The Doha store for DELETING `derived/` objects, whatever the provider flag says (a flag rolled
+ * back to "fake" must never leave a blurred copy or an output in the bucket): the test's store when
+ * it is a Doha store, else this environment's. Its own refusal (no bucket here) means nothing to
+ * delete; the caller skips it.
+ */
+export function derivedDeletionStore(): GcsResumableVideoStorage | null {
+  if (testStorage) return testStorage instanceof GcsResumableVideoStorage ? testStorage : null;
+  return (gcs ??= gcsVideoStorage());
+}
+
+/**
  * The storage for DELETING video (a purge, a replaced pending upload, a removed file, tenant
- * erasure): the one the provider flag picks, and, when that is not the real bucket, the real bucket
- * too whenever it is set up. Rolling `video.storage.provider` back from `s3` to `fake` must never
- * leave children's video in the bucket. A real bucket that is not set up has nothing to delete
+ * erasure): the one the provider flag picks, and every other store too whenever it is set up.
+ * Rolling `video.storage.provider` from one value to another must never leave children's video in
+ * a bucket. A real bucket that is not set up has nothing to delete
  * (its refusal is skipped); a real storage error is not (the caller retries).
  */
 export async function videoDeletionStorage(): Promise<MatchVideoStorage> {
@@ -499,20 +595,23 @@ export async function videoDeletionStorage(): Promise<MatchVideoStorage> {
     });
     primary = fake ??= new LocalFakeVideoStorage();
   }
-  // Whichever one the flag picks, deletion reaches the other too: rolling the flag either way must
-  // never leave a part (the fake's, in the private bucket) or an object (the real one) behind.
+  // Whichever one the flag picks, deletion reaches the others too: rolling the flag any way must
+  // never leave a part (the fake's, in the private bucket) or an object (a real one) behind.
   return withRealBucketDeletion(
     primary,
-    primary.name === "s3"
-      ? (fake ??= new LocalFakeVideoStorage())
-      : (s3 ??= new S3MultipartVideoStorage()),
+    ...(["fake", ...REAL_STORES] as const)
+      .filter((n) => n !== primary.name)
+      .map((n) => storeNamed(n)),
   );
 }
 
-/** `primary`, whose deletions also reach `real` (the real bucket's class). Exported for tests. */
+/**
+ * `primary`, whose deletions also reach each of `others` (the other stores). A store that is not
+ * set up is skipped there; any other error throws. Exported for tests.
+ */
 export function withRealBucketDeletion(
   primary: MatchVideoStorage,
-  real: MatchVideoStorage,
+  ...others: MatchVideoStorage[]
 ): MatchVideoStorage {
   const alsoReal = async <T>(run: () => Promise<T>): Promise<T | null> => {
     try {
@@ -532,48 +631,55 @@ export function withRealBucketDeletion(
     readUrls: (k, size, part, ttl) => primary.readUrls(k, size, part, ttl),
     async remove(k, size, part) {
       await primary.remove(k, size, part);
-      // The other storage removes with ITS OWN part layout: the fake keeps 8 MiB parts, the real
-      // bucket 64 MiB or more, so the caller's part size (the primary's) would leave most of a
-      // fake-stored file's parts behind when the provider is s3 (K10).
-      await alsoReal(() => real.remove(k, size, real.partSizeFor(size)));
+      // Each other storage removes with ITS OWN part layout: the fake keeps 8 MiB parts, S3 64 MiB
+      // or more, GCS one object, so the caller's part size (the primary's) would leave most of a
+      // fake-stored file's parts behind when the provider is a real bucket (K10).
+      for (const real of others) await alsoReal(() => real.remove(k, size, real.partSizeFor(size)));
     },
     async removeTenantObjects(tenantUuid) {
-      const a = await primary.removeTenantObjects(tenantUuid);
-      return a + ((await alsoReal(() => real.removeTenantObjects(tenantUuid))) ?? 0);
+      let n = await primary.removeTenantObjects(tenantUuid);
+      for (const real of others)
+        n += (await alsoReal(() => real.removeTenantObjects(tenantUuid))) ?? 0;
+      return n;
     },
     async countTenantObjects(tenantUuid) {
-      const a = await primary.countTenantObjects(tenantUuid);
-      return a + ((await alsoReal(() => real.countTenantObjects(tenantUuid))) ?? 0);
+      let n = await primary.countTenantObjects(tenantUuid);
+      for (const real of others)
+        n += (await alsoReal(() => real.countTenantObjects(tenantUuid))) ?? 0;
+      return n;
     },
   };
 }
 
 /**
- * Remove a stored video from the real bucket only, whichever way the provider flag points (or
- * from a test's storage), with that bucket's own part layout (K10). The local fake's parts in
- * `care-files` are not touched here: the callers remove those key by key (`videoPartKeys`) and
- * record a delete that still fails for the cleanup sweep (C-12, object-cleanup.ts). A real bucket
- * that is not set up has nothing to delete, so its refusal is skipped unless the provider flag
- * picks it; any other error throws, so the caller keeps its rows and retries.
+ * Remove a stored video from the real buckets only (S3 and the Doha GCS bucket), whichever way the
+ * provider flag points (or from a test's storage), each with its own part layout (K10). The local
+ * fake's parts in `care-files` are not touched here: the callers remove those key by key
+ * (`videoPartKeys`) and record a delete that still fails for the cleanup sweep (C-12,
+ * object-cleanup.ts). A real bucket that is not set up has nothing to delete, so its refusal is
+ * skipped unless the provider flag picks it; any other error throws, so the caller keeps its rows
+ * and retries.
  */
 export async function removeFromVideoBucket(objectKey: string, sizeBytes: number): Promise<void> {
   if (testStorage) {
     await testStorage.remove(objectKey, sizeBytes, testStorage.partSizeFor(sizeBytes));
     return;
   }
-  let primaryIsReal = false;
+  let primaryName: MatchVideoStorage["name"] | null = null;
   try {
-    primaryIsReal = (await videoStorage()).name === "s3";
+    primaryName = (await videoStorage()).name;
   } catch (e) {
     // Deletion never depends on the flag being readable: sweep the real bucket as the fallback does.
     warn("files: the video provider flag is unreadable; deleting through both storages", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
-  const real = (s3 ??= new S3MultipartVideoStorage());
-  try {
-    await real.remove(objectKey, sizeBytes, real.partSizeFor(sizeBytes));
-  } catch (e) {
-    if (primaryIsReal || !isVideoStorageRefusal(e)) throw e;
+  for (const name of REAL_STORES) {
+    const real = storeNamed(name);
+    try {
+      await real.remove(objectKey, sizeBytes, real.partSizeFor(sizeBytes));
+    } catch (e) {
+      if (primaryName === name || !isVideoStorageRefusal(e)) throw e;
+    }
   }
 }

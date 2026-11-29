@@ -186,8 +186,8 @@ afterAll(async () => {
     "ai.provider.bedrock",
     "ai.provider.default",
     "ai.provider.byCapability",
-    "ai.bedrock.model",
-    "ai.bedrock.smallModel",
+    "ai.model.main",
+    "ai.model.fast",
     "ai.bedrock.region",
     "ai.promptCaching",
     "ai.engine",
@@ -372,15 +372,12 @@ describe("Bedrock: the capability matrix is enforced before any call", () => {
     expect(await rows(B.tenantId)).toBe(before);
   });
 
-  it("a call that needs vision is refused on Bedrock and runs on the Claude API", async () => {
-    llm.scriptBedrock([{ text: "should not run" }]);
-    await expect(
-      gen(B.coach, "Describe the keyframe", { needs: ["vision"] }),
-    ).rejects.toMatchObject({
-      code: "failed_precondition",
-      message: NOT_WITH_PROVIDER.vision,
-    });
-    expect(llm.bedrockCalls()).toHaveLength(0);
+  it("a call that needs vision runs on Bedrock's vision tier (Kimi K2.5), never a text model", async () => {
+    llm.scriptBedrock([{ text: "A keyframe." }]);
+    const r = await gen(B.coach, "Describe the keyframe", { needs: ["vision"] });
+    expect(r).toMatchObject({ provider: "bedrock", model: "moonshotai.kimi-k2.5" });
+    expect(llm.bedrockCalls().map((c) => c.modelId)).toEqual(["moonshotai.kimi-k2.5"]);
+    expect((await lastRow(B.tenantId))?.tier).toBe("vision");
     await globalFlag("ai.provider.default", "anthropic");
     expect((await gen(D.coach, "Describe the keyframe", { needs: ["vision"] })).provider).not.toBe(
       "bedrock",
@@ -395,7 +392,7 @@ describe("Bedrock: the capability matrix is enforced before any call", () => {
     expect(f).toEqual({
       provider: "bedrock",
       webSearch: false,
-      vision: false,
+      vision: true,
       promptCaching: false,
     });
     await globalFlag("ai.provider.byCapability", '{"assistant.web":"anthropic"}');
@@ -499,7 +496,7 @@ describe("the provider switch (ai.provider.default, ai.provider.byCapability)", 
       model: "zai.glm-5",
       region: "eu-north-1",
       secretName: "BedrockApiKey",
-      features: { webSearch: false, vision: false, promptCaching: false, inferenceGeo: false },
+      features: { webSearch: false, vision: true, promptCaching: false, inferenceGeo: false },
     });
     expect(s.providers.find((p) => p.id === "anthropic")).toMatchObject({
       region: null,
@@ -510,15 +507,15 @@ describe("the provider switch (ai.provider.default, ai.provider.byCapability)", 
   });
 });
 
-describe("Bedrock is locked to its allow-list (GLM-5; eu-north-1 by default)", () => {
-  it("any other model id (main or small) or Region is refused on the server; nothing is called", async () => {
+describe("Bedrock is locked to its tier allow-lists (GLM-5 on main; eu-north-1 by default)", () => {
+  it("any other model id (main or fast) or Region is refused on the server; nothing is called", async () => {
     llm.scriptBedrock([{ text: "should not run" }]);
     const before = await rows(B.tenantId);
     // At the door: config refuses these values now, so nothing new can be stored.
     for (const [key, value] of [
-      ["ai.bedrock.model", "eu.anthropic.claude-sonnet-5-5"],
+      ["ai.model.main", "eu.anthropic.claude-sonnet-5-5"],
       ["ai.bedrock.region", "eu-west-1"],
-      ["ai.bedrock.smallModel", "zai.glm-4.7"],
+      ["ai.model.fast", "zai.glm-4.7"],
     ] as const) {
       const e = await globalFlag(key, value).then(
         () => null,
@@ -526,16 +523,16 @@ describe("Bedrock is locked to its allow-list (GLM-5; eu-north-1 by default)", (
       );
       expect(errorCodeOf(e?.details), key).toBe("config_flag_value_invalid");
     }
-    await legacyGlobalFlag("ai.bedrock.model", "eu.anthropic.claude-sonnet-5-5");
+    await legacyGlobalFlag("ai.model.main", "eu.anthropic.claude-sonnet-5-5");
     try {
       await expect(gen(B.coach)).rejects.toMatchObject({
         code: "failed_precondition",
-        message: expect.stringContaining("zai.glm-5 only"),
+        message: expect.stringContaining("not allowed for the main tier"),
       });
       const s = await ai.aiSettings({ authData: B.owner });
       expect(s.providers.find((p) => p.id === "bedrock")?.modelStatus).toBe("not_callable");
     } finally {
-      await globalFlag("ai.bedrock.model", null);
+      await globalFlag("ai.model.main", null);
     }
     await legacyGlobalFlag("ai.bedrock.region", "eu-west-1");
     try {
@@ -547,19 +544,23 @@ describe("Bedrock is locked to its allow-list (GLM-5; eu-north-1 by default)", (
       await globalFlag("ai.bedrock.region", null);
     }
     await globalFlag("ai.routing.smallModel", true);
-    await legacyGlobalFlag("ai.bedrock.smallModel", "zai.glm-4.7");
+    await legacyGlobalFlag("ai.model.fast", "zai.glm-4.7");
     try {
-      await expect(gen(B.coach, "title", { tier: "small" })).rejects.toMatchObject({
+      await expect(
+        gen(B.coach, "title", { tier: "small", capability: "assistant.title" }),
+      ).rejects.toMatchObject({
         code: "failed_precondition",
-        message: expect.stringContaining("zai.glm-5 only"),
+        message: expect.stringContaining("not allowed for the fast tier"),
       });
       expect(llm.bedrockCalls()).toHaveLength(0); // nothing refused ever reached Bedrock
-      // Empty small model = GLM-5 itself.
-      await globalFlag("ai.bedrock.smallModel", "");
+      // Empty fast model = the fast tier's default, GLM-4.7 Flash.
+      await globalFlag("ai.model.fast", "");
       llm.scriptBedrock([{ text: "A title" }]);
-      expect((await gen(B.coach, "title", { tier: "small" })).model).toBe("zai.glm-5");
+      expect(
+        (await gen(B.coach, "title", { tier: "small", capability: "assistant.title" })).model,
+      ).toBe("zai.glm-4.7-flash");
     } finally {
-      await globalFlag("ai.bedrock.smallModel", null);
+      await globalFlag("ai.model.fast", null);
       await globalFlag("ai.routing.smallModel", null);
     }
     // Only the last (allowed) call reached Bedrock and was metered.

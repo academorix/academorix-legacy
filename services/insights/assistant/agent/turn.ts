@@ -18,6 +18,7 @@ import { blockWords } from "../blocks";
 import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../confirm-rule";
 import { cleanDraftBlocks } from "../draft-placeholders";
 import { approvalEditRoute } from "./approval-edit";
+import { type Disclosure, foldDisclosure, NO_DISCLOSURE } from "./disclosure";
 import { Handles, type HandleRecord } from "./handles";
 import { isSampleToolResult } from "./sample-facts";
 import { GUIDE_TOOL, guideWords } from "./tools/guide";
@@ -177,6 +178,12 @@ export interface TurnState {
    * before it (read as false).
    */
   sample?: boolean;
+  /**
+   * The sample mark and processing place over EVERY tool call of the question (disclosure.ts), so
+   * a second call to the same tool, which replaces the first one's raw, never loses a notice.
+   * Absent in turns saved before it (their kept raws still count).
+   */
+  disclosure?: Disclosure;
   asks: number;
   steps: number;
   /** Tool names called (progress and sources; never arguments). */
@@ -264,6 +271,7 @@ export function newTurn(t: NewTurn): TurnState {
     handles: [...(t.handles ?? [])],
     raws: {},
     sample: false,
+    disclosure: NO_DISCLOSURE,
     asks: 0,
     steps: 0,
     tools: [],
@@ -383,13 +391,14 @@ const messageOf = (e: unknown): string =>
   e instanceof Error && e.message ? e.message.slice(0, 300) : "That didn't work.";
 
 /**
- * Keep a tool's result for the answer blocks (the latest per tool name) and note, for the whole
+ * Keep a tool's result for the answer blocks (the latest per tool name, through `keepRaw`, which
+ * folds its sample mark and processing place into the question's disclosure) and note, for the whole
  * question, whether it was a sample: once any result of the question is marked, the mark stays
  * whatever later calls return.
  */
 function keepResult(s: TurnState, name: string, out: { model: unknown; raw?: unknown }): void {
   const raw = out.raw ?? out.model;
-  s.raws[name] = raw;
+  keepRaw(s, name, raw);
   if (isSampleToolResult(raw) || isSampleToolResult(out.model)) s.sample = true;
 }
 
@@ -398,6 +407,17 @@ function flushResults(s: TurnState) {
   const parts = s.results.filter((r): r is ToolResultPart => r !== null);
   if (parts.length) s.messages.push({ role: "tool", content: parts });
   s.results = [];
+}
+
+/**
+ * Keep a tool's raw result for the answer blocks (the latest per tool name) and fold its sample mark
+ * and processing place into the question's disclosure first, so a later call to the same tool can
+ * replace the raw but never the notice. The raw it replaces is folded too, for turns saved before
+ * `disclosure` existed.
+ */
+function keepRaw(s: TurnState, name: string, raw: unknown) {
+  s.disclosure = foldDisclosure(foldDisclosure(s.disclosure, s.raws[name]), raw);
+  s.raws[name] = raw;
 }
 
 /**

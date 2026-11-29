@@ -9,7 +9,10 @@
 # Rules kept here and checked by ci/scripts/infra-gcp-vision.test.mjs:
 #   - Storage in me-central1 only, staging included (variables.tf refuses any other region). The GPU job
 #     alone runs elsewhere: europe-west4, and us-central1 as the declared fallback (off by default); it
-#     stores nothing there and reads video only by a short-lived signed URL.
+#     stores nothing there and reads video only by a short-lived signed URL of the blurred derived/ object
+#     (the face-blur pass runs in the Doha CPU job before anything leaves; owner / CTO ruling, 28 Nov).
+#   - Every write to derived/ goes through a V4 signed URL the API mints: neither the worker nor the GPU
+#     account holds a create grant on the video bucket.
 #   - Every resource sits behind an enable_* switch, false by default and in both tfvars; production
 #     creates nothing before assessment_signed (the owner's signed video DPIA).
 #   - Buckets: CMEK (a key per bucket, rotated), uniform access, public access prevention enforced,
@@ -46,7 +49,9 @@ locals {
 
   # The object layout of the video bucket (the GCS adapter, phase-1 report G-1, writes to it):
   #   raw/<academy>/<match>/<file>                 uploaded match video (resumable session)
-  #   derived/<academy>/<job>/<attempt>/<file>     a job attempt's outputs (result.json only, ADR 0045)
+  #   derived/<academy>/<job>/<attempt>/<file>     a job attempt's outputs: the face-blurred copy the Doha
+  #                                                CPU job writes, and result.json (ADR 0045), each by an
+  #                                                API-signed PUT URL
   prefixes = {
     raw     = "raw/"
     derived = "derived/"
@@ -57,7 +62,7 @@ locals {
   }
 
   # Identities. The worker's runtime account is made by the owner's bootstrap, with no role anywhere:
-  # every permission it has is granted below, on one bucket prefix or the models bucket.
+  # every permission it has is granted in storage.tf: read on raw/ and on the models bucket.
   worker_sa     = "academorix-vision-worker@${var.project}.iam.gserviceaccount.com"
   worker_member = "serviceAccount:${local.worker_sa}"
   api_member    = "serviceAccount:${var.encore_service_account}"
@@ -68,7 +73,9 @@ locals {
     job_runner = "projects/${var.project}/roles/academorixVisionJobRunner"
     # storage.objects.create, storage.objects.get, storage.objects.delete, storage.objects.list
     api_uploads = "projects/${var.project}/roles/academorixVisionApiUploads"
-    # storage.objects.get, storage.objects.delete
+    # storage.objects.create, storage.objects.get, storage.objects.delete (derived/ only: create backs the
+    # signed PUT URLs for the blurred copy and result.json, get the GPU job's signed GET of the blurred
+    # object, delete the cleanup when a job settles)
     api_results = "projects/${var.project}/roles/academorixVisionApiResults"
   }
 
@@ -76,6 +83,10 @@ locals {
   job_name   = "academorix-vision-worker"
   job_cpu    = "8"
   job_memory = "32Gi"
+
+  # The job's working space (the raw copy and the face-blurred copy): an in-memory volume of
+  # cpu_scratch_gib inside those 32 GiB, mounted here (job.tf).
+  job_scratch = "/scratch"
 
   rotation_period = "${var.kms_rotation_days * 86400}s"
 }

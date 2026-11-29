@@ -14,7 +14,8 @@ import { getOrm } from "./orm";
  * opt-in in both layers (never a minor, never staff by default), re-checked at every read, in
  * their language with their own first name — never a child's; the member marks only their own
  * send; staff read counts, never a person; the website bar is public, carries no field and no
- * person; another academy sees nothing of it.
+ * person, and shows only on a site open to the visitor (the visibility gate: a hidden site is
+ * `not_found`, the same answer as a host that isn't a site); another academy sees nothing of it.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -23,6 +24,19 @@ const code = async (p: Promise<unknown>) => {
     return "ok";
   } catch (e) {
     return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+/** The error a call rejects with, as a visitor sees it: code, message and details (null if it resolves). */
+const failure = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return null;
+  } catch (e) {
+    if (!(e instanceof Error)) return { code: undefined, message: String(e), details: undefined };
+    const c = "code" in e ? e.code : undefined;
+    const details = "details" in e ? e.details : undefined;
+    return { code: c, message: e.message, details };
   }
 };
 
@@ -466,5 +480,49 @@ describe("the academy website's bar (public, R1-100)", () => {
     const b = await marketing.websiteBar({ host: bHost }).catch(() => ({ bar: null }));
     expect(b.bar).toBeNull();
     expect(await code(marketing.websiteBar({ host: "nobody.example.org" }))).toBe("not_found");
+  });
+
+  it("asks the site's visibility gate: a hidden site is not found, like an unknown host", async () => {
+    const owner = { authData: W.owner };
+    const shown = await until(
+      () => marketing.websiteBar({ host }),
+      (x) => x.bar !== null,
+    );
+    expect(shown.bar?.body).toBe("Summer camp registration is open");
+    // What a host that isn't an academy site answers; a hidden site must answer exactly this.
+    const unknown = await failure(marketing.websiteBar({ host: "nobody.example.org" }));
+    expect(unknown?.code).toBe("not_found");
+    const hidden = (siteAccess?: string) => failure(marketing.websiteBar({ host, siteAccess }));
+    try {
+      // Password: not found without the visitor's access value (or with a forged one), the bar with it.
+      const password = "Summer-camp-preview-2026";
+      await marketing.saveSiteVisibility(
+        { idempotencyKey: idem(), mode: "password", password },
+        owner,
+      );
+      expect(await hidden()).toEqual(unknown);
+      expect(await hidden("1.forged")).toEqual(unknown);
+      const unlocked = await marketing.siteAccess({ host, password });
+      expect(unlocked.outcome).toBe("ok");
+      const open = await marketing.websiteBar({ host, siteAccess: unlocked.token ?? undefined });
+      expect(open.bar?.body).toBe("Summer camp registration is open");
+      // Maintenance and coming soon: not found for everyone, even with a valid access value.
+      const until30 = new Date(Date.now() + 86_400_000).toISOString();
+      await marketing.saveSiteVisibility(
+        { idempotencyKey: idem(), mode: "maintenance", maintenanceUntil: until30 },
+        owner,
+      );
+      expect(await hidden()).toEqual(unknown);
+      expect(await hidden(unlocked.token ?? undefined)).toEqual(unknown);
+      await marketing.saveSiteVisibility({ idempotencyKey: idem(), mode: "coming_soon" }, owner);
+      expect(await hidden()).toEqual(unknown);
+      expect(await hidden(unlocked.token ?? undefined)).toEqual(unknown);
+    } finally {
+      await marketing.saveSiteVisibility({ idempotencyKey: idem(), mode: "live" }, owner);
+    }
+    // Live again: the bar as before.
+    expect((await marketing.websiteBar({ host })).bar?.body).toBe(
+      "Summer camp registration is open",
+    );
   });
 });

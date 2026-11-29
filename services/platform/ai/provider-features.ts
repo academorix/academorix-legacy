@@ -9,7 +9,7 @@ import type { AiProviderId } from "./provider-policy";
  *   tools         yes (client-side)        yes (client-side tool calling, model card)
  *   streaming     yes                      yes
  *   webSearch     yes (server tools)       no — no server-side tools on Bedrock for GLM-5
- *   vision        yes (keyframes, 0041)    no — GLM-5 takes text only
+ *   vision        yes (keyframes, 0041)    yes — on the vision tier only (`ai.model.vision`, Kimi K2.5)
  *   promptCaching yes                      no — not applied (the cache markers are not sent)
  *   inferenceGeo  yes (`inference_geo`)    no — the region is the endpoint (`ai.bedrock.region`)
  *
@@ -17,6 +17,9 @@ import type { AiProviderId } from "./provider-policy";
  * later runs text, tools and streaming through the same Mantle path, and the rest stays off
  * until this matrix is widened on purpose. Source for GLM-5: the AWS model card
  * (docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html, read 2026-11-12).
+ * Vision on Bedrock (Idris r2, ACA-2616): a call that carries an image runs on the vision tier,
+ * whose allow-list holds only models whose model card takes images (Kimi K2.5, read 2026-11-28);
+ * every other Bedrock model is text only and is never sent an image (image-input.ts, engine.ts).
  */
 
 export const PROVIDER_FEATURES = [
@@ -47,7 +50,7 @@ export const CAPABILITY_MATRIX: Readonly<
     tools: true,
     streaming: true,
     webSearch: false,
-    vision: false,
+    vision: true,
     promptCaching: false,
     inferenceGeo: false,
   },

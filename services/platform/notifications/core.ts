@@ -49,7 +49,7 @@ import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import type { DispatchLane } from "./dispatch-request";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { sendEmail, sendPush, type SendOutcome } from "./channels";
+import { NO_PUSH_DEVICE, sendEmail, sendPush, type SendOutcome } from "./channels";
 import { emailHash, emailSuppressed } from "./suppressions";
 import { textSuppressed } from "./text-suppressions";
 import { ERASED, linkContact, recipientErased } from "./contact-members";
@@ -483,6 +483,20 @@ export async function deliverIntent(
         priority: deliveryPriority(n.category, d.channel),
       });
     }
+    await recordNoDevicePushes(
+      em,
+      [
+        {
+          notificationId: n.id,
+          recipientUserId: n.recipientUserId,
+          category: n.category,
+          kind: n.kind,
+          data: n.data,
+          plan,
+        },
+      ],
+      now,
+    );
     await em.flush();
     return { notificationId: n.id, duplicate: false, decisions, due };
   });
@@ -509,6 +523,70 @@ export function deliveryPriority(category: string, channel: string): number {
   if (category === "safeguarding") return channel === "push" ? 0 : 1;
   if (category === "announcements" || category === "marketing") return 8;
   return 5;
+}
+
+/** An emergency alert: safety's broadcast (`emergency_alert` with a `broadcastId`, ACA-2251). */
+export const isEmergencyAlert = (n: { category: string; kind: string; data?: unknown }) =>
+  n.category === "safeguarding" &&
+  n.kind === "emergency_alert" &&
+  typeof (n.data as Record<string, unknown> | null | undefined)?.broadcastId === "string";
+
+/** What `recordNoDevicePushes` needs of one notice written here. */
+type NoDeviceCandidate = {
+  notificationId: string;
+  recipientUserId: string;
+  category: string;
+  kind: string;
+  data?: unknown;
+  plan: ReturnType<typeof shouldDeliver>;
+};
+
+/** Skipped push rows per statement. */
+const NO_DEVICE_CHUNK = 500;
+
+/**
+ * ACA-2251: an emergency alert's push to a member with no working device is still written, as a
+ * skipped push row ("no registered device", priority 0): the outbox `reportUndeliveredEmergencies`
+ * reads, so the roll-call shows them "not delivered, no working device" and staff phone them.
+ * Nothing is sent; the SMS fallback is unchanged. Called for the notices written in this
+ * transaction only (a duplicate writes nothing), by `deliverIntent` and fanout.ts `recordChunk`.
+ */
+export async function recordNoDevicePushes(
+  em: EntityManager,
+  written: readonly NoDeviceCandidate[],
+  now: Date,
+): Promise<void> {
+  const rows: unknown[][] = [];
+  for (const w of written) {
+    if (!isEmergencyAlert(w)) continue;
+    const push = w.plan.decisions.find((d) => d.channel === "push");
+    if (push?.action !== "skip" || push.reason !== "no_push_permission") continue;
+    rows.push([
+      fromPublicId("delivery", newPublicId("delivery")),
+      fromPublicId("notification", w.notificationId),
+      fromPublicId("user", w.recipientUserId),
+      JSON.stringify([{ at: now.toISOString(), status: "skipped", error: NO_PUSH_DEVICE }]),
+      now.toISOString(),
+      NO_PUSH_DEVICE,
+      now.toISOString(),
+      now.toISOString(),
+    ]);
+  }
+  for (let c = 0; c < rows.length; c += NO_DEVICE_CHUNK) {
+    const part = rows.slice(c, c + NO_DEVICE_CHUNK);
+    await em.execute(
+      `INSERT INTO deliveries (id, tenant_id, notification_id, recipient_user_id, channel, mode, status,
+                               attempts, provider_ref, send_at, next_retry_at, last_error, created_at,
+                               updated_at, priority)
+       VALUES ${part
+         .map(
+           () =>
+             `(?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, 'push', 'instant', 'skipped', ?::jsonb, NULL, ?::timestamptz, NULL, ?, ?::timestamptz, ?::timestamptz, 0)`,
+         )
+         .join(", ")}`,
+      part.flat(),
+    );
+  }
 }
 
 /** Highest priority the urgent lane takes. */
@@ -2818,6 +2896,11 @@ export function overrideUndeliveredPublisher(fn: UndeliveredPublish | null): voi
  * roll-call, the emergency heartbeat unhealthy until acknowledged), then marked
  * `undelivered_reported_at`: the row is the outbox, so a publish that fails is tried again by the
  * next deliveries cron, and safety's handler is idempotent. Ids only. Returns how many.
+ *
+ * ACA-2251: a push that could not go at all is reported the same way with `reason: "no_device"`:
+ * `bounced` (every token dead) or `skipped` with "no registered device" (no working device, at
+ * planning or at send). Those never page whoever is on call (stale tokens are common) and never
+ * hold safety's heartbeat; staff phone them from the roll-call.
  */
 export async function reportUndeliveredEmergencies(
   tenantId: string,
@@ -2826,20 +2909,32 @@ export async function reportUndeliveredEmergencies(
   const since = new Date(now.getTime() - UNDELIVERED_REPORT_WINDOW_MS).toISOString();
   const tenant = fromPublicId("tenant", tenantId);
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ id: string; user_id: string; channel: string; broadcast: string; at: Date }[]>(
+    em.execute<
+      {
+        id: string;
+        user_id: string;
+        channel: string;
+        broadcast: string;
+        at: Date;
+        reason: "failed" | "no_device";
+      }[]
+    >(
       `SELECT d.id::text AS id, d.recipient_user_id::text AS user_id, d.channel,
-              n.data->>'broadcastId' AS broadcast, d.updated_at AS at
+              n.data->>'broadcastId' AS broadcast, d.updated_at AS at,
+              CASE WHEN d.status = 'failed' THEN 'failed' ELSE 'no_device' END AS reason
          FROM deliveries d
          JOIN notifications n ON n.id = d.notification_id AND n.tenant_id = d.tenant_id
-        WHERE d.tenant_id = ?::uuid AND d.priority = 0 AND d.status = 'failed'
+        WHERE d.tenant_id = ?::uuid AND d.priority = 0
+          AND (d.status IN ('failed', 'bounced') OR (d.status = 'skipped' AND d.last_error = ?))
           AND d.next_retry_at IS NULL AND d.undelivered_reported_at IS NULL
           AND d.updated_at > ?::timestamptz
           AND n.kind = 'emergency_alert' AND n.data->>'broadcastId' IS NOT NULL
         ORDER BY d.updated_at LIMIT 500`,
-      [tenant, since],
+      [tenant, NO_PUSH_DEVICE, since],
     ),
   );
   const reported: string[] = [];
+  let failedCount = 0;
   for (const r of rows) {
     const msg: EmergencyDeliveryFailedV1 = {
       version: 1,
@@ -2849,11 +2944,13 @@ export async function reportUndeliveredEmergencies(
       deliveryId: toPublicId("delivery", r.id),
       channel: r.channel,
       failedAt: new Date(r.at).toISOString(),
+      reason: r.reason,
     };
     try {
       if (undeliveredOverride) await undeliveredOverride(msg);
       else await emergencyDeliveryFailed.publish(msg);
       reported.push(r.id);
+      if (r.reason === "failed") failedCount++;
     } catch (e) {
       warn("emergency delivery failure not reported; the next cron retries", {
         deliveryId: msg.deliveryId,
@@ -2869,8 +2966,15 @@ export async function reportUndeliveredEmergencies(
       [now.toISOString(), tenant, `{${reported.join(",")}}`],
     ),
   );
-  // Pages whoever is on call (the log alert): counts only, never a recipient or a child.
-  error("emergency delivery failed", { tenant: tenantId, recipients: reported.length });
+  // A failure pages whoever is on call (the log alert): counts only, never a recipient or a child.
+  // No working device is common (stale tokens): logged, never paged (ACA-2251).
+  if (failedCount)
+    error("emergency delivery failed", { tenant: tenantId, recipients: failedCount });
+  if (reported.length > failedCount)
+    warn("emergency delivery: no working device", {
+      tenant: tenantId,
+      recipients: reported.length - failedCount,
+    });
   return reported.length;
 }
 

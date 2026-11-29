@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves the real video storage refuses everything while the privacy switch is off and behaves (parts, resume, complete, remove, erase) once open, against the fake S3.
+// Purpose: proves the real video storages refuse everything while the privacy switch is off and behave once open: the S3 one (parts, resume, complete, remove, erase) against the fake S3, the Doha GCS one (one resumable session, complete, signed read, remove, erase, deletion sweep) against the fake GCS through the files endpoints.
 // Boundary: no real bucket, no real key; the S3 environment is injected.
 // Runtime: vitest (encore test)
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
@@ -13,10 +13,24 @@ import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
 import { careFiles } from "./bucket";
 import { onTenantErasure } from "./erasure";
 import { FileRow } from "./entities";
+import { FakeGcs, fakeGcsIdentity } from "./fake-gcs";
 import { FakeS3 } from "./fake-s3";
-import { getOrm } from "./orm";
-import { VIDEO_BUCKET_REGION, videoBucketFor, videoTarget } from "./video-bucket";
 import {
+  GCS_CHUNK_BYTES,
+  GCS_SESSION_TTL_S,
+  VIDEO_GCS_LOCATION,
+  type GcsVideoSource,
+} from "./gcs-video";
+import { getOrm } from "./orm";
+import {
+  gcsVideoBucketFor,
+  VIDEO_BUCKET_REGION,
+  VIDEO_GCS_BUCKET_BY_ENV_NAME,
+  videoBucketFor,
+  videoTarget,
+} from "./video-bucket";
+import {
+  gcsVideoStorage,
   isVideoStorageRefusal,
   LocalFakeVideoStorage,
   MATCH_VIDEO_PURPOSE,
@@ -93,6 +107,12 @@ const refusal = async (p: Promise<unknown>) => {
   }
 };
 const REFUSED = `failed_precondition: ${VIDEO_STORAGE_NOT_CONFIGURED}`;
+
+/** The value, or the test fails here (no non-null assertion). */
+function must<T>(v: T | null | undefined, what = "a value"): T {
+  if (v === null || v === undefined) throw new Error(`test: expected ${what}`);
+  return v;
+}
 
 const tenantUuid = () => fromPublicId("tenant", newPublicId("tenant"));
 const keyFor = (tenant: string, area: "video" | "skills" = "video") =>
@@ -752,5 +772,298 @@ describe("deleting video reaches the real bucket whatever the provider flag says
       await careFiles.upload(`${key}/p/${n}`, Buffer.alloc(10), { contentType: "video/mp4" });
     await s.remove(key, size, s.partSizeFor(size));
     for (const n of [1, 2, 3]) expect(await careFiles.exists(`${key}/p/${n}`)).toBe(false);
+  });
+});
+
+/*
+ * The Doha bucket (ADR 0073, provider "gcs"; gcs-video.ts has the store's own tests under plain
+ * vitest). Here: the wiring in the service — the production source refuses, the refusal is the one
+ * the callers know, the caller's academy comes from its tenant id, the files endpoints hand out
+ * one resumable session, and deletion reaches the Doha bucket whichever store the flag picks.
+ */
+const GCS_BUCKET = "academorix-video-test-doha";
+const gcsOver = (gcs: FakeGcs, over: Partial<GcsVideoSource> = {}) =>
+  gcsVideoStorage(async () => ({
+    privacySigned: true,
+    bucket: { bucket: GCS_BUCKET, location: VIDEO_GCS_LOCATION },
+    identity: fakeGcsIdentity(),
+    fetch: gcs.fetch,
+    ...over,
+  }));
+
+describe("the Doha bucket behind the seam", () => {
+  it("the production source refuses in tests: privacy off, no bucket mapped, not on GCP; deletion skips it", async () => {
+    const s = gcsVideoStorage();
+    expect(s.name).toBe("gcs");
+    for (const call of [
+      () => s.assertReady(),
+      () => s.createUpload({ objectKey: keyFor(tenantUuid()), mime: "video/mp4", sizeBytes: 1 }),
+      () => s.completedSize(keyFor(tenantUuid())),
+      () => s.readUrls(keyFor(tenantUuid()), 1, 1, 60),
+      () => s.stageLocal(),
+      () => s.remove(keyFor(tenantUuid())),
+      () => s.removeTenantObjects(tenantUuid()),
+      () => s.countTenantObjects(tenantUuid()),
+    ])
+      expect(await refusal(call())).toBe(REFUSED);
+    expect(VIDEO_GCS_BUCKET_BY_ENV_NAME).toEqual({});
+    expect(gcsVideoBucketFor("production-gcp")).toBeNull();
+  });
+
+  it("the bucket map takes me-central1 only, exact environment names only", () => {
+    const doha = { bucket: GCS_BUCKET, location: "me-central1" };
+    expect(gcsVideoBucketFor("staging-gcp", { "staging-gcp": doha })).toEqual(doha);
+    expect(gcsVideoBucketFor("staging", { "staging-gcp": doha })).toBeNull();
+    expect(gcsVideoBucketFor("toString", { "staging-gcp": doha })).toBeNull();
+    expect(() =>
+      gcsVideoBucketFor("staging-gcp", {
+        "staging-gcp": { bucket: GCS_BUCKET, location: "europe-west1" },
+      }),
+    ).toThrow(/stays in me-central1/);
+  });
+
+  it("the caller's academy comes from its tenant id: a key under another academy is refused", async () => {
+    const gcs = new FakeGcs(GCS_BUCKET);
+    const s = gcsOver(gcs);
+    const t = newPublicId("tenant");
+    const mine = fromPublicId("tenant", t);
+    const ok = await s.createUpload({
+      objectKey: keyFor(mine),
+      mime: "video/mp4",
+      sizeBytes: 10,
+      tenantId: t,
+    });
+    expect(ok.resumable).toBeDefined();
+    expect(
+      await code(
+        s.createUpload({
+          objectKey: keyFor(tenantUuid()),
+          mime: "video/mp4",
+          sizeBytes: 10,
+          tenantId: t,
+        }),
+      ),
+    ).toMatch(/outside the caller's academy/);
+    expect(gcs.sessions.size).toBe(1);
+  });
+
+  it("deletion reaches the Doha bucket with the fake as the primary and the switch off; unmapped, it is skipped", async () => {
+    const gcs = new FakeGcs(GCS_BUCKET);
+    const tenant = tenantUuid();
+    const key = keyFor(tenant);
+    // The Doha bucket keeps each original under raw/ (gcs-video.ts).
+    gcs.objects.set(`raw/${key}`, { size: 10, contentType: "video/mp4" });
+    gcs.objects.set(`raw/${keyFor(tenant, "skills")}`, { size: 10, contentType: "video/mp4" });
+    const closed = gcsOver(gcs, { privacySigned: false });
+    const s = withRealBucketDeletion(
+      new LocalFakeVideoStorage(),
+      closed,
+      gcsOver(gcs, { bucket: null }),
+    );
+    await s.remove(key, 10, 8 * MIB);
+    expect(gcs.objects.has(`raw/${key}`)).toBe(false);
+    expect(await s.countTenantObjects(tenant)).toBe(1);
+    expect(await s.removeTenantObjects(tenant)).toBe(1);
+    expect(await s.countTenantObjects(tenant)).toBe(0);
+    // A mapped bucket this runtime can't act for: the deletion fails (retried), never "nothing there".
+    const noIdentity = withRealBucketDeletion(
+      new LocalFakeVideoStorage(),
+      gcsOver(gcs, { identity: null }),
+    );
+    await expect(noIdentity.remove(key, 10, 8 * MIB)).rejects.toThrow(/deletion will be retried/);
+  });
+});
+
+describe("the Doha bucket through the files endpoints", () => {
+  let w: OpsWorld;
+  beforeAll(async () => {
+    w = await opsWorld("gcsvid");
+  });
+  afterEach(() => setVideoStorageForTests(null));
+
+  const rowsOf = async (ownerId: string) =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, (em) => em.count(FileRow, { ownerId }));
+
+  it("switch off: a request refuses, leaves no row and never reaches GCS", async () => {
+    const gcs = new FakeGcs(GCS_BUCKET);
+    setVideoStorageForTests(gcsOver(gcs, { privacySigned: false }));
+    const ownerId = newPublicId("videoMatch");
+    expect(
+      await code(
+        files.requestVideoUpload(
+          { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 100 * MIB },
+          { authData: w.headCoach },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(await rowsOf(ownerId)).toBe(0);
+    expect(gcs.calls).toEqual([]);
+  });
+
+  it("open: one resumable session under the academy's prefix, complete, a signed read for the worker, removed with its owner", async () => {
+    const gcs = new FakeGcs(GCS_BUCKET);
+    setVideoStorageForTests(gcsOver(gcs));
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    const size = 2 * GIB - 1000;
+    const before = Date.now();
+    const up = await files.requestVideoUpload(
+      { ownerId, name: "u10 vs sharks.mp4", mime: "video/mp4", sizeBytes: size },
+      as,
+    );
+    expect(up.file.status).toBe("pending");
+    expect(up.parts).toEqual([]);
+    expect(up.resumable?.chunkBytes).toBe(GCS_CHUNK_BYTES);
+    const ttl = (Date.parse(up.expiresAt) - before) / 1000;
+    expect(ttl).toBeGreaterThan(GCS_SESSION_TTL_S - 10);
+    expect(ttl).toBeLessThanOrEqual(GCS_SESSION_TTL_S + 10);
+    // The session is for this academy's object only, its size pinned.
+    const first = must([...gcs.sessions.values()][0], "an upload session");
+    expect(first.name.startsWith(`raw/${fromPublicId("tenant", w.tenantId)}/video/`)).toBe(true);
+    expect(first.size).toBe(size);
+    // The app asks again (a replay, an origin): a new session for the same object, origin bound.
+    const again = await files.resignVideoUpload(
+      { ownerId, fileId: up.file.id, origin: "https://console.academorix.com" },
+      as,
+    );
+    expect(again.pending).toBe(true);
+    expect(again.parts).toEqual([]);
+    const start = gcs.calls.filter((c) => c.method === "POST").at(-1)!;
+    expect(start.headers["origin"]).toBe("https://console.academorix.com");
+    // Not complete until the last byte lands.
+    expect(gcs.upload(again.resumable!.url, GCS_CHUNK_BYTES)).toBe(308);
+    expect(await code(files.completeVideoUpload({ ownerId, fileId: up.file.id }, as))).toBe(
+      "failed_precondition",
+    );
+    expect(gcs.upload(again.resumable!.url)).toBe(200);
+    const done = await files.completeVideoUpload({ ownerId, fileId: up.file.id }, as);
+    expect(done.file.status).toBe("stored");
+    // The row keeps the academy key; the bucket object is that key under raw/.
+    expect(gcs.objects.get(`raw/${done.objectKey}`)?.size).toBe(size);
+    // A replay after completion hands out nothing to upload.
+    const after = await files.resignVideoUpload({ ownerId, fileId: up.file.id }, as);
+    expect(after.pending).toBe(false);
+    expect(after.resumable).toBeUndefined();
+    // The worker's read: one short signed GET of the whole object, no token in it.
+    const input = await files.videoJobInputUrls({
+      tenantId: w.tenantId,
+      ownerId,
+      fileId: up.file.id,
+    });
+    expect(input.parts).toHaveLength(1);
+    const raw = must(input.parts[0], "the read link");
+    expect(raw.url).toContain(`https://storage.googleapis.com/${GCS_BUCKET}/raw/`);
+    expect(raw.url).toContain("X-Goog-Signature=");
+    // Removed with its owner: object and row gone.
+    expect(
+      (await files.removeOwnedFiles({ ownerId, purpose: MATCH_VIDEO_PURPOSE }, as)).removed,
+    ).toBe(1);
+    expect(gcs.objects.size).toBe(0);
+    expect(await rowsOf(ownerId)).toBe(0);
+  });
+
+  it("job outputs with the Doha store: create-only signed PUTs in derived/ per attempt, read back bounded, swept but a live blurred copy", async () => {
+    const gcs = new FakeGcs(GCS_BUCKET);
+    setVideoStorageForTests(gcsOver(gcs));
+    const jobId = newPublicId("videoJob");
+    const t = fromPublicId("tenant", w.tenantId);
+    const j = fromPublicId("videoJob", jobId);
+    // Without the job's attempt there is no Doha output URL.
+    expect(
+      await code(files.videoJobOutputUrls({ tenantId: w.tenantId, jobId, names: ["result.json"] })),
+    ).toBe("invalid_argument");
+    const out = await files.videoJobOutputUrls({
+      tenantId: w.tenantId,
+      jobId,
+      names: ["result.json", "blurred.mp4"],
+      blur: true,
+      attempt: 2,
+    });
+    const byName = new Map(out.urls.map((u) => [u.name, u]));
+    const put = must(byName.get("result.json"), "the result link");
+    expect(decodeURIComponent(new URL(put.url).pathname)).toBe(
+      `/${GCS_BUCKET}/derived/${t}/${j}/2/result.json`,
+    );
+    expect(put.headers).toEqual({
+      "content-type": "application/json",
+      "x-goog-if-generation-match": "0",
+    });
+    expect(byName.get("blurred.mp4")?.headers?.["content-type"]).toBe("video/mp4");
+    // A blur job writes its result and copy only; another name is refused.
+    expect(
+      await code(
+        files.videoJobOutputUrls({
+          tenantId: w.tenantId,
+          jobId,
+          names: ["hlc_AbCdEfGh12.mp4"],
+          blur: true,
+          attempt: 2,
+        }),
+      ),
+    ).toBe("invalid_argument");
+    // The worker's side: create once, never overwrite.
+    const body = new TextEncoder().encode('{"schemaVersion":1}');
+    const putHeaders = must(put.headers, "the result link's headers");
+    expect(gcs.put(put.url, putHeaders, body, new Date())).toBe(200);
+    expect(gcs.put(put.url, putHeaders, body, new Date())).toBe(412);
+    const blurred = must(byName.get("blurred.mp4"), "the blurred copy's link");
+    const blurredHeaders = must(blurred.headers, "the blurred copy's headers");
+    expect(gcs.put(blurred.url, blurredHeaders, new Uint8Array(42), new Date())).toBe(200);
+    expect(
+      (await files.readVideoJobResult({ tenantId: w.tenantId, jobId, attempt: 2 })).result,
+    ).toEqual({ schemaVersion: 1 });
+    expect(
+      (await files.readVideoJobResult({ tenantId: w.tenantId, jobId, attempt: 1 })).result,
+    ).toBeNull();
+    // The GPU job's input: one signed GET of the blurred copy in derived/, never raw/.
+    const input = await files.videoJobDerivedInputUrl({
+      tenantId: w.tenantId,
+      jobId,
+      attempt: 2,
+      ttlSeconds: 900,
+    });
+    expect(input.parts).toHaveLength(1);
+    const read = must(input.parts[0], "the blurred copy's read link");
+    expect(read.sizeBytes).toBe(42);
+    const path = decodeURIComponent(new URL(read.url).pathname);
+    expect(path).toBe(`/${GCS_BUCKET}/derived/${t}/${j}/2/blurred.mp4`);
+    expect(new URL(read.url).searchParams.get("X-Goog-Expires")).toBe("900");
+    expect(
+      await code(
+        files.videoJobDerivedInputUrl({ tenantId: w.tenantId, jobId, attempt: 1, ttlSeconds: 900 }),
+      ),
+    ).toBe("not_found");
+    // Settling keeps a live blurred copy; the blur's expiry removes it.
+    await files.removeVideoJobOutputs({ tenantId: w.tenantId, jobId, keepBlurred: true });
+    expect([...gcs.objects.keys()]).toEqual([`derived/${t}/${j}/2/blurred.mp4`]);
+    await files.removeVideoJobOutputs({ tenantId: w.tenantId, jobId });
+    expect(gcs.objects.size).toBe(0);
+  });
+
+  it("tenant erasure sweeps the academy's prefixes in the Doha bucket, switch off too, and nothing of another academy", async () => {
+    const t = newPublicId("tenant");
+    const uuid = fromPublicId("tenant", t);
+    const gcs = new FakeGcs(GCS_BUCKET);
+    const theirs = `raw/${keyFor(tenantUuid())}`;
+    for (const k of [
+      `raw/${keyFor(uuid)}`,
+      `raw/${keyFor(uuid, "skills")}`,
+      // The bare layout before phase B and a derived/ blurred copy go too.
+      keyFor(uuid),
+      `derived/${uuid}/${tenantUuid()}/1/blurred.mp4`,
+      theirs,
+    ])
+      gcs.objects.set(k, { size: 1, contentType: "video/mp4" });
+    setVideoStorageForTests(gcsOver(gcs, { privacySigned: false }));
+    await onTenantErasure({
+      version: 1 as const,
+      dedupeKey: `erasure:${t}:gcs-video-bucket:due`,
+      tenantId: t,
+      kind: "due",
+      source: "owner",
+      eraseAfter: null,
+      occurredAt: new Date().toISOString(),
+    });
+    expect([...gcs.objects.keys()]).toEqual([theirs]);
   });
 });

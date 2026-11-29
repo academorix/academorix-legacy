@@ -22,7 +22,7 @@ import {
 } from "./entities";
 import { getOrm } from "./orm";
 import { kindReason, trackIsOurs, trackShapeReason, whenReason, whereReason } from "./events-rules";
-import { isOurs, matchSample } from "./pipeline";
+import { isOurs, matchResultFacts } from "./pipeline";
 import type { VideoEventWire, VideoEventsWire } from "./wire";
 
 /*
@@ -219,7 +219,8 @@ export const videoEvents = api(
             removedAt: e.removedAt?.toISOString() ?? null,
           })),
           editable: m.status === "review",
-          sample: await matchSample(em, m.id),
+          // `sample` and `processedIn` of the run whose result these events are.
+          ...(await matchResultFacts(em, m.id)),
         };
       });
     }),
@@ -255,7 +256,7 @@ export const addVideoEvent = api(
             throw APIError.failedPrecondition(`A match holds at most ${MAX_EVENTS} events`);
           const job = await em.findOne(
             VideoJobRow,
-            { matchId: m.id as never, status: "succeeded" },
+            { matchId: m.id as never, kind: "match", status: "succeeded" },
             { orderBy: { createdAt: "desc" } },
           );
           if (!job) throw APIError.failedPrecondition(NOT_REVIEWABLE);

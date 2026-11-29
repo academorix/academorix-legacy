@@ -1,12 +1,31 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { engineFor, FAKE_PREFIX } from "./engine";
+import { assertRouteApproved, engineFor, FAKE_PREFIX } from "./engine";
 import { FAKE_BEDROCK_PREFIX } from "../../lib/ai/bedrock-mantle-fake";
 import { fakeAi } from "./fake-ai";
 
 /* Row 14.25 (provider-fakes brief, step 2): the AI fake behind `engineFor()`. */
 
 const req = (prompt: string) => ({ system: "Be brief.", prompt, maxOutputTokens: 100 });
+
+describe("the AI route gate is the engine's first check (ACA-2616 r3, bedrock-route-gate.ts)", () => {
+  it("builds no engine, fake or real, for a place legal v1.0 does not name", () => {
+    expect(() => assertRouteApproved("bedrock", "eu-north-1", "us")).not.toThrow();
+    expect(() => assertRouteApproved("anthropic", null, "us")).not.toThrow();
+    expect(() => engineFor("bedrock", "zai.glm-5", "us", "us-west-2")).toThrow(
+      "Amazon Bedrock can't run in us-west-2",
+    );
+    expect(() => engineFor("bedrock", "zai.glm-5", "us", "eu-west-1")).toThrow(
+      "Amazon Bedrock can't run in eu-west-1",
+    );
+    expect(() => engineFor("anthropic", "claude-sonnet-5-5", "global")).toThrow(
+      "The Claude API can't run with inference location global",
+    );
+    expect(engineFor("bedrock", "zai.glm-5", "us", "eu-north-1")).toMatchObject({
+      provider: "bedrock",
+    });
+  });
+});
 
 describe("fakeAi", () => {
   let llm: ReturnType<typeof fakeAi>;

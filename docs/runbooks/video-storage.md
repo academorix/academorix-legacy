@@ -12,6 +12,57 @@ call (`files_video_storage_not_configured`) and match video keeps using the loca
 (`video.storage.provider` = `fake` in every environment). **The last step, the privacy switch, is
 yours only after you have signed the video privacy assessment** (`docs/policies/dpia-video-analysis.md`).
 
+## The Doha bucket (GCS, ADR 0073): the path to use
+
+Children's match video stays in **GCP me-central1 (Doha)** (ADR 0073, CTO ruling 27 Nov). The store
+is `GcsResumableVideoStorage` (`services/platform/files/gcs-video.ts`), chosen by
+`video.storage.provider` = `gcs`. The S3 bucket described further down (ADR 0045) is **superseded**:
+it stays refused everywhere and is kept only in the deletion sweep until a later step removes it.
+Do not create the AWS bucket or its IAM user.
+
+**How it works.** One GCS resumable session per pending video, for exactly the object the server
+named (`<academy uuid>/video/<file uuid>` or `.../skills/...`; never from the client). The declared
+size and content type are pinned on the session and it can only create the object, never overwrite
+one. The session URI is a bearer credential valid for up to a week: it goes back to the uploader in
+the (sensitive) response only and is never logged, stored or cached; the app sends the bytes in
+order, 32 MiB at a time, and asks again with the same idempotency key only when the session is
+gone. The worker reads with one V4 signed GET URL (short-lived), signed by the service's own
+runtime service account through IAM `signBlob`: **there is no key and no secret**. Deletion (purge,
+removed file, academy erasure) needs only the bucket and the runtime identity.
+
+**What stops it from running by accident** (all must hold; deletion needs only 2 and 3):
+
+1. `video.privacy.assessmentSigned` is on (only after the owner signs the DPIA);
+2. the environment has its bucket in `VIDEO_GCS_BUCKET_BY_ENV_NAME` (`video-bucket.ts`, empty today).
+   The map is validated when the files service starts: a location other than exactly
+   `me-central1` throws, so the service does not start with video pointed elsewhere;
+3. the service runs on GCP (the metadata server gives its identity); anywhere else it refuses;
+4. GCS itself reports the bucket as the **region** `ME-CENTRAL1` (asked before the first use; a
+   multi-region, dual-region or any other region refuses);
+5. `video.storage.provider` is `gcs`.
+
+**Infrastructure (a later, owner-approved step; nothing here is applied by agents):**
+
+- a private bucket per environment in **me-central1** (single region): uniform bucket-level access,
+  public access prevention enforced, object versioning off, a lifecycle rule deleting raw video
+  under `*/video/` and `*/skills/` after 30 days (this also removes an object a session created
+  after an academy's erasure: GCS cannot list or cancel sessions by object name), CMEK in
+  me-central1 if the DPIA asks for it;
+- CORS for the app's own origins only: methods `PUT`, `OPTIONS`; request headers `Content-Range`,
+  `Content-Type`; response headers `Range` (the app reads how much a session holds from it);
+- IAM: the Encore service's runtime service account gets object create / get / delete / list on
+  this bucket only (for example `roles/storage.objectAdmin` on the bucket) and Service Account
+  Token Creator **on itself** (for `signBlob`); nothing at project level;
+- then fill `VIDEO_GCS_BUCKET_BY_ENV_NAME` with `{ bucket, location: "me-central1" }` (a code
+  change), choose `gcs` per environment, and only after the owner signs, the privacy switch.
+
+Staging uses synthetic or licensed adult footage only; never children's footage.
+
+## The superseded S3 bucket (ADR 0045, refused everywhere)
+
+The sections below describe the earlier AWS path. They are kept for the record and for the deletion
+sweep; do not follow them.
+
 **Who does what.** The owner does the AWS, Infisical and signing steps; an operator flips the flags.
 Agents never see or set a value: they only use names. No `encore secret set` by hand and no `.env`
 file: values live in Infisical and are synced (as in `docs/runbooks/video-worker.md` step 7).
@@ -28,7 +79,8 @@ switch must never leave video that cannot be purged.)
 3. both secrets `VideoBucketAwsAccessKeyId` and `VideoBucketAwsSecretAccessKey` have a value;
 4. the flag `video.storage.provider` is `s3` (otherwise the fake is used and the bucket is not asked).
 
-The region is fixed in code to **me-central-1**: children's video stays in the UAE.
+The S3 region is fixed in code to **me-central-1**. History: this plan kept children's video in the UAE;
+ADR 0073 superseded it, and children's video is stored in Qatar (Doha) in the GCS store above.
 
 ## 1. Create the private bucket (once per environment)
 

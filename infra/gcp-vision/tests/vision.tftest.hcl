@@ -202,7 +202,8 @@ run "the_whole_stack_has_the_ruled_shape" {
     error_message = "the video key rotates every 90 days, in a Doha key ring"
   }
 
-  # The job: CPU, 8 vCPU / 32 GiB, one task, 12 hours, one retry.
+  # The job: CPU, 8 vCPU / 32 GiB, one task, 12 hours, one retry; its working space (the face-blur pass)
+  # a 12 GiB in-memory volume at VIDEO_SCRATCH_DIR.
   assert {
     condition = alltrue([
       google_cloud_run_v2_job.worker[0].location == "me-central1",
@@ -212,12 +213,23 @@ run "the_whole_stack_has_the_ruled_shape" {
       google_cloud_run_v2_job.worker[0].template[0].template[0].service_account == "academorix-vision-worker@academorix-staging.iam.gserviceaccount.com",
       google_cloud_run_v2_job.worker[0].template[0].template[0].containers[0].resources[0].limits.cpu == "8",
       google_cloud_run_v2_job.worker[0].template[0].template[0].containers[0].resources[0].limits.memory == "32Gi",
+      google_cloud_run_v2_job.worker[0].template[0].template[0].volumes[0].empty_dir[0].medium == "MEMORY",
+      google_cloud_run_v2_job.worker[0].template[0].template[0].volumes[0].empty_dir[0].size_limit == "12Gi",
+      google_cloud_run_v2_job.worker[0].template[0].template[0].containers[0].volume_mounts[0].mount_path == "/scratch",
+      { for e in google_cloud_run_v2_job.worker[0].template[0].template[0].containers[0].env : e.name => e.value }["VIDEO_SCRATCH_DIR"] == "/scratch",
     ])
-    error_message = "the job is one 8 vCPU / 32 GiB task in me-central1, 12 hours, 1 retry, as the worker account"
+    error_message = "the job is one 8 vCPU / 32 GiB task in me-central1, 12 hours, 1 retry, as the worker account, with a 12 GiB in-memory volume at VIDEO_SCRATCH_DIR"
+  }
+
+  # derived/ (the blurred copy, result.json) is deleted at 2 days, outliving the GPU deadline.
+  assert {
+    condition     = contains([for r in google_storage_bucket.video[0].lifecycle_rule : one(r.condition).age if one(r.action).type == "Delete" && one(r.condition).matches_prefix == tolist(["derived/"])], 2)
+    error_message = "derived/ is deleted 2 days after it was written"
   }
 
   # Least privilege: the job's whole policy is one binding (the API's runner role), the video bucket's is
-  # exactly four conditional bindings, the models bucket's is the worker's read.
+  # exactly three conditional bindings (no create grant for the worker: derived/ writes are API-signed
+  # URLs), the models bucket's is the worker's read.
   assert {
     condition = (
       length(data.google_iam_policy.job[0].binding) == 1 &&
@@ -229,14 +241,17 @@ run "the_whole_stack_has_the_ruled_shape" {
   }
   assert {
     condition = (
-      length(data.google_iam_policy.video[0].binding) == 4 &&
+      length(data.google_iam_policy.video[0].binding) == 3 &&
       alltrue([for b in data.google_iam_policy.video[0].binding : length(b.members) == 1 && length(b.condition) == 1])
     )
-    error_message = "the video bucket has exactly four bindings, one member each, every one conditional on a prefix"
+    error_message = "the video bucket has exactly three bindings, one member each, every one conditional on a prefix"
   }
   assert {
-    condition     = toset([for b in data.google_iam_policy.video[0].binding : b.role if contains(b.members, "serviceAccount:academorix-vision-worker@academorix-staging.iam.gserviceaccount.com")]) == toset(["roles/storage.objectViewer", "roles/storage.objectCreator"])
-    error_message = "the worker reads raw uploads and creates job outputs, nothing else"
+    condition = (
+      [for b in data.google_iam_policy.video[0].binding : b.role if contains(b.members, "serviceAccount:academorix-vision-worker@academorix-staging.iam.gserviceaccount.com")] == ["roles/storage.objectViewer"] &&
+      alltrue([for b in data.google_iam_policy.video[0].binding : one(b.condition).expression == "resource.name.startsWith(\"projects/_/buckets/academorix-staging-vision-video/objects/raw/\")" if contains(b.members, "serviceAccount:academorix-vision-worker@academorix-staging.iam.gserviceaccount.com")])
+    )
+    error_message = "the worker reads raw uploads only; it writes nothing with its own identity"
   }
   assert {
     condition     = length(data.google_iam_policy.eval[0].binding) == 0
@@ -452,8 +467,9 @@ run "the_gpu_stack_has_the_ruled_shape" {
     error_message = "the GPU image repository is academorix-vision-gpu in europe-west4"
   }
 
-  # Least privilege: only the API runs the GPU job; the GPU account creates under derived/ in Doha and
-  # reads the weights, and reads no video at all.
+  # Least privilege: only the API runs the GPU job; the GPU account reads the weights and holds nothing on
+  # the video bucket (it reads a signed URL of the blurred derived/ object and writes result.json by a
+  # signed PUT URL, both carrying the API's grants).
   assert {
     condition = (
       length(data.google_iam_policy.gpu_job[0].binding) == 1 &&
@@ -465,11 +481,10 @@ run "the_gpu_stack_has_the_ruled_shape" {
   }
   assert {
     condition = (
-      length(data.google_iam_policy.video[0].binding) == 5 &&
-      [for b in data.google_iam_policy.video[0].binding : b.role if contains(b.members, "serviceAccount:academorix-vision-gpu@academorix-staging.iam.gserviceaccount.com")] == ["roles/storage.objectCreator"] &&
-      alltrue([for b in data.google_iam_policy.video[0].binding : one(b.condition).expression == "resource.name.startsWith(\"projects/_/buckets/academorix-staging-vision-video/objects/derived/\")" if contains(b.members, "serviceAccount:academorix-vision-gpu@academorix-staging.iam.gserviceaccount.com")])
+      length(data.google_iam_policy.video[0].binding) == 3 &&
+      length([for b in data.google_iam_policy.video[0].binding : b.role if contains(b.members, "serviceAccount:academorix-vision-gpu@academorix-staging.iam.gserviceaccount.com")]) == 0
     )
-    error_message = "the GPU account only creates job outputs under derived/ in the Doha bucket (no read of raw/)"
+    error_message = "the GPU account holds no grant on the video bucket: signed URLs of the blurred derived/ object only"
   }
   assert {
     condition = (
@@ -481,6 +496,37 @@ run "the_gpu_stack_has_the_ruled_shape" {
     )
     error_message = "the CPU and GPU accounts read the weights, nobody else"
   }
+}
+
+run "derived_retention_shorter_than_the_gpu_deadline_is_refused" {
+  command = plan
+  variables {
+    encore_service_account = "encore-test@academorix-staging.iam.gserviceaccount.com"
+    upload_origins         = ["https://staging.console.academorix.com"]
+    enable_video_store     = true
+    enable_registry        = true
+    enable_models_bucket   = true
+    enable_worker_job      = true
+    enable_gpu_registry    = true
+    enable_gpu_job         = true
+    worker_image           = "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker@sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    gpu_worker_image       = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    callback_url           = "https://api.staging.example.test/video/worker/callback"
+    weights_key            = "models/rf-detr-small/rf-detr-small.pth"
+    weights_sha256         = "2222222222222222222222222222222222222222222222222222222222222222"
+    derived_retention_days = 1
+    gpu_task_timeout_hours = 12
+    max_retries            = 1
+  }
+  expect_failures = [var.derived_retention_days]
+}
+
+run "a_cpu_scratch_above_half_the_job_memory_is_refused" {
+  command = plan
+  variables {
+    cpu_scratch_gib = 17
+  }
+  expect_failures = [var.cpu_scratch_gib]
 }
 
 run "the_us_fallback_is_the_same_job_in_us_central1" {

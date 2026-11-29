@@ -41,6 +41,13 @@ export interface ChatInFrame {
    */
   mode?: string;
   /**
+   * ask (v2, `ai.attachments` on, ACA-1513): up to five file ids the person uploaded for the
+   * assistant (purpose `assistant_attachment`). Checked before the question starts (attachments.ts)
+   * and by the engine on every step; refused on a web question. A regenerate in a saved
+   * conversation re-sends the stored question's own ids (checked again).
+   */
+  attachments?: string[];
+  /**
    * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
    * starts a new one. A regenerate with it re-runs that conversation's last question.
    */

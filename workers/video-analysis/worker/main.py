@@ -137,14 +137,21 @@ def _paths(tracks, h, total_frames: int):
     return paths, numbered
 
 
-def run_job(raw_spec: dict, report=None, weights_path: Optional[str] = None) -> dict:
+def run_job(
+    raw_spec: dict,
+    report=None,
+    weights_path: Optional[str] = None,
+    boxes_sink: Optional[dict] = None,
+) -> dict:
+    """One analysis. With ``boxes_sink`` the run also leaves every person box it saw there
+    (``boxes_sink["boxes"]``, ``TrackBoxes`` wire): a clip job's re-run on the Doha CPU job."""
     spec = JobSpec.model_validate(raw_spec)
     if spec.detector == "rf-detr":
         if not spec.video_path:
             raise NotConfigured("the rf-detr detector needs a staged local video (videoPath)")
         from .real import run_real
 
-        return run_real(spec, weights_path=weights_path, report=report)
+        return run_real(spec, weights_path=weights_path, report=report, boxes_sink=boxes_sink)
     if spec.detector != "fake":
         raise NotConfigured(f"detector {spec.detector!r} is not configured (ADR 0042)")
     if spec.frame is None or spec.duration_s is None:
@@ -166,6 +173,17 @@ def run_job(raw_spec: dict, report=None, weights_path: Optional[str] = None) -> 
     )
     h = fake_camera_homography(spec.frame.width, spec.frame.height, length, width)
     paths, numbered = _paths(identified, h, tracked.total_frames)
+    if boxes_sink is not None:
+        from .clips import boxes_for_run
+
+        boxes_sink["boxes"] = boxes_for_run(
+            numbered,
+            tracked.people,
+            [],
+            spec.frame.width,
+            spec.frame.height,
+            int(round(1000 / spec.analysis_fps)),
+        ).to_wire()
 
     ball_frames = np.array([o.frame.index for o in tracked.ball], dtype=int)
     ball_xy = apply_homography(h, np.array([o.detection.foot_point for o in tracked.ball], dtype=float))
@@ -229,6 +247,10 @@ def cli(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--job", required=True, help="path to the job spec JSON")
     ap.add_argument("--out", help="where to write the result JSON (default: stdout)")
     ap.add_argument("--report", help="where to write the run report JSON (real runner: speed, detections, tracking)")
+    ap.add_argument(
+        "--boxes-out",
+        help="where to write every person box the run saw (TrackBoxes JSON, for the clip step)",
+    )
     args = ap.parse_args(argv)
     with open(args.job, encoding="utf-8") as fh:
         spec = json.load(fh)
@@ -237,11 +259,15 @@ def cli(argv: Optional[list[str]] = None) -> int:
         from .real import RunReport
 
         report = RunReport()
+    sink: Optional[dict] = {} if args.boxes_out else None
     try:
-        result = run_job(spec, report=report)
+        result = run_job(spec, report=report, boxes_sink=sink)
     except NotConfigured as e:
         print(f"not configured: {e}", file=sys.stderr)
         return 3
+    if args.boxes_out and sink is not None:
+        with open(args.boxes_out, "w", encoding="utf-8") as fh:
+            json.dump(sink.get("boxes") or {}, fh, separators=(",", ":"))
     if report is not None:
         with open(args.report, "w", encoding="utf-8") as fh:
             fh.write(json.dumps(report.as_dict(), indent=2) + "\n")

@@ -4,8 +4,12 @@ import { describe, it } from "node:test";
 import {
   alertNotSent,
   alertState,
+  allReachedTicked,
+  closeNeedsReached,
   handoffState,
   isSafetyPath,
+  notDelivered,
+  notDeliveredReasonKey,
   rollCallGroups,
   sentToast,
 } from "./emergency-model";
@@ -157,6 +161,15 @@ describe("rollCallGroups, handoffState, isSafetyPath", () => {
       { ack: null },
     ]);
     assert.deepEqual([g.help.length, g.pending.length, g.safe.length], [1, 2, 1]);
+    const h = rollCallGroups([
+      { ack: { status: "reached" } },
+      { ack: { status: "safe" } },
+      { ack: null },
+    ]);
+    assert.deepEqual(
+      [h.help.length, h.pending.length, h.safe.length, h.reached.length],
+      [0, 1, 1, 1],
+    );
   });
   it("reads the hand-off from the server's timestamps", () => {
     assert.equal(handoffState({ notifiedAt: null }), "not_started");
@@ -171,5 +184,43 @@ describe("rollCallGroups, handoffState, isSafetyPath", () => {
     assert.equal(isSafetyPath("/finance"), false);
     assert.equal(isSafetyPath("/health/consents"), true);
     assert.equal(isSafetyPath("/health/access-log"), true);
+  });
+});
+
+describe("not delivered and the close confirmation (ACA-2251)", () => {
+  const people = [
+    { userId: "usr_a", delivery: "not_delivered" as const, deliveryReason: "no_device" as const },
+    { userId: "usr_b", delivery: "not_delivered" as const, deliveryReason: "failed" as const },
+    { userId: "usr_c", delivery: null },
+    { userId: "usr_d" },
+  ];
+  it("lists only the recipients the server says were not delivered", () => {
+    assert.deepEqual(
+      notDelivered(people).map((r) => r.userId),
+      ["usr_a", "usr_b"],
+    );
+  });
+  it("says why, an answer without a reason reading 'delivery failed'", () => {
+    assert.equal(
+      notDeliveredReasonKey("no_device"),
+      "console.care.safety.emergency.reasonNoDevice",
+    );
+    assert.equal(notDeliveredReasonKey("failed"), "console.care.safety.emergency.reasonFailed");
+    assert.equal(notDeliveredReasonKey(undefined), "console.care.safety.emergency.reasonFailed");
+  });
+  it("enables Close only once every one is ticked", () => {
+    const u = notDelivered(people);
+    assert.equal(allReachedTicked(u, new Set()), false);
+    assert.equal(allReachedTicked(u, new Set(["usr_a"])), false);
+    assert.equal(allReachedTicked(u, new Set(["usr_a", "usr_b"])), true);
+    assert.equal(allReachedTicked([], new Set()), true);
+  });
+  it("recognises the server's refusal", () => {
+    assert.equal(
+      closeNeedsReached({ errorCode: "safety_emergency_close_unconfirmed_undelivered" }),
+      true,
+    );
+    assert.equal(closeNeedsReached({ errorCode: "safety_alert_not_sent" }), false);
+    assert.equal(closeNeedsReached(null), false);
   });
 });

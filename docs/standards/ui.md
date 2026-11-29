@@ -227,6 +227,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
 | MUST | One app-strip slot: the most severe true banner, decided once per page visit, painted at once from the kept answer | [App strip](#the-app-strip-one-slot-most-severe-first) |
 | MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
+| MUST | Every video analysis output processed outside Qatar (Doha), assistant answers built from it included, shows "Analysed on secure servers in the EU" (or "in the US") from the server's `processedIn` (`ProcessedInNotice`, console and mobile): neutral, the globe, title and one line; Doha, the demo engine and a run that has not succeeded show nothing | [Processing location](#processing-location-video-analysis) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
 | MUST | The last step of a drawer or wizard is `SuccessState`; it closes itself only when nothing failed | [Success state](#the-last-step-one-success-state) |
@@ -984,6 +985,13 @@ The state of an action is drawn in place without changing the control's size, in
 (spinner), done (check, then back to ready), failed ("Try again" and the error toast), not now (disabled, the
 reason in a tooltip and as the item's second line), long ("Still working. You can keep using the page.").
 
+A confirmation that needs the person to state something about each item first (ACA-2251: close an
+emergency alert only after ticking "Reached another way" for everyone it could not reach) is the same
+`ConfirmDialog`: its body lists the items with the shared `Checkbox` (`Checkbox.Content` wrapping
+`Checkbox.Control`), says how many are ticked (`aria-live`), and `confirmDisabled` keeps the verb button
+disabled, with its own label and no spinner, until every item is ticked. Never a "tick all" shortcut
+when each tick is a statement of fact; the server refuses the action anyway if one is missing.
+
 The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
 `ConfirmPressButton`); a screen does not build its own discard prompt.
 
@@ -1344,6 +1352,12 @@ outside the assistant never renders these.
 - **Controls** — Stop on the prompt input while a turn runs; Copy, Regenerate and thumbs up / down
   (pressed state, `aria-pressed`) under an answer that has a draft; saved conversations behind a
   "Conversations" menu with "+ New chat", and a title menu (Rename inline, Delete with `ConfirmDialog`).
+- **Stopped answer** (ACA-2616) — when the server's stream stops on an error after some text, that text
+  stays (`partialAnswer` in `@academorix/api` assistant-turns), drawn by `AnswerText` like a finished
+  answer but read-only: no Copy, Edit, Share or thumbs. Under it a danger `Notice` titled "The answer
+  stopped." with the reason as its line and, where asking again can help, Try again as its one action
+  (console: generic failure or rate limit; mobile: the last turn, never after a budget stop). Never a
+  silent cut; with no text the failure line shows as before; a refusal of the files keeps its own notice.
 - **Web search** (`WebToggle`, only while `GET /assistant/availability` says `features.webSearch`) —
   console: a HeroUI `ToggleButton` ("Search the web", globe icon that becomes a tick when pressed,
   `aria-pressed`) at the start of the prompt input's toolbar, with a line under the input saying only
@@ -1352,6 +1366,22 @@ outside the assistant never renders these.
   the web" marker; its `source` items of kind `web` render as links (console `ChatSource`
   `sourceType="url"`, own globe icon, no favicon fetch, new tab with `rel="noopener noreferrer"`;
   mobile a pressable `Chip` opening the browser). A web answer is never sent back as history.
+- **Attachments** (only while `GET /assistant/availability` says `features.attachments`; ACA-1513) —
+  the limits are the server's (`@academorix/api` assistant-attachments: JPEG, PNG, WebP or PDF, 10 MB,
+  five per question) and the composer never decides wider. Console: HeroUI Pro `ChatAttachmentInput`
+  around the prompt input (the paperclip `PromptInput.Action` at the toolbar's start, named and with
+  its tooltip, plus drag-and-drop on the shell); each file is a `ChatAttachment` file card in
+  `PromptInput.Attachments` (the type icon, never a local thumbnail), its name, size and state line
+  (Uploading… n% · Checking for viruses… · Ready to send · Not attached) and a remove button named
+  "Remove <name>". Mobile: a `Button` (image icon) beside the composer opens the photo library (photos
+  only), and the chips are bordered pill rows above the composer with the same words and a 44 px
+  remove. A refused chip says why under the chips as danger text with its icon (field-message style,
+  never a box) and Send waits until it is removed; while a file uploads or is checked, and while
+  "Search the web" is on with files, the line beside Send says so. The server's typed refusal of a
+  sent question (type, size, scan, restricted, consent, plan) shows under that answer as a danger
+  `Notice` ("Academorix AI didn't read these files") with the notice's own words and no retry; a
+  credit stop keeps the paused state. The sent bubble lists its files (name and size, no preview);
+  names live in memory only, never in a saved conversation or session storage.
 - **Mobile** (`apps/mobile/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
   file per piece): `AnswerText` (native Text from the shared parser in `@academorix/api`
   assistant-turns); `StepProgress` on `Accordion` (spinner + "Working…", then "Worked for Ns");
@@ -2113,6 +2143,38 @@ real ones, so they are always labelled (vision engine G-15, 27 Nov 2026).
   or skills progress, and it does not open as a Coach Studio board. The action says so where it happens: the share
   toast and a line under "Review and share", the accept toast of a skills score, and a line under a disabled "Open
   in Coach Studio" (the server refuses the open too).
+
+### Processing location (video analysis)
+
+The owner allows GPU processing of video in the EU, with a US fallback, as long as it is always disclosed; the
+stored video stays in Qatar (Doha) (ADR 0073 EU GPU addendum, 27 Nov 2026).
+
+- **MUST** Every video analysis output carries the server's `processedIn` (`eu`, `us`, or null): every read of
+  every kind the runner flags can send to the GPU job — a match (its identities, events, moments, the Ask read
+  and the family summary), a highlight reel, a skills attempt and board, a trial day's session, trialist and
+  clips. The server takes it only from the succeeded run whose result the read shows, and names a place only
+  when that run was in the EU or the US: a run in Doha, a queued, running or failed run, the demo engine and no
+  run at all answer null (the wire type still lists `doha` for older builds; the server never sends it). A screen shows the disclosure when it is
+  `eu` or `us` and never works the place out from a runner name (AGENTS.md rule 5); a screen that shows several
+  results folds their answers with `processedAbroadOf` (the US before the EU), as it folds `sample` with
+  `anySampleResult`.
+- **MUST** The disclosure is `ProcessedInNotice` (console `components/dashboard/video/processed-in-notice.tsx`,
+  mobile `components/video/processed-in-notice.tsx`): the neutral `Notice` (info) with the globe, the title
+  "Analysed on secure servers in the EU" (or "… in the US") and one line saying the video stays stored in Qatar
+  (Doha) and only a temporary copy is sent for analysis, then deleted. It cannot be dismissed. Served copy
+  names Qatar (Doha), never a vague region word (CTO, 28 Nov 2026).
+- **MUST** It sits where the "Sample result" notice sits, beside every video analysis output: a page notice on
+  match review only while it shows results (review or approved), a section notice on each highlight reel (the
+  coach's queue, the family's reels), on the skills board and the score after recording, on the trial day's
+  drawer and each trialist, on who is who, and first in each card of the family's summary. The two notices meet
+  only on a reel the demo engine cut from a real analysis. Doha draws nothing: that is where the video is
+  stored.
+- **MUST** Assistant answers built from video output are video analysis output too, wherever they appear (the
+  console's assistant panel, the phone's AI chat, "Ask about this match"): an answer whose tools read a result
+  processed in the EU or the US shows the same `ProcessedInNotice`, beside the "Sample result" notice, from the
+  server's `processed_in` block (the insights tools carry `processedIn` from the video read into the block;
+  never the model's words, never worked out by the app). The match summary draft carries the server's
+  `processedIn` the same way and shows the notice with the draft. A page notice above never stands in for it.
 
 ### Tabs or segments
 
@@ -3418,6 +3480,17 @@ Native on mobile. These are the only written exceptions; anything else is added 
   still meet rule 11, because their look comes only from the brand package's theming:
   `@academorix/theming/site`, its tokens and compound CSS (ACA-989, ACA-991). A part the sites need is
   added there, never drawn sites-local.
+- **Public academy sites: the holding page** (Website → Visibility, 27 Nov 2026). A site that is not live (coming
+  soon, password, maintenance) answers every path with one page: the academy's own frame (header with its logo and
+  name, the language menu, the footer) around one state block (`st-state`, the not-found page's block) holding the
+  academy's sports as the eyebrow, the mode's title and one line, then the mode's part: coming soon shows "Notify me
+  when we open" as the site's own question form in its section look (the code step and "done" in place on
+  `/contact`; a page that may not load the security check shows a button to `/contact` instead); password shows one
+  password field in the one field look and one `st-btn`, a plain POST to the Worker with the refused try as a
+  warning notice; maintenance shows the end time in the academy's zone. The contact details are plain links (numbers
+  left to right). Never indexed. No new compound: the kit's classes only; every word from the catalogue
+  (`frame.holding.*`, fifteen languages). In the console the four modes are radio cards with one line each
+  (`/website/visibility`), saved behind a confirmation that names the mode.
 - **Public academy sites: navigation as plain links** (decision 3, lead 17 Nov 2026): the header, the language
   menu and the filter chips stay plain links in plain markup (they must work without script and be read by
   search engines), styled by the C look; controls that change state are plain elements drawn by the
@@ -3485,6 +3558,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
 | 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |
+| 28 Nov 2026 | Processing location: "Analysed on secure servers in the EU" (or US) from the server's `processedIn` beside every video analysis output (match review, results, who is who, family summary, highlight reels, skills, trial day, assistant answers from the `processed_in` block, the summary draft), only from a succeeded run in the EU or the US; the stored place is named Qatar (Doha) (5e "Processing location") |
 | 27 Nov 2026 | Sample results: the notice in assistant answers from the server's `sample` block; a sample never reaches progress, cards or Coach Studio, and the action says so (5e "Sample results") |
 | 27 Nov 2026 | Sample results: the "Sample result" notice on every surface that shows video analysis output the server marks `sample` (5e "Sample results") |
 | 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |

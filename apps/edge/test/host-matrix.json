@@ -1,6 +1,6 @@
 {
   "env": "staging",
-  "note": "The host-to-app matrix of the staging edge (ACA-2088 step 2). Staging only: never run against production. One browser-runner spec per host is in browser/<host>.json (box 2: ssh build@academorix-box2 /work/browser-runner/browser-job submit <spec>); the runner reads page text and selectors, not response headers, so test/staging-headers.mjs checks the app header and the security headers of the same hosts with plain GETs. A header value listed here is one the app sets in the file named by `source`; src/host-matrix.test.ts keeps them in step. No account, token or secret is used: the hosts are public.",
+  "note": "The host-to-app matrix of the staging edge (ACA-2088 step 2). Staging only: never run against production. One browser-runner spec per host is in browser/<host>.json (box 2: ssh build@academorix-box2 /work/browser-runner/browser-job submit <spec>); the runner reads page text and selectors, not response headers, so test/staging-headers.mjs checks the app header and the security headers of the same hosts with plain GETs. A header value listed here is one the app sets in the file named by `source`; src/host-matrix.test.ts keeps them in step. No account, token or secret is used: the hosts are public. Oversight (oversight-staging.academorix.com) is not listed while its staging Worker is missing (PENDING_WORKERS in src/table.ts): the edge answers that host with the branded 404 and does not own its route; its row and spec come back with the Worker.",
   "hosts": [
     {
       "host": "staging.academorix.com",
@@ -146,50 +146,6 @@
       "statuses": [200, 301, 307, 308],
       "headers": [],
       "note": "The apps store (ACA-2603) is a route group of apps/web; until it ships the landing answers."
-    },
-    {
-      "host": "oversight-staging.academorix.com",
-      "app": "oversight",
-      "edge": "oversight",
-      "access": false,
-      "statuses": [200, 301, 307, 404],
-      "headers": [
-        {
-          "name": "Strict-Transport-Security",
-          "value": "max-age=31536000; includeSubDomains",
-          "source": "apps/oversight/public/_headers"
-        },
-        {
-          "name": "X-Frame-Options",
-          "value": "DENY",
-          "source": "apps/oversight/public/_headers"
-        },
-        {
-          "name": "X-Content-Type-Options",
-          "value": "nosniff",
-          "source": "apps/oversight/public/_headers"
-        },
-        {
-          "name": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin",
-          "source": "apps/oversight/public/_headers"
-        },
-        {
-          "name": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=(self), payment=()",
-          "source": "apps/oversight/public/_headers"
-        },
-        {
-          "name": "Content-Security-Policy",
-          "value": "frame-ancestors 'none'",
-          "source": "apps/oversight/public/_headers"
-        },
-        {
-          "name": "X-Robots-Tag",
-          "value": "noindex, nofollow",
-          "source": "apps/oversight/public/_headers"
-        }
-      ]
     }
   ]
 }

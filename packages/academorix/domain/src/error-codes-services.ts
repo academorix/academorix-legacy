@@ -1,5 +1,5 @@
 /*
- * Stable error codes: money (commerce, finance), comms (marketing, messaging), coaching (development, studio, wearables) and insights (assistant, reports) services (backlog K1). Spread into ERROR_CODES (error-codes.ts).
+ * Stable error codes: money (commerce, finance), comms (marketing, messaging), coaching (development, studio, video analysis, wearables) and insights (assistant, reports) services (backlog K1). Spread into ERROR_CODES (error-codes.ts).
  * Codes are never renamed once a client reads them. Each starts with its service. A code that ends in
  * a bare kind (for example `people_failed_precondition`) covers a refusal whose wording comes from a
  * domain rule at run time. First generated from the refusal's English wording, then cleaned (no
@@ -613,6 +613,15 @@ export const SERVICE_ERROR_CODES = [
   // ending a website preview could not clear every cached entry (ACA-2463); the stored grant is
   // already ended, but the caller is never told "ok"
   "marketing_preview_could_not_be_ended",
+  // who sees the website (Website → Visibility, site-visibility.ts)
+  "marketing_site_visibility_invalid",
+  "marketing_site_password_required",
+  "marketing_site_password_short",
+  "marketing_site_password_long",
+  "marketing_site_maintenance_end_invalid",
+  "marketing_site_maintenance_end_past",
+  "marketing_site_maintenance_end_far",
+  "marketing_site_holding_contact_invalid",
   "marketing_only_pricing_or_finance_staff_show_fees",
   "marketing_you_cannot_choose_that_record",
   "marketing_site_schema_unsupported",
@@ -997,6 +1006,16 @@ export const SERVICE_ERROR_CODES = [
   "assistant_optedin_is_required",
   "assistant_unknown_workflow",
   "assistant_workflow_unavailable",
+  // assistant attachments (ACA-1513): images and PDFs on a chat question
+  "assistant_attachment_not_found",
+  "assistant_attachment_restricted",
+  "assistant_attachment_not_ready",
+  "assistant_attachment_type",
+  "assistant_attachment_too_large",
+  "assistant_attachment_too_many",
+  "assistant_attachment_consent",
+  "assistant_attachment_web",
+  "assistant_attachments_unavailable",
   // added for the AI phase 4 branch (video, skills, stories, guides, connectors, credits)
   "assistant_add_photo_or_clip",
   "assistant_add_result",
@@ -1090,4 +1109,6 @@ export const SERVICE_ERROR_CODES = [
   "mediaday_job_already_live",
   "mediaday_job_not_cancellable",
   "mediaday_provider_not_allowed",
+  // video analysis: the superseded AWS Batch runner, refused by the Doha blur rule (ADR 0073 phase B)
+  "video_batch_runner_refused",
 ] as const;

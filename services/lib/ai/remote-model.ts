@@ -31,6 +31,8 @@ export interface RemoteStepRequest {
   cachedContext?: string | null;
   mode?: string;
   conversationId?: string | null;
+  /** The question's attachments: file ids only (the engine signs and adds them itself). */
+  attachments?: string[];
 }
 export interface RemoteStepFrame {
   t: string;
@@ -117,6 +119,11 @@ export interface RemoteModelOptions {
   mode?: "records" | "web";
   /** The product's conversation (a UUID), stored on each step's usage row (ADR 0038). */
   conversationId?: string | null;
+  /**
+   * The question's attachments (ACA-1513): file ids sent with every step of the question; the
+   * engine checks each again and adds it to the question as a short-lived signed link.
+   */
+  attachments?: readonly string[];
   onStepDone?: (d: RemoteStepDone) => void;
 }
 
@@ -177,6 +184,7 @@ export function remoteModel(o: RemoteModelOptions): RemoteModel {
             ...(o.cachedContext ? { cachedContext: o.cachedContext } : {}),
             ...(o.mode === "web" ? { mode: "web" } : {}),
             ...(o.conversationId ? { conversationId: o.conversationId } : {}),
+            ...(o.attachments?.length ? { attachments: [...o.attachments] } : {}),
           });
           let ended = false;
           for await (const f of sock) {

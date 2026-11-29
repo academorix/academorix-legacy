@@ -12,12 +12,14 @@ import {
   typeModulesAddable,
   defaultFlags,
   FLAG_CATALOGUE,
+  type FlagDefinition,
+  type FlagKey,
+  type FlagLayer,
   flagValueProblem,
   isStrictEnv,
   MODULE_FLAGS,
   MODULE_KEYS,
   type AppEnv,
-  type FlagKey,
   type ModuleKey,
   moduleEnabled,
   moduleFlags,
@@ -325,18 +327,24 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
     );
   });
 
-  it("defaults to the Claude API, GLM-5 in eu-north-1, and no per-capability override (safe)", () => {
+  it("defaults to the Claude API, the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       const f = defaultFlags(env);
       expect(f["ai.provider.default"], env).toBe("anthropic");
       expect(f["ai.provider.byCapability"], env).toBe("");
-      expect(f["ai.bedrock.model"], env).toBe("zai.glm-5");
+      expect(f["ai.model.deep"], env).toBe("moonshotai.kimi-k2.5");
+      expect(f["ai.model.main"], env).toBe("zai.glm-5");
+      expect(f["ai.model.fast"], env).toBe("zai.glm-4.7-flash");
+      expect(f["ai.model.vision"], env).toBe("moonshotai.kimi-k2.5");
       expect(f["ai.bedrock.region"], env).toBe("eu-north-1");
     }
     for (const key of [
       "ai.provider.default",
       "ai.provider.byCapability",
-      "ai.bedrock.model",
+      "ai.model.deep",
+      "ai.model.main",
+      "ai.model.fast",
+      "ai.model.vision",
       "ai.bedrock.region",
     ])
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", "bedrock"), key).toBe(
@@ -371,10 +379,10 @@ describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md 
     }
   });
 
-  it("names Haiku 5.5 as the Claude API small model and none on Bedrock", () => {
+  it("names Haiku 5.5 as the Claude API small model and GLM-4.7 Flash as Bedrock's fast tier", () => {
     for (const env of ["development", "staging", "production"] as const) {
       expect(defaultFlags(env)["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
-      expect(defaultFlags(env)["ai.bedrock.smallModel"]).toBe("");
+      expect(defaultFlags(env)["ai.model.fast"]).toBe("zai.glm-4.7-flash");
     }
   });
 });
@@ -563,12 +571,90 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     );
   });
 
-  it("the video runner is the local fake everywhere and global only", () => {
+  it("the video runner is the local fake everywhere; one academy may be overridden (the pilot), never one member", () => {
     for (const env of ENVS) expect(defaultFlags(env)["video.analysis.runner"]).toBe("fake");
-    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "tenant", "batch")).toBe(
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "tenant", "cloudrun"),
+    ).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "user", "cloudrun")).toBe(
       "not_overridable",
     );
     expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "global", "rfdetr")).toBeNull();
+  });
+
+  it("the pilot (ACA-2506): video.analysis and the runners per academy; the privacy and GPU switches stay global only", () => {
+    // video.analysis itself: off in production, on for one academy through the tenant layer.
+    expect(defaultFlags("production")["video.analysis"]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis", "tenant", true)).toBeNull();
+    // No academy can sign the assessment, assess the GPU transfer, use the US job or move storage.
+    const globalOnly: FlagKey[] = [
+      "video.privacy.assessmentSigned",
+      "video.privacy.gpuTransferAssessed",
+      "video.gpu.usFallback",
+    ];
+    const notGlobal: FlagLayer[] = ["tenant", "user"];
+    for (const key of globalOnly) {
+      for (const env of ENVS) expect([key, env, defaultFlags(env)[key]]).toEqual([key, env, false]);
+      for (const layer of notGlobal)
+        expect([key, layer, overrideRefusal(FLAG_CATALOGUE, key, layer, true)]).toEqual([
+          key,
+          layer,
+          "not_overridable",
+        ]);
+    }
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "tenant", "gcs")).toBe(
+      "not_overridable",
+    );
+  });
+
+  it("each kind of video work has its own runner flag: fake everywhere, per academy for the pilot (never per member), cloudrun and cloudrun-gpu allowed (ADR 0073 and its addendum)", () => {
+    const RUNNERS = [
+      ["video.analysis.runner", ["fake", "rfdetr", "batch", "cloudrun", "cloudrun-gpu"]],
+      ["video.highlights.runner", ["fake", "cloudrun", "cloudrun-gpu"]],
+      ["video.skills.runner", ["fake", "cloudrun", "cloudrun-gpu"]],
+      ["video.trialDay.runner", ["fake", "cloudrun", "cloudrun-gpu"]],
+    ] as const;
+    for (const [key, values] of RUNNERS) {
+      const def: FlagDefinition = FLAG_CATALOGUE[key];
+      for (const env of ENVS)
+        expect([key, env, defaultFlags(env)[key]]).toEqual([key, env, "fake"]);
+      expect([key, def.type, def.tenantOverridable, def.userOverridable]).toEqual([
+        key,
+        "string",
+        true,
+        false,
+      ]);
+      expect([key, def.format]).toEqual([key, { kind: "enum", values: [...values] }]);
+      const pilotLayers: FlagLayer[] = ["global", "tenant"];
+      for (const layer of pilotLayers)
+        for (const value of ["fake", "cloudrun", "cloudrun-gpu"])
+          expect([key, layer, value, overrideRefusal(FLAG_CATALOGUE, key, layer, value)]).toEqual([
+            key,
+            layer,
+            value,
+            null,
+          ]);
+      // Never per member; and a "cloudrun-gpu" override still needs the global transfer
+      // assessment in the video service (runner-choice.ts `gpuOverrideRefusal`).
+      for (const value of ["fake", "cloudrun", "cloudrun-gpu"])
+        expect([key, value, overrideRefusal(FLAG_CATALOGUE, key, "user", value)]).toEqual([
+          key,
+          value,
+          "not_overridable",
+        ]);
+    }
+    // The local and batch runners never get a reel, a skills clip or a trial video.
+    for (const key of [
+      "video.highlights.runner",
+      "video.skills.runner",
+      "video.trialDay.runner",
+    ] as const)
+      for (const bad of ["rfdetr", "batch", "gpu"])
+        expect([key, bad, flagValueProblem(FLAG_CATALOGUE[key], bad)]).not.toEqual([
+          key,
+          bad,
+          null,
+        ]);
   });
 
   it("video storage is the local fake and the video privacy switch is off in every environment, both global only", () => {
@@ -583,6 +669,12 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
       "not_overridable",
     );
     expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "global", "s3")).toBeNull();
+    // The Doha bucket is a global choice too, never per academy or per member.
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "global", "gcs")).toBeNull();
+    for (const layer of ["tenant", "user"] as const)
+      expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", layer, "gcs")).toBe(
+        "not_overridable",
+      );
     for (const layer of ["tenant", "user"] as const)
       expect(overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", layer, true)).toBe(
         "not_overridable",
@@ -591,6 +683,30 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
       overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", "global", true),
     ).toBeNull();
     expect(FLAG_CATALOGUE["video.privacy.assessmentSigned"].label).toContain(
+      "dpia-video-analysis.md",
+    );
+  });
+
+  it("the EU / US GPU switches are off in every environment and global only (ADR 0073 addendum)", () => {
+    for (const key of ["video.privacy.gpuTransferAssessed", "video.gpu.usFallback"] as const) {
+      const def: FlagDefinition = FLAG_CATALOGUE[key];
+      expect([key, def.kind, def.type, def.tenantOverridable, def.userOverridable]).toEqual([
+        key,
+        "capability",
+        "boolean",
+        false,
+        false,
+      ]);
+      for (const env of ENVS) expect([key, env, defaultFlags(env)[key]]).toEqual([key, env, false]);
+      for (const layer of ["tenant", "user"] as const)
+        expect([key, layer, overrideRefusal(FLAG_CATALOGUE, key, layer, true)]).toEqual([
+          key,
+          layer,
+          "not_overridable",
+        ]);
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "global", true)]).toEqual([key, null]);
+    }
+    expect(FLAG_CATALOGUE["video.privacy.gpuTransferAssessed"].label).toContain(
       "dpia-video-analysis.md",
     );
   });

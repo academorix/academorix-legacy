@@ -1,38 +1,133 @@
 /*
- * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8), the pure part. A product
- * asks for a tier ("main", the default, or "small" for short tasks: a conversation title, a
- * classification, a short draft); the ENGINE decides which model that is. The small tier is used
- * only while the operator's `ai.routing.smallModel` flag is on and a small model id is set for
- * the provider (`ai.anthropic.smallModel` / `ai.bedrock.smallModel`); otherwise every call runs
- * on the main model exactly as before, so a product sending `tier: "small"` changes nothing until
- * an operator turns routing on.
+ * Model routing, the pure part (docs/plans/ai-assistant-phases-2026-11-11.md item 8; tiers since
+ * ACA-2616). The ENGINE decides which model a call runs on, never the product:
+ *
+ *   Bedrock      a call that carries an image runs on the vision tier (`ai.model.vision`, Kimi K2.5,
+ *                the only allow-listed model that reads images), whatever its capability or tier.
+ *                Otherwise the capability's tier from `TIER_MAP` below (exact name or a parent:
+ *                `season` covers `season.plan`), else the tier the product asked for ("small" or
+ *                "fast" → fast, "deep" → deep), else main. The tier's model is the operator's
+ *                `ai.model.<tier>` flag, checked against the tier's allow-list (bedrock-policy.ts).
+ *   Claude API   today's behaviour, unchanged: the product's own tier ("small" → the small model
+ *                `ai.anthropic.smallModel`), everything else on `ai.anthropic.model`. The map is
+ *                not applied there (moving Claude API calls to Haiku is an owner decision).
+ *
+ * Deep and fast run only while the operator's `ai.routing.smallModel` flag is on; off, every text
+ * call runs on the main model exactly as before (api.ts `routedModel`). The vision tier does not
+ * follow that flag: an image is never sent to a text-only model (image-input.ts).
  */
+import { MODEL_TIERS, type ModelTier, type TextModelTier } from "@academorix/api";
 
-export const MODEL_TIERS = ["main", "small"] as const;
-export type ModelTier = (typeof MODEL_TIERS)[number];
+export { MODEL_TIERS, type ModelTier, type TextModelTier };
 
-/** The tier a product asked for: "small" only when it says so exactly; anything else is main. */
-export const tierOf = (v: unknown): ModelTier => (v === "small" ? "small" : "main");
+/**
+ * Which tier each product capability runs on, on Bedrock (owner's final call, 28 Nov 2026):
+ * multi-step planning (season plans, coach briefs, session and board plans, the academy structure,
+ * the venue plan, agentic tool loops) → deep; the assistant chat, help, questions answered from
+ * records and long-form writing → main; summaries, wording, labels, classification and short
+ * translations → fast. EVERY capability the engine is called with has its own entry (routing.test.ts
+ * proves it against the source), so no capability falls through to the product's hint. Longest
+ * match wins.
+ */
+export const TIER_MAP: Readonly<Record<string, TextModelTier>> = {
+  // deep: multi-step planning and agentic loops
+  "coach.brief": "deep",
+  "workflow.coach-brief": "deep",
+  "studio.propose": "deep",
+  "studio.session-draft": "deep",
+  "onboarding.structure": "deep",
+  "facilities.venue-draft": "deep",
+  season: "deep",
+  // main: the assistant chat, help, answers from records and long-form writing
+  "assistant.chat": "main",
+  "assistant.web": "main",
+  "assistant.ask": "main",
+  "public.help": "main",
+  "onboarding.guide": "main",
+  "operator.assistant": "main",
+  "workflow.term-report": "main",
+  "website.section": "main",
+  "website.translation": "main",
+  "athlete.drill": "main",
+  "family.billing": "main",
+  // fast: summaries, wording, labels, classification, short translations
+  "assistant.title": "fast",
+  "assistant.classify": "fast",
+  "family.translate": "fast",
+  "family.thread-summary": "fast",
+  "family.week": "fast",
+  "workflow.family-weekly": "fast",
+  "coach.player-summary": "fast",
+  "coach.session-notes": "fast",
+  "coach.assessment-wording": "fast",
+  "athlete.progress": "fast",
+  "athlete.wearables": "fast",
+  "video.match-summary": "fast",
+  "match.halftime-points": "fast",
+  "match.report.coach": "fast",
+  "match.report.guardian": "fast",
+  "match.report.athlete": "fast",
+  "match.report.owner": "fast",
+  "stories.caption": "fast",
+  "operator.ticket-triage": "fast",
+  "operator.academy-health": "fast",
+};
 
-/** The flag that holds a provider's small model id. */
-export const smallModelFlag = (p: "anthropic" | "bedrock") =>
-  p === "bedrock" ? "ai.bedrock.smallModel" : "ai.anthropic.smallModel";
+/** The tier a product asked for: "deep", "fast" (or the older "small"), anything else main. */
+export const tierOf = (v: unknown): TextModelTier =>
+  v === "deep" ? "deep" : v === "fast" || v === "small" ? "fast" : "main";
 
-/** Lowercase letters, digits, dots, dashes, colons (Claude API and Bedrock profile ids). */
+/** The `TIER_MAP` entry for a capability: exact, else the longest listed parent; null if none. */
+export function mappedTier(capability: string | null | undefined): TextModelTier | null {
+  let c = (capability ?? "").trim();
+  while (c) {
+    const t = TIER_MAP[c];
+    if (t) return t;
+    const dot = c.lastIndexOf(".");
+    c = dot > 0 ? c.slice(0, dot) : "";
+  }
+  return null;
+}
+
+/** The capabilities of `list` that resolve through no `TIER_MAP` entry (the completeness check). */
+export const capabilitiesWithoutTier = (list: readonly string[]): string[] =>
+  [...new Set(list)].filter((c) => mappedTier(c) === null).sort();
+
+/** A Bedrock text call's tier: the capability's mapped tier, else the product's own, else main. */
+export const bedrockTierFor = (
+  capability: string | null | undefined,
+  asked: unknown,
+): TextModelTier => mappedTier(capability) ?? tierOf(asked);
+
+/**
+ * A Bedrock call's tier, images included (M2, Idris r2): a call that carries an image runs on the
+ * vision tier whatever its capability or the product's hint; any other call on its text tier.
+ */
+export const bedrockCallTier = (
+  capability: string | null | undefined,
+  asked: unknown,
+  hasImages: boolean,
+): ModelTier => (hasImages ? "vision" : bedrockTierFor(capability, asked));
+
+/** A Claude API call's tier: the product's own (main or fast; there is no deep Claude API model). */
+export const anthropicTierFor = (asked: unknown): TextModelTier =>
+  tierOf(asked) === "fast" ? "fast" : "main";
+
+/** Lowercase letters, digits, dots, dashes, colons (Claude API model ids). */
 const MODEL_ID = /^[a-z0-9][a-z0-9.:-]{2,99}$/;
 
 /**
- * The model a call runs on. `small` with routing on and a valid small id → that id; anything
- * else → the main model (the tier actually used is returned for metering and the audit).
+ * The Claude API model a call runs on. The fast tier with routing on and a valid small id → that
+ * id; anything else → the main model (the tier actually used is returned for metering).
  */
-export function pickModel(o: {
+export function pickAnthropicModel(o: {
   tier: ModelTier;
   routingOn: boolean;
   mainId: string;
   smallId: string;
 }): { modelId: string; tier: ModelTier } {
   const small = o.smallId.trim();
-  if (o.tier === "small" && o.routingOn && MODEL_ID.test(small))
-    return { modelId: small, tier: "small" };
+  if (o.tier === "fast" && o.routingOn && MODEL_ID.test(small))
+    return { modelId: small, tier: "fast" };
   return { modelId: o.mainId, tier: "main" };
 }

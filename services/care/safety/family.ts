@@ -157,10 +157,13 @@ export const familySafety = api(
           });
         }
         // Only alerts this person was handed (their own `notified_at`): a recipient still waiting in
-        // a long hand-off doesn't see it yet.
+        // a long hand-off doesn't see it yet. Not answered yet: no ack, or only staff's "reached
+        // another way" (ACA-2251), which is not the family's own answer (`myAck` reads null for it
+        // too). An $or, never `<> 'reached'` alone: the status is NULL for the unanswered and a NULL
+        // comparison would drop them.
         const pending = await em.find(RecipientRow, {
           userId: a.userID as never,
-          ackAt: null,
+          $or: [{ ackAt: null }, { ackStatus: "reached" }],
           notifiedAt: { $ne: null },
         });
         const open = pending.length
@@ -1043,6 +1046,9 @@ export const acknowledgeEmergency = api(
         r.ackAt = new Date(ack.at);
         r.ackStatus = ack.status;
         r.ackNote = ack.note;
+        // Their own answer replaces a staff "reached another way" confirmation (ACA-2251).
+        r.ackBy = null;
+        r.ackByName = null;
         // The person's own answer is a fact on the alert and on each child's timeline (ACA-2369):
         // one `emergency.acknowledged` per child they answered for (the status words only, never
         // the note), and only when the answer changed (the same answer again keeps the first).

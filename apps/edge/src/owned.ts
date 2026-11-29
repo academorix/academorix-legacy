@@ -22,9 +22,11 @@ export const OWNED: Readonly<Record<EdgeEnv, readonly string[]>> = {
     "staging.ops.academorix.com/*",
     "staging.console.academorix.com/*",
     "staging.academorix.com/*",
-    // The apps store and Oversight, staging only (ACA-2088 step 2): one label under the zone.
+    // The apps store, staging only (ACA-2088 step 2): one label under the zone.
     "apps-staging.academorix.com/*",
-    "oversight-staging.academorix.com/*",
+    // Not owned yet: "oversight-staging.academorix.com/*". Oversight's staging Worker is not in the
+    // account (PENDING_WORKERS in src/table.ts), so the route is declared and catalogued but not
+    // attached until it is deployed; add the line back in the same change as its binding.
   ],
   production: [],
 };

@@ -162,6 +162,12 @@ export interface AssistantRunResult extends AiTurnCredits {
    * "Sample results"); never work it out on the client.
    */
   sample?: boolean;
+  /**
+   * video.match-summary: the numbers were processed on secure servers in the EU or the US (never
+   * Doha: null). Show `ProcessedInNotice` with the draft (docs/standards/ui.md "Processing
+   * location"); never work it out on the client.
+   */
+  processedIn?: "eu" | "us" | null;
 }
 
 export interface AssistantAction {
@@ -311,6 +317,25 @@ export const AI_PLATFORM_OFF_MESSAGE = "Academorix AI is not available right now
  */
 export const AI_TURN_BUDGET_MESSAGE = "This question used its AI budget";
 
+/**
+ * Idris r2: a photo that may show a child goes to AI only when every athlete in it has BOTH a photo
+ * consent in force AND a current AI consent (services/platform/ai/image-input.ts). One message for
+ * both refusals (a photo that names nobody, a photo of someone without both consents), so the
+ * answer never says which child or which consent.
+ */
+export const AI_IMAGE_CONSENT_MESSAGE =
+  "This photo can't be read by Academorix AI: everyone in it needs both photo consent and AI consent in the Consent Centre";
+
+/**
+ * Notices on an answer that DID come back (ai.generate `notices`, ai.stream's done frame): the
+ * person sees each one next to the answer.
+ *   ai_image_not_read   the vision model was busy or down, so a text model answered WITHOUT the
+ *                       image (Idris r2 addendum): the answer is from the text alone.
+ */
+export type AiNotice = "ai_image_not_read";
+export const AI_NOTICES: readonly AiNotice[] = ["ai_image_not_read"];
+export const isAiNotice = (v: unknown): v is AiNotice => AI_NOTICES.some((n) => n === v);
+
 /** Why the engine didn't answer — one id per message the apps show (and the fix they offer). */
 export type AiFailure =
   | "off"
@@ -325,6 +350,8 @@ export type AiFailure =
   | "unavailable"
   /** C9: no AI consent for the athlete this is about. */
   | "noConsent"
+  /** Idris r2: a photo without both photo and AI consent for everyone in it. */
+  | "imageConsent"
   /** The model declined this request: "I can't help with that". */
   | "refused"
   | "generic";
@@ -337,6 +364,7 @@ export function aiFailure(code: string, message: string): AiFailure {
   )
     return "unavailable";
   if (code === "failed_precondition" && message === AI_CONSENT_MISSING_MESSAGE) return "noConsent";
+  if (code === "failed_precondition" && message === AI_IMAGE_CONSENT_MESSAGE) return "imageConsent";
   if (code === "failed_precondition" && message === AI_REFUSED_MESSAGE) return "refused";
   if (code === "failed_precondition" && /not configured/.test(message)) return "notConfigured";
   // The budget stop: `resource_exhausted` from the engine or the loop, `unavailable` when the
@@ -427,6 +455,12 @@ export interface AssistantFeatures {
    * match's event list and stats with the matching clips' time ranges.
    */
   videoAsk: boolean;
+  /**
+   * Attach images and PDFs to a question (`ai.attachments`, ACA-1513): on only while the provider
+   * in effect reads them. Show the composer's attach button only while true; the server checks
+   * every file again on every question.
+   */
+  attachments: boolean;
 }
 
 export interface AssistantApi extends AiCreditsApi {
@@ -913,7 +947,9 @@ export type AssistantBlockAction =
  * A resolved answer block. Every number was read on the server from a tool result (never typed
  * by the model); `money` is integer minor units (show it with `formatMoney`); a trend chip
  * carries an arrow and a sign, never colour alone. A `sample` block (server-built, first) means
- * the answer used the demo engine's video output: show the "Sample result" notice.
+ * the answer used the demo engine's video output: show the "Sample result" notice. A
+ * `processed_in` block (server-built, next) means it used video output processed in the EU or the
+ * US: show `ProcessedInNotice` from its `processedIn`.
  */
 export interface AssistantBlock {
   kind:
@@ -925,7 +961,8 @@ export interface AssistantBlock {
     | "source"
     | "guide"
     | "message_draft"
-    | "sample";
+    | "sample"
+    | "processed_in";
   label?: string;
   title?: string;
   value?: number;
@@ -944,6 +981,8 @@ export interface AssistantBlock {
    * prefilled. Nothing is sent from the assistant.
    */
   draft?: AssistantMessageDraft;
+  /** processed_in: where the video output the answer used was processed (the server's, never Doha). */
+  processedIn?: "eu" | "us";
 }
 
 /** An AI-written message draft for an announcement (title, body, suggested audience and channels). */
@@ -1068,6 +1107,12 @@ export type AssistantChatRequest =
        * a conversation. Don't send a web answer back as `history`: the server drops it anyway.
        */
       mode?: "web";
+      /**
+       * An `ask` only (`features.attachments` true, ACA-1513): up to five ids of clean files the
+       * person uploaded for the assistant (purpose `assistant_attachment`). Never on a web
+       * question; a `regenerate` re-sends the stored question's own ids on the server.
+       */
+      attachments?: readonly string[];
     }
   | {
       t: "answer";

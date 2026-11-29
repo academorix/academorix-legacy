@@ -11,12 +11,15 @@ import {
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+import { APIError, ErrCode } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai, development, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { purgeBlursOf } from "./blur";
 import { getOrm } from "./orm";
+import { placesOf } from "./processed-in-reads";
+import { farthestProcessedIn, type ProcessedIn } from "./processing-place";
 import { isSampleResult, mayLeaveVideoAnalysis } from "./sample-result";
 import { nameable, type SkillsTeam } from "./skills-access";
 import {
@@ -25,6 +28,7 @@ import {
   type SkillAttempt,
   type SkillChallenge,
 } from "./skills-entities";
+import { isCloudRunRunner } from "./runner-choice";
 import { clipRetentionDays, showNames } from "./skills-settings";
 import type { SkillJobRunner } from "./skills-runner";
 import type { SkillAttemptWire, SkillBoardRowWire, SkillChallengeWire } from "./skills-wire";
@@ -75,10 +79,22 @@ export function challengeWire(
   };
 }
 
+/**
+ * Where each attempt was scored (`processedIn`): the succeeded skills job that worked for it. An
+ * attempt the demo engine scored, or not scored yet, answers null without a query.
+ */
+export function attemptPlaces(
+  em: Em,
+  attempts: readonly SkillAttempt[],
+): Promise<Map<string, ProcessedIn | null>> {
+  return placesOf(em, "skills", attempts, { by: "owner" });
+}
+
 export function attemptWire(
   x: SkillAttempt,
   athleteName: string,
   canDelete: boolean,
+  processedIn: ProcessedIn | null,
 ): SkillAttemptWire {
   return {
     id: x.id,
@@ -96,6 +112,7 @@ export function attemptWire(
     retentionUntil: iso(x.retentionUntil),
     canDelete,
     sample: isSampleResult(x.runner),
+    processedIn,
   };
 }
 
@@ -135,12 +152,18 @@ export async function leaderboardFor(
   c: SkillChallenge,
   team: SkillsTeam,
   allowed: ReadonlySet<string>,
-): Promise<{ rows: SkillBoardRowWire[]; showNames: boolean; sample: boolean }> {
-  const rows = (
-    await inTenant(a.tenantID, (em) =>
-      em.find(SkillAttemptRow, { challengeId: c.id as never, status: "scored" }),
-    )
-  ).filter((x) => allowed.has(x.athleteId));
+): Promise<{
+  rows: SkillBoardRowWire[];
+  showNames: boolean;
+  sample: boolean;
+  processedIn: ProcessedIn | null;
+}> {
+  const { rows, places } = await inTenant(a.tenantID, async (em) => {
+    const scored = (
+      await em.find(SkillAttemptRow, { challengeId: c.id as never, status: "scored" })
+    ).filter((x) => allowed.has(x.athleteId));
+    return { rows: scored, places: await attemptPlaces(em, scored) };
+  });
   const people = new Map(team.roster.map((r) => [r.athleteId, r]));
   const ranked = rankSkillScores(
     rows.flatMap((x) => {
@@ -162,11 +185,14 @@ export async function leaderboardFor(
   const show = await showNames(a.tenantID);
   // A board that ranks any score the demo engine made is labelled a sample as a whole.
   const sample = rows.some((x) => isSampleResult(x.runner));
+  // And says where the scores it ranks were processed (the farthest from Doha of them).
+  const processedIn = farthestProcessedIn(rows.map((x) => places.get(x.id) ?? null));
   if (team.coach || team.staff)
     return {
       rows: skillBoardFor(ranked, { kind: "coach" }, { showNames: show, named: new Set() }),
       showNames: show,
       sample,
+      processedIn,
     };
   const own = new Set(team.own);
   // Consents are asked only while the academy shows names, and only for other children.
@@ -180,6 +206,7 @@ export async function leaderboardFor(
     rows: skillBoardFor(ranked, { kind: "family", own }, { showNames: show, named }),
     showNames: show,
     sample,
+    processedIn,
   };
 }
 
@@ -207,18 +234,20 @@ export async function scoreAttempt(
 ): Promise<void> {
   await ai.admitExternal({ capability: "video.skills" }, { authData: a });
   const def = defOf(c);
-  const objectKey = await inTenant(a.tenantID, async (em) => {
+  const { objectKey, durationS } = await inTenant(a.tenantID, async (em) => {
     const x = await em.findOneOrFail(SkillAttemptRow, { id: attemptId as never });
     x.status = "processing";
     x.runner = runner.name;
     await em.flush();
-    return x.objectKey ?? "";
+    return { objectKey: x.objectKey ?? "", durationS: x.durationS ?? null };
   });
   let outcome: Awaited<ReturnType<SkillJobRunner["run"]>>;
   try {
     outcome = await runner.run(
       { attemptId, objectKey, challenge: { counter: def.counter, windowS: def.windowS } },
       def,
+      // A remote runner (the Doha CPU job) submits the clip as the caller.
+      { a, durationS },
     );
   } catch (e) {
     await failAttempt(a.tenantID, attemptId, "runner_failed");
@@ -254,21 +283,23 @@ export async function ingestSkillResult(
   }
   const r = parsed.result;
   let credits = 0;
-  try {
-    const metered = await ai.meterExternal(
-      {
-        capability: "video.skills",
-        provider: x.runner === "batch" ? "gpu-batch" : "gpu-fake",
-        refId: attemptId,
-        gpuSeconds: r.gpuSeconds,
-      },
-      { authData: a },
-    );
-    credits = metered.credits;
-  } catch (e) {
-    await failAttempt(a.tenantID, attemptId, "not_metered");
-    throw e;
-  }
+  // The Doha CPU job is metered on its own job row (CPU seconds), not in credits.
+  if (!isCloudRunRunner(x.runner))
+    try {
+      const metered = await ai.meterExternal(
+        {
+          capability: "video.skills",
+          provider: x.runner === "batch" ? "gpu-batch" : "gpu-fake",
+          refId: attemptId,
+          gpuSeconds: r.gpuSeconds,
+        },
+        { authData: a },
+      );
+      credits = metered.credits;
+    } catch (e) {
+      await failAttempt(a.tenantID, attemptId, "not_metered");
+      throw e;
+    }
   const days = await clipRetentionDays(a.tenantID);
   const accepted = skillAutoAccepted(r);
   const now = new Date();
@@ -322,9 +353,11 @@ export async function offProgress(tenantId: string, x: SkillAttempt, c: SkillCha
 
 // --- clips ------------------------------------------------------------------------------------
 
-/** Remove an attempt's raw clip (the result stays). Idempotent. */
+/** Remove an attempt's raw clip and its face-blurred copies (the result stays). Idempotent. */
 export async function purgeClip(tenantId: string, attemptId: string): Promise<boolean> {
   await files.purgeSkillClip({ tenantId, ownerId: attemptId });
+  // A Doha blur of the clip (a GPU job's input, blur.ts) goes with the clip, not 20 hours later.
+  await purgeBlursOf(tenantId, attemptId);
   return inTenant(tenantId, async (em) => {
     const x = await em.findOne(SkillAttemptRow, { id: attemptId as never });
     if (!x || x.clipState === "purged") return false;
@@ -341,4 +374,45 @@ export async function challengeOr404(em: Em, id: string): Promise<SkillChallenge
   const c = await em.findOne(SkillChallengeRow, { id: id as never });
   if (!c) throw APIError.notFound("not found");
   return c;
+}
+
+/**
+ * A skills clip the Doha CPU job scored (kind-loaders.ts), as the person who started it. Returns a
+ * refusal code (the job and the attempt then fail) or null once loaded (or already loaded).
+ */
+export async function loadCloudRunSkill(
+  a: AuthData & { tenantID: string },
+  job: { ownerId?: string | null },
+  result: Record<string, unknown>,
+): Promise<string | null> {
+  const attemptId = job.ownerId ?? "";
+  const found = await inTenant(a.tenantID, async (em) => {
+    const x = await em.findOne(SkillAttemptRow, { id: attemptId as never });
+    const c = x ? await em.findOne(SkillChallengeRow, { id: x.challengeId as never }) : null;
+    return x && c ? { x, c } : null;
+  });
+  if (!found) return "input_unavailable";
+  if (found.x.status !== "processing") return null;
+  try {
+    await ingestSkillResult(a, attemptId, result, found.c);
+  } catch (e) {
+    if (e instanceof APIError && e.code === ErrCode.InvalidArgument) return "invalid_result";
+    throw e;
+  }
+  return null;
+}
+
+/** The CPU job failed: the attempt still waiting for it fails with the job's code. */
+export async function failCloudRunSkill(
+  tenantId: string,
+  job: { ownerId?: string | null },
+  code: string,
+): Promise<void> {
+  await inTenant(tenantId, (em) =>
+    em.nativeUpdate(
+      SkillAttemptRow,
+      { id: (job.ownerId ?? "") as never, status: "processing" },
+      { status: "failed", errorCode: code },
+    ),
+  );
 }

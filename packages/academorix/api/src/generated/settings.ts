@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "19d46u5";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1c7p5dx";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -413,6 +413,8 @@ export type SettingKey =
   | "verification.kyb.requiredBefore"
   | "verification.kyc.childContactStaff"
   | "verification.kyc.subjects"
+  | "video.metering.cloudRunMicrosPerHour"
+  | "video.metering.footageMinutePrice"
   | "video.teamAccess.ownerAdminView"
   | "website.editor.panels"
   | "workforce.clock.earlyMinutes"
@@ -828,6 +830,8 @@ export interface SettingValues {
   "verification.kyb.requiredBefore": ("first_payout" | "connect_paid_plan")[];
   "verification.kyc.childContactStaff": boolean;
   "verification.kyc.subjects": ("academy_owner" | "payout_beneficiary" | "signatory")[];
+  "video.metering.cloudRunMicrosPerHour": unknown;
+  "video.metering.footageMinutePrice": unknown;
   "video.teamAccess.ownerAdminView": "owner_admin_logged" | "coaches_and_families_only";
   "website.editor.panels": string;
   "workforce.clock.earlyMinutes": number;
@@ -9947,6 +9951,46 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "operatorOnly": true
   }),
+  "video.metering.cloudRunMicrosPerHour": /* @__PURE__ */ formMeta("video.metering.cloudRunMicrosPerHour", {
+    "module": "video-analysis",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "video",
+      "cpu",
+      "cloud run",
+      "cost",
+      "rate",
+      "metering"
+    ],
+    "page": "platform",
+    "group": "video",
+    "order": 11,
+    "operatorOnly": true
+  }),
+  "video.metering.footageMinutePrice": /* @__PURE__ */ formMeta("video.metering.footageMinutePrice", {
+    "module": "video-analysis",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "video",
+      "footage",
+      "minute",
+      "price",
+      "metering",
+      "billing"
+    ],
+    "page": "platform",
+    "group": "video",
+    "order": 10,
+    "operatorOnly": true
+  }),
   "video.teamAccess.ownerAdminView": /* @__PURE__ */ formMeta("video.teamAccess.ownerAdminView", {
     "module": "video-analysis",
     "type": "enum",
@@ -11097,6 +11141,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.verification.kyc.childContactStaff.description",
   "setting.verification.kyc.subjects",
   "setting.verification.kyc.subjects.description",
+  "setting.video.metering.cloudRunMicrosPerHour",
+  "setting.video.metering.cloudRunMicrosPerHour.description",
+  "setting.video.metering.footageMinutePrice",
+  "setting.video.metering.footageMinutePrice.description",
   "setting.video.teamAccess.ownerAdminView",
   "setting.video.teamAccess.ownerAdminView.description",
   "setting.website.editor.panels",

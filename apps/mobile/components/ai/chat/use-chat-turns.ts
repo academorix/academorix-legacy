@@ -11,6 +11,7 @@ import {
   uiSettled,
   type AssistantChatFrame,
   type Turn,
+  type TurnAttachment,
 } from "@academorix/api";
 import {
   assistantKeys,
@@ -43,6 +44,15 @@ import type { AskAnswer } from "./ask-card";
  * Nothing here decides a permission: the server's frames are the answer.
  */
 
+/**
+ * The files a question carries (ACA-1513): the clean files' ids, and their names for the bubble
+ * (held in memory only, never saved).
+ */
+export interface QuestionFiles {
+  ids: readonly string[];
+  attachments: readonly TurnAttachment[];
+}
+
 /** A running turn's controller (answer, approve / deny, cancel). */
 type LiveTurn = ReturnType<NonNullable<ReturnType<typeof useAssistantChat>>["turn"]>;
 
@@ -72,6 +82,8 @@ export function useChatTurns(
   const ui = useMobileUiRunner(context.persona);
   /** What each undo-tier action replaced (Undo in the reply puts it back). */
   const undos = useRef(new Map<string, "light" | "dark" | "system">());
+  /** Each sent question's file ids, in memory only, so Try again sends the same files. */
+  const sentFiles = useRef(new Map<number, readonly string[]>());
 
   const busy = turns.some(turnIsOpen) || opening !== null;
 
@@ -105,9 +117,15 @@ export function useChatTurns(
   };
 
   /** Start a chat turn after `base` (the turns kept above it). */
-  const startTurn = (question: string, base: readonly Turn[], regenerate = false, web = false) => {
+  const startTurn = (
+    question: string,
+    base: readonly Turn[],
+    regenerate = false,
+    web = false,
+    files: QuestionFiles | null = null,
+  ) => {
     const id = ++seq.current;
-    const asked = newTurn(id, question, {
+    const created = newTurn(id, question, {
       // A web question (item 11) carries nothing from the screen.
       about: web
         ? { kind: null, label: null }
@@ -115,6 +133,10 @@ export function useChatTurns(
       capability: null,
       subjectId: null,
     });
+    // A web question never carries files (the server refuses them too).
+    const withFiles = files?.ids.length && !web ? files : null;
+    const asked = withFiles ? { ...created, attachments: withFiles.attachments } : created;
+    if (withFiles) sentFiles.current.set(id, withFiles.ids);
     setTurns([...base, web ? { ...asked, web: true } : asked]);
     if (!chat) return patch(id, { status: "failed", failure: "generic" });
     stop();
@@ -135,6 +157,8 @@ export function useChatTurns(
         threadId: threadRef.current,
         regenerate,
         ...(web ? { web: true } : {}),
+        // A regenerate re-sends the stored question's own files on the server.
+        ...(withFiles ? { attachments: withFiles.ids } : {}),
       },
       {
         thread: (f) => {
@@ -180,11 +204,14 @@ export function useChatTurns(
     active.current = { id, turn };
   };
 
-  /** `web`: ask on the web (only offered while the server says `features.webSearch`). */
-  const ask = (text: string, web = false) => {
+  /**
+   * `web`: ask on the web (only offered while the server says `features.webSearch`); `files`: the
+   * clean files attached (only while it says `features.attachments`).
+   */
+  const ask = (text: string, web = false, files: QuestionFiles | null = null) => {
     const question = text.trim();
     if (!question || busy) return;
-    startTurn(question, turns, false, web);
+    startTurn(question, turns, false, web, files);
   };
 
   /**
@@ -195,7 +222,10 @@ export function useChatTurns(
     if (busy) return;
     const base = turns.filter((x) => x.id !== turn.id);
     const last = !turn.web && turns.at(-1)?.id === turn.id;
-    startTurn(turn.prompt, base, last && !!turn.agent, !!turn.web);
+    // The same files go again (the files service keeps them for a day and checks them again).
+    const ids = sentFiles.current.get(turn.id);
+    const files = ids?.length && turn.attachments ? { ids, attachments: turn.attachments } : null;
+    startTurn(turn.prompt, base, last && !!turn.agent, !!turn.web, files);
   };
 
   const answer = (turn: Turn, a: AskAnswer, label: string) => {
@@ -251,6 +281,7 @@ export function useChatTurns(
     threadRef.current = null;
     setThreadTitle(null);
     setOpening(null);
+    sentFiles.current.clear();
   };
 
   const pickThread = (id: string) => {

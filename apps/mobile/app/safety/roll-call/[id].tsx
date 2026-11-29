@@ -24,8 +24,10 @@ const KIND: Record<EmergencyKind, AcademorixMessageKey> = {
 };
 
 /**
- * Live emergency roll-call (polls every 5s): progress, need-help first, then who hasn't answered.
- * Calm: the figures update in place, nothing animates.
+ * Live emergency roll-call (polls every 5s): progress, need-help first, then who the alert could
+ * not reach (ACA-2251: "Not delivered" with the reason, so staff phone them), then who hasn't
+ * answered, safe, and reached another way. Closing (and confirming the not-delivered) is in the
+ * console; this app has no close action. Calm: the figures update in place, nothing animates.
  */
 export default function RollCallScreen() {
   const { t } = useI18n();
@@ -42,6 +44,10 @@ export default function RollCallScreen() {
           const rc = b.rollCall;
           const needHelp = b.recipients.filter((r) => r.ack?.status === "need_help");
           const safe = b.recipients.filter((r) => r.ack?.status === "safe");
+          const reached = b.recipients.filter((r) => r.ack?.status === "reached");
+          // Not delivered (server's answer) is shown on its own; the rest of "not answered" below.
+          const undelivered = rc.pending.filter((r) => r.delivery === "not_delivered");
+          const waiting = rc.pending.filter((r) => r.delivery !== "not_delivered");
           return (
             <Screen testID="rollCall.root" onRefresh={() => q.refetch()}>
               <View className="gap-2">
@@ -79,7 +85,13 @@ export default function RollCallScreen() {
                 </Text>
               ) : null}
 
-              <RollCallSummary rollCall={rc} safeCount={safe.length} live={!b.closedAt} />
+              <RollCallSummary
+                rollCall={rc}
+                safeCount={safe.length}
+                waitingCount={waiting.length}
+                undeliveredCount={undelivered.length}
+                live={!b.closedAt}
+              />
 
               {needHelp.length ? (
                 <Section title={t("mobile.safety.rollCall.needHelpSection")}>
@@ -95,11 +107,29 @@ export default function RollCallScreen() {
                 </Section>
               ) : null}
 
+              {undelivered.length ? (
+                <Section
+                  title={t("mobile.safety.rollCall.notDeliveredSection", {
+                    count: undelivered.length,
+                  })}
+                >
+                  <Callout
+                    tone="warning"
+                    title={t("mobile.safety.rollCall.notDeliveredTitle", {
+                      count: undelivered.length,
+                    })}
+                  >
+                    {t("mobile.safety.rollCall.notDeliveredHint")}
+                  </Callout>
+                  <RollCallPeople people={undelivered} kind="undelivered" />
+                </Section>
+              ) : null}
+
               <Section
-                title={t("mobile.safety.rollCall.notAnsweredSection", { count: rc.pending.length })}
+                title={t("mobile.safety.rollCall.notAnsweredSection", { count: waiting.length })}
               >
-                {rc.pending.length ? (
-                  <RollCallPeople people={rc.pending} kind="pending" />
+                {waiting.length ? (
+                  <RollCallPeople people={waiting} kind="pending" />
                 ) : (
                   <Text testID="rollCall.allAnswered" className="px-1 font-body text-muted">
                     {t("mobile.safety.rollCall.everyoneAnswered")}
@@ -110,6 +140,14 @@ export default function RollCallScreen() {
               {safe.length ? (
                 <Section title={t("mobile.safety.rollCall.safeSection", { count: safe.length })}>
                   <RollCallPeople people={safe} kind="safe" />
+                </Section>
+              ) : null}
+
+              {reached.length ? (
+                <Section
+                  title={t("mobile.safety.rollCall.reachedSection", { count: reached.length })}
+                >
+                  <RollCallPeople people={reached} kind="reached" />
                 </Section>
               ) : null}
             </Screen>

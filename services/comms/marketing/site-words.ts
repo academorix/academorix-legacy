@@ -34,6 +34,7 @@ import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { publishedPolicies, readTerms } from "./site-policies";
+import { siteOpenTo } from "./site-visibility-gate";
 import { WORDS_MEMO_MAX, WORDS_MEMO_MS, dropWordsExtras, wordsMemo } from "./site-words-cache";
 import { liveCatalogue } from "./site-words-store";
 import { tid } from "./tenant-sql";
@@ -218,10 +219,18 @@ export async function platformExtras(): Promise<SiteWordsExtras> {
 
 const WORDS_IP = { bucket: "site-words-ip", max: 600, windowMs: 600_000 };
 
-/** `GET /sites/words?host=` — public on purpose (it is what the site says); `not_found` for any miss. */
+/**
+ * `GET /sites/words?host=` — public on purpose (it is what the site says); `not_found` for any miss,
+ * a site that is not open to this visitor included (coming soon, maintenance, or password without
+ * a valid access value, `X-Site-Access`; site-visibility-gate.ts), the same answer as a page's.
+ */
 export const siteWords = api(
   { expose: true, auth: false, method: "GET", path: "/sites/words" },
-  async (req: { host: Query<"host"> }): Promise<SiteWordsExtras> =>
+  async (req: {
+    host: Query<"host">;
+    /** A password-mode site's visitor access value (site-visibility.ts). */
+    siteAccess?: Header<"X-Site-Access">;
+  }): Promise<SiteWordsExtras> =>
     guard(async () => {
       await hitIp(sendLimits, WORDS_IP);
       const host = (req.host ?? "").slice(0, 253);
@@ -231,6 +240,8 @@ export const siteWords = api(
       if (!academy) throw coded.notFound("marketing_site_not_found", "site not found");
       const at = await publishedAtOf(academy.id);
       if (!at) throw coded.notFound("marketing_site_not_found", "site not found");
+      if (!(await siteOpenTo(academy.id, req.siteAccess?.slice(0, 80))))
+        throw coded.notFound("marketing_site_not_found", "site not found");
       return siteExtrasFor(academy.id, at);
     }),
 );

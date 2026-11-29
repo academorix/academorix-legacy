@@ -256,6 +256,8 @@ scouting (restricted) and awards / certificates (the minors consent rule).`,
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "forgetVideoMeasurements", file: "./video" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "videoPurgePlacements", file: "./video" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "purgeSampleDerived", file: "./sample-purge" },
     ],
   },

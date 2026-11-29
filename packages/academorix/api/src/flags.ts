@@ -45,7 +45,15 @@
 
 import { businessTypeOf, plansWithFeature, type FeatureKey } from "@academorix/domain";
 
-import { BEDROCK_MODEL_ID, BEDROCK_REGIONS } from "./bedrock-offers";
+import {
+  BEDROCK_MODEL_ID,
+  BEDROCK_REGIONS,
+  MODEL_TIER_ALLOW,
+  MODEL_TIER_DEFAULT,
+  MODEL_TIER_FLAG,
+  MODEL_TIERS,
+  type ModelTier,
+} from "./bedrock-offers";
 
 export type AppEnv = "development" | "staging" | "production";
 
@@ -439,9 +447,8 @@ export type FlagFormat =
 /** Model ids on the Claude API: `claude-…`, lower case, digits, dots and dashes. */
 export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
 /**
- * Model ids on Bedrock: derived from the allow-list in bedrock-offers.ts (`BEDROCK_MODELS`, today
- * Z.ai GLM-5 only), the same list the server checks (services/platform/ai/bedrock-policy.ts). The
- * server refuses any other id before Bedrock is contacted, so the flag refuses it at the door too.
+ * Model ids offered on Bedrock: derived from the allow-list in bedrock-offers.ts (`BEDROCK_MODELS`),
+ * the same list the server checks (services/platform/ai/bedrock-policy.ts).
  */
 export { BEDROCK_MODEL_ID };
 /**
@@ -628,6 +635,35 @@ const offEverywhere = (label: string, tenantOverridable: boolean): FlagDefinitio
   userOverridable: false,
 });
 
+/** The tier flags (`ai.model.deep` / `.main` / `.fast` / `.vision`), one per tier. */
+type TierFlagKey = (typeof MODEL_TIER_FLAG)[ModelTier];
+function tierFlags(): Record<TierFlagKey, FlagDefinition<"string">> {
+  const LABEL: Record<ModelTier, string> = {
+    deep: "Academorix AI: deep tier model on Bedrock (planning, agentic loops)",
+    main: "Academorix AI: main tier model on Bedrock (assistant chat, help)",
+    fast: "Academorix AI: fast tier model on Bedrock (summaries, labels, classify)",
+    vision: "Academorix AI: vision tier model on Bedrock (any call with an image)",
+  };
+  const def = (tier: ModelTier): FlagDefinition<"string"> => {
+    const d = MODEL_TIER_DEFAULT[tier];
+    return {
+      label: LABEL[tier],
+      kind: "capability",
+      type: "string",
+      default: { development: d, staging: d, production: d },
+      format: { kind: "enum", values: MODEL_TIER_ALLOW[tier], allowEmpty: true },
+      tenantOverridable: false,
+      userOverridable: false,
+    };
+  };
+  return {
+    [MODEL_TIER_FLAG.deep]: def("deep"),
+    [MODEL_TIER_FLAG.main]: def("main"),
+    [MODEL_TIER_FLAG.fast]: def("fast"),
+    [MODEL_TIER_FLAG.vision]: def("vision"),
+  } satisfies Record<TierFlagKey, FlagDefinition<"string">>;
+}
+
 /** Capabilities that are not a whole module. */
 export const CAPABILITY_FLAGS = {
   /**
@@ -807,21 +843,19 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The model id Academorix AI calls on Amazon Bedrock (the Chat Completions API on
-   * `bedrock-mantle`). Owner decision 2026-11-12: Z.ai GLM-5. Locked to the models of the
-   * allow-list (bedrock-offers.ts `BEDROCK_MODELS`, today ["zai.glm-5"]): empty means GLM-5, and
-   * any other value makes every Bedrock call answer failed_precondition before Bedrock is
-   * contacted. Global only.
+   * The model each tier runs on Amazon Bedrock (ACA-2616, owner's final call 28 Nov 2026): `deep`
+   * (Opus-class planning and agentic loops), `main` (Sonnet-class: the assistant chat and help),
+   * `fast` (Haiku-class: summaries, labels, classification, short translations), and `vision`
+   * (Idris r2: any call that carries an image, whatever its capability; Kimi K2.5 only, the one
+   * allow-listed model that takes images). Which capability runs on which text tier is code
+   * (services/platform/ai/routing.ts `TIER_MAP`). Each value must be on
+   * its tier's allow-list (bedrock-offers.ts `MODEL_TIER_ALLOW`), so the Ops selector offers those
+   * only; empty means the tier's default. The server also refuses a model with no offer (so no
+   * price) in the Region in effect, at the Ops write and on every call. Global only. Replaces
+   * `ai.bedrock.model` (→ `ai.model.main`) and `ai.bedrock.smallModel` (→ `ai.model.fast`); a value
+   * stored under the old keys is carried over by `LEGACY_FLAG_MOVES`.
    */
-  "ai.bedrock.model": {
-    label: "Academorix AI: Bedrock model id (zai.glm-5 only)",
-    kind: "capability",
-    type: "string",
-    default: { development: "zai.glm-5", staging: "zai.glm-5", production: "zai.glm-5" },
-    format: { kind: "pattern", pattern: BEDROCK_MODEL_ID, example: "zai.glm-5", allowEmpty: true },
-    tenantOverridable: false,
-    userOverridable: false,
-  },
+  ...tierFlags(),
   /**
    * The Amazon Bedrock Region (owner decision 2026-11-12: eu-north-1, Stockholm, the default in
    * every environment). GLM-5 is In-Region only (no geo or global profile), so this is where
@@ -1021,16 +1055,33 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8): short tasks a product
-   * marks `tier: "small"` (a saved conversation's title) run on the small model below. Off: every
-   * call runs on the main model exactly as before, and the assistant makes no title call at all.
-   * Global only.
+   * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8; tiers since ACA-2616):
+   * on Bedrock, a capability mapped to the deep or fast tier runs on `ai.model.deep` /
+   * `ai.model.fast`; on the Claude API, short tasks a product marks `tier: "small"` (a saved
+   * conversation's title) run on `ai.anthropic.smallModel`. Off: every call runs on the main model
+   * exactly as before, and the assistant makes no title call at all. Global only.
    */
   "ai.routing.smallModel": {
-    label: "Academorix AI: small model for short tasks",
+    label: "Academorix AI: deep and fast model tiers (off = main model for everything)",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: true, production: true },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The provider fallback across providers (AI-D9; switch since ACA-2616 r3): on, a call that failed
+   * on the provider's side (timeout, overload, 5xx) may run once more on the other provider (Amazon
+   * Bedrock ↔ the Claude API), only where the legal text in force names it and the academy's AI
+   * consent holds. Off: a call never moves between the two providers; the Bedrock model fallback
+   * inside one provider and tier still runs. On by default (today's behaviour). Global only; set on
+   * Ops → Flags through the audited flag door (a reason, a fresh second factor, config's history).
+   */
+  "ai.fallback.crossProvider": {
+    label: "Academorix AI: fall back across providers (Bedrock ↔ Claude API)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -1052,24 +1103,6 @@ export const CAPABILITY_FLAGS = {
       kind: "pattern",
       pattern: ANTHROPIC_MODEL_ID,
       example: "claude-haiku-5-5",
-      allowEmpty: true,
-    },
-    tenantOverridable: false,
-    userOverridable: false,
-  },
-  /**
-   * The Bedrock model id for the small tier. Owner decision 2026-11-12: GLM-5 itself, so empty
-   * (= the main model, GLM-5) or "zai.glm-5"; any other value is refused on the server. Global only.
-   */
-  "ai.bedrock.smallModel": {
-    label: "Academorix AI: Bedrock small model id",
-    kind: "capability",
-    type: "string",
-    default: { development: "", staging: "", production: "" },
-    format: {
-      kind: "pattern",
-      pattern: BEDROCK_MODEL_ID,
-      example: "zai.glm-5",
       allowEmpty: true,
     },
     tenantOverridable: false,
@@ -1261,6 +1294,14 @@ export const CAPABILITY_FLAGS = {
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */
   "ai.guides": onFromLaunch("Academorix AI: guides from anchors", true),
   /**
+   * Attachments in the assistant chat (ACA-1513): up to five images or PDFs per question, uploaded
+   * to the files service (`assistant_attachment`, scanned, private) and sent to the provider as a
+   * two-minute signed link for that question's steps only; never a care-service or
+   * special-category file, never on Bedrock. On in staging; production waits for the owner's go
+   * (files from people, including children, reach the model; CTO risk label high).
+   */
+  "ai.attachments": onInStagingOnly("Academorix AI: attachments in chat", true),
+  /**
    * The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. On in
    * staging now and off in production (ACA-1439, CTO decision 26 Nov): the AI Live Board
    * participant (`ai.studio.liveParticipant`) renders only in the v2 shell. Production goes to
@@ -1295,33 +1336,101 @@ export const CAPABILITY_FLAGS = {
   "ai.stories.captions": onFromLaunch("Academorix AI: story captions", true),
   /** Video analysis (phase 5a, ADR 0041): recorded match upload → analysis → coach review. */
   "video.analysis": onInStagingOnly("Video: match analysis", true),
+  /*
+   * --- The video runners, one flag per kind of work (ADR 0073). Each kind is switched on its own,
+   * so turning match analysis real never makes a highlight, a skills clip or a trial day throw. All
+   * are "fake" in every environment. An operator may override one for ONE academy (the Vision pilot,
+   * ACA-2506, docs/runbooks/vision-pilot.md); never per member. "cloudrun" (the CPU Cloud Run job in
+   * me-central1, Doha) is refused by the video service at selection unless
+   * `video.privacy.assessmentSigned` is on (services/coaching/video-analysis/runner-choice.ts).
+   * "cloudrun-gpu" (the GPU Cloud Run job in europe-west4, the EU; ADR 0073 addendum, owner decision
+   * 27 Nov 2026: storage stays in Doha, processing in the EU is always disclosed; it reads only the
+   * face-blurred copy made in Doha first, ADR 0073 phase B) also needs
+   * `video.privacy.gpuTransferAssessed`, which is global only: an academy override can never turn
+   * the GPU on. Its US fallback job runs only while `video.gpu.usFallback` is on. "batch" is refused
+   * by the service whatever the flag says (the Doha blur rule).
+   */
   /**
-   * Which video worker runs an analysis: "fake" (the local fake, the default everywhere) or
+   * Which video worker analyses a recorded match: "fake" (the local fake, the default everywhere),
    * "rfdetr" (the real RF-DETR + ByteTrack + PaddleOCR worker as a local subprocess: a developer
-   * machine with the venv and weights only, refused anywhere else; ADR 0042). Global.
+   * machine with the venv and weights only, refused anywhere else; ADR 0042), "batch" (the AWS
+   * Batch seam of ADR 0045, superseded by ADR 0073; always refused: the Doha blur rule), "cloudrun"
+   * (ADR 0073; refused until the video privacy assessment is signed) or "cloudrun-gpu" (the EU GPU
+   * job; refused until the assessment is signed and the EU / US transfer assessed). Global default;
+   * an operator may override it for one academy (the pilot).
    */
   "video.analysis.runner": {
-    label: "Video: analysis runner (fake | rfdetr)",
+    label: "Video: match analysis runner (fake | rfdetr | batch | cloudrun | cloudrun-gpu)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
-    format: { kind: "enum", values: ["fake", "rfdetr", "batch"] },
-    tenantOverridable: false,
+    format: { kind: "enum", values: ["fake", "rfdetr", "batch", "cloudrun", "cloudrun-gpu"] },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Which runner cuts highlight reels and clips (`video.highlights`): "fake" (placeholder bytes,
+   * the default everywhere), "cloudrun" (ADR 0073; refused until the video privacy assessment
+   * is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer assessment). Global
+   * default; an operator may override it for one academy (the pilot).
+   */
+  "video.highlights.runner": {
+    label: "Video: highlights runner (fake | cloudrun | cloudrun-gpu)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    format: { kind: "enum", values: ["fake", "cloudrun", "cloudrun-gpu"] },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Which runner scores a skills challenge clip (`video.skillsChallenges`): "fake" (the domain's
+   * deterministic result, the default everywhere), "cloudrun" (ADR 0073; refused until the video
+   * privacy assessment is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer
+   * assessment). Global default; an operator may override it for one academy (the pilot).
+   */
+  "video.skills.runner": {
+    label: "Video: skills runner (fake | cloudrun | cloudrun-gpu)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    format: { kind: "enum", values: ["fake", "cloudrun", "cloudrun-gpu"] },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Which runner analyses a trial day video and cuts its trialist clips (`video.trialDay`): "fake"
+   * (the default everywhere), "cloudrun" (ADR 0073; refused until the video privacy assessment
+   * is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer assessment). The local
+   * and batch runners never get a trial video. Global default; an operator may override it for
+   * one academy (the pilot).
+   */
+  "video.trialDay.runner": {
+    label: "Video: trial day runner (fake | cloudrun | cloudrun-gpu)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    format: { kind: "enum", values: ["fake", "cloudrun", "cloudrun-gpu"] },
+    tenantOverridable: true,
     userOverridable: false,
   },
   /**
    * Where a match video's bytes are stored (`services/platform/files/video-storage.ts`): "fake"
-   * (the local fake: parts in the private `care-files` bucket) or "s3" (the video bucket in
-   * me-central-1, browser uploads in parts; the cap is `VIDEO_MAX_UPLOAD_BYTES`, 8 GB, and 3 GB is the size the path is tested for). "fake" in every environment. "s3" alone does
-   * nothing: it still refuses until `video.privacy.assessmentSigned` is on and the environment has
-   * its bucket and keys (docs/runbooks/video-storage.md). Global.
+   * (the local fake: parts in the private `care-files` bucket), "gcs" (the Doha bucket in GCP
+   * me-central1, ADR 0073: one resumable upload session per video, short signed reads, keyless)
+   * or "s3" (the superseded AWS me-central-1 bucket, refused everywhere; browser uploads in parts).
+   * The cap is `VIDEO_MAX_UPLOAD_BYTES`, 8 GB, and 3 GB is the size the path is tested for. "fake"
+   * in every environment. "gcs" or "s3" alone does nothing: it still refuses until
+   * `video.privacy.assessmentSigned` is on and the environment has its bucket (and, for GCS, the
+   * runtime identity on GCP and a bucket GCS reports in me-central1; docs/runbooks/video-storage.md).
+   * Global.
    */
   "video.storage.provider": {
-    label: "Video: storage (fake | s3)",
+    label: "Video: storage (fake | gcs | s3)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
-    format: { kind: "enum", values: ["fake", "s3"] },
+    format: { kind: "enum", values: ["fake", "gcs", "s3"] },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -1333,6 +1442,35 @@ export const CAPABILITY_FLAGS = {
   "video.privacy.assessmentSigned": {
     label:
       "Video: privacy assessment signed (set only by an operator after the owner signs docs/policies/dpia-video-analysis.md)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Set only by a Platform Operator after the owner and counsel have assessed processing video in
+   * the EU (and, for the fallback, the US): the transfer section of
+   * `docs/policies/dpia-video-analysis.md` (ADR 0073 addendum). Mirrors the infrastructure variable
+   * `gpu_transfer_assessed`. Until then "cloudrun-gpu" is refused, even with the assessment signed.
+   * Off in every environment; never per academy or per member.
+   */
+  "video.privacy.gpuTransferAssessed": {
+    label:
+      "Video: EU / US GPU processing assessed (set only by an operator after the owner signs the transfer section of docs/policies/dpia-video-analysis.md)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The declared US fallback of the GPU job (us-central1): off = the EU job only. On = the US job is
+   * used when the EU job refuses a run for capacity, or while the EU job isn't wired. Every result it
+   * made says "Analysed on secure servers in the US". Off in every environment; global only.
+   */
+  "video.gpu.usFallback": {
+    label: "Video: GPU analysis may fall back to the US job (us-central1)",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },
@@ -1708,6 +1846,60 @@ export function overrideRefusal(
   if (value !== null && !fits(def, value)) return "wrong_type";
   return null;
 }
+
+/**
+ * Flags renamed after values may have been stored under their old key (ACA-2616): the store reads
+ * an old key's global override as the new key's (`moveLegacyOverrides`) until the new key is
+ * written, and a write of the new key removes the old row (services/platform/config/store.ts).
+ * Nothing is copied by a migration, so the old row and its history stay as they were.
+ */
+export const LEGACY_FLAG_MOVES = [
+  { from: "ai.bedrock.model", to: MODEL_TIER_FLAG.main },
+  { from: "ai.bedrock.smallModel", to: MODEL_TIER_FLAG.fast },
+] as const satisfies readonly { from: string; to: FlagKey }[];
+
+/** The old key a renamed flag was stored under, or null. */
+export const legacyKeyOf = (key: string): string | null =>
+  LEGACY_FLAG_MOVES.find((m) => m.to === key)?.from ?? null;
+
+/** One old key's stored value that was NOT carried over, and why. */
+export interface LegacyOverrideDrop {
+  from: string;
+  to: string;
+  value: unknown;
+  /** "not_allowed": the new flag's format refuses it (the new key keeps its default). */
+  reason: "not_allowed";
+}
+
+/**
+ * One layer's overrides with the renamed keys moved (pure): an old key's value becomes the new
+ * key's when the new key has no override of its own and the value fits the new flag (an empty
+ * text is "the default", so it is dropped without a record); the old key is always removed.
+ * `dropped` lists the values that did not fit (the new key keeps its default) for the log.
+ */
+export function moveLegacyOverrides(overrides: OverrideMap): {
+  overrides: Record<string, unknown>;
+  dropped: LegacyOverrideDrop[];
+} {
+  const out: Record<string, unknown> = { ...overrides };
+  const dropped: LegacyOverrideDrop[] = [];
+  for (const m of LEGACY_FLAG_MOVES) {
+    if (!Object.hasOwn(out, m.from)) continue;
+    const value = out[m.from];
+    delete out[m.from];
+    if (Object.hasOwn(out, m.to)) continue;
+    const def: FlagDefinition = FLAG_CATALOGUE[m.to];
+    if (typeof value === "string" && value.trim() === "") continue;
+    if (fits(def, value) && flagValueProblem(def, value) === null) out[m.to] = value;
+    else dropped.push({ from: m.from, to: m.to, value, reason: "not_allowed" });
+  }
+  return { overrides: out, dropped };
+}
+
+/** The tier flag keys, in tier order (deep, main, fast, vision). */
+export const MODEL_TIER_FLAG_KEYS: readonly TierFlagKey[] = MODEL_TIERS.map(
+  (t) => MODEL_TIER_FLAG[t],
+);
 
 /** Whether a plan includes a flag (null plan = sales-provisioned: everything included). */
 export function planIncludes(def: FlagDefinition, plan: string | null): boolean {

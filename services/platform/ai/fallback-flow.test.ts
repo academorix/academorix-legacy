@@ -173,6 +173,26 @@ describe("provider fallback (AI-D9)", () => {
       await globalFlag("ai.provider.bedrock", true);
     }
   });
+
+  it("never crosses providers while the operator's cross-provider switch is off (ACA-2616 r3)", async () => {
+    // On by default (the first test above moved the call); off, the overload is final.
+    await globalFlag("ai.fallback.crossProvider", false);
+    try {
+      llm.scriptBedrock([{ text: "should not run" }]);
+      llm.failNext(529);
+      const before = (await usage(D.tenantId)).length;
+      const err = await gen(D.coach).catch((e: unknown) => e);
+      expect(err).toMatchObject({ code: "unavailable", message: PROVIDER_FAILED });
+      expect(llm.bedrockCalls()).toHaveLength(0);
+      expect((await usage(D.tenantId)).slice(before).map((x) => x.outcome)).toEqual(["error"]);
+    } finally {
+      await globalFlag("ai.fallback.crossProvider", null);
+    }
+    // Back on: the same failure moves to Bedrock again.
+    llm.scriptBedrock([{ text: "Start with rondos." }]);
+    llm.failNext(529);
+    expect(await gen(D.coach)).toMatchObject({ provider: "bedrock", model: "zai.glm-5" });
+  });
 });
 
 /** One ai.step frame for a fresh question (the buffered twin: `encore test` can't open the stream). */

@@ -66,10 +66,14 @@ export function cleanDetails(d: SecurityEventInput["details"] = {}): Record<stri
 
 /** Write the event, or throw: for a record that must exist before what it describes happens. */
 export async function recordSecurityEventOrThrow(e: SecurityEventInput): Promise<void> {
+  // The details are bound as text and parsed by Postgres, as profile.ts does for the avatar: JSON
+  // text bound straight to a jsonb parameter is stored as a jsonb STRING, so `details->>'reason'`
+  // finds nothing (ACA-2640). Rows written that way are read by security-event-details.ts.
+  const details = JSON.stringify(cleanDetails(e.details));
   await db.exec`
     INSERT INTO security_events (id, action, actor_id, subject_id, realm_kind, realm_id, details)
     VALUES (${uuidv7()}, ${e.action}, ${e.actorId ?? null}, ${e.subjectId ?? null},
-      ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${JSON.stringify(cleanDetails(e.details))}::jsonb)`;
+      ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${details}::text::jsonb)`;
 }
 
 export async function recordSecurityEvent(e: SecurityEventInput): Promise<void> {

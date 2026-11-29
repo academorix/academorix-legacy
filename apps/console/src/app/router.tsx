@@ -262,6 +262,10 @@ const FacilityBookings = named(
   "BookingsView",
 );
 const hiresPage = () => import("@/components/dashboard/facilities/hires-view");
+const HireSettings = named(
+  () => import("@/components/dashboard/facilities/hire-settings-view"),
+  "HireSettingsView",
+);
 const HireSeries = named(hiresPage, "HireSeriesView");
 const HireSeriesCreate = named(hiresPage, "HireSeriesCreateRoute");
 const HireSeriesDetail = named(hiresPage, "HireSeriesDetailRoute");
@@ -1256,6 +1260,10 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: "academy/facilities", element: page("nav.item.facilities", <Facilities />) },
+          {
+            path: "academy/facilities/hire",
+            element: page("console.facilities.hire.title", <HireSettings />),
+          },
           { path: "venue", element: page("nav.item.venue", <VenueLive />) },
           {
             path: "academy/facilities/venue-bench",

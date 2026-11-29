@@ -37,6 +37,7 @@ export * from "./session-units";
 export * from "./wearables";
 export * from "./video";
 export * from "./highlights";
+export * from "./showcase";
 export * from "./saved-clips";
 export * from "./trial-video";
 export * from "./skills";

@@ -20,6 +20,10 @@ import {
   applyDatabaseSplit,
   pendingDatabaseSplit,
 } from "../../core/structure/services-infra.function.mjs";
+import {
+  applyInfraExtraction,
+  pendingInfraExtraction,
+} from "../../core/structure/services-infra-extract.function.mjs";
 import { buildServicesPlan } from "../../core/structure/services-plan.function.mjs";
 import {
   resourceInventory,
@@ -129,6 +133,10 @@ export default defineCommand({
         ctx.io.out(
           `infra: ${changed.length} database declaration(s) moved beside their migrations`,
         );
+        const gathered = applyInfraExtraction(repo);
+        ctx.io.out(
+          `infra: cron jobs, buckets and secrets gathered in src/infra for ${gathered.length} service(s)`,
+        );
       }
       if (phase === "alias" || phase === "all") {
         const changed = applyLibAlias(repo);
@@ -140,7 +148,10 @@ export default defineCommand({
       area: "services",
       buildPlan: () => mergeApplied(repo, buildServicesPlan(repo), committed),
       pending: (plan) =>
-        pendingServiceMoves(repo, plan).length + pendingLibAlias(repo) + pendingDatabaseSplit(repo),
+        pendingServiceMoves(repo, plan).length +
+        pendingLibAlias(repo) +
+        pendingDatabaseSplit(repo) +
+        pendingInfraExtraction(repo),
       apply: () => {},
       summarize: (plan) => [
         `services ${plan.summary.services}, moves ${plan.summary.moves}, undecided ${plan.summary.undecided}`,

@@ -64,7 +64,7 @@ decision-record number. Workforce clock-in (W5, W6) needs the same proof.
 - A device key is discoverable on the same RP id as sign-in passkeys, so it can appear in a sign-in picker;
   picking it there fails the sign-in (Better Auth does not know it) and changes nothing. The proof ceremony
   lists only the person's device keys (`allowCredentials`), so the reverse cannot happen.
-- Two tables are added to identity (`device_credentials`, `device_binding_challenges`, migration 37), global by
+- Two tables are added to identity (`device_credentials`, `device_binding_challenges`, migration 40), global by
   design like `passkey`, code-enforced by the caller's user id, deleted with the account.
 
 ## Not decided here

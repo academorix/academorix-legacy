@@ -9,7 +9,7 @@ import {
 } from "./device-proof";
 
 /*
- * The device keys and binding challenges (migration 37; ACA-810, ADR 0076). Global tables,
+ * The device keys and binding challenges (migration 40; ACA-810, ADR 0076). Global tables,
  * code-enforced: every function takes the user id the endpoint read from AuthData (or that the
  * calling service passed for its own official), never one from a request body.
  */

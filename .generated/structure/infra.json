@@ -1,0 +1,727 @@
+{
+  "version": 1,
+  "note": "Plan for the infra move (ACA-2841, owner-confirmed tree of 29 Nov). Moves only: no state, backend or resource name changes. Nothing here is planned or applied against a cloud.",
+  "summary": {
+    "files": 124,
+    "moved": 124,
+    "unplaced": 0,
+    "byGroup": {
+      "stacks": 84,
+      "modules": 37,
+      "bootstrap": 3
+    }
+  },
+  "rules": [
+    {
+      "from": "^infra\\/gcp-modules\\/(.+)$",
+      "to": "infra/modules/gcp/$1",
+      "group": "modules"
+    },
+    {
+      "from": "^infra\\/figentra-ops\\/(app-base|twenty|glitchtip|chatwoot)\\/(.+)$",
+      "to": "infra/modules/gcp/$1/$2",
+      "group": "modules"
+    },
+    {
+      "from": "^infra\\/gcp-app\\/scan\\/(.+)$",
+      "to": "infra/modules/gcp/upload-scan/$1",
+      "group": "modules"
+    },
+    {
+      "from": "^infra\\/gcp-app\\/(.+)$",
+      "to": "infra/stacks/academorix/app/$1",
+      "group": "stacks"
+    },
+    {
+      "from": "^infra\\/gcp-vision\\/(.+)$",
+      "to": "infra/stacks/academorix/vision/$1",
+      "group": "stacks"
+    },
+    {
+      "from": "^infra\\/figentra-ops\\/(.+)$",
+      "to": "infra/stacks/figentra/ops/$1",
+      "group": "stacks"
+    },
+    {
+      "from": "^infra\\/platform\\/bootstrap\\/(.+)$",
+      "to": "infra/bootstrap/aws/$1",
+      "group": "bootstrap"
+    },
+    {
+      "from": "^infra\\/platform\\/(.+)$",
+      "to": "infra/stacks/academorix/platform/$1",
+      "group": "stacks"
+    },
+    {
+      "from": "^infra\\/gcp-bootstrap\\.sh$",
+      "to": "infra/bootstrap/gcp/bootstrap.sh",
+      "group": "bootstrap"
+    }
+  ],
+  "modules": {
+    "infra/modules/gcp/cloud-run-service": "was infra/gcp-modules/cloud-run-service",
+    "infra/modules/gcp/cloud-run-worker-pool": "was infra/gcp-modules/cloud-run-worker-pool",
+    "infra/modules/gcp/app-base": "was infra/figentra-ops/app-base (used by twenty, glitchtip, chatwoot)",
+    "infra/modules/gcp/twenty": "was infra/figentra-ops/twenty (single use, moved for one rule)",
+    "infra/modules/gcp/glitchtip": "was infra/figentra-ops/glitchtip (single use, moved for one rule)",
+    "infra/modules/gcp/chatwoot": "was infra/figentra-ops/chatwoot: CANCELLED product, deployed resources may exist: moved as is, never deleted here",
+    "infra/modules/gcp/upload-scan": "was infra/gcp-app/scan"
+  },
+  "stacks": {
+    "infra/stacks/academorix/app": "was infra/gcp-app",
+    "infra/stacks/academorix/vision": "was infra/gcp-vision",
+    "infra/stacks/academorix/platform": "was infra/platform (AWS CDK, moved as is; its bootstrap/ goes to infra/bootstrap/aws)",
+    "infra/stacks/academorix/edge": "new: README only until Cloudflare-as-code lands",
+    "infra/stacks/figentra/ops": "was infra/figentra-ops"
+  },
+  "bootstrap": {
+    "infra/bootstrap/gcp/bootstrap.sh": "was infra/gcp-bootstrap.sh",
+    "infra/bootstrap/aws/*.json": "was infra/platform/bootstrap/*.json"
+  },
+  "renamedBackendFiles": [
+    {
+      "from": "infra/figentra-ops/envs/production.gcs.tfbackend",
+      "to": "infra/stacks/figentra/ops/envs/production.tfbackend",
+      "content": "byte-identical"
+    },
+    {
+      "from": "infra/gcp-app/envs/production.gcs.tfbackend",
+      "to": "infra/stacks/academorix/app/envs/production.tfbackend",
+      "content": "byte-identical"
+    },
+    {
+      "from": "infra/gcp-app/envs/staging.gcs.tfbackend",
+      "to": "infra/stacks/academorix/app/envs/staging.tfbackend",
+      "content": "byte-identical"
+    },
+    {
+      "from": "infra/gcp-vision/envs/production.gcs.tfbackend",
+      "to": "infra/stacks/academorix/vision/envs/production.tfbackend",
+      "content": "byte-identical"
+    },
+    {
+      "from": "infra/gcp-vision/envs/staging.gcs.tfbackend",
+      "to": "infra/stacks/academorix/vision/envs/staging.tfbackend",
+      "content": "byte-identical"
+    }
+  ],
+  "movedBlocks": [],
+  "movedBlocksNote": "No moved {} block is needed: every module call keeps its label, so no resource address changes (checked by the inventory below).",
+  "moves": {
+    "infra/figentra-ops/.terraform.lock.hcl": {
+      "to": "infra/stacks/figentra/ops/.terraform.lock.hcl",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/app-base/main.tf": {
+      "to": "infra/modules/gcp/app-base/main.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/app-base/outputs.tf": {
+      "to": "infra/modules/gcp/app-base/outputs.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/app-base/variables.tf": {
+      "to": "infra/modules/gcp/app-base/variables.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/app-base/versions.tf": {
+      "to": "infra/modules/gcp/app-base/versions.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/chatwoot/main.tf": {
+      "to": "infra/modules/gcp/chatwoot/main.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/chatwoot/outputs.tf": {
+      "to": "infra/modules/gcp/chatwoot/outputs.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/chatwoot/variables.tf": {
+      "to": "infra/modules/gcp/chatwoot/variables.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/chatwoot/versions.tf": {
+      "to": "infra/modules/gcp/chatwoot/versions.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/database.tf": {
+      "to": "infra/stacks/figentra/ops/database.tf",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/envs/production.gcs.tfbackend": {
+      "to": "infra/stacks/figentra/ops/envs/production.tfbackend",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/envs/production.tfvars": {
+      "to": "infra/stacks/figentra/ops/envs/production.tfvars",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/glitchtip/main.tf": {
+      "to": "infra/modules/gcp/glitchtip/main.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/glitchtip/outputs.tf": {
+      "to": "infra/modules/gcp/glitchtip/outputs.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/glitchtip/variables.tf": {
+      "to": "infra/modules/gcp/glitchtip/variables.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/glitchtip/versions.tf": {
+      "to": "infra/modules/gcp/glitchtip/versions.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/images.json": {
+      "to": "infra/stacks/figentra/ops/images.json",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/lb.tf": {
+      "to": "infra/stacks/figentra/ops/lb.tf",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/main.tf": {
+      "to": "infra/stacks/figentra/ops/main.tf",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/network.tf": {
+      "to": "infra/stacks/figentra/ops/network.tf",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/outputs.tf": {
+      "to": "infra/stacks/figentra/ops/outputs.tf",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/providers.tf": {
+      "to": "infra/stacks/figentra/ops/providers.tf",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/redis.tf": {
+      "to": "infra/stacks/figentra/ops/redis.tf",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/scripts/ci.sh": {
+      "to": "infra/stacks/figentra/ops/scripts/ci.sh",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/tests/lb.tftest.hcl": {
+      "to": "infra/stacks/figentra/ops/tests/lb.tftest.hcl",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/twenty/main.tf": {
+      "to": "infra/modules/gcp/twenty/main.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/twenty/outputs.tf": {
+      "to": "infra/modules/gcp/twenty/outputs.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/twenty/variables.tf": {
+      "to": "infra/modules/gcp/twenty/variables.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/twenty/versions.tf": {
+      "to": "infra/modules/gcp/twenty/versions.tf",
+      "group": "modules"
+    },
+    "infra/figentra-ops/variables.tf": {
+      "to": "infra/stacks/figentra/ops/variables.tf",
+      "group": "stacks"
+    },
+    "infra/figentra-ops/versions.tf": {
+      "to": "infra/stacks/figentra/ops/versions.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-app/.terraform.lock.hcl": {
+      "to": "infra/stacks/academorix/app/.terraform.lock.hcl",
+      "group": "stacks"
+    },
+    "infra/gcp-app/envs/production.gcs.tfbackend": {
+      "to": "infra/stacks/academorix/app/envs/production.tfbackend",
+      "group": "stacks"
+    },
+    "infra/gcp-app/envs/production.tfvars": {
+      "to": "infra/stacks/academorix/app/envs/production.tfvars",
+      "group": "stacks"
+    },
+    "infra/gcp-app/envs/staging.gcs.tfbackend": {
+      "to": "infra/stacks/academorix/app/envs/staging.tfbackend",
+      "group": "stacks"
+    },
+    "infra/gcp-app/envs/staging.tfvars": {
+      "to": "infra/stacks/academorix/app/envs/staging.tfvars",
+      "group": "stacks"
+    },
+    "infra/gcp-app/main.tf": {
+      "to": "infra/stacks/academorix/app/main.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-app/outputs.tf": {
+      "to": "infra/stacks/academorix/app/outputs.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-app/providers.tf": {
+      "to": "infra/stacks/academorix/app/providers.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-app/scan/image/.dockerignore": {
+      "to": "infra/modules/gcp/upload-scan/image/.dockerignore",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/image/Dockerfile": {
+      "to": "infra/modules/gcp/upload-scan/image/Dockerfile",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/image/clamd.conf": {
+      "to": "infra/modules/gcp/upload-scan/image/clamd.conf",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/image/entrypoint.sh": {
+      "to": "infra/modules/gcp/upload-scan/image/entrypoint.sh",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/image/freshclam.conf": {
+      "to": "infra/modules/gcp/upload-scan/image/freshclam.conf",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/image/lib.mjs": {
+      "to": "infra/modules/gcp/upload-scan/image/lib.mjs",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/image/server.mjs": {
+      "to": "infra/modules/gcp/upload-scan/image/server.mjs",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/image/test/lib.test.mjs": {
+      "to": "infra/modules/gcp/upload-scan/image/test/lib.test.mjs",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/image/test/smoke.mjs": {
+      "to": "infra/modules/gcp/upload-scan/image/test/smoke.mjs",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/main.tf": {
+      "to": "infra/modules/gcp/upload-scan/main.tf",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/outputs.tf": {
+      "to": "infra/modules/gcp/upload-scan/outputs.tf",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/variables.tf": {
+      "to": "infra/modules/gcp/upload-scan/variables.tf",
+      "group": "modules"
+    },
+    "infra/gcp-app/scan/versions.tf": {
+      "to": "infra/modules/gcp/upload-scan/versions.tf",
+      "group": "modules"
+    },
+    "infra/gcp-app/scripts/ci.sh": {
+      "to": "infra/stacks/academorix/app/scripts/ci.sh",
+      "group": "stacks"
+    },
+    "infra/gcp-app/variables.tf": {
+      "to": "infra/stacks/academorix/app/variables.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-app/versions.tf": {
+      "to": "infra/stacks/academorix/app/versions.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-bootstrap.sh": {
+      "to": "infra/bootstrap/gcp/bootstrap.sh",
+      "group": "bootstrap"
+    },
+    "infra/gcp-modules/cloud-run-service/main.tf": {
+      "to": "infra/modules/gcp/cloud-run-service/main.tf",
+      "group": "modules"
+    },
+    "infra/gcp-modules/cloud-run-service/outputs.tf": {
+      "to": "infra/modules/gcp/cloud-run-service/outputs.tf",
+      "group": "modules"
+    },
+    "infra/gcp-modules/cloud-run-service/variables.tf": {
+      "to": "infra/modules/gcp/cloud-run-service/variables.tf",
+      "group": "modules"
+    },
+    "infra/gcp-modules/cloud-run-service/versions.tf": {
+      "to": "infra/modules/gcp/cloud-run-service/versions.tf",
+      "group": "modules"
+    },
+    "infra/gcp-modules/cloud-run-worker-pool/main.tf": {
+      "to": "infra/modules/gcp/cloud-run-worker-pool/main.tf",
+      "group": "modules"
+    },
+    "infra/gcp-modules/cloud-run-worker-pool/outputs.tf": {
+      "to": "infra/modules/gcp/cloud-run-worker-pool/outputs.tf",
+      "group": "modules"
+    },
+    "infra/gcp-modules/cloud-run-worker-pool/variables.tf": {
+      "to": "infra/modules/gcp/cloud-run-worker-pool/variables.tf",
+      "group": "modules"
+    },
+    "infra/gcp-modules/cloud-run-worker-pool/versions.tf": {
+      "to": "infra/modules/gcp/cloud-run-worker-pool/versions.tf",
+      "group": "modules"
+    },
+    "infra/gcp-vision/.terraform.lock.hcl": {
+      "to": "infra/stacks/academorix/vision/.terraform.lock.hcl",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/envs/production.gcs.tfbackend": {
+      "to": "infra/stacks/academorix/vision/envs/production.tfbackend",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/envs/production.tfvars": {
+      "to": "infra/stacks/academorix/vision/envs/production.tfvars",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/envs/staging.gcs.tfbackend": {
+      "to": "infra/stacks/academorix/vision/envs/staging.tfbackend",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/envs/staging.tfvars": {
+      "to": "infra/stacks/academorix/vision/envs/staging.tfvars",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/gpu.tf": {
+      "to": "infra/stacks/academorix/vision/gpu.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/job.tf": {
+      "to": "infra/stacks/academorix/vision/job.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/main.tf": {
+      "to": "infra/stacks/academorix/vision/main.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/outputs.tf": {
+      "to": "infra/stacks/academorix/vision/outputs.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/providers.tf": {
+      "to": "infra/stacks/academorix/vision/providers.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/scripts/bootstrap.sh": {
+      "to": "infra/stacks/academorix/vision/scripts/bootstrap.sh",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/scripts/ci.sh": {
+      "to": "infra/stacks/academorix/vision/scripts/ci.sh",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/storage.tf": {
+      "to": "infra/stacks/academorix/vision/storage.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/tests/vision.tftest.hcl": {
+      "to": "infra/stacks/academorix/vision/tests/vision.tftest.hcl",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/variables.tf": {
+      "to": "infra/stacks/academorix/vision/variables.tf",
+      "group": "stacks"
+    },
+    "infra/gcp-vision/versions.tf": {
+      "to": "infra/stacks/academorix/vision/versions.tf",
+      "group": "stacks"
+    },
+    "infra/platform/.gitignore": {
+      "to": "infra/stacks/academorix/platform/.gitignore",
+      "group": "stacks"
+    },
+    "infra/platform/AGENTS.md": {
+      "to": "infra/stacks/academorix/platform/AGENTS.md",
+      "group": "stacks"
+    },
+    "infra/platform/README.md": {
+      "to": "infra/stacks/academorix/platform/README.md",
+      "group": "stacks"
+    },
+    "infra/platform/bin/app.ts": {
+      "to": "infra/stacks/academorix/platform/bin/app.ts",
+      "group": "stacks"
+    },
+    "infra/platform/bootstrap/cdk-execution-policy.json": {
+      "to": "infra/bootstrap/aws/cdk-execution-policy.json",
+      "group": "bootstrap"
+    },
+    "infra/platform/bootstrap/permissions-boundary.json": {
+      "to": "infra/bootstrap/aws/permissions-boundary.json",
+      "group": "bootstrap"
+    },
+    "infra/platform/cdk.json": {
+      "to": "infra/stacks/academorix/platform/cdk.json",
+      "group": "stacks"
+    },
+    "infra/platform/config/betterstack.json": {
+      "to": "infra/stacks/academorix/platform/config/betterstack.json",
+      "group": "stacks"
+    },
+    "infra/platform/config/gatus.yaml": {
+      "to": "infra/stacks/academorix/platform/config/gatus.yaml",
+      "group": "stacks"
+    },
+    "infra/platform/package.json": {
+      "to": "infra/stacks/academorix/platform/package.json",
+      "group": "stacks"
+    },
+    "infra/platform/runway.yaml": {
+      "to": "infra/stacks/academorix/platform/runway.yaml",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/betterstack-sync.mjs": {
+      "to": "infra/stacks/academorix/platform/scripts/betterstack-sync.mjs",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/bootstrap.sh": {
+      "to": "infra/stacks/academorix/platform/scripts/bootstrap.sh",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/ci-context.sh": {
+      "to": "infra/stacks/academorix/platform/scripts/ci-context.sh",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/deploy-stacks.sh": {
+      "to": "infra/stacks/academorix/platform/scripts/deploy-stacks.sh",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/discover-encore-buckets.sh": {
+      "to": "infra/stacks/academorix/platform/scripts/discover-encore-buckets.sh",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/monitoring.d.mts": {
+      "to": "infra/stacks/academorix/platform/scripts/monitoring.d.mts",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/monitoring.mjs": {
+      "to": "infra/stacks/academorix/platform/scripts/monitoring.mjs",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/oidc-subject.sh": {
+      "to": "infra/stacks/academorix/platform/scripts/oidc-subject.sh",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/post-deploy-smoke.mjs": {
+      "to": "infra/stacks/academorix/platform/scripts/post-deploy-smoke.mjs",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/secrets-ready.sh": {
+      "to": "infra/stacks/academorix/platform/scripts/secrets-ready.sh",
+      "group": "stacks"
+    },
+    "infra/platform/scripts/sync-secrets.sh": {
+      "to": "infra/stacks/academorix/platform/scripts/sync-secrets.sh",
+      "group": "stacks"
+    },
+    "infra/platform/src/app.ts": {
+      "to": "infra/stacks/academorix/platform/src/app.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/bedrock-access-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/bedrock-access-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/budgets-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/budgets-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/ci-cache-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/ci-cache-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/ci-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/ci-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/config.ts": {
+      "to": "infra/stacks/academorix/platform/src/config.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/constructs/common.ts": {
+      "to": "infra/stacks/academorix/platform/src/constructs/common.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/constructs/images.ts": {
+      "to": "infra/stacks/academorix/platform/src/constructs/images.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/constructs/secure-bucket.ts": {
+      "to": "infra/stacks/academorix/platform/src/constructs/secure-bucket.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/index.ts": {
+      "to": "infra/stacks/academorix/platform/src/index.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/ops-apps-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/ops-apps-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/ops-data-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/ops-data-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/registry-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/registry-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/security-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/security-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/status-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/status-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/src/upload-scan-stack.ts": {
+      "to": "infra/stacks/academorix/platform/src/upload-scan-stack.ts",
+      "group": "stacks"
+    },
+    "infra/platform/test/helpers.ts": {
+      "to": "infra/stacks/academorix/platform/test/helpers.ts",
+      "group": "stacks"
+    },
+    "infra/platform/test/monitoring.test.ts": {
+      "to": "infra/stacks/academorix/platform/test/monitoring.test.ts",
+      "group": "stacks"
+    },
+    "infra/platform/test/scripts.test.ts": {
+      "to": "infra/stacks/academorix/platform/test/scripts.test.ts",
+      "group": "stacks"
+    },
+    "infra/platform/test/stacks.test.ts": {
+      "to": "infra/stacks/academorix/platform/test/stacks.test.ts",
+      "group": "stacks"
+    },
+    "infra/platform/tsconfig.json": {
+      "to": "infra/stacks/academorix/platform/tsconfig.json",
+      "group": "stacks"
+    },
+    "infra/platform/vitest.config.ts": {
+      "to": "infra/stacks/academorix/platform/vitest.config.ts",
+      "group": "stacks"
+    }
+  },
+  "unplaced": [],
+  "inventory": {
+    "terraform": {
+      "bucket = \"academorix-prod-tfstate\" prefix = \"gcp-app\"": [
+        "module.scan",
+        "module.scan.google_storage_bucket_iam_member.scanner_reads_care_files",
+        "module.scan.module.service",
+        "module.scan.module.service.google_cloud_run_v2_service.this",
+        "module.scan.module.service.google_cloud_run_v2_service_iam_binding.invoker"
+      ],
+      "bucket = \"academorix-prod-tfstate\" prefix = \"gcp-vision\"": [
+        "data.google_iam_policy.eval",
+        "data.google_iam_policy.gpu_job",
+        "data.google_iam_policy.job",
+        "data.google_iam_policy.key",
+        "data.google_iam_policy.models",
+        "data.google_iam_policy.video",
+        "data.google_storage_project_service_account.gcs",
+        "google_artifact_registry_repository.gpu",
+        "google_artifact_registry_repository.worker",
+        "google_cloud_run_v2_job.gpu",
+        "google_cloud_run_v2_job.worker",
+        "google_cloud_run_v2_job_iam_policy.gpu",
+        "google_cloud_run_v2_job_iam_policy.worker",
+        "google_kms_crypto_key.eval",
+        "google_kms_crypto_key.models",
+        "google_kms_crypto_key.video",
+        "google_kms_crypto_key_iam_policy.bucket_key",
+        "google_kms_key_ring.vision",
+        "google_storage_bucket.eval",
+        "google_storage_bucket.models",
+        "google_storage_bucket.video",
+        "google_storage_bucket_iam_policy.eval",
+        "google_storage_bucket_iam_policy.models",
+        "google_storage_bucket_iam_policy.video"
+      ],
+      "bucket = \"figentra-ops-tfstate\" prefix = \"figentra-ops\"": [
+        "google_certificate_manager_certificate.host",
+        "google_certificate_manager_certificate_map.ops",
+        "google_certificate_manager_certificate_map_entry.host",
+        "google_certificate_manager_dns_authorization.host",
+        "google_compute_backend_service.app",
+        "google_compute_global_address.lb",
+        "google_compute_global_address.private_services",
+        "google_compute_global_forwarding_rule.https",
+        "google_compute_network.ops",
+        "google_compute_region_network_endpoint_group.app",
+        "google_compute_security_policy.cloudflare_only",
+        "google_compute_ssl_policy.ops",
+        "google_compute_subnetwork.run",
+        "google_compute_target_https_proxy.ops",
+        "google_compute_url_map.ops",
+        "google_redis_instance.ops",
+        "google_secret_manager_secret.smtp",
+        "google_service_networking_connection.private_services",
+        "google_sql_database_instance.ops",
+        "module.chatwoot",
+        "module.chatwoot.google_cloud_run_v2_job.retention",
+        "module.chatwoot.google_cloud_run_v2_job_iam_member.retention_runner",
+        "module.chatwoot.google_cloud_scheduler_job.retention",
+        "module.chatwoot.module.base",
+        "module.chatwoot.module.base.google_secret_manager_secret.this",
+        "module.chatwoot.module.base.google_secret_manager_secret_iam_member.runtime",
+        "module.chatwoot.module.base.google_sql_database.this",
+        "module.chatwoot.module.base.google_sql_user.this",
+        "module.chatwoot.module.base.google_storage_bucket.this",
+        "module.chatwoot.module.base.google_storage_bucket_iam_member.runtime",
+        "module.chatwoot.module.web",
+        "module.chatwoot.module.web.google_cloud_run_v2_service.this",
+        "module.chatwoot.module.web.google_cloud_run_v2_service_iam_binding.invoker",
+        "module.chatwoot.module.worker",
+        "module.chatwoot.module.worker.google_cloud_run_v2_worker_pool.this",
+        "module.glitchtip",
+        "module.glitchtip.module.base",
+        "module.glitchtip.module.base.google_secret_manager_secret.this",
+        "module.glitchtip.module.base.google_secret_manager_secret_iam_member.runtime",
+        "module.glitchtip.module.base.google_sql_database.this",
+        "module.glitchtip.module.base.google_sql_user.this",
+        "module.glitchtip.module.base.google_storage_bucket.this",
+        "module.glitchtip.module.base.google_storage_bucket_iam_member.runtime",
+        "module.glitchtip.module.service",
+        "module.glitchtip.module.service.google_cloud_run_v2_service.this",
+        "module.glitchtip.module.service.google_cloud_run_v2_service_iam_binding.invoker",
+        "module.twenty",
+        "module.twenty.module.base",
+        "module.twenty.module.base.google_secret_manager_secret.this",
+        "module.twenty.module.base.google_secret_manager_secret_iam_member.runtime",
+        "module.twenty.module.base.google_sql_database.this",
+        "module.twenty.module.base.google_sql_user.this",
+        "module.twenty.module.base.google_storage_bucket.this",
+        "module.twenty.module.base.google_storage_bucket_iam_member.runtime",
+        "module.twenty.module.server",
+        "module.twenty.module.server.google_cloud_run_v2_service.this",
+        "module.twenty.module.server.google_cloud_run_v2_service_iam_binding.invoker",
+        "module.twenty.module.worker",
+        "module.twenty.module.worker.google_cloud_run_v2_worker_pool.this",
+        "terraform_data.lb_guard"
+      ]
+    },
+    "cdk": [
+      "BedrockAccessStack",
+      "BudgetsStack",
+      "CiCacheStack",
+      "CiStack",
+      "OpsAppsStack",
+      "OpsDataStack",
+      "RegistryStack",
+      "SecurityStack",
+      "StatusStack",
+      "UploadScanStack"
+    ]
+  },
+  "backendFiles": [
+    "production.tfbackend@6743a3b0a330251cbd68b9ca904a2f195f70a721",
+    "production.tfbackend@8e4d6f4292b53f22d3c1520d209461479de642ba",
+    "production.tfbackend@b852efd6d311fa546d6717b5ce289ca1d7b0547d",
+    "staging.tfbackend@4bb3c4698497e9b5981e69282b80119d53c17964",
+    "staging.tfbackend@81fd06e6a5611d0d7724a5ee3e4586812e144dba"
+  ]
+}

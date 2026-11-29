@@ -19,7 +19,7 @@ export interface MySecurity {
   requirement: "none" | "recommended" | "required";
   /** required and not yet enrolled: when the grace period ends (ISO). */
   graceEndsAt: string | null;
-  /** required and the grace period is over. */
+  /** required and the grace period is over, or an academy's reset window is open (`resetSetupUntil`). */
   enrolmentDue: boolean;
   /** Factors that satisfy the requirement. */
   accepted: ("totp" | "passkey")[];
@@ -27,7 +27,9 @@ export interface MySecurity {
   hasPassword: boolean;
   /**
    * An owner or admin of the active academy reset the member's second step (ACA-2767) and they have
-   * not set up a new one: until this time (ISO) the apps send them to set-up first. Null otherwise.
+   * not set up a new one: until this time (ISO) set-up is due now (`enrolmentDue` is true, and the
+   * server withholds academy access until they enrol), so every app sends them to set-up first. Null
+   * otherwise.
    */
   resetSetupUntil: string | null;
 }

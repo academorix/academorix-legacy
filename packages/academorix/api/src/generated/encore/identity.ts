@@ -605,7 +605,9 @@ export namespace identity {
         graceEndsAt: string | null
 
         /**
-         * required and the grace period is over: the next sign-in asks for enrolment first.
+         * required and the grace period is over, or an academy's reset set-up window is open
+         * (`resetSetupUntil`): the next sign-in asks for enrolment first, and the server answers every
+         * academy request as for a member without access until they enrol (factor-enforcement.ts).
          */
         enrolmentDue: boolean
 
@@ -628,9 +630,10 @@ export namespace identity {
 
         /**
          * An owner or admin of the active academy reset the member's second step (ACA-2767,
-         * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) the apps
-         * send them to set-up first (the console's FactorGate) and the academy's own requirement waits for
-         * it (no `enrolmentDue` inside it). Null when there is no open reset window.
+         * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) set-up is
+         * due now (`enrolmentDue`, `requirement: "required"`), with or without an academy policy, so every
+         * app sends them to set-up first and the server withholds academy access until they enrol. Null
+         * when there is no open reset window.
          */
         resetSetupUntil: string | null
     }

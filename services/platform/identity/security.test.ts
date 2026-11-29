@@ -86,9 +86,16 @@ describe("securityStatusFrom", () => {
     expect(noFactor).toMatchObject({ passkeys: 0, backupCodesRemaining: null });
   });
 
-  it("an academy's reset keeps the member in grace until its set-up window closes (ACA-2767)", () => {
+  it("an academy's reset makes set-up due now while its window is open, policy or not (ACA-2767)", () => {
     const policy = { requireFor: ["coach"], graceDays: 0 };
     const until = new Date(NOW.getTime() + 7 * DAY);
+    const due = {
+      requirement: "required",
+      enrolmentDue: true,
+      graceEndsAt: null,
+      resetSetupUntil: until.toISOString(),
+      accepted: ["totp", "passkey"],
+    };
     const base = {
       roles: ["coach"],
       policy,
@@ -98,17 +105,41 @@ describe("securityStatusFrom", () => {
       now: NOW,
     };
     expect(securityStatusFrom(base)).toMatchObject({ enrolmentDue: true, resetSetupUntil: null });
-    const open = securityStatusFrom({ ...base, resetEnrolUntil: until });
-    expect(open).toMatchObject({
+    // Grace over: due, as before, now with the window's end.
+    expect(securityStatusFrom({ ...base, resetEnrolUntil: until })).toMatchObject(due);
+    // Inside the policy's grace period: the reset still makes set-up due now.
+    const inGrace = {
+      ...base,
+      graceStartedAt: new Date(NOW.getTime() - DAY),
+      policy: { requireFor: ["coach"], graceDays: 14 },
+    };
+    expect(securityStatusFrom(inGrace)).toMatchObject({
       requirement: "required",
       enrolmentDue: false,
-      graceEndsAt: until.toISOString(),
-      resetSetupUntil: until.toISOString(),
     });
-    // Closed window: the policy applies again.
+    expect(securityStatusFrom({ ...inGrace, resetEnrolUntil: until })).toMatchObject(due);
+    // No policy at all, or one that doesn't cover the role: the window alone makes it due.
+    expect(securityStatusFrom({ ...base, policy: null, resetEnrolUntil: until })).toMatchObject(
+      due,
+    );
+    expect(
+      securityStatusFrom({
+        ...base,
+        policy: { requireFor: ["owner"], graceDays: 0 },
+        resetEnrolUntil: until,
+      }),
+    ).toMatchObject(due);
+    // Closed window: the policy alone decides again.
     expect(
       securityStatusFrom({ ...base, resetEnrolUntil: new Date(NOW.getTime() - DAY) }),
     ).toMatchObject({ enrolmentDue: true, resetSetupUntil: null });
+    expect(
+      securityStatusFrom({
+        ...base,
+        policy: null,
+        resetEnrolUntil: new Date(NOW.getTime() - DAY),
+      }),
+    ).toMatchObject({ requirement: "none", enrolmentDue: false, resetSetupUntil: null });
     // Enrolled again: nothing to set up, whatever the window says.
     expect(
       securityStatusFrom({
@@ -117,10 +148,6 @@ describe("securityStatusFrom", () => {
         resetEnrolUntil: until,
       }),
     ).toMatchObject({ enrolmentDue: false, resetSetupUntil: null, graceEndsAt: null });
-    // No policy at all: the window still sends the member to set-up first.
-    expect(
-      securityStatusFrom({ ...base, roles: ["coach"], policy: null, resetEnrolUntil: until }),
-    ).toMatchObject({ enrolmentDue: false, resetSetupUntil: until.toISOString() });
   });
 });
 

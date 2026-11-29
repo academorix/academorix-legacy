@@ -20,12 +20,15 @@ import { graceStart, resetEnrolUntilOf, securityStatusFrom } from "./security-st
  *     academy endpoint answers as for a member without access until they enrol. Identity's own
  *     account and enrolment endpoints, sign-out and switching academy keep working;
  *   - an owner or admin of the academy reset the member's second step (ACA-2767,
- *     staff-factor-reset.ts): for the 7 days its enrolment window is open the member counts as in
- *     grace (the console sends them to set-up first), then the policy above applies again.
+ *     staff-factor-reset.ts): while its 7-day set-up window is open and they have no factor,
+ *     enrolment is due at once, with or without a policy and whatever its grace period says: the
+ *     grants are removed as above, so every app (console, mobile) lands on set-up. Once they enrol,
+ *     or the window has closed, the policy above applies again.
  *
  * Not applied to API keys or Impersonation Sessions (the operator path is unchanged). A "not
  * due" answer is cached in-process for 30 s; a "due" one never is, so enrolling unblocks the
- * very next request.
+ * very next request. A reset forgets the member's cached answers (`forgetFactorAnswers`), and it
+ * ends every session of theirs anyway.
  */
 
 const CONSOLE_ROLES = new Set<string>(CONSOLE_ROLE_KEYS);
@@ -78,36 +81,46 @@ export async function factorEnrolmentDue(
   const key = `${userID}:${tenantID}`;
   const cached = notDue.get(key);
   if (cached && now.getTime() - cached < NOT_DUE_TTL_MS) return false;
+  // A settings outage leaves the policy unknown (fails open); a reset's window still applies.
   const policy = await policyOf(tenantID);
   const applies = !!policy && roles.some((r) => policy.requireFor.includes(r));
+  // Staff are read even without a policy: an academy's reset makes set-up due on its own (ACA-2767).
+  const uid = fromPublicId("user", userID);
+  const row = await db.queryRow<{ passkeys: number; totp: boolean | null }>`
+    SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${uid}) AS passkeys,
+           (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp`;
+  const factors = { passkeys: row?.passkeys ?? 0, totp: row?.totp === true };
   let due = false;
-  if (applies) {
-    const uid = fromPublicId("user", userID);
-    const row = await db.queryRow<{ passkeys: number; totp: boolean | null }>`
-      SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${uid}) AS passkeys,
-             (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp`;
-    const factors = { passkeys: row?.passkeys ?? 0, totp: row?.totp === true };
-    if (!factors.totp && factors.passkeys === 0) {
-      // The grace period starts the first time identity sees the policy apply (as on me/security).
-      const graceStartedAt = await graceStart(userID, tenantID, true);
-      const resetEnrolUntil = await resetEnrolUntilOf(userID, tenantID);
-      due = securityStatusFrom({
-        roles,
-        policy,
-        graceStartedAt,
-        factors,
-        backupCodesRemaining: null,
-        resetEnrolUntil,
-        // The stamp is the database's clock: never evaluate "before" it (a 0-day grace).
-        now: new Date(Math.max(now.getTime(), graceStartedAt?.getTime() ?? 0)),
-      }).enrolmentDue;
-    }
+  if (!factors.totp && factors.passkeys === 0) {
+    const resetEnrolUntil = await resetEnrolUntilOf(userID, tenantID);
+    // The grace period starts the first time identity sees the policy apply (as on me/security).
+    const graceStartedAt = applies ? await graceStart(userID, tenantID, true) : null;
+    due = securityStatusFrom({
+      roles,
+      policy,
+      graceStartedAt,
+      factors,
+      backupCodesRemaining: null,
+      resetEnrolUntil,
+      // The stamp is the database's clock: never evaluate "before" it (a 0-day grace).
+      now: new Date(Math.max(now.getTime(), graceStartedAt?.getTime() ?? 0)),
+    }).enrolmentDue;
   }
   if (!due) {
     if (notDue.size > 50_000) notDue.clear();
     notDue.set(key, now.getTime());
   }
   return due;
+}
+
+/**
+ * Forget the cached "not due" answers of one member (every academy): called after an academy's
+ * reset (staff-factor-reset.ts) so this instance asks again on their next request. Another
+ * instance's cached answer lasts at most `NOT_DUE_TTL_MS`, and the reset ends every session anyway.
+ */
+export function forgetFactorAnswers(userID: string): void {
+  const prefix = `${userID}:`;
+  for (const key of notDue.keys()) if (key.startsWith(prefix)) notDue.delete(key);
 }
 
 /** Test hook: forget the cached policies and answers. */

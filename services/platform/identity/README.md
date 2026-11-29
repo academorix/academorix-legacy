@@ -369,10 +369,13 @@ production until the drawer and its staging run; a kept kill switch afterwards).
   `factor_reset_enrol_until` = now + 7 days (migration 43); `member_factor_reset.done` (ids and counts) is written in
   the same transaction. After the commit: the audit line `member.factor_reset` (actor, member, reason, counts) and
   one "factor removed" email per kind to the member, in their language.
-- **The member's next sign-in.** `GET /identity/me/security` answers `resetSetupUntil` while the account has no factor
-  and the window is open; the console's `FactorGate` sends them to Sign-in and security to set up a new passkey or
-  authenticator app (with new backup codes) before anything else. Inside the window the academy's own factor
-  requirement waits (no `enrolmentDue`, the grace ends with the window); after it, the requirement applies again.
+- **The member's next sign-in.** While the account has no factor and the window is open, set-up is the server's
+  answer, with or without an academy factor policy and whatever its grace period says: `GET /identity/me/security`
+  answers `requirement: "required"`, `enrolmentDue: true` and `resetSetupUntil`, and the auth handler removes the
+  member's academy grants (`factorEnrolmentDue`, factor-enforcement.ts) exactly as for an overdue policy. So every
+  app lands on set-up (the console's `FactorGate`, the mobile app's `/security/required`) and no academy endpoint
+  answers until a new passkey or authenticator app (with new backup codes) is set up. After the window, the
+  academy's own policy alone decides again.
   Members may always enrol (`enrolmentDecision`), so there is no enrolment deadlock.
 - **Refused**, each one value-free answer and a `member_factor_reset.refused` event with its word only: yourself;
   an owner's factors by an admin (only another owner); the academy's only owner (Ops support recovery, ACA-2707);

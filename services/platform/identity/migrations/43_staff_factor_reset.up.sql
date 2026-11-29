@@ -10,8 +10,9 @@
 --   factor_reset_at           when it happened
 --   factor_reset_by           usr_… of the owner or admin who did it (the audit log has the reason)
 --   factor_reset_enrol_until  the end of the 7-day window in which the member's next sign-in sets up
---                             a new factor first; the academy's own factor requirement waits for it
---                             (security-status.ts). Read only while the account has no factor.
+--                             a new factor first: set-up is due at once (enrolmentDue, academy access
+--                             withheld; security-status.ts, factor-enforcement.ts), with or without the
+--                             academy's own factor policy. Read only while the account has no factor.
 -- Covered by the memberships RLS policy (ENABLE + FORCE, migration 2): the active tenant or the row's
 -- own user. A reset is refused for an account with a membership of any other academy, so these
 -- columns are only ever set on the one membership the account has.

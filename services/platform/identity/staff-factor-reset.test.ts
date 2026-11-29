@@ -239,7 +239,12 @@ describe("identity: an owner or admin resets a staff member's second step (ACA-2
       }),
     });
     expect(status.resetSetupUntil).toBe(done.enrolUntil);
-    expect(status.enrolmentDue).toBe(false);
+    // Academy A has no factor policy: the reset alone makes set-up due now.
+    expect(status).toMatchObject({
+      requirement: "required",
+      enrolmentDue: true,
+      graceEndsAt: null,
+    });
 
     // A replay of the same request answers the same and resets nothing again.
     expect(await reset(caller, coach.userId, REASON, key)).toEqual(done);
@@ -449,8 +454,52 @@ describe("identity: an owner or admin resets a staff member's second step (ACA-2
   });
 });
 
-describe("identity: the academy's factor requirement waits for the set-up window (ACA-2767)", () => {
-  it("a covered coach past the grace period keeps access while the window is open", async () => {
+/** Sign `who` in again with their password and switch into `academy`; their fresh AuthData. */
+async function signInAgain(who: Member, academy: Academy) {
+  const { token } = await getAuth().api.signInEmail({ body: { email: who.email, password } });
+  const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
+  await identity.switchTenant(
+    { idempotencyKey: idem(), tenantId: academy.tenantId },
+    { authData: signedIn },
+  );
+  return () => resolveAuth({ authorization: `Bearer ${token}` });
+}
+
+describe("identity: the server sends a reset member to set-up in every app (ACA-2767)", () => {
+  it("an academy with no factor policy: no academy access until they enrol, whatever the client", async () => {
+    const E = await provision("sfr-e");
+    const owner = await member(E, "owner", "sfreown");
+    await withFactors(owner.uuid);
+    const coach = await member(E, "coach", "sfrecoach");
+    await withFactors(coach.uuid);
+    const done = await reset(fresh(await owner.auth()), coach.userId);
+
+    // The next sign-in (any app: the auth handler decides, not the console's gate).
+    resetFactorEnforcement();
+    const auth = await signInAgain(coach, E);
+    const a = await auth();
+    expect(a.factorEnrolmentDue).toBe(true);
+    expect(a.grants).toEqual([]);
+    expect(await identity.mySecurity({ authData: a })).toMatchObject({
+      requirement: "required",
+      enrolmentDue: true,
+      graceEndsAt: null,
+      resetSetupUntil: done.enrolUntil,
+      accepted: ["totp", "passkey"],
+    });
+
+    // Set-up done: access comes back on the very next request, and the window no longer shows.
+    await withFactors(coach.uuid);
+    const enrolled = await auth();
+    expect(enrolled.factorEnrolmentDue).toBeUndefined();
+    expect(enrolled.grants.length).toBeGreaterThan(0);
+    expect(await identity.mySecurity({ authData: enrolled })).toMatchObject({
+      enrolmentDue: false,
+      resetSetupUntil: null,
+    });
+  });
+
+  it("a covered coach inside the policy's grace period is still sent to set-up while the window is open", async () => {
     const D = await provision("sfr-d");
     // An owner with a factor (the policy covers owners too) to do the reset.
     const owner = await member(D, "owner", "sfrdown");
@@ -464,8 +513,9 @@ describe("identity: the academy's factor requirement waits for the set-up window
       },
       { authData: D.owner },
     );
+    // A grace period: on its own it would let a factor-less coach in for 14 days.
     await settings.putValue(
-      { idempotencyKey: idem(), scope: "tenant", key: "security.factor.graceDays", value: 0 },
+      { idempotencyKey: idem(), scope: "tenant", key: "security.factor.graceDays", value: 14 },
       { authData: D.owner },
     );
     resetFactorEnforcement();
@@ -473,26 +523,60 @@ describe("identity: the academy's factor requirement waits for the set-up window
     await withFactors(coach.uuid);
     await reset(fresh(await owner.auth()), coach.userId);
 
-    // The coach signs in again (password): no factor, grace over, but the window is open.
     resetFactorEnforcement();
-    const { token } = await getAuth().api.signInEmail({ body: { email: coach.email, password } });
-    const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
-    await identity.switchTenant(
-      { idempotencyKey: idem(), tenantId: D.tenantId },
-      { authData: signedIn },
-    );
-    const a = await resolveAuth({ authorization: `Bearer ${token}` });
-    expect(a.factorEnrolmentDue).toBeUndefined();
-    expect(a.grants.length).toBeGreaterThan(0);
+    const auth = await signInAgain(coach, D);
+    const a = await auth();
+    expect(a.factorEnrolmentDue).toBe(true);
+    expect(a.grants).toEqual([]);
     const s = await identity.mySecurity({ authData: a });
-    expect(s).toMatchObject({ requirement: "required", enrolmentDue: false });
+    expect(s).toMatchObject({ requirement: "required", enrolmentDue: true, graceEndsAt: null });
     expect(s.resetSetupUntil).not.toBeNull();
-    expect(s.graceEndsAt).toBe(s.resetSetupUntil);
 
-    // Once the window has passed, the requirement applies again.
+    // Once the window has passed, the policy alone decides again (inside its grace: access).
     await closeWindow(coach.uuid);
     resetFactorEnforcement();
-    const after = await resolveAuth({ authorization: `Bearer ${token}` });
+    const after = await auth();
+    expect(after.factorEnrolmentDue).toBeUndefined();
+    expect(after.grants.length).toBeGreaterThan(0);
+    expect(await identity.mySecurity({ authData: after })).toMatchObject({
+      requirement: "required",
+      enrolmentDue: false,
+      resetSetupUntil: null,
+    });
+  });
+
+  it("a covered coach past the grace period stays sent to set-up after the window closes", async () => {
+    const F = await provision("sfr-f");
+    const owner = await member(F, "owner", "sfrfown");
+    await withFactors(owner.uuid);
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "security.factor.requireFor",
+        value: ["owner", "admin", "finance", "front_desk", "coach"],
+      },
+      { authData: F.owner },
+    );
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "tenant", key: "security.factor.graceDays", value: 0 },
+      { authData: F.owner },
+    );
+    resetFactorEnforcement();
+    const coach = await member(F, "coach", "sfrfcoach");
+    await withFactors(coach.uuid);
+    await reset(fresh(await owner.auth()), coach.userId);
+
+    resetFactorEnforcement();
+    const auth = await signInAgain(coach, F);
+    expect((await auth()).factorEnrolmentDue).toBe(true);
+    await closeWindow(coach.uuid);
+    resetFactorEnforcement();
+    const after = await auth();
     expect(after.factorEnrolmentDue).toBe(true);
+    expect(await identity.mySecurity({ authData: after })).toMatchObject({
+      enrolmentDue: true,
+      resetSetupUntil: null,
+    });
   });
 });

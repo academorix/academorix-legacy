@@ -30,7 +30,11 @@ export interface MySecurityWire {
   requirement: FactorRequirementWire;
   /** required and not yet enrolled: when the grace period ends (ISO). */
   graceEndsAt: string | null;
-  /** required and the grace period is over: the next sign-in asks for enrolment first. */
+  /**
+   * required and the grace period is over, or an academy's reset set-up window is open
+   * (`resetSetupUntil`): the next sign-in asks for enrolment first, and the server answers every
+   * academy request as for a member without access until they enrol (factor-enforcement.ts).
+   */
   enrolmentDue: boolean;
   /** Factors that satisfy the requirement (both when nothing is required). */
   accepted: AcceptedFactor[];
@@ -47,9 +51,10 @@ export interface MySecurityWire {
   hasPassword: boolean;
   /**
    * An owner or admin of the active academy reset the member's second step (ACA-2767,
-   * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) the apps
-   * send them to set-up first (the console's FactorGate) and the academy's own requirement waits for
-   * it (no `enrolmentDue` inside it). Null when there is no open reset window.
+   * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) set-up is
+   * due now (`enrolmentDue`, `requirement: "required"`), with or without an academy policy, so every
+   * app sends them to set-up first and the server withholds academy access until they enrol. Null
+   * when there is no open reset window.
    */
   resetSetupUntil: string | null;
 }
@@ -85,6 +90,16 @@ export function securityStatusFrom(input: {
     backupCodesRemaining: enrolled ? input.backupCodesRemaining : null,
     resetSetupUntil: resetOpen ? resetOpen.toISOString() : null,
   };
+  // An academy's reset (ACA-2767): set-up is due now while its window is open, whatever the policy
+  // (or its grace period) says, so the server's answer, not one client, sends the member to set-up.
+  if (resetOpen)
+    return {
+      ...base,
+      requirement: "required",
+      graceEndsAt: null,
+      enrolmentDue: true,
+      accepted: ["totp", "passkey"],
+    };
   const applies = !!input.policy && input.roles.some((r) => input.policy!.requireFor.includes(r));
   if (applies && input.graceStartedAt) {
     const started = input.graceStartedAt.toISOString();
@@ -105,21 +120,14 @@ export function securityStatusFrom(input: {
       { totp: false, passkeys: 0 },
       input.now,
     );
-    if (gate.kind === "grace" || gate.kind === "enrol_required") {
-      const policyEnd = gate.kind === "grace" ? gate.graceEndsAt : gate.graceEndedAt;
-      // A reset's window keeps the member inside a grace period until it closes (ACA-2767).
-      const end =
-        resetOpen && !(Date.parse(policyEnd) >= resetOpen.getTime())
-          ? resetOpen.toISOString()
-          : policyEnd;
+    if (gate.kind === "grace" || gate.kind === "enrol_required")
       return {
         ...base,
         requirement: "required",
-        graceEndsAt: enrolled ? null : end,
-        enrolmentDue: !enrolled && gate.kind === "enrol_required" && !resetOpen,
+        graceEndsAt: enrolled ? null : gate.kind === "grace" ? gate.graceEndsAt : gate.graceEndedAt,
+        enrolmentDue: !enrolled && gate.kind === "enrol_required",
         accepted: gate.accepted,
       };
-    }
   }
   const staff = input.roles.some((r) => (PROTECTED_ROLES as readonly string[]).includes(r));
   return {

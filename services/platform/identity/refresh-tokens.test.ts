@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { createServer, request as httpRequest } from "node:http";
 
 import { defaultSignInPolicy } from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
@@ -6,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "../../lib/testing";
+import { serveAuthMount } from "./api";
 import { resolveAuth } from "./auth";
 import { translatedAnswer } from "./auth-translate";
 import { getAuth } from "./better-auth";
@@ -17,6 +19,7 @@ import {
   OPERATOR_ABSOLUTE_HOURS,
   OPERATOR_IDLE_MINUTES,
   hashRefreshToken,
+  reuseAlertDedupe,
 } from "./refresh-token-rule";
 import {
   familyLiveForSession,
@@ -62,6 +65,17 @@ const codeOf = async (p: Promise<unknown>) => {
   }
 };
 
+/** The session cookie in a sign-in's answer: its exact name and its raw (signed, encoded) value. */
+function sessionCookieOf(setCookies: string[]): { name: string; raw: string } {
+  for (const c of setCookies) {
+    const pair = c.split(";")[0] ?? "";
+    const at = pair.indexOf("=");
+    const name = pair.slice(0, at).trim();
+    if (at > 0 && name.endsWith("session_token")) return { name, raw: pair.slice(at + 1) };
+  }
+  throw new Error("no session cookie");
+}
+
 /** A person signed in from `userAgent` (the phone app by default); `tenantId` makes them a member. */
 async function person(tag: string, userAgent: string = PHONE, tenantId?: string) {
   const email = `${testSlug(tag)}@example.test`;
@@ -74,16 +88,18 @@ async function person(tag: string, userAgent: string = PHONE, tenantId?: string)
   });
   if (tenantId)
     await identity.addMembership({ userId: user.userId, tenantId, personas: ["family"] });
-  const token = (
-    await getAuth().api.signInEmail({
-      body: { email, password },
-      headers: new Headers({ "user-agent": userAgent }),
-    })
-  ).token;
+  const signedIn = await getAuth().api.signInEmail({
+    body: { email, password },
+    headers: new Headers({ "user-agent": userAgent }),
+    returnHeaders: true,
+  });
+  const token = signedIn.response.token;
   const row = await db.queryRow<{ id: string }>`SELECT id FROM "session" WHERE token = ${token}`;
   if (!row) throw new Error("no session");
   return {
     token,
+    /** The session cookie exactly as Better Auth set it (its name, its signed value). */
+    cookie: sessionCookieOf(signedIn.headers.getSetCookie()),
     email,
     userId: user.userId,
     uuid: fromPublicId("user", user.userId),
@@ -152,13 +168,10 @@ describe("start: the app trades its session token for a family", () => {
     expect(await codeOf(resolveAuth({ authorization: `Bearer ${p.token}` }))).toBe(
       "unauthenticated",
     );
-    expect(await codeOf(resolveAuth({ cookie: `better-auth.session_token=${p.token}` }))).toBe(
-      "unauthenticated",
-    );
+    const cookie = `${p.cookie.name}=${p.cookie.raw}`;
+    expect(await codeOf(resolveAuth({ cookie }))).toBe("unauthenticated");
     expect(await sessionCredentialGate({ authorization: `Bearer ${p.token}` })).toBe("refuse");
-    expect(
-      await sessionCredentialGate({ cookie: `__Secure-better-auth.session_token=${p.token}.x` }),
-    ).toBe("refuse");
+    expect(await sessionCredentialGate({ cookie })).toBe("refuse");
   });
 
   it("the endpoint: on with the flag, refused (value-free) when it is off; the session is untouched", async () => {
@@ -281,8 +294,10 @@ describe("reuse detection", () => {
   it("a spent token presented again ends the family and the session, records it and emails", async () => {
     const p = await started("rt-reuse");
     const alert = vi.fn(
-      async (_s: Parameters<typeof refreshTokenPorts.alert>[0]): Promise<"alerted" | "skipped"> =>
-        "alerted",
+      async (
+        _s: Parameters<typeof refreshTokenPorts.alert>[0],
+        _dedupe?: string,
+      ): Promise<"alerted" | "skipped"> => "alerted",
     );
     refreshTokenPorts.alert = alert;
     const next = await rotated(p.pair.refreshToken);
@@ -293,8 +308,11 @@ describe("reuse detection", () => {
     expect(await sessionExists(p.sessionId)).toBe(false);
     expect(await events(p.userId, "session.refresh_reused")).toBe(1);
     expect(alert).toHaveBeenCalledTimes(1);
+    // Under the reuse's own key (the spent token was generation 1), never the sign-in email's
+    // `<device hash>:<session id>`: the provider would drop it as that day's repeat (verify D4).
     expect(alert).toHaveBeenCalledWith(
       expect.objectContaining({ id: p.sessionId, userId: p.uuid }),
+      reuseAlertDedupe(f?.id ?? "", 1),
     );
     // The family's newest token is dead too, and so is its access JWT.
     expect((await rotateRefreshToken(next.refreshToken)).kind).toBe("refused");
@@ -539,6 +557,115 @@ describe("/auth/* with a rotated access JWT (translated)", () => {
     const p = await started("rt-ended-jwt");
     await revokeRefreshFamily(p.pair.refreshToken);
     expect(await translatedSessionOf(p.pair.accessToken)).toBeNull();
+  });
+});
+
+/** One GET to the real /auth/* mount (`serveAuthMount`) on a local HTTP server, headers as given. */
+async function viaMount(
+  path: string,
+  headers: Record<string, string>,
+): Promise<{ status: number; body: string }> {
+  const server = createServer((req, res) => {
+    serveAuthMount(req, res).catch(() => {
+      res.statusCode = 500;
+      res.end();
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", () => done()));
+  const address = server.address();
+  const port = typeof address === "object" && address !== null ? address.port : 0;
+  try {
+    return await new Promise((done, fail) => {
+      const req = httpRequest({ host: "127.0.0.1", port, path, method: "GET", headers }, (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c: Buffer) => chunks.push(c));
+        res.on("end", () =>
+          done({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString() }),
+        );
+      });
+      req.on("error", fail);
+      req.end();
+    });
+  } finally {
+    await new Promise<void>((done) => server.close(() => done()));
+  }
+}
+
+/**
+ * The header shapes the verifier showed a re-parse reading differently from Better Auth (verify
+ * D1): a decoy cookie whose name ends in `session_token` before the real one; two cookies of the
+ * exact name (Better Auth keeps the last); a quoted value (Better Auth strips the quotes).
+ */
+const cookieShapes = (c: { name: string; raw: string }): [string, string][] => [
+  ["a decoy cookie first", `x.session_token=${"A".repeat(20)}; ${c.name}=${c.raw}`],
+  ["the exact name twice", `${c.name}=${"A".repeat(20)}.${"B".repeat(43)}%3D; ${c.name}=${c.raw}`],
+  ["a quoted value", `${c.name}="${c.raw}"`],
+];
+
+const readBy = async (headers: Record<string, string>) =>
+  (await getAuth().api.getSession({ headers: new Headers(headers) }))?.session.id ?? null;
+
+describe("the /auth/* mount judges the session Better Auth resolves (verify D1)", () => {
+  it("a bound session's cookie, in every shape Better Auth reads, is refused and mints nothing", async () => {
+    const p = await started("rt-mount-cookie");
+    for (const [, cookie] of cookieShapes(p.cookie)) {
+      // Better Auth itself reads the bound session from this shape ...
+      expect(await readBy({ cookie })).toBe(p.sessionId);
+      // ... so the mount refuses it before the route runs: no JWT for a copied token.
+      expect(await sessionCredentialGate({ cookie })).toBe("refuse");
+      const minted = await viaMount("/auth/token", { cookie });
+      expect(minted.status).toBe(401);
+      expect(minted.body).not.toContain('"token"');
+      expect((await viaMount("/auth/get-session", { cookie })).status).toBe(401);
+    }
+  });
+
+  it("a JWT-shaped bearer made from the signed token (`<token>.<signature>.x`) mints nothing", async () => {
+    const p = await started("rt-mount-bearer");
+    const headers = { authorization: `Bearer ${p.cookie.raw}.x` };
+    const seen = await readBy(headers);
+    // Whatever Better Auth's bearer plugin makes of it, the gate follows that read exactly ...
+    expect(await sessionCredentialGate(headers)).toBe(seen === null ? "pass" : "refuse");
+    // ... and the mount never answers it with a token.
+    const minted = await viaMount("/auth/token", headers);
+    expect(minted.status).toBe(401);
+    expect(minted.body).not.toContain('"token"');
+    // The bare and the signed bearer are refused as before.
+    expect((await viaMount("/auth/token", { authorization: `Bearer ${p.token}` })).status).toBe(
+      401,
+    );
+    expect(
+      (
+        await viaMount("/auth/token", {
+          authorization: `Bearer ${decodeURIComponent(p.cookie.raw)}`,
+        })
+      ).status,
+    ).toBe(401);
+    // The family's own access JWT still works there (translated, server-side).
+    expect(
+      (await viaMount("/auth/get-session", { authorization: `Bearer ${p.pair.accessToken}` }))
+        .status,
+    ).toBe(200);
+  });
+
+  it("an unbound session in the same shapes goes on to Better Auth (and mints, as before)", async () => {
+    const p = await person("rt-mount-unbound");
+    for (const [, cookie] of cookieShapes(p.cookie)) {
+      expect(await sessionCredentialGate({ cookie })).toBe("pass");
+      const minted = await viaMount("/auth/token", { cookie });
+      expect(minted.status).toBe(200);
+      expect(minted.body).toContain('"token"');
+    }
+  });
+
+  it("an idle session in a decoy-cookie shape is ended before Better Auth mints", async () => {
+    sessionIdleGate.flag = async () => true;
+    const web = await person("rt-mount-idle", CHROME);
+    await db.exec`UPDATE "session" SET "lastActiveAt" = now() - interval '25 hours' WHERE id = ${web.sessionId}`;
+    const decoy = cookieShapes(web.cookie)[0]?.[1] ?? "";
+    expect((await viaMount("/auth/token", { cookie: decoy })).status).toBe(401);
+    expect(await sessionExists(web.sessionId)).toBe(false);
+    expect(await events(web.userId, "session.ended_by_policy")).toBe(1);
   });
 });
 

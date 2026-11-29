@@ -28,7 +28,9 @@ import { createHash, randomBytes } from "node:crypto";
  *   T2  a stolen access JWT: ten minutes; it can't mint another (/auth/token is refused for a bound
  *       session and for every translated request), can't refresh, and dies with its family;
  *   T3  a copy of a bound session's session token (from before the exchange): refused as a bearer,
- *       as a cookie (its signed value is a valid cookie) and on every /auth/* route;
+ *       as a cookie (its signed value is a valid cookie) and on every /auth/* route, where the gate
+ *       judges the session Better Auth itself resolves from the request (session-idle.ts), never a
+ *       re-parse of the headers, so no cookie or bearer shape reads differently there;
  *   T4  a browser cookie session, a support (impersonation) session, a realm-host session or an API
  *       key turning itself into a 14-day family: /tokens/start takes only a bearer session that our
  *       app marked as its own (`session.client`), never a support or realm session;
@@ -232,33 +234,18 @@ export function authRoutePath(url: string | undefined): string {
   return path.startsWith("/auth/") ? path.slice("/auth".length) : path;
 }
 
-/**
- * The session token in a request's credentials: a bearer that is not a JWT, or the session cookie
- * (`[__Secure-]<prefix>.session_token=<token>.<signature>`). Better Auth's bearer and cookie values
- * are both `<token>.<signature>`; a bare token (no signature) is what the bearer plugin signs.
- */
-export function sessionTokenIn(headers: {
-  authorization?: string | null;
-  cookie?: string | null;
-}): string | null {
-  const bearer = headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-  if (bearer && !bearer.startsWith("amx_") && !JWT_SHAPE.test(bearer)) return tokenPart(bearer);
-  const m = headers.cookie?.match(/(?:^|;\s*)(?:__Secure-)?[\w.-]*session_token=([^;\s]+)/);
-  return m?.[1] ? tokenPart(m[1]) : null;
-}
-
+/** A JWT's shape (three base64url parts): the mount tries it as a family's access JWT first (api.ts). */
 export const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
-function tokenPart(v: string): string | null {
-  let s = v;
-  try {
-    s = decodeURIComponent(v);
-  } catch {
-    s = v;
-  }
-  const t = s.split(".")[0] ?? "";
-  return /^[A-Za-z0-9_-]{16,256}$/.test(t) ? t : null;
-}
+/**
+ * The idempotency key of the new-sign-in email sent after a reuse (refresh-token-store.ts): one per
+ * family and generation. Never the sign-in alert's own key (`<device hash>:<session id>`,
+ * sign-in-alert.ts): the mailer derives the provider's idempotency key from it and the provider
+ * drops a repeated key for 24 hours, so sharing it would swallow the reuse email whenever the
+ * session's new-device email went out that day (ACA-2783 verify D4).
+ */
+export const reuseAlertDedupe = (familyId: string, generation: number): string =>
+  `reuse:${familyId}:${generation}`;
 
 /** Whether a response cookie is one of the session's own (stripped from a translated answer). */
 export function isSessionCookie(setCookie: string): boolean {

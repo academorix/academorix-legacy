@@ -1,3 +1,5 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+
 import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, newPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
@@ -42,69 +44,82 @@ import {
   siteRefusal,
 } from "./site-origin-guard";
 
+/**
+ * The /auth/* mount (Better Auth with identity's guards in front), exported so a test can serve it
+ * on a real HTTP server and send it any header shape (refresh-tokens.test.ts).
+ */
+export async function serveAuthMount(req: IncomingMessage, resp: ServerResponse): Promise<void> {
+  // ACA-2199: a one-time link is never consumed by a GET: the page's button (POST) is the only way.
+  // ACA-2233: and a sign-in link a browser asked for is confirmed only by that browser.
+  if (
+    await handleOneTimeLink(req, resp, {
+      isTrustedOrigin: isTrustedCallbackURL,
+      links: linkChecks,
+    })
+  )
+    return;
+  // Support access (spec 046): an Impersonation Session never changes a credential.
+  if (isCredentialRoute(req.url ?? "") && (await isImpersonatedRequest(req.headers))) {
+    resp.writeHead(412, { "content-type": "application/json" });
+    resp.end(JSON.stringify({ code: "failed_precondition", message: CREDENTIAL_REFUSAL }));
+    return;
+  }
+  // ADR-0021 §4: an academy website is never an Origin of sign-in, nor where one may land
+  // (a verification / magic link's `callbackURL`). Bodies are checked by the auth plugin.
+  const refused = siteRefusal({
+    origin: [req.headers.origin].flat()[0],
+    cookie: req.headers.cookie,
+    query: queryFields(req.url),
+  });
+  if (refused) {
+    resp.writeHead(403, { "content-type": "application/json" });
+    resp.end(
+      JSON.stringify({
+        code: "permission_denied",
+        message: refused === "origin" ? SITE_ORIGIN_REFUSAL : SITE_CALLBACK_REFUSAL,
+      }),
+    );
+    return;
+  }
+  stampClientIp(req.headers);
+  mirrorRetryAfter(resp);
+  // A host-only cookie from before the domain-wide one would be read first (see the file).
+  if (isSessionRoute(req.url ?? ""))
+    expireLegacySessionCookies(resp, legacyCookieExpiries(envConfig().sessionCookieDomain));
+  // ACA-2783: a bearer app with a refresh family sends its access JWT; Better Auth gets the
+  // session it stands for, server-side (auth-translate.ts). Any other credential is judged on the
+  // session Better Auth itself resolves from it: a refresh-bound or idle one is refused before the
+  // route runs (session-idle.ts).
+  const authorization = [req.headers.authorization].flat()[0];
+  const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  if (bearer && JWT_SHAPE.test(bearer)) {
+    const translated = await translatedSessionOf(bearer);
+    if (translated) {
+      await answerTranslated(req, resp, translated);
+      return;
+    }
+  }
+  const gate = await sessionCredentialGate({ authorization, cookie: req.headers.cookie });
+  if (gate === "refuse") {
+    resp.writeHead(401, { "content-type": "application/json" });
+    resp.end(
+      JSON.stringify({ code: "unauthenticated", message: "the session ended; sign in again" }),
+    );
+    return;
+  }
+  if (gate === "unavailable") {
+    resp.writeHead(503, { "content-type": "application/json", "retry-after": "5" });
+    resp.end(JSON.stringify({ code: "unavailable", message: "try again in a moment" }));
+    return;
+  }
+  const { toNodeHandler } = await import("better-auth/node");
+  await toNodeHandler(getAuth())(req, resp);
+}
+
 /** Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS). */
 export const betterAuth = api.raw(
   { expose: true, auth: false, method: "*", path: "/auth/*path", sensitive: true },
-  async (req, resp) => {
-    // ACA-2199: a one-time link is never consumed by a GET: the page's button (POST) is the only way.
-    // ACA-2233: and a sign-in link a browser asked for is confirmed only by that browser.
-    if (
-      await handleOneTimeLink(req, resp, {
-        isTrustedOrigin: isTrustedCallbackURL,
-        links: linkChecks,
-      })
-    )
-      return;
-    // Support access (spec 046): an Impersonation Session never changes a credential.
-    if (isCredentialRoute(req.url ?? "") && (await isImpersonatedRequest(req.headers))) {
-      resp.writeHead(412, { "content-type": "application/json" });
-      resp.end(JSON.stringify({ code: "failed_precondition", message: CREDENTIAL_REFUSAL }));
-      return;
-    }
-    // ADR-0021 §4: an academy website is never an Origin of sign-in, nor where one may land
-    // (a verification / magic link's `callbackURL`). Bodies are checked by the auth plugin.
-    const refused = siteRefusal({
-      origin: [req.headers.origin].flat()[0],
-      cookie: req.headers.cookie,
-      query: queryFields(req.url),
-    });
-    if (refused) {
-      resp.writeHead(403, { "content-type": "application/json" });
-      resp.end(
-        JSON.stringify({
-          code: "permission_denied",
-          message: refused === "origin" ? SITE_ORIGIN_REFUSAL : SITE_CALLBACK_REFUSAL,
-        }),
-      );
-      return;
-    }
-    stampClientIp(req.headers);
-    mirrorRetryAfter(resp);
-    // A host-only cookie from before the domain-wide one would be read first (see the file).
-    if (isSessionRoute(req.url ?? ""))
-      expireLegacySessionCookies(resp, legacyCookieExpiries(envConfig().sessionCookieDomain));
-    // ACA-2783: a bearer app with a refresh family sends its access JWT; Better Auth gets the
-    // session it stands for, server-side (auth-translate.ts). Any other credential naming a
-    // refresh-bound or idle session is refused before Better Auth reads it (session-idle.ts).
-    const authorization = [req.headers.authorization].flat()[0];
-    const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-    if (bearer && JWT_SHAPE.test(bearer)) {
-      const translated = await translatedSessionOf(bearer);
-      if (translated) {
-        await answerTranslated(req, resp, translated);
-        return;
-      }
-    }
-    if ((await sessionCredentialGate({ authorization, cookie: req.headers.cookie })) === "refuse") {
-      resp.writeHead(401, { "content-type": "application/json" });
-      resp.end(
-        JSON.stringify({ code: "unauthenticated", message: "the session ended; sign in again" }),
-      );
-      return;
-    }
-    const { toNodeHandler } = await import("better-auth/node");
-    await toNodeHandler(getAuth())(req, resp);
-  },
+  async (req, resp) => serveAuthMount(req, resp),
 );
 
 /** `POST /identity/lookup`: per address and per network (hashed keys, `signupAttempts`). */

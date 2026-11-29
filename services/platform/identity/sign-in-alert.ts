@@ -92,15 +92,21 @@ export async function markAppSession(
 }
 
 /**
- * The `new-sign-in` email for a session, whether or not its device label is new. The mail's
- * idempotency key is the same as `noteSignIn`'s, so a session is never announced twice.
+ * The `new-sign-in` email for a session, whether or not its device label is new. By default the
+ * mail's idempotency key is the same as `noteSignIn`'s, so a session is never announced twice. A
+ * caller announcing something else about the session passes its own `dedupe` (a refresh-token
+ * reuse, refresh-token-store.ts: `reuseAlertDedupe`), so the provider never drops it as a repeat
+ * of that day's sign-in email.
  */
-export async function sendSignInAlert(session: {
-  id: string;
-  userId: string;
-  userAgent?: string | null;
-  createdAt?: Date | null;
-}): Promise<"alerted" | "skipped"> {
+export async function sendSignInAlert(
+  session: {
+    id: string;
+    userId: string;
+    userAgent?: string | null;
+    createdAt?: Date | null;
+  },
+  dedupe?: string,
+): Promise<"alerted" | "skipped"> {
   try {
     const label = deviceLabel(session.userAgent);
     const user = await db.queryRow<{ email: string; name: string; emailVerified: boolean }>`
@@ -112,7 +118,7 @@ export async function sendSignInAlert(session: {
       device: label,
       at: session.createdAt ?? new Date(),
       firstName: user.name.trim().split(/\s+/)[0] || null,
-      dedupe: `${deviceHash(session.userId, label)}:${session.id}`,
+      dedupe: dedupe ?? `${deviceHash(session.userId, label)}:${session.id}`,
     });
     return "alerted";
   } catch (e) {

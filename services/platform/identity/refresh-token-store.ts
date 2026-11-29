@@ -15,6 +15,7 @@ import {
   refreshExpiry,
   refreshStartRefusal,
   refreshVerdict,
+  reuseAlertDedupe,
   sessionClientOf,
   type RefreshStartFacts,
   type RefreshStartRefusal,
@@ -42,10 +43,12 @@ export interface TokenPair {
 /** `exp` (ms) of a JWT this service just minted, or the configured life from now. */
 function accessExpiry(jwt: string, now: number): number {
   try {
-    const payload = JSON.parse(Buffer.from(jwt.split(".")[1] ?? "", "base64url").toString()) as {
-      exp?: unknown;
-    };
-    if (typeof payload.exp === "number") return payload.exp * 1000;
+    const payload: unknown = JSON.parse(
+      Buffer.from(jwt.split(".")[1] ?? "", "base64url").toString(),
+    );
+    const exp =
+      typeof payload === "object" && payload !== null && "exp" in payload ? payload.exp : null;
+    if (typeof exp === "number") return exp * 1000;
   } catch {
     // fall through to the configured life
   }
@@ -70,7 +73,10 @@ export const refreshTokenPorts = {
       return null;
     }
   },
-  /** The new-sign-in email after a reuse (sign-in-alert.ts; never twice for one session). */
+  /**
+   * The new-sign-in email after a reuse (sign-in-alert.ts), under the reuse's own key
+   * (`reuseAlertDedupe`): never deduped against the session's sign-in email.
+   */
   alert: sendSignInAlert,
 };
 
@@ -227,7 +233,13 @@ export async function rotateRefreshToken(token: string, now = Date.now()): Promi
     SELECT family_id FROM refresh_tokens WHERE token_hash = ${hash}`;
   if (!found) return { kind: "refused" };
   const tx = await db.begin();
-  let reused: { sessionId: string; userId: string; userAgent: string | null } | null = null;
+  let reused: {
+    sessionId: string;
+    userId: string;
+    userAgent: string | null;
+    familyId: string;
+    generation: number;
+  } | null = null;
   try {
     // The family row is the lock: two refreshes of one family run one after the other.
     const f = await tx.queryRow<FamilyRow>`
@@ -272,7 +284,13 @@ export async function rotateRefreshToken(token: string, now = Date.now()): Promi
         details: { client: f.client, generation: t.generation },
       });
       await tx.commit();
-      reused = { sessionId: f.session_id, userId: f.user_id, userAgent: s?.userAgent ?? null };
+      reused = {
+        sessionId: f.session_id,
+        userId: f.user_id,
+        userAgent: s?.userAgent ?? null,
+        familyId: f.id,
+        generation: t.generation,
+      };
     } else if (verdict.kind === "refuse") {
       if (verdict.end) {
         await endFamilyIn(tx, f, verdict.end);
@@ -321,12 +339,15 @@ export async function rotateRefreshToken(token: string, now = Date.now()): Promi
   if (!reused) return { kind: "refused" };
   // A reuse: the family and its session are over. Tell the person (the email of a new sign-in).
   forgetLiveFamily(reused.sessionId);
-  await refreshTokenPorts.alert({
-    id: reused.sessionId,
-    userId: reused.userId,
-    userAgent: reused.userAgent,
-    createdAt: new Date(now),
-  });
+  await refreshTokenPorts.alert(
+    {
+      id: reused.sessionId,
+      userId: reused.userId,
+      userAgent: reused.userAgent,
+      createdAt: new Date(now),
+    },
+    reuseAlertDedupe(reused.familyId, reused.generation),
+  );
   return { kind: "refused" };
 }
 

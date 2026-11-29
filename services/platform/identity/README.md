@@ -767,7 +767,9 @@ piece (the CTO's call).
   as its own (`session.client` = `mobile` / `desktop`), never a browser cookie, a support or realm-host session, an
   access JWT or an API key. It answers `{ accessToken, accessExpiresAt, refreshToken, refreshExpiresAt }` and makes the
   session **refresh-bound** (migration 44, `session.refreshBound`): from then on its session token is refused as a
-  bearer, as a cookie (its signed value is a valid cookie) and on every /auth/* route. Behind the platform flag
+  bearer, as a cookie (its signed value is a valid cookie) and on every /auth/* route, where the gate judges the
+  session Better Auth itself resolves from the request (`session-idle.ts`), so no cookie or bearer shape (a decoy
+  cookie, a duplicate, a quoted value, an odd bearer) reads one session at the gate and another at the route. Behind the platform flag
   `identity.refreshRotation` (on in development and staging, off in production until the phone app that uses it ships
   and passes its staging run; a kept kill switch): off or unreadable, the start answers
   `identity_refresh_not_available` and the app keeps its session token.
@@ -776,7 +778,9 @@ piece (the CTO's call).
   answer, `identity_session_ended` (unknown, spent, expired, idle, ended). A mint failure spends nothing
   (`identity_refresh_try_again`, 409). Refresh and revoke never wait for the flag: switching it off signs nobody out.
 - **Reuse.** A spent token presented again (by the thief or the app) ends the whole family and its session at once,
-  records `session.refresh_reused` (client word and generation only) and sends the new-sign-in email. Two refreshes
+  records `session.refresh_reused` (client word and generation only) and sends the new-sign-in email under the
+  reuse's own key (`reuseAlertDedupe`: family and generation), so the mail provider never drops it as a repeat of
+  that day's new-device email for the same session. Two refreshes
   racing with one token are a reuse (fail closed): the client keeps one refresh in flight.
 - **Access JWT.** Better Auth's jwt plugin, ten minutes for everyone (`expirationTime`). One minted for a bound session
   carries `rot: true`; the authHandler then checks its family is live (cached 30 s per session,
@@ -820,7 +824,7 @@ Oversight mobile (no real sign-in yet, ACA-1325: a realm session can't start a f
 | `POST /identity/tokens/refresh` | POST | Encore's typed decoder | JSON; anything else is refused by Encore or decoded into the one field | per network (120/min); value-free refusal |
 | `POST /identity/tokens/revoke` | POST | Encore's typed decoder | JSON, as above | per network (30/min); always ok |
 | `/auth/*` with a rotated access JWT | every method Better Auth serves | Better Auth itself (the request is handed over whole, `auth-translate.ts`) | JSON and `application/x-www-form-urlencoded` exactly as Better Auth parses them (tested through the real `auth.handler`); body capped at 256 KiB | `/token` refused (403); Better Auth's own limits apply as before |
-| `/auth/*` with a session token or cookie | every method | headers only, before Better Auth | the body is not read | a bound or idle session is refused (401) |
+| `/auth/*` with a session token or cookie | every method | Better Auth's own session read (`auth.api.getSession` on the request's `Authorization` and `Cookie`: its exact cookie name, the last duplicate, quotes stripped, its bearer plugin; cookie cache bypassed, no refresh), before the route runs; never a re-parse of the headers | the body is not read | a bound or idle session is refused (401); a session that can't be read answers 503, never a pass |
 
 ### Following the flow to where the user lands
 

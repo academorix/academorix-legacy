@@ -8,6 +8,7 @@ import {
   MEMBER_IDLE_MS,
   OPERATOR_ABSOLUTE_HOURS,
   OPERATOR_IDLE_MINUTES,
+  JWT_SHAPE,
   authRoutePath,
   hashRefreshToken,
   isRefreshTokenShaped,
@@ -17,9 +18,9 @@ import {
   refreshExpiry,
   refreshStartRefusal,
   refreshVerdict,
+  reuseAlertDedupe,
   sessionClientOf,
   sessionIdleVerdict,
-  sessionTokenIn,
   type RefreshFacts,
 } from "./refresh-token-rule";
 
@@ -247,25 +248,12 @@ describe("who may start a family", () => {
 });
 
 describe("credentials on the /auth/* mount", () => {
-  it("reads the session token from a bearer or the session cookie, never a JWT or API key", () => {
-    const token = "a".repeat(32);
-    expect(sessionTokenIn({ authorization: `Bearer ${token}` })).toBe(token);
-    expect(sessionTokenIn({ authorization: `Bearer ${token}.c2lnbmF0dXJl` })).toBe(token);
-    expect(sessionTokenIn({ authorization: `bearer ${token}%2Esig` })).toBe(token);
-    expect(sessionTokenIn({ cookie: `x=1; better-auth.session_token=${token}.sig; y=2` })).toBe(
-      token,
-    );
-    expect(sessionTokenIn({ cookie: `__Secure-better-auth.session_token=${token}.sig` })).toBe(
-      token,
-    );
-    expect(sessionTokenIn({ authorization: "Bearer aaa.bbb.ccc" })).toBeNull();
-    expect(sessionTokenIn({ authorization: `Bearer amx_${token}` })).toBeNull();
-    // A JWT bearer beside a cookie: the cookie is still read (and gated).
-    expect(
-      sessionTokenIn({ authorization: "Bearer aaa.bbb.ccc", cookie: `a.session_token=${token}.s` }),
-    ).toBe(token);
-    expect(sessionTokenIn({})).toBeNull();
-    expect(sessionTokenIn({ cookie: "session_token=<script>" })).toBeNull();
+  it("tries only a JWT-shaped bearer as a family's access JWT (everything else is Better Auth's read)", () => {
+    expect(JWT_SHAPE.test("aaa.bbb.ccc")).toBe(true);
+    expect(JWT_SHAPE.test("a".repeat(32))).toBe(false);
+    expect(JWT_SHAPE.test(`${"a".repeat(32)}.c2lnbmF0dXJl`)).toBe(false);
+    expect(JWT_SHAPE.test("aaa.bbb.ccc.ddd")).toBe(false);
+    expect(JWT_SHAPE.test("aaa.bbb.c c")).toBe(false);
   });
 
   it("names the Better Auth route and the session's own cookies", () => {
@@ -277,5 +265,25 @@ describe("credentials on the /auth/* mount", () => {
     expect(isSessionCookie("better-auth.session_data=abc; Path=/")).toBe(true);
     expect(isSessionCookie("better-auth.dont_remember=true")).toBe(true);
     expect(isSessionCookie("academorix_link_browser=abc")).toBe(false);
+  });
+});
+
+describe("the reuse email's own key (verify D4)", () => {
+  const family = "0193a4f2-7c1e-7d3a-9b2f-5e6d7c8b9a01";
+  const session = "Yq3vXk9pTz2LmN8wR4sJ6hB1cD5fG7aE";
+  /** The new-sign-in email's key for a session (sign-in-alert.ts): `<HMAC-SHA256 hex>:<session id>`. */
+  const signInKey = `${"0123456789abcdef".repeat(4)}:${session}`;
+
+  it("is one per family and generation", () => {
+    expect(reuseAlertDedupe(family, 3)).toBe(`reuse:${family}:3`);
+    expect(reuseAlertDedupe(family, 3)).not.toBe(reuseAlertDedupe(family, 4));
+    expect(reuseAlertDedupe(family, 3)).not.toBe(reuseAlertDedupe(`${family.slice(0, -1)}2`, 3));
+  });
+
+  it("never equals the sign-in alert's key, so the provider's 24-hour dedupe can't drop it", () => {
+    expect(reuseAlertDedupe(family, 0)).not.toBe(signInKey);
+    // A device hash is hex only: a key starting `reuse:` can never be one.
+    expect(/^[0-9a-f]{64}:/.test(reuseAlertDedupe(family, 0))).toBe(false);
+    expect(/^[0-9a-f]{64}:/.test(signInKey)).toBe(true);
   });
 });

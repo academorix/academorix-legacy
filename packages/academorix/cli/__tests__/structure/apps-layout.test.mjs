@@ -336,6 +336,39 @@ test("literalRefs maps bare path strings from the one base they name, never impo
   assert.match(r.text, /read\("\.\.\/nowhere\/x\.ts"\)/);
 });
 
+test("rootRefs follows a reader helper and maps a folder plus a built part only when the folder moved whole", () => {
+  const repo = join(base, `refs${(n += 1)}`);
+  mkdirSync(join(repo, "scripts/__tests__"), { recursive: true });
+  mkdirSync(join(repo, "src/components/site"), { recursive: true });
+  mkdirSync(join(repo, "src/functions"), { recursive: true });
+  writeFileSync(join(repo, "src/components/site/kit.tsx"), "");
+  writeFileSync(join(repo, "src/functions/site.ts"), "");
+  const moved = new Map([
+    [join(repo, "components/site/kit.tsx"), join(repo, "src/components/site/kit.tsx")],
+    [join(repo, "lib/site.ts"), join(repo, "src/functions/site.ts")],
+  ]);
+  const newOf = (abs) =>
+    moved.get(abs) ??
+    (abs === join(repo, "components/site") ? join(repo, "src/components/site") : undefined) ??
+    (abs === join(repo, "lib") ? join(repo, "src/functions") : undefined);
+  const whole = (abs) => abs === join(repo, "components/site");
+  const text =
+    'const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");\nconst read = (...p) => readFileSync(join(SITES, ...p), "utf8");\nread("lib", "site.ts");\nread("components", "site", "kit.tsx");\nread("components", "site", f);\nread("lib", f);\nx.read("lib", "site.ts");\n';
+  const oldDir = join(repo, "scripts");
+  const r = rewriteRelativeRefs(
+    text,
+    (t) => withoutOverlaps([...urlRefs(t), ...rootRefs(t, oldDir, newOf, whole)]),
+    oldDir,
+    join(repo, "scripts/__tests__"),
+    newOf,
+  );
+  assert.match(r.text, /read\("src", "functions", "site\.ts"\)/);
+  assert.match(r.text, /read\("src", "components", "site", "kit\.tsx"\)/);
+  assert.match(r.text, /read\("src", "components", "site", f\)/);
+  assert.match(r.text, /read\("lib", f\)/);
+  assert.match(r.text, /x\.read\("lib", "site\.ts"\)/);
+});
+
 test("cssRefs finds @import, @source and url()", () => {
   const css =
     '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';

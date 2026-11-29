@@ -170,9 +170,12 @@ export function urlRefs(text) {
  * `fileURLToPath(new URL("..", import.meta.url))`, or `new URL("../..", import.meta.url).pathname`), then `join(app, "components", "x.tsx")` or `resolve(app, "lib/y.ts")`.
  * Each reference carries the root's folder before the move (`baseOld`, from the file's old folder) and after it (`baseNew`:
  * the same folder, or where it moved), so its segments are mapped from that root, not from the file's own folder. Only a
- * path written whole is mapped: `join(app, "components", name)` names a folder plus a built part, which a move can split.
+ * path written whole is mapped: `join(app, "components", name)` names a folder plus a built part, which a move can split,
+ * so it is mapped only when `whole(folder)` says the folder moved as a whole (every file below it keeps its path).
+ * A reader that joins its arguments to the root (`const read = (...p) => readFileSync(join(app, ...p))`) is followed
+ * the same way: `read("lib", "site.ts")`.
  */
-export function rootRefs(text, oldDir, newOf) {
+export function rootRefs(text, oldDir, newOf, whole = () => false) {
   const roots = new Map();
   const self = selfNames(text).join("|");
   const def = new RegExp(
@@ -187,22 +190,54 @@ export function rootRefs(text, oldDir, newOf) {
     roots.set(m[1], base);
   }
   const out = [];
+  // a path written whole is mapped; a folder followed by a built part only when that folder moved as a whole
+  const add = (m, list, render, base) => {
+    const parts = stringArgs(list);
+    if (!parts) return;
+    const end = m.index + m[0].length;
+    const closed = /^\s*,?\s*\)/.test(text.slice(end, end + 8));
+    if (!closed && !whole(resolve(base, ...parts))) return;
+    out.push({
+      start: end - list.length,
+      length: list.length,
+      spec: parts.join("/"),
+      render,
+      baseOld: base,
+      baseNew: newOf(base) ?? base,
+    });
+  };
+  const plainArgs = (quote) => (next) =>
+    next
+      .replace(/\/$/, "")
+      .split("/")
+      .filter((x, i, all) => x !== "." || all.length === 1)
+      .map((x) => `${quote}${x}${quote}`)
+      .join(", ");
   for (const [name, base] of roots) {
     const use = new RegExp(
-      `\\b(?:join|resolve)\\(\\s*${name}((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)(?=\\s*,?\\s*\\))`,
+      `\\b(?:join|resolve)\\(\\s*${name}((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)`,
       "g",
     );
-    for (const m of text.matchAll(use)) {
-      const parts = stringArgs(m[1]);
-      if (!parts) continue;
-      out.push({
-        start: m.index + m[0].length - m[1].length,
-        length: m[1].length,
-        spec: parts.join("/"),
-        render: segmentArgs(m[2]),
-        baseOld: base,
-        baseNew: newOf(base) ?? base,
-      });
+    for (const m of text.matchAll(use)) add(m, m[1], segmentArgs(m[2]), base);
+    // a reader that joins its arguments to the root: `const read = (...p) => readFileSync(join(SITES, ...p), "utf8")`
+    const helpers = new Set();
+    for (const re of [
+      new RegExp(
+        `\\b(?:const|let)\\s+(\\w+)\\s*=\\s*(?:async\\s*)?\\(\\s*\\.\\.\\.(\\w+)[^)]*\\)[^=\\n]*=>[^\\n]*?\\b(?:join|resolve)\\(\\s*${name}\\s*,\\s*\\.\\.\\.\\2\\s*\\)`,
+        "g",
+      ),
+      new RegExp(
+        `\\bfunction\\s+(\\w+)\\s*\\(\\s*\\.\\.\\.(\\w+)[^)]*\\)[^{]*\\{[^}]*?\\b(?:join|resolve)\\(\\s*${name}\\s*,\\s*\\.\\.\\.\\2\\s*\\)`,
+        "g",
+      ),
+    ])
+      for (const m of text.matchAll(re)) helpers.add(m[1]);
+    for (const helper of helpers) {
+      const call = new RegExp(
+        `(?<![\\w.$])${helper}\\(\\s*((["'])[^"'\\n]*\\2(?:\\s*,\\s*(["'])[^"'\\n]*\\3)*)`,
+        "g",
+      );
+      for (const m of text.matchAll(call)) add(m, m[1], plainArgs(m[2]), base);
     }
   }
   return out;
@@ -383,6 +418,19 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
         }
       }
     }
+    // a folder that moved as a whole: it is gone, and every file below it sits at the same path below its new place
+    const whole = (abs) => {
+      const to = newOf(abs);
+      if (!to) return false;
+      const pre = `${abs}${sep}`;
+      let any = false;
+      for (const [from, dest] of newOfAbs) {
+        if (!from.startsWith(pre)) continue;
+        any = true;
+        if (dest !== join(to, from.slice(pre.length))) return false;
+      }
+      return any;
+    };
     // a file of the tree before the move: a moved file's old place, or a file that is there and was not moved in
     const oldExists = (abs) => newOfAbs.has(abs) || (isFile(abs) && !oldOfAbs.has(abs));
     const newOf = (abs) => {
@@ -408,7 +456,7 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
         : (t) =>
             withoutOverlaps([
               ...urlRefs(t),
-              ...rootRefs(t, dirname(old), newOf),
+              ...rootRefs(t, dirname(old), newOf, whole),
               ...literalRefs(t, dirname(old), dirname(file), newOf, oldExists),
             ]);
       if (!refs(text).length) continue;

@@ -175,7 +175,7 @@ check probes `edge-check-sites-staging.academorix.com` (below 500, the sites Wor
 leading-wildcard route is more specific than production's `*.academorix.com/*`; if the check ever
 reports the host as served by the console, that precedence did not hold.
 
-The two-level route `*.sites-staging.academorix.com/*` is marked `retired` in `ROUTES` (src/table.ts):
+The two-level route `*.sites-staging.academorix.com/*` is marked `retired` in `ROUTES` (src/functions/table.ts):
 the edge never owns it again, and `cf-edge-routes.mjs` hands it back to `academorix-sites-staging`
 if it still points at the edge. No new DNS record is needed (the proxied `*.academorix.com`
 wildcard already covers the new hosts). Owner step, optional, Cloudflare dashboard: **Websites** →

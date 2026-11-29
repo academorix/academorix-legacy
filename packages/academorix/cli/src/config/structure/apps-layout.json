@@ -13,6 +13,21 @@
           "file": "apps/edge/package.json",
           "from": "src/*.test.ts",
           "to": "src/__tests__/*.test.ts"
+        },
+        {
+          "file": "apps/sites/scripts/site-edge.test.mjs",
+          "from": "read(\"../edge/src/owned.ts\")",
+          "to": "read(\"../edge/src/functions/owned.ts\")"
+        },
+        {
+          "file": "docs/runbooks/edge.md",
+          "from": "in `ROUTES` (src/table.ts)",
+          "to": "in `ROUTES` (src/functions/table.ts)"
+        },
+        {
+          "file": ".github/workflows/frontends.yml",
+          "from": "# src/owned.ts → zone routes",
+          "to": "# src/functions/owned.ts → zone routes"
         }
       ]
     },

@@ -10,12 +10,14 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import {
+  aliasSpecPairs,
   applyApp,
   cssRefs,
   escapedSpecPairs,
   pendingFixups,
   pendingMoves,
   replaceEscapedSpecs,
+  replaceQuotedSpecs,
   replacePathTokens,
   rewriteRelativeRefs,
   literalRefs,
@@ -388,6 +390,21 @@ test("escapedSpecPairs and replaceEscapedSpecs move import specifiers pinned in 
   assert.equal(r.count, 2);
 });
 
+test("aliasSpecPairs and replaceQuotedSpecs move whole @/ specifier strings, never a longer one", () => {
+  const pairs = aliasSpecPairs(
+    [{ from: "lib/marketing/content/local.ts", to: "src/constants/marketing/content/local.ts" }],
+    [{ prefix: "@/", root: "." }],
+  );
+  const r = replaceQuotedSpecs(
+    'const specs = ["@/lib/marketing/content/local", \'@/lib/marketing/content/local.ts\', "@/lib/marketing/content/local/x"];\n',
+    pairs,
+  );
+  assert.match(r.text, /"@\/src\/constants\/marketing\/content\/local"/);
+  assert.match(r.text, /'@\/src\/constants\/marketing\/content\/local\.ts'/);
+  assert.match(r.text, /"@\/lib\/marketing\/content\/local\/x"/);
+  assert.equal(r.count, 2);
+});
+
 test("cssRefs finds @import, @source and url()", () => {
   const css =
     '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';
@@ -437,12 +454,16 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
     "apps/demo/scripts/list.mjs": 'export const files = ["src/lib/price.ts"];\n',
     "docs/standards/demo.md": "See apps/demo/src/lib/price.ts.\n",
     "apps/other/scripts/read.mjs": 'export const p = "../demo/src/lib/price.ts";\n',
+    "apps/demo/src/legacy/old.ts": "export const old = 3;\n",
+    "apps/demo/scripts/walk.mjs":
+      'const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");\nexport const d = readdirSync(join(app, "src", "legacy"));\n',
   });
   const config = {
     rules: [
       { from: "src/", kind: "loose" },
       { from: "src/lib/", kind: "lib" },
       { from: "src/components/", kind: "components" },
+      { from: "src/legacy/", kind: "constants", name: "legacy" },
     ],
     entries: ["src/main.tsx"],
     aliases: [{ prefix: "@/", root: "src" }],
@@ -456,7 +477,7 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
   };
   const layout = { apps: { demo: config } };
   const plan = buildAppsPlan(repo, layout);
-  assert.equal(plan.summary.demo, 6);
+  assert.equal(plan.summary.demo, 7);
   const report = applyApp({
     repoRoot: repo,
     name: "demo",
@@ -465,7 +486,7 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
     format: false,
   });
   const read = (p) => readFileSync(join(repo, p), "utf8");
-  assert.equal(report.moved, 6);
+  assert.equal(report.moved, 7);
   assert.deepEqual(report.broken, []);
   assert.ok(existsSync(join(repo, "apps/demo/src/components/panel/panel.tsx")));
   assert.match(read("apps/demo/src/main.tsx"), /"\.\/components\/panel\/panel"/);
@@ -485,6 +506,8 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
   assert.match(read("apps/other/scripts/read.mjs"), /"\.\.\/demo\/src\/functions\/price\.ts"/);
   assert.match(read("apps/demo/package.json"), /src\/functions\/__tests__\/\*\.test\.ts/);
   assert.equal(existsSync(join(repo, "apps/demo/src/lib")), false, "the emptied folder is removed");
+  // a folder gone in this same run is mapped to its new place
+  assert.match(read("apps/demo/scripts/walk.mjs"), /join\(app, "src", "constants", "legacy"\)/);
   assert.ok(report.staleDirs.length === 0, report.staleDirs.join("; "));
   assert.equal(report.fixups, 1);
   // idempotent

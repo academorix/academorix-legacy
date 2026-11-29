@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { skipFile } from "./codemods/rules/apps.function.mjs";
+import { TEST as TEST_FILE } from "./apps-plan.function.mjs";
 import {
   applyPlan,
   codeFiles,
@@ -381,6 +382,40 @@ export function replaceEscapedSpecs(text, pairs) {
   return { text: out, count };
 }
 
+/** The `@/` alias specifiers of moved files (`@/lib/x`, `@/lib/x.ts`) as `[old, new]` pairs. */
+export function aliasSpecPairs(moves, aliases = []) {
+  const bare = (p) => p.replace(/\.[cm]?[jt]sx?$/, "");
+  const pairs = new Map();
+  for (const m of moves)
+    for (const a of aliases) {
+      const root = a.root === "." ? "" : `${a.root.replace(/\/$/, "")}/`;
+      if (!m.from.startsWith(root) || !m.to.startsWith(root)) continue;
+      const of = (p) => a.prefix + p.slice(root.length);
+      pairs.set(of(m.from), of(m.to));
+      if (bare(m.from) !== m.from) pairs.set(of(bare(m.from)), of(bare(m.to)));
+    }
+  return [...pairs];
+}
+
+/** Replaces whole quoted strings that are one of `pairs`' old specifiers (`"@/lib/x"` in a list a test checks). */
+export function replaceQuotedSpecs(text, pairs) {
+  if (!pairs.length) return { text, count: 0 };
+  const map = new Map(pairs);
+  const re = new RegExp(
+    `(["'\`])(${[...map.keys()]
+      .sort((a, b) => b.length - a.length)
+      .map(escapeRe)
+      .join("|")})\\1`,
+    "g",
+  );
+  let count = 0;
+  const out = text.replace(re, (whole, q, spec) => {
+    count += 1;
+    return `${q}${map.get(spec) ?? spec}${q}`;
+  });
+  return { text: out, count };
+}
+
 const TEXT_EXT =
   /\.(?:[cm]?[jt]sx?|json|jsonc|ya?ml|md|mdx|css|html|sh|toml|txt|swift|py|rb|kt|gradle|plist|xml)$/;
 
@@ -461,13 +496,14 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       }
     }
     // a folder that moved as a whole: it is gone, and every file below it sits at the same path below its new place
+    // (tests aside: each moves into __tests__ beside its subject)
     const whole = (abs) => {
       const to = newOf(abs);
       if (!to) return false;
       const pre = `${abs}${sep}`;
       let any = false;
       for (const [from, dest] of newOfAbs) {
-        if (!from.startsWith(pre)) continue;
+        if (!from.startsWith(pre) || TEST_FILE.test(from)) continue;
         any = true;
         if (dest !== join(to, from.slice(pre.length))) return false;
       }
@@ -482,6 +518,22 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       return only && only.size === 1 && !isDir(abs) ? [...only][0] : undefined;
     };
     applyPlan(plan, { repo: repoRoot });
+    // git mv leaves the emptied folders on disk: remove them (an empty folder only), and note them as gone (before the path passes, which map a gone folder to its new place)
+    for (const m of pending) {
+      let d = dirname(m.from);
+      while (d !== ".") {
+        const abs = join(appDir, d);
+        if (existsSync(abs)) {
+          try {
+            rmdirSync(abs);
+          } catch {
+            break; // not empty: it stays, and so do its parents
+          }
+        }
+        gone.add(d);
+        d = dirname(d);
+      }
+    }
     for (const e of plan.edits) touched.add(newOfAbs.get(e.file) ?? e.file);
     for (const m of plan.moves) touched.add(m.to);
     // `new URL("./x", import.meta.url)` and CSS references, resolved against the file's own folder
@@ -537,13 +589,16 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       report.strings += r.count;
     }
     // import specifiers a test pins in a regular expression: `/from "\\.\\/lib\\/embed\\.ts"/`
+    // and `@/` specifiers named as whole strings outside an import (a list of specifiers a test checks)
     const escPairs = escapedSpecPairs(pending, config.aliases ?? []);
+    const quotedPairs = aliasSpecPairs(pending, config.aliases ?? []);
     for (const file of codeFiles(appDir)) {
-      const r = replaceEscapedSpecs(readFileSync(file, "utf8"), escPairs);
-      if (!r.count) continue;
-      writeFileSync(file, r.text);
+      const r1 = replaceEscapedSpecs(readFileSync(file, "utf8"), escPairs);
+      const r2 = replaceQuotedSpecs(r1.text, quotedPairs);
+      if (!r1.count && !r2.count) continue;
+      writeFileSync(file, r2.text);
       touched.add(file);
-      report.strings += r.count;
+      report.strings += r1.count + r2.count;
     }
     // another app naming this one's files relatively: `../landing/lib/x.ts`
     const crossPairs = pending.map((m) => [`${name}/${m.from}`, `${name}/${m.to}`]);
@@ -558,22 +613,6 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       writeFileSync(p, r.text);
       touched.add(p);
       report.strings += r.count;
-    }
-    // git mv leaves the emptied folders on disk: remove them (an empty folder only), and note them as gone
-    for (const m of pending) {
-      let d = dirname(m.from);
-      while (d !== ".") {
-        const abs = join(appDir, d);
-        if (existsSync(abs)) {
-          try {
-            rmdirSync(abs);
-          } catch {
-            break; // not empty: it stays, and so do its parents
-          }
-        }
-        gone.add(d);
-        d = dirname(d);
-      }
     }
   }
   // a folder renamed as a whole (an `assets` rule, `tests/` to `__tests__/`): its repo path is rewritten everywhere

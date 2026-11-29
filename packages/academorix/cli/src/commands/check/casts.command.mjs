@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix check casts`: check casts (was pnpm casts:baseline).
+// Purpose: `academorix check casts`: check casts (was root script casts:baseline).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "check",
   name: "casts",
-  summary: "check casts (was pnpm casts:baseline)",
+  summary: "check casts (was root script casts:baseline)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

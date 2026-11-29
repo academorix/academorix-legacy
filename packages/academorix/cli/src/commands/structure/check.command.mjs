@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: `academorix structure check`: the layout report (banned folders, wrong kind folder, missing unit files, tests outside __tests__).
-// Boundary: passes through to tools/scripts/repo-layout-check.mjs until the tools move into this CLI (ACA-2841 step 5).
+// Boundary: passes through to packages/academorix/cli/src/scripts/structure/repo-layout-check.script.mjs until the tools move into this CLI (ACA-2841 step 5).
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md section 9
 import { defineCommand } from "../../core/define-command.function.mjs";
@@ -20,6 +20,10 @@ export default defineCommand({
     if (options.json) args.push("--json");
     if (options.strict) args.push("--strict");
     if (options.unit) args.push("--unit", String(options.unit));
-    return runScript(repoRoot, "tools/scripts/repo-layout-check.mjs", args);
+    return runScript(
+      repoRoot,
+      "packages/academorix/cli/src/scripts/structure/repo-layout-check.script.mjs",
+      args,
+    );
   },
 });

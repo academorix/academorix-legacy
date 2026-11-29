@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { rootScripts } from "../../../src/config/tools-map.config.mjs";
 import {
@@ -79,14 +81,18 @@ test("every command name in the root script table is lowercase kebab-case", () =
 });
 
 test("on the real tree every root script and every tool file is decided and no two files share a target", () => {
-  const plan = buildToolsPlan(findRepoRoot(import.meta.dirname));
+  const root = findRepoRoot(import.meta.dirname);
+  // once the tools are moved, tools/ is empty and the committed plan is the record
+  const fresh = buildToolsPlan(root);
+  const plan =
+    fresh.summary.toolFiles === 0
+      ? JSON.parse(readFileSync(join(root, ".generated/structure/tools.json"), "utf8"))
+      : fresh;
   assert.deepEqual(plan.undecided, { rootScripts: [], files: [] });
   const targets = Object.values(plan.files).map((f) => f.to);
   assert.equal(new Set(targets).size, targets.length);
   assert.ok(plan.summary.toolFiles > 500);
-  const names = [...plan.commands, ...plan.extraCommands].map((c) =>
-    c.command.split(" ")[0] === "test" ? c.command : c.command,
-  );
+  const names = [...plan.commands, ...plan.extraCommands].map((c) => c.command);
   assert.equal(new Set(names).size, names.length, "no two commands share a name");
   assert.deepEqual(Object.keys(plan.rootPackageScriptsAfter).sort(), [
     "academorix",

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix gen casts-baseline`: gen casts-baseline (was pnpm casts:baseline:write).
+// Purpose: `academorix gen casts-baseline`: gen casts-baseline (was root script casts:baseline:write).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -21,7 +21,7 @@ const spec = {
 export default defineCommand({
   group: "gen",
   name: "casts-baseline",
-  summary: "gen casts-baseline (was pnpm casts:baseline:write)",
+  summary: "gen casts-baseline (was root script casts:baseline:write)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

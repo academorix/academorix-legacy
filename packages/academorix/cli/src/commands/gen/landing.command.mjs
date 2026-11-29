@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix gen landing`: gen landing (was pnpm regen:landing).
+// Purpose: `academorix gen landing`: gen landing (was root script regen:landing).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "gen",
   name: "landing",
-  summary: "gen landing (was pnpm regen:landing)",
+  summary: "gen landing (was root script regen:landing)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix hooks check`: hooks check (was pnpm hooks:check).
+// Purpose: `academorix hooks check`: hooks check (was root script hooks:check).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -21,7 +21,7 @@ const spec = {
 export default defineCommand({
   group: "hooks",
   name: "check",
-  summary: "hooks check (was pnpm hooks:check)",
+  summary: "hooks check (was root script hooks:check)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

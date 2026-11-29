@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix gen measures`: gen measures (was pnpm measures).
+// Purpose: `academorix gen measures`: gen measures (was root script measures).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -28,7 +28,7 @@ const spec = {
 export default defineCommand({
   group: "gen",
   name: "measures",
-  summary: "gen measures (was pnpm measures)",
+  summary: "gen measures (was root script measures)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix check console-budget`: check console-budget (was pnpm budget:console).
+// Purpose: `academorix check console-budget`: check console-budget (was root script budget:console).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -20,7 +20,7 @@ const spec = {
 export default defineCommand({
   group: "check",
   name: "console-budget",
-  summary: "check console-budget (was pnpm budget:console)",
+  summary: "check console-budget (was root script budget:console)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

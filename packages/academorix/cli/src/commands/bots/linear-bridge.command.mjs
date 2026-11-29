@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix bots linear-bridge`: bots linear-bridge (was pnpm bots:linear-bridge).
+// Purpose: `academorix bots linear-bridge`: bots linear-bridge (was root script bots:linear-bridge).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "bots",
   name: "linear-bridge",
-  summary: "bots linear-bridge (was pnpm bots:linear-bridge)",
+  summary: "bots linear-bridge (was root script bots:linear-bridge)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

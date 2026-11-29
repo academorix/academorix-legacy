@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix check migration-safety`: check migration-safety (was pnpm repo:migration-safety).
+// Purpose: `academorix check migration-safety`: check migration-safety (was root script repo:migration-safety).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -20,7 +20,7 @@ const spec = {
 export default defineCommand({
   group: "check",
   name: "migration-safety",
-  summary: "check migration-safety (was pnpm repo:migration-safety)",
+  summary: "check migration-safety (was root script repo:migration-safety)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

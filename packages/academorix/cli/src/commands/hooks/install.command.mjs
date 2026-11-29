@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix hooks install`: hooks install (was pnpm hooks:install).
+// Purpose: `academorix hooks install`: hooks install (was root script hooks:install).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -21,7 +21,7 @@ const spec = {
 export default defineCommand({
   group: "hooks",
   name: "install",
-  summary: "hooks install (was pnpm hooks:install)",
+  summary: "hooks install (was root script hooks:install)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

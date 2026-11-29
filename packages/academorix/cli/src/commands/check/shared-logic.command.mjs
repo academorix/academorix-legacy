@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix check shared-logic`: check shared-logic (was pnpm check:shared-logic).
+// Purpose: `academorix check shared-logic`: check shared-logic (was root script check:shared-logic).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -22,7 +22,7 @@ const spec = {
 export default defineCommand({
   group: "check",
   name: "shared-logic",
-  summary: "check shared-logic (was pnpm check:shared-logic)",
+  summary: "check shared-logic (was root script check:shared-logic)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

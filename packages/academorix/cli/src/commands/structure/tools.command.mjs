@@ -50,10 +50,11 @@ export default defineCommand({
         const r = applyRegistry(ctx.repoRoot, committed);
         ctx.io.out(`registry: ${r.written} wrapper(s) written, ${r.commands} commands`);
       }
-      if (phase === "rewrite" || phase === "all")
-        ctx.io.out(
-          `rewrite: ${rewriteReferences(ctx.repoRoot, committed).length} file(s) rewritten`,
-        );
+      if (phase === "rewrite" || phase === "all") {
+        const changed = rewriteReferences(ctx.repoRoot, committed);
+        ctx.io.out(`rewrite: ${changed.length} file(s) rewritten`);
+        for (const u of changed.unmatched) ctx.io.err(`fixup no longer fits: ${u}`);
+      }
       return 0;
     }
     return runStructure(ctx, {

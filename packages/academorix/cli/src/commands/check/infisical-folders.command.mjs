@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix check infisical-folders`: check infisical-folders (was pnpm secrets:folders:check).
+// Purpose: `academorix check infisical-folders`: check infisical-folders (was root script secrets:folders:check).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -20,7 +20,7 @@ const spec = {
 export default defineCommand({
   group: "check",
   name: "infisical-folders",
-  summary: "check infisical-folders (was pnpm secrets:folders:check)",
+  summary: "check infisical-folders (was root script secrets:folders:check)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

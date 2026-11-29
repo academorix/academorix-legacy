@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix units split`: units split (was pnpm units:split).
+// Purpose: `academorix units split`: units split (was root script units:split).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "units",
   name: "split",
-  summary: "units split (was pnpm units:split)",
+  summary: "units split (was root script units:split)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

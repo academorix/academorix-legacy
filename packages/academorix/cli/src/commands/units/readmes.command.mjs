@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix units readmes`: units readmes (was pnpm units:readmes).
+// Purpose: `academorix units readmes`: units readmes (was root script units:readmes).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -20,7 +20,7 @@ const spec = {
 export default defineCommand({
   group: "units",
   name: "readmes",
-  summary: "units readmes (was pnpm units:readmes)",
+  summary: "units readmes (was root script units:readmes)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

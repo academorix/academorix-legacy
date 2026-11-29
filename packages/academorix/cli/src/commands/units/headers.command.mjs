@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix units headers`: units headers (was pnpm units:headers).
+// Purpose: `academorix units headers`: units headers (was root script units:headers).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "units",
   name: "headers",
-  summary: "units headers (was pnpm units:headers)",
+  summary: "units headers (was root script units:headers)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

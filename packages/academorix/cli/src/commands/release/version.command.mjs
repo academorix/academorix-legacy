@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix release version`: release version (was pnpm version-packages).
+// Purpose: `academorix release version`: release version (was root script version-packages).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -24,7 +24,7 @@ const spec = {
 export default defineCommand({
   group: "release",
   name: "version",
-  summary: "release version (was pnpm version-packages)",
+  summary: "release version (was root script version-packages)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

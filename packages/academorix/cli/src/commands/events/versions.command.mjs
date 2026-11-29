@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix events versions`: events versions (was pnpm events:check).
+// Purpose: `academorix events versions`: events versions (was root script events:check).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "events",
   name: "versions",
-  summary: "events versions (was pnpm events:check)",
+  summary: "events versions (was root script events:check)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

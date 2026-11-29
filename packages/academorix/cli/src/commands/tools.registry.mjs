@@ -15,25 +15,25 @@ export const toolCommands = [
   {
     group: "api",
     name: "catalogue",
-    summary: "api catalogue (was pnpm api:catalogue)",
+    summary: "api catalogue (was root script api:catalogue)",
     load: () => import("./api/catalogue.command.mjs"),
   },
   {
     group: "api",
     name: "compat",
-    summary: "api compat (was pnpm api:compat)",
+    summary: "api compat (was root script api:compat)",
     load: () => import("./api/compat.command.mjs"),
   },
   {
     group: "api",
     name: "coverage",
-    summary: "api coverage (was pnpm api:coverage)",
+    summary: "api coverage (was root script api:coverage)",
     load: () => import("./api/coverage.command.mjs"),
   },
   {
     group: "api",
     name: "e2e",
-    summary: "api e2e (was pnpm api:e2e)",
+    summary: "api e2e (was root script api:e2e)",
     load: () => import("./api/e2e.command.mjs"),
   },
   {
@@ -51,7 +51,7 @@ export const toolCommands = [
   {
     group: "api",
     name: "inventory",
-    summary: "api inventory (was pnpm api:inventory)",
+    summary: "api inventory (was root script api:inventory)",
     load: () => import("./api/inventory.command.mjs"),
   },
   {
@@ -63,13 +63,13 @@ export const toolCommands = [
   {
     group: "api",
     name: "registry",
-    summary: "api registry (was pnpm api:registry:check)",
+    summary: "api registry (was root script api:registry:check)",
     load: () => import("./api/registry.command.mjs"),
   },
   {
     group: "api",
     name: "role-gates",
-    summary: "api role-gates (was pnpm api:role-gates:check)",
+    summary: "api role-gates (was root script api:role-gates:check)",
     load: () => import("./api/role-gates.command.mjs"),
   },
   {
@@ -93,7 +93,7 @@ export const toolCommands = [
   {
     group: "bots",
     name: "linear-bridge",
-    summary: "bots linear-bridge (was pnpm bots:linear-bridge)",
+    summary: "bots linear-bridge (was root script bots:linear-bridge)",
     load: () => import("./bots/linear-bridge.command.mjs"),
   },
   {
@@ -123,37 +123,37 @@ export const toolCommands = [
   {
     group: "check",
     name: "ai-deps",
-    summary: "check ai-deps (was pnpm ai-deps:check)",
+    summary: "check ai-deps (was root script ai-deps:check)",
     load: () => import("./check/ai-deps.command.mjs"),
   },
   {
     group: "check",
     name: "backend-rss",
-    summary: "check backend-rss (was pnpm backend:rss)",
+    summary: "check backend-rss (was root script backend:rss)",
     load: () => import("./check/backend-rss.command.mjs"),
   },
   {
     group: "check",
     name: "boundaries",
-    summary: "check boundaries (was pnpm boundaries)",
+    summary: "check boundaries (was root script boundaries)",
     load: () => import("./check/boundaries.command.mjs"),
   },
   {
     group: "check",
     name: "casts",
-    summary: "check casts (was pnpm casts:baseline)",
+    summary: "check casts (was root script casts:baseline)",
     load: () => import("./check/casts.command.mjs"),
   },
   {
     group: "check",
     name: "catalog",
-    summary: "check catalog (was pnpm catalog:fix)",
+    summary: "check catalog (was root script catalog:fix)",
     load: () => import("./check/catalog.command.mjs"),
   },
   {
     group: "check",
     name: "console-budget",
-    summary: "check console-budget (was pnpm budget:console)",
+    summary: "check console-budget (was root script budget:console)",
     load: () => import("./check/console-budget.command.mjs"),
   },
   {
@@ -177,31 +177,31 @@ export const toolCommands = [
   {
     group: "check",
     name: "debts",
-    summary: "check debts (was pnpm debts:report)",
+    summary: "check debts (was root script debts:report)",
     load: () => import("./check/debts.command.mjs"),
   },
   {
     group: "check",
     name: "flags",
-    summary: "check flags (was pnpm flags:expiry)",
+    summary: "check flags (was root script flags:expiry)",
     load: () => import("./check/flags.command.mjs"),
   },
   {
     group: "check",
     name: "format",
-    summary: "check format (was pnpm format:check)",
+    summary: "check format (was root script format:check)",
     load: () => import("./check/format.command.mjs"),
   },
   {
     group: "check",
     name: "glass",
-    summary: "check glass (was pnpm glass:check)",
+    summary: "check glass (was root script glass:check)",
     load: () => import("./check/glass.command.mjs"),
   },
   {
     group: "check",
     name: "i18n",
-    summary: "check i18n (was pnpm i18n:check)",
+    summary: "check i18n (was root script i18n:check)",
     load: () => import("./check/i18n.command.mjs"),
   },
   {
@@ -213,13 +213,13 @@ export const toolCommands = [
   {
     group: "check",
     name: "illustrations",
-    summary: "check illustrations (was pnpm illustrations:check)",
+    summary: "check illustrations (was root script illustrations:check)",
     load: () => import("./check/illustrations.command.mjs"),
   },
   {
     group: "check",
     name: "infisical-folders",
-    summary: "check infisical-folders (was pnpm secrets:folders:check)",
+    summary: "check infisical-folders (was root script secrets:folders:check)",
     load: () => import("./check/infisical-folders.command.mjs"),
   },
   {
@@ -231,31 +231,31 @@ export const toolCommands = [
   {
     group: "check",
     name: "links",
-    summary: "check links (was pnpm links:check)",
+    summary: "check links (was root script links:check)",
     load: () => import("./check/links.command.mjs"),
   },
   {
     group: "check",
     name: "lint-budget",
-    summary: "check lint-budget (was pnpm lint:budget)",
+    summary: "check lint-budget (was root script lint:budget)",
     load: () => import("./check/lint-budget.command.mjs"),
   },
   {
     group: "check",
     name: "migration-safety",
-    summary: "check migration-safety (was pnpm repo:migration-safety)",
+    summary: "check migration-safety (was root script repo:migration-safety)",
     load: () => import("./check/migration-safety.command.mjs"),
   },
   {
     group: "check",
     name: "migrations",
-    summary: "check migrations (was pnpm migrations:check)",
+    summary: "check migrations (was root script migrations:check)",
     load: () => import("./check/migrations.command.mjs"),
   },
   {
     group: "check",
     name: "module-gates",
-    summary: "check module-gates (was pnpm modules:gates:check)",
+    summary: "check module-gates (was root script modules:gates:check)",
     load: () => import("./check/module-gates.command.mjs"),
   },
   {
@@ -273,19 +273,19 @@ export const toolCommands = [
   {
     group: "check",
     name: "package-shape",
-    summary: "check package-shape (was pnpm structure:check)",
+    summary: "check package-shape (was root script structure:check)",
     load: () => import("./check/package-shape.command.mjs"),
   },
   {
     group: "check",
     name: "pressables",
-    summary: "check pressables (was pnpm check:pressables)",
+    summary: "check pressables (was root script check:pressables)",
     load: () => import("./check/pressables.command.mjs"),
   },
   {
     group: "check",
     name: "queries",
-    summary: "check queries (was pnpm queries:check)",
+    summary: "check queries (was root script queries:check)",
     load: () => import("./check/queries.command.mjs"),
   },
   {
@@ -297,7 +297,7 @@ export const toolCommands = [
   {
     group: "check",
     name: "repo",
-    summary: "check repo (was pnpm repo:check)",
+    summary: "check repo (was root script repo:check)",
     load: () => import("./check/repo.command.mjs"),
   },
   {
@@ -321,7 +321,7 @@ export const toolCommands = [
   {
     group: "check",
     name: "shared-logic",
-    summary: "check shared-logic (was pnpm check:shared-logic)",
+    summary: "check shared-logic (was root script check:shared-logic)",
     load: () => import("./check/shared-logic.command.mjs"),
   },
   {
@@ -333,13 +333,13 @@ export const toolCommands = [
   {
     group: "check",
     name: "tailwind-variants",
-    summary: "check tailwind-variants (was pnpm tailwind-variants:check)",
+    summary: "check tailwind-variants (was root script tailwind-variants:check)",
     load: () => import("./check/tailwind-variants.command.mjs"),
   },
   {
     group: "check",
     name: "units",
-    summary: "check units (was pnpm units:check)",
+    summary: "check units (was root script units:check)",
     load: () => import("./check/units.command.mjs"),
   },
   {
@@ -417,7 +417,7 @@ export const toolCommands = [
   {
     group: "ci",
     name: "local",
-    summary: "ci local (was pnpm ci:local)",
+    summary: "ci local (was root script ci:local)",
     load: () => import("./ci/local.command.mjs"),
   },
   {
@@ -483,7 +483,7 @@ export const toolCommands = [
   {
     group: "codemod",
     name: "to-declaration",
-    summary: "codemod to-declaration (was pnpm codemod:to-declaration)",
+    summary: "codemod to-declaration (was root script codemod:to-declaration)",
     load: () => import("./codemod/to-declaration.command.mjs"),
   },
   {
@@ -645,79 +645,79 @@ export const toolCommands = [
   {
     group: "e2e",
     name: "all",
-    summary: "e2e all (was pnpm e2e)",
+    summary: "e2e all (was root script e2e)",
     load: () => import("./e2e/all.command.mjs"),
   },
   {
     group: "e2e",
     name: "console",
-    summary: "e2e console (was pnpm e2e:console)",
+    summary: "e2e console (was root script e2e:console)",
     load: () => import("./e2e/console.command.mjs"),
   },
   {
     group: "e2e",
     name: "landing",
-    summary: "e2e landing (was pnpm e2e:landing)",
+    summary: "e2e landing (was root script e2e:landing)",
     load: () => import("./e2e/landing.command.mjs"),
   },
   {
     group: "e2e",
     name: "mobile",
-    summary: "e2e mobile (was pnpm e2e:mobile)",
+    summary: "e2e mobile (was root script e2e:mobile)",
     load: () => import("./e2e/mobile.command.mjs"),
   },
   {
     group: "events",
     name: "catalogue",
-    summary: "events catalogue (was pnpm events:catalogue)",
+    summary: "events catalogue (was root script events:catalogue)",
     load: () => import("./events/catalogue.command.mjs"),
   },
   {
     group: "events",
     name: "versions",
-    summary: "events versions (was pnpm events:check)",
+    summary: "events versions (was root script events:check)",
     load: () => import("./events/versions.command.mjs"),
   },
   {
     group: "gen",
     name: "addon-facts",
-    summary: "gen addon-facts (was pnpm addons:facts)",
+    summary: "gen addon-facts (was root script addons:facts)",
     load: () => import("./gen/addon-facts.command.mjs"),
   },
   {
     group: "gen",
     name: "casts-baseline",
-    summary: "gen casts-baseline (was pnpm casts:baseline:write)",
+    summary: "gen casts-baseline (was root script casts:baseline:write)",
     load: () => import("./gen/casts-baseline.command.mjs"),
   },
   {
     group: "gen",
     name: "client",
-    summary: "gen client (was pnpm gen:client)",
+    summary: "gen client (was root script gen:client)",
     load: () => import("./gen/client.command.mjs"),
   },
   {
     group: "gen",
     name: "contract",
-    summary: "gen contract (was pnpm gen:contract)",
+    summary: "gen contract (was root script gen:contract)",
     load: () => import("./gen/contract.command.mjs"),
   },
   {
     group: "gen",
     name: "field-classes",
-    summary: "gen field-classes (was pnpm privacy:field-classes)",
+    summary: "gen field-classes (was root script privacy:field-classes)",
     load: () => import("./gen/field-classes.command.mjs"),
   },
   {
     group: "gen",
     name: "guides",
-    summary: "gen guides (was pnpm guides:gen)",
+    summary: "gen guides (was root script guides:gen)",
     load: () => import("./gen/guides.command.mjs"),
   },
   {
     group: "gen",
     name: "hooks",
-    summary: "gen hooks (was pnpm gen:hooks)",
+    summary: "gen hooks (was root script gen:hooks)",
     load: () => import("./gen/hooks.command.mjs"),
   },
   {
@@ -729,19 +729,19 @@ export const toolCommands = [
   {
     group: "gen",
     name: "id-types",
-    summary: "gen id-types (was pnpm ids:types)",
+    summary: "gen id-types (was root script ids:types)",
     load: () => import("./gen/id-types.command.mjs"),
   },
   {
     group: "gen",
     name: "landing",
-    summary: "gen landing (was pnpm regen:landing)",
+    summary: "gen landing (was root script regen:landing)",
     load: () => import("./gen/landing.command.mjs"),
   },
   {
     group: "gen",
     name: "legal",
-    summary: "gen legal (was pnpm legal:gen)",
+    summary: "gen legal (was root script legal:gen)",
     load: () => import("./gen/legal.command.mjs"),
   },
   {
@@ -753,7 +753,7 @@ export const toolCommands = [
   {
     group: "gen",
     name: "measures",
-    summary: "gen measures (was pnpm measures)",
+    summary: "gen measures (was root script measures)",
     load: () => import("./gen/measures.command.mjs"),
   },
   {
@@ -765,91 +765,91 @@ export const toolCommands = [
   {
     group: "gen",
     name: "residency-list",
-    summary: "gen residency-list (was pnpm residency:list)",
+    summary: "gen residency-list (was root script residency:list)",
     load: () => import("./gen/residency-list.command.mjs"),
   },
   {
     group: "gen",
     name: "service",
-    summary: "gen service (was pnpm gen:service)",
+    summary: "gen service (was root script gen:service)",
     load: () => import("./gen/service.command.mjs"),
   },
   {
     group: "gen",
     name: "settings",
-    summary: "gen settings (was pnpm settings:gen)",
+    summary: "gen settings (was root script settings:gen)",
     load: () => import("./gen/settings.command.mjs"),
   },
   {
     group: "gen",
     name: "tours-seed",
-    summary: "gen tours-seed (was pnpm tours:seed:gen)",
+    summary: "gen tours-seed (was root script tours:seed:gen)",
     load: () => import("./gen/tours-seed.command.mjs"),
   },
   {
     group: "hooks",
     name: "check",
-    summary: "hooks check (was pnpm hooks:check)",
+    summary: "hooks check (was root script hooks:check)",
     load: () => import("./hooks/check.command.mjs"),
   },
   {
     group: "hooks",
     name: "install",
-    summary: "hooks install (was pnpm hooks:install)",
+    summary: "hooks install (was root script hooks:install)",
     load: () => import("./hooks/install.command.mjs"),
   },
   {
     group: "merge",
     name: "drivers",
-    summary: "merge drivers (was pnpm merge:drivers)",
+    summary: "merge drivers (was root script merge:drivers)",
     load: () => import("./merge/drivers.command.mjs"),
   },
   {
     group: "merge",
     name: "regen",
-    summary: "merge regen (was pnpm regen:after-merge)",
+    summary: "merge regen (was root script regen:after-merge)",
     load: () => import("./merge/regen.command.mjs"),
   },
   {
     group: "mobile",
     name: "build",
-    summary: "mobile build (was pnpm mobile:build)",
+    summary: "mobile build (was root script mobile:build)",
     load: () => import("./mobile/build.command.mjs"),
   },
   {
     group: "mobile",
     name: "dev",
-    summary: "mobile dev (was pnpm mobile)",
+    summary: "mobile dev (was root script mobile)",
     load: () => import("./mobile/dev.command.mjs"),
   },
   {
     group: "mobile",
     name: "release",
-    summary: "mobile release (was pnpm mobile:release)",
+    summary: "mobile release (was root script mobile:release)",
     load: () => import("./mobile/release.command.mjs"),
   },
   {
     group: "mobile",
     name: "submit",
-    summary: "mobile submit (was pnpm mobile:submit)",
+    summary: "mobile submit (was root script mobile:submit)",
     load: () => import("./mobile/submit.command.mjs"),
   },
   {
     group: "new",
     name: "package",
-    summary: "new package (was pnpm new:package)",
+    summary: "new package (was root script new:package)",
     load: () => import("./new/package.command.mjs"),
   },
   {
     group: "release",
     name: "changeset",
-    summary: "release changeset (was pnpm changeset)",
+    summary: "release changeset (was root script changeset)",
     load: () => import("./release/changeset.command.mjs"),
   },
   {
     group: "release",
     name: "version",
-    summary: "release version (was pnpm version-packages)",
+    summary: "release version (was root script version-packages)",
     load: () => import("./release/version.command.mjs"),
   },
   {
@@ -981,7 +981,7 @@ export const toolCommands = [
   {
     group: "structure",
     name: "inventory",
-    summary: "structure inventory (was pnpm structure:inventory)",
+    summary: "structure inventory (was root script structure:inventory)",
     load: () => import("./structure/inventory.command.mjs"),
   },
   {
@@ -1053,7 +1053,7 @@ export const toolCommands = [
   {
     group: "structure",
     name: "tidy",
-    summary: "structure tidy (was pnpm tidy)",
+    summary: "structure tidy (was root script tidy)",
     load: () => import("./structure/tidy.command.mjs"),
   },
   {
@@ -1143,61 +1143,61 @@ export const toolCommands = [
   {
     group: "units",
     name: "headers",
-    summary: "units headers (was pnpm units:headers)",
+    summary: "units headers (was root script units:headers)",
     load: () => import("./units/headers.command.mjs"),
   },
   {
     group: "units",
     name: "inventory",
-    summary: "units inventory (was pnpm units:inventory)",
+    summary: "units inventory (was root script units:inventory)",
     load: () => import("./units/inventory.command.mjs"),
   },
   {
     group: "units",
     name: "maps",
-    summary: "units maps (was pnpm units:maps)",
+    summary: "units maps (was root script units:maps)",
     load: () => import("./units/maps.command.mjs"),
   },
   {
     group: "units",
     name: "move",
-    summary: "units move (was pnpm units:move)",
+    summary: "units move (was root script units:move)",
     load: () => import("./units/move.command.mjs"),
   },
   {
     group: "units",
     name: "propose-map",
-    summary: "units propose-map (was pnpm units:propose-map)",
+    summary: "units propose-map (was root script units:propose-map)",
     load: () => import("./units/propose-map.command.mjs"),
   },
   {
     group: "units",
     name: "readmes",
-    summary: "units readmes (was pnpm units:readmes)",
+    summary: "units readmes (was root script units:readmes)",
     load: () => import("./units/readmes.command.mjs"),
   },
   {
     group: "units",
     name: "split",
-    summary: "units split (was pnpm units:split)",
+    summary: "units split (was root script units:split)",
     load: () => import("./units/split.command.mjs"),
   },
   {
     group: "units",
     name: "tsdoc",
-    summary: "units tsdoc (was pnpm units:tsdoc)",
+    summary: "units tsdoc (was root script units:tsdoc)",
     load: () => import("./units/tsdoc.command.mjs"),
   },
   {
     group: "units",
     name: "wave",
-    summary: "units wave (was pnpm units:wave)",
+    summary: "units wave (was root script units:wave)",
     load: () => import("./units/wave.command.mjs"),
   },
   {
     group: "verify",
     name: "default",
-    summary: "verify (was pnpm verify)",
+    summary: "verify (was root script verify)",
     load: () => import("./verify/default.command.mjs"),
   },
 ];

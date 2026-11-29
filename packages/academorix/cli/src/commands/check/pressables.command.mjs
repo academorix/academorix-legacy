@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix check pressables`: check pressables (was pnpm check:pressables).
+// Purpose: `academorix check pressables`: check pressables (was root script check:pressables).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -26,7 +26,7 @@ const spec = {
 export default defineCommand({
   group: "check",
   name: "pressables",
-  summary: "check pressables (was pnpm check:pressables)",
+  summary: "check pressables (was root script check:pressables)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

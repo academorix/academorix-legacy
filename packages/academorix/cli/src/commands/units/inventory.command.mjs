@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix units inventory`: units inventory (was pnpm units:inventory).
+// Purpose: `academorix units inventory`: units inventory (was root script units:inventory).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -20,7 +20,7 @@ const spec = {
 export default defineCommand({
   group: "units",
   name: "inventory",
-  summary: "units inventory (was pnpm units:inventory)",
+  summary: "units inventory (was root script units:inventory)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

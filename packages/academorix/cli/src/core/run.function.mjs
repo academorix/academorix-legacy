@@ -23,7 +23,8 @@ const defaultIo = {
 export async function main(argv, env = {}) {
   const io = env.io ?? defaultIo;
   const registry = env.registry ?? createRegistry(commands);
-  const legacy = argv[0] ? expandLegacy(argv[0]) : null;
+  // an old script name is only that when no group of the same name exists (`check` is a group, and was a script)
+  const legacy = argv[0] && !registry.groups().includes(argv[0]) ? expandLegacy(argv[0]) : null;
   if (legacy) {
     io.err(`academorix: "${argv[0]}" is now "academorix ${legacy.join(" ")}"`);
     argv = [...legacy, ...argv.slice(1)];

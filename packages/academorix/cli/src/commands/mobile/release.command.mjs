@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix mobile release`: mobile release (was pnpm mobile:release).
+// Purpose: `academorix mobile release`: mobile release (was root script mobile:release).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -21,7 +21,7 @@ const spec = {
 export default defineCommand({
   group: "mobile",
   name: "release",
-  summary: "mobile release (was pnpm mobile:release)",
+  summary: "mobile release (was root script mobile:release)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

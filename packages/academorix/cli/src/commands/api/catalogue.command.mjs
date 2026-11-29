@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix api catalogue`: api catalogue (was pnpm api:catalogue).
+// Purpose: `academorix api catalogue`: api catalogue (was root script api:catalogue).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -28,7 +28,7 @@ const spec = {
 export default defineCommand({
   group: "api",
   name: "catalogue",
-  summary: "api catalogue (was pnpm api:catalogue)",
+  summary: "api catalogue (was root script api:catalogue)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

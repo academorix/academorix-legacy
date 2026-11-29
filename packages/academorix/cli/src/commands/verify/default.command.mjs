@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix verify`: verify (was pnpm verify).
+// Purpose: `academorix verify`: verify (was root script verify).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -57,7 +57,7 @@ const spec = {
 export default defineCommand({
   group: "verify",
   name: "default",
-  summary: "verify (was pnpm verify)",
+  summary: "verify (was root script verify)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

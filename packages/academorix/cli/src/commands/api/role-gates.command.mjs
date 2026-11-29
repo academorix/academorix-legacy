@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix api role-gates`: api role-gates (was pnpm api:role-gates:check).
+// Purpose: `academorix api role-gates`: api role-gates (was root script api:role-gates:check).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -21,7 +21,7 @@ const spec = {
 export default defineCommand({
   group: "api",
   name: "role-gates",
-  summary: "api role-gates (was pnpm api:role-gates:check)",
+  summary: "api role-gates (was root script api:role-gates:check)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

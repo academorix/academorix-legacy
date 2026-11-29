@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix gen residency-list`: gen residency-list (was pnpm residency:list).
+// Purpose: `academorix gen residency-list`: gen residency-list (was root script residency:list).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -35,7 +35,7 @@ const spec = {
 export default defineCommand({
   group: "gen",
   name: "residency-list",
-  summary: "gen residency-list (was pnpm residency:list)",
+  summary: "gen residency-list (was root script residency:list)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

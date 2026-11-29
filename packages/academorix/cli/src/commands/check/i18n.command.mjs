@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix check i18n`: check i18n (was pnpm i18n:check).
+// Purpose: `academorix check i18n`: check i18n (was root script i18n:check).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "check",
   name: "i18n",
-  summary: "check i18n (was pnpm i18n:check)",
+  summary: "check i18n (was root script i18n:check)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

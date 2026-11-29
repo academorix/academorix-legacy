@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix gen id-types`: gen id-types (was pnpm ids:types).
+// Purpose: `academorix gen id-types`: gen id-types (was root script ids:types).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -28,7 +28,7 @@ const spec = {
 export default defineCommand({
   group: "gen",
   name: "id-types",
-  summary: "gen id-types (was pnpm ids:types)",
+  summary: "gen id-types (was root script ids:types)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

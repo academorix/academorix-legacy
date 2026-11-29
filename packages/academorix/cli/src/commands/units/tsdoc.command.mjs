@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix units tsdoc`: units tsdoc (was pnpm units:tsdoc).
+// Purpose: `academorix units tsdoc`: units tsdoc (was root script units:tsdoc).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "units",
   name: "tsdoc",
-  summary: "units tsdoc (was pnpm units:tsdoc)",
+  summary: "units tsdoc (was root script units:tsdoc)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

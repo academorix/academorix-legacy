@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix gen addon-facts`: gen addon-facts (was pnpm addons:facts).
+// Purpose: `academorix gen addon-facts`: gen addon-facts (was root script addons:facts).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -28,7 +28,7 @@ const spec = {
 export default defineCommand({
   group: "gen",
   name: "addon-facts",
-  summary: "gen addon-facts (was pnpm addons:facts)",
+  summary: "gen addon-facts (was root script addons:facts)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix check units`: check units (was pnpm units:check).
+// Purpose: `academorix check units`: check units (was root script units:check).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "check",
   name: "units",
-  summary: "check units (was pnpm units:check)",
+  summary: "check units (was root script units:check)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

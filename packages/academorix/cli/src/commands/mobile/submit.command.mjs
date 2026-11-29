@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix mobile submit`: mobile submit (was pnpm mobile:submit).
+// Purpose: `academorix mobile submit`: mobile submit (was root script mobile:submit).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -21,7 +21,7 @@ const spec = {
 export default defineCommand({
   group: "mobile",
   name: "submit",
-  summary: "mobile submit (was pnpm mobile:submit)",
+  summary: "mobile submit (was root script mobile:submit)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

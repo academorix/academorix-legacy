@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix gen service`: gen service (was pnpm gen:service).
+// Purpose: `academorix gen service`: gen service (was root script gen:service).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -33,7 +33,7 @@ const spec = {
 export default defineCommand({
   group: "gen",
   name: "service",
-  summary: "gen service (was pnpm gen:service)",
+  summary: "gen service (was root script gen:service)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

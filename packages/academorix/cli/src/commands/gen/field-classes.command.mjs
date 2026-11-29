@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix gen field-classes`: gen field-classes (was pnpm privacy:field-classes).
+// Purpose: `academorix gen field-classes`: gen field-classes (was root script privacy:field-classes).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -28,7 +28,7 @@ const spec = {
 export default defineCommand({
   group: "gen",
   name: "field-classes",
-  summary: "gen field-classes (was pnpm privacy:field-classes)",
+  summary: "gen field-classes (was root script privacy:field-classes)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

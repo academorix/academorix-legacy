@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix api e2e`: api e2e (was pnpm api:e2e).
+// Purpose: `academorix api e2e`: api e2e (was root script api:e2e).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -17,7 +17,7 @@ const spec = {
 export default defineCommand({
   group: "api",
   name: "e2e",
-  summary: "api e2e (was pnpm api:e2e)",
+  summary: "api e2e (was root script api:e2e)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix merge regen`: merge regen (was pnpm regen:after-merge).
+// Purpose: `academorix merge regen`: merge regen (was root script regen:after-merge).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -20,7 +20,7 @@ const spec = {
 export default defineCommand({
   group: "merge",
   name: "regen",
-  summary: "merge regen (was pnpm regen:after-merge)",
+  summary: "merge regen (was root script regen:after-merge)",
   passthrough: true,
   run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
 });

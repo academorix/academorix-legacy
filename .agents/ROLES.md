@@ -84,4 +84,4 @@ How the files in `.agents/agents` become the files in `.claude/agents` is decide
 
 ## 4. Lane hand-over pages
 
-A lane's own page (`.claude/worktrees/handover/<lane>.md`) is its **state**: what it did, what waits, what it owes another lane. It is not a role. The role of a lane is its line in `roster.yml`; a lane page may say more about its subject but must not widen the role's "never without a person" list.
+A lane's own page (`docs/history/handover/<lane>.md`) is its **state**: what it did, what waits, what it owes another lane. It is not a role. The role of a lane is its line in `roster.yml`; a lane page may say more about its subject but must not widen the role's "never without a person" list.

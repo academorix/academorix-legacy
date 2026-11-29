@@ -6,7 +6,7 @@
 # (.github/workflows/infra-gcp-vision.yml) and only while the repository variable GCP_VISION_APPLY is
 # 'true'. Runbook: docs/runbooks/gcp-vision.md.
 #
-# Rules kept here and checked by tools/ci/infra-gcp-vision.test.mjs:
+# Rules kept here and checked by packages/academorix/cli/__tests__/ci/infra-gcp-vision.test.mjs:
 #   - Storage in me-central1 only, staging included (variables.tf refuses any other region). The GPU job
 #     alone runs elsewhere: europe-west4, and us-central1 as the declared fallback (off by default); it
 #     stores nothing there and reads video only by a short-lived signed URL of the blurred derived/ object

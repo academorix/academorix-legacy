@@ -9,7 +9,7 @@ import {
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { ACADEMORIX_LOCALES } from "../../definitions/locales";
+import { ACADEMORIX_LOCALES } from "../../../definitions/locales";
 
 /*
  * The first-use family consent's storage and processing points have ONE source: the shared

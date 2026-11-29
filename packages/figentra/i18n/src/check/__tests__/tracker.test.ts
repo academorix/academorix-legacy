@@ -16,7 +16,7 @@ import {
   recover,
   report,
   syncSource,
-} from "./tracker";
+} from "../tracker";
 
 const NOW = "2026-11-25T18:00:00.000Z";
 const en = {

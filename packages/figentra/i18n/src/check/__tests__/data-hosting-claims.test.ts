@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 import { FAMILY_CONSENT_WORDING_KEYS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import ar from "../../locales/ar.json";
-import en from "../../locales/en.json";
-import ru from "../../locales/ru.json";
+import ar from "../../../locales/ar.json";
+import en from "../../../locales/en.json";
+import ru from "../../../locales/ru.json";
 
 /*
  * ACA-2125: academy data, backups included, is hosted on Google Cloud in Doha, Qatar

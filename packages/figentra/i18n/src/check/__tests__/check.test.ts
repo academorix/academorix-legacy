@@ -2,17 +2,17 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import config from "../../check.config.json";
-import ar from "../../locales/ar.json";
-import en from "../../locales/en.json";
-import ru from "../../locales/ru.json";
+import config from "../../../check.config.json";
+import ar from "../../../locales/ar.json";
+import en from "../../../locales/en.json";
+import ru from "../../../locales/ru.json";
 import {
   compareCatalogs,
   duplicateKeys,
   findHardcodedStrings,
   icuArguments,
   usedKeys,
-} from "./check";
+} from "../check";
 
 describe("duplicateKeys", () => {
   it("finds a repeated key that JSON.parse would silently drop", () => {

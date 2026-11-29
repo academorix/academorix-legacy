@@ -5,6 +5,8 @@ import {
 } from "@academorix/api/react";
 import { RETENTION_WINDOWS } from "@academorix/domain";
 import {
+  BACKUP_CODE_COUNT,
+  backupCodesView,
   isIdentityError,
   isPasskeyCancel,
   isUaePassSop1Error,
@@ -19,6 +21,7 @@ import {
   CircleCheck,
   CircleInfo,
   Display,
+  FileText,
   Fingerprint,
   Globe,
   ShieldCheck,
@@ -79,8 +82,11 @@ import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
  *   Passkeys           list (name, date), add (the WebAuthn registration ceremony), remove (6.1)
  *   Two-step           turn on: password (only for an account that has one: identity allows a
  *                      passwordless enrolment, ACA-2432) → QR code + setup key → first code →
- *                      backup codes shown once behind "I saved these codes" (6.2, 6.3); turn
- *                      off; new backup codes
+ *                      backup codes shown once behind "I saved these codes" (6.2, 6.3); turn off
+ *   Backup codes       ACA-2764 (board Account): every account with a passkey or an app has
+ *                      ten; "N of 10 left", a nudge at 2 or fewer, "Make new codes" (a fresh
+ *                      second step, then the new set shown once; the old set stops working). A
+ *                      passkey added here hands back the codes issued with it, shown once.
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
  *   UAE PASS           link / unlink the national digital identity (backlog 16.4, ADR 0011 §5)
  *   Delete account     the account in every academy (ACA-2557, Legal v2.2 T10), the same request as
@@ -107,6 +113,7 @@ export function MySecurityPanel() {
       <RequirementBanner />
       <PasskeysCard />
       <TwoFactorCard />
+      <BackupCodesCard />
       <UaePassCard />
       <MyVerificationChecks />
       <SessionsCard />
@@ -147,13 +154,17 @@ function RequirementBanner() {
   const s = useMySecurity().data;
   if (!s || s.requirement !== "required") return null;
   const enrolled = s.passkeys > 0 || s.totp;
-  const text = enrolled
+  // ACA-2764: backup codes are part of the requirement; with a factor but none left, say so.
+  const met = enrolled && !s.backupCodesNeeded;
+  const text = met
     ? t(s.passkeys > 0 ? "auth.security.requiredMetPasskey" : "auth.security.requiredMet")
-    : s.enrolmentDue
-      ? t("auth.security.requiredNow")
-      : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt, locale) });
+    : enrolled
+      ? t("auth.security.requiredCodes")
+      : s.enrolmentDue
+        ? t("auth.security.requiredNow")
+        : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt, locale) });
   return (
-    <Notice icon={ShieldCheck} kind={enrolled ? "success" : "warning"}>
+    <Notice icon={ShieldCheck} kind={met ? "success" : "warning"}>
       {text}
     </Notice>
   );
@@ -234,6 +245,9 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   const [confirming, setConfirming] = useState<PasskeySummary | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  // ACA-2764: the backup codes issued with a new passkey (an account that had none left), shown
+  // once here; never stored anywhere else.
+  const [issued, setIssued] = useState<readonly string[]>([]);
   // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
   // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
   const signInAgain = useSignInAgain();
@@ -245,9 +259,10 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   async function register(passkeyName: string): Promise<void> {
     setBusy(true);
     try {
-      await retry.run(t("auth.security.addPasskey"), () =>
+      const added = await retry.run(t("auth.security.addPasskey"), () =>
         identity.registerPasskey(passkeyName ? { name: passkeyName } : undefined),
       );
+      setIssued(added.backupCodes);
       notify.success(t("auth.security.passkeyAdded"));
       setAdding(false);
       setName("");
@@ -326,6 +341,7 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
           </Button>
         </form>
       ) : null}
+      {issued.length > 0 ? <BackupCodes codes={issued} onDone={() => setIssued([])} /> : null}
       {list.isPending ? (
         <RowsSkeleton label={t("auth.security.passkeys")} rows={2} />
       ) : !list.data?.length ? (
@@ -395,7 +411,7 @@ function refusalLine(
 
 type TwoFactorFlow =
   | { kind: "idle" }
-  | { kind: "password"; action: "enable" | "disable" | "regenerate" }
+  | { kind: "password"; action: "enable" | "disable" }
   | { kind: "scan"; uri: string; secret: string; qr: string | null; codes: readonly string[] }
   | { kind: "codes"; codes: readonly string[] };
 
@@ -405,7 +421,6 @@ export function TwoFactorCard() {
   const session = useQuery({ queryKey: KEYS.session, queryFn: () => identity.session() });
   const on = session.data?.twoFactorEnabled === true;
   const mine = useMySecurity().data;
-  const left = mine?.backupCodesRemaining;
   // A passkey already is a second factor (something you have + your fingerprint, face or PIN).
   const hasPasskey = (mine?.passkeys ?? 0) > 0;
   const refreshStatus = useRefreshMySecurity();
@@ -416,8 +431,8 @@ export function TwoFactorCard() {
   const [busy, setBusy] = useState(false);
   // "Turn on" for an account with no password: it starts at once, its own wait on its own button.
   const [starting, setStarting] = useState(false);
-  // Turn off / new codes for an account with no password: no password step, the wait on its button.
-  const [direct, setDirect] = useState<"disable" | "regenerate" | null>(null);
+  // Turn off for an account with no password: no password step, the wait on its button.
+  const [direct, setDirect] = useState<"disable" | null>(null);
   // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
   // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
   const signInAgain = useSignInAgain();
@@ -428,30 +443,21 @@ export function TwoFactorCard() {
     retry.run(t("auth.security.turnOff"), () =>
       identity.disableTwoFactor(pw ? { password: pw } : {}),
     );
-  const newCodes = (pw?: string) =>
-    retry.run(t("auth.security.regenerate"), () =>
-      identity.regenerateBackupCodes(pw ? { password: pw } : {}),
-    );
-
   /**
-   * Turn off / new backup codes for an account with no password: nothing to re-type, so they run
-   * at once (identity's own guard asks this session to have proved a factor; "Confirm it's you"
-   * answers that). An account with a password goes through the password step below.
+   * Turn off for an account with no password: nothing to re-type, so it runs at once (identity's
+   * own guard asks this session to have proved a factor; "Confirm it's you" answers that). An
+   * account with a password goes through the password step below. New backup codes live on their
+   * own card (`BackupCodesCard`, ACA-2764).
    */
-  async function withoutPassword(action: "disable" | "regenerate") {
+  async function withoutPassword() {
     if (direct) return;
-    setDirect(action);
+    setDirect("disable");
     setError(null);
     try {
-      if (action === "disable") {
-        await turnOff();
-        notify.success(t("auth.security.twoFactorOff"));
-        reset();
-        await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
-      } else {
-        setFlow({ kind: "codes", codes: await newCodes() });
-        void refreshStatus();
-      }
+      await turnOff();
+      notify.success(t("auth.security.twoFactorOff"));
+      reset();
+      await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
     } catch (err) {
       const line = refusalLine(err, retry, t);
       if (line !== "") notify.danger(line ?? t("auth.security.error"));
@@ -485,7 +491,7 @@ export function TwoFactorCard() {
   }
 
   // oxlint-disable-next-line no-shadow -- the password passed in is the one being confirmed; the field state is left as it is (2FA: logic left as it is)
-  async function run(action: "enable" | "disable" | "regenerate", password: string): Promise<void> {
+  async function run(action: "enable" | "disable", password: string): Promise<void> {
     setBusy(true);
     setError(null);
     try {
@@ -493,15 +499,11 @@ export function TwoFactorCard() {
         const r = await identity.enrollTwoFactor({ password });
         const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
         setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
-      } else if (action === "disable") {
+      } else {
         await turnOff(password);
         notify.success(t("auth.security.twoFactorOff"));
         reset();
         await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
-      } else {
-        const codes = await newCodes(password);
-        setFlow({ kind: "codes", codes });
-        void refreshStatus();
       }
       setPassword("");
     } catch (err) {
@@ -585,40 +587,19 @@ export function TwoFactorCard() {
                 tone="warning"
               />
             )}
-            {on && left != null ? (
-              <span className="type-small text-muted">
-                {t("auth.security.backupLeft", { count: left })}
-              </span>
-            ) : null}
             {on ? (
-              <>
-                <Button
-                  isDisabled={direct === "disable"}
-                  isPending={direct === "regenerate"}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() =>
-                    noPassword
-                      ? void withoutPassword("regenerate")
-                      : setFlow({ kind: "password", action: "regenerate" })
-                  }
-                >
-                  {t("auth.security.regenerate")}
-                </Button>
-                <Button
-                  isDisabled={direct === "regenerate"}
-                  isPending={direct === "disable"}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() =>
-                    noPassword
-                      ? void withoutPassword("disable")
-                      : setFlow({ kind: "password", action: "disable" })
-                  }
-                >
-                  {t("auth.security.turnOff")}
-                </Button>
-              </>
+              <Button
+                isPending={direct === "disable"}
+                size="sm"
+                variant="ghost"
+                onPress={() =>
+                  noPassword
+                    ? void withoutPassword()
+                    : setFlow({ kind: "password", action: "disable" })
+                }
+              >
+                {t("auth.security.turnOff")}
+              </Button>
             ) : (
               <Button
                 isPending={starting}
@@ -703,6 +684,103 @@ export function TwoFactorCard() {
       ) : flow.kind === "codes" ? (
         <BackupCodes codes={flow.codes} onDone={reset} />
       ) : null}
+      {retry.dialog}
+    </Section>
+  );
+}
+
+/**
+ * Backup codes (ACA-2764; board Account, "Backup codes" row): every account with a passkey or an
+ * authenticator app has ten single-use codes. The count is the server's (`GET /identity/me/security`);
+ * "Make new codes" asks for a fresh second step when the session has none ("Confirm it's you"),
+ * then shows the new set once. The old set stops working the moment the new one is made, so a
+ * dialog asks first. Nothing here stores a code.
+ */
+export function BackupCodesCard() {
+  const { t } = useI18n();
+  const mine = useMySecurity().data;
+  const refreshStatus = useRefreshMySecurity();
+  const signInAgain = useSignInAgain();
+  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [codes, setCodes] = useState<readonly string[]>([]);
+  const { hasFactor, left, low } = backupCodesView({
+    passkeys: mine?.passkeys ?? 0,
+    totp: mine?.totp === true,
+    backupCodesRemaining: mine?.backupCodesRemaining,
+  });
+
+  async function makeNew(): Promise<void> {
+    setBusy(true);
+    try {
+      const made = await retry.run(t("auth.security.makeNewCodes"), () =>
+        identity.regenerateBackupCodes({}),
+      );
+      setCodes(made);
+      notify.success(t("auth.security.newCodesMade"));
+      void refreshStatus();
+    } catch (err) {
+      const line = refusalLine(err, retry, t);
+      if (line !== "") notify.danger(line ?? t("auth.security.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const body = !hasFactor
+    ? t("auth.security.backupNoFactor")
+    : left === null
+      ? t("auth.security.backupCodesBody")
+      : t("auth.security.backupOfLeft", { left, total: BACKUP_CODE_COUNT });
+
+  return (
+    <Section
+      action={
+        hasFactor && codes.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {low ? (
+              <StatusChip
+                icon={TriangleExclamation}
+                label={t("auth.security.backupLowChip", { count: left ?? 0 })}
+                tone="warning"
+              />
+            ) : null}
+            <Button
+              isPending={busy}
+              size="sm"
+              variant={low ? "primary" : "secondary"}
+              onPress={() => setAsking(true)}
+            >
+              {t("auth.security.makeNewCodes")}
+            </Button>
+          </div>
+        ) : null
+      }
+      body={body}
+      icon={<FileText aria-hidden className="size-5" />}
+      id="security-backup-codes"
+      title={t("auth.security.backupCodes")}
+    >
+      {low && codes.length === 0 ? (
+        <Notice icon={TriangleExclamation} kind="warning">
+          {t("auth.security.backupLowNudge", { count: left ?? 0 })}
+        </Notice>
+      ) : null}
+      {codes.length > 0 ? <BackupCodes codes={codes} onDone={() => setCodes([])} /> : null}
+      <ConfirmDialog
+        isOpen={asking}
+        spec={{
+          title: t("auth.security.makeNewCodesTitle"),
+          body: t("auth.security.makeNewCodesBody"),
+          confirmLabel: t("auth.security.makeNewCodes"),
+        }}
+        onConfirm={async () => {
+          setAsking(false);
+          await makeNew();
+        }}
+        onOpenChange={setAsking}
+      />
       {retry.dialog}
     </Section>
   );

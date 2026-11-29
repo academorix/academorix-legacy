@@ -170,3 +170,25 @@ export function guardNextChunkFailures(
 export function installViteChunkReload(): () => void {
   return guardVitePreloadErrors(window, reloadOnceForChunk);
 }
+
+/** What a page-wrapping error boundary does with what it holds (see `ChunkReloadBoundary` in `./react`). */
+export type BoundaryView =
+  /** Nothing caught: the page. */
+  | "children"
+  /** A chunk failure whose reload is pending or under way: draw nothing. */
+  | "wait"
+  /** Not a chunk failure, or one the guard will not retry: throw it again for the next boundary. */
+  | "rethrow";
+
+/**
+ * `caught` is the error the boundary caught, boxed so a thrown `null` still counts as caught, or null
+ * while it holds none. `outcome` is the guard's answer for it, null until it has been asked.
+ */
+export function boundaryView(
+  caught: { error: unknown } | null,
+  outcome: ChunkReloadOutcome | null,
+): BoundaryView {
+  if (caught === null) return "children";
+  if (!isChunkLoadFailure(caught.error)) return "rethrow";
+  return outcome === null || outcome === "reloading" ? "wait" : "rethrow";
+}

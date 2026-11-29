@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  boundaryView,
   CHUNK_RELOAD_FLAG,
   createChunkReload,
   guardNextChunkFailures,
@@ -389,5 +390,31 @@ describe("guardNextChunkFailures", () => {
     target.dispatchEvent(errorEvent({ error: chunkError() }));
     target.dispatchEvent(rejection(chunkError()));
     expect(page.reloads).toBe(0);
+  });
+});
+
+describe("boundaryView", () => {
+  const chunkError = () =>
+    new Error("Failed to fetch dynamically imported module: /_next/static/chunks/a.js");
+  it("shows the page while nothing is caught", () => {
+    expect(boundaryView(null, null)).toBe("children");
+  });
+
+  it("waits, drawing nothing, while a chunk failure's reload is pending or under way", () => {
+    expect(boundaryView({ error: chunkError() }, null)).toBe("wait");
+    expect(boundaryView({ error: chunkError() }, "reloading")).toBe("wait");
+  });
+
+  it("throws a chunk failure again when the guard will not retry it", () => {
+    for (const outcome of ["already-reloaded", "storage-unavailable", "offline"] as const) {
+      expect(boundaryView({ error: chunkError() }, outcome)).toBe("rethrow");
+    }
+  });
+
+  it("throws any other error again at once, whatever the guard said", () => {
+    expect(boundaryView({ error: new Error("boom") }, null)).toBe("rethrow");
+    expect(boundaryView({ error: new Error("boom") }, "reloading")).toBe("rethrow");
+    expect(boundaryView({ error: null }, null)).toBe("rethrow");
+    expect(boundaryView({ error: undefined }, null)).toBe("rethrow");
   });
 });

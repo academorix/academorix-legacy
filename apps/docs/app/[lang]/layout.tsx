@@ -1,4 +1,4 @@
-import { ChunkReloadGuard } from "@academorix/chunk-reload/react";
+import { ChunkReloadBoundary, ChunkReloadGuard } from "@academorix/chunk-reload/react";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
@@ -122,7 +122,7 @@ export default async function LangLayout({ children, params }: Props) {
             slots={{ languageSelect: false, themeSwitch: false }}
             tree={helpTree(lang)}
           >
-            {children}
+            <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
           </DocsLayout>
         </RootProvider>
       </body>

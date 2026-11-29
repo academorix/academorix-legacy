@@ -1,4 +1,4 @@
-import { ChunkReloadGuard } from "@academorix/chunk-reload/react";
+import { ChunkReloadBoundary, ChunkReloadGuard } from "@academorix/chunk-reload/react";
 import type { SiteDesign, SiteLocale } from "@academorix/domain";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
@@ -122,7 +122,7 @@ function RevampedRoot({
             type="font/woff2"
           />
         ))}
-        {children}
+        <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
         <RouteEffects locale={locale} />
         <ChunkReloadGuard />
       </body>
@@ -219,7 +219,7 @@ export default async function SiteRootLayout({ children, params }: Props) {
   return (
     <html dir={dirFor(locale)} lang={locale} style={style}>
       <body>
-        {children}
+        <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
         <ChunkReloadGuard />
       </body>
     </html>

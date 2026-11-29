@@ -21,7 +21,8 @@ the Next apps (web, docs, sites) through `./react`, the Vite apps (console, ops,
 | Part | File |
 | --- | --- |
 | Failure classifier, once-per-session flag, Vite and Next listeners | `src/index.ts` |
-| `ChunkReloadGuard` (Next layouts), `useChunkReloadOnError` (Next `error.tsx` / `global-error.tsx`) | `src/react.tsx` |
+| `ChunkReloadGuard` (Next layouts), `useChunkReloadOnError` (every Next `error.tsx` / `global-error.tsx`, including nested ones), `ChunkReloadBoundary` (Next apps with no `error.tsx`: wraps the page in the root layout, throws every other error again) | `src/react.tsx` |
+| `boundaryView`, the boundary's decision as a pure function | `src/index.ts` |
 
 ## PII
 

@@ -3,8 +3,10 @@
 //   - a page that misses a field fails, naming the field (the same check `next build` runs)
 //   - the production build refuses a new or changed Care or money page with `review: pending`, and
 //     only those; a staging build publishes it (with the review-pending banner)
-//   - an excused page passes while its last commit day is on or before its excusedOn; an edit after
-//     it, an uncommitted edit, a rename or a move fails (CTO ruling (c), lib/publish-gate.ts)
+//   - an excused page passes only while git proves it again: its text is what main held at its
+//     newest first-parent commit before the ruling and its last commit day is on or before its
+//     excusedOn; an edit (even one committed with an early date, or merged from a branch cut before
+//     the ruling), an uncommitted edit, a rename, a move or a hand-made entry fails (CTO ruling (c))
 //   - every excused entry is one git proves was live on the production ref before 29 Nov
 //   - a Coming product holds no how-to page
 import assert from "node:assert/strict";
@@ -32,7 +34,7 @@ import {
   LIVE_BEFORE,
   PRODUCTION_REF,
 } from "../lib/publish-gate.ts";
-import { lastCommitDay, provesLive, standingExcuses } from "../lib/publish-git.mjs";
+import { excuseStands, lastCommitDay, provesLive, standingExcuses } from "../lib/publish-git.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const content = join(app, "content", "docs");
@@ -234,6 +236,18 @@ function fixtureRepo() {
 }
 
 const pendingCare = { product: "care", review: "pending" };
+/** The fixture's gate settings: main is the production ref, the ruling on 29 Nov. */
+const RULING = { ref: "main", liveBefore: "2026-11-29" };
+/** The gate's answer for an excused page in a fixture repository. */
+const gate = (repo, rel, list) => {
+  const entry = list.find((e) => e.path === rel);
+  return gateIssues(
+    pendingCare,
+    rel,
+    entry ? excuseStands(repo.content, entry, RULING) : false,
+    list,
+  );
+};
 
 test("an excused page passes while untouched since excusedOn; an edit, a rename or a move drops it", () => {
   const repo = fixtureRepo();
@@ -245,30 +259,95 @@ test("an excused page passes while untouched since excusedOn; an edit, a rename 
 
   // Untouched since excusedOn: the excuse stands, in the gate and for the banner.
   assert.equal(lastCommitDay(abs), "2026-11-20");
-  assert.deepEqual(gateIssues(pendingCare, rel, lastCommitDay(abs), list), []);
-  assert.deepEqual(standingExcuses(repo.content, list), [rel]);
-  assert.equal(blocksProduction(pendingCare, rel, standingExcuses(repo.content, list)), false);
-  // A commit on excusedOn itself still stands; the page's own `updated` field is never read.
+  assert.deepEqual(gate(repo, rel, list), []);
+  assert.deepEqual(standingExcuses(repo.content, list, RULING), [rel]);
+  assert.equal(
+    blocksProduction(pendingCare, rel, standingExcuses(repo.content, list, RULING)),
+    false,
+  );
+  // A commit on main on excusedOn itself is what production held: it still stands; the page's own
+  // `updated` field is never read.
   repo.write(rel, "---\nupdated: 2026-11-01\n---\nLive text, fixed on the day.\n");
   repo.commit("same day", "2026-11-28");
-  assert.deepEqual(gateIssues(pendingCare, rel, lastCommitDay(abs), list), []);
+  assert.deepEqual(gate(repo, rel, list), []);
 
   // An edit not committed yet counts as a change.
   repo.write(rel, "Live text, edited.\n");
   assert.equal(lastCommitDay(abs), undefined);
-  assert.equal(gateIssues(pendingCare, rel, lastCommitDay(abs), list).length, 1);
+  assert.equal(gate(repo, rel, list).length, 1);
 
   // Edited after excusedOn: refused, even when the page claims an older `updated` day.
   repo.write(rel, "---\nupdated: 2026-11-01\n---\nLive text, edited.\n");
   repo.commit("edit", "2026-11-30");
   assert.equal(lastCommitDay(abs), "2026-11-30");
-  const edited = gateIssues(pendingCare, rel, lastCommitDay(abs), list);
+  const edited = gate(repo, rel, list);
   assert.equal(edited.length, 1);
   assert.match(edited[0], /no longer stands/);
-  assert.deepEqual(standingExcuses(repo.content, list), []);
-  assert.equal(blocksProduction(pendingCare, rel, standingExcuses(repo.content, list)), true);
+  assert.deepEqual(standingExcuses(repo.content, list, RULING), []);
+  assert.equal(
+    blocksProduction(pendingCare, rel, standingExcuses(repo.content, list, RULING)),
+    true,
+  );
   // Reviewed: it goes, excuse or not.
-  assert.deepEqual(gateIssues({ product: "care", review: "done" }, rel, "2026-11-30", list), []);
+  assert.deepEqual(gateIssues({ product: "care", review: "done" }, rel, false, list), []);
+});
+
+test("an edit committed with an early date fails: the text must be what main held", () => {
+  const repo = fixtureRepo();
+  const rel = "care/overview/who-can-see-what.mdx";
+  const list = [{ path: rel, excusedOn: "2026-11-28", reason: "fixture" }];
+  repo.write(rel, "Live text.\n");
+  repo.commit("live page", "2026-11-20");
+  // A branch after the ruling, its edit committed with a committer date of 27 Nov.
+  repo.git(["checkout", "-q", "-b", "edit-later"]);
+  repo.write(rel, "Live text, edited after the ruling.\n");
+  repo.commit("backdated edit", "2026-11-27");
+  assert.equal(lastCommitDay(join(repo.content, rel)), "2026-11-27", "the old rule let it in");
+  assert.equal(excuseStands(repo.content, list[0], RULING), false);
+  assert.equal(gate(repo, rel, list).length, 1);
+});
+
+test("an edit merged into main from a branch cut before the ruling fails", () => {
+  const repo = fixtureRepo();
+  const rel = "pay/invoices/invoices.mdx";
+  const list = [{ path: rel, excusedOn: "2026-11-28", reason: "fixture" }];
+  repo.write(rel, "Live text.\n");
+  repo.commit("live page", "2026-11-20");
+  repo.git(["checkout", "-q", "-b", "cut-on-28"]);
+  repo.write(rel, "Live text, edited on the branch.\n");
+  repo.commit("branch edit", "2026-11-28");
+  repo.git(["checkout", "-q", "main"]);
+  repo.git(["merge", "-q", "--no-ff", "--no-gpg-sign", "-m", "merge", "cut-on-28"], "2026-12-02");
+  // git log reports the branch commit's day, which the old rule took as before the ruling.
+  assert.equal(lastCommitDay(join(repo.content, rel)), "2026-11-28");
+  // Main's own first-parent history before the ruling held the old text: refused.
+  assert.equal(excuseStands(repo.content, list[0], RULING), false);
+  assert.equal(gate(repo, rel, list).length, 1);
+});
+
+test("an entry added by hand is refused: the gate proves every entry again", () => {
+  const repo = fixtureRepo();
+  repo.write("pay/invoices/invoices.mdx", "Live.\n");
+  repo.commit("live", "2026-11-20");
+  repo.write("pay/new-page.mdx", "New, never reviewed.\n");
+  repo.commit("new page", "2026-11-30");
+  for (const entry of [
+    // A far excusedOn, as written by hand.
+    { path: "pay/new-page.mdx", excusedOn: "2099-12-31", reason: "by hand" },
+    // excused-gen's own day, but main never held the page before the ruling.
+    { path: "pay/new-page.mdx", excusedOn: "2026-11-28", reason: "by hand" },
+    // A live page with another excusedOn than excused-gen writes.
+    { path: "pay/invoices/invoices.mdx", excusedOn: "2099-12-31", reason: "by hand" },
+  ]) {
+    assert.equal(excuseStands(repo.content, entry, RULING), false, JSON.stringify(entry));
+    assert.equal(gate(repo, entry.path, [entry]).length, 1, JSON.stringify(entry));
+  }
+  // The same live page with excused-gen's entry stands.
+  const proved = { path: "pay/invoices/invoices.mdx", excusedOn: "2026-11-28", reason: "gen" };
+  assert.equal(excuseStands(repo.content, proved, RULING), true);
+  // The production build itself refuses the hand-made entry: check-publish proves it from git.
+  const script = readFileSync(join(app, "scripts", "check-publish.mjs"), "utf8");
+  assert.match(script, /excuseStands\(content, entry\)/);
 });
 
 test("a renamed or moved excused page is refused, even with an early commit date", () => {
@@ -282,13 +361,13 @@ test("a renamed or moved excused page is refused, even with an early commit date
     repo.git(["mv", join(repo.content, rel), join(repo.content, to)]);
     repo.commit("move", "2026-11-21");
     assert.equal(existsSync(join(repo.content, rel)), false);
-    const moved = join(repo.content, to);
-    assert.equal(
-      gateIssues(pendingCare, to, lastCommitDay(moved), list).length,
-      1,
-      `${to} refused`,
+    assert.ok(lastCommitDay(join(repo.content, to)));
+    assert.equal(gate(repo, to, list).length, 1, `${to} refused`);
+    assert.deepEqual(
+      standingExcuses(repo.content, list, RULING),
+      [],
+      "the old path excuses nothing",
     );
-    assert.deepEqual(standingExcuses(repo.content, list), [], "the old path excuses nothing");
   }
 });
 

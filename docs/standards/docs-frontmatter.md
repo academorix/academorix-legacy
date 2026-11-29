@@ -85,12 +85,15 @@ Pay and Shop page is read by a person before it goes to production. Write them w
 - **Staging and preview**: pending pages publish, and each one the production build would refuse
   shows the review-pending banner ("Preview, waiting for review."). The public site never shows it.
 - **Excused pages**: a Care, Pay or Shop page git proves was live in production before 29 Nov (the
-  file at the same path on `main`, the branch production deploys from, in its last commit before that
-  day) is listed in `apps/docs/lib/publish-excused.json` as `{ path, excusedOn, reason }`, made by
-  `node apps/docs/scripts/excused-gen.mjs --write`, never by hand. It passes while the page's last
-  commit day (`git log -1 --format=%cs`) is on or before `excusedOn`; the page's `updated` field is
-  never read. Any later edit, a rename or a move drops the excuse, and the page needs its review like
-  a new one. The pages pending on 29 Nov were never live, so none is excused. The deploy job checks
+  file at the same path on `main`, the branch production deploys from, in its last first-parent
+  commit before that day) is listed in `apps/docs/lib/publish-excused.json` as
+  `{ path, excusedOn, reason }`, made by `node apps/docs/scripts/excused-gen.mjs --write`, never by
+  hand. The production build proves every entry again from git at each run: `excusedOn` is the day
+  before the ruling, the page's text is byte for byte what `main` held then (its blob id, worked out
+  at the run and never stored), and the page's last commit day (`git log -1 --format=%cs`) is on or
+  before `excusedOn`; the page's `updated` field is never read. Any edit (whatever date its commit
+  carries, merged from any branch), a rename, a move or an entry added by hand drops the excuse, and
+  the page needs its review like a new one. The pages pending on 29 Nov were never live, so none is excused. The deploy job checks
   out the whole history (`fetch-depth: 0`) for the gate.
 
 You can run the same check with `pnpm --filter @academorix/docs publish:check` (add
@@ -110,7 +113,8 @@ double quotes, or `shots: []` when there are none. That is the form the formatte
   file in every language. `scripts/facts.test.mjs` checks the status and permission facts.
 - `build:cf`: the publish gate above (`scripts/frontmatter.test.mjs` runs it for production and
   staging, and checks an excused page in a fixture repository: untouched passes; edited after
-  `excusedOn`, renamed or moved fails; every entry must be one git proves).
+  `excusedOn`, edited with an early commit date, merged from a branch cut before the ruling,
+  renamed, moved or added by hand fails; every entry must be one git proves).
 - `scripts/frontmatter-v2.mjs` moved the first 117 files to v2 on 29 Nov 2026. Each started at
   `review: pending`, with `sources` mapped area by area. The Docs checker narrows them page by
   page in phase 1.

@@ -1,8 +1,10 @@
 // Makes lib/publish-excused.json from git, never by hand (CTO rulings 29 Nov 2026): a Care, Pay or
 // Shop page still `review: pending` is excused only when the production ref (`productionRef`, `main`:
 // frontends.yml deploys production from it alone) held the file at the same path in its newest
-// commit dated before `liveBefore`. Each entry is `{ path, excusedOn, reason }`; `excusedOn` is the
-// day before the ruling, so any commit to the page from the ruling on drops its excuse.
+// first-parent commit dated before `liveBefore`, with the very text the page has now. Each entry is
+// `{ path, excusedOn, reason }`; `excusedOn` is the day before the ruling. check-publish proves each
+// entry again at every run (lib/publish-git.mjs `excuseStands`), so an edit or a hand-made entry
+// never passes.
 //
 //   node scripts/excused-gen.mjs           print the list git proves
 //   node scripts/excused-gen.mjs --write   write it to lib/publish-excused.json
@@ -13,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import { parseFrontmatter } from "../lib/frontmatter.ts";
 import { needsReview } from "../lib/publish-gate.ts";
-import { provesLive, readExcused } from "../lib/publish-git.mjs";
+import { dayBefore, fileBlob, liveBlob, readExcused } from "../lib/publish-git.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const content = join(app, "content", "docs");
@@ -27,13 +29,6 @@ function files(dir) {
   });
 }
 
-/** The day before `day` (YYYY-MM-DD, UTC). */
-function dayBefore(day) {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
-
 const current = readExcused(listFile);
 const { productionRef: ref, liveBefore } = current;
 const pages = files(content)
@@ -42,7 +37,8 @@ const pages = files(content)
   .flatMap((f) => {
     const fm = parseFrontmatter(readFileSync(join(content, f), "utf8"));
     if (!fm || !needsReview(fm)) return [];
-    if (!provesLive(f, { cwd: app, ref, liveBefore })) return [];
+    const live = liveBlob(f, { cwd: app, ref, liveBefore });
+    if (live === undefined || fileBlob(join(content, f)) !== live) return [];
     return [
       {
         path: f,

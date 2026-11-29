@@ -11,9 +11,13 @@ import { REVIEWED_PRODUCTS } from "./products.ts";
  *   before production; the reviewer is the owner's call;
  * - a page git proves was live in production before 29 Nov is excused until its human review:
  *   lib/publish-excused.json holds one `{ path, excusedOn, reason }` per page, made by
- *   scripts/excused-gen.mjs from the production ref (never by hand). The excuse stands while the
- *   page's last commit day (`git log -1 --format=%cs`) is on or before `excusedOn`; the page's own
- *   `updated` field is never read. Any later edit, a rename or a move drops the excuse.
+ *   scripts/excused-gen.mjs from the production ref (never by hand). Every gate run proves each
+ *   excuse again from git (lib/publish-git.mjs `excuseStands`): `excusedOn` is the day before the
+ *   ruling, the page's text is byte for byte what the production ref held at its newest
+ *   first-parent commit before the ruling, and the page's last commit day (`git log -1
+ *   --format=%cs`) is on or before `excusedOn`; the page's own `updated` field is never read. Any
+ *   edit (whatever its commit date, merged from any branch), a rename, a move or an entry added by
+ *   hand drops the excuse.
  *
  * This module is pure: the git reads live in lib/publish-git.mjs (the build script, the tests and
  * next.config.mjs, never the Worker). Plain TypeScript Node runs as it is.
@@ -35,8 +39,6 @@ export const PRODUCTION_REF: string = excused.productionRef;
 /** A page counts as live only when the production ref held it before this day (the ruling's). */
 export const LIVE_BEFORE: string = excused.liveBefore;
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
 /** Whether a build is the production one (the only build the gate holds back). */
 export function isProductionEnv(value: string | undefined): boolean {
   return ["production", "prod"].includes((value ?? "").trim().toLowerCase());
@@ -56,37 +58,27 @@ export function excuseFor(
   return list.find((e) => e.path === key);
 }
 
-/**
- * Whether an excuse still stands, given the page's last commit day (`undefined` when git has no
- * commit for the file at that path, or the file has changes not yet committed).
- */
-export function excuseStands(entry: ExcusedEntry, lastCommitDay: string | undefined): boolean {
-  if (!DAY.test(entry.excusedOn) || lastCommitDay === undefined || !DAY.test(lastCommitDay)) {
-    return false;
-  }
-  return lastCommitDay <= entry.excusedOn;
-}
-
 /** A Care, Pay or Shop page that no person has reviewed yet. */
 export function needsReview(fm: { product: string; review: string }): boolean {
   return REVIEWED_PRODUCTS.some((p) => p === fm.product) && fm.review !== "done";
 }
 
 /**
- * Why a page may not go to production (empty when it may). `lastCommitDay` is the page's last
- * commit day; it matters only for a page on the excused list.
+ * Why a page may not go to production (empty when it may). `excuseStanding` is what git proved
+ * for the page's excuse at this run (lib/publish-git.mjs `excuseStands`); it matters only for a
+ * page on the excused list.
  */
 export function gateIssues(
   fm: { product: string; review: string },
   relPath: string,
-  lastCommitDay: string | undefined,
+  excuseStanding: boolean,
   list: readonly ExcusedEntry[] = EXCUSED,
 ): string[] {
   if (!needsReview(fm)) return [];
   const entry = excuseFor(relPath, list);
-  if (entry && excuseStands(entry, lastCommitDay)) return [];
+  if (entry && excuseStanding) return [];
   const why = entry
-    ? `its excuse of ${entry.excusedOn} no longer stands (last changed ${lastCommitDay ?? "after its last commit"}, or renamed or moved)`
+    ? `its excuse of ${entry.excusedOn} no longer stands (its text is not what main held before ${LIVE_BEFORE}, it changed after ${entry.excusedOn}, it was renamed or moved, or the entry is not one excused-gen proves)`
     : "new or changed";
   return [
     `${fm.product} page with review: ${fm.review}, ${why}: Care, Pay and Shop pages go to production only after a person has read them (CTO ruling 29 Nov). Set review: done once the reviewer has; staging builds publish it with the review-pending banner.`,

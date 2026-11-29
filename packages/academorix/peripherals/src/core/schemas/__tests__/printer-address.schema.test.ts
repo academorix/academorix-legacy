@@ -3,25 +3,47 @@ import { describe, expect, it } from "vitest";
 import { printerAddressSchema } from "../printer-address.schema";
 
 describe("printerAddressSchema", () => {
-  it("takes empty, a network printer, a /dev path and a Windows share", () => {
+  it("takes empty, a network printer, a printer device and a Windows share", () => {
     for (const address of [
       "",
       "tcp://10.0.0.20:9100",
       "tcp://printer.local:9100",
       "tcp://[fe80::1]:9100",
       "/dev/usb/lp0",
+      "/dev/lp0",
+      "/dev/usblp1",
+      "/dev/ttyUSB0",
+      "/dev/ttyACM12",
+      "/dev/ttyS3",
+      "/dev/rfcomm0",
       "/dev/cu.usbserial-1410",
+      "/dev/tty.Bluetooth-Printer",
       "\\\\localhost\\Receipt Printer",
     ])
       expect(printerAddressSchema.safeParse(address).success).toBe(true);
   });
 
-  it("refuses any other path, a bad port and anything else", () => {
+  it("refuses any other path (any other file under /dev too), a bad port and anything else", () => {
     for (const address of [
       "/etc/passwd",
       "/dev/../etc/passwd",
       "/dev/usb/../../etc/shadow",
       "/tmp/x",
+      "/dev/shm/evil",
+      "/dev/fd/3",
+      "/dev/stdout",
+      "/dev/stderr",
+      "/dev/sda",
+      "/dev/mem",
+      "/dev/null",
+      "/dev/tty",
+      "/dev/tty1",
+      "/dev/lp",
+      "/dev/lp0/x",
+      "/dev/usb/lp0/../../sda",
+      "/dev/cu.",
+      "/dev/cu.x/../sda",
+      "/dev/ttyUSB0 ",
       "C:\\Windows\\win.ini",
       "tcp://10.0.0.20:0",
       "tcp://10.0.0.20:70000",

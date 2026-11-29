@@ -1,4 +1,6 @@
 import { useOAuthConsent, useOAuthDecision, useSwitchTenant } from "@academorix/api/react";
+import type { AiConnectorScope } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { ArrowRight, Clock, Shield } from "@gravity-ui/icons";
 import { Button, Card, Label, Spinner, Switch } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
@@ -40,13 +42,24 @@ import {
  * The page hands the query string to the server exactly as it came; it trusts nothing in it.
  */
 
-/** The message key of each scope the server knows (ACA-2716 adds its area scopes here). */
-const SCOPE_LABEL: Readonly<
-  Record<string, "auth.oauth.scope.billingRead" | "auth.oauth.scope.bookings">
-> = {
+/** The message key of each scope the server knows: the area scopes (ACA-2716), then the v1 ones. */
+const SCOPE_LABEL = {
+  "family.read": "auth.oauth.scope.familyRead",
+  "family.book": "auth.oauth.scope.familyBook",
+  "schedule.read": "auth.oauth.scope.scheduleRead",
+  "attendance.write": "auth.oauth.scope.attendanceWrite",
+  "people.read": "auth.oauth.scope.peopleRead",
+  "finance.read": "auth.oauth.scope.financeRead",
+  "finance.remind": "auth.oauth.scope.financeRemind",
+  "reports.read": "auth.oauth.scope.reportsRead",
+  "drafts.write": "auth.oauth.scope.draftsWrite",
+  "help.read": "auth.oauth.scope.helpRead",
   "billing.read": "auth.oauth.scope.billingRead",
   "bookings.with_confirmation": "auth.oauth.scope.bookings",
-};
+} satisfies Readonly<Record<AiConnectorScope, AcademorixMessageKey>>;
+
+const scopeLabelKey = (scope: string): AcademorixMessageKey | null =>
+  Object.entries(SCOPE_LABEL).find(([s]) => s === scope)?.[1] ?? null;
 
 export default function OAuthAuthorizePage() {
   const { t } = useI18n();
@@ -108,7 +121,7 @@ export default function OAuthAuthorizePage() {
       const { redirectUrl } = await decide.mutateAsync({
         query,
         allow,
-        ...(allow ? { scopes: kept } : {}),
+        ...(allow ? { scopes: kept, academyId: data?.academy?.id ?? "" } : {}),
       });
       const to = followableRedirect(redirectUrl);
       if (!to) return setFailed(t("auth.oauth.error.failed"));
@@ -117,12 +130,20 @@ export default function OAuthAuthorizePage() {
       window.location.assign(to);
     } catch (e) {
       const code = stableCodeOf(e);
+      // The session's academy changed in another tab: read the screen again so it names the
+      // academy the grant would now be for; the person looks and presses Allow again.
+      if (code === "identity_oauth_academy_changed") {
+        setOff(new Set());
+        void consent.refetch();
+      }
       setFailed(
         code === "identity_oauth_scope_missing"
           ? t("auth.oauth.chooseOne")
-          : code === "identity_oauth_off"
-            ? t("auth.oauth.closed.switchOff", { academy: data?.academy?.name ?? "" })
-            : t("auth.oauth.error.failed"),
+          : code === "identity_oauth_academy_changed"
+            ? t("auth.oauth.academyChanged")
+            : code === "identity_oauth_off"
+              ? t("auth.oauth.closed.switchOff", { academy: data?.academy?.name ?? "" })
+              : t("auth.oauth.error.failed"),
       );
     }
   }
@@ -261,7 +282,7 @@ export default function OAuthAuthorizePage() {
             </h2>
             <ul className="space-y-1">
               {(data?.scopes ?? []).map((scope) => {
-                const key = SCOPE_LABEL[scope];
+                const key = scopeLabelKey(scope);
                 const label = key ? t(key) : scope;
                 return (
                   <li key={scope} className="flex min-h-11 items-center">

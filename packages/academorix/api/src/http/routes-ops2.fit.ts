@@ -152,6 +152,12 @@ export const OPS2_ROUTE_SERVES = {
   connectorGrants: fits<Serves<Wire<"assistant", "connectorGrants">, Out<"connectorGrants">>>(true),
   revokeConnectorGrant:
     fits<Serves<Wire<"assistant", "revokeConnectorGrant">, Out<"revokeConnectorGrant">>>(true),
+  connectorStaffSwitch:
+    fits<Serves<Wire<"assistant", "connectorStaffSwitch">, Out<"connectorStaffSwitch">>>(true),
+  setConnectorStaffSwitch:
+    fits<Serves<Wire<"assistant", "setConnectorStaffSwitch">, Out<"setConnectorStaffSwitch">>>(
+      true,
+    ),
   // A guide's steps are the wire's flat strings; the contract narrows them to the domain's
   // GuidePlan (route ids, step kinds), so the rest of each saved guide is checked here.
   savedGuides:

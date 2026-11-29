@@ -323,6 +323,7 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
         c.enc.assistant.connectorConsent({
           client: i.client,
           ...(i.name !== undefined ? { name: i.name } : {}),
+          ...(i.catalogue !== undefined ? { catalogue: i.catalogue } : {}),
         }),
       ),
   },
@@ -336,6 +337,7 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
           clientId: i.clientId,
           ...(i.clientName !== undefined ? { clientName: i.clientName } : {}),
           scopes: [...i.scopes],
+          ...(i.catalogue !== undefined ? { catalogue: i.catalogue } : {}),
         }),
       ),
   },
@@ -348,6 +350,17 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     service: "assistant",
     endpoint: "DELETE /assistant/connectors/grants/:id",
     impl: (c) => (i) => wire(c.enc.assistant.revokeConnectorGrant(i.id)),
+  },
+  connectorStaffSwitch: {
+    service: "assistant",
+    endpoint: "GET /assistant/connectors/staff-switch",
+    impl: (c) => () => wire(c.enc.assistant.connectorStaffSwitch()),
+  },
+  setConnectorStaffSwitch: {
+    service: "assistant",
+    endpoint: "PUT /assistant/connectors/staff-switch",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.setConnectorStaffSwitch({ idempotencyKey: i.idempotencyKey, on: i.on })),
   },
   savedGuides: {
     service: "assistant",

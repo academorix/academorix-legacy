@@ -36,6 +36,7 @@ import { MemoryCard } from "./memory-card";
 import { PermissionsTab } from "./permissions-tab";
 import { visibleTabs } from "./sidekick-model";
 import { UsageTab } from "./usage-tab";
+import { StaffConnectorsSwitch } from "./staff-connectors";
 
 /*
  * The Sidekick settings (plan ai-full-scope §4; Settings artboard): the gear in the assistant
@@ -447,6 +448,8 @@ function AcademyTab({ ceiling }: { ceiling: boolean }) {
       </section>
       {/* The academy's AI ceiling: only while the server lists Permissions (`ai.permissions`). */}
       {ceiling ? <AcademyAutonomy /> : null}
+      {/* Staff outside assistants: only while the server answers the switch (ai.connectors.staff). */}
+      <StaffConnectorsSwitch />
       <UsageTab academy academyOnly />
     </div>
   );

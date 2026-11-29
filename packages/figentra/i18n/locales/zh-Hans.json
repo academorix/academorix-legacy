@@ -6508,5 +6508,6 @@
   "error.code.session_locked": "此会话已锁定。请解锁后继续。",
   "console.shortcuts.hint.lock": "锁定所有控制台标签页。您仍保持登录；使用通行密钥或验证码解锁。",
   "settings.item.website-visibility": "网站可见性",
-  "settings.item.website-visibility.description": "即将上线、密码、开放或维护。"
+  "settings.item.website-visibility.description": "即将上线、密码、开放或维护。",
+  "settingGroup.boost": "推广"
 }

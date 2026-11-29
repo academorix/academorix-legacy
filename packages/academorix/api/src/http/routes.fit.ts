@@ -46,6 +46,9 @@ export const ROUTE_FITS = {
       >
     >(true),
   organizationHome: fits<Fits<Out<"organizationHome">, Wire<"tenancy", "organizationHome">>>(true),
+  organizationBilling:
+    fits<Fits<Out<"organizationBilling">, Wire<"tenancy", "organizationBilling">>>(true),
+  organizationMap: fits<Fits<Out<"organizationMap">, Wire<"tenancy", "organizationMap">>>(true),
   organizationMembers:
     fits<
       Fits<

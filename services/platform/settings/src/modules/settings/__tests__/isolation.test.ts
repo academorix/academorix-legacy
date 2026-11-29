@@ -1,3 +1,4 @@
+import { serviceSources } from "#lib/source-tree";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -134,10 +135,10 @@ describe("settings isolation, application layer alone (RLS disabled)", () => {
   it("source guard: every query on a tenant table names tenant_id", () => {
     const tables = [...SETTINGS_TABLES, "scopes"];
     const dir = path.dirname(fileURLToPath(import.meta.url));
-    const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
+    const files = serviceSources(dir);
     const offenders: string[] = [];
     for (const f of files) {
-      const src = readFileSync(path.join(dir, f), "utf8");
+      const src = readFileSync(f, "utf8");
       // Every SQL literal (template strings) that reads or writes a tenant table.
       for (const m of src.matchAll(/`([^`]*)`/g)) {
         const sql = m[1]!;

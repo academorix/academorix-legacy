@@ -1,3 +1,4 @@
+import { serviceSources } from "#lib/source-tree";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -54,12 +55,12 @@ const strip = (src: string): string =>
   src.replace(/\/\*[\s\S]*?\*\//g, (m) => " ".repeat(m.length)).replace(/\/\/[^\n]*/g, "");
 
 describe("tenancy charges from the billing catalogue", () => {
-  const files = readdirSync(__dirname).filter((f) => f.endsWith(".ts") && !f.includes(".test."));
+  const files = serviceSources(__dirname);
 
   it("every reader call passes the billing catalogue's list (or offers, or trial length)", () => {
     const bad: string[] = [];
     for (const f of files) {
-      const src = strip(readFileSync(join(__dirname, f), "utf8"));
+      const src = strip(readFileSync(f, "utf8"));
       for (const [name, args] of Object.entries(READERS)) {
         const re = new RegExp(`(?<![\\w.])${name}\\(`, "g");
         for (let m = re.exec(src); m; m = re.exec(src)) {
@@ -67,7 +68,10 @@ describe("tenancy charges from the billing catalogue", () => {
           if (/export (async )?function\s*$/.test(src.slice(Math.max(0, m.index - 20), m.index)))
             continue;
           const n = argCount(src, m.index + name.length);
-          if (n !== args) bad.push(`${f}: ${name}(…) has ${n} arguments, expected ${args}`);
+          if (n !== args)
+            bad.push(
+              `${f.slice(f.lastIndexOf("/") + 1)}: ${name}(…) has ${n} arguments, expected ${args}`,
+            );
         }
       }
     }
@@ -77,8 +81,8 @@ describe("tenancy charges from the billing catalogue", () => {
   it("no founding-offer, price-book or trial constant is read straight from the code", () => {
     const bad: string[] = [];
     for (const f of files) {
-      if (f === "plans.ts") continue; // the code's trial length is the fallback for a trial made without one
-      const src = strip(readFileSync(join(__dirname, f), "utf8"));
+      if (f.endsWith("/plans.ts")) continue; // the code's trial length is the fallback for a trial made without one
+      const src = strip(readFileSync(f, "utf8"));
       for (const name of [
         "FOUNDING_OFFERS",
         "PRICE_BOOK_VERSIONS",
@@ -86,7 +90,8 @@ describe("tenancy charges from the billing catalogue", () => {
         // ACA-2135: the code's founding terms; `isFoundingOfferKey` now only matches the one stored key.
         "FOUNDING_OFFER_DEFAULTS",
       ])
-        if (new RegExp(`\\b${name}\\b`).test(src)) bad.push(`${f}: ${name}`);
+        if (new RegExp(`\\b${name}\\b`).test(src))
+          bad.push(`${f.slice(f.lastIndexOf("/") + 1)}: ${name}`);
     }
     // founding-terms.ts falls back to the code's terms only when the settings can't be read.
     expect(bad).toEqual(["founding-terms.ts: FOUNDING_OFFER_DEFAULTS"]);

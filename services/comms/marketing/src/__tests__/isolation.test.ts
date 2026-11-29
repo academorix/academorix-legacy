@@ -1,3 +1,4 @@
+import { serviceSources } from "#lib/source-tree";
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -682,11 +683,11 @@ describe("marketing isolation, application layer alone (RLS disabled)", () => {
 
   it("source guard: every statement on a tenant table binds tenant_id", () => {
     const dir = path.dirname(fileURLToPath(import.meta.url));
-    const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
+    const files = serviceSources(dir);
     const offenders: string[] = [];
     let statements = 0;
     for (const f of files) {
-      const src = readFileSync(path.join(dir, f), "utf8");
+      const src = readFileSync(f, "utf8");
       // Every SQL literal (template strings) that reads or writes a tenant table.
       for (const m of src.matchAll(/`([^`]*)`/g)) {
         const sql = m[1]!;

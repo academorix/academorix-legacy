@@ -1,3 +1,4 @@
+import { serviceSources } from "#lib/source-tree";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -103,8 +104,8 @@ describe("secret settings", () => {
     // No log call in the service's sources may receive a value, and the change event type
     // has no value field (events.ts). A static guard: no `log.` / `console.` call at all.
     const dir = import.meta.dirname;
-    for (const f of readdirSync(dir).filter((n) => n.endsWith(".ts") && !n.endsWith(".test.ts"))) {
-      const src = readFileSync(join(dir, f), "utf8");
+    for (const f of serviceSources(dir)) {
+      const src = readFileSync(f, "utf8");
       expect({ f, logs: /\b(log|console)\.(info|debug|warn|error|log)\(/.test(src) }).toEqual({
         f,
         logs: false,

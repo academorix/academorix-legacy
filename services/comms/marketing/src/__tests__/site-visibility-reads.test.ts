@@ -1,3 +1,4 @@
+import { serviceSources } from "#lib/source-tree";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -137,9 +138,10 @@ function gateProblems(found: PublicEndpoint[], listed: Listing): string[] {
 }
 
 function sources(): { file: string; text: string }[] {
-  return readdirSync(__dirname)
-    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"))
-    .map((file) => ({ file, text: readFileSync(join(__dirname, file), "utf8") }));
+  return serviceSources(__dirname).map((path) => ({
+    file: path.slice(path.lastIndexOf("/") + 1),
+    text: readFileSync(path, "utf8"),
+  }));
 }
 
 describe("every public read of the site's content asks the visibility gate", () => {

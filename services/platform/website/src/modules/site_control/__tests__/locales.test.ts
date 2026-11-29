@@ -34,7 +34,7 @@ const apiUnion = (): string[] => {
 };
 
 const wireUnion = (): string[] => {
-  const src = read("services/platform/website/content-wire.ts");
+  const src = read("services/platform/website/src/modules/website/functions/content-wire.ts");
   const at = src.indexOf("export type ContentLocale");
   const end = src.indexOf(";", at);
   return [...src.slice(at, end).matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!);

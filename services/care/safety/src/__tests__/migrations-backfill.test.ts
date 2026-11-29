@@ -15,7 +15,7 @@ import { getOrm } from "../database/orm";
  */
 
 const block = (file = "8_emergency_notified.up.sql") => {
-  const sql = readFileSync(new URL(`./migrations/${file}`, import.meta.url), "utf8");
+  const sql = readFileSync(new URL(`../database/migrations/${file}`, import.meta.url), "utf8");
   const body = sql.split("-- backfill:begin")[1]!.split("-- backfill:end")[0]!;
   return body
     .split(";")

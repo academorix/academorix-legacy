@@ -1,3 +1,4 @@
+import { serviceSources } from "#lib/source-tree";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -20,9 +21,9 @@ const READ = /flags\.capability(?:Flag|Text|Number)\(\{ key: "([a-zA-Z0-9_.]+)"/
 describe("ENGINE_FLAG_KEYS", () => {
   it("lists every flag the engine reads, and nothing it doesn't", () => {
     const read = new Set<string>();
-    for (const f of readdirSync(__dirname))
-      if (f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== "flag-reads.ts")
-        for (const m of readFileSync(join(__dirname, f), "utf8").matchAll(READ)) read.add(m[1]!);
+    for (const f of serviceSources(__dirname))
+      if (!f.endsWith("/flag-reads.ts"))
+        for (const m of readFileSync(f, "utf8").matchAll(READ)) read.add(m[1]!);
     expect([...read].sort()).toEqual([...ENGINE_FLAG_KEYS].sort());
     // The config batch takes at most 40 keys.
     expect(ENGINE_FLAG_KEYS.length).toBeLessThanOrEqual(40);

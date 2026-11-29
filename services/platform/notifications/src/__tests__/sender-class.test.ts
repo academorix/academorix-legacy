@@ -49,7 +49,7 @@ const CASES: { file: string; calls: RegExp[]; name?: string }[] = [
   },
   // The family invite (academy/people) goes through the internal transactional door.
   {
-    file: "../../academy/people/invites.ts",
+    file: "../../../../academy/people/src/modules/family_invites/actions/invites.ts",
     name: "notifications\\.sendTransactionalEmail",
     // The sender class and the academy's verified reply-to (the branding read above it).
     calls: [/(?=[\s\S]*sender:\s*"academy")(?=[\s\S]*replyTo:\s*branding\?\.email\.replyTo)/],
@@ -78,7 +78,7 @@ const ACADEMY_CALLERS = new Set(
     p.split("/").join(sep),
   ),
 );
-const SERVICES = join(__dirname, "../../..", "../../..");
+const SERVICES = join(__dirname, "../../../..");
 
 function* sources(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
@@ -115,7 +115,9 @@ describe("account mail stays on the root (ACA-2163)", () => {
     const offenders = callers
       .filter(
         ({ rel, src }) =>
-          !rel.endsWith(`platform${sep}notifications${sep}transactional.ts`) &&
+          !rel.endsWith(
+            `platform${sep}notifications${sep}src${sep}modules${sep}notifications${sep}actions${sep}transactional.ts`,
+          ) &&
           !ACADEMY_CALLERS.has(rel) &&
           /\bsender\s*:\s*["']academy["']/.test(src),
       )

@@ -1,3 +1,4 @@
+import { serviceSources } from "#lib/source-tree";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,9 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 describe("commerce prices ignore the buyer's location", () => {
   it("reads no request geo or IP anywhere", () => {
     const geo = /cf-ipcountry|x-forwarded-for|x-real-ip|geoip|x-vercel-ip|cf-connecting-ip/i;
-    const offenders = readdirSync(here)
-      .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
-      .filter((f) => geo.test(readFileSync(join(here, f), "utf8")));
+    const offenders = serviceSources(here).filter((f) => geo.test(readFileSync(f, "utf8")));
     expect(offenders).toEqual([]);
   });
 

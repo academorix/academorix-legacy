@@ -114,7 +114,7 @@ describe("the capability → tier map (owner's final call, 28 Nov 2026)", () => 
  * map in services/, minus the GPU meters (external.ts EXTERNAL_CAPABILITIES / POOL_CAPABILITIES),
  * which are metered work, never a model call.
  */
-const SERVICES = join(__dirname, "../../../../..", "../../../../..");
+const SERVICES = join(__dirname, "../../../../../..");
 const DOTTED = /^[a-z][a-z0-9-]*\.[a-z0-9.-]+$/;
 
 /** The quoted strings inside a `[ … ]` or `{ … }` body (values and keys alike). */
@@ -135,7 +135,10 @@ function capabilitiesIn(source: string): string[] {
 
 /** The GPU meters' closed lists in external.ts (never a model call, never a tier). */
 function gpuMeters(): Set<string> {
-  const src = readFileSync(join(SERVICES, "platform", "ai", "../actions/external.ts"), "utf8");
+  const src = readFileSync(
+    join(SERVICES, "platform", "ai", "src/modules/ai/actions/external.ts"),
+    "utf8",
+  );
   const out = new Set<string>();
   for (const m of src.matchAll(/\b(?:EXTERNAL|POOL)_CAPABILITIES[^=]*=\s*\[([^\]]*)\]/g))
     for (const c of quoted(m[1] ?? "")) out.add(c);

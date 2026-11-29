@@ -86,7 +86,17 @@ const pages: ToolPage[] = sections.flatMap((s) =>
 describe("the request tool cap (ACA-2131)", () => {
   it("is below the engine's own guard for every engine, read from the engine's source", () => {
     const src = readFileSync(
-      join(here, "../../../..", "../../../..", "../../../..", "platform", "ai", "step-call.ts"),
+      join(
+        here,
+        "../../../../../..",
+        "platform",
+        "ai",
+        "src",
+        "modules",
+        "ai",
+        "functions",
+        "step-call.ts",
+      ),
       "utf8",
     );
     const guard = Number(src.match(/const MAX_TOOLS = (\d+);/)?.[1]);

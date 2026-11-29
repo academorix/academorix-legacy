@@ -34,6 +34,7 @@ import { assistant } from "./assistant";
 import { reports } from "./reports";
 import { commerce } from "./commerce";
 import { finance } from "./finance";
+import { handshake } from "./handshake";
 import { oversight } from "./oversight";
 import { activity } from "./activity";
 import { ai } from "./ai";
@@ -88,6 +89,7 @@ export default class Client {
     public readonly reports: reports.ServiceClient
     public readonly commerce: commerce.ServiceClient
     public readonly finance: finance.ServiceClient
+    public readonly handshake: handshake.ServiceClient
     public readonly oversight: oversight.ServiceClient
     public readonly activity: activity.ServiceClient
     public readonly ai: ai.ServiceClient
@@ -151,6 +153,7 @@ export default class Client {
         this.reports = new reports.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
         this.finance = new finance.ServiceClient(base)
+        this.handshake = new handshake.ServiceClient(base)
         this.oversight = new oversight.ServiceClient(base)
         this.activity = new activity.ServiceClient(base)
         this.ai = new ai.ServiceClient(base)

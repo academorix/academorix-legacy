@@ -9,19 +9,19 @@
   "secret"
  ],
  "summary": {
-  "services": 44,
-  "servicesWithClasses": 8,
-  "entities": 384,
-  "fields": 4494,
-  "classed": 665,
+  "services": 45,
+  "servicesWithClasses": 9,
+  "entities": 392,
+  "fields": 4591,
+  "classed": 762,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 590,
-   "personal": 38,
+   "internal": 680,
+   "personal": 42,
    "special": 28,
-   "secret": 3
+   "secret": 6
   }
  },
  "services": {
@@ -456,6 +456,27 @@
      "missing": [],
      "unknown": []
     },
+    "DeviceRow": {
+     "table": "workforce_devices",
+     "fields": {
+      "createdAt": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "decisionNote": "personal",
+      "fingerprint": "internal",
+      "id": "internal",
+      "label": "personal",
+      "platform": "internal",
+      "publicKey": "internal",
+      "requestedAt": "internal",
+      "staffId": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "LeaveBalanceRow": {
      "table": "workforce_leave_balances",
      "fields": {
@@ -502,10 +523,14 @@
       "id": "internal",
       "note": "internal",
       "offSite": "internal",
+      "publishedAt": "internal",
+      "publishedBy": "internal",
       "remoteAllowed": "internal",
       "role": "internal",
       "startsAt": "internal",
       "status": "internal",
+      "templateSeat": "internal",
+      "templateSlotId": "internal",
       "tenantId": "internal",
       "updatedAt": "internal",
       "venueId": "internal",
@@ -533,6 +558,82 @@
       "tenantId": "internal",
       "toStaffId": "internal",
       "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TaskRow": {
+     "table": "workforce_tasks",
+     "fields": {
+      "checklist": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "doneAt": "internal",
+      "doneBy": "internal",
+      "dueOn": "internal",
+      "id": "internal",
+      "position": "internal",
+      "shiftId": "internal",
+      "staffId": "internal",
+      "state": "internal",
+      "templateId": "internal",
+      "tenantId": "internal",
+      "title": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TaskTemplateRow": {
+     "table": "workforce_task_templates",
+     "fields": {
+      "archivedAt": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "items": "internal",
+      "kind": "internal",
+      "name": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venueId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TemplateRow": {
+     "table": "workforce_shift_templates",
+     "fields": {
+      "archivedAt": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "name": "internal",
+      "note": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venueId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TemplateSlotRow": {
+     "table": "workforce_shift_template_slots",
+     "fields": {
+      "createdAt": "internal",
+      "endMinute": "internal",
+      "id": "internal",
+      "offSite": "internal",
+      "remoteAllowed": "internal",
+      "requiredCredential": "internal",
+      "requiredStaff": "internal",
+      "role": "internal",
+      "startMinute": "internal",
+      "templateId": "internal",
+      "tenantId": "internal",
+      "weekday": "internal"
      },
      "missing": [],
      "unknown": []
@@ -1088,6 +1189,64 @@
    "file": null,
    "entities": 11,
    "fields": 144
+  },
+  "oversight/handshake": {
+   "file": "services/oversight/handshake/field-classes.ts",
+   "entities": {
+    "ContactCodeRow": {
+     "table": "handshake_contact_codes",
+     "fields": {
+      "codeHash": "secret",
+      "createdAt": "internal",
+      "expiresAt": "internal",
+      "handshakeId": "internal",
+      "id": "internal",
+      "usedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HandshakeRow": {
+     "table": "inspection_handshakes",
+     "fields": {
+      "academyRef": "internal",
+      "academyTenantId": "internal",
+      "authorityId": "internal",
+      "confirmedAt": "internal",
+      "confirmedBy": "internal",
+      "confirmedVia": "internal",
+      "createdAt": "internal",
+      "expiresAt": "internal",
+      "failedAttempts": "internal",
+      "id": "internal",
+      "inspectionId": "internal",
+      "inspectorId": "internal",
+      "nonce": "secret",
+      "phase": "internal",
+      "representativeName": "personal",
+      "representativeRole": "internal",
+      "state": "internal",
+      "tokenHash": "secret",
+      "tokenUsedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LicenceContactRow": {
+     "table": "licence_contacts",
+     "fields": {
+      "academyRef": "internal",
+      "authorityId": "internal",
+      "email": "personal",
+      "language": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "oversight/oversight": {
    "file": "services/oversight/oversight/field-classes.ts",

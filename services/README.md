@@ -18,6 +18,7 @@ services/
   comms/                messaging, marketing, community, site-sync
   insights/             reports, assistant
   oversight/            oversight (Academorix Oversight: authority figures, ACA-845)
+  oversight/            handshake (the inspection handshake of Academorix Oversight)
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
 ```

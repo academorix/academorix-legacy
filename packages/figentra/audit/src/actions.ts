@@ -200,6 +200,8 @@ export type AuditTargetType =
   | "form_definition"
   // workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce)
   | "workforce_shift"
+  | "workforce_template"
+  | "workforce_rota"
   | "workforce_swap"
   | "workforce_availability"
   | "workforce_leave"
@@ -207,6 +209,9 @@ export type AuditTargetType =
   | "workforce_clock"
   // media day: an AI studio portrait job (services/coaching/mediaday)
   | "portrait"
+  | "workforce_task"
+  | "workforce_task_template"
+  | "workforce_device"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -378,12 +383,17 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
   workforce_shift: "Duty shift",
+  workforce_template: "Shift template",
+  workforce_rota: "Duty rota",
   workforce_swap: "Shift swap",
   workforce_availability: "Availability",
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
   portrait: "AI portrait",
+  workforce_task: "Duty task",
+  workforce_task_template: "Task template",
+  workforce_device: "Staff phone",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -2771,6 +2781,36 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "workforce_shift",
     "transition",
   ),
+  "workforce_template.created": a(
+    "Shift template created",
+    "scheduling",
+    "workforce_template",
+    "create",
+  ),
+  "workforce_template.updated": a(
+    "Shift template changed",
+    "scheduling",
+    "workforce_template",
+    "update",
+  ),
+  "workforce_template.archived": a(
+    "Shift template archived",
+    "scheduling",
+    "workforce_template",
+    "transition",
+  ),
+  "workforce_template.applied": a(
+    "Shift template applied to a period",
+    "scheduling",
+    "workforce_template",
+    "update",
+  ),
+  "workforce_rota.published": a(
+    "Duty rota published",
+    "scheduling",
+    "workforce_rota",
+    "transition",
+  ),
   "workforce_swap.asked": a("Shift swap asked", "scheduling", "workforce_swap", "create"),
   "workforce_swap.accepted": a("Shift swap accepted", "scheduling", "workforce_swap", "transition"),
   "workforce_swap.declined": a("Shift swap declined", "scheduling", "workforce_swap", "transition"),
@@ -2799,6 +2839,66 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
   ),
   "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
+  // Duty tasks: ids, the due date and the state only; never the title's words.
+  "workforce_task.created": a("Duty task created", "scheduling", "workforce_task", "create"),
+  "workforce_task.updated": a("Duty task changed", "scheduling", "workforce_task", "update"),
+  "workforce_task.completed": a("Duty task done", "scheduling", "workforce_task", "transition"),
+  "workforce_task.reopened": a("Duty task reopened", "scheduling", "workforce_task", "transition"),
+  "workforce_task.cancelled": a(
+    "Duty task cancelled",
+    "scheduling",
+    "workforce_task",
+    "transition",
+  ),
+  // Task templates and checklists (ACA-937): ids, the kind, the venue and counts; never a name or a line.
+  "workforce_task_template.created": a(
+    "Task template created",
+    "scheduling",
+    "workforce_task_template",
+    "create",
+  ),
+  "workforce_task_template.updated": a(
+    "Task template changed",
+    "scheduling",
+    "workforce_task_template",
+    "update",
+  ),
+  "workforce_task_template.archived": a(
+    "Task template archived",
+    "scheduling",
+    "workforce_task_template",
+    "transition",
+  ),
+  "workforce_task_template.applied": a(
+    "Task template applied to a shift",
+    "scheduling",
+    "workforce_task_template",
+    "update",
+  ),
+  "workforce_device.requested": a(
+    "Phone binding requested",
+    "scheduling",
+    "workforce_device",
+    "create",
+  ),
+  "workforce_device.approved": a(
+    "Phone binding approved",
+    "scheduling",
+    "workforce_device",
+    "transition",
+  ),
+  "workforce_device.rejected": a(
+    "Phone binding rejected",
+    "scheduling",
+    "workforce_device",
+    "transition",
+  ),
+  "workforce_device.revoked": a(
+    "Phone binding ended",
+    "scheduling",
+    "workforce_device",
+    "transition",
+  ),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
   // Media day (services/coaching/mediaday): ids, status words and counts only. Never a file

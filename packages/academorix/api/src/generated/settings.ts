@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "12opqou";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1eda7qm";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -428,6 +428,12 @@ export type SettingKey =
   | "workforce.clock.placeRadiusMeters"
   | "workforce.leave.noticeDays"
   | "workforce.rota.branchManagersSeeAll"
+  | "workforce.rota.credentialRule"
+  | "workforce.rota.firstAiderRule"
+  | "workforce.rota.maxWeeklyHours"
+  | "workforce.rota.minRestHours"
+  | "workforce.rota.restRule"
+  | "workforce.rota.safeguardingLeadRule"
   | "workforce.swaps.needApproval";
 
 export interface SettingValues {
@@ -850,6 +856,12 @@ export interface SettingValues {
   "workforce.clock.placeRadiusMeters": number;
   "workforce.leave.noticeDays": number;
   "workforce.rota.branchManagersSeeAll": boolean;
+  "workforce.rota.credentialRule": "block" | "warn";
+  "workforce.rota.firstAiderRule": "block" | "warn";
+  "workforce.rota.maxWeeklyHours": number;
+  "workforce.rota.minRestHours": number;
+  "workforce.rota.restRule": "block" | "warn";
+  "workforce.rota.safeguardingLeadRule": "block" | "warn";
   "workforce.swaps.needApproval": boolean;
 }
 
@@ -10332,6 +10344,185 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 1,
     "lockable": true
   }),
+  "workforce.rota.credentialRule": /* @__PURE__ */ formMeta("workforce.rota.credentialRule", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "block",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "publish",
+      "credential",
+      "vetting",
+      "background",
+      "check",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 4,
+    "options": [
+      {
+        "id": "block",
+        "i18n": "setting.option.workforceRotaRule.block"
+      },
+      {
+        "id": "warn",
+        "i18n": "setting.option.workforceRotaRule.warn"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
+  "workforce.rota.firstAiderRule": /* @__PURE__ */ formMeta("workforce.rota.firstAiderRule", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "warn",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "publish",
+      "first",
+      "aid",
+      "aider",
+      "cover",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 6,
+    "options": [
+      {
+        "id": "block",
+        "i18n": "setting.option.workforceRotaRule.block"
+      },
+      {
+        "id": "warn",
+        "i18n": "setting.option.workforceRotaRule.warn"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
+  "workforce.rota.maxWeeklyHours": /* @__PURE__ */ formMeta("workforce.rota.maxWeeklyHours", {
+    "module": "workforce",
+    "type": "integer",
+    "default": 48,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "weekly",
+      "hours",
+      "overtime",
+      "limit",
+      "shift",
+      "planning",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 3,
+    "min": 1,
+    "max": 84,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
+  "workforce.rota.minRestHours": /* @__PURE__ */ formMeta("workforce.rota.minRestHours", {
+    "module": "workforce",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "rest",
+      "gap",
+      "hours",
+      "shift",
+      "planning",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 2,
+    "min": 0,
+    "max": 24,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "min"
+  }),
+  "workforce.rota.restRule": /* @__PURE__ */ formMeta("workforce.rota.restRule", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "warn",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "publish",
+      "rest",
+      "gap",
+      "hours",
+      "fatigue",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 7,
+    "options": [
+      {
+        "id": "block",
+        "i18n": "setting.option.workforceRotaRule.block"
+      },
+      {
+        "id": "warn",
+        "i18n": "setting.option.workforceRotaRule.warn"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
+  "workforce.rota.safeguardingLeadRule": /* @__PURE__ */ formMeta("workforce.rota.safeguardingLeadRule", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "block",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "publish",
+      "safeguarding",
+      "lead",
+      "dsl",
+      "cover",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 5,
+    "options": [
+      {
+        "id": "block",
+        "i18n": "setting.option.workforceRotaRule.block"
+      },
+      {
+        "id": "warn",
+        "i18n": "setting.option.workforceRotaRule.warn"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
   "workforce.swaps.needApproval": /* @__PURE__ */ formMeta("workforce.swaps.needApproval", {
     "module": "workforce",
     "type": "boolean",
@@ -11043,6 +11234,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.weeklyDigest.off",
   "setting.option.workforceMissingLocation.flag",
   "setting.option.workforceMissingLocation.refuse",
+  "setting.option.workforceRotaRule.block",
+  "setting.option.workforceRotaRule.warn",
   "setting.pages.billing",
   "setting.pages.calendar",
   "setting.pages.description",
@@ -11324,6 +11517,18 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.workforce.leave.noticeDays.description",
   "setting.workforce.rota.branchManagersSeeAll",
   "setting.workforce.rota.branchManagersSeeAll.description",
+  "setting.workforce.rota.credentialRule",
+  "setting.workforce.rota.credentialRule.description",
+  "setting.workforce.rota.firstAiderRule",
+  "setting.workforce.rota.firstAiderRule.description",
+  "setting.workforce.rota.maxWeeklyHours",
+  "setting.workforce.rota.maxWeeklyHours.description",
+  "setting.workforce.rota.minRestHours",
+  "setting.workforce.rota.minRestHours.description",
+  "setting.workforce.rota.restRule",
+  "setting.workforce.rota.restRule.description",
+  "setting.workforce.rota.safeguardingLeadRule",
+  "setting.workforce.rota.safeguardingLeadRule.description",
   "setting.workforce.swaps.needApproval",
   "setting.workforce.swaps.needApproval.description"
 ];

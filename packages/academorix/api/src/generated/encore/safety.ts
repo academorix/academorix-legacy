@@ -337,6 +337,8 @@ export namespace safety {
         referenceLast4: string | null
     }
 
+    export type CredentialKind = "background_check" | "licence" | "first_aid" | "safeguarding_training"
+
     export interface CredentialRowWire {
         staffId: string
         name: string

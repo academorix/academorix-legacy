@@ -31,6 +31,8 @@ import { readAcademy } from "./venues";
  *   assertModuleOn(a: Caller): Promise<void>
  *       Refuses with failed_precondition `workforce_module_off` while the `workforce` module flag
  *       is off for the caller's academy (also when the flag store can't be read).
+ *   moduleOn(a: Caller): Promise<boolean>
+ *       The same answer as a boolean, for the internal contract calls that reply `moduleOn: false`.
  *   auditScopePath(a: AuthData): string
  *       The `scopePath` of an audit input: the caller's academy root, or "" without one.
  *   checkId(kind: IdKind, id: string): string
@@ -207,21 +209,24 @@ export function _resetModuleCache(): void {
  * The `workforce` module switch for the caller's own academy and user. Config is asked with the
  * request's AuthData; a failed read is "off" (fails closed), and an answer is kept 30 seconds.
  */
-export async function assertModuleOn(a: Caller): Promise<void> {
+export async function moduleOn(a: Caller): Promise<boolean> {
   const key = `${a.tenantID}\u0000${a.userID}`;
   const hit = moduleCache.get(key);
+  if (hit && Date.now() - hit.at < MODULE_TTL_MS) return hit.on;
   let on: boolean;
-  if (hit && Date.now() - hit.at < MODULE_TTL_MS) on = hit.on;
-  else {
-    try {
-      on = (await config.moduleFlag({ key: "workforce" }, { authData: a })).on;
-    } catch {
-      on = false;
-    }
-    moduleCache.set(key, { on, at: Date.now() });
-    if (moduleCache.size > 5000) moduleCache.delete(moduleCache.keys().next().value!);
+  try {
+    on = (await config.moduleFlag({ key: "workforce" }, { authData: a })).on;
+  } catch {
+    on = false;
   }
-  if (!on)
+  moduleCache.set(key, { on, at: Date.now() });
+  if (moduleCache.size > 5000) moduleCache.delete(moduleCache.keys().next().value!);
+  return on;
+}
+
+/** `moduleOn`, refusing with failed_precondition `workforce_module_off` when it is off. */
+export async function assertModuleOn(a: Caller): Promise<void> {
+  if (!(await moduleOn(a)))
     throw coded.failedPrecondition(
       "workforce_module_off",
       "Workforce isn't switched on for this academy",

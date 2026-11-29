@@ -42,6 +42,7 @@ const SERVICES = [
   "insights/reports",
   // oversight
   "oversight/oversight",
+  "oversight/handshake",
 ];
 const ROOT = resolve(__dirname, "..");
 

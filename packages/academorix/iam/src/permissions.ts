@@ -386,6 +386,12 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
       "Records Arrived / Checked in on the safety timeline; never starts or ends a session.",
   },
   "visitors.manage": { group: "Front desk", label: "Log visitors and sell day passes" },
+  // Inspection handshake (services/oversight/handshake, ACA-859): the person on duty confirms an
+  // authority's inspector at the gate by typing the code on the inspector's phone.
+  "inspections.confirm": {
+    group: "Front desk",
+    label: "Confirm a licensing authority's inspector at the gate",
+  },
   "approvals.view": {
     group: "Front desk",
     label: "See the approvals inbox",

@@ -628,6 +628,14 @@ const Medical = named(() => import("@/components/dashboard/care/medical-view"), 
 // Support access + the operator console (spec 046).
 const SupportAccess = named(() => import("@/components/help/grants-list"), "SupportAccessView");
 const Operator = named(() => import("@/components/operator/operator-view"), "OperatorView");
+// Workforce (ACA-937, R1-113): the overview with hours to pay, tasks today, opening and closing,
+// task templates.
+const workforcePages = () => import("@/components/dashboard/workforce");
+const WorkforceOverview = named(workforcePages, "WorkforceOverviewView");
+const WorkforceTasks = named(workforcePages, "WorkforceTasksView");
+const WorkforceChecklists = named(workforcePages, "WorkforceChecklistsView");
+const WorkforceTemplates = named(workforcePages, "WorkforceTemplatesView");
+const WorkforceRota = named(workforcePages, "WorkforceRotaView");
 // Marketing (spec 048 Phase 1): campaigns + wizard, audiences, templates, reports, settings.
 const Campaigns = named(
   () => import("@/components/dashboard/marketing/campaigns-view"),
@@ -1528,6 +1536,23 @@ export const routes: RouteObject[] = [
           {
             path: "communication/notifications/log",
             element: page("nav.item.delivery-log", <DeliveryLog />),
+          },
+          { path: "workforce", element: page("nav.item.workforce", <WorkforceOverview />) },
+          {
+            path: "workforce/rota",
+            element: page("nav.item.workforce-rota", <WorkforceRota />),
+          },
+          {
+            path: "workforce/tasks",
+            element: page("nav.item.workforce-tasks", <WorkforceTasks />),
+          },
+          {
+            path: "workforce/checklists",
+            element: page("nav.item.workforce-checklists", <WorkforceChecklists />),
+          },
+          {
+            path: "workforce/templates",
+            element: page("nav.item.workforce-templates", <WorkforceTemplates />),
           },
           {
             path: "marketing",

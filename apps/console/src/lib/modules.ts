@@ -86,6 +86,8 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/communication/community", "community"],
   // marketing (spec 048) — promotional, separate from communication
   ["/marketing", "marketing"],
+  // workforce (ACA-937): tasks, checklists, templates, hours to pay
+  ["/workforce", "workforce"],
   ["/reports", "reports"],
   ["/front-desk", "frontDesk"],
 ];

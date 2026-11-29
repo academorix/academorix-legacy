@@ -156,6 +156,7 @@ export const PERMISSION_RISK = {
   "reception.use": "L1",
   "reception.checkin": "L2",
   "visitors.manage": "L2",
+  "inspections.confirm": "L2",
   "approvals.view": "L1",
   "approvals.request": "L1",
   "leave.approve": "L2",

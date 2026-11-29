@@ -68,7 +68,10 @@ test("flags tracking on transactional and auth surfaces", () => {
 test("leaves public links, field names, tests and docs alone", () => {
   // Campaigns and Marketing → Short links carry UTM by design.
   assert.deepEqual(
-    rules("services/comms/marketing/short-links.ts", "withUtm(req.targetUrl, u)"),
+    rules(
+      "services/comms/marketing/src/modules/short_links/actions/short-links.ts",
+      "withUtm(req.targetUrl, u)",
+    ),
     [],
   );
   // The landing is a public surface, not transactional.

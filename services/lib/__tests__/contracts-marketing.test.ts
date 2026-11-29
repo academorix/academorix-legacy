@@ -43,8 +43,8 @@ import type {
   ReportWire,
   SettingsViewWire,
   TemplateViewWire,
-} from "../../comms/marketing/wire";
-import type { ContactImportWire } from "../../comms/marketing/imports";
+} from "../../comms/marketing/src/modules/marketing/functions/wire";
+import type { ContactImportWire } from "../../comms/marketing/src/modules/consent/actions/imports";
 import type { SmsProviderViewWire } from "../../platform/notifications/sms-api";
 
 /*

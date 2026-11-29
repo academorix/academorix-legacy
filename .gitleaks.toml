@@ -99,7 +99,7 @@ regexes = [
   # apps/sites/scripts/site-image.test.mjs:32 and 50: made-up image and staff ids
   '''^\s*const KEY = "img_Ab3dEf6hIj9kLm0n";\s*$''',
   '''^\s*assert\.deepEqual\(parseImageRequest\("stf_abcdefgh12", "480"\), \{ key: "stf_abcdefgh12", w: 480 \}\);\s*$''',
-  # services/comms/marketing/seed/site-words.json: the eleven translation keys the rule mistakes for secrets
+  # services/comms/marketing/src/database/seeders/site-words.json: the eleven translation keys the rule mistakes for secrets
   '''^\s*"key": "(?:kinds\.feats\.[0-6]\.body|v2\.cadence\.monthly|v2\.directions|v2\.scheduleCaption|v2\.scheduleNone)",\s*$''',
 ]
 # END lane fixtures

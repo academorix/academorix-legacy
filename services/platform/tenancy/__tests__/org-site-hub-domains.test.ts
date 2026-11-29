@@ -6,7 +6,7 @@ import { identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
 import { auditRecorded, type AuditRecordedV1 } from "../../audit/events";
-import { getOrm as marketingOrm } from "../../../comms/marketing/orm";
+import { getOrm as marketingOrm } from "../../../comms/marketing/src/database/orm";
 import { academyAddOnList } from "../add-ons";
 import { domainUuid, refreshDomain, type Resolver } from "../domains";
 import { keepOrganisationHub } from "../erasure-handlers";

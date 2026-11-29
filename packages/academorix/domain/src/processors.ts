@@ -506,7 +506,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Behind community.video.available; off for UAE until Cloudflare confirms in-region processing (owner, 12 Nov). A child appears only with a video yes from a guardian.",
-    evidence: "services/comms/community/video/registry.ts, docs/adr/0034",
+    evidence: "services/comms/community/src/modules/live/services/registry.ts, docs/adr/0034",
     regionKey: "cloudflareStream",
   }),
   // --- monitoring -------------------------------------------------------------------------------------------
@@ -595,7 +595,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "behind_consent",
     turnedOnBy: "visitor_consent",
     note: "Only after the visitor's Analytics / Advertising yes.",
-    evidence: "adapters/ga4.ts, services/comms/marketing/ad-conversions.ts",
+    evidence:
+      "adapters/ga4.ts, services/comms/marketing/src/modules/conversions/listeners/ad-conversions.ts",
   }),
   E({
     key: "metaPixel",
@@ -638,7 +639,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "academy",
     note: "Off by default (community.externalPublishing); the academy connects its own Buffer key; every tagged athlete needs photo and marketing consent. Community is off in production.",
-    evidence: "services/comms/community/external/registry.ts",
+    evidence: "services/comms/community/src/modules/external_publishing/services/registry.ts",
   }),
   E({
     key: "contextDev",
@@ -724,7 +725,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Flag marketing.crm.twenty, off by default; website visitors only, never an academy's members.",
-    evidence: "services/comms/marketing/crm-twenty.ts",
+    evidence: "services/comms/marketing/src/modules/website_leads/actions/crm-twenty.ts",
   }),
   // --- accounting, integrations, wearables, CI, secrets ----------------------------------------------------
   E({

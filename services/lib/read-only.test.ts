@@ -159,7 +159,7 @@ describe("SAFETY_ALWAYS", () => {
         "care/safety/src/modules/family_safety/actions/family.ts savePickupPerson",
         "care/safety/src/modules/family_safety/actions/family.ts setConsent",
         "care/safety/src/modules/family_safety/actions/family.ts signOffIncident",
-        "comms/messaging/api.ts reportMessage",
+        "comms/messaging/src/modules/messaging/actions/api.ts reportMessage",
         "platform/files/api.ts completeUpload",
         "platform/files/api.ts requestUpload",
         "platform/notifications/api.ts markNotifications",

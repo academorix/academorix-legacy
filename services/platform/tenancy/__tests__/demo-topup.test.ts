@@ -294,8 +294,8 @@ describe("top-up: one run over a seeded demo world", () => {
     await import("../../../academy/competition/src/modules/competition/listeners/subscriptions");
     await import("../../../care/safety/src/modules/read_model/listeners/wiring");
     await import("../../../care/safety/src/modules/read_model/actions/internal");
-    await import("../../../comms/community/lifecycle");
-    await import("../../../comms/community/settings-read");
+    await import("../../../comms/community/src/modules/data_lifecycle/actions/lifecycle");
+    await import("../../../comms/community/src/modules/access/listeners/settings-read");
     await import("../../../vision/video-analysis/internal");
     const seeded = await tenancy.seed({});
     ids = Object.fromEntries(seeded.tenants.map((t) => [t.slug, t.tenantId]));

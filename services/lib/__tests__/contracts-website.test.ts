@@ -8,10 +8,10 @@ import type {
 import { describe, expect, it } from "vitest";
 
 import type { TeamSiteWire } from "../../academy/competition/src/modules/competition/actions/site-results";
-import type { SiteCoachAnswerWire } from "../../comms/marketing/site-coach-answers";
-import type { SiteFormSettingsWire } from "../../comms/marketing/site-forms";
-import type { SiteImageWire } from "../../comms/marketing/site-images";
-import type { SiteEditorV2Wire } from "../../comms/marketing/site-v2";
+import type { SiteCoachAnswerWire } from "../../comms/marketing/src/modules/site/actions/site-coach-answers";
+import type { SiteFormSettingsWire } from "../../comms/marketing/src/modules/site/actions/site-forms";
+import type { SiteImageWire } from "../../comms/marketing/src/modules/site/actions/site-images";
+import type { SiteEditorV2Wire } from "../../comms/marketing/src/modules/site/actions/site-v2";
 
 /*
  * Contract drift check for the website revamp (type level, like contracts-marketing.test.ts):

@@ -262,7 +262,7 @@ import type {
 
 import type * as CareDocs from "../care/documents/src/modules/documents/functions/wire";
 import type * as CareMed from "../care/medical/src/modules/medical/functions/wire";
-import type * as CareMsg from "../comms/messaging/api";
+import type * as CareMsg from "../comms/messaging/src/modules/messaging/actions/api";
 import type * as CareSafety from "../care/safety/src/modules/safety/functions/wire";
 
 describe("care wire types cover the client contract", () => {

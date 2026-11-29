@@ -711,7 +711,7 @@ export const CAPABILITY_FLAGS = {
   /**
    * Website leads to the CRM: the landing's demo and DPA requests are sent to the
    * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
-   * (`services/comms/marketing/crm-twenty.ts`). Server-side only, off everywhere; it also needs
+   * (`services/comms/marketing/src/modules/website_leads/actions/crm-twenty.ts`). Server-side only, off everywhere; it also needs
    * the secrets `TwentyApiKey` and `TwentyBaseUrl`. Global only: a lead has no academy.
    */
   "marketing.crm.twenty": {

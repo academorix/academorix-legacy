@@ -391,7 +391,7 @@ export function settingModule(key: string): string | null {
   return null;
 }
 
-/** The academy's Buffer token (`services/comms/community/settings-definitions.ts`). */
+/** The academy's Buffer token (`services/comms/community/src/modules/community/functions/settings-definitions.ts`). */
 export const EXTERNAL_TOKEN_SETTING = "community.externalPublishing.buffer.token";
 export const EXTERNAL_PUBLISHING_OFF =
   "Sharing to outside social channels isn't available yet, so a Buffer token can't be saved. It opens once the consent wording has been reviewed.";

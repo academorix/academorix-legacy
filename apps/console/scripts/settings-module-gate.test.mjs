@@ -16,7 +16,10 @@ const on = () => true;
 
 /** Every `community.*` key the community service registers (read as text: no service import). */
 const definitions = readFileSync(
-  resolve(import.meta.dirname, "../../../services/comms/community/settings-definitions.ts"),
+  resolve(
+    import.meta.dirname,
+    "../../../services/comms/community/src/modules/community/functions/settings-definitions.ts",
+  ),
   "utf8",
 );
 const keys = [

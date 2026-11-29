@@ -223,7 +223,7 @@ A visit does not call the API: each host's `sites/resolve` answer is kept for 60
 OpenNext cache (`open-next.config.ts`: KV `NEXT_INC_CACHE_KV`, tags in D1 `NEXT_TAG_CACHE_D1`),
 tagged `site:<host>`.
 
-When an academy publishes its website, marketing (`services/comms/marketing/site-purge.ts`)
+When an academy publishes its website, marketing (`services/comms/marketing/src/modules/site/services/site-purge.ts`)
 posts all of that academy's hosts to this Worker, and the next visit shows the new site:
 
 ```
@@ -440,7 +440,7 @@ academy may reword in the Website editor).
   (`frame`, `labels`, `v2`, `live`, `content`, `booking`, `forms`, `widgets`, `news`, `results`,
   `sections`, `kinds`, `org`), a list item is its index, a counted word ends `.other` / `.few` …
   `lib/words-types.ts` holds the shapes only; the test `scripts/site-words.test.mjs` pins that the
-  catalogue (`services/comms/marketing/seed/site-words.json`, the first content) has every phrase
+  catalogue (`services/comms/marketing/src/database/seeders/site-words.json`, the first content) has every phrase
   the types declare, in en, ar and ru, with the same placeholders.
 - **Claims.** A plain phrase never says "free", a price or a rate. A claim-bearing phrase has a
   neutral form and a `<key>.free` form; the server serves the free one only to an academy whose trial
@@ -538,7 +538,7 @@ academy may reword in the Website editor).
   heading (`policySafeHref`, `policyRichProblems` in `@academorix/domain`; a test compares the two
   files); bold may hold a link; a link that leaves the site carries the external mark.
 - News posts draw the editor's italic, bulleted and numbered lists and quotes.
-- Every phrase the site reads is in `services/comms/marketing/seed/site-words.json` (the stand-in and the
+- Every phrase the site reads is in `services/comms/marketing/src/database/seeders/site-words.json` (the stand-in and the
   tests read it directly, nothing is added on the side).
 
 ## Fifteen languages (16 Nov 2026)

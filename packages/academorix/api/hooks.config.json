@@ -1442,7 +1442,9 @@
         "workforceTaskTemplates",
         "workforceChecklists",
         "workforceShifts",
-        "workforceInsight"
+        "workforceInsight",
+        "workforceRotaTemplates",
+        "workforcePlan"
       ],
       "endpoints": {
         "workforce.listTasks": {
@@ -1529,6 +1531,73 @@
               "key": ["workforceInsight", "hours"]
             }
           ]
+        },
+        "workforce.createShift": {
+          "hooks": [{ "name": "useCreateWorkforceShiftMutation", "call": "createWorkforceShift" }]
+        },
+        "workforce.assignShift": {
+          "hooks": [{ "name": "useAssignWorkforceShiftMutation", "call": "assignWorkforceShift" }]
+        },
+        "workforce.cancelShift": {
+          "hooks": [{ "name": "useCancelWorkforceShiftMutation", "call": "cancelWorkforceShift" }]
+        },
+        "workforce.listOpenShifts": {
+          "hooks": [
+            {
+              "name": "useWorkforceOpenShifts",
+              "call": "workforceOpenShifts",
+              "nullable": true,
+              "key": ["workforceShifts", "open"]
+            }
+          ]
+        },
+        "workforce.listTemplates": {
+          "hooks": [{ "name": "useWorkforceRotaTemplates", "call": "workforceRotaTemplates" }]
+        },
+        "workforce.createTemplate": {
+          "hooks": [
+            {
+              "name": "useCreateWorkforceRotaTemplateMutation",
+              "call": "createWorkforceRotaTemplate"
+            }
+          ]
+        },
+        "workforce.updateTemplate": {
+          "hooks": [
+            {
+              "name": "useUpdateWorkforceRotaTemplateMutation",
+              "call": "updateWorkforceRotaTemplate"
+            }
+          ]
+        },
+        "workforce.archiveTemplate": {
+          "hooks": [
+            {
+              "name": "useArchiveWorkforceRotaTemplateMutation",
+              "call": "archiveWorkforceRotaTemplate"
+            }
+          ]
+        },
+        "workforce.applyTemplate": {
+          "hooks": [
+            {
+              "name": "useApplyWorkforceRotaTemplateMutation",
+              "call": "applyWorkforceRotaTemplate"
+            }
+          ]
+        },
+        "workforce.planCheck": {
+          "hooks": [
+            {
+              "name": "useWorkforcePlanCheck",
+              "call": "workforcePlanCheck",
+              "nullable": true,
+              "key": ["workforcePlan", "check"]
+            }
+          ]
+        },
+        "workforce.publishRota": {
+          "hooks": [{ "name": "usePublishWorkforceRotaMutation", "call": "publishWorkforceRota" }]
         }
       }
     }

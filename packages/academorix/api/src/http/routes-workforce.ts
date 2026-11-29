@@ -2,7 +2,13 @@ import type {
   WorkforceChecklistDay,
   WorkforceHoursToPay,
   WorkforceInsight,
+  WorkforceOpenShift,
   WorkforcePage,
+  WorkforcePlanCheck,
+  WorkforceRotaApply,
+  WorkforceRotaPublish,
+  WorkforceRotaSlotInput,
+  WorkforceRotaTemplate,
   WorkforceShift,
   WorkforceTask,
   WorkforceTaskTemplate,
@@ -13,6 +19,19 @@ import type { HttpRoutes } from "./routes";
 
 /** Wire → contract: the same fields; the contract narrows the closed word lists. */
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+
+/** A slot as the service reads it: optional fields left out rather than sent as undefined. */
+const slotsOut = (slots: readonly WorkforceRotaSlotInput[]) =>
+  slots.map((s) => ({
+    weekday: s.weekday,
+    startMinute: s.startMinute,
+    endMinute: s.endMinute,
+    role: s.role,
+    requiredStaff: s.requiredStaff ?? null,
+    requiredCredential: s.requiredCredential ?? null,
+    offSite: s.offSite ?? null,
+    remoteAllowed: s.remoteAllowed ?? null,
+  }));
 
 export const WORKFORCE_ROUTES: HttpRoutes = {
   workforceTasks: {
@@ -152,6 +171,135 @@ export const WORKFORCE_ROUTES: HttpRoutes = {
           status: q?.status,
           cursor: q?.cursor,
           limit: q?.limit,
+        }),
+      ),
+  },
+  createWorkforceShift: {
+    service: "workforce",
+    endpoint: "POST /workforce/shifts",
+    impl: (c) => (i) =>
+      wire<WorkforceShift>(
+        c.enc.workforce.createShift({
+          idempotencyKey: i.idempotencyKey,
+          venueId: i.venueId,
+          role: i.role,
+          startsAt: i.startsAt,
+          endsAt: i.endsAt,
+          offSite: i.offSite,
+          remoteAllowed: i.remoteAllowed,
+          note: i.note ?? undefined,
+        }),
+      ),
+  },
+  assignWorkforceShift: {
+    service: "workforce",
+    endpoint: "POST /workforce/shifts/:id/assign",
+    impl: (c) => (i) =>
+      wire<WorkforceShift>(
+        c.enc.workforce.assignShift(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          staffId: i.staffId,
+        }),
+      ),
+  },
+  cancelWorkforceShift: {
+    service: "workforce",
+    endpoint: "POST /workforce/shifts/:id/cancel",
+    impl: (c) => (i) =>
+      wire<WorkforceShift>(
+        c.enc.workforce.cancelShift(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason ?? undefined,
+        }),
+      ),
+  },
+  workforceOpenShifts: {
+    service: "workforce",
+    endpoint: "GET /workforce/open-shifts",
+    impl: (c) => (q) =>
+      wire<{ items: WorkforceOpenShift[] }>(
+        c.enc.workforce.listOpenShifts({ from: q.from, to: q.to, venueId: q.venueId }),
+      ),
+  },
+  workforceRotaTemplates: {
+    service: "workforce",
+    endpoint: "GET /workforce/templates",
+    impl: (c) => (q) =>
+      wire<{ items: WorkforceRotaTemplate[] }>(
+        c.enc.workforce.listTemplates({
+          venueId: q?.venueId,
+          includeArchived: q?.includeArchived,
+        }),
+      ),
+  },
+  createWorkforceRotaTemplate: {
+    service: "workforce",
+    endpoint: "POST /workforce/templates",
+    impl: (c) => (i) =>
+      wire<WorkforceRotaTemplate>(
+        c.enc.workforce.createTemplate({
+          idempotencyKey: i.idempotencyKey,
+          venueId: i.venueId,
+          name: i.name,
+          note: i.note ?? undefined,
+          slots: slotsOut(i.slots),
+        }),
+      ),
+  },
+  updateWorkforceRotaTemplate: {
+    service: "workforce",
+    endpoint: "PUT /workforce/templates/:id",
+    impl: (c) => (i) =>
+      wire<WorkforceRotaTemplate>(
+        c.enc.workforce.updateTemplate(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          name: i.name,
+          note: i.note,
+          slots: i.slots ? slotsOut(i.slots) : undefined,
+        }),
+      ),
+  },
+  archiveWorkforceRotaTemplate: {
+    service: "workforce",
+    endpoint: "POST /workforce/templates/:id/archive",
+    impl: (c) => (i) =>
+      wire<WorkforceRotaTemplate>(
+        c.enc.workforce.archiveTemplate(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  applyWorkforceRotaTemplate: {
+    service: "workforce",
+    endpoint: "POST /workforce/templates/:id/apply",
+    impl: (c) => (i) =>
+      wire<WorkforceRotaApply>(
+        c.enc.workforce.applyTemplate(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          fromDate: i.fromDate,
+          toDate: i.toDate,
+          dryRun: i.dryRun,
+        }),
+      ),
+  },
+  workforcePlanCheck: {
+    service: "workforce",
+    endpoint: "GET /workforce/plan/check",
+    impl: (c) => (q) =>
+      wire<WorkforcePlanCheck>(
+        c.enc.workforce.planCheck({ from: q.from, to: q.to, venueId: q.venueId }),
+      ),
+  },
+  publishWorkforceRota: {
+    service: "workforce",
+    endpoint: "POST /workforce/shifts/publish",
+    impl: (c) => (i) =>
+      wire<WorkforceRotaPublish>(
+        c.enc.workforce.publishRota({
+          idempotencyKey: i.idempotencyKey,
+          fromDate: i.fromDate,
+          toDate: i.toDate,
+          venueId: i.venueId,
+          force: i.force,
+          reason: i.reason ?? undefined,
         }),
       ),
   },

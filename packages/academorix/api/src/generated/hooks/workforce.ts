@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } f
 import { endpointSpecs } from "../query-keys";
 
 /*
- * workforce: hooks for 15 registry endpoint(s). Tenant and scope are never parameters
+ * workforce: hooks for 26 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -19,9 +19,25 @@ const E = endpointSpecs.workforce;
 export const useApplyWorkforceTaskTemplateMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.applyWorkforceTaskTemplate, (api, input: In<"applyWorkforceTaskTemplate">) => api.applyWorkforceTaskTemplate(input), options);
 
+/** `POST /workforce/templates/:id/apply` (workforce.applyTemplate); the idempotency key is added here. Refreshes: workforceShifts, workforcePlan, workforceInsight, workforceBoard. */
+export const useApplyWorkforceRotaTemplateMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.applyWorkforceRotaTemplate, (api, input: In<"applyWorkforceRotaTemplate">) => api.applyWorkforceRotaTemplate(input), options);
+
 /** `POST /workforce/task-templates/:id/archive` (workforce.archiveTaskTemplate); the idempotency key is added here. Refreshes: workforceTaskTemplates. */
 export const useArchiveWorkforceTaskTemplateMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.archiveWorkforceTaskTemplate, (api, input: In<"archiveWorkforceTaskTemplate">) => api.archiveWorkforceTaskTemplate(input), options);
+
+/** `POST /workforce/templates/:id/archive` (workforce.archiveTemplate); the idempotency key is added here. Refreshes: workforceRotaTemplates. */
+export const useArchiveWorkforceRotaTemplateMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.archiveWorkforceRotaTemplate, (api, input: In<"archiveWorkforceRotaTemplate">) => api.archiveWorkforceRotaTemplate(input), options);
+
+/** `POST /workforce/shifts/:id/assign` (workforce.assignShift); the idempotency key is added here. Refreshes: workforceShifts, workforcePlan, workforceInsight, workforceBoard. */
+export const useAssignWorkforceShiftMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.assignWorkforceShift, (api, input: In<"assignWorkforceShift">) => api.assignWorkforceShift(input), options);
+
+/** `POST /workforce/shifts/:id/cancel` (workforce.cancelShift); the idempotency key is added here. Refreshes: workforceShifts, workforcePlan, workforceInsight, workforceBoard, workforceTasks, workforceChecklists. */
+export const useCancelWorkforceShiftMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.cancelWorkforceShift, (api, input: In<"cancelWorkforceShift">) => api.cancelWorkforceShift(input), options);
 
 /** `POST /workforce/tasks/:id/cancel` (workforce.cancelTask); the idempotency key is added here. Refreshes: workforceTasks, workforceChecklists, workforceInsight. */
 export const useCancelWorkforceTaskMutation = (options?: EndpointMutationOptions) =>
@@ -31,6 +47,10 @@ export const useCancelWorkforceTaskMutation = (options?: EndpointMutationOptions
 export const useCompleteWorkforceTaskMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.completeWorkforceTask, (api, input: In<"completeWorkforceTask">) => api.completeWorkforceTask(input), options);
 
+/** `POST /workforce/shifts` (workforce.createShift); the idempotency key is added here. Refreshes: workforceShifts, workforcePlan, workforceInsight, workforceBoard. */
+export const useCreateWorkforceShiftMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createWorkforceShift, (api, input: In<"createWorkforceShift">) => api.createWorkforceShift(input), options);
+
 /** `POST /workforce/tasks` (workforce.createTask); the idempotency key is added here. Refreshes: workforceTasks, workforceChecklists, workforceInsight. */
 export const useCreateWorkforceTaskMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.createWorkforceTask, (api, input: In<"createWorkforceTask">) => api.createWorkforceTask(input), options);
@@ -39,6 +59,10 @@ export const useCreateWorkforceTaskMutation = (options?: EndpointMutationOptions
 export const useCreateWorkforceTaskTemplateMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.createWorkforceTaskTemplate, (api, input: In<"createWorkforceTaskTemplate">) => api.createWorkforceTaskTemplate(input), options);
 
+/** `POST /workforce/templates` (workforce.createTemplate); the idempotency key is added here. Refreshes: workforceRotaTemplates. */
+export const useCreateWorkforceRotaTemplateMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createWorkforceRotaTemplate, (api, input: In<"createWorkforceRotaTemplate">) => api.createWorkforceRotaTemplate(input), options);
+
 /** `GET /workforce/hours-to-pay` (workforce.hoursToPay). Pass null (or undefined) until ready. */
 export const useWorkforceHoursToPay = (params: NonNullable<In<"workforceHoursToPay">> | null | undefined) =>
   useEndpointQuery<object, Out<"workforceHoursToPay">>(E.workforceHoursToPay, params ?? {}, (api) => api.workforceHoursToPay(params as In<"workforceHoursToPay">), { enabled: params != null });
@@ -46,6 +70,10 @@ export const useWorkforceHoursToPay = (params: NonNullable<In<"workforceHoursToP
 /** `GET /workforce/checklists` (workforce.listChecklists). */
 export const useWorkforceChecklists = (params?: In<"workforceChecklists">) =>
   useEndpointQuery<NonNullable<In<"workforceChecklists">>, Out<"workforceChecklists">>(E.workforceChecklists, params ?? {}, (api, p) => api.workforceChecklists(p));
+
+/** `GET /workforce/open-shifts` (workforce.listOpenShifts). Pass null (or undefined) until ready. */
+export const useWorkforceOpenShifts = (params: NonNullable<In<"workforceOpenShifts">> | null | undefined) =>
+  useEndpointQuery<object, Out<"workforceOpenShifts">>(E.workforceOpenShifts, params ?? {}, (api) => api.workforceOpenShifts(params as In<"workforceOpenShifts">), { enabled: params != null });
 
 /** `GET /workforce/shifts` (workforce.listShifts). */
 export const useWorkforceShifts = (params?: In<"workforceShifts">) =>
@@ -59,6 +87,18 @@ export const useWorkforceTaskTemplates = (params?: In<"workforceTaskTemplates">)
 export const useWorkforceTasks = (params?: In<"workforceTasks">) =>
   useEndpointQuery<NonNullable<In<"workforceTasks">>, Out<"workforceTasks">>(E.workforceTasks, params ?? {}, (api, p) => api.workforceTasks(p));
 
+/** `GET /workforce/templates` (workforce.listTemplates). */
+export const useWorkforceRotaTemplates = (params?: In<"workforceRotaTemplates">) =>
+  useEndpointQuery<NonNullable<In<"workforceRotaTemplates">>, Out<"workforceRotaTemplates">>(E.workforceRotaTemplates, params ?? {}, (api, p) => api.workforceRotaTemplates(p));
+
+/** `GET /workforce/plan/check` (workforce.planCheck). Pass null (or undefined) until ready. */
+export const useWorkforcePlanCheck = (params: NonNullable<In<"workforcePlanCheck">> | null | undefined) =>
+  useEndpointQuery<object, Out<"workforcePlanCheck">>(E.workforcePlanCheck, params ?? {}, (api) => api.workforcePlanCheck(params as In<"workforcePlanCheck">), { enabled: params != null });
+
+/** `POST /workforce/shifts/publish` (workforce.publishRota); the idempotency key is added here. Refreshes: workforceShifts, workforcePlan, workforceInsight, workforceBoard. */
+export const usePublishWorkforceRotaMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.publishWorkforceRota, (api, input: In<"publishWorkforceRota">) => api.publishWorkforceRota(input), options);
+
 /** `POST /workforce/tasks/:id/reopen` (workforce.reopenTask); the idempotency key is added here. Refreshes: workforceTasks, workforceChecklists, workforceInsight. */
 export const useReopenWorkforceTaskMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.reopenWorkforceTask, (api, input: In<"reopenWorkforceTask">) => api.reopenWorkforceTask(input), options);
@@ -70,6 +110,10 @@ export const useUpdateWorkforceTaskMutation = (options?: EndpointMutationOptions
 /** `PATCH /workforce/task-templates/:id` (workforce.updateTaskTemplate); the idempotency key is added here. Refreshes: workforceTaskTemplates. */
 export const useUpdateWorkforceTaskTemplateMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.updateWorkforceTaskTemplate, (api, input: In<"updateWorkforceTaskTemplate">) => api.updateWorkforceTaskTemplate(input), options);
+
+/** `PUT /workforce/templates/:id` (workforce.updateTemplate); the idempotency key is added here. Refreshes: workforceRotaTemplates. */
+export const useUpdateWorkforceRotaTemplateMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateWorkforceRotaTemplate, (api, input: In<"updateWorkforceRotaTemplate">) => api.updateWorkforceRotaTemplate(input), options);
 
 /** `GET /workforce/insight` (workforce.workforceInsight). Pass null (or undefined) until ready. */
 export const useWorkforceInsight = (params: NonNullable<In<"workforceInsight">> | null | undefined) =>

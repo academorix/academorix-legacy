@@ -2925,6 +2925,106 @@
     "path": "/workforce/hours-to-pay",
     "resource": "workforceInsight"
   },
+  "workforce.createShift": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/shifts",
+    "resource": "workforceShifts",
+    "invalidates": ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+    "idempotent": true
+  },
+  "workforce.assignShift": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/shifts/:id/assign",
+    "resource": "workforceShifts",
+    "invalidates": ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+    "idempotent": true
+  },
+  "workforce.cancelShift": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/shifts/:id/cancel",
+    "resource": "workforceShifts",
+    "invalidates": [
+      "workforceShifts",
+      "workforcePlan",
+      "workforceInsight",
+      "workforceBoard",
+      "workforceTasks",
+      "workforceChecklists"
+    ],
+    "idempotent": true
+  },
+  "workforce.listOpenShifts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/open-shifts",
+    "resource": "workforceShifts"
+  },
+  "workforce.listTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/templates",
+    "resource": "workforceRotaTemplates"
+  },
+  "workforce.createTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/templates",
+    "resource": "workforceRotaTemplates",
+    "invalidates": ["workforceRotaTemplates"],
+    "idempotent": true
+  },
+  "workforce.updateTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/workforce/templates/:id",
+    "resource": "workforceRotaTemplates",
+    "invalidates": ["workforceRotaTemplates"],
+    "idempotent": true
+  },
+  "workforce.archiveTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/templates/:id/archive",
+    "resource": "workforceRotaTemplates",
+    "invalidates": ["workforceRotaTemplates"],
+    "idempotent": true
+  },
+  "workforce.applyTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/templates/:id/apply",
+    "resource": "workforceRotaTemplates",
+    "invalidates": ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+    "idempotent": true
+  },
+  "workforce.planCheck": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/plan/check",
+    "resource": "workforcePlan"
+  },
+  "workforce.publishRota": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/shifts/publish",
+    "resource": "workforceShifts",
+    "invalidates": ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+    "idempotent": true
+  },
   "workforce.insightToday": {
     "expose": true,
     "auth": true,

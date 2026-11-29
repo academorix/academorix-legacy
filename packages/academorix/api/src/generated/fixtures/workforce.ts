@@ -33,6 +33,25 @@ export const applyTaskTemplateFixture: Res<workforce.ServiceClient, "applyTaskTe
   ],
 };
 
+/** `POST /workforce/templates/:id/apply` (workforce.applyTemplate) */
+export const applyTemplateFixture: Res<workforce.ServiceClient, "applyTemplate"> = {
+  dryRun: false,
+  created: 1,
+  skippedExisting: 1,
+  skippedPast: 1,
+  items: [
+    {
+      templateSlotId: "templateSlotId",
+      seat: 1,
+      startsAt: "startsAt",
+      endsAt: "endsAt",
+      role: "role",
+      state: "new",
+      shiftId: null,
+    },
+  ],
+};
+
 /** `POST /workforce/task-templates/:id/archive` (workforce.archiveTaskTemplate) */
 export const archiveTaskTemplateFixture: Res<workforce.ServiceClient, "archiveTaskTemplate"> = {
   id: "id",
@@ -45,6 +64,95 @@ export const archiveTaskTemplateFixture: Res<workforce.ServiceClient, "archiveTa
   createdAt: "createdAt",
   updatedAt: "updatedAt",
   version: 1,
+};
+
+/** `POST /workforce/templates/:id/archive` (workforce.archiveTemplate) */
+export const archiveTemplateFixture: Res<workforce.ServiceClient, "archiveTemplate"> = {
+  id: "id",
+  name: "name",
+  venueId: "venueId",
+  note: null,
+  archivedAt: null,
+  createdBy: "createdBy",
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  version: 1,
+  slots: [
+    {
+      id: "id",
+      templateId: "templateId",
+      weekday: 1,
+      startMinute: 1,
+      endMinute: 1,
+      role: "role",
+      requiredStaff: 1,
+      requiredCredential: null,
+      offSite: false,
+      remoteAllowed: false,
+    },
+  ],
+};
+
+/** `POST /workforce/shifts/:id/assign` (workforce.assignShift) */
+export const assignShiftFixture: Res<workforce.ServiceClient, "assignShift"> = {
+  assignments: [
+    {
+      id: "id",
+      shiftId: "shiftId",
+      staffId: null,
+      status: "assigned",
+      assignedBy: null,
+      createdAt: "createdAt",
+    },
+  ],
+  id: "id",
+  venueId: "venueId",
+  role: "role",
+  startsAt: "startsAt",
+  endsAt: "endsAt",
+  status: "open",
+  offSite: false,
+  remoteAllowed: false,
+  note: null,
+  createdBy: "createdBy",
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  version: 1,
+  publishedAt: null,
+  publishedBy: null,
+  templateSlotId: null,
+  templateSeat: null,
+};
+
+/** `POST /workforce/shifts/:id/cancel` (workforce.cancelShift) */
+export const cancelShiftFixture: Res<workforce.ServiceClient, "cancelShift"> = {
+  assignments: [
+    {
+      id: "id",
+      shiftId: "shiftId",
+      staffId: null,
+      status: "assigned",
+      assignedBy: null,
+      createdAt: "createdAt",
+    },
+  ],
+  id: "id",
+  venueId: "venueId",
+  role: "role",
+  startsAt: "startsAt",
+  endsAt: "endsAt",
+  status: "open",
+  offSite: false,
+  remoteAllowed: false,
+  note: null,
+  createdBy: "createdBy",
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  version: 1,
+  publishedAt: null,
+  publishedBy: null,
+  templateSlotId: null,
+  templateSeat: null,
 };
 
 /** `POST /workforce/tasks/:id/cancel` (workforce.cancelTask) */
@@ -77,6 +185,37 @@ export const completeTaskFixture: Res<workforce.ServiceClient, "completeTask"> =
   updatedAt: "updatedAt",
 };
 
+/** `POST /workforce/shifts` (workforce.createShift) */
+export const createShiftFixture: Res<workforce.ServiceClient, "createShift"> = {
+  assignments: [
+    {
+      id: "id",
+      shiftId: "shiftId",
+      staffId: null,
+      status: "assigned",
+      assignedBy: null,
+      createdAt: "createdAt",
+    },
+  ],
+  id: "id",
+  venueId: "venueId",
+  role: "role",
+  startsAt: "startsAt",
+  endsAt: "endsAt",
+  status: "open",
+  offSite: false,
+  remoteAllowed: false,
+  note: null,
+  createdBy: "createdBy",
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  version: 1,
+  publishedAt: null,
+  publishedBy: null,
+  templateSlotId: null,
+  templateSeat: null,
+};
+
 /** `POST /workforce/tasks` (workforce.createTask) */
 export const createTaskFixture: Res<workforce.ServiceClient, "createTask"> = {
   id: "id",
@@ -104,6 +243,33 @@ export const createTaskTemplateFixture: Res<workforce.ServiceClient, "createTask
   createdAt: "createdAt",
   updatedAt: "updatedAt",
   version: 1,
+};
+
+/** `POST /workforce/templates` (workforce.createTemplate) */
+export const createTemplateFixture: Res<workforce.ServiceClient, "createTemplate"> = {
+  id: "id",
+  name: "name",
+  venueId: "venueId",
+  note: null,
+  archivedAt: null,
+  createdBy: "createdBy",
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  version: 1,
+  slots: [
+    {
+      id: "id",
+      templateId: "templateId",
+      weekday: 1,
+      startMinute: 1,
+      endMinute: 1,
+      role: "role",
+      requiredStaff: 1,
+      requiredCredential: null,
+      offSite: false,
+      remoteAllowed: false,
+    },
+  ],
 };
 
 /** `GET /workforce/hours-to-pay` (workforce.hoursToPay) */
@@ -168,6 +334,31 @@ export const listChecklistsFixture: Res<workforce.ServiceClient, "listChecklists
           updatedAt: "updatedAt",
         },
       ],
+    },
+  ],
+};
+
+/** `GET /workforce/open-shifts` (workforce.listOpenShifts) */
+export const listOpenShiftsFixture: Res<workforce.ServiceClient, "listOpenShifts"> = {
+  items: [
+    {
+      id: "id",
+      venueId: "venueId",
+      role: "role",
+      startsAt: "startsAt",
+      endsAt: "endsAt",
+      status: "open",
+      offSite: false,
+      remoteAllowed: false,
+      note: null,
+      createdBy: "createdBy",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt",
+      version: 1,
+      publishedAt: null,
+      publishedBy: null,
+      templateSlotId: null,
+      templateSeat: null,
     },
   ],
 };
@@ -247,6 +438,77 @@ export const listTasksFixture: Res<workforce.ServiceClient, "listTasks"> = {
   nextCursor: null,
 };
 
+/** `GET /workforce/templates` (workforce.listTemplates) */
+export const listTemplatesFixture: Res<workforce.ServiceClient, "listTemplates"> = {
+  items: [
+    {
+      id: "id",
+      name: "name",
+      venueId: "venueId",
+      note: null,
+      archivedAt: null,
+      createdBy: "createdBy",
+      createdAt: "createdAt",
+      updatedAt: "updatedAt",
+      version: 1,
+      slots: [
+        {
+          id: "id",
+          templateId: "templateId",
+          weekday: 1,
+          startMinute: 1,
+          endMinute: 1,
+          role: "role",
+          requiredStaff: 1,
+          requiredCredential: null,
+          offSite: false,
+          remoteAllowed: false,
+        },
+      ],
+    },
+  ],
+};
+
+/** `GET /workforce/plan/check` (workforce.planCheck) */
+export const planCheckFixture: Res<workforce.ServiceClient, "planCheck"> = {
+  from: "from",
+  to: "to",
+  findings: [
+    {
+      kind: "rest_too_short",
+      severity: "block",
+      staffId: null,
+      shiftId: null,
+      value: null,
+      limit: null,
+    },
+  ],
+  blocks: 1,
+  warnings: 1,
+  credentialsChecked: false,
+  minRestHours: 1,
+  maxWeeklyHours: 1,
+  rules: {
+    credential: "block",
+    safeguardingLead: "block",
+    firstAider: "block",
+    rest: "block",
+  },
+  publish: "ready",
+  overridable: ["overridable"],
+};
+
+/** `POST /workforce/shifts/publish` (workforce.publishRota) */
+export const publishRotaFixture: Res<workforce.ServiceClient, "publishRota"> = {
+  published: 1,
+  notifiedStaff: 1,
+  forced: false,
+  overridden: ["overridden"],
+  blocks: 1,
+  warnings: 1,
+  credentialsChecked: false,
+};
+
 /** `POST /workforce/tasks/:id/reopen` (workforce.reopenTask) */
 export const reopenTaskFixture: Res<workforce.ServiceClient, "reopenTask"> = {
   id: "id",
@@ -291,6 +553,33 @@ export const updateTaskTemplateFixture: Res<workforce.ServiceClient, "updateTask
   version: 1,
 };
 
+/** `PUT /workforce/templates/:id` (workforce.updateTemplate) */
+export const updateTemplateFixture: Res<workforce.ServiceClient, "updateTemplate"> = {
+  id: "id",
+  name: "name",
+  venueId: "venueId",
+  note: null,
+  archivedAt: null,
+  createdBy: "createdBy",
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  version: 1,
+  slots: [
+    {
+      id: "id",
+      templateId: "templateId",
+      weekday: 1,
+      startMinute: 1,
+      endMinute: 1,
+      role: "role",
+      requiredStaff: 1,
+      requiredCredential: null,
+      offSite: false,
+      remoteAllowed: false,
+    },
+  ],
+};
+
 /** `GET /workforce/insight` (workforce.workforceInsight) */
 export const workforceInsightFixture: Res<workforce.ServiceClient, "workforceInsight"> = {
   from: "from",
@@ -333,18 +622,29 @@ export const workforceInsightFixture: Res<workforce.ServiceClient, "workforceIns
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const workforceFixtures = {
   "workforce.applyTaskTemplate": { method: "POST", path: "/workforce/task-templates/:id/apply", response: applyTaskTemplateFixture },
+  "workforce.applyTemplate": { method: "POST", path: "/workforce/templates/:id/apply", response: applyTemplateFixture },
   "workforce.archiveTaskTemplate": { method: "POST", path: "/workforce/task-templates/:id/archive", response: archiveTaskTemplateFixture },
+  "workforce.archiveTemplate": { method: "POST", path: "/workforce/templates/:id/archive", response: archiveTemplateFixture },
+  "workforce.assignShift": { method: "POST", path: "/workforce/shifts/:id/assign", response: assignShiftFixture },
+  "workforce.cancelShift": { method: "POST", path: "/workforce/shifts/:id/cancel", response: cancelShiftFixture },
   "workforce.cancelTask": { method: "POST", path: "/workforce/tasks/:id/cancel", response: cancelTaskFixture },
   "workforce.completeTask": { method: "POST", path: "/workforce/tasks/:id/done", response: completeTaskFixture },
+  "workforce.createShift": { method: "POST", path: "/workforce/shifts", response: createShiftFixture },
   "workforce.createTask": { method: "POST", path: "/workforce/tasks", response: createTaskFixture },
   "workforce.createTaskTemplate": { method: "POST", path: "/workforce/task-templates", response: createTaskTemplateFixture },
+  "workforce.createTemplate": { method: "POST", path: "/workforce/templates", response: createTemplateFixture },
   "workforce.hoursToPay": { method: "GET", path: "/workforce/hours-to-pay", response: hoursToPayFixture },
   "workforce.listChecklists": { method: "GET", path: "/workforce/checklists", response: listChecklistsFixture },
+  "workforce.listOpenShifts": { method: "GET", path: "/workforce/open-shifts", response: listOpenShiftsFixture },
   "workforce.listShifts": { method: "GET", path: "/workforce/shifts", response: listShiftsFixture },
   "workforce.listTaskTemplates": { method: "GET", path: "/workforce/task-templates", response: listTaskTemplatesFixture },
   "workforce.listTasks": { method: "GET", path: "/workforce/tasks", response: listTasksFixture },
+  "workforce.listTemplates": { method: "GET", path: "/workforce/templates", response: listTemplatesFixture },
+  "workforce.planCheck": { method: "GET", path: "/workforce/plan/check", response: planCheckFixture },
+  "workforce.publishRota": { method: "POST", path: "/workforce/shifts/publish", response: publishRotaFixture },
   "workforce.reopenTask": { method: "POST", path: "/workforce/tasks/:id/reopen", response: reopenTaskFixture },
   "workforce.updateTask": { method: "PATCH", path: "/workforce/tasks/:id", response: updateTaskFixture },
   "workforce.updateTaskTemplate": { method: "PATCH", path: "/workforce/task-templates/:id", response: updateTaskTemplateFixture },
+  "workforce.updateTemplate": { method: "PUT", path: "/workforce/templates/:id", response: updateTemplateFixture },
   "workforce.workforceInsight": { method: "GET", path: "/workforce/insight", response: workforceInsightFixture },
 } as const;

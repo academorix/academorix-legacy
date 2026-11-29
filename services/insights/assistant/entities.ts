@@ -22,8 +22,9 @@ import type { DraftChecks } from "./checks";
  * (17_channel_providers.up.sql), channel consent records and channel links
  * (18_channel_consents.up.sql), approvals for writes outside assistants ask for
  * (23_outside_approvals.up.sql), the platform tours Ops manages (15_platform_guides.up.sql;
- * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts) and the
- * approval controls of writes previewed in chat apps (19_approval_sets.up.sql).
+ * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts), the
+ * approval controls of writes previewed in chat apps (19_approval_sets.up.sql) and the morning
+ * brief's schedules and runs (20_morning_brief.up.sql).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -259,6 +260,58 @@ export const AssistantApprovalSetRow = defineEntity({
     usedAt: ts().nullable(),
     /** approved | change | cancelled, once used */
     outcome: p.text().nullable(),
+  },
+});
+
+/**
+ * A member switched the morning brief on here (20_morning_brief.up.sql, ACA-2736, brief/api.ts):
+ * the time they chose in their own time zone, the extra channels and the language.
+ */
+export const AssistantBriefScheduleRow = defineEntity({
+  name: "AssistantBriefScheduleRow",
+  tableName: "assistant_brief_schedules",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** Minutes after local midnight: a quarter hour between 05:00 (300) and 21:45 (1305). */
+    localMinutes: p.integer(),
+    /** IANA time zone (the member's own). */
+    timeZone: p.text(),
+    /** ⊂ email | whatsapp | telegram (the app's own copy is always on) */
+    channels: p.array().columnType("text[]"),
+    /** en | ar | ru */
+    locale: p.text(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * One morning brief for one member and local date (brief/runner.ts): the idempotency record (ids,
+ * a reason word, where it went and the SHA-256 of its opt-out token; never the text).
+ */
+export const AssistantBriefRunRow = defineEntity({
+  name: "AssistantBriefRunRow",
+  tableName: "assistant_brief_runs",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** 2026-11-30, in the member's time zone */
+    localDate: p.text(),
+    /** pending | sent | skipped | failed */
+    status: p.text(),
+    reason: p.text().nullable(),
+    /** ⊂ in_app | email | whatsapp | telegram */
+    channels: p.array().columnType("text[]"),
+    draftId: publicIdRef("aiDraft").nullable(),
+    callId: publicIdRef("aiCall").nullable(),
+    stopHash: p.text().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
   },
 });
 
@@ -540,6 +593,8 @@ export const ENTITIES = [
   AssistantWorkflowRunRow,
   AssistantConnectorGrantRow,
   AssistantApprovalSetRow,
+  AssistantBriefScheduleRow,
+  AssistantBriefRunRow,
   AssistantChannelProviderRow,
   AssistantChannelConsentRow,
   AssistantChannelLinkRow,

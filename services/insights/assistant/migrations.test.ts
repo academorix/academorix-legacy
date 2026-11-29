@@ -21,6 +21,8 @@ const TENANT_TABLES = [
   "assistant_connector_grants",
   "assistant_connector_switches",
   "assistant_approval_sets",
+  "assistant_brief_schedules",
+  "assistant_brief_runs",
   "assistant_saved_guides",
   "assistant_channel_providers",
   "assistant_channel_consents",

@@ -2,6 +2,7 @@ import { CronJob } from "encore.dev/cron";
 
 import { purgeChannelLinksDaily } from "./consent-channels";
 import { sweepApprovalSetsHourly } from "./approvals/api";
+import { purgeOldBriefRunsDaily, runMorningBriefsQuarterly } from "./brief/runner";
 import { purgeConnectorGrantsDaily } from "./connectors";
 import { purgeOldMatchReportsDaily } from "./match-report-retention";
 import { purgeOldDraftsDaily } from "./drafts";
@@ -46,6 +47,24 @@ export const _familyWeekly = new CronJob("assistant-family-weekly", {
   title: "Academorix AI: family weekly summary (opted-in guardians, flag off by default)",
   schedule: "0 15 * * 0",
   endpoint: runFamilyWeekly,
+});
+
+/**
+ * The morning brief (brief/runner.ts, ACA-2736): every 15 minutes, the members whose chosen time
+ * has come in their own time zone. Does nothing in an academy whose `ai.morningBrief` is off (the
+ * default everywhere) or for a member who has not switched it on.
+ */
+export const _morningBrief = new CronJob("assistant-morning-brief", {
+  title: "Academorix AI: morning brief at each member's chosen time (opt-in, flag off by default)",
+  every: "15m",
+  endpoint: runMorningBriefsQuarterly,
+});
+
+/** Morning brief run rows (ids, a date, a reason word, the opt-out hash) are kept 90 days. */
+export const _briefRunRetention = new CronJob("assistant-brief-run-retention", {
+  title: "Purge morning brief run records older than 90 days",
+  schedule: "56 3 * * *",
+  endpoint: purgeOldBriefRunsDaily,
 });
 
 /** Workflow run rows (ids, a period and a reason word) are kept 90 days. */

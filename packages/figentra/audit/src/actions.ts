@@ -1313,6 +1313,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "ai_workflow",
     "transition",
   ),
+  // A member switched their morning brief on, changed it, or turned it off (in the settings or from
+  // a brief's opt-out link): the time, the channels, the language or the source only
+  // (services/insights/assistant/brief/api.ts)
+  "assistant.brief_opted_in": a(
+    "AI morning brief turned on",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
+  "assistant.brief_changed": a("AI morning brief changed", "settings", "ai_workflow", "update"),
+  "assistant.brief_opted_out": a(
+    "AI morning brief turned off",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
   // A member chose what the assistant may do (preset + switches) and an owner set the academy's AI
   // ceiling: field names and values of the choice only (services/insights/assistant/permissions.ts)
   "assistant.permissions_changed": a(

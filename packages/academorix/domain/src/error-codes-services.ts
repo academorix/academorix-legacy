@@ -1068,6 +1068,13 @@ export const SERVICE_ERROR_CODES = [
   "assistant_attachment_consent",
   "assistant_attachment_web",
   "assistant_attachments_unavailable",
+  // the morning brief (ACA-2736, insights/assistant/brief)
+  "assistant_brief_unavailable",
+  "assistant_brief_time_invalid",
+  "assistant_brief_time_zone_invalid",
+  "assistant_brief_channel_invalid",
+  "assistant_brief_locale_invalid",
+  "assistant_brief_channel_unavailable",
   // added for the AI phase 4 branch (video, skills, stories, guides, connectors, credits)
   "assistant_add_photo_or_clip",
   "assistant_add_result",

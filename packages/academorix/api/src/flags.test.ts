@@ -8,6 +8,7 @@ import {
   isStrictEnv,
   MODULE_FLAGS,
   MODULE_KEYS,
+  type ModuleFlag,
   type ModuleKey,
   moduleEnabled,
   moduleFlags,
@@ -715,5 +716,26 @@ describe("business-type modules (decision D-1, row 2.49)", () => {
     expect(businessTypeModules("nope", MODULE_KEYS)).toEqual(
       businessTypeModules("academy", MODULE_KEYS),
     );
+  });
+});
+
+/**
+ * 3.18 / 3.18c (ACA-799): staff and coaches are on for the pilot (owner decision), and the wiring
+ * audit's stale `staff` note ("no backend endpoint yet") is gone: `/staff` reads `GET
+ * /tenancy/staff` and invites through `POST /iam/invites`. No module note may claim a backend that
+ * is missing; a module that truly lacks one is off with the reason in its note.
+ */
+describe("staff and coaches flags (3.18c)", () => {
+  it("are on for the pilot; coaches shares the staff source", () => {
+    expect(MODULE_FLAGS.staff.pilot).toBe(true);
+    expect(MODULE_FLAGS.coaches.pilot).toBe(true);
+    expect(MODULE_FLAGS.coaches.note).toBe("same source as staff.");
+  });
+
+  it("no module note says the backend endpoint is missing", () => {
+    const flags: Record<string, ModuleFlag> = MODULE_FLAGS;
+    for (const [key, flag] of Object.entries(flags)) {
+      expect(flag.note ?? "", key).not.toMatch(/no backend endpoint/i);
+    }
   });
 });

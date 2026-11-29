@@ -217,7 +217,7 @@ describe("a provider fallback passes the route gate and the academy's consent li
   });
 
   it("is refused under a legal version with no approved list (unknown, future, malformed)", () => {
-    for (const legalVersion of ["1.0.2", "2.2", "9.0.0", "", null, "garbled"])
+    for (const legalVersion of ["1.0.3", "2.2", "9.0.0", "", null, "garbled"])
       for (const primary of ["anthropic", "bedrock"] as const)
         expect(
           fallbackProvider({
@@ -229,16 +229,18 @@ describe("a provider fallback passes the route gate and the academy's consent li
           }),
           `${String(legalVersion)} ${primary}`,
         ).toBeNull();
-    // v1.0.1 names the same as v1.0.
-    expect(
-      fallbackProvider({
-        ...OPEN,
-        legalVersion: "1.0.1",
-        primary: "anthropic",
-        stored: "default",
-        bedrockAllowed: true,
-      }),
-    ).toBe("bedrock");
+    // v1.0.1 and v1.0.2 name the same as v1.0.
+    for (const legalVersion of ["1.0.1", "1.0.2"])
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          legalVersion,
+          primary: "anthropic",
+          stored: "default",
+          bedrockAllowed: true,
+        }),
+        legalVersion,
+      ).toBe("bedrock");
   });
 
   it("is refused without the academy's AI consent", () => {

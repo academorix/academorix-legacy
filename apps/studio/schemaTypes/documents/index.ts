@@ -287,7 +287,7 @@ export const resource = pageBuilderDoc(
 );
 
 /**
- * Read-only (`./repo-pinned.ts`): the site serves every legal document from `docs/legal/v1.0.1` in the
+ * Read-only (`./repo-pinned.ts`): the site serves every legal document from `docs/legal/v1.0.2` in the
  * repo, never from the dataset. The type and its documents stay; only edits are switched off.
  */
 export const legal = {
@@ -308,7 +308,7 @@ export const legal = {
           "Languages whose translation of this legal document is approved and final (e.g. ar): there the page has no “translation pending” notice and is indexed. Set on the English document; every other language stays a draft (English prevails).",
       }),
     ],
-    (d) => `/legal/${String(d.slug ?? "")} · read-only, from docs/legal/v1.0.1`,
+    (d) => `/legal/${String(d.slug ?? "")} · read-only, from docs/legal/v1.0.2`,
   ),
   description: REPO_PINNED_NOTE,
   readOnly: true,

@@ -153,7 +153,11 @@ test("3: by default v1.0 is served, unchanged, and /trust is the designed page",
     LEGAL_V1.terms.version,
     LEGAL_V1.terms.prevails,
   ]);
-  assert.equal(LEGAL_V1.terms.version, "Version 1.0 · Effective 1 December 2026");
+  // The Terms print only their version (v1.0.2: a version is in effect from its release); the privacy
+  // notice and the DPA keep the v1.0.1 version line.
+  assert.equal(LEGAL_V1.terms.version, "Version 1.0.2");
+  assert.equal(LEGAL_V1.privacy.version, "Version 1.0 · Effective 1 December 2026");
+  assert.equal(LEGAL_V1.dpa.version, "Version 1.0 · Effective 1 December 2026");
   assert.equal(legalTrustPage(DEFAULT_LEGAL_SETTINGS), null);
   assert.equal(isPinned("page", "trust", DEFAULT_LEGAL_SETTINGS), false);
   assert.equal(isPinned("page", "trust", V22), true);

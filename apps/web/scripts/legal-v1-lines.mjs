@@ -1,6 +1,6 @@
 /**
  * The legal text we serve as lines of plain text, for the tests that hold the legal pages to the
- * approved Markdown of the current version, `docs/legal/v<CURRENT>/` (v1.0.1;
+ * approved Markdown of the current version, `docs/legal/v<CURRENT>/` (v1.0.2;
  * `legal-v1.test.mjs`, `legal-pages-pinned.test.mjs`): the `.md` with its Markdown syntax stripped,
  * and a rendered legal document read the same way.
  */

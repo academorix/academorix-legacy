@@ -190,7 +190,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // discards Studio edits made since the last import.
   "change-2026-11-14-home.ndjson": ["page-home"],
   // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
-  // (docs/legal/v1.0.1; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
+  // (docs/legal/v1.0.2; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
   // and setting that stated hosting or the company, now as DPA v1.0.1 says (Google Cloud in Doha,
   // Qatar, me-central1; at least 14 days' written notice before data goes to another region);
   // the Trust centre's sub-processors as DPA Annex C; the company's name as its
@@ -776,7 +776,7 @@ for (const [file, setIds] of Object.entries(CHANGE_SETS)) {
 }
 // The company is "Figentra Technologies FZ-LLC", its registered name (ACA-2547, `COMPANY_FACTS`):
 // no document of any file names it another way (the unregistered "... LLC" form included) or prints the former licence (its authority, numbers or address).
-// The legal text we serve (v1.0.1) is the one exception until a later version (ACA-2138). Same
+// The legal text we serve (v1.0.2) is the one exception until a later version (ACA-2138). Same
 // rule as the web app's `company-name.test.mjs` (`company-name-rule.mjs`).
 const LEGAL_TEXT = legalTextStrings();
 for (const b of [

@@ -42,7 +42,7 @@ export const STEPS = [
   { id: "addon-facts", pkg: null, gen: "addons:facts", check: "addons:facts:check" },
   // The Data residency page's list (docs/api/residency.json) from the domain's processor registry.
   { id: "residency-list", pkg: null, gen: "residency:list", check: "residency:list:check" },
-  // The served legal modules from docs/legal/v1.0.1 (ACA-2547); its check also proves every version
+  // The served legal modules from docs/legal/v1.0.2 (ACA-2547); its check also proves every version
   // matches its SHA256SUMS and the archived v1.0 still renders to the modules production served.
   { id: "legal-v1", pkg: null, gen: "legal:gen", check: "legal:check" },
   { id: "events-catalogue", pkg: null, gen: "events:catalogue", check: "events:catalogue:check" },

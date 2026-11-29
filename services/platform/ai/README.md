@@ -196,9 +196,9 @@ message, `unavailable` when the provider fails.
   skipped per model. How to run it: `docs/runbooks/ai-incidents.md` §2.
 - AI route gate (ACA-2523, reshaped by ACA-2616 r3; `bedrock-route-gate.ts`): where each provider
   may process follows the legal version in force (`LEGAL_VERSION`), as data (`LEGAL_AI_ROUTES`:
-  legal version → approved provider and place). Legal v1.0 and v1.0.1: Amazon Bedrock in
+  legal version → approved provider and place). Legal v1.0, v1.0.1 and v1.0.2: Amazon Bedrock in
   eu-north-1 only, the Claude API in the United States (`inference_geo` "us") only. Versions are
-  compared in full (1.0.1 ≠ 1.0.2); a version with no entry runs nothing (every call answers
+  compared in full (1.0.2 ≠ 1.0.3); a version with no entry runs nothing (every call answers
   `ai_route_legal_version_unknown`), so a new legal version needs its approved list added here when
   it takes effect. Every engine is built through the gate (`engine.ts` `engineFor`) and every pick
   and provider fallback checks it; the Ops switch refuses to turn Bedrock on in a Region the text

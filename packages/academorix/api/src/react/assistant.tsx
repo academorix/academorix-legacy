@@ -9,6 +9,7 @@ import type {
   AiHints,
   CreateConnectorGrantInput,
   RecordAiChannelProviderInput,
+  SetAiChannelConsentInput,
   SetAcademyAiFeaturesInput,
   SetAiPermissionsInput,
   AssistantDraftFeedbackInput,
@@ -76,6 +77,8 @@ export const assistantKeys = {
   connectorGrants: ["assistant", "connectors", "grants"] as const,
   /** Where AI data goes (ACA-2747): the academy admin's view. */
   aiDataFlow: ["assistant", "ai", "data-flow"] as const,
+  /** The caller's own Assistant switches per channel (ACA-2755). */
+  aiChannelConsents: ["assistant", "ai", "channel-consents"] as const,
   savedGuides: (app: string) => ["assistant", "guides", app] as const,
   /** The platform scope of the guides store: the apps' read (per app) and Ops' full list. */
   platformGuides: (app: string) => ["assistant", "guides", "platform", app] as const,
@@ -581,6 +584,41 @@ export function useRemoveAiChannelProvider() {
   return useMutation({
     mutationFn: (channel: AiAssistantChannel) => api.removeAiChannelProvider({ channel }),
     onSuccess: (flow) => qc.setQueryData(assistantKeys.aiDataFlow, flow),
+  });
+}
+
+/**
+ * The caller's own Assistant switches in this academy (ACA-2755): each channel and the morning
+ * brief, whether the academy allows it, the current answer and the link. Never cached across
+ * members: the key is per session's academy, set by the server.
+ */
+export function useAiChannelConsents(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.aiChannelConsents,
+    queryFn: () => api.aiChannelConsents(),
+    enabled,
+  });
+}
+
+/** Switch one on (only where `available`) or off (always); the idempotency key is added. */
+export function useSetAiChannelConsent() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SetAiChannelConsentInput, "idempotencyKey">) =>
+      api.setAiChannelConsent(withIdempotencyKey(input)),
+    onSuccess: (v) => qc.setQueryData(assistantKeys.aiChannelConsents, v),
+  });
+}
+
+/** Unlink a chat channel (its links revoked, its consent withdrawn; never refused). */
+export function useUnlinkAiChannel() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (channel: AiAssistantChannel) => api.unlinkAiChannel({ channel }),
+    onSuccess: (v) => qc.setQueryData(assistantKeys.aiChannelConsents, v),
   });
 }
 

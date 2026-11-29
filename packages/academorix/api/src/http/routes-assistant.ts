@@ -370,6 +370,27 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "DELETE /assistant/ai/channel-providers/:channel",
     impl: (c) => (i) => wire(c.enc.assistant.removeAiChannelProvider(i.channel)),
   },
+  aiChannelConsents: {
+    service: "assistant",
+    endpoint: "GET /assistant/ai/channel-consents",
+    impl: (c) => () => wire(c.enc.assistant.aiChannelConsents()),
+  },
+  setAiChannelConsent: {
+    service: "assistant",
+    endpoint: "PUT /assistant/ai/channel-consents/:channel",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.setAiChannelConsent(i.channel, {
+          idempotencyKey: i.idempotencyKey,
+          on: i.on,
+        }),
+      ),
+  },
+  unlinkAiChannel: {
+    service: "assistant",
+    endpoint: "DELETE /assistant/ai/channel-consents/:channel/link",
+    impl: (c) => (i) => wire(c.enc.assistant.unlinkAiChannel(i.channel)),
+  },
   savedGuides: {
     service: "assistant",
     endpoint: "GET /assistant/guides",

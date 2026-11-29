@@ -56,6 +56,58 @@ export namespace assistant {
      */
     export type AiAssistantChannel = "whatsapp" | "telegram" | "email" | "apple"
 
+    export interface AiChannelConsentWire {
+        channel: AiConsentChannelWire
+        /**
+         * The academy lets this be on now: its AI switch and the channel's ceiling.
+         */
+        available: boolean
+
+        /**
+         * The member's current answer (no record = off).
+         */
+        on: boolean
+
+        /**
+         * When the current answer was recorded; null = never answered.
+         */
+        recordedAt: string | null
+
+        /**
+         * How the current answer came about; null = never answered.
+         */
+        source: ConsentSource | null
+
+        /**
+         * A chat channel: a live verified link exists. Null for the morning brief.
+         */
+        linked: boolean | null
+
+        /**
+         * The linked sender's last four characters, for the member to recognise it; else null.
+         */
+        linkHint: string | null
+    }
+
+    export interface AiChannelConsents {
+        channels: AiChannelConsentWire[]
+        /**
+         * The academy's AI switch.
+         */
+        academyAiOn: boolean
+
+        /**
+         * Academorix AI is for this member (not an athlete under 18, not a role without AI).
+         */
+        eligible: boolean
+    }
+
+    /**
+     * A switch on the wire: the same five as `ConsentChannel` (consent-channels-rule.ts), spelled out
+     * here so the generated client keeps it in `assistant`.
+     */
+    export type AiConsentChannelWire = "whatsapp" | "telegram" | "email" | "apple" | "morning_brief"
+
     export interface AiDataFlowChannel {
         channel: AiAssistantChannel
         provider: string
@@ -768,6 +820,11 @@ export namespace assistant {
         lastUsedAt: string | null
     }
 
+    /**
+     * How a consent record came about.
+     */
+    export type ConsentSource = "settings" | "stop_reply" | "unlink"
+
     export interface CreateGrantRequest {
         idempotencyKey: string
         clientId: string
@@ -1148,6 +1205,11 @@ export namespace assistant {
         features: AcademyFeaturesPatch
     }
 
+    export interface SetAiChannelConsentRequest {
+        idempotencyKey: string
+        on: boolean
+    }
+
     export interface SetPermissionsRequest {
         idempotencyKey: string
         preset: string
@@ -1201,6 +1263,7 @@ export namespace assistant {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academyAiFeatures = this.academyAiFeatures.bind(this)
+            this.aiChannelConsents = this.aiChannelConsents.bind(this)
             this.aiDataFlowView = this.aiDataFlowView.bind(this)
             this.aiHintDismissed = this.aiHintDismissed.bind(this)
             this.aiHintShown = this.aiHintShown.bind(this)
@@ -1250,6 +1313,7 @@ export namespace assistant {
             this.savedGuides = this.savedGuides.bind(this)
             this.seedPlatformGuides = this.seedPlatformGuides.bind(this)
             this.setAcademyAiFeatures = this.setAcademyAiFeatures.bind(this)
+            this.setAiChannelConsent = this.setAiChannelConsent.bind(this)
             this.setAiPermissions = this.setAiPermissions.bind(this)
             this.setAiPreferences = this.setAiPreferences.bind(this)
             this.setAssistantTermDraftStatus = this.setAssistantTermDraftStatus.bind(this)
@@ -1257,12 +1321,19 @@ export namespace assistant {
             this.shareAssistantTermDraft = this.shareAssistantTermDraft.bind(this)
             this.sidekickSettings = this.sidekickSettings.bind(this)
             this.storyDrafts = this.storyDrafts.bind(this)
+            this.unlinkAiChannel = this.unlinkAiChannel.bind(this)
         }
 
         public async academyAiFeatures(): Promise<AcademyFeaturesResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/academy-features`)
             return await resp.json() as AcademyFeaturesResponse
+        }
+
+        public async aiChannelConsents(): Promise<AiChannelConsents> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/ai/channel-consents`)
+            return await resp.json() as AiChannelConsents
         }
 
         public async aiDataFlowView(): Promise<AiDataFlowView> {
@@ -2008,6 +2079,12 @@ export namespace assistant {
             return await resp.json() as AcademyFeaturesResponse
         }
 
+        public async setAiChannelConsent(channel: string, params: SetAiChannelConsentRequest): Promise<AiChannelConsents> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/ai/channel-consents/${encodeURIComponent(channel)}`, JSON.stringify(params))
+            return await resp.json() as AiChannelConsents
+        }
+
         public async setAiPermissions(params: SetPermissionsRequest): Promise<AiPermissionsWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2120,6 +2197,12 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/stories/drafts`, undefined, {query})
             return await resp.json() as stories.StoryDraftsWire
+        }
+
+        public async unlinkAiChannel(channel: string): Promise<AiChannelConsents> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/ai/channel-consents/${encodeURIComponent(channel)}/link`)
+            return await resp.json() as AiChannelConsents
         }
     }
 }

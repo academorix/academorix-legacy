@@ -584,6 +584,21 @@ export interface AssistantApi extends AiCreditsApi {
   /** Remove a channel's provider record: the channel stops carrying AI messages. */
   removeAiChannelProvider(input: { channel: AiAssistantChannel }): Promise<AiDataFlow>;
   /**
+   * The caller's own Assistant switches in this academy (ACA-2755): WhatsApp, Telegram, email,
+   * Apple and the morning brief, each with whether the academy allows it now (its AI switch and the
+   * channel's ceiling, `ai.channels.*` / `ai.morningBrief`, off in production), the current answer,
+   * when and how it was recorded, and for a chat channel whether a link is live. All from the
+   * server; never recompute `available` client-side.
+   */
+  aiChannelConsents(): Promise<AiChannelConsents>;
+  /**
+   * Switch one on (failed_precondition while the academy doesn't allow it, or AI isn't for this
+   * member) or off (never refused). Each change is a consent record (who, when, how).
+   */
+  setAiChannelConsent(input: SetAiChannelConsentInput): Promise<AiChannelConsents>;
+  /** Unlink a chat channel: its live links are revoked and its consent withdrawn (never refused). */
+  unlinkAiChannel(input: { channel: AiAssistantChannel }): Promise<AiChannelConsents>;
+  /**
    * The academy's saved AI guides for one app (`ai.guides`; not_found while off), each narrowed to
    * the caller by the server (steps they may not take are dropped; `stale` = anchors gone).
    */
@@ -778,6 +793,42 @@ export interface AiDataFlow {
 export interface RecordAiChannelProviderInput {
   idempotencyKey: string;
   channel: AiAssistantChannel;
+}
+
+/** A member's Assistant switch (ACA-2755): a chat channel or the morning brief. */
+export type AiConsentChannel = AiAssistantChannel | "morning_brief";
+
+/** How a switch's current answer came about: the app's switch, STOP typed in the chat, unlink. */
+export type AiChannelConsentSource = "settings" | "stop_reply" | "unlink";
+
+/** One of the caller's Assistant switches (`aiChannelConsents`). */
+export interface AiChannelConsent {
+  channel: AiConsentChannel;
+  /** The academy allows it now (its AI switch and the channel's ceiling) for this member. */
+  available: boolean;
+  /** The member's current answer (never answered = off). */
+  on: boolean;
+  recordedAt: Iso | null;
+  source: AiChannelConsentSource | null;
+  /** A chat channel: a live, verified link exists. Null for the morning brief. */
+  linked: boolean | null;
+  /** The linked sender's last four characters (•••4567), for the member to recognise it. */
+  linkHint: string | null;
+}
+
+/** The caller's Assistant switches in this academy. */
+export interface AiChannelConsents {
+  channels: readonly AiChannelConsent[];
+  /** The academy's AI switch. */
+  academyAiOn: boolean;
+  /** Academorix AI is for this member at all (not an athlete under 18, not a role without AI). */
+  eligible: boolean;
+}
+
+export interface SetAiChannelConsentInput {
+  idempotencyKey: string;
+  channel: AiConsentChannel;
+  on: boolean;
 }
 
 export interface CreateConnectorGrantInput {

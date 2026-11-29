@@ -18,6 +18,11 @@ export const dataExportStatusFixture: Res<identity.ServiceClient, "dataExportSta
   nextAllowedAt: null,
 };
 
+/** `POST /identity/me/step-up/passkey/verify` (identity.passkeyStepUpVerify) */
+export const passkeyStepUpVerifyFixture: Res<identity.ServiceClient, "passkeyStepUpVerify"> = {
+  confirmedAt: "confirmedAt",
+};
+
 /** `POST /identity/me/data-export` (identity.requestDataExport) */
 export const requestDataExportFixture: Res<identity.ServiceClient, "requestDataExport"> = {
   last: null,
@@ -40,6 +45,7 @@ export const stepUpFixture: Res<identity.ServiceClient, "stepUp"> = {
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const identityFixtures = {
   "identity.dataExportStatus": { method: "GET", path: "/identity/me/data-export", response: dataExportStatusFixture },
+  "identity.passkeyStepUpVerify": { method: "POST", path: "/identity/me/step-up/passkey/verify", response: passkeyStepUpVerifyFixture },
   "identity.requestDataExport": { method: "POST", path: "/identity/me/data-export", response: requestDataExportFixture },
   "identity.requestDeletion": { method: "POST", path: "/identity/me/deletion", response: requestDeletionFixture },
   "identity.saveMyProfile": { method: "PATCH", path: "/identity/me/profile", response: saveMyProfileFixture },

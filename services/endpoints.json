@@ -5230,5 +5230,101 @@
     "method": "GET",
     "path": "/people/invites/held-count",
     "resource": "heldInvites"
+  },
+  "audit.auditSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/audit/summary",
+    "resource": "audit"
+  },
+  "audit.revealAuditEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/audit/reveal",
+    "resource": "audit",
+    "invalidates": ["audit"],
+    "idempotent": true
+  },
+  "iam.listCustomRoles": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/iam/custom-roles",
+    "resource": "access"
+  },
+  "iam.createCustomRole": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/iam/custom-roles",
+    "resource": "access",
+    "invalidates": ["access", "me"],
+    "idempotent": true
+  },
+  "iam.updateCustomRole": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/iam/custom-roles/:id",
+    "resource": "access",
+    "invalidates": ["access", "me"],
+    "idempotent": true
+  },
+  "iam.updateGrant": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/iam/grants/:id",
+    "resource": "access",
+    "invalidates": ["access", "me"],
+    "idempotent": true
+  },
+  "settings.scopes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/settings/scopes",
+    "resource": "settings-fw"
+  },
+  "marketing.siteOfferChoices": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/offers",
+    "resource": "marketing"
+  },
+  "marketing.siteTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/teams",
+    "resource": "marketing"
+  },
+  "identity.mySessionLock": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/session-lock",
+    "resource": "session-lock"
+  },
+  "identity.lockMySession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/session-lock",
+    "resource": "session-lock",
+    "invalidates": ["session-lock"],
+    "idempotent": true
+  },
+  "identity.passkeyStepUpVerify": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/step-up/passkey/verify",
+    "resource": "me",
+    "invalidates": ["me"],
+    "idempotent": true
   }
 }

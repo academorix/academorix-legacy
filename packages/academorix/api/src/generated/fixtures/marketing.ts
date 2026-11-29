@@ -3739,6 +3739,87 @@ export const siteEditorFixture: Res<marketing.ServiceClient, "siteEditor"> = {
   canEdit: false,
 };
 
+/** `GET /marketing/site/offers` (marketing.siteOfferChoices) */
+export const siteOfferChoicesFixture: Res<marketing.ServiceClient, "siteOfferChoices"> = {
+  allowed: false,
+  limits: {
+    offers: 1,
+    camps: 1,
+  },
+  offers: [
+    {
+      ref: "ref",
+      type: "sibling",
+      name: "name",
+      status: "live",
+      siblings: null,
+      discount: null,
+      startsOn: null,
+      endsOn: null,
+      appliesTo: {
+        scope: "all",
+        names: ["names"],
+      },
+    },
+  ],
+  camps: [
+    {
+      ref: "ref",
+      name: "name",
+      amountMinor: 1,
+      currency: "currency",
+    },
+  ],
+};
+
+/** `GET /marketing/site/teams` (marketing.siteTeams) */
+export const siteTeamsFixture: Res<marketing.ServiceClient, "siteTeams"> = {
+  teams: [
+    {
+      teamId: "teamId",
+      name: "name",
+      sportKey: "sportKey",
+      ageGroup: "ageGroup",
+      minAge: null,
+      maxAge: null,
+      branchName: null,
+      chosen: false,
+      coach: null,
+      published: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      switches: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      live: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      next: {
+        onSite: false,
+        showCoach: false,
+        showTimetable: false,
+        showResults: false,
+      },
+      changed: false,
+      resultsLocked: false,
+      editable: false,
+    },
+  ],
+  shown: 1,
+  total: 1,
+  changes: 1,
+  canEdit: false,
+};
+
 /** `POST /marketing/campaigns/:campaignId/test-send` (marketing.testSendCampaign) */
 export const testSendCampaignFixture: Res<marketing.ServiceClient, "testSendCampaign"> = {
   results: [
@@ -4645,6 +4726,8 @@ export const marketingFixtures = {
   "marketing.setMyMarketingConsent": { method: "PUT", path: "/me/marketing-consent", response: setMyMarketingConsentFixture },
   "marketing.shortLinks": { method: "GET", path: "/marketing/short-links", response: shortLinksFixture },
   "marketing.siteEditor": { method: "GET", path: "/marketing/site", response: siteEditorFixture },
+  "marketing.siteOfferChoices": { method: "GET", path: "/marketing/site/offers", response: siteOfferChoicesFixture },
+  "marketing.siteTeams": { method: "GET", path: "/marketing/site/teams", response: siteTeamsFixture },
   "marketing.testSendCampaign": { method: "POST", path: "/marketing/campaigns/:campaignId/test-send", response: testSendCampaignFixture },
   "marketing.updateAudience": { method: "PATCH", path: "/marketing/audiences/:audienceId", response: updateAudienceFixture },
   "marketing.updateAutomation": { method: "PATCH", path: "/marketing/automations/:automationId", response: updateAutomationFixture },

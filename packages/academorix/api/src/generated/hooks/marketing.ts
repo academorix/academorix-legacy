@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMuta
 import { endpointSpecs } from "../query-keys";
 
 /*
- * marketing: hooks for 46 registry endpoint(s). Tenant and scope are never parameters
+ * marketing: hooks for 48 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -170,6 +170,14 @@ export const useShortLinks = () =>
 /** `GET /marketing/site` (marketing.siteEditor). Idle while `opts.enabled` is false. */
 export const useSiteEditor = (opts: { enabled?: boolean } = {}) =>
   useEndpointQuery(E.siteEditor, {}, (api) => api.siteEditor(), { enabled: opts.enabled ?? true });
+
+/** `GET /marketing/site/offers` (marketing.siteOfferChoices). Idle while `enabled` is false. */
+export const useSiteOfferChoices = (enabled = true) =>
+  useEndpointQuery(E.siteOfferChoices, {}, (api) => api.siteOfferChoices(), { enabled, retry: false, refetchOnWindowFocus: false });
+
+/** `GET /marketing/site/teams` (marketing.siteTeams). Idle while `enabled` is false. */
+export const useSiteTeams = (enabled = true) =>
+  useEndpointQuery(E.siteTeams, {}, (api) => api.siteTeams(), { enabled, retry: false, refetchOnWindowFocus: false });
 
 /** `POST /marketing/campaigns/:campaignId/test-send` (marketing.testSendCampaign); the idempotency key is added here. Refreshes: marketing. */
 export const useTestSendCampaignMutation = (options?: EndpointMutationOptions) =>

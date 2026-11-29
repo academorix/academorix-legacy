@@ -4,8 +4,10 @@
 
 // Typed fake responses, one module per domain. For tests only: never import from app code.
 export * from "./academy-admin";
+export * from "./access";
 export * from "./assistant";
 export * from "./athletes";
+export * from "./audit";
 export * from "./coach-notes";
 export * from "./commerce";
 export * from "./competition";
@@ -41,6 +43,8 @@ export * from "./safety";
 export * from "./scheduling";
 export * from "./search";
 export * from "./security";
+export * from "./session-lock";
+export * from "./settings-fw";
 export * from "./shares";
 export * from "./support";
 export * from "./tenancy";

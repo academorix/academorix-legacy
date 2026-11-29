@@ -1,6 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
-
-import { useApi } from "./api-context";
+import { endpointKeys } from "../generated/query-keys";
 
 /*
  * The website's offers (sites revamp wave 3g), over `SiteOffersApi` (src/site-offers.ts). The
@@ -8,18 +6,13 @@ import { useApi } from "./api-context";
  *
  *   useSiteOfferChoices   the Choose offers drawer: the sibling rule, promotions and early-bird
  *                         offers of Finance (ended ones marked) and the camps an offer can name
+ *
+ * Generated (ACA-183): the read comes from `generated/hooks/marketing.ts` (`pnpm gen:hooks`;
+ * resource "marketing" in services/endpoints.json, the "marketing" domain of hooks.config.json).
+ * `enabled` is false until the drawer or panel opens; a failure is an answer, so it is not retried
+ * and a focus never refetches it. Nothing here is hand-written.
  */
 
-export const siteOfferKeys = { choices: ["marketing", "site-offers"] as const };
+export const siteOfferKeys = { choices: endpointKeys.marketing.siteOfferChoices() };
 
-/** What the Choose offers drawer lists; `enabled` false until the drawer or panel opens. */
-export function useSiteOfferChoices(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: siteOfferKeys.choices,
-    queryFn: () => api.siteOfferChoices(),
-    enabled,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-}
+export { useSiteOfferChoices } from "../generated/hooks/marketing";

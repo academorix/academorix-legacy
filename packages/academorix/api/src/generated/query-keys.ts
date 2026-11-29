@@ -105,6 +105,42 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  access: {
+    /** `POST /iam/custom-roles` (iam.createCustomRole) */
+    createCustomRole: {
+      resource: "access",
+      op: "create",
+      method: "POST",
+      params: ["description", "groups", "name"],
+      invalidates: ["access", "me"],
+      idempotent: true,
+    },
+    /** `GET /iam/custom-roles` (iam.listCustomRoles) */
+    customRoles: {
+      resource: "access",
+      op: "list",
+      method: "GET",
+      key: ["access", "custom-roles"],
+    },
+    /** `PATCH /iam/custom-roles/:id` (iam.updateCustomRole) */
+    updateCustomRole: {
+      resource: "access",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "description", "groups", "name"],
+      invalidates: ["access", "me"],
+      idempotent: true,
+    },
+    /** `PATCH /iam/grants/:id` (iam.updateGrant) */
+    changeAccessGrant: {
+      resource: "access",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "conditions", "expiresAt", "note"],
+      invalidates: ["access", "me"],
+      idempotent: true,
+    },
+  },
   assistant: {
     /** `GET /ai/settings` (ai.aiSettings) */
     aiSettings: {
@@ -340,6 +376,24 @@ export const endpointSpecs = {
         "events",
         "audit",
       ],
+      idempotent: true,
+    },
+  },
+  audit: {
+    /** `GET /audit/summary` (audit.auditSummary) */
+    auditSummary: {
+      resource: "audit",
+      op: "list",
+      method: "GET",
+      key: ["audit", "summary"],
+    },
+    /** `POST /audit/reveal` (audit.revealAuditEvent) */
+    revealAuditEvent: {
+      resource: "audit",
+      op: "action",
+      method: "POST",
+      params: ["eventId", "reason"],
+      invalidates: ["audit"],
       idempotent: true,
     },
   },
@@ -2747,6 +2801,15 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
     },
+    /** `POST /identity/me/step-up/passkey/verify` (identity.passkeyStepUpVerify) */
+    confirmSecondFactorWithPasskey: {
+      resource: "me",
+      op: "action",
+      method: "POST",
+      params: ["response"],
+      invalidates: ["me"],
+      idempotent: true,
+    },
     /** `POST /identity/me/data-export` (identity.requestDataExport) */
     requestDataExport: {
       resource: "dataExport",
@@ -3127,6 +3190,20 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["marketing", "site"],
+    },
+    /** `GET /marketing/site/offers` (marketing.siteOfferChoices) */
+    siteOfferChoices: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-offers"],
+    },
+    /** `GET /marketing/site/teams` (marketing.siteTeams) */
+    siteTeams: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-teams"],
     },
     /** `POST /marketing/campaigns/:campaignId/test-send` (marketing.testSendCampaign) */
     testSendCampaign: {
@@ -4655,6 +4732,32 @@ export const endpointSpecs = {
       key: ["security", "history"],
     },
   },
+  sessionLock: {
+    /** `POST /identity/me/session-lock` (identity.lockMySession) */
+    lockSession: {
+      resource: "session-lock",
+      op: "create",
+      method: "POST",
+      params: ["reason"],
+      invalidates: ["session-lock"],
+      idempotent: true,
+    },
+    /** `GET /identity/me/session-lock` (identity.mySessionLock) */
+    sessionLockState: {
+      resource: "session-lock",
+      op: "list",
+      method: "GET",
+    },
+  },
+  settingsFw: {
+    /** `GET /settings/scopes` (settings.scopes) */
+    settingsScopes: {
+      resource: "settings-fw",
+      op: "list",
+      method: "GET",
+      key: ["settings-fw", "scopes"],
+    },
+  },
   shares: {
     /** `POST /development/shares` (development.createShareLink) */
     createShareLink: {
@@ -6107,6 +6210,9 @@ export const endpointKeys = {
     domainConnectOfferFor: (params: object = {}) => endpointKey(endpointSpecs.academyAdmin.domainConnectOfferFor, params),
     sandbox: () => endpointKey(endpointSpecs.academyAdmin.sandbox),
   },
+  access: {
+    customRoles: () => endpointKey(endpointSpecs.access.customRoles),
+  },
   assistant: {
     aiSettings: () => endpointKey(endpointSpecs.assistant.aiSettings),
     myAssistantJobs: () => endpointKey(endpointSpecs.assistant.myAssistantJobs),
@@ -6118,6 +6224,9 @@ export const endpointKeys = {
     adminAthletePage: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletePage, params),
     infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
+  },
+  audit: {
+    auditSummary: () => endpointKey(endpointSpecs.audit.auditSummary),
   },
   coachNotes: {
     athleteNotes: (athleteId: unknown) => endpointKey(endpointSpecs.coachNotes.athleteNotes, { athleteId }),
@@ -6302,6 +6411,8 @@ export const endpointKeys = {
     infiniteReferrals: (params: object = {}) => infiniteKey(endpointSpecs.marketing.referrals, params),
     shortLinks: () => endpointKey(endpointSpecs.marketing.shortLinks),
     siteEditor: () => endpointKey(endpointSpecs.marketing.siteEditor),
+    siteOfferChoices: () => endpointKey(endpointSpecs.marketing.siteOfferChoices),
+    siteTeams: () => endpointKey(endpointSpecs.marketing.siteTeams),
     smsProvider: () => endpointKey(endpointSpecs.marketing.smsProvider),
   },
   match: {
@@ -6413,6 +6524,12 @@ export const endpointKeys = {
     mySecurity: () => endpointKey(endpointSpecs.security.mySecurity),
     mySignInHistoryPage: (params: object = {}) => endpointKey(endpointSpecs.security.mySignInHistoryPage, params),
     infiniteMySignInHistoryPage: (params: object = {}) => infiniteKey(endpointSpecs.security.mySignInHistoryPage, params),
+  },
+  sessionLock: {
+    sessionLockState: () => endpointKey(endpointSpecs.sessionLock.sessionLockState),
+  },
+  settingsFw: {
+    settingsScopes: () => endpointKey(endpointSpecs.settingsFw.settingsScopes),
   },
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
@@ -6530,8 +6647,10 @@ export const endpointKeys = {
 export const resourceRoots = {
   academyAdmin: ["admin"],
   academyClosure: ["academyClosure"],
+  access: ["access"],
   assistant: ["assistant"],
   athletes: ["admin", "athlete"],
+  audit: ["audit"],
   coachNotes: ["coachNotes"],
   commerce: ["commerce"],
   competition: ["competition"],
@@ -6577,6 +6696,8 @@ export const resourceRoots = {
   schedule: ["schedule"],
   search: ["search"],
   security: ["security"],
+  "session-lock": ["session-lock"],
+  "settings-fw": ["settings-fw"],
   shares: ["shares"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],

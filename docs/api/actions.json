@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 636,
+  "withResource": 648,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -7605,7 +7605,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "audit",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -7922,8 +7922,10 @@
    "risk": "L4",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "audit",
+   "invalidates": [
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -38784,8 +38786,11 @@
    "audit": [
     "custom_role.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "access",
+   "invalidates": [
+    "access",
+    "me"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -39333,7 +39338,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "access",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -40146,8 +40151,11 @@
    "audit": [
     "custom_role.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "access",
+   "invalidates": [
+    "access",
+    "me"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -40193,8 +40201,11 @@
    "audit": [
     "grant.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "access",
+   "invalidates": [
+    "access",
+    "me"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -42106,8 +42117,10 @@
    "risk": null,
    "idempotency": "optional",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "session-lock",
+   "invalidates": [
+    "session-lock"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -42708,7 +42721,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "session-lock",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -43193,8 +43206,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "me",
+   "invalidates": [
+    "me"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -53554,7 +53569,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53918,7 +53933,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -80295,7 +80310,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "settings-fw",
    "invalidates": [],
    "app": null,
    "live": false,

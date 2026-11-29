@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } f
 import { endpointSpecs } from "../query-keys";
 
 /*
- * identity: hooks for 5 registry endpoint(s). Tenant and scope are never parameters
+ * identity: hooks for 6 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -17,6 +17,10 @@ const E = endpointSpecs.identity;
 /** `GET /identity/me/data-export` (identity.dataExportStatus). */
 export const useDataExportStatus = () =>
   useEndpointQuery(E.dataExportStatus, {}, (api) => api.dataExportStatus());
+
+/** `POST /identity/me/step-up/passkey/verify` (identity.passkeyStepUpVerify); the idempotency key is added here. Refreshes: me. */
+export const useConfirmSecondFactorWithPasskeyMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.confirmSecondFactorWithPasskey, (api, input: In<"confirmSecondFactorWithPasskey">) => api.confirmSecondFactorWithPasskey(input), options);
 
 /** `POST /identity/me/data-export` (identity.requestDataExport); the idempotency key is added here. Refreshes: dataExport. */
 export const useRequestDataExportMutation = (options?: EndpointMutationOptions) =>

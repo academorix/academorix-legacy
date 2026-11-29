@@ -1,7 +1,8 @@
 import type { SiteTeamStageInput, SiteTeamsView } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { withIdempotencyKey } from "../endpoint-registry";
+import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
 
 /*
@@ -15,20 +16,18 @@ import { useApi } from "./api-context";
  *
  * The server says who may change what (`canEdit`, `editable`), what a coach's answer lets show and
  * that an under-9 group never shows results; the screen only draws it.
+ *
+ * Generated (ACA-183): the read comes from `generated/hooks/marketing.ts` (`pnpm gen:hooks`;
+ * resource "marketing" in services/endpoints.json, the "marketing" domain of hooks.config.json).
+ *
+ * Stays here, with its reason: the three writes answer with the whole page, which replaces the
+ * cached read at once (`setQueryData`) instead of waiting for a refetch; a generated write only
+ * refreshes.
  */
 
-export const siteTeamKeys = { page: ["marketing", "site-teams"] as const };
+export const siteTeamKeys = { page: endpointKeys.marketing.siteTeams() };
 
-export function useSiteTeams(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: siteTeamKeys.page,
-    queryFn: () => api.siteTeams(),
-    enabled,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-}
+export { useSiteTeams } from "../generated/hooks/marketing";
 
 function useTeamsWrite<I extends object>(
   call: (

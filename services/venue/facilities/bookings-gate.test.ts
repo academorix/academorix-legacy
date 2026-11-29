@@ -14,7 +14,7 @@ import {
   moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
-import { at, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { at, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { gate } from "./gate";
 
 /*

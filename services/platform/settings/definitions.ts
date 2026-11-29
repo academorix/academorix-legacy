@@ -7,7 +7,7 @@ import calendar from "../../academy/calendar-sync/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";
 import community from "../../comms/community/settings-definitions";
 import config from "../config/settings";
-import facilities from "../../academy/facilities/settings-definitions";
+import facilities from "../../venue/facilities/settings-definitions";
 import files from "../files/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
 import documents from "../../care/documents/settings-definitions";
@@ -25,7 +25,7 @@ import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
 import verification from "../verification/settings-definitions";
-import videoAnalysis from "../../coaching/video-analysis/settings-definitions";
+import videoAnalysis from "../../vision/video-analysis/settings-definitions";
 import workforce from "../../academy/workforce/settings-definitions";
 
 /*
@@ -90,7 +90,7 @@ export const PRODUCT_DEFINITIONS: readonly ProductDefinitions[] = [
   { product: "academorix", unit: "services/academy/scheduling", file: scheduling },
   { product: "academorix", unit: "services/academy/attendance", file: attendance },
   { product: "platform", unit: "services/platform/notifications", file: notifications },
-  { product: "venue", unit: "services/academy/facilities", file: facilities },
+  { product: "venue", unit: "services/venue/facilities", file: facilities },
   { product: "studio", unit: "services/coaching/studio", file: studio },
   { product: "academorix", unit: "services/coaching/development", file: development },
   { product: "platform", unit: "services/platform/ai", file: ai },
@@ -101,7 +101,7 @@ export const PRODUCT_DEFINITIONS: readonly ProductDefinitions[] = [
   // Document expiry reminder days (ACA-1867).
   { product: "care", unit: "services/care/documents", file: documents },
   { product: "academorix", unit: "services/academy/calendar-sync", file: calendar },
-  { product: "vision", unit: "services/coaching/video-analysis", file: videoAnalysis },
+  { product: "vision", unit: "services/vision/video-analysis", file: videoAnalysis },
   // sites.forms.botCheck (ACA-1059).
   { product: "platform", unit: "services/platform/forms", file: forms },
   // Not in the placement table yet (`UNPLACED_UNITS` in the test); its own product by name.

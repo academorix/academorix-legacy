@@ -2,7 +2,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { facilities, scheduling } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
-import { at, dayFromNow, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import {
+  at,
+  dayFromNow,
+  oneOff,
+  opsWorld,
+  type OpsWorld,
+} from "../../academy/scheduling/test-world";
 import { BookingRow } from "./entities";
 import { getOrm } from "./orm";
 

@@ -7,10 +7,10 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { video_analysis } from "./video_analysis";
 import type { assistant } from "./assistant";
 import type { ai } from "./ai";
 import type { tenancy } from "./tenancy";
+import type { video_analysis } from "./video_analysis";
 
 /**
  * support — consented, audited support access (spec 046): Support Grants (account / academy,

@@ -587,7 +587,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/facilities/events.ts",
+   "source": "services/venue/facilities/events.ts",
    "subscriptions": [
     {
      "name": "commerce-void-booking-order",
@@ -606,7 +606,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/facilities/events.ts",
+   "source": "services/venue/facilities/events.ts",
    "subscriptions": [
     {
      "name": "commerce-booking-order",
@@ -815,17 +815,17 @@
     {
      "name": "video-analysis-consent",
      "service": "video-analysis",
-     "source": "services/coaching/video-analysis/internal.ts"
+     "source": "services/vision/video-analysis/internal.ts"
     },
     {
      "name": "video-highlights-consent",
      "service": "video-analysis",
-     "source": "services/coaching/video-analysis/highlights-internal.ts"
+     "source": "services/vision/video-analysis/highlights-internal.ts"
     },
     {
      "name": "video-skills-consent",
      "service": "video-analysis",
-     "source": "services/coaching/video-analysis/skills-internal.ts"
+     "source": "services/vision/video-analysis/skills-internal.ts"
     },
     {
      "name": "wearables-family-consent",
@@ -1136,7 +1136,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/facilities/events.ts",
+   "source": "services/venue/facilities/events.ts",
    "subscriptions": [
     {
      "name": "scheduling-facility-occupancy",
@@ -2497,7 +2497,7 @@
     {
      "name": "video-skills-settings-cache",
      "service": "video-analysis",
-     "source": "services/coaching/video-analysis/skills-settings.ts"
+     "source": "services/vision/video-analysis/skills-settings.ts"
     },
     {
      "name": "workforce-settings-cache",
@@ -2839,7 +2839,7 @@
     {
      "name": "facilities-tenant-erasure",
      "service": "facilities",
-     "source": "services/academy/facilities/erasure.ts"
+     "source": "services/venue/facilities/erasure.ts"
     },
     {
      "name": "files-tenant-erasure",
@@ -2974,7 +2974,7 @@
     {
      "name": "video-analysis-tenant-erasure",
      "service": "video-analysis",
-     "source": "services/coaching/video-analysis/erasure.ts"
+     "source": "services/vision/video-analysis/erasure.ts"
     },
     {
      "name": "wallet-tenant-erasure",
@@ -3099,7 +3099,7 @@
     {
      "name": "video-trial-consent",
      "service": "video-analysis",
-     "source": "services/coaching/video-analysis/trial-day-api.ts"
+     "source": "services/vision/video-analysis/trial-day-api.ts"
     }
    ]
   },
@@ -3913,7 +3913,7 @@
    "service": "video-analysis",
    "schedule": "25 3 * * *",
    "every": null,
-   "source": "services/coaching/video-analysis/skills-internal.ts"
+   "source": "services/vision/video-analysis/skills-internal.ts"
   },
   {
    "name": "studio-event-map-retention",
@@ -4074,28 +4074,28 @@
    "service": "video-analysis",
    "schedule": null,
    "every": "10m",
-   "source": "services/coaching/video-analysis/worker-api.ts"
+   "source": "services/vision/video-analysis/worker-api.ts"
   },
   {
    "name": "video-highlights-retention",
    "service": "video-analysis",
    "schedule": "45 3 * * *",
    "every": null,
-   "source": "services/coaching/video-analysis/highlights-internal.ts"
+   "source": "services/vision/video-analysis/highlights-internal.ts"
   },
   {
    "name": "video-raw-retention",
    "service": "video-analysis",
    "schedule": "15 3 * * *",
    "every": null,
-   "source": "services/coaching/video-analysis/internal.ts"
+   "source": "services/vision/video-analysis/internal.ts"
   },
   {
    "name": "video-trial-retention",
    "service": "video-analysis",
    "schedule": "55 3 * * *",
    "every": null,
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "name": "webhooks-purge-deliveries",

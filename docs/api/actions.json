@@ -29703,7 +29703,7 @@
     "type": "BlockResultWire",
     "hash": "bd9a9732685b"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.attachBookingOrder",
@@ -29746,7 +29746,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.bookFacility",
@@ -29799,7 +29799,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.bookableFacilities",
@@ -29846,7 +29846,7 @@
     "type": null,
     "hash": "d64585ca03d4"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/venue/facilities/api.ts"
   },
   {
    "key": "facilities.cancelFacilityBooking",
@@ -29895,7 +29895,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.cancelFacilityHireSeries",
@@ -29944,7 +29944,7 @@
     "type": null,
     "hash": "e0853ff27cd0"
    },
-   "source": "services/academy/facilities/series.ts"
+   "source": "services/venue/facilities/series.ts"
   },
   {
    "key": "facilities.cancelMyFacilityBooking",
@@ -29992,7 +29992,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.confirmBookingPayment",
@@ -30035,7 +30035,7 @@
     "type": null,
     "hash": "3d79b30718aa"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.createFacilityBooking",
@@ -30086,7 +30086,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.createFacilityHireSeries",
@@ -30138,7 +30138,7 @@
     "type": "HireSeriesViewWire",
     "hash": "88cdc8005e30"
    },
-   "source": "services/academy/facilities/series.ts"
+   "source": "services/venue/facilities/series.ts"
   },
   {
    "key": "facilities.createHireExtra",
@@ -30189,7 +30189,7 @@
     "type": "HireExtraWire",
     "hash": "104950753e94"
    },
-   "source": "services/academy/facilities/hire-extras.ts"
+   "source": "services/venue/facilities/hire-extras.ts"
   },
   {
    "key": "facilities.createHireQuote",
@@ -30242,7 +30242,7 @@
     "type": "HireQuoteWire",
     "hash": "732deb2dae5c"
    },
-   "source": "services/academy/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/hire-quotes.ts"
   },
   {
    "key": "facilities.demoCoverage",
@@ -30287,7 +30287,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/academy/facilities/demo-data.ts"
+   "source": "services/venue/facilities/demo-data.ts"
   },
   {
    "key": "facilities.draftVenueFromText",
@@ -30335,7 +30335,7 @@
     "type": "VenueDraftWire",
     "hash": "71306a092f3e"
    },
-   "source": "services/academy/facilities/venue-draft-ai.ts"
+   "source": "services/venue/facilities/venue-draft-ai.ts"
   },
   {
    "key": "facilities.facilities",
@@ -30383,7 +30383,7 @@
     "type": null,
     "hash": "4eac684dc901"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.facilityAvailability",
@@ -30430,7 +30430,7 @@
     "type": null,
     "hash": "bda239cc66ae"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/venue/facilities/api.ts"
   },
   {
    "key": "facilities.facilityBookings",
@@ -30478,7 +30478,7 @@
     "type": null,
     "hash": "f86bf6e0fea9"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.facilityDay",
@@ -30523,7 +30523,7 @@
     "type": null,
     "hash": "6ac3b89130ef"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/venue/facilities/api.ts"
   },
   {
    "key": "facilities.facilityHireSeries",
@@ -30571,7 +30571,7 @@
     "type": null,
     "hash": "2c701af2534f"
    },
-   "source": "services/academy/facilities/series.ts"
+   "source": "services/venue/facilities/series.ts"
   },
   {
    "key": "facilities.facilityUtilisation",
@@ -30616,7 +30616,7 @@
     "type": null,
     "hash": "f4980a9d215f"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/venue/facilities/api.ts"
   },
   {
    "key": "facilities.hireExtras",
@@ -30665,7 +30665,7 @@
     "type": null,
     "hash": "c75e40968d2d"
    },
-   "source": "services/academy/facilities/hire-extras.ts"
+   "source": "services/venue/facilities/hire-extras.ts"
   },
   {
    "key": "facilities.hireQuote",
@@ -30715,7 +30715,7 @@
     "type": "HireQuoteWire",
     "hash": "732deb2dae5c"
    },
-   "source": "services/academy/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/hire-quotes.ts"
   },
   {
    "key": "facilities.hireQuotes",
@@ -30765,7 +30765,7 @@
     "type": null,
     "hash": "8ac4b8893203"
    },
-   "source": "services/academy/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/hire-quotes.ts"
   },
   {
    "key": "facilities.hireTerms",
@@ -30814,7 +30814,7 @@
     "type": null,
     "hash": "3b6119ffe2c5"
    },
-   "source": "services/academy/facilities/hire-terms.ts"
+   "source": "services/venue/facilities/hire-terms.ts"
   },
   {
    "key": "facilities.myFacilityBookings",
@@ -30860,7 +30860,7 @@
     "type": null,
     "hash": "f86bf6e0fea9"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/venue/facilities/api.ts"
   },
   {
    "key": "facilities.previewFacilityBooking",
@@ -30907,7 +30907,7 @@
     "type": null,
     "hash": "1e0ded4b00b8"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.previewFacilityHireSeries",
@@ -30954,7 +30954,7 @@
     "type": "HireSeriesPreviewWire",
     "hash": "52887772495b"
    },
-   "source": "services/academy/facilities/series.ts"
+   "source": "services/venue/facilities/series.ts"
   },
   {
    "key": "facilities.publishVenue",
@@ -31002,7 +31002,7 @@
     "type": "VenueModelWire",
     "hash": "1ef18d511b20"
    },
-   "source": "services/academy/facilities/venues.ts"
+   "source": "services/venue/facilities/venues.ts"
   },
   {
    "key": "facilities.purgeAll",
@@ -31047,7 +31047,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/facilities/demo-purge.ts"
+   "source": "services/venue/facilities/demo-purge.ts"
   },
   {
    "key": "facilities.purgeReviewTenant",
@@ -31090,7 +31090,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/facilities/demo-purge.ts"
+   "source": "services/venue/facilities/demo-purge.ts"
   },
   {
    "key": "facilities.purgeSample",
@@ -31133,7 +31133,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/academy/facilities/demo-purge.ts"
+   "source": "services/venue/facilities/demo-purge.ts"
   },
   {
    "key": "facilities.removeFacilityBlock",
@@ -31180,7 +31180,7 @@
     "type": null,
     "hash": "99631f8ebfac"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.replaceHireQuote",
@@ -31233,7 +31233,7 @@
     "type": "HireQuoteWire",
     "hash": "732deb2dae5c"
    },
-   "source": "services/academy/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/hire-quotes.ts"
   },
   {
    "key": "facilities.restoreVenueVersion",
@@ -31281,7 +31281,7 @@
     "type": "VenueModelWire",
     "hash": "1ef18d511b20"
    },
-   "source": "services/academy/facilities/venues.ts"
+   "source": "services/venue/facilities/venues.ts"
   },
   {
    "key": "facilities.saveVenueDraft",
@@ -31329,7 +31329,7 @@
     "type": "VenueModelWire",
     "hash": "1ef18d511b20"
    },
-   "source": "services/academy/facilities/venues.ts"
+   "source": "services/venue/facilities/venues.ts"
   },
   {
    "key": "facilities.setFacilitySettings",
@@ -31376,7 +31376,7 @@
     "type": null,
     "hash": "1e6a56849f7e"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.setHireExtraActive",
@@ -31427,7 +31427,7 @@
     "type": "HireExtraWire",
     "hash": "104950753e94"
    },
-   "source": "services/academy/facilities/hire-extras.ts"
+   "source": "services/venue/facilities/hire-extras.ts"
   },
   {
    "key": "facilities.setHireQuoteStatus",
@@ -31479,7 +31479,7 @@
     "type": "HireQuoteWire",
     "hash": "732deb2dae5c"
    },
-   "source": "services/academy/facilities/hire-quotes.ts"
+   "source": "services/venue/facilities/hire-quotes.ts"
   },
   {
    "key": "facilities.setHireTerms",
@@ -31531,7 +31531,7 @@
     "type": "HireTermsWire",
     "hash": "431d14a4afae"
    },
-   "source": "services/academy/facilities/hire-terms.ts"
+   "source": "services/venue/facilities/hire-terms.ts"
   },
   {
    "key": "facilities.setHireTermsOff",
@@ -31583,7 +31583,7 @@
     "type": null,
     "hash": "fff05f5aabc9"
    },
-   "source": "services/academy/facilities/hire-terms.ts"
+   "source": "services/venue/facilities/hire-terms.ts"
   },
   {
    "key": "facilities.settleFacilityDeposit",
@@ -31632,7 +31632,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/series.ts"
+   "source": "services/venue/facilities/series.ts"
   },
   {
    "key": "facilities.siteSpaceAvailability",
@@ -31675,7 +31675,7 @@
     "type": "SiteSpaceAvailabilityWire",
     "hash": "5cdfd7f6355d"
    },
-   "source": "services/academy/facilities/hire-availability.ts"
+   "source": "services/venue/facilities/hire-availability.ts"
   },
   {
    "key": "facilities.skipFacilityHireOccurrence",
@@ -31725,7 +31725,7 @@
     "type": "HireSeriesViewWire",
     "hash": "88cdc8005e30"
    },
-   "source": "services/academy/facilities/series.ts"
+   "source": "services/venue/facilities/series.ts"
   },
   {
    "key": "facilities.subdivideFacility",
@@ -31772,7 +31772,7 @@
     "type": null,
     "hash": "3eb2dcf378da"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.updateFacility",
@@ -31819,7 +31819,7 @@
     "type": "FacilityViewWire",
     "hash": "3866f679c802"
    },
-   "source": "services/academy/facilities/endpoints.ts"
+   "source": "services/venue/facilities/endpoints.ts"
   },
   {
    "key": "facilities.updateHireExtra",
@@ -31870,7 +31870,7 @@
     "type": "HireExtraWire",
     "hash": "104950753e94"
    },
-   "source": "services/academy/facilities/hire-extras.ts"
+   "source": "services/venue/facilities/hire-extras.ts"
   },
   {
    "key": "facilities.venueImagery",
@@ -31915,7 +31915,7 @@
     "type": "VenueImageryWire",
     "hash": "66e0c8ec3413"
    },
-   "source": "services/academy/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/map-imagery.ts"
   },
   {
    "key": "facilities.venueImageryGlyphs",
@@ -31960,7 +31960,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/academy/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/map-imagery.ts"
   },
   {
    "key": "facilities.venueImagerySprite",
@@ -32005,7 +32005,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/academy/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/map-imagery.ts"
   },
   {
    "key": "facilities.venueImageryStyle",
@@ -32050,7 +32050,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/academy/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/map-imagery.ts"
   },
   {
    "key": "facilities.venueImageryTile",
@@ -32095,7 +32095,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/academy/facilities/map-imagery.ts"
+   "source": "services/venue/facilities/map-imagery.ts"
   },
   {
    "key": "facilities.venueLive",
@@ -32140,7 +32140,7 @@
     "type": "VenueLiveWire",
     "hash": "1d526c464dbb"
    },
-   "source": "services/academy/facilities/venue-live.ts"
+   "source": "services/venue/facilities/venue-live.ts"
   },
   {
    "key": "facilities.venueModel",
@@ -32186,7 +32186,7 @@
     "type": "VenueModelWire",
     "hash": "1ef18d511b20"
    },
-   "source": "services/academy/facilities/venues.ts"
+   "source": "services/venue/facilities/venues.ts"
   },
   {
    "key": "facilities.venueVersions",
@@ -32232,7 +32232,7 @@
     "type": null,
     "hash": "57fcda04ce50"
    },
-   "source": "services/academy/facilities/venues.ts"
+   "source": "services/venue/facilities/venues.ts"
   },
   {
    "key": "facilities.venues",
@@ -32278,7 +32278,7 @@
     "type": null,
     "hash": "3631be8087cf"
    },
-   "source": "services/academy/facilities/venues.ts"
+   "source": "services/venue/facilities/venues.ts"
   },
   {
    "key": "files.assistantAttachmentCheck",
@@ -104806,7 +104806,7 @@
     "type": "VideoEventWire",
     "hash": "66c70a9c1137"
    },
-   "source": "services/coaching/video-analysis/events-api.ts"
+   "source": "services/vision/video-analysis/events-api.ts"
   },
   {
    "key": "video-analysis.approveHighlight",
@@ -104859,7 +104859,7 @@
     "type": "HighlightReelWire",
     "hash": "7877e8c78fe2"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts"
+   "source": "services/vision/video-analysis/highlights-api.ts"
   },
   {
    "key": "video-analysis.approveMatch",
@@ -104913,7 +104913,7 @@
     "type": "VideoMatchWire",
     "hash": "234cf10d5653"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.assessTrialVideo",
@@ -104964,7 +104964,7 @@
     "type": "TrialAssessCutWire",
     "hash": "fc45c278be14"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.batchPoll",
@@ -105007,7 +105007,7 @@
     "type": "PollOutcome",
     "hash": "fdab318224c6"
    },
-   "source": "services/coaching/video-analysis/worker-api.ts"
+   "source": "services/vision/video-analysis/worker-api.ts"
   },
   {
    "key": "video-analysis.cancelMatchAnalysis",
@@ -105058,7 +105058,7 @@
     "type": "VideoMatchWire",
     "hash": "234cf10d5653"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.closeSkillChallenge",
@@ -105103,7 +105103,7 @@
     "type": "SkillChallengeWire",
     "hash": "ec29f552bdc1"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.createSkillChallenge",
@@ -105148,7 +105148,7 @@
     "type": "SkillChallengeWire",
     "hash": "ec29f552bdc1"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.createTrialVideo",
@@ -105196,7 +105196,7 @@
     "type": "TrialVideoSessionWire",
     "hash": "8faced132b9b"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.createVideoMatch",
@@ -105247,7 +105247,7 @@
     "type": "VideoMatchWire",
     "hash": "234cf10d5653"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.cutMatchHighlights",
@@ -105302,7 +105302,7 @@
     "type": "HighlightCutWire",
     "hash": "f992a9c9dba8"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts"
+   "source": "services/vision/video-analysis/highlights-api.ts"
   },
   {
    "key": "video-analysis.deleteSkillAttempt",
@@ -105347,7 +105347,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.deleteTrialVideo",
@@ -105395,7 +105395,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.deleteVideoMatch",
@@ -105446,7 +105446,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.demoCoverage",
@@ -105491,7 +105491,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/coaching/video-analysis/demo-data.ts"
+   "source": "services/vision/video-analysis/demo-data.ts"
   },
   {
    "key": "video-analysis.fixtureHighlightReels",
@@ -105540,7 +105540,7 @@
     "type": "FixtureHighlightsWire",
     "hash": "4471eb0cd026"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts"
+   "source": "services/vision/video-analysis/highlights-api.ts"
   },
   {
    "key": "video-analysis.highlightQueue",
@@ -105590,7 +105590,7 @@
     "type": null,
     "hash": "26e4b7b4c076"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts"
+   "source": "services/vision/video-analysis/highlights-api.ts"
   },
   {
    "key": "video-analysis.highlightRetentionDaily",
@@ -105635,7 +105635,7 @@
     "type": null,
     "hash": "636330730ecd"
    },
-   "source": "services/coaching/video-analysis/highlights-internal.ts"
+   "source": "services/vision/video-analysis/highlights-internal.ts"
   },
   {
    "key": "video-analysis.highlightReview",
@@ -105684,7 +105684,7 @@
     "type": "HighlightReviewWire",
     "hash": "aba994baeec0"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts"
+   "source": "services/vision/video-analysis/highlights-api.ts"
   },
   {
    "key": "video-analysis.highlightStoryCandidates",
@@ -105737,7 +105737,7 @@
     "type": null,
     "hash": "dc5df4a72030"
    },
-   "source": "services/coaching/video-analysis/highlights-internal.ts"
+   "source": "services/vision/video-analysis/highlights-internal.ts"
   },
   {
    "key": "video-analysis.matchCalibration",
@@ -105789,7 +105789,7 @@
     "type": "VideoCalibrationWire",
     "hash": "2769063dfb5c"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.matchDayHighlights",
@@ -105841,7 +105841,7 @@
     "type": "FixtureHighlightsWire",
     "hash": "4471eb0cd026"
    },
-   "source": "services/coaching/video-analysis/highlights-internal.ts"
+   "source": "services/vision/video-analysis/highlights-internal.ts"
   },
   {
    "key": "video-analysis.matchIdentities",
@@ -105891,7 +105891,7 @@
     "type": "VideoIdentitiesWire",
     "hash": "2d5e51717f08"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.matchMoment",
@@ -105940,7 +105940,7 @@
     "type": "VideoMomentWire",
     "hash": "fdf290973cf3"
    },
-   "source": "services/coaching/video-analysis/moment.ts"
+   "source": "services/vision/video-analysis/moment.ts"
   },
   {
    "key": "video-analysis.matchUploaded",
@@ -105991,7 +105991,7 @@
     "type": "VideoMatchWire",
     "hash": "234cf10d5653"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.myVideoJobs",
@@ -106036,7 +106036,7 @@
     "type": null,
     "hash": "e34a1511e339"
    },
-   "source": "services/coaching/video-analysis/jobs-api.ts"
+   "source": "services/vision/video-analysis/jobs-api.ts"
   },
   {
    "key": "video-analysis.openMomentInStudio",
@@ -106086,7 +106086,7 @@
     "type": "VideoMomentBoardWire",
     "hash": "d772ed75a209"
    },
-   "source": "services/coaching/video-analysis/moment.ts"
+   "source": "services/vision/video-analysis/moment.ts"
   },
   {
    "key": "video-analysis.playHighlight",
@@ -106136,7 +106136,7 @@
     "type": "HighlightPlayWire",
     "hash": "aab3da80ee20"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts"
+   "source": "services/vision/video-analysis/highlights-api.ts"
   },
   {
    "key": "video-analysis.playTrialClipLink",
@@ -106182,7 +106182,7 @@
     "type": "TrialClipPlayWire",
     "hash": "330a25b76d72"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.purgeAll",
@@ -106227,7 +106227,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/coaching/video-analysis/demo-purge.ts"
+   "source": "services/vision/video-analysis/demo-purge.ts"
   },
   {
    "key": "video-analysis.purgeReviewTenant",
@@ -106270,7 +106270,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/coaching/video-analysis/demo-purge.ts"
+   "source": "services/vision/video-analysis/demo-purge.ts"
   },
   {
    "key": "video-analysis.purgeSample",
@@ -106313,7 +106313,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/coaching/video-analysis/demo-purge.ts"
+   "source": "services/vision/video-analysis/demo-purge.ts"
   },
   {
    "key": "video-analysis.purgeSampleResults",
@@ -106358,7 +106358,7 @@
     "type": "VideoSamplePurgeWire",
     "hash": "b9fe94c5cbb1"
    },
-   "source": "services/coaching/video-analysis/sample-purge.ts"
+   "source": "services/vision/video-analysis/sample-purge.ts"
   },
   {
    "key": "video-analysis.rejectHighlight",
@@ -106410,7 +106410,7 @@
     "type": "HighlightReelWire",
     "hash": "7877e8c78fe2"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts"
+   "source": "services/vision/video-analysis/highlights-api.ts"
   },
   {
    "key": "video-analysis.removeVideoEvent",
@@ -106459,7 +106459,7 @@
     "type": null,
     "hash": "df09302b7d9d"
    },
-   "source": "services/coaching/video-analysis/events-api.ts"
+   "source": "services/vision/video-analysis/events-api.ts"
   },
   {
    "key": "video-analysis.requestMatchUpload",
@@ -106509,7 +106509,7 @@
     "type": "VideoUploadStartWire",
     "hash": "852830fc585f"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.requestSkillUpload",
@@ -106552,7 +106552,7 @@
     "type": "SkillUploadStartWire",
     "hash": "b3bebcd05859"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.requestTrialVideoUpload",
@@ -106598,7 +106598,7 @@
     "type": "VideoUploadStartWire",
     "hash": "852830fc585f"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.restoreVideoEvent",
@@ -106647,7 +106647,7 @@
     "type": "VideoEventWire",
     "hash": "66c70a9c1137"
    },
-   "source": "services/coaching/video-analysis/events-api.ts"
+   "source": "services/vision/video-analysis/events-api.ts"
   },
   {
    "key": "video-analysis.retentionDaily",
@@ -106692,7 +106692,7 @@
     "type": null,
     "hash": "f06a9de6e4c9"
    },
-   "source": "services/coaching/video-analysis/internal.ts"
+   "source": "services/vision/video-analysis/internal.ts"
   },
   {
    "key": "video-analysis.retryMatchAnalysis",
@@ -106743,7 +106743,7 @@
     "type": "VideoMatchWire",
     "hash": "234cf10d5653"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.reviewSkillAttempt",
@@ -106788,7 +106788,7 @@
     "type": "SkillAttemptWire",
     "hash": "c433dc8b846a"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.saveTrialVideoSettings",
@@ -106839,7 +106839,7 @@
     "type": "TrialVideoSettingsWire",
     "hash": "b0277ec15bcf"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.setMatchCalibration",
@@ -106892,7 +106892,7 @@
     "type": "VideoCalibrationWire",
     "hash": "2769063dfb5c"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.setTrackIdentity",
@@ -106943,7 +106943,7 @@
     "type": "VideoIdentityWire",
     "hash": "986fa1cdc946"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.setTrialTrack",
@@ -106991,7 +106991,7 @@
     "type": "TrialVideoSlotWire",
     "hash": "7f1ce4aa6286"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.skillChallenge",
@@ -107034,7 +107034,7 @@
     "type": "SkillChallengeDetailWire",
     "hash": "f28b8e890b56"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.skillTeams",
@@ -107077,7 +107077,7 @@
     "type": null,
     "hash": "7c52cceef4a1"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.skillUploaded",
@@ -107120,7 +107120,7 @@
     "type": "SkillAttemptWire",
     "hash": "c433dc8b846a"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.skillsRetentionDaily",
@@ -107165,7 +107165,7 @@
     "type": null,
     "hash": "f06a9de6e4c9"
    },
-   "source": "services/coaching/video-analysis/skills-internal.ts"
+   "source": "services/vision/video-analysis/skills-internal.ts"
   },
   {
    "key": "video-analysis.startSkillAttempt",
@@ -107208,7 +107208,7 @@
     "type": "SkillAttemptWire",
     "hash": "c433dc8b846a"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.submitJobResult",
@@ -107260,7 +107260,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/coaching/video-analysis/internal.ts"
+   "source": "services/vision/video-analysis/internal.ts"
   },
   {
    "key": "video-analysis.submitSkillResult",
@@ -107305,7 +107305,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/coaching/video-analysis/skills-internal.ts"
+   "source": "services/vision/video-analysis/skills-internal.ts"
   },
   {
    "key": "video-analysis.teamSkillChallenges",
@@ -107348,7 +107348,7 @@
     "type": "SkillTeamChallengesWire",
     "hash": "3592164f4521"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts"
+   "source": "services/vision/video-analysis/skills-api.ts"
   },
   {
    "key": "video-analysis.trialRetentionDaily",
@@ -107394,7 +107394,7 @@
     "type": null,
     "hash": "b9df5ea30ed8"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.trialVideoSettings",
@@ -107443,7 +107443,7 @@
     "type": "TrialVideoSettingsWire",
     "hash": "b0277ec15bcf"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.trialVideoSlot",
@@ -107489,7 +107489,7 @@
     "type": "TrialVideoSlotWire",
     "hash": "7f1ce4aa6286"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.trialVideoUploaded",
@@ -107537,7 +107537,7 @@
     "type": "TrialVideoSessionWire",
     "hash": "8faced132b9b"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.trialistVideo",
@@ -107583,7 +107583,7 @@
     "type": "TrialistLookupWire",
     "hash": "73d445d33db6"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts"
+   "source": "services/vision/video-analysis/trial-day-api.ts"
   },
   {
    "key": "video-analysis.updateVideoEvent",
@@ -107632,7 +107632,7 @@
     "type": "VideoEventWire",
     "hash": "66c70a9c1137"
    },
-   "source": "services/coaching/video-analysis/events-api.ts"
+   "source": "services/vision/video-analysis/events-api.ts"
   },
   {
    "key": "video-analysis.videoEvents",
@@ -107682,7 +107682,7 @@
     "type": "VideoEventsWire",
     "hash": "6a058235cec8"
    },
-   "source": "services/coaching/video-analysis/events-api.ts"
+   "source": "services/vision/video-analysis/events-api.ts"
   },
   {
    "key": "video-analysis.videoMatch",
@@ -107732,7 +107732,7 @@
     "type": "VideoMatchWire",
     "hash": "234cf10d5653"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.videoMatchEvents",
@@ -107784,7 +107784,7 @@
     "type": "VideoMatchEventsWire",
     "hash": "f2a292e05a89"
    },
-   "source": "services/coaching/video-analysis/ask.ts"
+   "source": "services/vision/video-analysis/ask.ts"
   },
   {
    "key": "video-analysis.videoMatchStats",
@@ -107836,7 +107836,7 @@
     "type": "VideoSummaryWire",
     "hash": "509e4bdc86b2"
    },
-   "source": "services/coaching/video-analysis/internal.ts"
+   "source": "services/vision/video-analysis/internal.ts"
   },
   {
    "key": "video-analysis.videoMatches",
@@ -107886,7 +107886,7 @@
     "type": null,
     "hash": "5ffe9f329c2e"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.videoOperatorRuns",
@@ -107929,7 +107929,7 @@
     "type": "VideoOperatorRunsWire",
     "hash": "623b8dbfb0f3"
    },
-   "source": "services/coaching/video-analysis/operator-runs-api.ts"
+   "source": "services/vision/video-analysis/operator-runs-api.ts"
   },
   {
    "key": "video-analysis.videoSummary",
@@ -107979,7 +107979,7 @@
     "type": "VideoSummaryWire",
     "hash": "509e4bdc86b2"
    },
-   "source": "services/coaching/video-analysis/api.ts"
+   "source": "services/vision/video-analysis/api.ts"
   },
   {
    "key": "video-analysis.videoWorkerCallback",
@@ -108022,7 +108022,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/coaching/video-analysis/worker-api.ts"
+   "source": "services/vision/video-analysis/worker-api.ts"
   },
   {
    "key": "wallet.issueOwnPass",

@@ -119,7 +119,7 @@ export const ALWAYS = [
   // Scans every service's sources for who calls safety's memberErasureLinks (ACA-2020).
   "care/safety/member-erasure-callers.test.ts",
   // Reads the endpoint files of video-analysis and platform/files: a link to a child's video must stay sensitive.
-  "coaching/video-analysis/sensitive-links.test.ts",
+  "vision/video-analysis/sensitive-links.test.ts",
   "insights/assistant/help-corpus.test.ts",
   // Pins services/encore.app (CORS). Both it and services/lib are foundations (full suite), so this
   // entry only keeps the test with every other selection.
@@ -476,7 +476,14 @@ export function backendPackageDirs(repo) {
     }
   };
   const byName = new Map();
-  for (const parent of ["packages/figentra", "packages/academorix", "apps", "tests"]) {
+  for (const parent of [
+    "packages/figentra",
+    "packages/academorix",
+    "packages/oversight",
+    "packages/venue",
+    "apps",
+    "tests",
+  ]) {
     if (!existsSync(join(repo, parent))) continue;
     for (const e of readdirSync(join(repo, parent), { withFileTypes: true })) {
       if (!e.isDirectory()) continue;

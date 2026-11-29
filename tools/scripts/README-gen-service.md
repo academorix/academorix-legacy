@@ -13,7 +13,7 @@ Status on development (27 Nov 2026): 16 services are declared in `service.declar
 with the conversion bundle (`tools/scripts/codemods/conversions/`, replayed with `codemods/replay-conversion.mjs`,
 ACA-1573 and ACA-1729): `academy/attendance`, `academy/front-desk`, `academy/structure` (the pilot), `care/documents`,
 `coaching/wearables` and the seven platform services `forms`, `ocr`, `onboarding`, `person-registry`, `verification`,
-`wallet` and `webhooks`; `academy/competition`, `academy/facilities`, `coaching/development` and `insights/reports` were
+`wallet` and `webhooks`; `academy/competition`, `venue/facilities`, `coaching/development` and `insights/reports` were
 declared in their own lanes. The 17 Nov rule that no existing service is converted before launch no longer describes the
 tree: another service is converted by its own issue (a replayed patch or by hand, then `gen-service <svc> --check`), and
 new services start declared. Moving a declared service into `src/modules` is the member-standard wave

@@ -8,8 +8,12 @@ import { afterAll, describe, expect, it } from "vitest";
 import { config, development, video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { DevEnrollmentRow, MetricReadingRow, SuggestionRow } from "../development/entities";
-import { getOrm as devOrm } from "../development/orm";
+import {
+  DevEnrollmentRow,
+  MetricReadingRow,
+  SuggestionRow,
+} from "../../coaching/development/entities";
+import { getOrm as devOrm } from "../../coaching/development/orm";
 import { storeUpload } from "../../platform/files/upload";
 import { LOCAL_WORKER } from "./runner";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";

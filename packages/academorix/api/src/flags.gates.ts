@@ -120,7 +120,7 @@ export const MODULE_SERVER_GATES = {
   // The staff bookings endpoints; the family self-booking is `facilities`, hire series `schedule`.
   bookings: {
     gate: "server",
-    paths: ["academy/facilities/endpoints.ts"],
+    paths: ["venue/facilities/endpoints.ts"],
     open: {
       facilities: "Spaces: the `facilities` module (the schedule reads them).",
       updateFacility: "Spaces: the `facilities` module.",
@@ -158,7 +158,7 @@ export const MODULE_SERVER_GATES = {
   rosters: everywhere,
   trials: {
     gate: "server",
-    paths: ["academy/people/trials", "coaching/video-analysis/trial-day-api.ts"],
+    paths: ["academy/people/trials", "vision/video-analysis/trial-day-api.ts"],
     calls: ["trialDayCaller"],
   },
   // CRM only: `placements.ts` places an athlete on a team and is not this module; the lead

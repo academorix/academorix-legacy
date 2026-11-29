@@ -151,227 +151,6 @@
    "entities": 11,
    "fields": 128
   },
-  "academy/facilities": {
-   "file": "services/academy/facilities/field-classes.ts",
-   "entities": {
-    "BlockRow": {
-     "table": "facility_blocks",
-     "fields": {
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "endsAt": "internal",
-      "id": "internal",
-      "kind": "internal",
-      "reason": "internal",
-      "removedAt": "internal",
-      "resourceId": "internal",
-      "scopeId": "internal",
-      "scopePath": "internal",
-      "startsAt": "internal",
-      "tenantId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "BookingRow": {
-     "table": "facility_bookings",
-     "fields": {
-      "cancelReason": "internal",
-      "cancelledAt": "internal",
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "customerEmail": "personal",
-      "customerKind": "internal",
-      "customerName": "personal",
-      "customerPhone": "personal",
-      "customerUserId": "internal",
-      "depositMinor": "internal",
-      "depositNote": "internal",
-      "depositSettledAt": "internal",
-      "depositSettledBy": "internal",
-      "depositStatus": "internal",
-      "endsAt": "internal",
-      "headcount": "internal",
-      "id": "internal",
-      "kind": "internal",
-      "orderId": "internal",
-      "orderNumber": "internal",
-      "orderPaid": "internal",
-      "quote": "internal",
-      "resourceId": "internal",
-      "scopeId": "internal",
-      "scopePath": "internal",
-      "seriesId": "internal",
-      "source": "internal",
-      "startsAt": "internal",
-      "status": "internal",
-      "tenantId": "internal",
-      "title": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "HireExtraRow": {
-     "table": "hire_extras",
-     "fields": {
-      "active": "internal",
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "id": "internal",
-      "kind": "public",
-      "name": "public",
-      "priceMinor": "public",
-      "scopeId": "internal",
-      "scopePath": "internal",
-      "spaceIds": "internal",
-      "tenantId": "internal",
-      "unit": "public",
-      "updatedAt": "internal",
-      "updatedBy": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "HireQuoteRow": {
-     "table": "hire_quotes",
-     "fields": {
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "currency": "internal",
-      "depositMinor": "internal",
-      "endsAt": "internal",
-      "hirerEmail": "personal",
-      "hirerName": "personal",
-      "hirerOrganisation": "personal",
-      "hirerPhone": "personal",
-      "id": "internal",
-      "kind": "internal",
-      "lines": "internal",
-      "minorsTakePart": "internal",
-      "number": "internal",
-      "payToConfirmBps": "internal",
-      "replacedBy": "internal",
-      "scopeId": "internal",
-      "scopePath": "internal",
-      "spaceId": "internal",
-      "startsAt": "internal",
-      "status": "internal",
-      "tenantId": "internal",
-      "totals": "internal",
-      "updatedAt": "internal",
-      "updatedBy": "internal",
-      "validUntil": "internal",
-      "vatMode": "internal",
-      "vatRateBps": "internal",
-      "version": "internal",
-      "year": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "HireSeriesRow": {
-     "table": "facility_hire_series",
-     "fields": {
-      "cancelReason": "internal",
-      "cancelledAt": "internal",
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "currency": "internal",
-      "customerEmail": "personal",
-      "customerKind": "internal",
-      "customerName": "personal",
-      "customerPhone": "personal",
-      "customerUserId": "internal",
-      "depositMinor": "internal",
-      "headcount": "internal",
-      "id": "internal",
-      "resourceId": "internal",
-      "rule": "internal",
-      "scopeId": "internal",
-      "scopePath": "internal",
-      "skippedDates": "internal",
-      "status": "internal",
-      "tenantId": "internal",
-      "title": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "HireTermsRow": {
-     "table": "hire_terms",
-     "fields": {
-      "ending": "internal",
-      "leadMaxDays": "internal",
-      "leadMinHours": "internal",
-      "maxMinutes": "internal",
-      "minMinutes": "internal",
-      "resourceId": "internal",
-      "scopeId": "internal",
-      "scopePath": "internal",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "updatedBy": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "ProfileRow": {
-     "table": "facility_profiles",
-     "fields": {
-      "notes": "internal",
-      "openingHours": "public",
-      "pricing": "internal",
-      "publicBooking": "public",
-      "resourceId": "internal",
-      "scopeId": "internal",
-      "scopePath": "internal",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "VenueModelRow": {
-     "table": "venue_models",
-     "fields": {
-      "draft": "internal",
-      "draftVersion": "internal",
-      "publishedVersion": "internal",
-      "scopeId": "internal",
-      "scopePath": "internal",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "updatedBy": "internal",
-      "venueId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "VenueVersionRow": {
-     "table": "venue_versions",
-     "fields": {
-      "model": "internal",
-      "note": "personal",
-      "publishedAt": "internal",
-      "publishedBy": "internal",
-      "restoredFrom": "internal",
-      "scopeId": "internal",
-      "scopePath": "internal",
-      "tenantId": "internal",
-      "venueId": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    }
-   },
-   "unknownEntities": []
-  },
   "academy/front-desk": {
    "file": null,
    "entities": 9,
@@ -738,178 +517,6 @@
    "entities": 12,
    "fields": 145
   },
-  "coaching/video-analysis": {
-   "file": "services/coaching/video-analysis/field-classes.ts",
-   "entities": {
-    "VideoEventRow": {
-     "table": "video_events",
-     "fields": {
-      "confidence": "internal",
-      "editedAt": "internal",
-      "editedBy": "internal",
-      "id": "internal",
-      "jobId": "internal",
-      "kind": "internal",
-      "matchId": "internal",
-      "removedAt": "internal",
-      "removedBy": "internal",
-      "source": "internal",
-      "tMs": "internal",
-      "tenantId": "internal",
-      "trackId": "internal",
-      "xM": "internal",
-      "yM": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "VideoJobRow": {
-     "table": "video_jobs",
-     "fields": {
-      "attempts": "internal",
-      "blurId": "internal",
-      "blurVersion": "internal",
-      "consentReadAt": "internal",
-      "consentRecord": "personal",
-      "createdAt": "internal",
-      "credits": "internal",
-      "deadlineAt": "internal",
-      "errorCode": "internal",
-      "externalId": "internal",
-      "finishedAt": "internal",
-      "footageMinutes": "internal",
-      "footageSeconds": "internal",
-      "gpuSeconds": "internal",
-      "id": "internal",
-      "kind": "internal",
-      "matchId": "internal",
-      "outputsClearedAt": "internal",
-      "ownerId": "internal",
-      "rosterSnapshot": "personal",
-      "runner": "internal",
-      "stage": "internal",
-      "startedAt": "internal",
-      "startedBy": "internal",
-      "status": "internal",
-      "tenantId": "internal",
-      "workerSpec": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "VideoMatchRow": {
-     "table": "video_matches",
-     "fields": {
-      "approvedAt": "internal",
-      "approvedBy": "internal",
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "durationS": "internal",
-      "fileId": "internal",
-      "fixtureId": "internal",
-      "id": "internal",
-      "objectKey": "internal",
-      "pitchLengthM": "internal",
-      "pitchWidthM": "internal",
-      "retentionUntil": "internal",
-      "sportKey": "internal",
-      "startsAt": "internal",
-      "status": "internal",
-      "teamId": "internal",
-      "teamSide": "internal",
-      "tenantId": "internal",
-      "uploadedAt": "internal",
-      "videoState": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "VideoPlayerMetricRow": {
-     "table": "video_player_metrics",
-     "fields": {
-      "athleteId": "internal",
-      "confidence": "internal",
-      "id": "internal",
-      "jobId": "internal",
-      "matchId": "internal",
-      "metric": "internal",
-      "tenantId": "internal",
-      "trackId": "internal",
-      "value": "personal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "VideoTrackHeatmapRow": {
-     "table": "video_track_heatmaps",
-     "fields": {
-      "cells": "personal",
-      "cols": "internal",
-      "id": "internal",
-      "jobId": "internal",
-      "matchId": "internal",
-      "rows": "internal",
-      "tenantId": "internal",
-      "trackId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "VideoTrackIdentityRow": {
-     "table": "video_track_identities",
-     "fields": {
-      "athleteId": "internal",
-      "avgXM": "personal",
-      "avgYM": "personal",
-      "confirmedAt": "internal",
-      "confirmedBy": "internal",
-      "id": "internal",
-      "matchId": "internal",
-      "numberConfidence": "internal",
-      "role": "internal",
-      "shirtNumber": "personal",
-      "suggestedAthleteId": "internal",
-      "teamSide": "internal",
-      "tenantId": "internal",
-      "trackId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "VideoTrackPathRow": {
-     "table": "video_track_paths",
-     "fields": {
-      "id": "internal",
-      "jobId": "internal",
-      "matchId": "internal",
-      "stepMs": "internal",
-      "tenantId": "internal",
-      "trackId": "internal",
-      "xy": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "VideoVenueCalibrationRow": {
-     "table": "video_venue_calibrations",
-     "fields": {
-      "id": "internal",
-      "pitchLengthM": "internal",
-      "pitchWidthM": "internal",
-      "points": "internal",
-      "setAt": "internal",
-      "setBy": "internal",
-      "sportKey": "internal",
-      "tenantId": "internal",
-      "venueKey": "internal",
-      "venueLabel": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    }
-   },
-   "unknownEntities": []
-  },
   "coaching/wearables": {
    "file": null,
    "entities": 5,
@@ -1178,6 +785,399 @@
    "file": null,
    "entities": 8,
    "fields": 94
+  },
+  "venue/facilities": {
+   "file": "services/venue/facilities/field-classes.ts",
+   "entities": {
+    "BlockRow": {
+     "table": "facility_blocks",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "endsAt": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "reason": "internal",
+      "removedAt": "internal",
+      "resourceId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "startsAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "BookingRow": {
+     "table": "facility_bookings",
+     "fields": {
+      "cancelReason": "internal",
+      "cancelledAt": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "customerEmail": "personal",
+      "customerKind": "internal",
+      "customerName": "personal",
+      "customerPhone": "personal",
+      "customerUserId": "internal",
+      "depositMinor": "internal",
+      "depositNote": "internal",
+      "depositSettledAt": "internal",
+      "depositSettledBy": "internal",
+      "depositStatus": "internal",
+      "endsAt": "internal",
+      "headcount": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "orderId": "internal",
+      "orderNumber": "internal",
+      "orderPaid": "internal",
+      "quote": "internal",
+      "resourceId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "seriesId": "internal",
+      "source": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "title": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HireExtraRow": {
+     "table": "hire_extras",
+     "fields": {
+      "active": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "kind": "public",
+      "name": "public",
+      "priceMinor": "public",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceIds": "internal",
+      "tenantId": "internal",
+      "unit": "public",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HireQuoteRow": {
+     "table": "hire_quotes",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "currency": "internal",
+      "depositMinor": "internal",
+      "endsAt": "internal",
+      "hirerEmail": "personal",
+      "hirerName": "personal",
+      "hirerOrganisation": "personal",
+      "hirerPhone": "personal",
+      "id": "internal",
+      "kind": "internal",
+      "lines": "internal",
+      "minorsTakePart": "internal",
+      "number": "internal",
+      "payToConfirmBps": "internal",
+      "replacedBy": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceId": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "totals": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "validUntil": "internal",
+      "vatMode": "internal",
+      "vatRateBps": "internal",
+      "version": "internal",
+      "year": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HireSeriesRow": {
+     "table": "facility_hire_series",
+     "fields": {
+      "cancelReason": "internal",
+      "cancelledAt": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "currency": "internal",
+      "customerEmail": "personal",
+      "customerKind": "internal",
+      "customerName": "personal",
+      "customerPhone": "personal",
+      "customerUserId": "internal",
+      "depositMinor": "internal",
+      "headcount": "internal",
+      "id": "internal",
+      "resourceId": "internal",
+      "rule": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "skippedDates": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "title": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HireTermsRow": {
+     "table": "hire_terms",
+     "fields": {
+      "ending": "internal",
+      "leadMaxDays": "internal",
+      "leadMinHours": "internal",
+      "maxMinutes": "internal",
+      "minMinutes": "internal",
+      "resourceId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ProfileRow": {
+     "table": "facility_profiles",
+     "fields": {
+      "notes": "internal",
+      "openingHours": "public",
+      "pricing": "internal",
+      "publicBooking": "public",
+      "resourceId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VenueModelRow": {
+     "table": "venue_models",
+     "fields": {
+      "draft": "internal",
+      "draftVersion": "internal",
+      "publishedVersion": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "venueId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VenueVersionRow": {
+     "table": "venue_versions",
+     "fields": {
+      "model": "internal",
+      "note": "personal",
+      "publishedAt": "internal",
+      "publishedBy": "internal",
+      "restoredFrom": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "venueId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
+  },
+  "vision/video-analysis": {
+   "file": "services/vision/video-analysis/field-classes.ts",
+   "entities": {
+    "VideoEventRow": {
+     "table": "video_events",
+     "fields": {
+      "confidence": "internal",
+      "editedAt": "internal",
+      "editedBy": "internal",
+      "id": "internal",
+      "jobId": "internal",
+      "kind": "internal",
+      "matchId": "internal",
+      "removedAt": "internal",
+      "removedBy": "internal",
+      "source": "internal",
+      "tMs": "internal",
+      "tenantId": "internal",
+      "trackId": "internal",
+      "xM": "internal",
+      "yM": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoJobRow": {
+     "table": "video_jobs",
+     "fields": {
+      "attempts": "internal",
+      "blurId": "internal",
+      "blurVersion": "internal",
+      "consentReadAt": "internal",
+      "consentRecord": "personal",
+      "createdAt": "internal",
+      "credits": "internal",
+      "deadlineAt": "internal",
+      "errorCode": "internal",
+      "externalId": "internal",
+      "finishedAt": "internal",
+      "footageMinutes": "internal",
+      "footageSeconds": "internal",
+      "gpuSeconds": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "matchId": "internal",
+      "outputsClearedAt": "internal",
+      "ownerId": "internal",
+      "rosterSnapshot": "personal",
+      "runner": "internal",
+      "stage": "internal",
+      "startedAt": "internal",
+      "startedBy": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "workerSpec": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoMatchRow": {
+     "table": "video_matches",
+     "fields": {
+      "approvedAt": "internal",
+      "approvedBy": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "durationS": "internal",
+      "fileId": "internal",
+      "fixtureId": "internal",
+      "id": "internal",
+      "objectKey": "internal",
+      "pitchLengthM": "internal",
+      "pitchWidthM": "internal",
+      "retentionUntil": "internal",
+      "sportKey": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "teamId": "internal",
+      "teamSide": "internal",
+      "tenantId": "internal",
+      "uploadedAt": "internal",
+      "videoState": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoPlayerMetricRow": {
+     "table": "video_player_metrics",
+     "fields": {
+      "athleteId": "internal",
+      "confidence": "internal",
+      "id": "internal",
+      "jobId": "internal",
+      "matchId": "internal",
+      "metric": "internal",
+      "tenantId": "internal",
+      "trackId": "internal",
+      "value": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoTrackHeatmapRow": {
+     "table": "video_track_heatmaps",
+     "fields": {
+      "cells": "personal",
+      "cols": "internal",
+      "id": "internal",
+      "jobId": "internal",
+      "matchId": "internal",
+      "rows": "internal",
+      "tenantId": "internal",
+      "trackId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoTrackIdentityRow": {
+     "table": "video_track_identities",
+     "fields": {
+      "athleteId": "internal",
+      "avgXM": "personal",
+      "avgYM": "personal",
+      "confirmedAt": "internal",
+      "confirmedBy": "internal",
+      "id": "internal",
+      "matchId": "internal",
+      "numberConfidence": "internal",
+      "role": "internal",
+      "shirtNumber": "personal",
+      "suggestedAthleteId": "internal",
+      "teamSide": "internal",
+      "tenantId": "internal",
+      "trackId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoTrackPathRow": {
+     "table": "video_track_paths",
+     "fields": {
+      "id": "internal",
+      "jobId": "internal",
+      "matchId": "internal",
+      "stepMs": "internal",
+      "tenantId": "internal",
+      "trackId": "internal",
+      "xy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VideoVenueCalibrationRow": {
+     "table": "video_venue_calibrations",
+     "fields": {
+      "id": "internal",
+      "pitchLengthM": "internal",
+      "pitchWidthM": "internal",
+      "points": "internal",
+      "setAt": "internal",
+      "setBy": "internal",
+      "sportKey": "internal",
+      "tenantId": "internal",
+      "venueKey": "internal",
+      "venueLabel": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   }
  }
 }

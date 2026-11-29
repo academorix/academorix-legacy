@@ -13,7 +13,6 @@ export const SERVICE_CLIENTS = {
     attendance: () => import("./attendance").then((m) => m.attendance.ServiceClient),
     calendar_sync: () => import("./calendar_sync").then((m) => m.calendar_sync.ServiceClient),
     competition: () => import("./competition").then((m) => m.competition.ServiceClient),
-    facilities: () => import("./facilities").then((m) => m.facilities.ServiceClient),
     frontdesk: () => import("./frontdesk").then((m) => m.frontdesk.ServiceClient),
     people: () => import("./people").then((m) => m.people.ServiceClient),
     planner: () => import("./planner").then((m) => m.planner.ServiceClient),
@@ -27,7 +26,6 @@ export const SERVICE_CLIENTS = {
     mediaday: () => import("./mediaday").then((m) => m.mediaday.ServiceClient),
     studio: () => import("./studio").then((m) => m.studio.ServiceClient),
     studio_sync: () => import("./studio_sync").then((m) => m.studio_sync.ServiceClient),
-    video_analysis: () => import("./video_analysis").then((m) => m.video_analysis.ServiceClient),
     wearables: () => import("./wearables").then((m) => m.wearables.ServiceClient),
     community: () => import("./community").then((m) => m.community.ServiceClient),
     marketing: () => import("./marketing").then((m) => m.marketing.ServiceClient),
@@ -58,6 +56,8 @@ export const SERVICE_CLIENTS = {
     wallet: () => import("./wallet").then((m) => m.wallet.ServiceClient),
     webhooks: () => import("./webhooks").then((m) => m.webhooks.ServiceClient),
     website: () => import("./website").then((m) => m.website.ServiceClient),
+    facilities: () => import("./facilities").then((m) => m.facilities.ServiceClient),
+    video_analysis: () => import("./video_analysis").then((m) => m.video_analysis.ServiceClient),
 }
 
 export type ServiceName = keyof typeof SERVICE_CLIENTS

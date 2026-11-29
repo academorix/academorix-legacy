@@ -30,7 +30,7 @@
  * unavailable", so they left the list. The list is exact both ways: a new Ireland line fails, and a
  * reworded key must leave the list. It also expires from the code, not a date (CTO ruling,
  * FIG-88): the guard parses `VIDEO_GPU_REGION` out of
- * `services/coaching/video-analysis/batch-config.ts`, fails loudly when the file or the constant
+ * `services/vision/video-analysis/batch-config.ts`, fails loudly when the file or the constant
  * moves (so the check never goes blind), and fails once the region reads "europe-west4" while any
  * pending entry remains.
  *
@@ -74,7 +74,7 @@ export const TRUE_CONTEXT =
 export const PENDING = new Map();
 
 /** Where the video GPU region is declared, and the region at which `PENDING` expires. */
-const BATCH_CONFIG = join(ROOT, "services/coaching/video-analysis/batch-config.ts");
+const BATCH_CONFIG = join(ROOT, "services/vision/video-analysis/batch-config.ts");
 export const PENDING_EXPIRES_AT = "europe-west4";
 
 /** The batch runner's source; fails loudly when the file moved, so the expiry never goes blind. */
@@ -90,7 +90,7 @@ export function readBatchConfig(path = BATCH_CONFIG) {
 }
 
 /** Where `GPU_REGIONS` (the GPU job's regions, by place) is declared. */
-const CLOUD_RUN_CLIENT = join(ROOT, "services/coaching/video-analysis/cloudrun-client.ts");
+const CLOUD_RUN_CLIENT = join(ROOT, "services/vision/video-analysis/cloudrun-client.ts");
 
 /** The region `GPU_REGIONS.<place>` names in `client` (cloudrun-client.ts), or null. */
 function gpuRegionOf(place, client) {
@@ -314,7 +314,7 @@ test("the PENDING expiry reads the region from the code and fails loudly when it
     assert.throws(() => videoGpuRegion(moved), /declares no VIDEO_GPU_REGION string/);
   // a moved file fails loudly too
   assert.throws(
-    () => readBatchConfig(join(ROOT, "services/coaching/video-analysis/no-such-batch-config.ts")),
+    () => readBatchConfig(join(ROOT, "services/vision/video-analysis/no-such-batch-config.ts")),
     /is gone \(ENOENT\)/,
   );
 });

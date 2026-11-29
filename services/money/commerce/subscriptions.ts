@@ -8,7 +8,7 @@ import {
   bookingCreated,
   type BookingCancelledV1,
   type BookingCreatedV1,
-} from "../../academy/facilities/events";
+} from "../../venue/facilities/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { athleteRegistered, type AthleteRegisteredV1 } from "../../academy/people/events";
 import { InvoiceRow, OrderRow, PlanRow } from "./entities";

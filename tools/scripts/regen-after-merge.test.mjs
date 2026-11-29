@@ -39,9 +39,9 @@ test("a step runs only when its generator and its check exist on the branch", ()
         scripts: { "settings:gen": "x", "settings:gen:check": "x", "gen:client": "x" },
       }),
     );
-    mkdirSync(join(dir, "packages/academorix/oversight-api"), { recursive: true });
+    mkdirSync(join(dir, "packages/oversight/api"), { recursive: true });
     writeFileSync(
-      join(dir, "packages/academorix/oversight-api/package.json"),
+      join(dir, "packages/oversight/api/package.json"),
       JSON.stringify({ scripts: { "gen:spec": "x", "gen:spec:check": "x" } }),
     );
     assert.deepEqual(

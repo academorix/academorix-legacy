@@ -9,8 +9,8 @@ import { config, files, safety, settings, video_analysis } from "~encore/clients
 
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
-import { MetricReadingRow } from "../development/entities";
-import { getOrm as devOrm } from "../development/orm";
+import { MetricReadingRow } from "../../coaching/development/entities";
+import { getOrm as devOrm } from "../../coaching/development/orm";
 import { storeUpload } from "../../platform/files/upload";
 import { FileRow } from "../../platform/files/entities";
 import { getOrm as filesOrm } from "../../platform/files/orm";

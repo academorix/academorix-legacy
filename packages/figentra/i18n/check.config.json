@@ -308,11 +308,11 @@
       "why": "no call against these locales: the landing's t(...) / at(...) are local scene helpers and its copy lives in lib/marketing/content (its own content files, not locales/en.json)."
     },
     {
-      "dir": "packages/academorix/oversight-api/src",
+      "dir": "packages/oversight/api/src",
       "why": "its local t(key, params) builds a TextRef (a text key the Oversight app resolves); the keys are the contract's own (contracts/text-keys.ts), not locale keys."
     },
     {
-      "dir": "apps/sites, apps/cms, apps/docs, apps/pitch, packages/figentra/*, packages/academorix/{api,brand,domain,emails,venue,footbar}",
+      "dir": "apps/sites, apps/cms, apps/docs, apps/pitch, packages/figentra/*, packages/academorix/{api,brand,domain,emails,footbar}, packages/venue/venue",
       "why": "no t(\"key\") or <T k=\"key\"> literal call at the time of writing (checked by scanning with the check's own usedKeys). A new app or package that starts calling t() against these locales is added to keyDirs in the same change."
     }
   ],

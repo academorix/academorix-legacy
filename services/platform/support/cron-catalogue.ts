@@ -560,7 +560,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "skills-clip-retention",
     title: "Skills challenges: purge raw clips after the academy's retention (30 days at most)",
     schedule: "25 3 * * *",
-    service: "coaching/video-analysis",
+    service: "vision/video-analysis",
   },
   {
     name: "studio-event-map-retention",
@@ -692,25 +692,25 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "video-batch-poll",
     title: "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)",
     schedule: "every 10m",
-    service: "coaching/video-analysis",
+    service: "vision/video-analysis",
   },
   {
     name: "video-highlights-retention",
     title: "Video highlights: delete reels after the season ends",
     schedule: "45 3 * * *",
-    service: "coaching/video-analysis",
+    service: "vision/video-analysis",
   },
   {
     name: "video-raw-retention",
     title: "Video analysis: purge raw match video 30 days after upload",
     schedule: "15 3 * * *",
-    service: "coaching/video-analysis",
+    service: "vision/video-analysis",
   },
   {
     name: "video-trial-retention",
     title: "Trial-day video: delete trialists' clips and stats after the trial closes",
     schedule: "55 3 * * *",
-    service: "coaching/video-analysis",
+    service: "vision/video-analysis",
   },
   {
     name: "webhooks-purge-deliveries",

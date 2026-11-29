@@ -1,4 +1,4 @@
-# facilities (`services/academy/facilities`)
+# facilities (`services/venue/facilities`)
 
 Facilities & bookings (M11). A facility IS a scheduling resource (`res_…`): scheduling owns
 resources and sessions (read through its internal `occupancy`; name / capacity edits and

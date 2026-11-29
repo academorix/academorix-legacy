@@ -48,7 +48,7 @@
   variant, or before the copy exists, is `failed_precondition`). Derived like the other photos.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
 - Match video (`match_video`, video analysis phase 5a, ADR 0041; `video-upload.ts`, `video-storage.ts`):
-  only `coaching/video-analysis` asks for the slot (internal `requestVideoUpload` /
+  only `vision/video-analysis` asks for the slot (internal `requestVideoUpload` /
   `completeVideoUpload`, as the coach); signed single-use part URLs into the private bucket through
   `LocalFakeVideoStorage`, or the real store: the private GCS bucket in Qatar (Doha, GCP me-central1)
   through `GcsResumableVideoStorage` (the Doha bucket item below, ADR 0073; the path to use). History
@@ -85,11 +85,11 @@
   and `removeFromVideoBucket` reach every store (fake, s3, gcs) whichever the flag picks. Pure tests
   (`gcs-video.test.ts`, plain vitest over `fake-gcs.ts`) never touch the network.
 - Highlight clips and reels (`highlight_clip`, `highlight_reel`, video.highlights): `storeGenerated` by
-  `coaching/video-analysis` only (MP4, 40 MB at most), owned by the reel. `downloadUrl` refuses them
+  `vision/video-analysis` only (MP4, 40 MB at most), owned by the reel. `downloadUrl` refuses them
   for everyone (sealed, like `match_video`); they are signed only through `ownedFileUrl` after
   video-analysis has checked the coach / family and the consent of everyone left visible. Removed with
   `removeOwnedFiles` on rejection, consent withdrawal and the season's end.
-- Trial clips (`trial_clip`, video.trialDay): `storeGenerated` by `coaching/video-analysis` only (MP4),
+- Trial clips (`trial_clip`, video.trialDay): `storeGenerated` by `vision/video-analysis` only (MP4),
   owned by a trial assessment; sealed like the highlight slots (signed only through `ownedFileUrl`).
   A trial session's raw video uses the `match_video` slot with a `vts_` owner (`requestVideoUpload`,
   `completeVideoUpload`, `purgeMatchVideo` accept a match or a trial session).

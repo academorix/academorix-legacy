@@ -145,7 +145,7 @@ legacy:
       - packages/academorix/domain/**
       - packages/academorix/emails/**
       - packages/academorix/footbar/**
-      - packages/academorix/venue/**
+      - packages/venue/venue/**
       - packages/figentra/audit/**
       - packages/figentra/backend-kit/**
       - packages/figentra/collaboration/**

@@ -107322,7 +107322,7 @@
      "facilities"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:733"
+   "source": "services/venue/facilities/endpoints.ts:733"
   },
   {
    "service": "facilities",
@@ -107874,7 +107874,7 @@
     ],
     "name": "FacilityViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:597"
+   "source": "services/venue/facilities/endpoints.ts:597"
   },
   {
    "service": "facilities",
@@ -107993,7 +107993,7 @@
      "slots"
     ]
    },
-   "source": "services/academy/facilities/api.ts:120"
+   "source": "services/venue/facilities/api.ts:120"
   },
   {
    "service": "facilities",
@@ -108042,7 +108042,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:942"
+   "source": "services/venue/facilities/endpoints.ts:942"
   },
   {
    "service": "facilities",
@@ -108424,7 +108424,7 @@
     ],
     "name": "BlockResultWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:811"
+   "source": "services/venue/facilities/endpoints.ts:811"
   },
   {
    "service": "facilities",
@@ -108572,7 +108572,7 @@
      "facilities"
     ]
    },
-   "source": "services/academy/facilities/api.ts:96"
+   "source": "services/venue/facilities/api.ts:96"
   },
   {
    "service": "facilities",
@@ -108830,7 +108830,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1423"
+   "source": "services/venue/facilities/endpoints.ts:1423"
   },
   {
    "service": "facilities",
@@ -109097,7 +109097,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/series.ts:724"
+   "source": "services/venue/facilities/series.ts:724"
   },
   {
    "service": "facilities",
@@ -109316,7 +109316,7 @@
      "depositMinor"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1117"
+   "source": "services/venue/facilities/endpoints.ts:1117"
   },
   {
    "service": "facilities",
@@ -109610,7 +109610,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1048"
+   "source": "services/venue/facilities/endpoints.ts:1048"
   },
   {
    "service": "facilities",
@@ -109946,7 +109946,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1332"
+   "source": "services/venue/facilities/endpoints.ts:1332"
   },
   {
    "service": "facilities",
@@ -110229,7 +110229,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1752"
+   "source": "services/venue/facilities/endpoints.ts:1752"
   },
   {
    "service": "facilities",
@@ -110372,7 +110372,7 @@
      "rows"
     ]
    },
-   "source": "services/academy/facilities/api.ts:28"
+   "source": "services/venue/facilities/api.ts:28"
   },
   {
    "service": "facilities",
@@ -110479,7 +110479,7 @@
     ],
     "name": "HireExtraWire"
    },
-   "source": "services/academy/facilities/hire-extras.ts:313"
+   "source": "services/venue/facilities/hire-extras.ts:313"
   },
   {
    "service": "facilities",
@@ -110625,7 +110625,7 @@
     ],
     "name": "HireExtraWire"
    },
-   "source": "services/academy/facilities/hire-extras.ts:223"
+   "source": "services/venue/facilities/hire-extras.ts:223"
   },
   {
    "service": "facilities",
@@ -110704,7 +110704,7 @@
      "extras"
     ]
    },
-   "source": "services/academy/facilities/hire-extras.ts:119"
+   "source": "services/venue/facilities/hire-extras.ts:119"
   },
   {
    "service": "facilities",
@@ -110830,7 +110830,7 @@
     ],
     "name": "HireExtraWire"
    },
-   "source": "services/academy/facilities/hire-extras.ts:151"
+   "source": "services/venue/facilities/hire-extras.ts:151"
   },
   {
    "service": "facilities",
@@ -111207,7 +111207,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:729"
+   "source": "services/venue/facilities/hire-quotes.ts:729"
   },
   {
    "service": "facilities",
@@ -111441,7 +111441,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:635"
+   "source": "services/venue/facilities/hire-quotes.ts:635"
   },
   {
    "service": "facilities",
@@ -111648,7 +111648,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:595"
+   "source": "services/venue/facilities/hire-quotes.ts:595"
   },
   {
    "service": "facilities",
@@ -111873,7 +111873,7 @@
      "quotes"
     ]
    },
-   "source": "services/academy/facilities/hire-quotes.ts:523"
+   "source": "services/venue/facilities/hire-quotes.ts:523"
   },
   {
    "service": "facilities",
@@ -112230,7 +112230,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:421"
+   "source": "services/venue/facilities/hire-quotes.ts:421"
   },
   {
    "service": "facilities",
@@ -112295,7 +112295,7 @@
      "forHire"
     ]
    },
-   "source": "services/academy/facilities/hire-terms.ts:223"
+   "source": "services/venue/facilities/hire-terms.ts:223"
   },
   {
    "service": "facilities",
@@ -112441,7 +112441,7 @@
     ],
     "name": "HireTermsWire"
    },
-   "source": "services/academy/facilities/hire-terms.ts:104"
+   "source": "services/venue/facilities/hire-terms.ts:104"
   },
   {
    "service": "facilities",
@@ -112522,7 +112522,7 @@
      "terms"
     ]
    },
-   "source": "services/academy/facilities/hire-terms.ts:68"
+   "source": "services/venue/facilities/hire-terms.ts:68"
   },
   {
    "service": "facilities",
@@ -112543,7 +112543,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/facilities/map-imagery.ts:236"
+   "source": "services/venue/facilities/map-imagery.ts:236"
   },
   {
    "service": "facilities",
@@ -112564,7 +112564,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/facilities/map-imagery.ts:230"
+   "source": "services/venue/facilities/map-imagery.ts:230"
   },
   {
    "service": "facilities",
@@ -112582,7 +112582,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/facilities/map-imagery.ts:213"
+   "source": "services/venue/facilities/map-imagery.ts:213"
   },
   {
    "service": "facilities",
@@ -112605,7 +112605,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/facilities/map-imagery.ts:219"
+   "source": "services/venue/facilities/map-imagery.ts:219"
   },
   {
    "service": "facilities",
@@ -112676,7 +112676,7 @@
     ],
     "name": "VenueImageryWire"
    },
-   "source": "services/academy/facilities/map-imagery.ts:69"
+   "source": "services/venue/facilities/map-imagery.ts:69"
   },
   {
    "service": "facilities",
@@ -112925,7 +112925,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1819"
+   "source": "services/venue/facilities/endpoints.ts:1819"
   },
   {
    "service": "facilities",
@@ -113164,7 +113164,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/api.ts:138"
+   "source": "services/venue/facilities/api.ts:138"
   },
   {
    "service": "facilities",
@@ -113576,7 +113576,7 @@
      "leftPaid"
     ]
    },
-   "source": "services/academy/facilities/series.ts:609"
+   "source": "services/venue/facilities/series.ts:609"
   },
   {
    "service": "facilities",
@@ -114000,7 +114000,7 @@
     ],
     "name": "HireSeriesViewWire"
    },
-   "source": "services/academy/facilities/series.ts:519"
+   "source": "services/venue/facilities/series.ts:519"
   },
   {
    "service": "facilities",
@@ -114199,7 +114199,7 @@
     ],
     "name": "HireSeriesPreviewWire"
    },
-   "source": "services/academy/facilities/series.ts:308"
+   "source": "services/venue/facilities/series.ts:308"
   },
   {
    "service": "facilities",
@@ -114586,7 +114586,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/series.ts:268"
+   "source": "services/venue/facilities/series.ts:268"
   },
   {
    "service": "facilities",
@@ -115101,7 +115101,7 @@
     ],
     "name": "HireSeriesViewWire"
    },
-   "source": "services/academy/facilities/series.ts:354"
+   "source": "services/venue/facilities/series.ts:354"
   },
   {
    "service": "facilities",
@@ -115161,7 +115161,7 @@
      "currency"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:987"
+   "source": "services/venue/facilities/endpoints.ts:987"
   },
   {
    "service": "facilities",
@@ -115288,7 +115288,7 @@
      "rows"
     ]
    },
-   "source": "services/academy/facilities/api.ts:60"
+   "source": "services/venue/facilities/api.ts:60"
   },
   {
    "service": "facilities",
@@ -115430,7 +115430,7 @@
     ],
     "name": "VenueDraftWire"
    },
-   "source": "services/academy/facilities/venue-draft-ai.ts:87"
+   "source": "services/venue/facilities/venue-draft-ai.ts:87"
   },
   {
    "service": "facilities",
@@ -115585,7 +115585,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:382"
+   "source": "services/venue/facilities/venues.ts:382"
   },
   {
    "service": "facilities",
@@ -115776,7 +115776,7 @@
     ],
     "name": "VenueLiveWire"
    },
-   "source": "services/academy/facilities/venue-live.ts:115"
+   "source": "services/venue/facilities/venue-live.ts:115"
   },
   {
    "service": "facilities",
@@ -115913,7 +115913,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:202"
+   "source": "services/venue/facilities/venues.ts:202"
   },
   {
    "service": "facilities",
@@ -116071,7 +116071,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:490"
+   "source": "services/venue/facilities/venues.ts:490"
   },
   {
    "service": "facilities",
@@ -116227,7 +116227,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:585"
+   "source": "services/venue/facilities/venues.ts:585"
   },
   {
    "service": "facilities",
@@ -116305,7 +116305,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/venues.ts:328"
+   "source": "services/venue/facilities/venues.ts:328"
   },
   {
    "service": "facilities",
@@ -116384,7 +116384,7 @@
      "venues"
     ]
    },
-   "source": "services/academy/facilities/venues.ts:152"
+   "source": "services/venue/facilities/venues.ts:152"
   },
   {
    "service": "facilities",
@@ -116820,7 +116820,7 @@
      "can"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:531"
+   "source": "services/venue/facilities/endpoints.ts:531"
   },
   {
    "service": "facilities",
@@ -116878,7 +116878,7 @@
      "ok"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1858"
+   "source": "services/venue/facilities/endpoints.ts:1858"
   },
   {
    "service": "facilities",
@@ -116918,7 +116918,7 @@
      "status"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1886"
+   "source": "services/venue/facilities/endpoints.ts:1886"
   },
   {
    "service": "facilities",
@@ -116980,7 +116980,7 @@
     ],
     "name": "DemoCoverageResponse"
    },
-   "source": "services/academy/facilities/demo-data.ts:17"
+   "source": "services/venue/facilities/demo-data.ts:17"
   },
   {
    "service": "facilities",
@@ -117033,7 +117033,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/academy/facilities/demo-purge.ts:23"
+   "source": "services/venue/facilities/demo-purge.ts:23"
   },
   {
    "service": "facilities",
@@ -117092,7 +117092,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/academy/facilities/demo-purge.ts:34"
+   "source": "services/venue/facilities/demo-purge.ts:34"
   },
   {
    "service": "facilities",
@@ -117206,7 +117206,7 @@
     ],
     "name": "SiteSpaceAvailabilityWire"
    },
-   "source": "services/academy/facilities/hire-availability.ts:151"
+   "source": "services/venue/facilities/hire-availability.ts:151"
   },
   {
    "service": "facilities",
@@ -117289,7 +117289,7 @@
     ],
     "name": "PurgeSampleResponse"
    },
-   "source": "services/academy/facilities/demo-purge.ts:44"
+   "source": "services/venue/facilities/demo-purge.ts:44"
   },
   {
    "service": "files",
@@ -405997,7 +405997,7 @@
     ],
     "name": "PollOutcome"
    },
-   "source": "services/coaching/video-analysis/worker-api.ts:130"
+   "source": "services/vision/video-analysis/worker-api.ts:130"
   },
   {
    "service": "video-analysis",
@@ -406059,7 +406059,7 @@
     ],
     "name": "DemoCoverageResponse"
    },
-   "source": "services/coaching/video-analysis/demo-data.ts:18"
+   "source": "services/vision/video-analysis/demo-data.ts:18"
   },
   {
    "service": "video-analysis",
@@ -406112,7 +406112,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/coaching/video-analysis/demo-purge.ts:24"
+   "source": "services/vision/video-analysis/demo-purge.ts:24"
   },
   {
    "service": "video-analysis",
@@ -406171,7 +406171,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/coaching/video-analysis/demo-purge.ts:35"
+   "source": "services/vision/video-analysis/demo-purge.ts:35"
   },
   {
    "service": "video-analysis",
@@ -406255,7 +406255,7 @@
      "candidates"
     ]
    },
-   "source": "services/coaching/video-analysis/highlights-internal.ts:76"
+   "source": "services/vision/video-analysis/highlights-internal.ts:76"
   },
   {
    "service": "video-analysis",
@@ -406283,7 +406283,7 @@
      "deleted"
     ]
    },
-   "source": "services/coaching/video-analysis/highlights-internal.ts:47"
+   "source": "services/vision/video-analysis/highlights-internal.ts:47"
   },
   {
    "service": "video-analysis",
@@ -406335,7 +406335,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/internal.ts:34"
+   "source": "services/vision/video-analysis/internal.ts:34"
   },
   {
    "service": "video-analysis",
@@ -406510,7 +406510,7 @@
     ],
     "name": "FixtureHighlightsWire"
    },
-   "source": "services/coaching/video-analysis/highlights-internal.ts:59"
+   "source": "services/vision/video-analysis/highlights-internal.ts:59"
   },
   {
    "service": "video-analysis",
@@ -406695,7 +406695,7 @@
     ],
     "name": "VideoMatchEventsWire"
    },
-   "source": "services/coaching/video-analysis/ask.ts:39"
+   "source": "services/vision/video-analysis/ask.ts:39"
   },
   {
    "service": "video-analysis",
@@ -406805,7 +406805,7 @@
     ],
     "name": "VideoSummaryWire"
    },
-   "source": "services/coaching/video-analysis/internal.ts:58"
+   "source": "services/vision/video-analysis/internal.ts:58"
   },
   {
    "service": "video-analysis",
@@ -407114,7 +407114,7 @@
     ],
     "name": "VideoOperatorRunsWire"
    },
-   "source": "services/coaching/video-analysis/operator-runs-api.ts:97"
+   "source": "services/vision/video-analysis/operator-runs-api.ts:97"
   },
   {
    "service": "video-analysis",
@@ -407142,7 +407142,7 @@
      "purged"
     ]
    },
-   "source": "services/coaching/video-analysis/internal.ts:208"
+   "source": "services/vision/video-analysis/internal.ts:208"
   },
   {
    "service": "video-analysis",
@@ -407308,7 +407308,7 @@
     ],
     "name": "VideoSamplePurgeWire"
    },
-   "source": "services/coaching/video-analysis/sample-purge.ts:191"
+   "source": "services/vision/video-analysis/sample-purge.ts:191"
   },
   {
    "service": "video-analysis",
@@ -407391,7 +407391,7 @@
     ],
     "name": "PurgeSampleResponse"
    },
-   "source": "services/coaching/video-analysis/demo-purge.ts:45"
+   "source": "services/vision/video-analysis/demo-purge.ts:45"
   },
   {
    "service": "video-analysis",
@@ -407443,7 +407443,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-internal.ts:31"
+   "source": "services/vision/video-analysis/skills-internal.ts:31"
   },
   {
    "service": "video-analysis",
@@ -407471,7 +407471,7 @@
      "purged"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-internal.ts:98"
+   "source": "services/vision/video-analysis/skills-internal.ts:98"
   },
   {
    "service": "video-analysis",
@@ -407503,7 +407503,7 @@
      "sessions"
     ]
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:251"
+   "source": "services/vision/video-analysis/trial-day-api.ts:251"
   },
   {
    "service": "video-analysis",
@@ -407680,7 +407680,7 @@
     ],
     "name": "FixtureHighlightsWire"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts:121"
+   "source": "services/vision/video-analysis/highlights-api.ts:121"
   },
   {
    "service": "video-analysis",
@@ -407792,7 +407792,7 @@
     ],
     "name": "VideoSummaryWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:748"
+   "source": "services/vision/video-analysis/api.ts:748"
   },
   {
    "service": "video-analysis",
@@ -407971,7 +407971,7 @@
     ],
     "name": "HighlightReelWire"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts:82"
+   "source": "services/vision/video-analysis/highlights-api.ts:82"
   },
   {
    "service": "video-analysis",
@@ -408017,7 +408017,7 @@
     ],
     "name": "HighlightPlayWire"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts:111"
+   "source": "services/vision/video-analysis/highlights-api.ts:111"
   },
   {
    "service": "video-analysis",
@@ -408187,7 +408187,7 @@
     ],
     "name": "HighlightReelWire"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts:98"
+   "source": "services/vision/video-analysis/highlights-api.ts:98"
   },
   {
    "service": "video-analysis",
@@ -408367,7 +408367,7 @@
     ],
     "name": "HighlightReviewWire"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts:72"
+   "source": "services/vision/video-analysis/highlights-api.ts:72"
   },
   {
    "service": "video-analysis",
@@ -408527,7 +408527,7 @@
      "reels"
     ]
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts:62"
+   "source": "services/vision/video-analysis/highlights-api.ts:62"
   },
   {
    "service": "video-analysis",
@@ -408584,7 +408584,7 @@
      "jobs"
     ]
    },
-   "source": "services/coaching/video-analysis/jobs-api.ts:40"
+   "source": "services/vision/video-analysis/jobs-api.ts:40"
   },
   {
    "service": "video-analysis",
@@ -408786,7 +408786,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:501"
+   "source": "services/vision/video-analysis/api.ts:501"
   },
   {
    "service": "video-analysis",
@@ -408915,7 +408915,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:788"
+   "source": "services/vision/video-analysis/api.ts:788"
   },
   {
    "service": "video-analysis",
@@ -409104,7 +409104,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:804"
+   "source": "services/vision/video-analysis/api.ts:804"
   },
   {
    "service": "video-analysis",
@@ -409306,7 +409306,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:357"
+   "source": "services/vision/video-analysis/api.ts:357"
   },
   {
    "service": "video-analysis",
@@ -409402,7 +409402,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:378"
+   "source": "services/vision/video-analysis/events-api.ts:378"
   },
   {
    "service": "video-analysis",
@@ -409464,7 +409464,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/events-api.ts:346"
+   "source": "services/vision/video-analysis/events-api.ts:346"
   },
   {
    "service": "video-analysis",
@@ -409608,7 +409608,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:290"
+   "source": "services/vision/video-analysis/events-api.ts:290"
   },
   {
    "service": "video-analysis",
@@ -409822,7 +409822,7 @@
     ],
     "name": "VideoEventsWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:186"
+   "source": "services/vision/video-analysis/events-api.ts:186"
   },
   {
    "service": "video-analysis",
@@ -409956,7 +409956,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:230"
+   "source": "services/vision/video-analysis/events-api.ts:230"
   },
   {
    "service": "video-analysis",
@@ -410025,7 +410025,7 @@
     ],
     "name": "HighlightCutWire"
    },
-   "source": "services/coaching/video-analysis/highlights-api.ts:48"
+   "source": "services/vision/video-analysis/highlights-api.ts:48"
   },
   {
    "service": "video-analysis",
@@ -410201,7 +410201,7 @@
     ],
     "name": "VideoIdentityWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:432"
+   "source": "services/vision/video-analysis/api.ts:432"
   },
   {
    "service": "video-analysis",
@@ -410436,7 +410436,7 @@
     ],
     "name": "VideoIdentitiesWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:411"
+   "source": "services/vision/video-analysis/api.ts:411"
   },
   {
    "service": "video-analysis",
@@ -410516,7 +410516,7 @@
     ],
     "name": "VideoMomentBoardWire"
    },
-   "source": "services/coaching/video-analysis/moment.ts:136"
+   "source": "services/vision/video-analysis/moment.ts:136"
   },
   {
    "service": "video-analysis",
@@ -410678,7 +410678,7 @@
     ],
     "name": "VideoMomentWire"
    },
-   "source": "services/coaching/video-analysis/moment.ts:122"
+   "source": "services/vision/video-analysis/moment.ts:122"
   },
   {
    "service": "video-analysis",
@@ -410880,7 +410880,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:283"
+   "source": "services/vision/video-analysis/api.ts:283"
   },
   {
    "service": "video-analysis",
@@ -411082,7 +411082,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:234"
+   "source": "services/vision/video-analysis/api.ts:234"
   },
   {
    "service": "video-analysis",
@@ -411210,7 +411210,7 @@
     ],
     "name": "VideoUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:202"
+   "source": "services/vision/video-analysis/api.ts:202"
   },
   {
    "service": "video-analysis",
@@ -411259,7 +411259,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/api.ts:639"
+   "source": "services/vision/video-analysis/api.ts:639"
   },
   {
    "service": "video-analysis",
@@ -411452,7 +411452,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:191"
+   "source": "services/vision/video-analysis/api.ts:191"
   },
   {
    "service": "video-analysis",
@@ -411654,7 +411654,7 @@
      "matches"
     ]
    },
-   "source": "services/coaching/video-analysis/api.ts:174"
+   "source": "services/vision/video-analysis/api.ts:174"
   },
   {
    "service": "video-analysis",
@@ -411854,7 +411854,7 @@
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/coaching/video-analysis/api.ts:115"
+   "source": "services/vision/video-analysis/api.ts:115"
   },
   {
    "service": "video-analysis",
@@ -411987,7 +411987,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:489"
+   "source": "services/vision/video-analysis/skills-api.ts:489"
   },
   {
    "service": "video-analysis",
@@ -412111,7 +412111,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:441"
+   "source": "services/vision/video-analysis/skills-api.ts:441"
   },
   {
    "service": "video-analysis",
@@ -412248,7 +412248,7 @@
     ],
     "name": "SkillUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:395"
+   "source": "services/vision/video-analysis/skills-api.ts:395"
   },
   {
    "service": "video-analysis",
@@ -412297,7 +412297,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:538"
+   "source": "services/vision/video-analysis/skills-api.ts:538"
   },
   {
    "service": "video-analysis",
@@ -412430,7 +412430,7 @@
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:334"
+   "source": "services/vision/video-analysis/skills-api.ts:334"
   },
   {
    "service": "video-analysis",
@@ -412543,7 +412543,7 @@
     ],
     "name": "SkillChallengeWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:250"
+   "source": "services/vision/video-analysis/skills-api.ts:250"
   },
   {
    "service": "video-analysis",
@@ -412849,7 +412849,7 @@
     ],
     "name": "SkillChallengeDetailWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:285"
+   "source": "services/vision/video-analysis/skills-api.ts:285"
   },
   {
    "service": "video-analysis",
@@ -412989,7 +412989,7 @@
     ],
     "name": "SkillChallengeWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:190"
+   "source": "services/vision/video-analysis/skills-api.ts:190"
   },
   {
    "service": "video-analysis",
@@ -413136,7 +413136,7 @@
     ],
     "name": "SkillTeamChallengesWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:162"
+   "source": "services/vision/video-analysis/skills-api.ts:162"
   },
   {
    "service": "video-analysis",
@@ -413212,7 +413212,7 @@
      "teams"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:131"
+   "source": "services/vision/video-analysis/skills-api.ts:131"
   },
   {
    "service": "video-analysis",
@@ -413258,7 +413258,7 @@
     ],
     "name": "TrialClipPlayWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:183"
+   "source": "services/vision/video-analysis/trial-day-api.ts:183"
   },
   {
    "service": "video-analysis",
@@ -413324,7 +413324,7 @@
     ],
     "name": "TrialAssessCutWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:142"
+   "source": "services/vision/video-analysis/trial-day-api.ts:142"
   },
   {
    "service": "video-analysis",
@@ -413703,7 +413703,7 @@
     ],
     "name": "TrialVideoSlotWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:125"
+   "source": "services/vision/video-analysis/trial-day-api.ts:125"
   },
   {
    "service": "video-analysis",
@@ -413816,7 +413816,7 @@
     ],
     "name": "TrialVideoSessionWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:112"
+   "source": "services/vision/video-analysis/trial-day-api.ts:112"
   },
   {
    "service": "video-analysis",
@@ -413944,7 +413944,7 @@
     ],
     "name": "VideoUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:85"
+   "source": "services/vision/video-analysis/trial-day-api.ts:85"
   },
   {
    "service": "video-analysis",
@@ -413993,7 +413993,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:155"
+   "source": "services/vision/video-analysis/trial-day-api.ts:155"
   },
   {
    "service": "video-analysis",
@@ -414038,7 +414038,7 @@
     ],
     "name": "TrialVideoSettingsWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:196"
+   "source": "services/vision/video-analysis/trial-day-api.ts:196"
   },
   {
    "service": "video-analysis",
@@ -414102,7 +414102,7 @@
     ],
     "name": "TrialVideoSettingsWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:202"
+   "source": "services/vision/video-analysis/trial-day-api.ts:202"
   },
   {
    "service": "video-analysis",
@@ -414215,7 +414215,7 @@
     ],
     "name": "TrialVideoSessionWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:72"
+   "source": "services/vision/video-analysis/trial-day-api.ts:72"
   },
   {
    "service": "video-analysis",
@@ -414565,7 +414565,7 @@
     ],
     "name": "TrialVideoSlotWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:65"
+   "source": "services/vision/video-analysis/trial-day-api.ts:65"
   },
   {
    "service": "video-analysis",
@@ -414793,7 +414793,7 @@
     ],
     "name": "TrialistLookupWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:168"
+   "source": "services/vision/video-analysis/trial-day-api.ts:168"
   },
   {
    "service": "video-analysis",
@@ -414811,7 +414811,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/coaching/video-analysis/worker-api.ts:41"
+   "source": "services/vision/video-analysis/worker-api.ts:41"
   },
   {
    "service": "wallet",

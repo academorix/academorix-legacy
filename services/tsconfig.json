@@ -38,6 +38,26 @@
       "@academorix/iam": ["../packages/academorix/iam/src/index.ts"],
       "@academorix/iam-core": ["../packages/figentra/iam/src/index.ts"],
       "@academorix/iam-core/refine": ["../packages/figentra/iam/src/refine/index.ts"],
+      // Product packages (product move): named one by one, before the wildcard below.
+      "@academorix/oversight-api": ["../packages/oversight/api/src/index.ts"],
+      "@academorix/oversight-api/react": ["../packages/oversight/api/src/react/index.tsx"],
+      "@academorix/oversight-api/fixture": ["../packages/oversight/api/src/fixture/index.ts"],
+      "@academorix/oversight-api/demo-proofs": [
+        "../packages/oversight/api/src/fixture/demo-proofs.ts"
+      ],
+      "@academorix/oversight-api/approvals": ["../packages/oversight/api/src/approvals/index.ts"],
+      "@academorix/oversight-api/device-vault": [
+        "../packages/oversight/api/src/device-vault/index.ts"
+      ],
+      "@academorix/oversight-api/privacy": ["../packages/oversight/api/src/privacy/index.ts"],
+      "@academorix/oversight-api/checklist": ["../packages/oversight/api/src/checklist/index.ts"],
+      "@academorix/oversight-api/http": ["../packages/oversight/api/src/http/index.ts"],
+      "@academorix/oversight-api/http/mock-server": [
+        "../packages/oversight/api/src/http/mock-server.ts"
+      ],
+      // Product packages (product move): named one by one, before the wildcard below.
+      "@academorix/venue": ["../packages/venue/venue/src/index.ts"],
+      "@academorix/venue/scene": ["../packages/venue/venue/src/scene/index.ts"],
       "@academorix/*": [
         "../packages/figentra/*/src/index.ts",
         "../packages/academorix/*/src/index.ts"

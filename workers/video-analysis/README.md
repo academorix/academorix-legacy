@@ -2,7 +2,7 @@
 
 Phase 5a of the video plan (`docs/adr/0041-video-analysis-pipeline.md`). One Python batch worker:
 a job spec in, a `VideoResultV1` JSON out. It is not a web service. The Encore backend
-(`services/coaching/video-analysis`) owns the API, permissions, tenancy, consent and credits; this
+(`services/vision/video-analysis`) owns the API, permissions, tenancy, consent and credits; this
 worker never sees an athlete id, a name or a face.
 
 **Status: fake detector by default; the real pipeline runs on a developer machine.** The backend's

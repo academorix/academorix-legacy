@@ -22,12 +22,12 @@ import { buildTestWorld, idem, type TestWorld } from "../testing";
  * endpoint (the board, slots, invitations, attendance, decisions, conversion and the trialist's
  * video consent) refuses with `module_off` before it reads or writes anything, for every role.
  * The rest of people keeps answering. With the module on, nothing is refused by the gate.
- * Trial-day video (video-analysis) has its own test: coaching/video-analysis/trial-day-gate.test.ts.
+ * Trial-day video (video-analysis) has its own test: vision/video-analysis/trial-day-gate.test.ts.
  */
 
 const OFF = "module_off";
 const FILES = [join(__dirname, "trials.ts"), join(__dirname, "trial-video.ts")];
-const TRIAL_DAY = join(__dirname, "../../../coaching/video-analysis/trial-day-api.ts");
+const TRIAL_DAY = join(__dirname, "../../../vision/video-analysis/trial-day-api.ts");
 const as = (authData: AuthData) => ({ authData });
 
 /** Switches `trials` for one academy as an operator would, then drops the gate's cached answers. */

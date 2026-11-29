@@ -68,7 +68,7 @@ export const STEPS = [
 ];
 
 const PACKAGE_DIRS = {
-  "@academorix/oversight-api": "packages/academorix/oversight-api",
+  "@academorix/oversight-api": "packages/oversight/api",
   "@academorix/i18n": "packages/figentra/i18n",
 };
 

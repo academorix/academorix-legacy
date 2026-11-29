@@ -1,5 +1,5 @@
 /**
- * Player highlight reel routes (video.highlights; services/coaching/video-analysis). Every endpoint
+ * Player highlight reel routes (video.highlights; services/vision/video-analysis). Every endpoint
  * is not_found while the flag is off, so screens behind it never call them.
  */
 import type { AcademorixClient } from "../client";

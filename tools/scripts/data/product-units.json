@@ -42,7 +42,7 @@
       "product": "competitions",
       "labels": ["os:unknown"]
     },
-    "services/academy/facilities": {
+    "services/venue/facilities": {
       "product": "venue",
       "labels": ["os:scheduling-calendar"],
       "note": "venue_models and venue_versions are the 3D plan; bookings and hire are Venue with hire"
@@ -122,7 +122,7 @@
       "product": "studio",
       "labels": ["os:unknown"]
     },
-    "services/coaching/video-analysis": {
+    "services/vision/video-analysis": {
       "product": "vision",
       "labels": ["os:unknown"],
       "carve": {
@@ -357,12 +357,12 @@
       "product": "academorix",
       "labels": ["os:unknown"]
     },
-    "packages/academorix/oversight-api": {
+    "packages/oversight/api": {
       "product": "oversight",
       "labels": ["os:unknown"],
       "moveTo": "packages/oversight/api"
     },
-    "packages/academorix/venue": {
+    "packages/venue/venue": {
       "product": "venue",
       "labels": ["os:unknown"]
     },
@@ -745,25 +745,25 @@
       "note": "match stats read-model"
     },
     {
-      "unit": "services/coaching/video-analysis",
+      "unit": "services/vision/video-analysis",
       "match": "^highlight-runner(\\.|-|/|$)",
       "product": "vision",
       "note": "the clip-cutting runner seam stays Vision"
     },
     {
-      "unit": "services/coaching/video-analysis",
+      "unit": "services/vision/video-analysis",
       "match": "^highlights?(\\.|-|/|$)",
       "product": "showcase",
       "note": "reels as shown to families: approval, play, consent, retention, story candidates"
     },
     {
-      "unit": "services/coaching/video-analysis",
+      "unit": "services/vision/video-analysis",
       "match": "^skills(\\.|-|/|$)",
       "product": "academorix",
       "note": "skills challenges: team challenge, leaderboard, consent, metric readings; Vision only counts reps"
     },
     {
-      "unit": "services/coaching/video-analysis",
+      "unit": "services/vision/video-analysis",
       "match": "^trial-",
       "product": "academorix",
       "note": "trial-day video: trialist link and consent are people's"
@@ -2272,12 +2272,12 @@
     "services/coaching/studio-sync",
     "services/coaching/studio",
     "services/comms/community",
-    "services/academy/facilities",
+    "services/venue/facilities",
     "services/academy/front-desk",
-    "services/coaching/video-analysis",
+    "services/vision/video-analysis",
     "services/academy/competition",
-    "packages/academorix/oversight-api",
-    "packages/academorix/venue"
+    "packages/oversight/api",
+    "packages/venue/venue"
   ],
   "acceptedProducts": ["oversight", "vision", "venue", "pay", "platform"],
   "foldToAccepted": "every product not in acceptedProducts folds into academorix: the owner accepted boundaries for Oversight, Vision, Venue and the Pay seam only (17 Nov, 12:44); the other keys are the provisional list of PRODUCT-RESTRUCTURE-PLAN.md section 2",
@@ -2393,17 +2393,17 @@
       "product": "competitions"
     },
     {
-      "unit": "services/coaching/video-analysis",
+      "unit": "services/vision/video-analysis",
       "match": "^video_highlight_",
       "product": "showcase"
     },
     {
-      "unit": "services/coaching/video-analysis",
+      "unit": "services/vision/video-analysis",
       "match": "^skill_",
       "product": "academorix"
     },
     {
-      "unit": "services/coaching/video-analysis",
+      "unit": "services/vision/video-analysis",
       "match": "^video_trial_",
       "product": "academorix"
     },

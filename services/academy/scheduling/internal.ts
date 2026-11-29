@@ -15,7 +15,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
 
-import { facilityOccupancyChanged } from "../facilities/events";
+import { facilityOccupancyChanged } from "../../venue/facilities/events";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";

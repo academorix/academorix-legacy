@@ -6,7 +6,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { draftFor, world, type World } from "../../academy/competition/test-world";
 import { giveFamilyConsent } from "../../care/safety/test-world";
-import { seedGuardian } from "../development/test-world";
+import { seedGuardian } from "../../coaching/development/test-world";
 import { VideoJobRow } from "./entities";
 import { getOrm } from "./orm";
 

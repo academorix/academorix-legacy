@@ -9,8 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { MetricReadingRow } from "../development/entities";
-import { getOrm as devOrm } from "../development/orm";
+import { MetricReadingRow } from "../../coaching/development/entities";
+import { getOrm as devOrm } from "../../coaching/development/orm";
 import { storeUpload } from "../../platform/files/upload";
 import { coachedFixture } from "./access";
 import {

@@ -13,11 +13,11 @@ const services = join(__dirname, "..", "..");
 
 /** [file, the endpoint's path] for every endpoint that answers with a signed upload or download link. */
 const LINK_ENDPOINTS: [file: string, path: string][] = [
-  ["coaching/video-analysis/api.ts", "/video/matches/:id/upload"],
-  ["coaching/video-analysis/skills-api.ts", "/video/skills/attempts/:id/upload"],
-  ["coaching/video-analysis/trial-day-api.ts", "/video/trials/sessions/:id/upload"],
-  ["coaching/video-analysis/highlights-api.ts", "/video/highlights/:id/play"],
-  ["coaching/video-analysis/trial-day-api.ts", "/video/trials/clips/:id/play"],
+  ["vision/video-analysis/api.ts", "/video/matches/:id/upload"],
+  ["vision/video-analysis/skills-api.ts", "/video/skills/attempts/:id/upload"],
+  ["vision/video-analysis/trial-day-api.ts", "/video/trials/sessions/:id/upload"],
+  ["vision/video-analysis/highlights-api.ts", "/video/highlights/:id/play"],
+  ["vision/video-analysis/trial-day-api.ts", "/video/trials/clips/:id/play"],
   ["platform/files/api.ts", "/internal/files/owned-url"],
   ["platform/files/api.ts", "/internal/files/owned-urls"],
   ["platform/files/video-upload.ts", "/internal/files/video-uploads"],

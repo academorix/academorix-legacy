@@ -25,7 +25,7 @@ import { supersedePending } from "./results";
 
 /*
  * Video measurements → development (phase 5a, ADR 0041). Internal only, called by
- * coaching/video-analysis as the coach who approved a match's results:
+ * vision/video-analysis as the coach who approved a match's results:
  *
  * - `recordVideoMeasurements`: each approved, confident number (confidence ≥ VIDEO_FAMILY_CONFIDENCE,
  *   checked again here) becomes a metric reading `video.<metric>` with source `video`, once per

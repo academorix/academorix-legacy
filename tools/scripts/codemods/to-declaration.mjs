@@ -18,7 +18,7 @@
 // and a literal `recordAudit(...)` straight after the commit. Its handler body becomes `<name>Handler`
 // (plus `prepare<Name>` and `before<Name>` for the steps outside the transaction) in the file the endpoint
 // was in; its `export const <name> = api(...)` is replaced by those functions. Everything else is listed in
-// `handWritten` with ONE reason (the words services/academy/facilities, academy/calendar-sync and
+// `handWritten` with ONE reason (the words services/venue/facilities, academy/calendar-sync and
 // platform/activity use), and stays where it is.
 //
 // The service-level files (encore.service.ts, db.ts, orm.ts, cache.ts, audit-publish.ts, erasure.ts,

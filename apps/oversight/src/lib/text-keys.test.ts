@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { OVERSIGHT_TEXT_KEYS } from "../../../../packages/academorix/oversight-api/src/contracts/text-keys.ts";
+import { OVERSIGHT_TEXT_KEYS } from "../../../../packages/oversight/api/src/contracts/text-keys.ts";
 import { APP_LOCALES, catalogueOverEnglish, type AppLocale } from "./locales.ts";
 
 /*

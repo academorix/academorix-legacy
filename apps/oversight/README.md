@@ -331,7 +331,7 @@ For an authority's own host (not the demo address) the build lane also needs:
 
 None of it is in the repository yet (`.github` is the build lane's):
 
-1. **`.github/workflows/frontends.yml`:** the path filter `apps/oversight/**`, `packages/academorix/oversight-api/**`,
+1. **`.github/workflows/frontends.yml`:** the path filter `apps/oversight/**`, `packages/oversight/api/**`,
    `packages/figentra/i18n/locales/*/oversight.json`, `ci/scripts/oversight-*`; jobs for the checks above, a build in each
    mode (`VITE_OVERSIGHT_MODE=demo` and `=production`, `OVERSIGHT_BUILD_ID` from `GITHUB_SHA`), the **bundle budget**
    (the build script runs it; the job also prints `--report`), the **accessibility scan** (`apps/oversight/tests/a11y/run.mjs`)

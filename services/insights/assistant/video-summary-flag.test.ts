@@ -5,14 +5,10 @@ import { ai, assistant, safety, video_analysis } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { fakeAi } from "../../platform/ai/fake-ai";
-import { coachedFixture } from "../../coaching/video-analysis/access";
-import { startWorkflow } from "../../coaching/video-analysis/pipeline";
-import { LocalFakeRunner } from "../../coaching/video-analysis/runner";
-import {
-  setTenantFlag,
-  videoWorld,
-  type VideoWorld,
-} from "../../coaching/video-analysis/test-world";
+import { coachedFixture } from "../../vision/video-analysis/access";
+import { startWorkflow } from "../../vision/video-analysis/pipeline";
+import { LocalFakeRunner } from "../../vision/video-analysis/runner";
+import { setTenantFlag, videoWorld, type VideoWorld } from "../../vision/video-analysis/test-world";
 import { VIDEO_SUMMARIES_OFF } from "./agent/tools/video";
 
 /*

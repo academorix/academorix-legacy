@@ -131,7 +131,7 @@ coach brief daily at 04:00 UTC (08:00 in the UAE) and the family weekly summary 
 (`workflows/rules.ts:1-14`); term report drafts for each coach, never sent to families by the system;
 `assistant.tool_executed` audit with ids only.
 
-**Vision** (`services/coaching/video-analysis`, ADR 0041/0045): players and ball detected and tracked,
+**Vision** (`services/vision/video-analysis`, ADR 0041/0045): players and ball detected and tracked,
 identity from shirt numbers plus the coach's confirmation, events (sprint, pass, shot, possession,
 press), metrics with a confidence; families see only their own child's coach-approved numbers at 0.7
 or above; opponents anonymous; only video-consented athletes identified; no faces, no face recognition,

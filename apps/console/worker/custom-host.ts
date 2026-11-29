@@ -84,7 +84,7 @@ export const EDGE_PROOF_HEADER = "x-academorix-edge-proof";
 
 /**
  * The host this page was served on, set by this Worker on every proxied API call (the visitor's own value is
- * dropped first): how the API's venue imagery proxy knows the custom domain (services/academy/facilities
+ * dropped first): how the API's venue imagery proxy knows the custom domain (services/venue/facilities
  * map-imagery-core.ts CUSTOM_HOST_HEADER, ACA-1914). The API still checks it is the caller's academy's.
  */
 export const CUSTOM_HOST_HEADER = "x-academorix-custom-host";

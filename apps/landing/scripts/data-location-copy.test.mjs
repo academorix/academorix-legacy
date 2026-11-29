@@ -533,7 +533,7 @@ const SERVED_SOURCES = [
   "packages/academorix/emails/src",
   "packages/academorix/ui",
   "packages/academorix/web-ui",
-  "packages/academorix/venue",
+  "packages/venue/venue",
   "packages/figentra/i18n/locales",
   "services/insights/assistant/generated",
   "services/lib/seed",
@@ -577,7 +577,7 @@ test("the scan reads the modules a fixed list once missed", () => {
     "apps/ops/src",
     "packages/academorix/ui",
     "packages/academorix/web-ui",
-    "packages/academorix/venue",
+    "packages/venue/venue",
   ])
     assert.ok(
       [...scanned].some((f) => f.startsWith(`${root}/`)),

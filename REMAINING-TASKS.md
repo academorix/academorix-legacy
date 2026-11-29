@@ -522,7 +522,7 @@ From `docs/plans/owner-asks-2026-10-17.md` (rationale there; the rows live only 
 
 ## 21. Oversight: the authorities' command centre (owner decision 16 Nov 2026: demo at launch, backend follows)
 
-Branch `feat/oversight-beta-demo`; the contract and its spec are `packages/academorix/oversight-api` and `docs/specs/oversight-api.md`, the app `apps/oversight`, the privacy design `docs/policies/dpia-oversight.md`. The full gap list behind these rows is an untracked working file of the Oversight session (`OVERSIGHT-PRODUCTION-GAPS.md`, not authoritative): these rows are.
+Branch `feat/oversight-beta-demo`; the contract and its spec are `packages/oversight/api` and `docs/specs/oversight-api.md`, the app `apps/oversight`, the privacy design `docs/policies/dpia-oversight.md`. The full gap list behind these rows is an untracked working file of the Oversight session (`OVERSIGHT-PRODUCTION-GAPS.md`, not authoritative): these rows are.
 
 | # | Task | P | Owner |
 |---|---|---|---|

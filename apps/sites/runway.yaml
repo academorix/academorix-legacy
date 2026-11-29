@@ -94,7 +94,7 @@ legacy:
     - apps/sites/**
     - packages/academorix/api/**
     - packages/academorix/domain/**
-    - packages/academorix/venue/**
+    - packages/venue/venue/**
     - packages/figentra/audit/**
     - packages/figentra/collaboration/**
     - packages/figentra/iam/**

@@ -1,5 +1,5 @@
 /**
- * Video analysis routes (phase 5a, ADR 0041; services/coaching/video-analysis). Every endpoint is
+ * Video analysis routes (phase 5a, ADR 0041; services/vision/video-analysis). Every endpoint is
  * not_found while `video.analysis` is off, so screens behind the flag never call them.
  */
 import type { AcademorixClient } from "../client";

@@ -4,7 +4,7 @@ import type { ActivityJob } from "./assistant";
 import type { Idempotent } from "./idempotency";
 
 /*
- * Video analysis (phase 5a, ADR 0041; services/coaching/video-analysis). Every endpoint answers
+ * Video analysis (phase 5a, ADR 0041; services/vision/video-analysis). Every endpoint answers
  * not_found while `video.analysis` is off. Numbers come with their confidence; families see only
  * approved numbers of their own child at or above `confidenceThreshold`. Never a frame, a face or
  * a URL to the raw video.

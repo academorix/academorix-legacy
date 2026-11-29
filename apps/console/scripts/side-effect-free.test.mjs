@@ -73,6 +73,8 @@ test("console code never reads papaparse, nor Refine's CSV hooks that import it"
     here("../src"),
     here("../../../packages/academorix"),
     here("../../../packages/figentra"),
+    here("../../../packages/oversight"),
+    here("../../../packages/venue"),
   ];
   const files = roots.flatMap(walk);
   assert.ok(files.length > 100, `sources read: ${files.length}`);

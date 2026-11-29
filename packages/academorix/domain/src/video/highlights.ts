@@ -5,7 +5,7 @@
  * athlete, and joins the clips into one reel. A coach approves each reel before the player's
  * family sees it.
  *
- * Pure rules shared by the service (`services/coaching/video-analysis/highlights*.ts`), the apps
+ * Pure rules shared by the service (`services/vision/video-analysis/highlights*.ts`), the apps
  * and, field for field, the Python clip step (`workers/video-analysis/worker/clips.py`):
  *
  * - which events make a clip and how long each clip runs (`planHighlightClips`);

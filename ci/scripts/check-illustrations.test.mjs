@@ -117,8 +117,8 @@ test("the repository's apps and shared packages pass with the committed allow-li
     "apps/sites/components",
     "apps/sites/lib",
     // The shared packages (`pnpm illustrations:check`).
-    ...["packages/academorix", "packages/figentra"].flatMap((root) =>
-      readdirSync(join(repo, root)).map((name) => `${root}/${name}/src`),
+    ...["packages/academorix", "packages/figentra", "packages/oversight", "packages/venue"].flatMap(
+      (root) => readdirSync(join(repo, root)).map((name) => `${root}/${name}/src`),
     ),
   ].map((d) => join(repo, d));
   const r = spawnSync(process.execPath, [script, ...dirs], { encoding: "utf8" });

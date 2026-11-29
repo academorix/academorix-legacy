@@ -18,7 +18,7 @@ const SERVICES = [
   "academy/attendance",
   "academy/calendar-sync",
   "academy/competition",
-  "academy/facilities",
+  "venue/facilities",
   "academy/front-desk",
   "academy/people",
   "academy/planner",

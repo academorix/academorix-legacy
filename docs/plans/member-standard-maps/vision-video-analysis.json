@@ -1,5 +1,5 @@
 {
-  "service": "coaching/video-analysis",
+  "service": "vision/video-analysis",
   "reviewed": {
     "by": "second-agent review",
     "on": "2026-11-17"

@@ -267,7 +267,7 @@ test("the committed document is fresh and complete for the services that have a 
   assert.deepEqual(problems, []);
   assert.equal(doc.summary.missing, 0);
   assert.equal(doc.summary.unknown, 0);
-  for (const s of ["academy/facilities", "academy/attendance", "care/medical", "comms/messaging"])
+  for (const s of ["venue/facilities", "academy/attendance", "care/medical", "comms/messaging"])
     assert.ok(doc.services[s].file, `${s} has a side file`);
   assert.ok(CLASSES.every((c) => c in doc.summary.byClass));
   assert.equal(findings.filter((f) => f.severity === "error").length, 0);
@@ -293,8 +293,8 @@ test("the assistant has no allow-list that names a special or secret field today
 test("incomplete names every unclassed field, misnamed class and unknown entity (red item 37)", () => {
   const doc = {
     services: {
-      "academy/facilities": {
-        file: "services/academy/facilities/field-classes.ts",
+      "venue/facilities": {
+        file: "services/venue/facilities/field-classes.ts",
         entities: {
           VenueModelRow: { fields: { id: "internal" }, missing: ["outline", "pin"], unknown: [] },
           VenueVersionRow: { fields: {}, missing: [], unknown: ["noteText"] },
@@ -305,10 +305,10 @@ test("incomplete names every unclassed field, misnamed class and unknown entity 
     },
   };
   assert.deepEqual(incomplete(doc), [
-    "academy/facilities: VenueModelRow.outline has no class",
-    "academy/facilities: VenueModelRow.pin has no class",
-    "academy/facilities: VenueVersionRow.noteText is classed but is not a field of the entity",
-    "academy/facilities: OldRow is classed but is not an entity of the service",
+    "venue/facilities: VenueModelRow.outline has no class",
+    "venue/facilities: VenueModelRow.pin has no class",
+    "venue/facilities: VenueVersionRow.noteText is classed but is not a field of the entity",
+    "venue/facilities: OldRow is classed but is not an entity of the service",
   ]);
 });
 

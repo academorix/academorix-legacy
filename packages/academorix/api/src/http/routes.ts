@@ -1931,7 +1931,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WORKFORCE_BOARD_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
-  // Venue income (V24): hire terms, extras and quotes (services/academy/facilities).
+  // Venue income (V24): hire terms, extras and quotes (services/venue/facilities).
   ...HIRE_ROUTES,
 };
 

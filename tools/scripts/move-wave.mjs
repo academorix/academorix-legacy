@@ -38,7 +38,7 @@ export const CARVE_OUT = [
   "academy/scheduling",
   "academy/structure",
   "coaching/development",
-  "coaching/video-analysis",
+  "vision/video-analysis",
 ];
 
 /** True when a planned change is the rewrite of one relative import specifier and nothing else. */

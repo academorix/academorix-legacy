@@ -21,7 +21,7 @@ import { getOrm } from "./orm";
 
 /*
  * Skills challenges → development (AI scope wave 2; `video.skillsChallenges`). Internal only,
- * called by coaching/video-analysis as the caller:
+ * called by vision/video-analysis as the caller:
  *
  * - `skillsTeam` / `skillsTeams`: the team (name, sport), whether the caller coaches it (the
  *   `development.tests.record` grant on the team — the same permission as recording a performance

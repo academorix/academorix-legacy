@@ -10,7 +10,6 @@ import { BaseClient, type BaseURL, type ClientOptions } from "./base";
 import { attendance } from "./attendance";
 import { calendar_sync } from "./calendar_sync";
 import { competition } from "./competition";
-import { facilities } from "./facilities";
 import { frontdesk } from "./frontdesk";
 import { people } from "./people";
 import { planner } from "./planner";
@@ -24,7 +23,6 @@ import { development } from "./development";
 import { mediaday } from "./mediaday";
 import { studio } from "./studio";
 import { studio_sync } from "./studio_sync";
-import { video_analysis } from "./video_analysis";
 import { wearables } from "./wearables";
 import { community } from "./community";
 import { marketing } from "./marketing";
@@ -55,6 +53,8 @@ import { verification } from "./verification";
 import { wallet } from "./wallet";
 import { webhooks } from "./webhooks";
 import { website } from "./website";
+import { facilities } from "./facilities";
+import { video_analysis } from "./video_analysis";
 
 /**
  * Client is an API client for the academorix Encore application.
@@ -63,7 +63,6 @@ export default class Client {
     public readonly attendance: attendance.ServiceClient
     public readonly calendar_sync: calendar_sync.ServiceClient
     public readonly competition: competition.ServiceClient
-    public readonly facilities: facilities.ServiceClient
     public readonly frontdesk: frontdesk.ServiceClient
     public readonly people: people.ServiceClient
     public readonly planner: planner.ServiceClient
@@ -77,7 +76,6 @@ export default class Client {
     public readonly mediaday: mediaday.ServiceClient
     public readonly studio: studio.ServiceClient
     public readonly studio_sync: studio_sync.ServiceClient
-    public readonly video_analysis: video_analysis.ServiceClient
     public readonly wearables: wearables.ServiceClient
     public readonly community: community.ServiceClient
     public readonly marketing: marketing.ServiceClient
@@ -108,6 +106,8 @@ export default class Client {
     public readonly wallet: wallet.ServiceClient
     public readonly webhooks: webhooks.ServiceClient
     public readonly website: website.ServiceClient
+    public readonly facilities: facilities.ServiceClient
+    public readonly video_analysis: video_analysis.ServiceClient
     private readonly options: ClientOptions
     private readonly target: string
 
@@ -125,7 +125,6 @@ export default class Client {
         this.attendance = new attendance.ServiceClient(base)
         this.calendar_sync = new calendar_sync.ServiceClient(base)
         this.competition = new competition.ServiceClient(base)
-        this.facilities = new facilities.ServiceClient(base)
         this.frontdesk = new frontdesk.ServiceClient(base)
         this.people = new people.ServiceClient(base)
         this.planner = new planner.ServiceClient(base)
@@ -139,7 +138,6 @@ export default class Client {
         this.mediaday = new mediaday.ServiceClient(base)
         this.studio = new studio.ServiceClient(base)
         this.studio_sync = new studio_sync.ServiceClient(base)
-        this.video_analysis = new video_analysis.ServiceClient(base)
         this.wearables = new wearables.ServiceClient(base)
         this.community = new community.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
@@ -170,6 +168,8 @@ export default class Client {
         this.wallet = new wallet.ServiceClient(base)
         this.webhooks = new webhooks.ServiceClient(base)
         this.website = new website.ServiceClient(base)
+        this.facilities = new facilities.ServiceClient(base)
+        this.video_analysis = new video_analysis.ServiceClient(base)
     }
 
     /**

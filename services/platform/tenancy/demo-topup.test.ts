@@ -296,7 +296,7 @@ describe("top-up: one run over a seeded demo world", () => {
     await import("../../care/safety/internal");
     await import("../../comms/community/lifecycle");
     await import("../../comms/community/settings-read");
-    await import("../../coaching/video-analysis/internal");
+    await import("../../vision/video-analysis/internal");
     const seeded = await tenancy.seed({});
     ids = Object.fromEntries(seeded.tenants.map((t) => [t.slug, t.tenantId]));
     const reem = seeded.users.find((u) => u.email === "reem@elite.academy")!.userId;

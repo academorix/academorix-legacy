@@ -114,6 +114,6 @@
   },
   "money-div-100": {
     "apps/ops/src/lib/website/prices.ts": 1,
-    "packages/academorix/venue/src/planner/pack.ts": 1
+    "packages/venue/venue/src/planner/pack.ts": 1
   }
 }

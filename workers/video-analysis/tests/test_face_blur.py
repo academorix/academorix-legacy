@@ -28,7 +28,7 @@ from worker.face_blur import (
     run_face_blur,
 )
 
-#: The same value services/coaching/video-analysis/blur-rules.test.ts pins for face-blur-1.
+#: The same value services/vision/video-analysis/blur-rules.test.ts pins for face-blur-1.
 FACE_BLUR_1_SHA256 = "58e0e9ed39c94a3530807d2d2d4e6e7ca9cbe801f67ecb9dbfffa2853c92afd4"
 SPEC = {
     "blur": {

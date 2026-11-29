@@ -106,7 +106,7 @@ legacy:
     - packages/academorix/api/**
     - packages/academorix/brand/**
     - packages/academorix/domain/**
-    - packages/academorix/venue/**
+    - packages/venue/venue/**
     - packages/figentra/audit/**
     - packages/figentra/collaboration/**
     - packages/figentra/i18n/**

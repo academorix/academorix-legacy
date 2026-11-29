@@ -93,7 +93,14 @@ test("the registry is well formed: unique names, a write and a check each, ids b
 
 /** Every package.json of the workspace, by name. */
 function workspacePackages() {
-  const dirs = ["apps", "packages/academorix", "packages/figentra", "tools"];
+  const dirs = [
+    "apps",
+    "packages/academorix",
+    "packages/figentra",
+    "packages/oversight",
+    "packages/venue",
+    "tools",
+  ];
   const found = { "@academorix/backend": join(ROOT, "services/package.json") };
   for (const d of dirs)
     for (const name of existsSync(join(ROOT, d)) ? readdirSync(join(ROOT, d)) : []) {

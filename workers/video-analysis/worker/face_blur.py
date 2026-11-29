@@ -3,7 +3,7 @@ every person's head area blurred out, no audio.
 
 The GPU job outside Doha may read only this copy. It runs on the Doha CPU job (job kind ``blur``),
 before any GPU job of the same video can start; the service refuses a GPU start without a succeeded
-blur of the current version (services/coaching/video-analysis blur-rules.ts).
+blur of the current version (services/vision/video-analysis blur-rules.ts).
 
 How (``face-blur-1``):
 
@@ -31,7 +31,7 @@ from typing import Any, Callable, Iterable, Optional, Sequence
 
 from .detectors.base import Detection, Frame
 
-#: Every blur version this worker knows (services/coaching/video-analysis/blur-rules.ts).
+#: Every blur version this worker knows (services/vision/video-analysis/blur-rules.ts).
 BLUR_VERSIONS: dict[str, dict[str, Any]] = {
     "face-blur-1": {
         "mode": "head",

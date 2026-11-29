@@ -27,7 +27,7 @@ WEIGHTS_SHA = hashlib.sha256(WEIGHTS).hexdigest()
 ENROL = "11" * 32
 ATTEMPT_KEY = "22" * 32
 
-# Shared with services/coaching/video-analysis/worker-auth.test.ts: same inputs, same signature.
+# Shared with services/vision/video-analysis/worker-auth.test.ts: same inputs, same signature.
 VECTOR = {
     "key": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
     "ts": "1794500000",

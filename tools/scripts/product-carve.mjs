@@ -315,8 +315,8 @@ export const CARVES = [
   ["services/academy/attendance", "desk"],
   ["services/coaching/development", "competitions"],
   ["services/coaching/development", "showcase"],
-  ["services/coaching/video-analysis", "showcase"],
-  ["services/coaching/video-analysis", "academorix"],
+  ["services/vision/video-analysis", "showcase"],
+  ["services/vision/video-analysis", "academorix"],
   ["services/comms/marketing", "sites"],
 ];
 

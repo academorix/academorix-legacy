@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { facilities } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { at, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { at, oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import {
   allCounted,
   computeVenueLive,

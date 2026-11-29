@@ -1,5 +1,5 @@
 /*
- * Venue income (V24): hire terms, the extras catalogue and quotes (`../hire`, services/academy/facilities).
+ * Venue income (V24): hire terms, the extras catalogue and quotes (`../hire`, services/venue/facilities).
  *
  * Generated: the hooks come from `generated/hooks/hire.ts` (`pnpm gen:hooks`, registry rows `facilities.*Hire*`); this
  * file keeps the names screens import. A write refreshes its own resource (hireTerms, hireExtras or hireQuotes), the

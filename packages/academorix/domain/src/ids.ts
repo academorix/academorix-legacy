@@ -450,7 +450,7 @@ export const ID_PREFIX = {
   formDefinition: "fdf",
   /** Structure: an academy-defined custom field on an enrollment (row 2.52b). */
   customAttribute: "caf",
-  // --- video analysis (phase 5a, ADR 0041; services/coaching/video-analysis) ---
+  // --- video analysis (phase 5a, ADR 0041; services/vision/video-analysis) ---
   /** Video: one recorded match under analysis (a fixture's video, its status and retention). */
   videoMatch: "vmt",
   /** Video: one analysis job (stage, runner, attempts, GPU seconds). */

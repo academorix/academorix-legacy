@@ -1,7 +1,7 @@
 # apps/oversight — agent guide
 
 Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
-(`packages/academorix/oversight-api/AGENTS.md`) first. The screens are drawn on the design canvas
+(`packages/oversight/api/AGENTS.md`) first. The screens are drawn on the design canvas
 "Academorix command centre"; never invent a pattern that is not on the canvas or in `ui.md`.
 
 1. **Screens use hooks from `@academorix/oversight-api/react` only.** Never an adapter, never

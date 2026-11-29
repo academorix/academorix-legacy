@@ -4,7 +4,7 @@ import { facilities } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
-import { at, dayFromNow, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { at, dayFromNow, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 
 /*
  * V3: what a conversion of this service to a declaration (service.declaration.ts, queries) must

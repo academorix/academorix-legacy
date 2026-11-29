@@ -1,4 +1,4 @@
-import { uuidv7 } from "@academorix/db";
+import { newPublicId, uuidv7 } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { testSlug } from "../../lib/testing";
@@ -76,5 +76,39 @@ describe("erase-deleted-accounts (S.64)", () => {
     const second = await eraseDeletedAccounts();
     expect(second.erased).toBe(0);
     expect((await row(due))!.erased_at).toEqual(erased!.erased_at);
+  });
+});
+
+/** An outside assistant's OAuth grant for the user in some academy (ACA-2714 tables). */
+async function oauthGrant(userId: string): Promise<string> {
+  const client = `https://client.example.test/${testSlug("oauth")}`;
+  await db.exec`
+    INSERT INTO oauth_clients (id, kind, name, redirect_uris, auth_method)
+    VALUES (${client}, 'metadata_document', 'Test client', ${["https://client.example.test/cb"]}::text[], 'none')`;
+  const id = `oag_${uuidv7()}`;
+  await db.exec`
+    INSERT INTO oauth_grants (id, user_id, tenant_id, client_id, scopes, resource, expires_at)
+    VALUES (${id}, ${userId}, ${newPublicId("tenant")}, ${client}, ${["schedule.read"]}::text[],
+            'https://mcp.example.test', now() + interval '90 days')`;
+  return id;
+}
+
+const grantCount = async (userId: string) =>
+  (
+    await db.queryRow<{
+      n: number;
+    }>`SELECT count(*)::int AS n FROM oauth_grants WHERE user_id = ${userId}`
+  )?.n ?? -1;
+
+describe("an erased account takes its outside assistants' grants with it (ACA-2755)", () => {
+  it("deletes the erased member's OAuth grants and leaves everyone else's", async () => {
+    const due = await user(daysAgo(ERASE_AFTER_DAYS + 1));
+    const kept = await user(null);
+    await oauthGrant(due);
+    await oauthGrant(due);
+    await oauthGrant(kept);
+    await eraseDeletedAccounts();
+    expect(await grantCount(due)).toBe(0);
+    expect(await grantCount(kept)).toBe(1);
   });
 });

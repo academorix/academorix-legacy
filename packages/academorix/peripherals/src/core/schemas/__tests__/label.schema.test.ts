@@ -15,7 +15,7 @@ describe("labelSchema", () => {
     expect(labelSchema.parse(raster)).toEqual(raster);
   });
 
-  it("refuses host-control and setup commands, two labels and control characters", () => {
+  it("refuses host-control, prefix change, setup, storage and network commands, two labels and control characters", () => {
     for (const zpl of [
       "~JR^XA^XZ",
       "^XA~HS^XZ",
@@ -24,6 +24,12 @@ describe("labelSchema", () => {
       "^XA^FDhi",
       "^XA^FD\u001b^FS^XZ",
       "plain text",
+      "^XA^CC+^FO50,50+FDhi+FS+XZ+XA+JUF+XZ^XZ",
+      "^XA^CT+^FDx^FS+JR^XZ",
+      "^XA^jus^XZ",
+      "^XA^FDa^FS^XZ hello ^XZ",
+      "^XA^IDE:*.*^FS^XZ",
+      "^XA^NS,a,1.2.3.4,255.0.0.0,1.2.3.1^XZ",
     ])
       expect(labelSchema.safeParse({ jobId: "j", copies: 1, format: "zpl", zpl }).success).toBe(
         false,

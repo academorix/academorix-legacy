@@ -144,6 +144,7 @@ async function start(): Promise<void> {
     },
     reveal,
     send,
+    now: () => Date.now(),
     warn: (message) => console.warn(message),
   });
 
@@ -267,7 +268,11 @@ async function start(): Promise<void> {
     windows.set(win.webContents, "main");
     win.once("ready-to-show", () => win.show());
     win.on("closed", () => {
-      if (main === win) main = null;
+      if (main !== win) return;
+      main = null;
+      // On a Mac the app, the shortcut and the menu bar outlive the window: what they send next
+      // waits for the new window's console (launcher.function.ts, detach).
+      launcher.detach();
     });
     void win.loadURL(`${APP_ORIGIN}/`);
     return win;

@@ -155,10 +155,14 @@ sign-out whose end could not be confirmed) cannot happen here (`functions/end-se
 - **Shortcut:** ⌥ Space on a Mac (the K1 board), Ctrl+Alt+Space on Windows and Linux. It restores,
   shows and focuses the window, then sends `desktop:palette`; the console opens its one ⌘K palette.
   When another app holds the keys, the menu bar's "Open the launcher" still works.
+- **Window closed (macOS):** Cmd+W closes the window but the app, the shortcut and the menu bar stay. The
+  shortcut or a menu bar row then opens a new window, and main holds the palette or route (the latest
+  one, for 30 s at most) until that window's console has subscribed, which it signals with its first
+  enabled `launcher.set_today`. Sign-out drops a held event (`functions/launcher.function.ts`, `detach`).
 - **Menu bar:** the console sends `launcher.set_today` with words already translated: today's sessions
-  (time and team, never a child's name) for a coach, the day's count and check-ins for the front desk,
-  and what waits for you (counts). A row opens its console route. It reads existing API hooks in the
-  console; main never fetches it.
+  (time and team, never a child's name), shown only to someone who may open the schedule, and the count
+  of what waits for you. A row opens its console route. It reads existing API hooks in the console; main
+  never fetches it.
 - **Switch:** the `desktop.launcher` flag (per academy; on in staging, off in development and
   production until an operator turns it on for an academy). Off, or signed out: no icon and no shortcut.
 - **Privacy:** the model lives in main's memory only and is dropped at sign-out and quit.

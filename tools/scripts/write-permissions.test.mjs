@@ -869,7 +869,15 @@ test("the repository ledger: the narrow 90 (and mediaday's two) each gate on the
   const real = readLedger(repoRoot);
   const list = real[NODE_SCOPED];
   assert.ok(Array.isArray(list), `${LEDGER_PATH} lists "${NODE_SCOPED}"`);
-  assert.equal(list.length, 92);
+  // 92 less studio's prop archive and drill fork (train 22d, the ledger's $comment): declared since
+  // ACA-1146 V3, and neither writes node-scoped data (a prop has no scope path; a fork is the
+  // caller's own private copy).
+  assert.equal(list.length, 90);
+  for (const key of ["studio.archiveStudioProp", "studio.forkStudioDrill"])
+    assert.ok(
+      real.$comment.some((line) => line.includes(key)),
+      `${key} left ${NODE_SCOPED} with a written reason`,
+    );
   assert.equal(new Set(list).size, list.length, "no key twice");
   assert.deepEqual([...list].sort(), list, "kept sorted");
   for (const key of [

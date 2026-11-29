@@ -274,6 +274,30 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "operatorVideoRuns", file: "./video-operator" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
       { export: "operatorVideoSamplePurge", file: "./video-operator" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "declareOperatorIncident", file: "./incidents" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorIncident", file: "./incidents" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorIncidents", file: "./incidents" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "postOperatorIncidentUpdate", file: "./incidents" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "setTenantStackingException", file: "./operator-console" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "decideOperatorRecovery", file: "./operator-recovery" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "notifyRecoveryApprovers", file: "./operator-recovery" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorRecoveryRequests", file: "./operator-recovery" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "createOperatorProposal", file: "./proposals" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "moveOperatorProposal", file: "./proposals" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorProposal", file: "./proposals" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "operatorProposals", file: "./proposals" },
     ],
   },
 });

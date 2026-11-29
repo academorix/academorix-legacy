@@ -112,6 +112,10 @@ deletes zero rows.`,
       { export: "runIamJob", file: "./staff-import" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "sweepIamJobInputs", file: "./job-inputs" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "academyPrivilegedHolders", file: "./org-guest-grants" },
+      // hand-written on a branch that landed in train 22d after this service was declared
+      { export: "guestForbiddenAcademyGrants", file: "./org-guest-grants" },
     ],
   },
 });

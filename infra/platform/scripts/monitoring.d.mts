@@ -17,6 +17,8 @@ export interface AlertPolicy {
   requestTimeout: number;
   recoveryPeriod: number;
   confirmationPeriod: number;
+  /** The on-call person every alert pages (a role, no personal name). */
+  onCall: string;
   notify: Record<Env, Notify>;
 }
 
@@ -51,6 +53,8 @@ export interface LogAlert {
   threshold: number;
   /** Seconds. */
   window: number;
+  /** Who it pages: always alertPolicy.onCall. */
+  onCall: string;
   /** What the on-call does: a docs/runbooks/*.md file. */
   runbook: string;
 }
@@ -63,6 +67,7 @@ export interface LogAlertStep {
   threshold: number;
   window: number;
   runbook: string;
+  onCall: string;
   notify: Notify;
 }
 

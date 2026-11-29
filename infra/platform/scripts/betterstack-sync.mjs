@@ -75,7 +75,7 @@ async function main() {
       .map(([channel]) => channel)
       .join(" + ");
     console.log(
-      `log alert ${a.name}: ${a.level} "${a.message}" ${a.threshold}+ in ${a.window}s, notify ${by}; runbook ${a.runbook} (set by hand in Better Stack Telemetry)`,
+      `log alert ${a.name}: ${a.level} "${a.message}" ${a.threshold}+ in ${a.window}s, page ${a.onCall} by ${by}; runbook ${a.runbook} (set by hand in Better Stack Telemetry)`,
     );
   }
 

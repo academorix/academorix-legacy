@@ -38,6 +38,8 @@ export function validateMonitoring(cfg) {
     staging.push !== true
   )
     errors.push("alertPolicy.notify.staging: staging alerts by email and push only");
+  if (typeof p.onCall !== "string" || p.onCall.trim() === "")
+    errors.push("alertPolicy.onCall: name the on-call person every alert pages");
 
   const seen = new Set();
   const urls = new Set();
@@ -94,6 +96,8 @@ export function validateMonitoring(cfg) {
     if (!(Number.isInteger(a.threshold) && a.threshold >= 1))
       errors.push(`${id}: threshold must be a whole number of lines, at least 1`);
     if (!(a.window > 0)) errors.push(`${id}: window must be above 0 seconds`);
+    if (a.onCall !== p.onCall)
+      errors.push(`${id}: onCall must name the on-call person alertPolicy.onCall names`);
     if (!/^docs\/runbooks\/[a-z0-9-]+\.md$/.test(a.runbook ?? ""))
       errors.push(`${id}: runbook must be a docs/runbooks/*.md file`);
     else if (!existsSync(new URL(a.runbook, REPO_ROOT)))
@@ -103,15 +107,18 @@ export function validateMonitoring(cfg) {
   for (const a of (cfg.logAlerts ?? []).filter((x) => x.env === "prod")) {
     const twin = cfg.logAlerts.find((x) => x.env === "staging" && x.key === a.key);
     if (!twin) errors.push(`log prod/${a.key}: no staging twin`);
-    else if (twin.message !== a.message || twin.level !== a.level)
-      errors.push(`log staging/${a.key}: the twin must match the same message and level`);
+    else if (twin.message !== a.message || twin.level !== a.level || twin.onCall !== a.onCall)
+      errors.push(
+        `log staging/${a.key}: the twin must match the same message and level and page the same on-call`,
+      );
   }
   return errors;
 }
 
 /**
  * The log alerts a person sets in Better Stack Telemetry, one environment or both, each with the
- * notification channels of its environment (alertPolicy.notify). Never created by the sync.
+ * on-call it pages and the notification channels of its environment (alertPolicy.notify). Never
+ * created by the sync.
  */
 export function logAlertPlan(cfg, { env } = {}) {
   return (cfg.logAlerts ?? [])
@@ -124,6 +131,7 @@ export function logAlertPlan(cfg, { env } = {}) {
       threshold: a.threshold,
       window: a.window,
       runbook: a.runbook,
+      onCall: a.onCall,
       notify: cfg.alertPolicy.notify[a.env],
     }));
 }

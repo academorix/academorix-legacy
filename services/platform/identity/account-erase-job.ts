@@ -5,6 +5,7 @@ import { error } from "encore.dev/log";
 
 import { db } from "./db";
 import { sendDeletionMail, type DeletionContact } from "./account-deletion-mail";
+import { ACCOUNT_ERASE_FAILED_LOG } from "./account-erase-log";
 import { accountErased } from "./events";
 import { retentionWindowDays } from "./retention-window";
 import { eraseSignInResidue } from "./sign-in-residue";
@@ -60,8 +61,10 @@ export function eraseThreshold(now: number, promiseDays: number): Date {
  * tenancy (custom domains, requirements, staff photos) their own copies: the seventeen
  * subscriptions in `ACCOUNT_ERASED_SUBSCRIPTIONS`. Every one of them retries on
  * `ACCOUNT_ERASED_RETRY` (`lib/account-erased-retry.ts`: hours at worst, inside the 2-day margin)
- * and logs the alert `identity.account_erased_dead_letter` when its last attempt fails, before the
- * message dead-letters; the Better Stack log alert on it pages the on-call (incident runbook §5).
+ * and logs the alert `identity.account_erased_dead_letter` on every failure of its last attempts
+ * (from attempt 18 of 21), before the message dead-letters; the Better Stack log alert on it pages
+ * the on-call (incident runbook §5). A failed erase here logs {@link ACCOUNT_ERASE_FAILED_LOG},
+ * which pages the same on-call; the next hourly run tries that account again.
  * Records the academy keeps (attendance, invoices, consents, audit logs) stay, linked to the
  * anonymised user.
  *
@@ -133,7 +136,7 @@ export const eraseDeletedAccounts = api(
         await sendDeletionMail("account_erased", contact, `${userId}:erased`);
       } catch (e) {
         await tx.rollback().catch(() => undefined);
-        error("failed to erase deleted account", { userId, error: String(e) });
+        error(ACCOUNT_ERASE_FAILED_LOG, { userId, error: String(e) });
       }
     }
 

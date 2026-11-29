@@ -6816,7 +6816,7 @@
     ],
     "name": "ConnectorConsentWire"
    },
-   "source": "services/insights/assistant/connectors.ts:155"
+   "source": "services/insights/assistant/connectors.ts:171"
   },
   {
    "service": "assistant",
@@ -6897,7 +6897,7 @@
      "grant"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:302"
+   "source": "services/insights/assistant/connectors.ts:318"
   },
   {
    "service": "assistant",
@@ -6969,7 +6969,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:285"
+   "source": "services/insights/assistant/connectors.ts:301"
   },
   {
    "service": "assistant",
@@ -7083,7 +7083,7 @@
     ],
     "name": "ConnectorGrantCreated"
    },
-   "source": "services/insights/assistant/connectors.ts:186"
+   "source": "services/insights/assistant/connectors.ts:202"
   },
   {
    "service": "assistant",
@@ -13844,7 +13844,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:417"
+   "source": "services/insights/assistant/connectors.ts:433"
   },
   {
    "service": "assistant",
@@ -13886,7 +13886,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:383"
+   "source": "services/insights/assistant/connectors.ts:399"
   },
   {
    "service": "assistant",

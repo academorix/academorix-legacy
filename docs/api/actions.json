@@ -3811,7 +3811,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "assertOpen"
+    "assertManageOpen"
    ],
    "roleGates": [],
    "risk": "L4",
@@ -5677,7 +5677,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "assertOpen"
+    "assertManageOpen"
    ],
    "roleGates": [],
    "risk": "L4",

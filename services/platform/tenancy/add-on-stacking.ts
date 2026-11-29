@@ -45,7 +45,7 @@ import { subscriptionRow } from "./subscription-row";
  *
  * While an exception runs, the academy's own read answers no comparison: Settings > Plan and
  * checkout show no line. Ops still reads the full comparison. A lapsed exception counts for
- * nothing (`add_on_stacking_exceptions`, migration 70).
+ * nothing (`add_on_stacking_exceptions`, migration 73).
  *
  * Prices are the academy's own quote (its price book and currency, the figures checkout charges);
  * add-on prices are the catalogue's in that currency. Display only: nothing is refused here. An

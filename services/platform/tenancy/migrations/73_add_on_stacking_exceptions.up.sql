@@ -1,4 +1,4 @@
--- Stacking governance exceptions per academy (ACA-2492, the follow-up to P23 / ACA-769). Number 70.
+-- Stacking governance exceptions per academy (ACA-2492, the follow-up to P23 / ACA-769). Number 73.
 --
 -- add_on_stacking_exceptions: an academy Ops has excused, for a while, from the stacking comparison
 -- ("these add-ons cost X a month; Business includes them for Y more"): a sales conversation, a

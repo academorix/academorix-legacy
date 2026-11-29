@@ -45,6 +45,7 @@ import { hasPdfMagic, needsPdfMagic, NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE } from ".
 import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpose";
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
+import { VENUE_RECORDING_PURPOSE } from "./venue-recording-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
 import { CLIP_OUTPUT_FILE, readJobOutput } from "./video-job-files";
 import {
@@ -181,6 +182,10 @@ const PURPOSES = [
   // Strict removal; removed with the raw video (30 days), the match and the academy, and replaced
   // by its rewrite without a withdrawn athlete's tracks.
   VIDEO_TRACKING_PURPOSE,
+  // facilities (ACA-2832): a venue recorder's recording of a session, uploaded by the box itself in
+  // parts like a match video and owned by the recording (`vcr_`). Sealed like a match video: never
+  // signed by `downloadUrl` or `ownedFileUrl`, its uploader included; purged after 30 days.
+  VENUE_RECORDING_PURPOSE,
 ] as const;
 
 /**
@@ -794,6 +799,8 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     f.purpose === SKILL_CLIP_PURPOSE ||
     // A match's tracking file (ADR 0080): only the Doha CPU job reads it, through its own link.
     f.purpose === VIDEO_TRACKING_PURPOSE ||
+    // A venue recorder's recording (ACA-2832) answers nobody, like a match's raw video.
+    f.purpose === VENUE_RECORDING_PURPOSE ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
     // signed for nobody, its uploader included, from the moment it is hidden.
     f.hiddenAt != null;
@@ -942,7 +949,11 @@ export function fileObjectKeys(
 ): CleanupKey[] {
   const keys: CleanupKey[] = [];
   const care = (objectKey: string) => keys.push({ bucket: "care-files", objectKey });
-  if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+  if (
+    f.purpose === MATCH_VIDEO_PURPOSE ||
+    f.purpose === SKILL_CLIP_PURPOSE ||
+    f.purpose === VENUE_RECORDING_PURPOSE
+  )
     for (const k of videoPartKeys(f.objectKey, f.sizeBytes, FAKE_PART_BYTES)) care(k);
   else care(f.objectKey);
   const variants = f.variants.filter(isVariant);
@@ -1108,7 +1119,11 @@ export const removeOwnedFiles = api(
         // A video's copy in the real bucket goes with that bucket's own part layout (K10); its parts
         // in care-files (the local fake) are among `fileObjectKeys`. A real bucket error throws:
         // the rows stay `removing` for the owner's retry.
-        if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+        if (
+          f.purpose === MATCH_VIDEO_PURPOSE ||
+          f.purpose === SKILL_CLIP_PURPOSE ||
+          f.purpose === VENUE_RECORDING_PURPOSE
+        )
           await removeFromVideoBucket(f.objectKey, f.sizeBytes);
         if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) await removeStrictFile(f);
         else {
@@ -1434,7 +1449,7 @@ export const ownedFileUrl = api(
       if (req.variant != null && !isVariant(req.variant))
         throw coded.invalidArgument("files_unknown_variant", "unknown variant");
       // A tracking file (ADR 0080) is read by the Doha CPU job only, never through a signed link.
-      if (req.purpose === VIDEO_TRACKING_PURPOSE)
+      if (req.purpose === VIDEO_TRACKING_PURPOSE || req.purpose === VENUE_RECORDING_PURPOSE)
         throw coded.notFound("files_file_not_found", "file not found");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {

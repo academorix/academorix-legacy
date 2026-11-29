@@ -1,5 +1,5 @@
 -- ADR 0046 (regional cells), Phase 0: a tenant's data region is a region id from the registry
--- (`DATA_REGION_REGISTRY` in packages/academorix/domain/src/platform/data-regions.ts), not the placeholder
+-- (`DATA_REGION_REGISTRY` in packages/academorix/domain/src/data-regions.ts), not the placeholder
 -- 'primary' of migration 17. Every academy we hold today lives in the UAE (AWS me-central-1), so
 -- every 'primary' becomes 'uae'. The CHECK lists every registry id (live, coming soon or planned); which
 -- region a cell accepts is the service's rule (`provisionTenant`: this cell's region only).

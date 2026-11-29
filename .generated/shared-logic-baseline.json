@@ -108,8 +108,8 @@
     "apps/ops/src/screens/website/status.tsx": 1,
     "apps/sites/components/sections.tsx": 2,
     "apps/sites/lib/v2-view.ts": 7,
-    "packages/academorix/api/src/registers.ts": 2,
-    "packages/academorix/footbar/src/units.ts": 1,
+    "packages/academorix/api/src/academy/registers.ts": 2,
+    "packages/academorix/footbar/src/epts/units.ts": 1,
     "packages/figentra/pdf/src/index.ts": 2
   },
   "money-div-100": {

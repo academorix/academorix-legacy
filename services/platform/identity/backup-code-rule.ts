@@ -1,6 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
-import { hasFreshStrongSecondFactor } from "../../lib/step-up";
+import { hasFresh } from "../../lib/step-up-rule";
 import { OPERATOR_FACTORS } from "../../lib/support-access";
 import { asSecondFactor } from "./second-factor";
 
@@ -189,12 +189,13 @@ export function regenerateAllowed(s: SessionFactorFacts & { now: number }): bool
   // An Impersonation Session never proves the member's factor.
   if (s.impersonationId) return false;
   const at = s.secondFactorAt ? new Date(s.secondFactorAt) : null;
-  return hasFreshStrongSecondFactor(
+  return hasFresh(
     {
       secondFactor: asSecondFactor(s.secondFactor),
       secondFactorAt: at && Number.isFinite(at.getTime()) ? at.toISOString() : null,
       actingFor: null,
     },
-    s.now,
+    "strong",
+    { now: s.now },
   );
 }

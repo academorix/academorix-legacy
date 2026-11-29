@@ -9,6 +9,13 @@ const REMOVED_AT = "cbc6fc6270";
 
 /** @type {{ file: string, from: string, to: string, note: string, all?: boolean }[]} */
 export const fixups = [
+  // ---- kept files ----------------------------------------------------------------------------------------------------
+  {
+    file: `${INTERNAL}/product/community-word-lists/make.mjs`,
+    from: 'const root = join(here, "..", "..", "..", "..");',
+    to: 'const root = join(here, "..", "..", "..", "..", "..", "..");',
+    note: "the word-list generator finds the repository root six folders up from its new home",
+  },
   // ---- CI filters ----------------------------------------------------------------------------------------------------
   {
     file: ".github/workflows/previews.yml",

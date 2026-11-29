@@ -46,6 +46,12 @@ describe("identity migrations", () => {
         "custom_host_codes",
         "email_verification_marks",
         "desktop_sign_in_codes",
+        // The OAuth authorization server (oauth/store.ts, ACA-2714): a client is no academy's and
+        // the token endpoint finds a code before it knows a person; reads filter on the user id.
+        "oauth_clients",
+        "oauth_codes",
+        "oauth_grants",
+        "oauth_tokens",
         "jwks",
         "known_devices",
         "operator_sign_in_requests",

@@ -169,6 +169,8 @@ export type AuditTargetType =
   | "support_ticket"
   // the desktop app's own session (backlog 3D.4, services/platform/identity/desktop-sign-in.ts)
   | "desktop_session"
+  // an outside assistant's OAuth grant (identity/oauth, ACA-2714)
+  | "oauth_grant"
   // marketing (spec 048)
   | "campaign"
   | "audience"
@@ -218,6 +220,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_session: "Support session",
   support_ticket: "Support request",
   desktop_session: "Desktop app session",
+  oauth_grant: "Outside app connection (OAuth)",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -2383,6 +2386,32 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "desktop_session",
     "delete",
+    "security",
+  ),
+  // An outside assistant connected with OAuth (identity/oauth, ACA-2714). Ids only: the grant, the
+  // client id, token family and token ids, scopes; never a code, a token or a redirect address.
+  "oauth.grant_issued": a("Outside app allowed", "access", "oauth_grant", "create", "security"),
+  "oauth.token_issued": a("Outside app got access", "access", "oauth_grant", "create", "security"),
+  "oauth.token_refreshed": a(
+    "Outside app renewed its access",
+    "access",
+    "oauth_grant",
+    "update",
+    "security",
+  ),
+  "oauth.token_revoked": a(
+    "Outside app gave up its access",
+    "access",
+    "oauth_grant",
+    "delete",
+    "security",
+  ),
+  "oauth.grant_revoked": a("Outside app removed", "access", "oauth_grant", "delete", "security"),
+  "oauth.replay_refused": a(
+    "Outside app's used code or token refused",
+    "access",
+    "oauth_grant",
+    "transition",
     "security",
   ),
   // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a

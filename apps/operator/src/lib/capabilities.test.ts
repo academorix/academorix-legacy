@@ -10,6 +10,7 @@ const BILLING: OpsAction[] = [
   "coupon",
   "foundingOffer",
   "countryReview",
+  "addOns",
 ];
 const CONFIG: OpsAction[] = ["flags", "platformSettings", "announcement"];
 const SUPPORT: OpsAction[] = [

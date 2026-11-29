@@ -11,6 +11,7 @@ export type OpsAction =
   | "coupon"
   | "foundingOffer"
   | "countryReview"
+  | "addOns"
   | "flags"
   | "platformSettings"
   | "announcement"
@@ -31,6 +32,8 @@ const NEEDS: Readonly<Record<OpsAction, string>> = {
   coupon: "billing",
   foundingOffer: "billing",
   countryReview: "billing",
+  // Granting an academy a priced add-on, or ending a grant (ACA-2501).
+  addOns: "billing",
   // What the platform does: flags (global, per academy, per user) and the platform status.
   flags: "platform_config",
   platformSettings: "platform_config",

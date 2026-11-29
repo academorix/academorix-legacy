@@ -93,6 +93,9 @@ export const communityKeys = {
   root: (r: string) => ["community", r] as const,
   post: (id: string) => ["community", "post", id] as const,
   stories: () => ["community", "stories"] as const,
+  spaces: () => ["community", "spaces"] as const,
+  space: (scopePath: string) => ["community", "space", scopePath] as const,
+  album: (scopePath: string) => ["community", "album", scopePath] as const,
   taggable: (scopePath: string) => ["community", "taggable", scopePath] as const,
   comments: (targetType: string, targetId: string) =>
     ["community", "comments", targetType, targetId] as const,
@@ -206,6 +209,52 @@ export const useCommunityPost = (id: Id<"communityPost"> | null | undefined, ena
       staleTime: MEDIA_STALE_MS,
     }),
   );
+};
+
+/** The spaces the caller may open (ACA-881): scope nodes inside their reach, in tree order. */
+export const useCommunitySpaces = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.spaces(),
+    queryFn: () => api.communitySpaces(),
+    enabled,
+  });
+};
+
+/** One space's header (name, nodes above and below, follow / post / moderate answers). */
+export const useCommunitySpace = (scopePath: string | null | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.space(scopePath ?? ""),
+    queryFn: () => api.communitySpace({ scopePath: scopePath ?? "" }),
+    enabled: enabled && !!scopePath,
+  });
+};
+
+/**
+ * A space's photo album (ACA-700), newest first, a page at a time. Signed links last five minutes,
+ * so it goes stale after four; a post published, held or removed refetches it.
+ */
+export const useCommunityAlbum = (scopePath: string | null | undefined, enabled = true) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  const on = enabled && !!scopePath;
+  useCommunityStream((e) => {
+    if (scopePath && (!e || e.kind === "post"))
+      void qc.invalidateQueries({ queryKey: communityKeys.album(scopePath) });
+  }, on);
+  return useInfiniteQuery({
+    queryKey: communityKeys.album(scopePath ?? ""),
+    queryFn: ({ pageParam }) =>
+      api.communityAlbum({
+        scopePath: scopePath ?? "",
+        ...(pageParam ? { cursor: pageParam } : {}),
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    staleTime: MEDIA_STALE_MS,
+    enabled: on,
+  });
 };
 
 /** The story rail: groups with unseen stories first. */
@@ -412,6 +461,8 @@ export const useLiveSession = (id: Id<"communityLive"> | null | undefined, enabl
 export const useCreatePost = () => useCommunityWrite("createPost");
 export const useUpdatePost = () => useCommunityWrite("updatePost");
 export const useDeletePost = () => useCommunityWrite("deletePost");
+/** Pin a post on its space (or unpin it): moderators of the space, at most three pins there. */
+export const useSetPostPin = () => useCommunityWrite("setPostPin");
 export const useRequestClipUpload = () => useCommunityWrite("requestClipUpload");
 export const useAddComment = () => useCommunityWrite("addComment");
 export const useDeleteComment = () => useCommunityWrite("deleteComment");

@@ -175,6 +175,14 @@ export interface CommunityPostView {
   canDelete: boolean;
   canModerate: boolean;
   removedReason: string | null;
+  /** Pinned on its space (its own node) by a moderator, in force now (ACA-881). */
+  pinned: boolean;
+  /** When the pin ends; null while it lasts until a moderator unpins it, or when not pinned. */
+  pinnedUntil: Iso | null;
+  /** A poster post's headline, shown large over the post; null for an ordinary post. */
+  posterTitle: string | null;
+  /** The caller may pin or unpin it (a moderator of its space; a published post, not a share). */
+  canPin: boolean;
 }
 
 export interface CommunityReply {
@@ -232,9 +240,60 @@ export interface CommunityHome {
   limits: { postChars: number; commentChars: number; images: number; clipSeconds: number };
 }
 
-export interface CommunityFeedPage {
+/** A page of posts, newest first (oversight lists every state). */
+export interface CommunityPostPage {
   items: readonly CommunityPostView[];
   nextCursor: string | null;
+}
+
+export interface CommunityFeedPage extends CommunityPostPage {
+  /**
+   * A space's page (`scopePath`), first page only: the posts pinned on that space now, newest pin
+   * first, at most `CommunitySpaceDetail.pinLimit`. They are left out of `items`. Otherwise empty.
+   */
+  pinned: readonly CommunityPostView[];
+}
+
+/** academy | branch | team: a space is a scope node the member can already see (ACA-881). */
+export type CommunitySpaceKind = "academy" | "branch" | "team";
+
+export interface CommunitySpace {
+  scopePath: string;
+  /** The node's name now. */
+  label: string;
+  kind: CommunitySpaceKind;
+  /** The team's sport (its pictogram), for a team with one. */
+  sportKey: string | null;
+  /** The nearest node above it that the caller may also open; null at the top of their list. */
+  parentPath: string | null;
+  following: boolean;
+  /** The caller may post here now. */
+  canPost: boolean;
+}
+
+export interface CommunitySpaceDetail {
+  space: CommunitySpace;
+  /** The nodes above it, the academy first. */
+  ancestors: readonly CommunitySpace[];
+  /** The nodes directly under it that the caller may open, by name. */
+  children: readonly CommunitySpace[];
+  /** The caller moderates this space: they may pin and unpin its posts. */
+  canModerate: boolean;
+  /** At most this many posts are pinned on one space. */
+  pinLimit: number;
+  /** Pins in force here now — for a moderator only. */
+  pinnedCount: number | null;
+}
+
+/** A member the caller blocked (the caller's own list only). */
+export interface CommunityBlockedMember {
+  userId: Id<"user">;
+  at: Iso;
+  /**
+   * The name they were last shown under in this academy (an under-18 is first name and last
+   * initial); null when they never posted or commented here.
+   */
+  name: string | null;
 }
 
 /**
@@ -426,6 +485,17 @@ export interface CommunityApi {
     limit?: number;
   }): Promise<CommunityAlbumPage>;
   communityPost(postId: Id<"communityPost">): Promise<CommunityPostView>;
+  /** The spaces the caller may open, in tree order (ACA-881). */
+  communitySpaces(): Promise<readonly CommunitySpace[]>;
+  /** One space's header; a space outside the caller's reach is `not_found`. */
+  communitySpace(query: { scopePath: string }): Promise<CommunitySpaceDetail>;
+  /**
+   * Pin a published post on its own space (until `until`, at most 30 days ahead, or until
+   * unpinned), or unpin it. Moderators of the space only; at most `pinLimit` pins per space.
+   */
+  setPostPin(
+    input: Idempotent & { postId: Id<"communityPost">; on: boolean; until?: Iso | null },
+  ): Promise<CommunityPostView>;
   /** The story rail: groups with unseen stories first. */
   communityStories(): Promise<readonly CommunityStoryGroup[]>;
   /** The athletes the caller may tag for one audience, with each one's photo-consent state. */
@@ -449,6 +519,8 @@ export interface CommunityApi {
       commentsOff?: boolean;
       /** Stories only: up to `COMMUNITY_STICKER_MAX` coded stickers (ACA-699). */
       stickers?: readonly CommunityStickerDraft[];
+      /** A poster post's headline, shown large (staff posts only, up to 80 characters). */
+      posterTitle?: string;
     },
   ): Promise<CommunityPostView>;
   updatePost(
@@ -458,6 +530,8 @@ export interface CommunityApi {
       taggedAthleteIds?: readonly Id<"athlete">[];
       noAthletesConfirmed?: boolean;
       commentsOff?: boolean;
+      /** The poster headline; "" takes it off. Left out = unchanged. */
+      posterTitle?: string;
     },
   ): Promise<CommunityPostView>;
   deletePost(input: Idempotent & { postId: Id<"communityPost"> }): Promise<{ removed: true }>;
@@ -490,10 +564,11 @@ export interface CommunityApi {
 
   communityFollows(): Promise<readonly string[]>;
   setFollow(input: Idempotent & { scopePath: string; on: boolean }): Promise<readonly string[]>;
-  communityBlocks(): Promise<readonly { userId: Id<"user">; at: Iso }[]>;
+  /** The members the caller blocked, each with the name they were last shown under here. */
+  communityBlocks(): Promise<readonly CommunityBlockedMember[]>;
   setBlock(
     input: Idempotent & { userId: Id<"user">; on: boolean },
-  ): Promise<readonly { userId: Id<"user">; at: Iso }[]>;
+  ): Promise<readonly CommunityBlockedMember[]>;
   acceptCommunityRules(
     input: Idempotent & { version: number },
   ): Promise<{ rulesAccepted: true; version: number }>;
@@ -520,7 +595,7 @@ export interface CommunityApi {
   communityOversight(query?: {
     cursor?: string;
     state?: CommunityState;
-  }): Promise<CommunityFeedPage>;
+  }): Promise<CommunityPostPage>;
   communityOversightPost(postId: Id<"communityPost">): Promise<CommunityOversightPost>;
 
   liveSessions(): Promise<{ sessions: readonly CommunityLive[]; video: boolean }>;

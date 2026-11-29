@@ -12,7 +12,7 @@
   "services": 43,
   "servicesWithClasses": 7,
   "entities": 372,
-  "fields": 4329,
+  "fields": 4334,
   "classed": 581,
   "missing": 0,
   "unknown": 0,
@@ -910,7 +910,7 @@
   "comms/community": {
    "file": null,
    "entities": 14,
-   "fields": 176
+   "fields": 181
   },
   "comms/marketing": {
    "file": null,

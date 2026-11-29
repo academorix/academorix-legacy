@@ -59,6 +59,17 @@ export namespace community {
         kind: string
     }
 
+    export interface BlockedWire {
+        userId: string
+        at: string
+        /**
+         * The name the member last posted or commented under in this academy, as it was shown then (an
+         * under-18 is first name and last initial); null when they never posted or commented here.
+         * The caller's own list only (ACA-881).
+         */
+        name: string | null
+    }
+
     export interface CommentWire {
         id: string
         targetType: string
@@ -157,6 +168,8 @@ export namespace community {
      */
     export type CommunityReadinessGap = "moderationContact" | "safeguardingLead"
 
+    export type CommunitySpaceKind = "academy" | "branch" | "team"
+
     export interface ExternalChannelWire {
         id: string
         name: string
@@ -227,6 +240,12 @@ export namespace community {
 
     export interface FeedWire {
         items: PostWire[]
+        /**
+         * A space's page (`scopePath`), first page only: the posts pinned on that node now, newest pin
+         * first, at most `COMMUNITY_PINS_PER_SPACE` (ACA-881). They are left out of `items`. Else [].
+         */
+        pinned: PostWire[]
+
         nextCursor: string | null
     }
 
@@ -418,6 +437,11 @@ export namespace community {
          */
         versions: {
             body: string
+            /**
+             * The poster headline it carried then; null when it had none (ACA-881).
+             */
+            posterTitle: string | null
+
             taggedAthletes: number
             state: string
             replacedAt: string
@@ -478,6 +502,25 @@ export namespace community {
         canDelete: boolean
         canModerate: boolean
         removedReason: string | null
+        /**
+         * Pinned on its space (its own node) by a moderator, in force now (ACA-881).
+         */
+        pinned: boolean
+
+        /**
+         * When the pin ends; null while it lasts until a moderator unpins it, or when not pinned.
+         */
+        pinnedUntil: string | null
+
+        /**
+         * A poster post's headline, shown large over the post; null for an ordinary post.
+         */
+        posterTitle: string | null
+
+        /**
+         * The caller may pin or unpin it: a moderator of its space, on a published post (not a share).
+         */
+        canPin: boolean
     }
 
     export interface ReactionWire {
@@ -513,6 +556,67 @@ export namespace community {
         media: MediaWire[]
         audience: AudienceWire | null
         createdAt: string | null
+    }
+
+    export interface SpaceDetailWire {
+        space: SpaceWire
+        /**
+         * The nodes above it, the academy first (each one the caller may open).
+         */
+        ancestors: SpaceWire[]
+
+        /**
+         * The nodes directly under it that the caller may open, by name.
+         */
+        children: SpaceWire[]
+
+        /**
+         * The caller moderates this space: they may pin and unpin its posts.
+         */
+        canModerate: boolean
+
+        /**
+         * At most this many posts are pinned on one space.
+         */
+        pinLimit: number
+
+        /**
+         * Pins in force here now — for a moderator only (null for everyone else).
+         */
+        pinnedCount: number | null
+    }
+
+    export interface SpaceWire {
+        scopePath: string
+        /**
+         * The node's name now (tenancy).
+         */
+        label: string
+
+        /**
+         * academy | branch | team.
+         */
+        kind: CommunitySpaceKind
+
+        /**
+         * The team's sport (its pictogram), for a team with one.
+         */
+        sportKey: string | null
+
+        /**
+         * The nearest node above it that the caller may also open; null at the top of their list.
+         */
+        parentPath: string | null
+
+        /**
+         * The caller follows it (its posts, stories and live sessions notify them).
+         */
+        following: boolean
+
+        /**
+         * The caller may post here now (the release gate, their role and the academy's settings).
+         */
+        canPost: boolean
     }
 
     /**
@@ -606,6 +710,8 @@ export namespace community {
             this.communityOversightPost = this.communityOversightPost.bind(this)
             this.communityPost = this.communityPost.bind(this)
             this.communityReadiness = this.communityReadiness.bind(this)
+            this.communitySpace = this.communitySpace.bind(this)
+            this.communitySpaces = this.communitySpaces.bind(this)
             this.communityStories = this.communityStories.bind(this)
             this.communityTaggable = this.communityTaggable.bind(this)
             this.createPost = this.createPost.bind(this)
@@ -622,6 +728,7 @@ export namespace community {
             this.requestClipUpload = this.requestClipUpload.bind(this)
             this.setBlock = this.setBlock.bind(this)
             this.setFollow = this.setFollow.bind(this)
+            this.setPostPin = this.setPostPin.bind(this)
             this.setReaction = this.setReaction.bind(this)
             this.startLiveSession = this.startLiveSession.bind(this)
             this.stream = this.stream.bind(this)
@@ -711,21 +818,15 @@ export namespace community {
         }
 
         /**
-         * The members the caller blocked (ids only: names come from the posts the caller already saw).
+         * The members the caller blocked, each with the name they were last shown under here.
          */
         public async communityBlocks(): Promise<{
-    blocked: {
-        userId: string
-        at: string
-    }[]
+    blocked: BlockedWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/community/blocks`)
             return await resp.json() as {
-    blocked: {
-        userId: string
-        at: string
-    }[]
+    blocked: BlockedWire[]
 }
         }
 
@@ -799,7 +900,7 @@ export namespace community {
 
         /**
          * The feed, newest first. `filter=following` keeps the nodes the caller follows; `scopePath`
-         * keeps one node and everything under it (a team's page).
+         * keeps one node and everything under it (a space's page), with that space's pins apart.
          */
         public async communityFeed(params: {
     cursor?: string
@@ -901,6 +1002,37 @@ export namespace community {
         }
 
         /**
+         * One space's header: its name and kind, the nodes above and directly under it, whether the caller
+         * follows, posts to or moderates it. A space outside the caller's reach is `not_found`.
+         */
+        public async communitySpace(params: {
+    scopePath: string
+}): Promise<SpaceDetailWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                scopePath: params.scopePath,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/space`, undefined, {query})
+            return await resp.json() as SpaceDetailWire
+        }
+
+        /**
+         * The spaces the caller may open, in tree order: staff the nodes at and under their staff grants
+         * and the nodes above them; a family its own athletes' nodes and the nodes above.
+         */
+        public async communitySpaces(): Promise<{
+    spaces: SpaceWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/spaces`)
+            return await resp.json() as {
+    spaces: SpaceWire[]
+}
+        }
+
+        /**
          * The story rail: live stories grouped by audience node; groups with unseen stories first.
          */
         public async communityStories(): Promise<{
@@ -978,6 +1110,11 @@ export namespace community {
      * Stories only: up to five coded stickers (an emoji, a label word or a score).
      */
     stickers?: StickerInput[]
+
+    /**
+     * A poster post's headline, shown large (staff, posts only; ACA-881). Empty = none.
+     */
+    posterTitle?: string
 }): Promise<PostWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -992,6 +1129,7 @@ export namespace community {
                 fileIds:             params.fileIds,
                 kind:                params.kind,
                 noAthletesConfirmed: params.noAthletesConfirmed,
+                posterTitle:         params.posterTitle,
                 scopePath:           params.scopePath,
                 sharedPostId:        params.sharedPostId,
                 stickers:            params.stickers,
@@ -1264,10 +1402,7 @@ export namespace community {
     userId: string
     on: boolean
 }): Promise<{
-    blocked: {
-        userId: string
-        at: string
-    }[]
+    blocked: BlockedWire[]
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -1283,10 +1418,7 @@ export namespace community {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/community/blocks`, JSON.stringify(body), {headers})
             return await resp.json() as {
-    blocked: {
-        userId: string
-        at: string
-    }[]
+    blocked: BlockedWire[]
 }
         }
 
@@ -1316,6 +1448,35 @@ export namespace community {
             return await resp.json() as {
     scopePaths: string[]
 }
+        }
+
+        /**
+         * Pin a published post on its own space (until `until`, or until unpinned), or unpin it. A
+         * moderator of the post's node only; at most `COMMUNITY_PINS_PER_SPACE` pins in force per space.
+         * Pinning again moves the post to the top of the pins and replaces its end date.
+         */
+        public async setPostPin(postId: string, params: {
+    idempotencyKey: string
+    on: boolean
+    /**
+     * When the pin ends (ISO time), at most 30 days ahead; null or left out = until unpinned.
+     */
+    until?: string | null
+}): Promise<PostWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on:    params.on,
+                until: params.until,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/posts/${encodeURIComponent(postId)}/pin`, JSON.stringify(body), {headers})
+            return await resp.json() as PostWire
         }
 
         /**
@@ -1408,6 +1569,10 @@ export namespace community {
     taggedAthleteIds?: string[]
     noAthletesConfirmed?: boolean
     commentsOff?: boolean
+    /**
+     * The poster headline (staff, posts only); "" takes it off. Left out = unchanged.
+     */
+    posterTitle?: string
 }): Promise<PostWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -1419,6 +1584,7 @@ export namespace community {
                 body:                params.body,
                 commentsOff:         params.commentsOff,
                 noAthletesConfirmed: params.noAthletesConfirmed,
+                posterTitle:         params.posterTitle,
                 taggedAthleteIds:    params.taggedAthleteIds,
             }
 

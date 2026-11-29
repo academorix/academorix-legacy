@@ -431,6 +431,11 @@ export const RecipientRow = defineEntity({
     notifiedAt: ts().nullable(),
     /** Notifications reported this recipient's emergency push failed for good (ACA-2242). */
     undeliveredAt: ts().nullable(),
+    /** Why (ACA-2251): "failed" (the heartbeat counts it) or "no_device". Null on older rows = failed. */
+    undeliveredReason: p.text().nullable(),
+    /** Staff who confirmed reaching them another way (ack status "reached"); null = their own ack. */
+    ackBy: publicIdRef("user").nullable(),
+    ackByName: p.text().nullable(),
   },
 });
 

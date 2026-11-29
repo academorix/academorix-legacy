@@ -985,6 +985,13 @@ The state of an action is drawn in place without changing the control's size, in
 (spinner), done (check, then back to ready), failed ("Try again" and the error toast), not now (disabled, the
 reason in a tooltip and as the item's second line), long ("Still working. You can keep using the page.").
 
+A confirmation that needs the person to state something about each item first (ACA-2251: close an
+emergency alert only after ticking "Reached another way" for everyone it could not reach) is the same
+`ConfirmDialog`: its body lists the items with the shared `Checkbox` (`Checkbox.Content` wrapping
+`Checkbox.Control`), says how many are ticked (`aria-live`), and `confirmDisabled` keeps the verb button
+disabled, with its own label and no spinner, until every item is ticked. Never a "tick all" shortcut
+when each tick is a statement of fact; the server refuses the action anyway if one is missing.
+
 The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
 `ConfirmPressButton`); a screen does not build its own discard prompt.
 

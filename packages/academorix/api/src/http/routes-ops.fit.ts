@@ -183,6 +183,8 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"safety", "sendEmergencyBroadcast">, Out<"sendEmergencyBroadcast">>>(true),
   closeEmergencyBroadcast:
     fits<Serves<Wire<"safety", "closeEmergencyBroadcast">, Out<"closeEmergencyBroadcast">>>(true),
+  confirmEmergencyReached:
+    fits<Serves<Wire<"safety", "confirmEmergencyReached">, Out<"confirmEmergencyReached">>>(true),
   resendEmergencyBroadcast:
     fits<Serves<Wire<"safety", "resendEmergencyBroadcast">, Out<"resendEmergencyBroadcast">>>(true),
   discardEmergencyBroadcast:

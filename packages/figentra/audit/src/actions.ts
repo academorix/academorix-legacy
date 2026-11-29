@@ -1881,6 +1881,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // ACA-2251: staff confirmed reaching people the alert could not be delivered to another way
+  // (their acknowledgement); user ids and a count only.
+  "emergency.reached_otherwise": a(
+    "Emergency recipients confirmed reached another way",
+    "safety",
+    "emergency",
+    "update",
+    "safeguarding",
+  ),
   "emergency.discarded": a(
     "Unsent emergency broadcast discarded",
     "safety",

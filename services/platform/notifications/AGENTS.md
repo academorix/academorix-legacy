@@ -100,6 +100,12 @@
     reported on `emergency-delivery-failed` by the deliveries cron (`reportUndeliveredEmergencies`;
     `undelivered_reported_at` is the outbox mark): safety marks the recipient "not delivered" in the
     roll-call and its emergency heartbeat predicate goes unhealthy. Ids and a time only.
+  - ACA-2251: an emergency push that could not go at all is reported the same way with
+    `reason: "no_device"`: `bounced` (every token dead), or `skipped` with "no registered device".
+    `deliverIntents` writes that skipped push row (priority 0) for an emergency alert to a member
+    with no working device, as the outbox; the plan itself is unchanged (the SMS fallback still
+    sees "no push"). "no_device" is logged as a warning, never paged, and never holds safety's
+    heartbeat; "failed" keeps the `emergency delivery failed` error log.
   - The delivery id is the idempotency key per recipient × channel (email, SMS; push carries it in
     the message data as `deliveryId`, since Expo and Web Push take no key).
 - Provider limits (`rate-limits.ts`): one token bucket per provider at

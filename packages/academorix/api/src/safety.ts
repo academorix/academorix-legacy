@@ -687,7 +687,18 @@ export interface SafetyApi {
   emergencyCandidates(): Promise<readonly EmergencyCandidate[]>;
   emergencyBroadcasts(): Promise<readonly EmergencyBroadcastView[]>;
   sendEmergencyBroadcast(input: SendEmergencyInput): Promise<SentEmergencyBroadcastView>;
+  /**
+   * Close an alert. Refused (`safety_emergency_close_unconfirmed_undelivered`) while anyone the
+   * alert could not reach is unconfirmed: confirm them first with `confirmEmergencyReached`.
+   */
   closeEmergencyBroadcast(input: Idempotent & { id: string }): Promise<EmergencyBroadcastView>;
+  /**
+   * Staff reached these "not delivered" recipients another way (ACA-2251): records it as their
+   * acknowledgement (status "reached", by the caller), so the alert can be closed.
+   */
+  confirmEmergencyReached(
+    input: Idempotent & { id: string; userIds: readonly string[] },
+  ): Promise<EmergencyBroadcastView>;
   /** "Send again" an alert that was stored but not sent (the stored recipients, once each). */
   resendEmergencyBroadcast(input: Idempotent & { id: string }): Promise<SentEmergencyBroadcastView>;
   /** "Discard" an alert that was never sent (closed, kept for the record). */

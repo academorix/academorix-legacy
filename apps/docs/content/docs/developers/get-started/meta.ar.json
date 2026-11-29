@@ -1,4 +1,9 @@
 {
   "title": "البداية",
-  "pages": ["introduction"]
+  "pages": [
+    "introduction",
+    "[المصادقة](/ar/developers/get-started/introduction#authentication)",
+    "[تقسيم الصفحات](/ar/developers/get-started/introduction#pagination)",
+    "[الأخطاء](/ar/developers/get-started/introduction#errors)"
+  ]
 }

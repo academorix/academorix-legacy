@@ -2,13 +2,13 @@
   "title": "Вебхуки",
   "pages": [
     "catalog",
-    "list-deliveries",
     "list-endpoints",
     "create-endpoint",
-    "replay-delivery",
-    "rotate-secret",
-    "send-test",
     "update-endpoint",
+    "send-test",
+    "rotate-secret",
+    "list-deliveries",
+    "replay-delivery",
     "webhook-delivery-object"
   ]
 }

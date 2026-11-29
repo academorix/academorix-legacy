@@ -31,7 +31,13 @@ import ts from "typescript";
 
 import { defaultDataRegion } from "../../../packages/academorix/domain/src/data-regions.ts";
 import { API_KEY_GROUPS } from "../../../packages/academorix/iam/src/api-keys.ts";
-import { DEV_COPY, DEV_PAGES, DEV_SECTIONS, DEV_UPDATED } from "../lib/developers-copy.ts";
+import {
+  DEV_COPY,
+  DEV_PAGES,
+  DEV_RECEIVER,
+  DEV_SECTIONS,
+  DEV_UPDATED,
+} from "../lib/developers-copy.ts";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(app, "../..");
@@ -96,12 +102,28 @@ function shape(node) {
   return out;
 }
 
-/** An example value for a shape: the enum's first value, null for a nullable field, else by type. */
-export function example(node, name = "") {
+/**
+ * The value the catalogue itself names for a string field where a bare type would make a sample the
+ * API refuses: a webhook event type (from the webhooks service's own list) for `events` and
+ * `eventType`, the reader's own address (DEV_RECEIVER) for a webhook `url`. Undefined otherwise.
+ */
+export function namedValue(name, eventType) {
+  if (name === "events" || name === "eventType") return eventType;
+  if (name === "url") return DEV_RECEIVER;
+  return undefined;
+}
+
+/**
+ * An example value for a shape: the enum's first value, null for a nullable field, a value the
+ * catalogue names (namedValue, given the event type samples use), else by type.
+ */
+export function example(node, name = "", eventType = undefined) {
   if (node.nullable) return null;
   if (node.enum?.length) return node.enum[0];
   switch (node.type) {
     case "string":
+      if (eventType !== undefined && namedValue(name, eventType) !== undefined)
+        return namedValue(name, eventType);
       if (name.endsWith("At")) return EXAMPLE_TIME;
       if (name.endsWith("On")) return "2026-11-27";
       return "string";
@@ -111,11 +133,13 @@ export function example(node, name = "") {
     case "boolean":
       return true;
     case "array":
-      return [example(node.items ?? { type: "unknown" }, name)];
+      return [example(node.items ?? { type: "unknown" }, name, eventType)];
     case "object": {
       if (node.properties)
-        return Object.fromEntries(node.properties.map((p) => [p.name, example(p, p.name)]));
-      if (node.additional) return { string: example(node.additional) };
+        return Object.fromEntries(
+          node.properties.map((p) => [p.name, example(p, p.name, eventType)]),
+        );
+      if (node.additional) return { string: example(node.additional, "", eventType) };
       return {};
     }
     default:
@@ -154,14 +178,23 @@ const permissionKeys = new Set(
   ),
 );
 
-/** The public operations, group by group, in the catalogue's order. */
-function operations() {
+/** Where a call's page sits in the sidebar (DEV_PAGES, the boards' order); a call it lacks fails. */
+function pageOrder(group, action) {
+  const at = DEV_PAGES.findIndex((p) => p === `${group.id}/${kebab(action.name)}`);
+  if (at < 0) throw new Error(`lib/developers-copy.ts: DEV_PAGES places no page for ${action.key}`);
+  return at;
+}
+
+/**
+ * The public operations, group by group, in the sidebar's order. `eventType` is the webhook event
+ * the samples and examples name.
+ */
+function operations(eventType) {
   const out = [];
   for (const group of GROUPS) {
-    // Reads first, then writes, each in the catalogue's order (the boards' sidebar).
     const picked = actions.actions
       .filter((a) => a.endpoint.expose && a.endpoint.auth && group.holds(a))
-      .sort((a, b) => Number(a.write) - Number(b.write));
+      .sort((a, b) => pageOrder(group, a) - pageOrder(group, b));
     for (const a of picked) {
       const w = wire(a);
       if (!w)
@@ -190,7 +223,7 @@ function operations() {
         source: a.source,
         params,
         response,
-        example: response ? example(response) : null,
+        example: response ? example(response, "", eventType) : null,
         paginated,
       });
     }
@@ -315,6 +348,11 @@ function eventBodies() {
   return bodies;
 }
 
+/** The webhook event types, in the webhooks service's own order (its WEBHOOK_EVENTS). */
+function eventTypes() {
+  return literal(constant(WEBHOOK_DOMAIN, "WEBHOOK_EVENTS")).map((e) => e.type);
+}
+
 function webhookEvents() {
   const catalog = literal(constant(WEBHOOK_DOMAIN, "WEBHOOK_EVENTS"));
   const bodies = eventBodies();
@@ -422,14 +460,17 @@ const headerCase = (h) => h.replace(/(^|-)([a-z])/g, (_, d, c) => `${d}${c.toUpp
 // --- the facts file -------------------------------------------------------------------------------------
 
 export function facts() {
-  const ops = operations();
+  // The samples name the first event a webhook can carry.
+  const [eventType] = eventTypes();
+  if (!eventType) throw new Error(`${WEBHOOK_DOMAIN}: WEBHOOK_EVENTS is empty`);
+  const ops = operations(eventType);
   const objects = OBJECTS.map((o) => {
     const node = ops
       .filter((op) => op.group === o.group)
       .map((op) => findNamed(op.response, o.schema))
       .find(Boolean);
     if (!node) throw new Error(`${o.schema}: no response in the ${o.group} group names it`);
-    return { ...o, shape: node, example: example(node) };
+    return { ...o, shape: node, example: example(node, "", eventType) };
   });
   return {
     $comment:
@@ -455,17 +496,17 @@ const urlOf = (base, path, v = shellVar) =>
   `${base}${path.replace(/:([A-Za-z]+)/g, (_, name) => v(name))}`;
 
 /** The body a sample sends: the required fields, or all of them when none is required. */
-function sampleBody(op) {
+function sampleBody(op, eventType) {
   const body = op.params.filter((p) => p.in === "body");
   const chosen = body.some((p) => p.required) ? body.filter((p) => p.required) : body;
   if (chosen.length === 0) return null;
   return Object.fromEntries(
-    chosen.map((p) => [p.name, example({ ...p, nullable: false }, p.name)]),
+    chosen.map((p) => [p.name, example({ ...p, nullable: false }, p.name, eventType)]),
   );
 }
 
-export function curlSample(base, op) {
-  const body = sampleBody(op);
+export function curlSample(base, op, eventType) {
+  const body = sampleBody(op, eventType);
   const lines = [
     `curl${op.method === "GET" ? "" : ` -X ${op.method}`} "${urlOf(base, op.path)}"`,
     `  -H "Authorization: Bearer $ACADEMORIX_KEY"`,
@@ -478,8 +519,8 @@ export function curlSample(base, op) {
   return lines.join(" \\\n");
 }
 
-export function jsSample(base, op) {
-  const body = sampleBody(op);
+export function jsSample(base, op, eventType) {
+  const body = sampleBody(op, eventType);
   const url = urlOf(base, op.path, (name) => `\${${name}}`);
   const quote = url.includes("${") ? "`" : '"';
   const headers = [`    Authorization: \`Bearer \${process.env.ACADEMORIX_KEY}\`,`];
@@ -498,6 +539,9 @@ export function jsSample(base, op) {
 }
 
 const pretty = (value) => JSON.stringify(value, null, 2);
+
+/** The event the samples name: the first in the webhooks service's list (as facts() uses). */
+const sampleEvent = (f) => f.events[0]?.type;
 
 // --- the pages ----------------------------------------------------------------------------------------------
 
@@ -558,8 +602,8 @@ function operationPage(f, op) {
       "<ApiSample>",
       "",
       tabs([
-        { label: "curl", lang: "bash", code: curlSample(f.base, op) },
-        { label: "JavaScript", lang: "js", code: jsSample(f.base, op) },
+        { label: "curl", lang: "bash", code: curlSample(f.base, op, sampleEvent(f)) },
+        { label: "JavaScript", lang: "js", code: jsSample(f.base, op, sampleEvent(f)) },
       ]),
       "",
       '<ApiResponse status="200 OK">',
@@ -682,8 +726,8 @@ function introPage(f) {
       '<ApiSampleLabel kind="first" />',
       "",
       tabs([
-        { label: "curl", lang: "bash", code: curlSample(f.base, first) },
-        { label: "JavaScript", lang: "js", code: jsSample(f.base, first) },
+        { label: "curl", lang: "bash", code: curlSample(f.base, first, sampleEvent(f)) },
+        { label: "JavaScript", lang: "js", code: jsSample(f.base, first, sampleEvent(f)) },
       ]),
       "",
       '<ApiResponse status="200 OK">',
@@ -763,6 +807,23 @@ export function outputs() {
   return new Map([...rawOutputs()].map(([path, text]) => [path, formatted(path, text)]));
 }
 
+/**
+ * The introduction's parts, listed under it in the sidebar as links to its headings (the HelpApiIntro
+ * board's Get started group): Fumadocs' `[words](url)` entries, the words the headings use.
+ */
+export const INTRO_PARTS = [
+  { id: "authentication", word: "auth" },
+  { id: "pagination", word: "pagination" },
+  { id: "errors", word: "errors" },
+];
+
+function introLinks(lang) {
+  return INTRO_PARTS.map(
+    ({ id, word }) =>
+      `[${DEV_COPY[lang].intro[word]}](/${lang}/developers/get-started/introduction#${id})`,
+  );
+}
+
 function rawOutputs() {
   const f = facts();
   const pages = [
@@ -796,7 +857,10 @@ function rawOutputs() {
       `${JSON.stringify({ title: copy.product, root: true, pages: DEV_SECTIONS }, null, 2)}\n`,
     );
     for (const section of DEV_SECTIONS) {
-      const listed = pages.filter((p) => p.section === section).map((p) => p.path.split("/")[1]);
+      const listed = [
+        ...pages.filter((p) => p.section === section).map((p) => p.path.split("/")[1]),
+        ...(section === "get-started" ? introLinks(lang) : []),
+      ];
       files.set(
         `${content}/${section}/meta${suffix}.json`,
         `${JSON.stringify({ title: copy.sections[section], pages: listed }, null, 2)}\n`,

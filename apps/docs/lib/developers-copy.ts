@@ -21,6 +21,13 @@ type Lang = "en" | "ar" | "ru";
 /** The day the developer pages last changed what they say (each page's `updated`). */
 export const DEV_UPDATED = "2026-11-29";
 
+/**
+ * The reader's own webhook address, a placeholder (`.example` is reserved, RFC 2606): the event
+ * pages' endpoint bar and the value a sample sends for a webhook `url`. The only address besides
+ * the API's own that a developer page may show (scripts/developers.test.mjs).
+ */
+export const DEV_RECEIVER = "https://your-endpoint.example";
+
 /** The sidebar's sections, in order (folders under content/docs/developers). */
 export type DevSection = "get-started" | "api-keys" | "webhooks" | "events" | "mcp" | "changelog";
 
@@ -59,6 +66,11 @@ export type DevPage =
   | "mcp/mcp-server"
   | "changelog/api-changes";
 
+/**
+ * Every page, in the sidebar's order (the HelpApiIntro board): each group's calls by the record they
+ * act on, the list before the calls on one record, the group's object last. The generator orders the
+ * operations by this list and fails on a public call it does not place.
+ */
 export const DEV_PAGES: readonly DevPage[] = [
   "get-started/introduction",
   "api-keys/list-api-keys",
@@ -67,13 +79,13 @@ export const DEV_PAGES: readonly DevPage[] = [
   "api-keys/rotate-api-key",
   "api-keys/api-key-object",
   "webhooks/catalog",
-  "webhooks/list-deliveries",
   "webhooks/list-endpoints",
   "webhooks/create-endpoint",
-  "webhooks/replay-delivery",
-  "webhooks/rotate-secret",
-  "webhooks/send-test",
   "webhooks/update-endpoint",
+  "webhooks/send-test",
+  "webhooks/rotate-secret",
+  "webhooks/list-deliveries",
+  "webhooks/replay-delivery",
   "webhooks/webhook-delivery-object",
   "events/athlete-registered",
   "events/invoice-issued",
@@ -473,7 +485,7 @@ const EN: DevCopy = {
     sdkText: "By invitation. Until you have it, use curl, fetch or any HTTP client.",
   },
   events: {
-    endpoint: "https://your-endpoint.example",
+    endpoint: DEV_RECEIVER,
     endpointNote: "Your address, https only",
     headers: {
       "webhook-id":
@@ -861,7 +873,7 @@ const AR: DevCopy = {
     sdkText: "بدعوة. إلى أن تحصل عليها، استخدم curl أو fetch أو أي عميل HTTP.",
   },
   events: {
-    endpoint: "https://your-endpoint.example",
+    endpoint: DEV_RECEIVER,
     endpointNote: "عنوانك، https فقط",
     headers: {
       "webhook-id": "معرّف الرسالة. يبقى كما هو في كل إعادة محاولة وإعادة إرسال، لتتجاهل التكرار.",
@@ -1257,7 +1269,7 @@ const RU: DevCopy = {
     sdkText: "По приглашению. Пока его нет, используйте curl, fetch или любой HTTP-клиент.",
   },
   events: {
-    endpoint: "https://your-endpoint.example",
+    endpoint: DEV_RECEIVER,
     endpointNote: "Ваш адрес, только https",
     headers: {
       "webhook-id":

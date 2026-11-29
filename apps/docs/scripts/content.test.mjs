@@ -87,15 +87,34 @@ test("every article has a title and a description, in plain YAML", () => {
   }
 });
 
+/**
+ * A sidebar link entry, Fumadocs' `[words](/<lang>/<path>#<id>)` (the Developers introduction's
+ * headings): its language and where it points, or null for a page or folder name.
+ */
+function metaLink(entry) {
+  const m = /^\[[^\]]+\]\(\/(en|ar|ru)(\/[a-z0-9/-]+)(#[a-z0-9-]+)?\)$/.exec(entry);
+  return m ? { lang: m[1], path: m[2], hash: m[3] ?? "" } : null;
+}
+
 test("every article is listed in its folder's meta.json, and every listed page exists", () => {
   for (const meta of all.filter((f) => /(^|\/)meta\.json$/.test(f))) {
     const dir = dirname(join(content, meta));
     const { pages = [] } = JSON.parse(readFileSync(join(content, meta), "utf8"));
-    for (const p of pages)
+    for (const p of pages) {
+      const link = metaLink(p);
+      if (link) {
+        assert.equal(link.lang, "en", `${meta}: "${p}" leaves English`);
+        assert.ok(
+          existsSync(join(content, `${link.path}.mdx`)),
+          `${meta}: "${p}" lands on no article`,
+        );
+        continue;
+      }
       assert.ok(
         existsSync(join(dir, `${p}.mdx`)) || existsSync(join(dir, p, "meta.json")),
         `${meta}: lists "${p}", which does not exist`,
       );
+    }
     const here = readdirSync(dir)
       .filter((n) => /^[^.]+\.mdx$/.test(n) && n !== "index.mdx")
       .map((n) => n.replace(/\.mdx$/, ""));
@@ -105,10 +124,19 @@ test("every article is listed in its folder's meta.json, and every listed page e
 
 test("Arabic and Russian section files list the same pages as the English ones", () => {
   for (const meta of all.filter((f) => /meta\.(ar|ru)\.json$/.test(f))) {
+    const lang = /meta\.(ar|ru)\.json$/.exec(meta)?.[1];
     const en = meta.replace(/\.(ar|ru)\.json$/, ".json");
+    // A link entry has words in its language and its language's address: compare where it points.
+    const places = (file, want) =>
+      (JSON.parse(readFileSync(join(content, file), "utf8")).pages ?? []).map((p) => {
+        const link = metaLink(p);
+        if (!link) return p;
+        assert.equal(link.lang, want, `${file}: "${p}" is not in its own language`);
+        return `link:${link.path}${link.hash}`;
+      });
     assert.deepEqual(
-      JSON.parse(readFileSync(join(content, meta), "utf8")).pages,
-      JSON.parse(readFileSync(join(content, en), "utf8")).pages,
+      places(meta, lang),
+      places(en, "en"),
       `${meta} and ${en} list different pages`,
     );
   }

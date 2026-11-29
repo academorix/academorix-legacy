@@ -738,6 +738,476 @@
       "paginated": false
     },
     {
+      "key": "webhooks.listEndpoints",
+      "group": "webhooks",
+      "slug": "list-endpoints",
+      "method": "GET",
+      "path": "/webhooks/endpoints",
+      "write": false,
+      "permission": [
+        "settings.tenant.view"
+      ],
+      "needs": "settings.tenant.view",
+      "risk": "L0",
+      "idempotency": "none",
+      "idempotencyKey": false,
+      "actors": [
+        "user"
+      ],
+      "tool": "webhooks_list_endpoints",
+      "source": "services/platform/webhooks/api.ts",
+      "params": [],
+      "response": {
+        "type": "object",
+        "properties": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "ref": "WebhookEndpointWire",
+              "properties": [
+                {
+                  "type": "string",
+                  "name": "id",
+                  "required": true
+                },
+                {
+                  "type": "string",
+                  "name": "url",
+                  "required": true
+                },
+                {
+                  "type": "string",
+                  "nullable": true,
+                  "name": "description",
+                  "required": true
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "name": "events",
+                  "required": true
+                },
+                {
+                  "type": "boolean",
+                  "name": "enabled",
+                  "required": true
+                },
+                {
+                  "type": "string",
+                  "name": "createdAt",
+                  "required": true
+                },
+                {
+                  "type": "string",
+                  "name": "updatedAt",
+                  "required": true
+                }
+              ]
+            },
+            "name": "items",
+            "required": true
+          }
+        ]
+      },
+      "example": {
+        "items": [
+          {
+            "id": "string",
+            "url": "https://your-endpoint.example",
+            "description": null,
+            "events": [
+              "athlete.registered"
+            ],
+            "enabled": true,
+            "createdAt": "2026-11-27T18:04:12Z",
+            "updatedAt": "2026-11-27T18:04:12Z"
+          }
+        ]
+      },
+      "paginated": false
+    },
+    {
+      "key": "webhooks.createEndpoint",
+      "group": "webhooks",
+      "slug": "create-endpoint",
+      "method": "POST",
+      "path": "/webhooks/endpoints",
+      "write": true,
+      "permission": [
+        "settings.tenant.edit",
+        "settings.tenant.view"
+      ],
+      "needs": "settings.tenant.edit",
+      "risk": "L3",
+      "idempotency": "required",
+      "idempotencyKey": true,
+      "actors": [
+        "user"
+      ],
+      "tool": "webhooks_create_endpoint",
+      "source": "services/platform/webhooks/signing.ts",
+      "params": [
+        {
+          "name": "url",
+          "in": "body",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "events",
+          "in": "body",
+          "required": true,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "string",
+          "nullable": true
+        }
+      ],
+      "response": {
+        "type": "object",
+        "ref": "EndpointWithSecret",
+        "properties": [
+          {
+            "type": "object",
+            "ref": "WebhookEndpointWire",
+            "properties": [
+              {
+                "type": "string",
+                "name": "id",
+                "required": true
+              },
+              {
+                "type": "string",
+                "name": "url",
+                "required": true
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "name": "description",
+                "required": true
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "name": "events",
+                "required": true
+              },
+              {
+                "type": "boolean",
+                "name": "enabled",
+                "required": true
+              },
+              {
+                "type": "string",
+                "name": "createdAt",
+                "required": true
+              },
+              {
+                "type": "string",
+                "name": "updatedAt",
+                "required": true
+              }
+            ],
+            "name": "endpoint",
+            "required": true
+          },
+          {
+            "type": "string",
+            "nullable": true,
+            "name": "secret",
+            "required": true
+          }
+        ]
+      },
+      "example": {
+        "endpoint": {
+          "id": "string",
+          "url": "https://your-endpoint.example",
+          "description": null,
+          "events": [
+            "athlete.registered"
+          ],
+          "enabled": true,
+          "createdAt": "2026-11-27T18:04:12Z",
+          "updatedAt": "2026-11-27T18:04:12Z"
+        },
+        "secret": null
+      },
+      "paginated": false
+    },
+    {
+      "key": "webhooks.updateEndpoint",
+      "group": "webhooks",
+      "slug": "update-endpoint",
+      "method": "PATCH",
+      "path": "/webhooks/endpoints/:id",
+      "write": true,
+      "permission": [
+        "settings.tenant.edit"
+      ],
+      "needs": "settings.tenant.edit",
+      "risk": "L3",
+      "idempotency": "required",
+      "idempotencyKey": true,
+      "actors": [
+        "user"
+      ],
+      "tool": "webhooks_update_endpoint",
+      "source": "services/platform/webhooks/api.ts",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "url",
+          "in": "body",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "events",
+          "in": "body",
+          "required": false,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "required": false,
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "response": {
+        "type": "object",
+        "ref": "WebhookEndpointWire",
+        "properties": [
+          {
+            "type": "string",
+            "name": "id",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "url",
+            "required": true
+          },
+          {
+            "type": "string",
+            "nullable": true,
+            "name": "description",
+            "required": true
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "name": "events",
+            "required": true
+          },
+          {
+            "type": "boolean",
+            "name": "enabled",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "createdAt",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "updatedAt",
+            "required": true
+          }
+        ]
+      },
+      "example": {
+        "id": "string",
+        "url": "https://your-endpoint.example",
+        "description": null,
+        "events": [
+          "athlete.registered"
+        ],
+        "enabled": true,
+        "createdAt": "2026-11-27T18:04:12Z",
+        "updatedAt": "2026-11-27T18:04:12Z"
+      },
+      "paginated": false
+    },
+    {
+      "key": "webhooks.sendTest",
+      "group": "webhooks",
+      "slug": "send-test",
+      "method": "POST",
+      "path": "/webhooks/endpoints/:id/test",
+      "write": true,
+      "permission": [
+        "settings.tenant.edit"
+      ],
+      "needs": "settings.tenant.edit",
+      "risk": "L3",
+      "idempotency": "required",
+      "idempotencyKey": true,
+      "actors": [
+        "user"
+      ],
+      "tool": "webhooks_send_test",
+      "source": "services/platform/webhooks/api.ts",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "response": {
+        "type": "object",
+        "properties": [
+          {
+            "type": "string",
+            "nullable": true,
+            "name": "deliveryId",
+            "required": true
+          }
+        ]
+      },
+      "example": {
+        "deliveryId": null
+      },
+      "paginated": false
+    },
+    {
+      "key": "webhooks.rotateSecret",
+      "group": "webhooks",
+      "slug": "rotate-secret",
+      "method": "POST",
+      "path": "/webhooks/endpoints/:id/rotate-secret",
+      "write": true,
+      "permission": [
+        "settings.tenant.edit",
+        "settings.tenant.view"
+      ],
+      "needs": "settings.tenant.edit",
+      "risk": "L3",
+      "idempotency": "required",
+      "idempotencyKey": true,
+      "actors": [
+        "user"
+      ],
+      "tool": "webhooks_rotate_secret",
+      "source": "services/platform/webhooks/signing.ts",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "response": {
+        "type": "object",
+        "ref": "EndpointWithSecret",
+        "properties": [
+          {
+            "type": "object",
+            "ref": "WebhookEndpointWire",
+            "properties": [
+              {
+                "type": "string",
+                "name": "id",
+                "required": true
+              },
+              {
+                "type": "string",
+                "name": "url",
+                "required": true
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "name": "description",
+                "required": true
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "name": "events",
+                "required": true
+              },
+              {
+                "type": "boolean",
+                "name": "enabled",
+                "required": true
+              },
+              {
+                "type": "string",
+                "name": "createdAt",
+                "required": true
+              },
+              {
+                "type": "string",
+                "name": "updatedAt",
+                "required": true
+              }
+            ],
+            "name": "endpoint",
+            "required": true
+          },
+          {
+            "type": "string",
+            "nullable": true,
+            "name": "secret",
+            "required": true
+          }
+        ]
+      },
+      "example": {
+        "endpoint": {
+          "id": "string",
+          "url": "https://your-endpoint.example",
+          "description": null,
+          "events": [
+            "athlete.registered"
+          ],
+          "enabled": true,
+          "createdAt": "2026-11-27T18:04:12Z",
+          "updatedAt": "2026-11-27T18:04:12Z"
+        },
+        "secret": null
+      },
+      "paginated": false
+    },
+    {
       "key": "webhooks.listDeliveries",
       "group": "webhooks",
       "slug": "list-deliveries",
@@ -886,7 +1356,7 @@
             "id": "string",
             "endpointId": "string",
             "messageId": "string",
-            "eventType": "string",
+            "eventType": "athlete.registered",
             "status": "failed",
             "attempts": 0,
             "lastAttemptAt": null,
@@ -901,217 +1371,6 @@
         "nextCursor": null
       },
       "paginated": true
-    },
-    {
-      "key": "webhooks.listEndpoints",
-      "group": "webhooks",
-      "slug": "list-endpoints",
-      "method": "GET",
-      "path": "/webhooks/endpoints",
-      "write": false,
-      "permission": [
-        "settings.tenant.view"
-      ],
-      "needs": "settings.tenant.view",
-      "risk": "L0",
-      "idempotency": "none",
-      "idempotencyKey": false,
-      "actors": [
-        "user"
-      ],
-      "tool": "webhooks_list_endpoints",
-      "source": "services/platform/webhooks/api.ts",
-      "params": [],
-      "response": {
-        "type": "object",
-        "properties": [
-          {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "ref": "WebhookEndpointWire",
-              "properties": [
-                {
-                  "type": "string",
-                  "name": "id",
-                  "required": true
-                },
-                {
-                  "type": "string",
-                  "name": "url",
-                  "required": true
-                },
-                {
-                  "type": "string",
-                  "nullable": true,
-                  "name": "description",
-                  "required": true
-                },
-                {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "name": "events",
-                  "required": true
-                },
-                {
-                  "type": "boolean",
-                  "name": "enabled",
-                  "required": true
-                },
-                {
-                  "type": "string",
-                  "name": "createdAt",
-                  "required": true
-                },
-                {
-                  "type": "string",
-                  "name": "updatedAt",
-                  "required": true
-                }
-              ]
-            },
-            "name": "items",
-            "required": true
-          }
-        ]
-      },
-      "example": {
-        "items": [
-          {
-            "id": "string",
-            "url": "string",
-            "description": null,
-            "events": [
-              "string"
-            ],
-            "enabled": true,
-            "createdAt": "2026-11-27T18:04:12Z",
-            "updatedAt": "2026-11-27T18:04:12Z"
-          }
-        ]
-      },
-      "paginated": false
-    },
-    {
-      "key": "webhooks.createEndpoint",
-      "group": "webhooks",
-      "slug": "create-endpoint",
-      "method": "POST",
-      "path": "/webhooks/endpoints",
-      "write": true,
-      "permission": [
-        "settings.tenant.edit",
-        "settings.tenant.view"
-      ],
-      "needs": "settings.tenant.edit",
-      "risk": "L3",
-      "idempotency": "required",
-      "idempotencyKey": true,
-      "actors": [
-        "user"
-      ],
-      "tool": "webhooks_create_endpoint",
-      "source": "services/platform/webhooks/signing.ts",
-      "params": [
-        {
-          "name": "url",
-          "in": "body",
-          "required": true,
-          "type": "string"
-        },
-        {
-          "name": "events",
-          "in": "body",
-          "required": true,
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        {
-          "name": "description",
-          "in": "body",
-          "required": false,
-          "type": "string",
-          "nullable": true
-        }
-      ],
-      "response": {
-        "type": "object",
-        "ref": "EndpointWithSecret",
-        "properties": [
-          {
-            "type": "object",
-            "ref": "WebhookEndpointWire",
-            "properties": [
-              {
-                "type": "string",
-                "name": "id",
-                "required": true
-              },
-              {
-                "type": "string",
-                "name": "url",
-                "required": true
-              },
-              {
-                "type": "string",
-                "nullable": true,
-                "name": "description",
-                "required": true
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "name": "events",
-                "required": true
-              },
-              {
-                "type": "boolean",
-                "name": "enabled",
-                "required": true
-              },
-              {
-                "type": "string",
-                "name": "createdAt",
-                "required": true
-              },
-              {
-                "type": "string",
-                "name": "updatedAt",
-                "required": true
-              }
-            ],
-            "name": "endpoint",
-            "required": true
-          },
-          {
-            "type": "string",
-            "nullable": true,
-            "name": "secret",
-            "required": true
-          }
-        ]
-      },
-      "example": {
-        "endpoint": {
-          "id": "string",
-          "url": "string",
-          "description": null,
-          "events": [
-            "string"
-          ],
-          "enabled": true,
-          "createdAt": "2026-11-27T18:04:12Z",
-          "updatedAt": "2026-11-27T18:04:12Z"
-        },
-        "secret": null
-      },
-      "paginated": false
     },
     {
       "key": "webhooks.replayDelivery",
@@ -1226,7 +1485,7 @@
         "id": "string",
         "endpointId": "string",
         "messageId": "string",
-        "eventType": "string",
+        "eventType": "athlete.registered",
         "status": "failed",
         "attempts": 0,
         "lastAttemptAt": null,
@@ -1236,265 +1495,6 @@
         "replayOf": null,
         "payload": "string",
         "createdAt": "2026-11-27T18:04:12Z"
-      },
-      "paginated": false
-    },
-    {
-      "key": "webhooks.rotateSecret",
-      "group": "webhooks",
-      "slug": "rotate-secret",
-      "method": "POST",
-      "path": "/webhooks/endpoints/:id/rotate-secret",
-      "write": true,
-      "permission": [
-        "settings.tenant.edit",
-        "settings.tenant.view"
-      ],
-      "needs": "settings.tenant.edit",
-      "risk": "L3",
-      "idempotency": "required",
-      "idempotencyKey": true,
-      "actors": [
-        "user"
-      ],
-      "tool": "webhooks_rotate_secret",
-      "source": "services/platform/webhooks/signing.ts",
-      "params": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "type": "string"
-        }
-      ],
-      "response": {
-        "type": "object",
-        "ref": "EndpointWithSecret",
-        "properties": [
-          {
-            "type": "object",
-            "ref": "WebhookEndpointWire",
-            "properties": [
-              {
-                "type": "string",
-                "name": "id",
-                "required": true
-              },
-              {
-                "type": "string",
-                "name": "url",
-                "required": true
-              },
-              {
-                "type": "string",
-                "nullable": true,
-                "name": "description",
-                "required": true
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "name": "events",
-                "required": true
-              },
-              {
-                "type": "boolean",
-                "name": "enabled",
-                "required": true
-              },
-              {
-                "type": "string",
-                "name": "createdAt",
-                "required": true
-              },
-              {
-                "type": "string",
-                "name": "updatedAt",
-                "required": true
-              }
-            ],
-            "name": "endpoint",
-            "required": true
-          },
-          {
-            "type": "string",
-            "nullable": true,
-            "name": "secret",
-            "required": true
-          }
-        ]
-      },
-      "example": {
-        "endpoint": {
-          "id": "string",
-          "url": "string",
-          "description": null,
-          "events": [
-            "string"
-          ],
-          "enabled": true,
-          "createdAt": "2026-11-27T18:04:12Z",
-          "updatedAt": "2026-11-27T18:04:12Z"
-        },
-        "secret": null
-      },
-      "paginated": false
-    },
-    {
-      "key": "webhooks.sendTest",
-      "group": "webhooks",
-      "slug": "send-test",
-      "method": "POST",
-      "path": "/webhooks/endpoints/:id/test",
-      "write": true,
-      "permission": [
-        "settings.tenant.edit"
-      ],
-      "needs": "settings.tenant.edit",
-      "risk": "L3",
-      "idempotency": "required",
-      "idempotencyKey": true,
-      "actors": [
-        "user"
-      ],
-      "tool": "webhooks_send_test",
-      "source": "services/platform/webhooks/api.ts",
-      "params": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "type": "string"
-        }
-      ],
-      "response": {
-        "type": "object",
-        "properties": [
-          {
-            "type": "string",
-            "nullable": true,
-            "name": "deliveryId",
-            "required": true
-          }
-        ]
-      },
-      "example": {
-        "deliveryId": null
-      },
-      "paginated": false
-    },
-    {
-      "key": "webhooks.updateEndpoint",
-      "group": "webhooks",
-      "slug": "update-endpoint",
-      "method": "PATCH",
-      "path": "/webhooks/endpoints/:id",
-      "write": true,
-      "permission": [
-        "settings.tenant.edit"
-      ],
-      "needs": "settings.tenant.edit",
-      "risk": "L3",
-      "idempotency": "required",
-      "idempotencyKey": true,
-      "actors": [
-        "user"
-      ],
-      "tool": "webhooks_update_endpoint",
-      "source": "services/platform/webhooks/api.ts",
-      "params": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "type": "string"
-        },
-        {
-          "name": "url",
-          "in": "body",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "name": "events",
-          "in": "body",
-          "required": false,
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        {
-          "name": "description",
-          "in": "body",
-          "required": false,
-          "type": "string",
-          "nullable": true
-        },
-        {
-          "name": "enabled",
-          "in": "body",
-          "required": false,
-          "type": "boolean"
-        }
-      ],
-      "response": {
-        "type": "object",
-        "ref": "WebhookEndpointWire",
-        "properties": [
-          {
-            "type": "string",
-            "name": "id",
-            "required": true
-          },
-          {
-            "type": "string",
-            "name": "url",
-            "required": true
-          },
-          {
-            "type": "string",
-            "nullable": true,
-            "name": "description",
-            "required": true
-          },
-          {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "name": "events",
-            "required": true
-          },
-          {
-            "type": "boolean",
-            "name": "enabled",
-            "required": true
-          },
-          {
-            "type": "string",
-            "name": "createdAt",
-            "required": true
-          },
-          {
-            "type": "string",
-            "name": "updatedAt",
-            "required": true
-          }
-        ]
-      },
-      "example": {
-        "id": "string",
-        "url": "string",
-        "description": null,
-        "events": [
-          "string"
-        ],
-        "enabled": true,
-        "createdAt": "2026-11-27T18:04:12Z",
-        "updatedAt": "2026-11-27T18:04:12Z"
       },
       "paginated": false
     }
@@ -1687,7 +1687,7 @@
         "id": "string",
         "endpointId": "string",
         "messageId": "string",
-        "eventType": "string",
+        "eventType": "athlete.registered",
         "status": "failed",
         "attempts": 0,
         "lastAttemptAt": null,

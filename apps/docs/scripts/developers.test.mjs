@@ -10,6 +10,7 @@
 //   - the MCP tools table says "Needs" and each tool's permission key, as the MCP server checks it
 //   - the tab is Beta (lib/product-stages.ts); what academies can't use today says "by invitation"
 //   - the changelog points only at catalogue operations, and each day is its commit's (git)
+//   - the sidebar keeps the boards' order (DEV_PAGES) and links the introduction's own headings
 import "./tsx-hooks.mjs";
 
 import assert from "node:assert/strict";
@@ -40,7 +41,8 @@ const webhookDomain = readFileSync(join(root, "services/platform/webhooks/domain
 const mcpSource = readFileSync(join(root, "services/insights/assistant/mcp.ts"), "utf8");
 
 const { DEV } = await import("../lib/developers.ts");
-const { DEV_COPY, DEV_PAGES } = await import("../lib/developers-copy.ts");
+const { DEV_COPY, DEV_PAGES, DEV_RECEIVER, DEV_SECTIONS } =
+  await import("../lib/developers-copy.ts");
 const { DEV_CHANGELOG } = await import("../lib/developers-changelog.ts");
 const { PRODUCT_STAGES } = await import("../lib/product-stages.ts");
 const { productBadge } = await import("../lib/help-nav.ts");
@@ -86,6 +88,25 @@ function catalogPath(method, concrete) {
       )
     );
   });
+}
+
+/** Whether `type` is a webhook event: in docs/api/events.json or the webhooks service's own list. */
+const isEvent = (type) =>
+  events.some((t) => (t.webhookEvents ?? []).includes(type)) ||
+  new RegExp(`type: "${type.replace(".", "\\.")}"`).test(webhookDomain);
+
+/**
+ * Every string under an event-type key (`events`, `eventType`) of a JSON value, at any depth (the
+ * catalogue's `events` holds objects, searched in turn).
+ */
+function eventValues(value) {
+  if (Array.isArray(value)) return value.flatMap(eventValues);
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([k, v]) =>
+    k === "events" || k === "eventType"
+      ? [v].flat().flatMap((x) => (typeof x === "string" ? [x] : eventValues(x)))
+      : eventValues(v),
+  );
 }
 
 /** Every key path of a JSON value (`items.id`), array items under their parent's name. */
@@ -151,13 +172,9 @@ function unbacked(source) {
       out.push(`endpoint ${method} ${path} needs ${needs}, which the catalogue does not say`);
   }
 
-  for (const m of source.matchAll(/event="([^"]+)"/g)) {
-    const type = m[1];
-    const listed =
-      events.some((t) => (t.webhookEvents ?? []).includes(type)) ||
-      new RegExp(`type: "${type.replace(".", "\\.")}"`).test(webhookDomain);
-    if (!listed) out.push(`event ${type} is not in docs/api/events.json or the webhooks service`);
-  }
+  for (const m of source.matchAll(/event="([^"]+)"/g))
+    if (!isEvent(m[1]))
+      out.push(`event ${m[1]} is not in docs/api/events.json or the webhooks service`);
 
   for (const m of source.matchAll(/<ApiObject name="([^"]+)" \/>/g)) {
     const object = DEV.objects.find((o) => o.name === m[1]);
@@ -175,6 +192,13 @@ function unbacked(source) {
     const code = block[2];
     for (const u of code.matchAll(/https:\/\/[^\s"'`]+/g)) {
       const url = u[0];
+      // The reader's own address, only as the value of a body's webhook `url`.
+      if (url === DEV_RECEIVER) {
+        const inBody =
+          code.includes(`"url":"${DEV_RECEIVER}"`) || code.includes(`url: "${DEV_RECEIVER}"`);
+        if (!inBody) out.push(`sample calls ${url}, the reader's own address`);
+        continue;
+      }
       if (!url.startsWith(`${base}/`)) {
         out.push(`sample calls ${url}, not the API base ${base}`);
         continue;
@@ -195,9 +219,12 @@ function unbacked(source) {
         const fields = new Set(
           (wire?.fields ?? []).filter((f) => f.in === "body").map((f) => f.wireName),
         );
-        for (const key of Object.keys(JSON.parse(body)))
+        const sent = JSON.parse(body);
+        for (const key of Object.keys(sent))
           if (!fields.has(key))
             out.push(`sample ${method} ${url} sends ${key}, not a body field of it`);
+        for (const type of eventValues(sent))
+          if (!isEvent(type)) out.push(`sample ${method} ${url} sends event ${type}, not an event`);
       }
     }
   }
@@ -212,6 +239,10 @@ function unbacked(source) {
           `example key ${key} is not in ${op.key}'s response in tests/e2e/api/inventory.json`,
         );
   }
+  // Any JSON example names only real events.
+  for (const block of source.matchAll(/```json\n([\s\S]*?)```/g))
+    for (const type of eventValues(JSON.parse(block[1])))
+      if (!isEvent(type)) out.push(`example names event ${type}, not an event`);
   return out;
 }
 
@@ -267,6 +298,20 @@ test("the checker fails on an endpoint or an example the catalogue does not have
     unbacked(
       '<ApiParams operation="webhooks.listDeliveries" />\n```json\n{ "items": [{ "body": "x" }] }\n```',
     ),
+    [],
+  );
+  // A sample body naming an event the service lacks, or the reader's address outside a body.
+  assert.notDeepEqual(
+    unbacked(
+      sample(
+        `curl -X POST "https://api.academorix.com/webhooks/endpoints" -H "Idempotency-Key: $(uuidgen)" -d '{"url":"${DEV_RECEIVER}","events":["athlete.deleted"]}'`,
+      ),
+    ),
+    [],
+  );
+  assert.notDeepEqual(unbacked(sample(`curl "${DEV_RECEIVER}"`)), []);
+  assert.notDeepEqual(
+    unbacked('```json\n{ "items": [{ "eventType": "athlete.deleted" }] }\n```'),
     [],
   );
   // And the real list-deliveries page is whole.
@@ -359,11 +404,7 @@ test("the words never write an address or an API path by hand", () => {
   for (const lang of LANGS)
     for (const text of strings(DEV_COPY[lang])) {
       assert.doesNotMatch(text, /\/(identity|webhooks|assistant)\//, `${lang}: "${text}"`);
-      assert.doesNotMatch(
-        text.replace("https://your-endpoint.example", ""),
-        /https?:\/\//,
-        `${lang}: "${text}"`,
-      );
+      assert.doesNotMatch(text.replace(DEV_RECEIVER, ""), /https?:\/\//, `${lang}: "${text}"`);
     }
 });
 
@@ -439,4 +480,76 @@ test("the changelog points at catalogue operations, each on its commit's day", (
   }
   const days = DEV_CHANGELOG.map((e) => e.day);
   assert.deepEqual(days, [...days].sort().reverse(), "newest first");
+});
+
+test("the sidebar keeps the boards' order and links the introduction's own headings", () => {
+  // The operations, and each section's pages, follow DEV_PAGES (the HelpApiIntro board).
+  const at = (op) => DEV_PAGES.findIndex((p) => p === `${op.group}/${op.slug}`);
+  const order = DEV.operations.map(at);
+  assert.ok(!order.includes(-1), "every operation has a page");
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+    "operations in the sidebar's order",
+  );
+  assert.deepEqual(
+    DEV.operations.filter((op) => op.group === "webhooks").map((op) => op.key),
+    [
+      "webhooks.catalog",
+      "webhooks.listEndpoints",
+      "webhooks.createEndpoint",
+      "webhooks.updateEndpoint",
+      "webhooks.sendTest",
+      "webhooks.rotateSecret",
+      "webhooks.listDeliveries",
+      "webhooks.replayDelivery",
+    ],
+    "the webhooks group as the board draws it",
+  );
+  for (const lang of LANGS) {
+    const suffix = lang === "en" ? "" : `.${lang}`;
+    for (const section of DEV_SECTIONS) {
+      const { pages: listed } = JSON.parse(
+        readFileSync(join(content, section, `meta${suffix}.json`), "utf8"),
+      );
+      const names = listed.filter((p) => !p.startsWith("["));
+      assert.deepEqual(
+        names,
+        DEV_PAGES.filter((p) => p.startsWith(`${section}/`)).map((p) => p.split("/")[1]),
+        `${lang}: ${section}`,
+      );
+    }
+    // Get started: the introduction, then its headings, each a link to an id the intro renders.
+    const { pages: start } = JSON.parse(
+      readFileSync(join(content, "get-started", `meta${suffix}.json`), "utf8"),
+    );
+    const intro = renderToStaticMarkup(h(devParts.ApiIntro, { lang }));
+    const links = start.filter((p) => p.startsWith("["));
+    assert.deepEqual(
+      links.map((l) => /#([a-z-]+)\)$/.exec(l)?.[1]),
+      ["authentication", "pagination", "errors"],
+    );
+    for (const link of links) {
+      const [, words, href] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(link) ?? [];
+      const id = href?.split("#")[1];
+      assert.ok(href?.startsWith(`/${lang}/developers/get-started/introduction#`), link);
+      assert.ok(intro.includes(`<h2 id="${id}">${words}</h2>`), `${lang}: ${link}`);
+    }
+  }
+});
+
+test("a sample sends what the API takes: a real event and the reader's own address", () => {
+  const create = readFileSync(join(content, "webhooks", "create-endpoint.mdx"), "utf8");
+  const [type] = DEV.events.map((e) => e.type);
+  assert.ok(create.includes(`"url":"${DEV_RECEIVER}"`), "curl sends the reader's address");
+  assert.ok(create.includes(`"events":["${type}"]`), "curl sends a real event");
+  assert.ok(create.includes(`url: "${DEV_RECEIVER}"`), "JavaScript sends the reader's address");
+  const deliveries = readFileSync(join(content, "webhooks", "list-deliveries.mdx"), "utf8");
+  assert.ok(deliveries.includes(`"eventType": "${type}"`), "a delivery names a real event");
+  for (const page of pages)
+    assert.doesNotMatch(
+      readFileSync(join(root, page), "utf8"),
+      /"(url|eventType)": "string"|"events": \[\s*"string"/,
+      `${page}: a bare type where the catalogue names the value`,
+    );
 });

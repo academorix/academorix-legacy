@@ -32,7 +32,7 @@ curl -X POST "https://api.academorix.com/webhooks/endpoints" \
   -H "Authorization: Bearer $ACADEMORIX_KEY" \
   -H "Idempotency-Key: $(uuidgen)" \
   -H "Content-Type: application/json" \
-  -d '{"url":"string","events":["string"]}'
+  -d '{"url":"https://your-endpoint.example","events":["athlete.registered"]}'
 ```
 
 </Tab>
@@ -46,7 +46,7 @@ const res = await fetch("https://api.academorix.com/webhooks/endpoints", {
     "Idempotency-Key": crypto.randomUUID(),
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ url: "string", events: ["string"] }),
+  body: JSON.stringify({ url: "https://your-endpoint.example", events: ["athlete.registered"] }),
 });
 const data = await res.json();
 ```
@@ -60,9 +60,9 @@ const data = await res.json();
 {
   "endpoint": {
     "id": "string",
-    "url": "string",
+    "url": "https://your-endpoint.example",
     "description": null,
-    "events": ["string"],
+    "events": ["athlete.registered"],
     "enabled": true,
     "createdAt": "2026-11-27T18:04:12Z",
     "updatedAt": "2026-11-27T18:04:12Z"

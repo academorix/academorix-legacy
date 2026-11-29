@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { portContractCases } from "../../../testing/port-contract-cases.function";
+import { createPeripherals } from "../../functions/create-peripherals.function";
+import { deviceConfigsSchema } from "../../schemas/device-configs.schema";
 import { MemoryBarcodeScannerDriver } from "../memory-barcode-scanner.driver";
 import { MemoryCardTerminalDriver } from "../memory-card-terminal.driver";
 import { MemoryCashDrawerDriver } from "../memory-cash-drawer.driver";
@@ -58,6 +60,27 @@ describe("the printer_kick drawer on a memory printer (the shared port test)", (
       make: () => new PrinterKickCashDrawerDriver(new MemoryReceiptPrinterDriver(), 2),
       makeAbsent: () =>
         new PrinterKickCashDrawerDriver(present(new MemoryReceiptPrinterDriver(), false), 5),
+    },
+  });
+  it.each(cases)("$name", async ({ run }) => {
+    await expect(run()).resolves.toBeUndefined();
+  });
+});
+
+describe("the drawer of a memory desk opens only through cashDrawer (the shared port test)", () => {
+  const devices = deviceConfigsSchema.parse({
+    receiptPrinter: { enabled: true, driver: "memory" },
+    cashDrawer: { enabled: true, driver: "memory" },
+  });
+  const cases = portContractCases({
+    desk: {
+      makeDrawerOff: () =>
+        createPeripherals({
+          platform: "memory",
+          devices,
+          academySwitches: { receiptPrinter: true },
+          provider: null,
+        }),
     },
   });
   it.each(cases)("$name", async ({ run }) => {

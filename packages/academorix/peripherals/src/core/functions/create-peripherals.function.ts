@@ -6,7 +6,9 @@
  *           (the server's answer), this desk's own switch is on, and its driver runs on this platform; otherwise its
  *           port refuses every call with `unavailable` and `status` says why. A memory driver is never built outside
  *           the memory platform. A missing provider method is a refusing port (`no_driver`), never a fallback. A
- *           provider for another platform is a programming error (`TypeError`).
+ *           provider for another platform is a programming error (`TypeError`). The receipt printer it hands out never
+ *           pulses the drawer (`DrawerlessReceiptPrinterDriver`): the drawer opens only through `cashDrawer`, so the
+ *           drawer's own switches stay the only way to a pulse.
  * Runtime: isomorphic
  * Governing contract: ACA-2792 (one factory; an Ops switch per academy per device, off by default; no driver in the web
  *                     console); root AGENTS.md rule 5.
@@ -18,6 +20,7 @@ import type { CustomerDisplay } from "../../contracts/ports/customer-display.por
 import type { LabelPrinter } from "../../contracts/ports/label-printer.port";
 import type { ReceiptPrinter } from "../../contracts/ports/receipt-printer.port";
 import { DRIVER_PLATFORMS } from "../constants/driver-platforms.constant";
+import { DrawerlessReceiptPrinterDriver } from "../drivers/drawerless-receipt-printer.driver";
 import { MemoryBarcodeScannerDriver } from "../drivers/memory-barcode-scanner.driver";
 import { MemoryCardTerminalDriver } from "../drivers/memory-card-terminal.driver";
 import { MemoryCashDrawerDriver } from "../drivers/memory-cash-drawer.driver";
@@ -60,6 +63,7 @@ function build<P>(status: DeviceStatus, off: P, make: () => P | undefined): Buil
  *   provider: desktopPeripheralsProvider,
  * });
  * await peripherals.receiptPrinter.print(receipt); // refuses unless both switches are on
+ * await peripherals.cashDrawer.open(); // the only way to the drawer: refuses unless its own switches are on
  * @throws TypeError when the provider is for another platform.
  */
 export function createPeripherals(input: CreatePeripheralsInput): Peripherals {
@@ -127,7 +131,7 @@ export function createPeripherals(input: CreatePeripheralsInput): Peripherals {
   );
 
   return {
-    receiptPrinter: receipt.port,
+    receiptPrinter: new DrawerlessReceiptPrinterDriver(receipt.port),
     labelPrinter: label.port,
     cashDrawer: drawer.port,
     barcodeScanner: scanner.port,

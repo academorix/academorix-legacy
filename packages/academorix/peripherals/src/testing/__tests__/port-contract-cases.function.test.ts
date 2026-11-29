@@ -7,6 +7,7 @@ import type { ReceiptPrinter } from "../../contracts/ports/receipt-printer.port"
 import { MemoryBarcodeScannerDriver } from "../../core/drivers/memory-barcode-scanner.driver";
 import { MemoryCardTerminalDriver } from "../../core/drivers/memory-card-terminal.driver";
 import { MemoryReceiptPrinterDriver } from "../../core/drivers/memory-receipt-printer.driver";
+import { OffCashDrawerDriver } from "../../core/drivers/off-cash-drawer.driver";
 import { OffReceiptPrinterDriver } from "../../core/drivers/off-receipt-printer.driver";
 import { portContractCases } from "../port-contract-cases.function";
 import type { PortContractCase } from "../port-contract-case.type";
@@ -80,6 +81,16 @@ describe("portContractCases", () => {
           }),
         ),
       ).toEqual([absent]);
+  });
+
+  it("fails a desk whose receipt printer pulses a drawer that is off", async () => {
+    const desk =
+      "Peripherals: a drawer that is off never opens, not even through the receipt printer";
+    const leaky = () => ({
+      receiptPrinter: new MemoryReceiptPrinterDriver(),
+      cashDrawer: new OffCashDrawerDriver(),
+    });
+    expect(await failures(portContractCases({ desk: { makeDrawerOff: leaky } }))).toEqual([desk]);
   });
 
   it("fails a card terminal whose pairing carries anything beyond id, provider and state", async () => {

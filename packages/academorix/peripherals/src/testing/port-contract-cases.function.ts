@@ -3,7 +3,8 @@
  *          platform. A present device answers `ok` with plain data that crosses a process boundary unchanged; a missing
  *          or switched-off device resolves the typed refusal of its port's capability and never throws; a printed
  *          result names its job back; a paired card terminal answers exactly its id, provider and state (no card
- *          data); a scanner stops delivering once its listener stops.
+ *          data); a scanner stops delivering once its listener stops; a desk whose cash drawer is off never opens it,
+ *          not even through the receipt printer it hands out.
  * Boundary: framework-free: it builds the cases, the caller runs them (`for (const c of cases) it(c.name, c.run)`). It
  *           touches no device beyond the harness's drivers.
  * Runtime: isomorphic
@@ -365,6 +366,32 @@ export function portContractCases(harness: PortContractHarness): readonly PortCo
         "clear",
       );
     });
+  }
+
+  const desk = harness.desk;
+  if (desk !== undefined) {
+    add(
+      "Peripherals: a drawer that is off never opens, not even through the receipt printer",
+      async () => {
+        const { receiptPrinter, cashDrawer } = desk.makeDrawerOff();
+        expectDone(await receiptPrinter.probe(), "the receipt printer's probe");
+        expectRefusal(
+          await settles(() => cashDrawer.open(), "open"),
+          PeripheralCapability.Print,
+          "open",
+        );
+        expectRefusal(
+          await settles(() => receiptPrinter.kickDrawer(2), "kickDrawer(2)"),
+          PeripheralCapability.Print,
+          "kickDrawer(2)",
+        );
+        expectRefusal(
+          await settles(() => receiptPrinter.kickDrawer(5), "kickDrawer(5)"),
+          PeripheralCapability.Print,
+          "kickDrawer(5)",
+        );
+      },
+    );
   }
 
   return cases;

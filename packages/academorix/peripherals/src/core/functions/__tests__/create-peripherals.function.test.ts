@@ -167,7 +167,11 @@ describe("createPeripherals", () => {
       provider,
     });
     expect(asked).toEqual(["escpos tcp://10.0.0.20:9100"]);
-    expect(peripherals.receiptPrinter).toBe(printer);
+    expect(await peripherals.receiptPrinter.print({ orderId: "pay_2", lines: ["x"] })).toEqual({
+      ok: true,
+      data: { printer: "memory", orderId: "pay_2" },
+    });
+    expect(printer.printed).toEqual([{ orderId: "pay_2", lines: ["x"] }]);
     expect(peripherals.status.receiptPrinter).toBe("on");
     expect(peripherals.status.labelPrinter).toBe("no_driver");
     expect(await peripherals.labelPrinter.probe()).toEqual(refusedPrint);
@@ -187,6 +191,58 @@ describe("createPeripherals", () => {
     expect(peripherals.status.cashDrawer).toBe("on");
     expect(await peripherals.cashDrawer.open()).toEqual({ ok: true, data: undefined });
     expect(printer.kicks).toEqual([5]);
+  });
+
+  it("never pulses the drawer through the receipt printer while the drawer is off", async () => {
+    const drawerOff: readonly {
+      readonly academySwitches: AcademySwitches;
+      readonly drawerEnabled: boolean;
+      readonly status: string;
+    }[] = [
+      { academySwitches: { receiptPrinter: true }, drawerEnabled: true, status: "academy_off" },
+      {
+        academySwitches: { receiptPrinter: true, cashDrawer: false },
+        drawerEnabled: true,
+        status: "academy_off",
+      },
+      { academySwitches: ALL_ON, drawerEnabled: false, status: "device_off" },
+    ];
+    for (const { academySwitches, drawerEnabled, status } of drawerOff) {
+      const printer = new MemoryReceiptPrinterDriver();
+      const peripherals = createPeripherals({
+        platform: "desktop",
+        devices: deviceConfigsSchema.parse({
+          receiptPrinter: { enabled: true, driver: "escpos", address: "/dev/usb/lp0" },
+          cashDrawer: { enabled: drawerEnabled, driver: "printer_kick", pin: 2 },
+        }),
+        academySwitches,
+        provider: { platform: "desktop", receiptPrinter: (): ReceiptPrinter => printer },
+      });
+      expect(peripherals.status.receiptPrinter).toBe("on");
+      expect(peripherals.status.cashDrawer).toBe(status);
+      expect(await peripherals.cashDrawer.open()).toEqual(refusedPrint);
+      expect(await peripherals.receiptPrinter.kickDrawer(2)).toEqual(refusedPrint);
+      expect(await peripherals.receiptPrinter.kickDrawer(5)).toEqual(refusedPrint);
+      expect(printer.kicks).toEqual([]);
+      expect(await peripherals.receiptPrinter.probe()).toEqual({ ok: true, data: undefined });
+    }
+  });
+
+  it("opens the drawer only through cashDrawer, never through the receipt printer it hands out", async () => {
+    const printer = new MemoryReceiptPrinterDriver();
+    const peripherals = createPeripherals({
+      platform: "desktop",
+      devices: deviceConfigsSchema.parse({
+        receiptPrinter: { enabled: true, driver: "escpos", address: "/dev/usb/lp0" },
+        cashDrawer: { enabled: true, driver: "printer_kick", pin: 2 },
+      }),
+      academySwitches: ALL_ON,
+      provider: { platform: "desktop", receiptPrinter: (): ReceiptPrinter => printer },
+    });
+    expect(await peripherals.receiptPrinter.kickDrawer(5)).toEqual(refusedPrint);
+    expect(printer.kicks).toEqual([]);
+    expect(await peripherals.cashDrawer.open()).toEqual({ ok: true, data: undefined });
+    expect(printer.kicks).toEqual([2]);
   });
 
   it("keeps a printer_kick drawer shut when the receipt printer is not on", async () => {

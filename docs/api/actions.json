@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 754,
+  "withResource": 789,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -45663,8 +45663,10 @@
    "audit": [
     "site.quote_answered"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -45909,8 +45911,10 @@
    "audit": [
     "site.coaches_asked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -45958,8 +45962,10 @@
    "audit": [
     "site.quote_asked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46611,8 +46617,10 @@
    "audit": [
     "site.staff_declaration_confirmed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47327,8 +47335,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -48571,7 +48581,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteAsks",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -48614,7 +48624,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteAsks",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -48700,7 +48710,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteAsks",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -49241,7 +49251,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteWords",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -49286,8 +49296,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50413,7 +50425,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteWords",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50732,8 +50744,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51293,8 +51307,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51575,8 +51591,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52123,8 +52141,10 @@
    "audit": [
     "site.coach_profile_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52405,8 +52425,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52452,8 +52474,10 @@
    "audit": [
     "site.terms_changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52550,8 +52574,10 @@
     "site.words_changed",
     "site.words_reset"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -53066,7 +53092,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteAsks",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53693,7 +53719,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteWords",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53738,7 +53764,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteWords",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53830,7 +53856,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteAsks",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -54057,7 +54083,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteWords",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -54239,7 +54265,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteWords",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -54286,7 +54312,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteAsks",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -54423,8 +54449,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -55216,8 +55244,10 @@
    "audit": [
     "site.template_used"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteWords",
+   "invalidates": [
+    "websiteWords"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -55574,8 +55604,10 @@
    "audit": [
     "site.quote_withdrawn"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -88663,7 +88695,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteAsks",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -89205,8 +89237,10 @@
    "audit": [
     "custom_domain.added"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -92327,8 +92361,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -94656,7 +94692,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteAsks",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -95937,8 +95973,10 @@
    "audit": [
     "custom_domain.removed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -98263,8 +98301,10 @@
     "custom_domain.made_main",
     "custom_domain.main_cleared"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -101213,8 +101253,10 @@
    "audit": [
     "custom_domain.verified"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteAsks",
+   "invalidates": [
+    "websiteAsks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

@@ -64,5 +64,7 @@ export * from "./wallet-passes";
 export * from "./wearables";
 export * from "./webhooks";
 export * from "./website";
+export * from "./website-asks";
 export * from "./website-content";
+export * from "./website-words";
 export * from "./workforce-board";

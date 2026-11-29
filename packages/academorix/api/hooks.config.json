@@ -4134,6 +4134,191 @@
           "hooks": [{ "name": "useAcceptStaffInviteMutation", "refreshAll": true }]
         }
       }
+    },
+    "website-words": {
+      "resources": ["websiteWords"],
+      "endpoints": {
+        "marketing.siteWordsView": {
+          "hooks": [
+            {
+              "name": "useSiteWords",
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "site-words"]
+            }
+          ]
+        },
+        "marketing.sitePolicies": {
+          "hooks": [
+            {
+              "name": "useSitePolicies",
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "site-policies"]
+            }
+          ]
+        },
+        "marketing.sitePolicyDetail": {
+          "hooks": [
+            {
+              "name": "useSitePolicy",
+              "arg": { "kind": "scalar", "name": "kind" },
+              "nullable": true,
+              "retry": false,
+              "key": ["marketing", "site-policy"]
+            }
+          ]
+        },
+        "marketing.siteTemplates": {
+          "hooks": [
+            {
+              "name": "useSiteTemplates",
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "site-templates"]
+            }
+          ]
+        },
+        "marketing.previewSiteTemplate": {
+          "hooks": [
+            {
+              "name": "useSiteTemplatePreviewFor",
+              "arg": { "kind": "object" },
+              "nullable": true,
+              "retry": false,
+              "key": ["marketing", "site-template-preview"]
+            }
+          ]
+        },
+        "marketing.opsPolicyTemplates": {
+          "hooks": [
+            {
+              "name": "useOpsPolicyTemplates",
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "ops-site-policy-templates"]
+            }
+          ]
+        },
+        "marketing.saveSiteWord": { "hooks": [{ "name": "useSaveSiteWordMutation" }] },
+        "marketing.startSitePolicy": { "hooks": [{ "name": "useStartSitePolicyMutation" }] },
+        "marketing.saveSitePolicy": { "hooks": [{ "name": "useSaveSitePolicyMutation" }] },
+        "marketing.publishSitePolicy": { "hooks": [{ "name": "usePublishSitePolicyMutation" }] },
+        "marketing.discardSitePolicyDraft": {
+          "hooks": [{ "name": "useDiscardSitePolicyDraftMutation" }]
+        },
+        "marketing.restoreSitePolicy": { "hooks": [{ "name": "useRestoreSitePolicyMutation" }] },
+        "marketing.reviewSitePolicy": { "hooks": [{ "name": "useReviewSitePolicyMutation" }] },
+        "marketing.saveSiteTerms": { "hooks": [{ "name": "useSaveSiteTermsMutation" }] },
+        "marketing.useSiteTemplate": { "hooks": [{ "name": "useUseSiteTemplateMutation" }] },
+        "marketing.opsPublishPolicyTemplate": {
+          "hooks": [{ "name": "useOpsPublishPolicyTemplateMutation" }]
+        }
+      }
+    },
+    "website-asks": {
+      "resources": ["websiteAsks"],
+      "endpoints": {
+        "marketing.siteCoachAsks": {
+          "hooks": [
+            {
+              "name": "useSiteCoachAsks",
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "site-coach-asks"]
+            }
+          ]
+        },
+        "marketing.staffDeclarationStatus": {
+          "hooks": [
+            {
+              "name": "useStaffDeclaration",
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "site-staff-declaration"]
+            }
+          ]
+        },
+        "marketing.myWebsiteProfile": {
+          "hooks": [
+            {
+              "name": "useMyWebsiteProfile",
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "my-website-profile"]
+            }
+          ]
+        },
+        "marketing.siteQuoteAsks": {
+          "hooks": [
+            {
+              "name": "useSiteQuoteAsks",
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "site-quote-asks"]
+            }
+          ]
+        },
+        "marketing.myQuoteAsks": {
+          "hooks": [
+            {
+              "name": "useMyQuoteAsks",
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "my-quote-asks"]
+            }
+          ]
+        },
+        "marketing.myQuoteAsk": {
+          "hooks": [
+            {
+              "name": "useMyQuoteAsk",
+              "arg": { "kind": "scalar", "name": "id" },
+              "nullable": true,
+              "retry": false,
+              "key": ["marketing", "my-quote-ask"]
+            }
+          ]
+        },
+        "tenancy.academyAddOns": {
+          "hooks": [
+            {
+              "name": "useAcademyAddOns",
+              "gate": true,
+              "retry": false,
+              "key": ["tenancy", "add-ons"]
+            }
+          ]
+        },
+        "tenancy.orgHubDomains": {
+          "hooks": [
+            {
+              "name": "useOrgHubDomains",
+              "arg": { "kind": "scalar", "name": "organizationId" },
+              "nullable": true,
+              "retry": false,
+              "key": ["tenancy", "org-hub-domains"]
+            }
+          ]
+        },
+        "marketing.askSiteCoaches": { "hooks": [{ "name": "useAskSiteCoachesMutation" }] },
+        "marketing.confirmStaffDeclaration": {
+          "hooks": [{ "name": "useConfirmStaffDeclarationMutation" }]
+        },
+        "marketing.saveMyWebsiteProfile": {
+          "hooks": [{ "name": "useSaveMyWebsiteProfileMutation" }]
+        },
+        "marketing.askSiteQuote": { "hooks": [{ "name": "useAskSiteQuoteMutation" }] },
+        "marketing.answerQuoteAsk": { "hooks": [{ "name": "useAnswerQuoteAskMutation" }] },
+        "marketing.withdrawQuoteAsk": { "hooks": [{ "name": "useWithdrawQuoteAskMutation" }] },
+        "tenancy.addOrgHubDomain": { "hooks": [{ "name": "useAddOrgHubDomainMutation" }] },
+        "tenancy.verifyOrgHubDomain": { "hooks": [{ "name": "useVerifyOrgHubDomainMutation" }] },
+        "tenancy.removeOrgHubDomain": { "hooks": [{ "name": "useRemoveOrgHubDomainMutation" }] },
+        "tenancy.setOrgHubDomainMain": { "hooks": [{ "name": "useSetOrgHubDomainMainMutation" }] },
+        "tenancy.emailOrgHubDomainSteps": {
+          "hooks": [{ "name": "useEmailOrgHubDomainStepsMutation" }]
+        }
+      }
     }
   }
 }

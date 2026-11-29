@@ -7209,6 +7209,164 @@ export const endpointSpecs = {
       key: ["websiteStatus", "websiteStatuses"],
     },
   },
+  websiteAsks: {
+    /** `POST /marketing/me/quote-asks/:id/answer` (marketing.answerQuoteAsk) */
+    answerQuoteAsk: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "POST",
+      params: ["id", "answer", "nameAs"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/coaches/ask` (marketing.askSiteCoaches) */
+    askSiteCoaches: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "POST",
+      params: ["refs"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/quotes/asks` (marketing.askSiteQuote) */
+    askSiteQuote: {
+      resource: "websiteAsks",
+      op: "create",
+      method: "POST",
+      params: ["athleteId", "guardianId", "quote", "source"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/coaches/declaration` (marketing.confirmStaffDeclaration) */
+    confirmStaffDeclaration: {
+      resource: "websiteAsks",
+      op: "create",
+      method: "POST",
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `GET /marketing/me/quote-asks/:id` (marketing.myQuoteAsk) */
+    myQuoteAsk: {
+      resource: "websiteAsks",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["marketing", "my-quote-ask"],
+    },
+    /** `GET /marketing/me/quote-asks` (marketing.myQuoteAsks) */
+    myQuoteAsks: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "my-quote-asks"],
+    },
+    /** `GET /marketing/me/website-profile` (marketing.myWebsiteProfile) */
+    myWebsiteProfile: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "my-website-profile"],
+    },
+    /** `PUT /marketing/me/website-profile` (marketing.saveMyWebsiteProfile) */
+    saveMyWebsiteProfile: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "PUT",
+      params: ["bio", "showSurname", "shows"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2/coaches/asks` (marketing.siteCoachAsks) */
+    siteCoachAsks: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-coach-asks"],
+    },
+    /** `GET /marketing/site/v2/quotes/asks` (marketing.siteQuoteAsks) */
+    siteQuoteAsks: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-quote-asks"],
+    },
+    /** `GET /marketing/site/v2/coaches/declaration` (marketing.staffDeclarationStatus) */
+    staffDeclaration: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-staff-declaration"],
+    },
+    /** `POST /marketing/me/quote-asks/:id/withdraw` (marketing.withdrawQuoteAsk) */
+    withdrawQuoteAsk: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/add-ons` (tenancy.academyAddOns) */
+    academyAddOns: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      key: ["tenancy", "add-ons"],
+    },
+    /** `POST /organizations/:id/website-hub/domains` (tenancy.addOrgHubDomain) */
+    addOrgHubDomain: {
+      resource: "websiteAsks",
+      op: "create",
+      method: "POST",
+      params: ["id", "hostname", "main"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `POST /organizations/:id/website-hub/domains/:domainId/email-steps` (tenancy.emailOrgHubDomainSteps) */
+    emailOrgHubDomainSteps: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "POST",
+      params: ["id", "domainId", "to"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `GET /organizations/:id/website-hub/domains` (tenancy.orgHubDomains) */
+    orgHubDomains: {
+      resource: "websiteAsks",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["tenancy", "org-hub-domains"],
+    },
+    /** `DELETE /organizations/:id/website-hub/domains/:domainId` (tenancy.removeOrgHubDomain) */
+    removeOrgHubDomain: {
+      resource: "websiteAsks",
+      op: "delete",
+      method: "DELETE",
+      params: ["id", "domainId"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `PUT /organizations/:id/website-hub/domains/:domainId/main` (tenancy.setOrgHubDomainMain) */
+    setOrgHubDomainMain: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "PUT",
+      params: ["id", "domainId", "main"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+    /** `PUT /organizations/:id/website-hub/domains/:domainId/verify` (tenancy.verifyOrgHubDomain) */
+    verifyOrgHubDomain: {
+      resource: "websiteAsks",
+      op: "action",
+      method: "PUT",
+      params: ["id", "domainId"],
+      invalidates: ["websiteAsks", "marketing", "tenancy"],
+      idempotent: true,
+    },
+  },
   websiteContent: {
     /** `POST /website/operator/redirects` (website.createWebsiteRedirect) */
     createWebsiteRedirect: {
@@ -7471,6 +7629,158 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["websiteStructure", "websiteStructureCheck"],
+    },
+  },
+  websiteWords: {
+    /** `POST /marketing/site/v2/policies/discard` (marketing.discardSitePolicyDraft) */
+    discardSitePolicyDraft: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/ops/site-policy-templates` (marketing.opsPolicyTemplates) */
+    opsPolicyTemplates: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "ops-site-policy-templates"],
+    },
+    /** `POST /marketing/ops/site-policy-templates` (marketing.opsPublishPolicyTemplate) */
+    opsPublishPolicyTemplate: {
+      resource: "websiteWords",
+      op: "create",
+      method: "POST",
+      params: ["content", "kind", "note"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2/templates/preview` (marketing.previewSiteTemplate) */
+    siteTemplatePreviewFor: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      params: [
+        "branches",
+        "defaultLocale",
+        "email",
+        "eyebrowAr",
+        "eyebrowEn",
+        "eyebrowRu",
+        "eyebrows",
+        "fees",
+        "headline",
+        "key",
+        "locales",
+        "mode",
+        "phone",
+        "preset",
+      ],
+      key: ["marketing", "site-template-preview"],
+    },
+    /** `POST /marketing/site/v2/policies/publish` (marketing.publishSitePolicy) */
+    publishSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/policies/restore` (marketing.restoreSitePolicy) */
+    restoreSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["kind", "version"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/policies/review` (marketing.reviewSitePolicy) */
+    reviewSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["choices", "kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/policies/draft` (marketing.saveSitePolicy) */
+    saveSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "PUT",
+      params: ["content", "kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/trial-terms` (marketing.saveSiteTerms) */
+    saveSiteTerms: {
+      resource: "websiteWords",
+      op: "action",
+      method: "PUT",
+      params: ["trial", "vatNote"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/words` (marketing.saveSiteWord) */
+    saveSiteWord: {
+      resource: "websiteWords",
+      op: "action",
+      method: "PUT",
+      params: ["key", "locale", "text"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2/policies` (marketing.sitePolicies) */
+    sitePolicies: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-policies"],
+    },
+    /** `GET /marketing/site/v2/policies/detail` (marketing.sitePolicyDetail) */
+    sitePolicy: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      params: ["kind"],
+      key: ["marketing", "site-policy"],
+    },
+    /** `GET /marketing/site/v2/templates` (marketing.siteTemplates) */
+    siteTemplates: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      params: ["branches", "sports"],
+      key: ["marketing", "site-templates"],
+    },
+    /** `GET /marketing/site/v2/words` (marketing.siteWordsView) */
+    siteWords: {
+      resource: "websiteWords",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-words"],
+    },
+    /** `POST /marketing/site/v2/policies/start` (marketing.startSitePolicy) */
+    startSitePolicy: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["from", "kind"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/templates/use` (marketing.useSiteTemplate) */
+    useSiteTemplate: {
+      resource: "websiteWords",
+      op: "action",
+      method: "POST",
+      params: ["input", "key"],
+      invalidates: ["websiteWords", "marketing"],
+      idempotent: true,
     },
   },
   workforceBoard: {
@@ -7990,6 +8300,16 @@ export const endpointKeys = {
     websiteStatusHistory: (params: object = {}) => endpointKey(endpointSpecs.website.websiteStatusHistory, params),
     websiteStatuses: () => endpointKey(endpointSpecs.website.websiteStatuses),
   },
+  websiteAsks: {
+    myQuoteAsk: (id: unknown) => endpointKey(endpointSpecs.websiteAsks.myQuoteAsk, { id }),
+    myQuoteAsks: () => endpointKey(endpointSpecs.websiteAsks.myQuoteAsks),
+    myWebsiteProfile: () => endpointKey(endpointSpecs.websiteAsks.myWebsiteProfile),
+    siteCoachAsks: () => endpointKey(endpointSpecs.websiteAsks.siteCoachAsks),
+    siteQuoteAsks: () => endpointKey(endpointSpecs.websiteAsks.siteQuoteAsks),
+    staffDeclaration: () => endpointKey(endpointSpecs.websiteAsks.staffDeclaration),
+    academyAddOns: () => endpointKey(endpointSpecs.websiteAsks.academyAddOns),
+    orgHubDomains: (organizationId: unknown) => endpointKey(endpointSpecs.websiteAsks.orgHubDomains, { organizationId }),
+  },
   websiteContent: {
     websiteActivity: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websiteActivity, params),
     websiteContentOverview: () => endpointKey(endpointSpecs.websiteContent.websiteContentOverview),
@@ -8001,6 +8321,14 @@ export const endpointKeys = {
     websiteRedirects: (params: object = {}) => endpointKey(endpointSpecs.websiteContent.websiteRedirects, params),
     websiteStructure: () => endpointKey(endpointSpecs.websiteContent.websiteStructure),
     websiteStructureCheck: () => endpointKey(endpointSpecs.websiteContent.websiteStructureCheck),
+  },
+  websiteWords: {
+    opsPolicyTemplates: () => endpointKey(endpointSpecs.websiteWords.opsPolicyTemplates),
+    siteTemplatePreviewFor: (params: object = {}) => endpointKey(endpointSpecs.websiteWords.siteTemplatePreviewFor, params),
+    sitePolicies: () => endpointKey(endpointSpecs.websiteWords.sitePolicies),
+    sitePolicy: (kind: unknown) => endpointKey(endpointSpecs.websiteWords.sitePolicy, { kind }),
+    siteTemplates: (params: object = {}) => endpointKey(endpointSpecs.websiteWords.siteTemplates, params),
+    siteWords: () => endpointKey(endpointSpecs.websiteWords.siteWords),
   },
   workforceBoard: {
     workforcePeriod: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforcePeriod, params),
@@ -8084,6 +8412,7 @@ export const resourceRoots = {
   wearables: ["wearables"],
   webhooks: ["webhooks"],
   websiteActivity: ["websiteActivity"],
+  websiteAsks: ["marketing", "tenancy"],
   websiteCatalogue: ["websiteCatalogue"],
   websiteContentOverview: ["websiteContentOverview"],
   websiteFallbacks: ["websiteFallbacks"],
@@ -8094,5 +8423,6 @@ export const resourceRoots = {
   websiteRedirects: ["websiteRedirects"],
   websiteStatus: ["websiteStatus"],
   websiteStructure: ["websiteStructure"],
+  websiteWords: ["marketing"],
   workforceBoard: ["workforceBoard"],
 } as const;

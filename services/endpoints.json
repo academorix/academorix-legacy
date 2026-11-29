@@ -6494,5 +6494,292 @@
     "resource": "staffAdmin",
     "invalidates": ["staffAdmin"],
     "idempotent": true
+  },
+  "marketing.siteWordsView": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/words",
+    "resource": "websiteWords"
+  },
+  "marketing.sitePolicies": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/policies",
+    "resource": "websiteWords"
+  },
+  "marketing.sitePolicyDetail": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/policies/detail",
+    "resource": "websiteWords"
+  },
+  "marketing.siteTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/templates",
+    "resource": "websiteWords"
+  },
+  "marketing.previewSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/templates/preview",
+    "resource": "websiteWords"
+  },
+  "marketing.opsPolicyTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-policy-templates",
+    "resource": "websiteWords"
+  },
+  "marketing.saveSiteWord": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/words",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.startSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/start",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.saveSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/policies/draft",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.publishSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/publish",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.discardSitePolicyDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/discard",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.restoreSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/restore",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.reviewSitePolicy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/policies/review",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.saveSiteTerms": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/trial-terms",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.useSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/templates/use",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.opsPublishPolicyTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-policy-templates",
+    "resource": "websiteWords",
+    "invalidates": ["websiteWords"],
+    "idempotent": true
+  },
+  "marketing.siteCoachAsks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/coaches/asks",
+    "resource": "websiteAsks"
+  },
+  "marketing.staffDeclarationStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/coaches/declaration",
+    "resource": "websiteAsks"
+  },
+  "marketing.myWebsiteProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/me/website-profile",
+    "resource": "websiteAsks"
+  },
+  "marketing.siteQuoteAsks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/quotes/asks",
+    "resource": "websiteAsks"
+  },
+  "marketing.myQuoteAsks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/me/quote-asks",
+    "resource": "websiteAsks"
+  },
+  "marketing.myQuoteAsk": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/me/quote-asks/:id",
+    "resource": "websiteAsks"
+  },
+  "tenancy.academyAddOns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/add-ons",
+    "resource": "websiteAsks"
+  },
+  "tenancy.orgHubDomains": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/organizations/:id/website-hub/domains",
+    "resource": "websiteAsks"
+  },
+  "marketing.askSiteCoaches": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/coaches/ask",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.confirmStaffDeclaration": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/coaches/declaration",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.saveMyWebsiteProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/me/website-profile",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.askSiteQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/quotes/asks",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.answerQuoteAsk": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/me/quote-asks/:id/answer",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "marketing.withdrawQuoteAsk": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/me/quote-asks/:id/withdraw",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.addOrgHubDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/organizations/:id/website-hub/domains",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.verifyOrgHubDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/organizations/:id/website-hub/domains/:domainId/verify",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.removeOrgHubDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/organizations/:id/website-hub/domains/:domainId",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.setOrgHubDomainMain": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/organizations/:id/website-hub/domains/:domainId/main",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
+  },
+  "tenancy.emailOrgHubDomainSteps": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/organizations/:id/website-hub/domains/:domainId/email-steps",
+    "resource": "websiteAsks",
+    "invalidates": ["websiteAsks"],
+    "idempotent": true
   }
 }

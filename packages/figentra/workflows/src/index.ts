@@ -1,4 +1,4 @@
-export { toMs, type Duration } from "./duration";
+export { toMs, type Duration } from "./engine/duration";
 export {
   createStep,
   StepResponse,
@@ -6,14 +6,14 @@ export {
   type StepDef,
   type StepOptions,
   type RunInfo,
-} from "./step";
+} from "./engine/step";
 export {
   createWorkflow,
   WorkflowBuilder,
   type HookRegistrar,
   type Workflow,
   type WorkflowNode,
-} from "./workflow";
+} from "./engine/workflow";
 export {
   createEngine,
   stepKey,
@@ -24,7 +24,7 @@ export {
   type RunScope,
   type StartOptions,
   type StartResult,
-} from "./engine";
+} from "./engine/engine";
 export type {
   RunRow,
   RunState,
@@ -36,13 +36,13 @@ export type {
   OutboxRow,
   StoreTx,
   WorkflowStore,
-} from "./store";
-export { postgresStore } from "./postgres-store";
-export { workflowTablesSql, WORKFLOW_GLOBAL_TABLES } from "./migration";
+} from "./stores/store";
+export { postgresStore } from "./stores/postgres-store";
+export { workflowTablesSql, WORKFLOW_GLOBAL_TABLES } from "./stores/migration";
 export {
   createOutbox,
   outboxTableSql,
   adoptLegacyOutboxSql,
   type Outbox,
   type OutboxOptions,
-} from "./outbox";
+} from "./stores/outbox";

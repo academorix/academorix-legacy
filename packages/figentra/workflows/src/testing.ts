@@ -1,9 +1,9 @@
-import type { Duration } from "./duration";
-import { toMs } from "./duration";
-import type { Engine } from "./engine";
-import type { MemoryStore } from "./memory-store";
+import type { Duration } from "./engine/duration";
+import { toMs } from "./engine/duration";
+import type { Engine } from "./engine/engine";
+import type { MemoryStore } from "./stores/memory-store";
 
-export { memoryStore, type MemoryStore } from "./memory-store";
+export { memoryStore, type MemoryStore } from "./stores/memory-store";
 
 /** A clock tests move by hand. Pass `clock.now` as the engine's `now`. */
 export function fakeClock(start = new Date("2026-01-01T00:00:00Z")) {

@@ -11,7 +11,7 @@ import type {
   StepRow,
   StoreTx,
   WorkflowStore,
-} from "./store";
+} from "../stores/store";
 import type { Workflow, WorkflowNode } from "./workflow";
 
 /*

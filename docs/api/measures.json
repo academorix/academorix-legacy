@@ -4,7 +4,7 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2150,
-  "sourceLines": 444736,
+  "sourceLines": 444742,
   "testFiles": 1261,
   "testLines": 283973,
   "endpoints": 2485
@@ -209,7 +209,7 @@
   "recordAudit": 568,
   "recordSystemAudit": 79,
   "requirePermission": 350,
-  "tenantCaller": 1104,
+  "tenantCaller": 1106,
   "withTenant": 1775
  },
  "handlers": {
@@ -1466,7 +1466,7 @@
    }
   },
   "support": {
-   "sourceLines": 13140,
+   "sourceLines": 13146,
    "testLines": 6754,
    "casts": {
     "asAny": 0,
@@ -1484,7 +1484,7 @@
     "recordAudit": 17,
     "recordSystemAudit": 1,
     "requirePermission": 2,
-    "tenantCaller": 83,
+    "tenantCaller": 85,
     "withTenant": 23
    },
    "handlers": {

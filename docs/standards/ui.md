@@ -2500,6 +2500,26 @@ Allow.
   and Cancel only. Neither ever sends the browser back to the app on its own.
 - The page sends the request's query string to the server as it came and follows only the redirect the server answers.
 
+**On the phone (ACA-2726).** The app's "Connect an outside assistant" form sheet (`apps/mobile/app/ai/connect.tsx`)
+is the same consent screen. The sign-in host's `/oauth/authorize` link opens it (associated domains and verified app
+links; `lib/oauth-connect.ts`); without the app the web page above shows. The pasted connector code is retired.
+
+- **MUST** The same content in the same order as the web card, in the sheet's own patterns: the `AiPoster` with
+  "<client> wants to work for you" and the address it returns to (isolated) or "the app on this device"; the warning
+  `Notice` for a client Academorix can't vouch for; "Where it will act" on a `surface` card (with more than one
+  academy a "Switch academy" button that opens the app's academy switcher, never a field); "What it may do" as
+  `SwitchRow`s, all on, Allow disabled when none is kept, then the info `Notice` with the shield; how long, "replaces",
+  the account; then Allow (primary, arrow mirrored in right-to-left) and Cancel (secondary), each 44 pt, with
+  `NeedsConnection` when offline. No "Use another account": the app signs out in its own settings.
+- **MUST** A link the server refuses (not valid, region) is the `Empty` with a way back and never sends the person to
+  the app on its own; an academy that has not switched outside assistants on is one line and Cancel; loading, offline
+  and failed reads are `QueryPending`. The sheet opens only the redirect the server answers (https, a loopback http or
+  an app's own scheme), shows "Going back to <client>", then closes.
+- **MUST** Connected apps (`apps/mobile/app/ai/connected-apps.tsx`): one list, newest first, of the apps connected with
+  OAuth (the app, its address, the academy it acts in) and the ones still connected with a pasted code ("Connected
+  with a code"), each a `surface` card with what it may do, when access ends, when it was last used and Revoke
+  (`danger-soft`, 44 pt, behind the native destructive confirm). Nothing connected is the `Empty` with a description.
+
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,

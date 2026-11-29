@@ -52341,7 +52341,7 @@
    },
    "output": {
     "type": "WidgetConnectPollWire",
-    "hash": "7a3799746d0d"
+    "hash": "95559e05464b"
    },
    "source": "services/comms/marketing/site-widget-connect.ts"
   },
@@ -57603,9 +57603,9 @@
     "default": false
    },
    "input": {
-    "type": "{ host: string; key: string; shop: string }",
-    "fields": 3,
-    "hash": "4549d6fb840a"
+    "type": "WidgetConnectLeftRequest",
+    "fields": 4,
+    "hash": "0b96321594dd"
    },
    "output": {
     "type": null,

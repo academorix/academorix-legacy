@@ -133,8 +133,10 @@ function academorix_widgets_locale_to_code( $locale ) {
 }
 
 /**
- * The plugin's one option: the academy's site address, its publishable key and what the connection
- * recorded. Never a secret.
+ * The plugin's one option: the academy's site address, its publishable key, what the connection
+ * recorded and the connection's left proof (`left_proof`, CONNECT-CONTRACT.md address 4: it only lets
+ * this site tell Academorix that it left, and opens or reads nothing). Never a secret key, a session or
+ * a token.
  *
  * @return array<string,mixed>
  */
@@ -153,6 +155,7 @@ function academorix_widgets_options() {
 			'revoked_at' => 0,
 			'console'    => '',
 			'checked_at' => 0,
+			'left_proof' => '',
 		),
 		is_array( $saved ) ? $saved : array()
 	);
@@ -177,6 +180,17 @@ function academorix_widgets_store_internal( $o ) {
 	if ( false !== $priority ) {
 		add_filter( 'sanitize_option_academorix_widgets', 'academorix_widgets_sanitize_options', $priority );
 	}
+}
+
+/**
+ * True for a well-formed left proof: 43 base64url characters (the pattern of
+ * packages/academorix/domain WIDGET_CONNECT_SECRET_PATTERN).
+ *
+ * @param mixed $proof A candidate proof.
+ * @return bool
+ */
+function academorix_widgets_is_left_proof( $proof ) {
+	return is_string( $proof ) && 1 === preg_match( '/^[A-Za-z0-9_-]{43}$/', $proof );
 }
 
 /**

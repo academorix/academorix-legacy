@@ -141,7 +141,8 @@ export function urlRefs(text) {
     const start = m.index + m[0].indexOf(m[2], m[0].indexOf(m[1]));
     out.push({ start, length: m[2].length, spec: m[2] });
   }
-  const tpl = /new\s+URL\(\s*`(\.\.?\/(?:[^`$]*\/)?)\$\{[^`]*`\s*,\s*import\.meta\.url\s*\)/g;
+  const tpl =
+    /new\s+URL\(\s*`(\.\.?\/(?:[^`$]*\/)?)[^`$/]*\$\{[^`]*`\s*,\s*import\.meta\.url\s*\)/g;
   for (const m of text.matchAll(tpl)) {
     const start = m.index + m[0].indexOf("`") + 1;
     out.push({ start, length: m[1].length, spec: m[1] });
@@ -167,7 +168,8 @@ export function urlRefs(text) {
  * Paths joined to a root variable: `const app = resolve(dirname(fileURLToPath(import.meta.url)), "..")` (or
  * `fileURLToPath(new URL("..", import.meta.url))`), then `join(app, "components", "x.tsx")` or `resolve(app, "lib/y.ts")`.
  * Each reference carries the root's folder before the move (`baseOld`, from the file's old folder) and after it (`baseNew`:
- * the same folder, or where it moved), so its segments are mapped from that root, not from the file's own folder.
+ * the same folder, or where it moved), so its segments are mapped from that root, not from the file's own folder. Only a
+ * path written whole is mapped: `join(app, "components", name)` names a folder plus a built part, which a move can split.
  */
 export function rootRefs(text, oldDir, newOf) {
   const roots = new Map();
@@ -186,7 +188,7 @@ export function rootRefs(text, oldDir, newOf) {
   const out = [];
   for (const [name, base] of roots) {
     const use = new RegExp(
-      `\\b(?:join|resolve)\\(\\s*${name}((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)`,
+      `\\b(?:join|resolve)\\(\\s*${name}((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)(?=\\s*,?\\s*\\))`,
       "g",
     );
     for (const m of text.matchAll(use)) {

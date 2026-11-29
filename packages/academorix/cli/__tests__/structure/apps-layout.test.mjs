@@ -270,7 +270,7 @@ test('rootRefs maps segments joined to a root variable from that root, and new U
   mkdirSync(join(repo, "src/components/panel"), { recursive: true });
   writeFileSync(join(repo, "src/components/panel/panel.tsx"), "");
   const text =
-    'const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");\nreadFileSync(join(app, "components", "panel.tsx"));\nresolve(app, "README.md");\nconst up = fileURLToPath(new URL("..", import.meta.url));\njoin(up, "components/panel.tsx");\nnew URL(".", import.meta.url);\n';
+    'const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");\nreadFileSync(join(app, "components", "panel.tsx"));\nresolve(app, "README.md");\nconst up = fileURLToPath(new URL("..", import.meta.url));\njoin(up, "components/panel.tsx");\nnew URL(".", import.meta.url);\njoin(app, "components", name);\nnew URL(`../README-${lang}.md`, import.meta.url);\n';
   writeFileSync(join(repo, "README.md"), "");
   const newOf = (abs) =>
     abs === join(repo, "components/panel.tsx")
@@ -293,7 +293,12 @@ test('rootRefs maps segments joined to a root variable from that root, and new U
   );
   assert.match(r.text, /join\(up, "src", "components", "panel", "panel\.tsx"\)/);
   assert.match(r.text, /new URL\("\.", import\.meta\.url\)/);
-  assert.equal(r.changed, 4);
+  assert.match(r.text, /join\(app, "components", name\)/);
+  assert.match(
+    r.text,
+    /new URL\(`\.\.\/\.\.\/README-\$\{lang\}\.md`, import\.meta\.url\)|new URL\(`\.\.\/\.\.\/README-/,
+  );
+  assert.equal(r.changed, 5);
 });
 
 test("cssRefs finds @import, @source and url()", () => {

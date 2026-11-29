@@ -22,7 +22,10 @@ refuses any other import: no screen or service imports a driver, an encoder, a n
 Terminal SDK, and nothing imports `@stackra/peripherals`, `@stackra/platform` or `@stackra/native-*`. The driver homes
 are listed in that script: this package, `apps/desktop/src/peripherals/` (wave h2), `apps/console/src/peripherals/`
 (wave h3: the web console's keystroke scanner and tab leader election, reached through its `index.ts` only), and the
-mobile peripheral modules and provider (wave h4).
+mobile home `apps/mobile/peripherals/` with the copied Expo modules `apps/mobile/modules/receipt-printer` and
+`apps/mobile/modules/cash-drawer` (wave h4: Epson, Star, Sunmi and PAX printers, Sunmi and PAX drawers; see its
+`README.md`). An Expo module needs no import, so the check also refuses the desk module names outside a driver home
+(`native-lookup`).
 
 ## The ports
 

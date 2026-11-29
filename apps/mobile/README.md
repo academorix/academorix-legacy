@@ -65,6 +65,15 @@ Profiles, workflows, OTA channels and the release runbook:
 The API's CORS list and Better Auth's trusted origins are for browsers; the app talks to the API
 with a bearer token, so they don't apply here.
 
+## Desk hardware (receipt printer, cash drawer)
+
+The desk's receipt printer (Epson and Star over TCP, Sunmi and PAX built-in) and cash drawer are reached only through
+`useDeskPeripherals()` (`lib/use-desk-peripherals.ts`), the ports of `@academorix/peripherals` built by the desk
+hardware home [`peripherals/`](peripherals/README.md) over the local Expo modules `modules/receipt-printer` and
+`modules/cash-drawer` (ACA-2792). Every device is off until the academy's Ops switch and this device's setting are
+both on. Vendor SDKs are linked only by the `development-printer` EAS profile (`ACADEMORIX_DESK_PRINTER_VENDORS`,
+`ACADEMORIX_DESK_DRAWER_VENDORS`); every other build compiles the modules alone. Not certified on a device.
+
 ## Release build on a physical iPhone (staging)
 
 A Release build embeds the JS bundle, so it runs without Metro and talks to staging. The values

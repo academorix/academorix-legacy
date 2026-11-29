@@ -21,3 +21,7 @@
   (`\\.\PhysicalDrive0`, `\\.\CON`) or `CON`, `NUL`, `COM1`, `LPT1` on a share.
 - Wave h3: the web console's desk hardware home (`apps/console/src/peripherals`: the keystroke scanner and the tab
   leader election) joins the driver homes of the import check, reached through its `index.ts` only.
+- Wave h4: the mobile desk hardware home (`apps/mobile/peripherals`, reached through its `index.ts` only) and the copied
+  Expo modules (`apps/mobile/modules/receipt-printer`, `apps/mobile/modules/cash-drawer`) build the native side of
+  `createPeripherals`; the import check gains a `native-lookup` rule that refuses the desk Expo module names
+  (`DeskReceiptPrinter`, `DeskCashDrawer`, `DeskCardTerminal`, `DeskCustomerDisplay`) outside a driver home.

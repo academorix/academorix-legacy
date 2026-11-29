@@ -4,9 +4,9 @@
  "totals": {
   "services": 50,
   "sourceFiles": 2322,
-  "sourceLines": 484867,
+  "sourceLines": 484961,
   "testFiles": 1402,
-  "testLines": 318676,
+  "testLines": 318901,
   "endpoints": 2648
  },
  "casts": {
@@ -76,6 +76,11 @@
     "asNever": 0,
     "asUnknownAs": 0
    },
+   "packages/academorix/console-notice": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
+   },
    "packages/academorix/domain": {
     "asAny": 0,
     "asNever": 1,
@@ -127,6 +132,11 @@
     "asUnknownAs": 0
    },
    "packages/figentra/backend-kit": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
+   },
+   "packages/figentra/chunk-reload": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0
@@ -364,8 +374,8 @@
    }
   },
   "ai": {
-   "sourceLines": 11736,
-   "testLines": 10920,
+   "sourceLines": 11739,
+   "testLines": 10937,
    "casts": {
     "asAny": 0,
     "asNever": 1,
@@ -596,8 +606,8 @@
    }
   },
   "config": {
-   "sourceLines": 5754,
-   "testLines": 7014,
+   "sourceLines": 5755,
+   "testLines": 7015,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -886,8 +896,8 @@
    }
   },
   "identity": {
-   "sourceLines": 26435,
-   "testLines": 23415,
+   "sourceLines": 26521,
+   "testLines": 23593,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -1321,7 +1331,7 @@
    }
   },
   "safety": {
-   "sourceLines": 13395,
+   "sourceLines": 13398,
    "testLines": 10556,
    "casts": {
     "asAny": 0,
@@ -1554,7 +1564,7 @@
   },
   "tenancy": {
    "sourceLines": 54087,
-   "testLines": 29755,
+   "testLines": 29783,
    "casts": {
     "asAny": 0,
     "asNever": 157,
@@ -1816,8 +1826,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 20163,
-   "testLines": 10642,
+   "sourceLines": 20164,
+   "testLines": 10643,
    "casts": {
     "asAny": 0,
     "asNever": 0,

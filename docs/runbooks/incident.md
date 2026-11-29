@@ -13,6 +13,7 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 | On-call | The owner (interim) until the senior engineer hire (FIG-83). No separate alert mailbox | CTO decision, 26 Nov |
 | AWS alarms | The infra alerts topic `academorix-infra-alerts` (me-central-1: CloudTrail, GuardDuty, Config, ops data and upload-scan alarms) sends to Better Stack's **Amazon CloudWatch** integration over HTTPS, so no personal inbox subscription has to be confirmed. The owner puts the integration's endpoint in `BETTERSTACK_CLOUDWATCH_URL` (`docs/runbooks/infra-platform.md` §4); the next infra deploy swaps the alert-email subscription for it | Code done; endpoint: owner |
 | Post-deploy smoke | `node infra/platform/scripts/post-deploy-smoke.mjs <prod\|staging> [--surface api,web,…]` probes the same checks once, the way the monitors do, with retries. `backend.yml` runs it (surface `api`) and `frontends.yml` runs it (the apps deployed) after every production deploy and every classic-staging deploy; a red check fails the run | Automatic |
+| Log alerts | `logAlerts` in `infra/platform/config/betterstack.json`: an incident opens when the backend logs a named line (one, so far: `identity.account_erased_dead_letter` at error level, 1 in 5 minutes, section 5), notified as the alert policy says for its environment. The sync prints each one (`log alert …`) for a person to set in Better Stack **Telemetry → Alerts** on the backend's logs source; it never creates them. They fire only once the backend's logs reach a Better Stack logs source: on 29 Nov none does (the account holds only the onboarding sample sources), so connecting the Encore logs is the open step | Engineering keeps the file; **You** connect the logs and set the alert from the sync's line |
 | Backend signals | Encore Cloud tracing, metrics, logs (Encore MCP `trace_list`, `metrics_query`) | Claude (read-only) |
 
 **Deep health.** `https://api.academorix.com/health/deep` (public, no sign-in) is the deeper signal for the status page: it answers `{"ok":true|false,"checks":{"database":"ok|fail","jobs":"ok|stale|unknown","signIn":"ok|fail","payments":"ok|fail","notifications":"ok|fail"},"checkedAt":"…"}` with 200 when ok and 503 otherwise. `database: ok` proves the config service's database answers a `SELECT 1`. `signIn`, `payments` and `notifications` prove the identity, commerce and notifications services answer and read their own databases (read-only internal probes, never a call to Stripe or a message provider; each gets 3 seconds, and a probe that does not answer in time counts as `fail`), so a failing component names the area to look at first. `jobs: ok` proves the cron-driven background work is running: the every-minute notifications delivery run recorded a heartbeat within the last 15 minutes (`stale` after that, which also fails the check); `unknown` means no run was ever recorded (a fresh environment, or none for 30 days) and does not fail it. The answer is cached in memory for 15 seconds and carries no tenant, person, secret, version or host name. Point a second Better Stack monitor at it (expect 200); keep `/health` as the plain "API answers" monitor.
@@ -74,3 +75,32 @@ step, and no monitor paged production.
 | Date | Who | GOOD → PREV → GOOD | Frontends (min) | Backend (min) | Notes |
 | --- | --- | --- | --- | --- | --- |
 | _not yet run_ | | | | | First run is open on ACA-8 (needs staging serving main, ACA-1990) |
+
+## 5. Account erasure gave up (`identity.account_erased_dead_letter`)
+
+Legal v2.2 promises that a deletion request is fully erased within 30 days. identity erases the
+account 28 days after the request and publishes `account-erased`; every service holding a copy
+clears it in its own subscription (`ACCOUNT_ERASED_SUBSCRIPTIONS` in
+`services/lib/account-erased-retry.ts`, each retrying 20 times over at most about seven hours). This
+alert means one subscription failed its last attempt for one member: the message is going to that
+subscription's dead letter, and that service still holds the member's copy. There are about two days
+left before the deadline.
+
+The line carries `subscription` (which handler), `userId` (the member's `usr_` id) and `error`; no
+name, email or other personal data. Put only the id in the incident, never a name.
+
+1. **Acknowledge** the alert. Note the time and the `userId`.
+2. **Find the cause** in that service: Encore MCP `trace_list` for the subscription (the alert names
+   it), or the Encore Cloud logs. Typical causes: the service's database did not answer, a migration
+   has not run, object storage refused a delete.
+3. **Fix and deploy** the usual way (`docs/runbooks/ci.md`). Every handler is safe to run again: it
+   clears what is still there and leaves the rest.
+4. **Redeliver** the message to that subscription from its dead letter in the cloud the environment
+   runs on (Encore Cloud → environment → Infrastructure → Pub/Sub → `account-erased` → the
+   subscription). On AWS, start a dead-letter redrive back to the subscription's queue. On Google
+   Cloud, publish the same message again to `account-erased`: the other subscribers run again and
+   clear nothing twice.
+5. **Check** that the redelivery's trace has no error and that no new alert came.
+6. **If it cannot be done by day 30** after the request (identity `deletion_requested_at` for that
+   user), tell the privacy lead at once (`docs/runbooks/privacy-lead.md`): a missed erasure deadline
+   is their decision, not the on-call's.

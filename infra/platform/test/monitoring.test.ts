@@ -8,6 +8,7 @@ import {
   heartbeatDrift,
   judgeProbe,
   loadMonitoring,
+  logAlertPlan,
   monitorAttributes,
   planSync,
   smokeTargets,
@@ -84,6 +85,53 @@ describe("betterstack.json", () => {
       });
       expect(out.stdout.trim(), h.secret).not.toBe("");
     }
+  });
+});
+
+describe("log alerts", () => {
+  it("page the on-call when an account-erased subscriber gives up (ACA-2557)", () => {
+    const plan = logAlertPlan(cfg).filter(
+      (a) => a.message === "identity.account_erased_dead_letter",
+    );
+    expect(plan.map((a) => a.env).sort()).toEqual(["prod", "staging"]);
+    expect(plan.find((a) => a.env === "prod")).toMatchObject({
+      level: "error",
+      threshold: 1,
+      runbook: "docs/runbooks/incident.md",
+      notify: { call: true, email: true },
+    });
+    expect(plan.find((a) => a.env === "staging")).toMatchObject({
+      notify: { call: false, email: true },
+    });
+    expect(readFileSync(join(repo, "docs", "runbooks", "incident.md"), "utf8")).toMatch(
+      /identity\.account_erased_dead_letter/,
+    );
+  });
+
+  it("the services log the line the alert matches", () => {
+    for (const a of cfg.logAlerts ?? []) {
+      const out = spawnSync("git", ["grep", "-l", "-F", `"${a.message}"`, "--", "services"], {
+        cwd: repo,
+        encoding: "utf8",
+      });
+      expect(out.stdout.trim(), a.message).not.toBe("");
+    }
+  });
+
+  it("catches a missing twin, a bad level, no threshold and a missing runbook", () => {
+    const bad = clone();
+    bad.logAlerts = (bad.logAlerts ?? []).filter((a) => a.env === "prod");
+    expect(validateMonitoring(bad)).toContain(
+      "log prod/account-erased-dead-letter: no staging twin",
+    );
+
+    const worse = clone();
+    for (const a of worse.logAlerts ?? [])
+      Object.assign(a, { level: "info", threshold: 0, runbook: "docs/runbooks/none-such.md" });
+    const errs = validateMonitoring(worse).join("\n");
+    expect(errs).toMatch(/level must be one of error, warn/);
+    expect(errs).toMatch(/threshold must be a whole number/);
+    expect(errs).toMatch(/none-such\.md does not exist/);
   });
 });
 

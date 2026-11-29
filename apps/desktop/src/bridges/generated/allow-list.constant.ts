@@ -17,10 +17,12 @@ export type BridgeKey =
   | "menu.set_state"
   | "menu.set_text"
   | "menu.set_typing"
+  | "notify.allow"
   | "notify.show"
   | "notify.state"
   | "shell.open_at_login"
   | "shell.prefs"
+  | "shell.ready"
   | "shell.set_open_at_login"
   | "shell.set_prefs"
   | "welcome.finish"
@@ -37,10 +39,12 @@ export const BRIDGE_KEYS: readonly BridgeKey[] = [
   "menu.set_state",
   "menu.set_text",
   "menu.set_typing",
+  "notify.allow",
   "notify.show",
   "notify.state",
   "shell.open_at_login",
   "shell.prefs",
+  "shell.ready",
   "shell.set_open_at_login",
   "shell.set_prefs",
   "welcome.finish",
@@ -58,10 +62,12 @@ export const BRIDGE_WINDOWS: Readonly<Record<BridgeKey, readonly WindowLabel[]>>
   "menu.set_state": ["main"],
   "menu.set_text": ["main"],
   "menu.set_typing": ["main"],
+  "notify.allow": ["main"],
   "notify.show": ["main"],
   "notify.state": ["main"],
   "shell.open_at_login": ["main"],
   "shell.prefs": ["main"],
+  "shell.ready": ["main"],
   "shell.set_open_at_login": ["main"],
   "shell.set_prefs": ["main"],
   "welcome.finish": ["main"],

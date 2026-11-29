@@ -111,6 +111,7 @@ mechanical (NOTICE).
 | `launcher.set_today` | main | the menu bar's model (below) |
 | `welcome.status` | main | `{ pending }`: the first-run welcome is due (no marker, no link opened the app) |
 | `welcome.finish` | main | records the welcome as seen (the empty `welcomed` marker in the data folder) |
+| `shell.ready` | main | the page listens for links now: answers `{ navigate }`, the paths main held while it loaded (Tauri `desktop_ready`) |
 | `shell.prefs` | main | `{ tray, badge, sounds }`, all on by default (`shell-prefs.json` in the data folder) |
 | `shell.set_prefs` | main | `{ tray, badge, sounds? }`: saved and applied at once; answers what is held |
 | `shell.open_at_login` | main | whether the app opens at login (the OS's own record) |
@@ -119,8 +120,9 @@ mechanical (NOTICE).
 | `menu.set_text` | main | `{ entries: [{ id, label }] }`: the window menu in the person's language |
 | `menu.set_state` | main | `{ signedIn, enabled, academies }`: the window menu follows the session |
 | `menu.set_typing` | main | `{ typing }`: a text field has the focus (accelerators not marked `whileTyping` lift) |
-| `notify.state` | main | `"granted"` or `"unavailable"` (macOS asks at the first notification) |
-| `notify.show` | main | `{ title, body? }`: a native notification (cleaned, 120 / 240 characters) |
+| `notify.state` | main | `"prompt"` until the person presses "Turn on notifications" here, then `"granted"`; `"unavailable"` when the OS has none |
+| `notify.allow` | main | `{ title, body? }`: the press; records the empty `notify-asked` marker and shows this first notification at once (macOS asks then); answers `"granted"` or `"unavailable"` |
+| `notify.show` | main | `{ title, body? }`: a native notification (cleaned, 120 / 240 characters), shown only after the press |
 
 | Event | Payload |
 | --- | --- |
@@ -182,9 +184,10 @@ sign-out whose end could not be confirmed) cannot happen here (`functions/end-se
 - **Privacy:** the model lives in main's memory only and is dropped at sign-out and quit.
 - **Console half:** `apps/console/src/components/dashboard/electron-launcher.tsx` (lazy, desktop-only, mounted
   by `DesktopMenuSync` in both console shells) turns `desktop:palette` into the console's `OPEN_PALETTE_EVENT`, so
-  the shortcut opens the same K1 command center as ⌘K (ACA-703 ruling: one palette), follows `desktop:navigate`
-  (read by `navigatePath`: console paths only), and sends the model built by `lib/electron-launcher-model.ts`
-  from `useCoachToday` (only when the person may open the schedule) and `useNotificationCounts().needsYou`.
+  the shortcut opens the same K1 command center as ⌘K (ACA-703 ruling: one palette), and sends the model built by
+  `lib/electron-launcher-model.ts` from `useCoachToday` (only when the person may open the schedule) and
+  `useNotificationCounts().needsYou`. A menu bar row's `desktop:navigate` (read by `navigatePath`: console paths only)
+  is followed by the page's `lib/desktop.ts` `listenShell` at the console's root ("Links" below).
 
 ## The desktop layer
 
@@ -206,7 +209,20 @@ shell is unchanged.
   in step by a test). Items Electron has no window or updater for yet (check-in station, schedule window, updates) are
   not offered.
 - **Badge and notifications:** `app.setBadgeCount` (macOS, Linux), native `Notification`s; the console decides when
-  (a growing unread count while the window is in the background), and the text names no one.
+  (a growing unread count while the window is in the background), and the text names no one. Like the Tauri shell,
+  the app never asks on its own: nothing is shown until the person presses "Turn on notifications" (the empty
+  `notify-asked` file in the data folder), and that press shows a first notification, so macOS puts up its prompt
+  while the person is looking. Electron can't read the OS's own record, so a refusal in that prompt or later in System
+  Settings is the OS's to enforce; the page keeps saying "on". At most 20 notifications are held for their click.
+- **Links:** `open-url`, `second-instance` and this launch's own argument (Windows, Linux) are wired while `main.ts`
+  first runs, before ready, so the link that launched the app is not missed. Until the window exists a link is only
+  remembered, and the first window opens at its route (one main window: an activation before then only waits). A route
+  goes to a page that said it listens (`shell.ready`, sent by `listenShell` at the console's root); while a page loads,
+  reloads or after a crash the latest route waits and `shell.ready` hands it over.
+- **Front desk:** the schedule's own window is the Tauri shell's; in Electron the Apps page offers the schedule page and
+  the reception's "Schedule window" opens it in this window (main denies every new window).
+- **Sign-out:** main clears the launcher, sets the window menu back to signed out and clears the badge, so a reload
+  while signed out shows no academy.
 
 ## Tests
 

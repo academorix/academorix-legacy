@@ -100,20 +100,26 @@ export function parseBadgeInput(input: unknown): number {
   return Math.min(count, MAX_BADGE);
 }
 
-/** `notify.show`: `{ title, body? }` as text, cleaned and capped; an empty title shows nothing. */
-export function parseNotifyInput(input: unknown): { title: string; body: string } {
-  const key = "notify.show";
-  if (!isRecord(input)) throw new BridgeInputError(key);
-  const title: unknown = Reflect.get(input, "title");
-  const body: unknown = Reflect.get(input, "body");
-  if (typeof title !== "string" || title.length > MAX_TITLE * 4) throw new BridgeInputError(key);
-  if (body !== undefined && (typeof body !== "string" || body.length > MAX_BODY * 4))
-    throw new BridgeInputError(key);
-  return {
-    title: cleanText(title, MAX_TITLE),
-    body: typeof body === "string" ? cleanText(body, MAX_BODY) : "",
+/**
+ * A notification's text, `{ title, body? }`, cleaned and capped; an empty title shows nothing. `notify.show`, and
+ * `notify.allow` (the first notification, shown on the press).
+ */
+export const notifyInput =
+  (key: string) =>
+  (input: unknown): { title: string; body: string } => {
+    if (!isRecord(input)) throw new BridgeInputError(key);
+    const title: unknown = Reflect.get(input, "title");
+    const body: unknown = Reflect.get(input, "body");
+    if (typeof title !== "string" || title.length > MAX_TITLE * 4) throw new BridgeInputError(key);
+    if (body !== undefined && (typeof body !== "string" || body.length > MAX_BODY * 4))
+      throw new BridgeInputError(key);
+    return {
+      title: cleanText(title, MAX_TITLE),
+      body: typeof body === "string" ? cleanText(body, MAX_BODY) : "",
+    };
   };
-}
+
+export const parseNotifyInput = notifyInput("notify.show");
 
 /** `{ <field>: boolean }` for a one-switch key (`shell.set_open_at_login`, `menu.set_typing`). */
 export const parseSwitchInput =

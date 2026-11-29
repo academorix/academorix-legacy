@@ -1,8 +1,9 @@
 // Academorix file contract:
-// Purpose: the two small files the desktop layer keeps in the app's data folder: the first-run welcome's "seen" marker and the
-//          shell preferences (tray, badge, sounds), with the same names, defaults and rules as the Tauri shell.
-// Boundary: over an injected file port (main passes node:fs under app.getPath("userData")); never web storage. Neither file
-//           holds personal data: an empty marker and three switches.
+// Purpose: the small files the desktop layer keeps in the app's data folder: the first-run welcome's "seen" marker and the
+//          shell preferences (tray, badge, sounds), with the same names, defaults and rules as the Tauri shell, and the
+//          notifications' "asked" marker (Electron has no permission call: pressing "Turn on notifications" is the ask).
+// Boundary: over an injected file port (main passes node:fs under app.getPath("userData")); never web storage. No file
+//           holds personal data: two empty markers and three switches.
 // Runtime: Electron main process.
 // Governing contract: README "The desktop layer"; src-tauri/src/welcome.rs (marker `welcomed`), prefs.rs (`shell-prefs.json`);
 //                     AGENTS.md PII row "Desktop app on the device".
@@ -14,6 +15,8 @@ import { parsePrefsFile } from "./shell-input.function.ts";
 export const WELCOME_MARKER = "welcomed";
 /** The preferences' file name in the data folder (prefs.rs `FILE`). */
 export const PREFS_FILE = "shell-prefs.json";
+/** The notifications' marker: the person pressed "Turn on notifications" on this computer. */
+export const NOTIFY_MARKER = "notify-asked";
 
 /** One file in the app's data folder; every call may throw (the folder can't be resolved or written). */
 export interface DataFilePort {
@@ -111,6 +114,40 @@ export function prefsStore(files: DataFilePort, warn: (message: string) => void)
         warn("could not save the shell preferences");
       }
       return next;
+    },
+  };
+}
+
+export interface NotifyMarker {
+  /**
+   * Whether the person pressed "Turn on notifications" on this computer. Until then nothing is shown, so the OS never puts
+   * up its own prompt at a moment nobody chose (native.rs `desktop_notify` shows only once granted). A folder that can't
+   * be read counts as not asked.
+   */
+  asked(): Promise<boolean>;
+  /** The press: recorded on disk, and for this run even when the folder can't be written. */
+  record(): Promise<void>;
+}
+
+export function notifyMarker(files: DataFilePort, warn: (message: string) => void): NotifyMarker {
+  let known = false;
+  return {
+    async asked() {
+      if (known) return true;
+      try {
+        known = (await files.read(NOTIFY_MARKER)) !== null;
+      } catch {
+        known = false;
+      }
+      return known;
+    },
+    async record() {
+      known = true;
+      try {
+        await files.write(NOTIFY_MARKER, "");
+      } catch {
+        warn("could not record that notifications were turned on");
+      }
     },
   };
 }

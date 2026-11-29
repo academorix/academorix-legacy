@@ -113,7 +113,10 @@ export function ReceptionView() {
               {t("console.kiosk.reception.open")}
             </Button>
           ) : null}
-          <Button variant="secondary" onPress={() => openWindow(openScheduleWindow)}>
+          <Button
+            variant="secondary"
+            onPress={() => openWindow(() => openScheduleWindow((path) => void navigate(path)))}
+          >
             <Calendar aria-hidden className="size-4" />
             {t("console.kiosk.reception.openSchedule")}
           </Button>

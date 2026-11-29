@@ -30,5 +30,5 @@ pnpm --filter @academorix/desktop lint
 | --- | --- | --- |
 | Session token (bearer) + "to be ended" marker | OS keychain: service = app id (`app.academorix.desktop.staging`, at cutover `app.academorix.console`), accounts `session-token`, `session-ending` | never on disk; deleted on sign-out (ended or wiped under the sign-out rule); sent only as the bearer to the build's API origin |
 | Menu bar "today" model (session times + team names, counts of what waits for you) | main-process memory only | from the console's existing API reads; never a child's name; dropped at sign-out, when the flag is off, and at quit |
-| First-run welcome marker (`welcomed`, empty) and shell preferences (`shell-prefs.json`: tray, badge, sounds) | Electron userData dir | no personal data; same names and defaults as the Tauri shell; never in web storage |
+| First-run welcome marker (`welcomed`, empty), notifications marker (`notify-asked`, empty) and shell preferences (`shell-prefs.json`: tray, badge, sounds) | Electron userData dir | no personal data; same names and defaults as the Tauri shell; never in web storage |
 | Chromium storage of app://console (the console's own local storage, caches) | Electron userData dir | the console's own rules apply (no API response cached beyond them); cookie encryption fuse on |

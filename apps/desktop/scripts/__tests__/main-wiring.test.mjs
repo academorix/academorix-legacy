@@ -23,7 +23,7 @@ test("the main window's closed event detaches the launcher, so a palette or rout
 
 test("the launcher gets a clock for the hold, and sign-out and quit clear it", () => {
   assert.match(main, /now: \(\) => Date\.now\(\),/);
-  assert.match(main, /onSignedOut: \(\) => launcher\.clear\(\),/);
+  assert.match(main, /onSignedOut: \(\) => \{\s*launcher\.clear\(\);/);
   assert.match(main, /app\.on\("will-quit", \(\) => \{\s*launcher\.clear\(\);/);
 });
 
@@ -46,7 +46,10 @@ test("a link opened in this run wins over the welcome; Show welcome again is a t
 
 test("the shell bridges are registered with the others, and the menu exists before the first window", () => {
   assert.match(main, /\.\.\.launcherBridges\(launcher\),\s*\.\.\.shellBridges\(\{/);
-  assert.match(main, /applyMenu\(\);\s*showBadge\(\);\s*main = createMainWindow\(\);/);
+  assert.match(
+    main,
+    /applyMenu\(\);\s*showBadge\(\);[\s\S]*?started = true;\s*openMainWindow\(\);\s*\}\s*$/,
+  );
   // The tray preference is honoured before the launcher's icon is drawn.
   assert.match(
     main,
@@ -58,4 +61,69 @@ test("a notification is held until clicked or closed, and its click brings the w
   assert.match(main, /shown\.add\(note\);/);
   assert.match(main, /note\.on\("click", \(\) => \{\s*shown\.delete\(note\);\s*reveal\(\);/);
   assert.match(main, /note\.on\("close", \(\) => shown\.delete\(note\)\);/);
+});
+
+test("sign-out resets the window menu and the badge in main, so a reload while signed out shows no academy", () => {
+  assert.match(
+    main,
+    /onSignedOut: \(\) => \{\s*launcher\.clear\(\);[\s\S]*?menuState = SIGNED_OUT;\s*unread = 0;\s*applyMenu\(\);\s*showBadge\(\);\s*\}/,
+  );
+});
+
+test("the link that launched the app is not missed: listeners and the launch argument before ready", () => {
+  const ready = main.indexOf("await app.whenReady()");
+  const firstAwait = main.indexOf("await ", main.indexOf("async function start()"));
+  for (const wiring of [
+    'app.on("open-url", (event, url) => {',
+    'app.on("second-instance", (_event, argv) => {',
+    "const launchLink = linkIn(process.argv);",
+  ]) {
+    const at = main.indexOf(wiring);
+    assert.ok(at > 0, wiring);
+    // Wired while main.ts first runs: before start() awaits anything, so before ready.
+    assert.ok(at < firstAwait && at < ready, `${wiring} comes before the first await`);
+  }
+  // Until the window exists a link is only remembered, and the first window opens at it.
+  assert.match(
+    main,
+    /if \(followLink\) followLink\(link\);\s*else if \(link\.kind === "route"\) heldPath = link\.path;/,
+  );
+  assert.match(
+    main,
+    /const path = heldPath \?\? "\/";\s*heldPath = null;\s*main = createMainWindow\(path\);/,
+  );
+  assert.match(main, /void win\.loadURL\(`\$\{APP_ORIGIN\}\$\{path\}`\);/);
+});
+
+test("one main window: before the first opens, an activation or a second launch only waits for it", () => {
+  assert.match(
+    main,
+    /if \(!main \|\| main\.isDestroyed\(\)\) \{\s*if \(started\) openMainWindow\(\);\s*return;\s*\}/,
+  );
+  assert.equal(main.match(/createMainWindow\(/g)?.length, 2, "one definition and one call");
+});
+
+test("a route goes to a page that listens; otherwise it waits for the page's shell.ready", () => {
+  assert.match(
+    main,
+    /if \(main && !main\.isDestroyed\(\) && pageListening\) \{\s*reveal\(\);\s*send\("desktop:navigate", \{ path \}\);\s*return;\s*\}\s*heldPath = path;\s*reveal\(\);/,
+  );
+  assert.match(main, /pageListening: \(\) => \{\s*pageListening = true;/);
+  // A new document listens again only once it says so.
+  assert.match(main, /windows\.set\(win\.webContents, "main"\);\s*pageListening = false;/);
+  assert.match(
+    main,
+    /win\.webContents\.on\("did-navigate", \(\) => \{\s*if \(main === win\) pageListening = false;/,
+  );
+  assert.match(
+    main,
+    /win\.webContents\.on\("render-process-gone", \(\) => \{\s*if \(main === win\) pageListening = false;/,
+  );
+});
+
+test("notifications: the press is remembered in the data folder; at most a few are held for their click", () => {
+  assert.match(main, /const notifyAsked = notifyMarker\(files, warn\);/);
+  assert.match(main, /marker: notifyAsked,/);
+  assert.match(main, /const MAX_SHOWN = 20;/);
+  assert.match(main, /if \(shown\.size < MAX_SHOWN\) break;\s*shown\.delete\(old\);/);
 });

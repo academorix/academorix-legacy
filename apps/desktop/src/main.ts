@@ -47,7 +47,7 @@ import type { WindowLabel } from "./constants/windows.constant.ts";
 import { appIdentity, parseAppEnv } from "./functions/app-env.function.ts";
 import { buildCsp } from "./functions/build-csp.function.ts";
 import { admitSender } from "./functions/check-sender.function.ts";
-import { classifyLink, consoleApexes } from "./functions/classify-link.function.ts";
+import { classifyLink, consoleApexes, type Link } from "./functions/classify-link.function.ts";
 import { endSession, settlePendingEnd, type EndDeps } from "./functions/end-session.function.ts";
 import { sessionKeychain } from "./functions/keychain.function.ts";
 import {
@@ -58,7 +58,12 @@ import {
   type MenuModel,
 } from "./functions/app-menu.function.ts";
 import { createLauncher, type LauncherPorts } from "./functions/launcher.function.ts";
-import { prefsStore, welcomeMarker, type DataFilePort } from "./functions/shell-state.function.ts";
+import {
+  notifyMarker,
+  prefsStore,
+  welcomeMarker,
+  type DataFilePort,
+} from "./functions/shell-state.function.ts";
 import { callDesktopSignOut, type FetchLike } from "./functions/sign-out-call.function.ts";
 import { mainWindowOptions } from "./functions/window-options.function.ts";
 import type { MenuRow, MenuState, ShellPrefs } from "./types/shell.type.ts";
@@ -108,15 +113,48 @@ if (!app.requestSingleInstanceLock()) {
   void start();
 }
 
+/** Notifications kept for their click; macOS never closes one that timed out, so only the latest few are kept. */
+const MAX_SHOWN = 20;
+
 async function start(): Promise<void> {
   const windows = new WeakMap<WebContents, WindowLabel>();
   let main: BrowserWindow | null = null;
   let tray: Tray | null = null;
   /** A link opened or reached the app in this run: the first-run welcome gives way to it. */
   let openedByLink = false;
+  /** The first window is open: until then a link or an activation only waits for it (one main window, never two). */
+  let started = false;
+  /** The main window's page has said it listens for links (`shell.ready`); false while a page loads. */
+  let pageListening = false;
+  /** The latest in-app path a link asked for while no page listened: the next window opens at it, or the page gets it. */
+  let heldPath: string | null = null;
+  /** Set once the window and the launcher exist; before that a link is only remembered. */
+  let followLink: ((link: Link) => void) | null = null;
 
-  // The desktop layer's two small files live in the app's data folder (never web storage): the
-  // welcome's "seen" marker and the shell preferences (functions/shell-state.function.ts).
+  // Deep links: macOS's open-url, a second launch's argument, and this launch's own (Windows, Linux). The listeners are
+  // added now, while main.ts first runs and before ready (Electron: will-finish-launching at the latest), so the link that
+  // launched the app is not missed; a link that arrives before the window exists opens the window at it.
+  const openLink = (raw: string) => {
+    openedByLink = true;
+    const link = classifyLink(raw, linkRules);
+    if (followLink) followLink(link);
+    else if (link.kind === "route") heldPath = link.path;
+  };
+  const linkIn = (argv: readonly string[]) => argv.find((a) => a.startsWith(`${identity.scheme}:`));
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    openLink(url);
+  });
+  app.on("second-instance", (_event, argv) => {
+    const link = linkIn(argv);
+    if (link) openLink(link);
+    else reveal();
+  });
+  const launchLink = linkIn(process.argv);
+  if (launchLink) openLink(launchLink);
+
+  // The desktop layer's small files live in the app's data folder (never web storage): the welcome's
+  // "seen" marker, the shell preferences and the notifications' "asked" marker (functions/shell-state.function.ts).
   const dataDir = app.getPath("userData");
   const files: DataFilePort = {
     read: (name) => readFile(join(dataDir, name), "utf8").catch(() => null),
@@ -134,6 +172,7 @@ async function start(): Promise<void> {
   });
   if (testing && process.env.ACADEMORIX_SHOW_WELCOME !== undefined) await welcome.forget();
   const prefs = prefsStore(files, warn);
+  const notifyAsked = notifyMarker(files, warn);
   let prefsNow: ShellPrefs = await prefs.get();
   let unread = 0;
   const shown = new Set<Notification>();
@@ -146,19 +185,30 @@ async function start(): Promise<void> {
     if (!DESKTOP_EVENTS[event].includes("main")) return;
     main.webContents.send(event, payload);
   };
-  const reveal = () => {
+  const openMainWindow = () => {
+    const path = heldPath ?? "/";
+    heldPath = null;
+    main = createMainWindow(path);
+  };
+  function reveal(): void {
     if (!main || main.isDestroyed()) {
-      main = createMainWindow();
+      if (started) openMainWindow();
       return;
     }
     if (main.isMinimized()) main.restore();
     main.show();
     main.focus();
     if (process.platform === "darwin") app.focus({ steal: true });
-  };
+  }
+  /** An in-app path: sent to a page that listens; otherwise held for the page (or the window) that comes next. */
   const route = (path: string) => {
+    if (main && !main.isDestroyed() && pageListening) {
+      reveal();
+      send("desktop:navigate", { path });
+      return;
+    }
+    heldPath = path;
     reveal();
-    send("desktop:navigate", { path });
   };
   const openExternal = (url: string) => {
     void shell.openExternal(url);
@@ -366,12 +416,25 @@ async function start(): Promise<void> {
         keychain,
         endSession: () => endSession(endDeps),
         settle: () => settlePendingEnd(endDeps),
-        onSignedOut: () => launcher.clear(),
+        onSignedOut: () => {
+          launcher.clear();
+          // Signed out, the menu offers nothing that needs a session and the badge clears, even if the page reloads.
+          menuState = SIGNED_OUT;
+          unread = 0;
+          applyMenu();
+          showBadge();
+        },
       }),
       ...launcherBridges(launcher),
       ...shellBridges({
         welcome,
         openedByLink: () => openedByLink,
+        pageListening: () => {
+          pageListening = true;
+          const navigate = heldPath === null ? [] : [heldPath];
+          heldPath = null;
+          return { navigate };
+        },
         prefs,
         applyPrefs,
         openAtLogin: {
@@ -407,9 +470,14 @@ async function start(): Promise<void> {
         },
         notify: {
           supported: () => Notification.isSupported(),
+          marker: notifyAsked,
           show: (title, body) => {
             const note = new Notification({ title, ...(body ? { body } : {}) });
-            // Held until it is clicked or closed, so a collected object never loses its click.
+            // Held until it is clicked or closed, so a collected object never loses its click (the oldest goes first).
+            for (const old of shown) {
+              if (shown.size < MAX_SHOWN) break;
+              shown.delete(old);
+            }
             shown.add(note);
             note.on("click", () => {
               shown.delete(note);
@@ -434,7 +502,7 @@ async function start(): Promise<void> {
     (key) => console.warn(`bridge: refused ${key}`),
   );
 
-  function createMainWindow(): BrowserWindow {
+  function createMainWindow(path: string): BrowserWindow {
     const win = new BrowserWindow(
       mainWindowOptions({
         preload: join(HERE, "bridges", "generated", "preload.cjs"),
@@ -444,34 +512,33 @@ async function start(): Promise<void> {
       }),
     );
     windows.set(win.webContents, "main");
+    pageListening = false;
+    // A new document (a reload, a crash) listens again only once its page says so.
+    win.webContents.on("did-navigate", () => {
+      if (main === win) pageListening = false;
+    });
+    win.webContents.on("render-process-gone", () => {
+      if (main === win) pageListening = false;
+    });
     win.once("ready-to-show", () => win.show());
     win.on("closed", () => {
       if (main !== win) return;
       main = null;
+      pageListening = false;
       // On a Mac the app, the shortcut and the menu bar outlive the window: what they send next
       // waits for the new window's console (launcher.function.ts, detach).
       launcher.detach();
     });
-    void win.loadURL(`${APP_ORIGIN}/`);
+    // `path` is a classified in-app path (classifyLink: absolute, no host, scheme or fragment) or "/".
+    void win.loadURL(`${APP_ORIGIN}${path}`);
     return win;
   }
 
-  // Deep links: a second launch's argument, and macOS's open-url, both go through the classifier.
-  const openLink = (raw: string) => {
-    openedByLink = true;
-    const link = classifyLink(raw, linkRules);
+  // From here a link goes to the window: a route to the page (or held for it), anything else brings the app forward.
+  followLink = (link) => {
     if (link.kind === "route") route(link.path);
     else reveal();
   };
-  app.on("second-instance", (_event, argv) => {
-    const link = argv.find((a) => a.startsWith(`${identity.scheme}:`));
-    if (link) openLink(link);
-    else reveal();
-  });
-  app.on("open-url", (event, url) => {
-    event.preventDefault();
-    openLink(url);
-  });
   app.setAsDefaultProtocolClient(identity.scheme);
 
   app.on("activate", () => reveal());
@@ -488,5 +555,7 @@ async function start(): Promise<void> {
   // The window menu, signed out until the console says otherwise (its words follow the console's language).
   applyMenu();
   showBadge();
-  main = createMainWindow();
+  // A link that launched the app (or came while it started) opens the window at its task.
+  started = true;
+  openMainWindow();
 }

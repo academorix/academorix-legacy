@@ -74,6 +74,8 @@ export const DESKTOP_MARKERS: readonly string[] = [
   "welcome.status",
   "menu.set_typing",
   "shell.set_open_at_login",
+  "notify.allow",
+  "shell.ready",
 ];
 
 export interface DistFile {

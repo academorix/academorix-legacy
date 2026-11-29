@@ -45,10 +45,12 @@ export function registerBridges<E>(
   register("menu.set_state");
   register("menu.set_text");
   register("menu.set_typing");
+  register("notify.allow");
   register("notify.show");
   register("notify.state");
   register("shell.open_at_login");
   register("shell.prefs");
+  register("shell.ready");
   register("shell.set_open_at_login");
   register("shell.set_prefs");
   register("welcome.finish");

@@ -1,14 +1,17 @@
 // Academorix file contract:
 // Purpose: the desktop layer's bridges, the Electron half of what the console asks the Tauri shell for: the first-run welcome
 //          (status, finish), shell preferences (tray, badge, opening sound), open at login, the Dock / taskbar badge, the
-//          window menu (words, state, typing) and native notifications.
-// Boundary: main window only; every input is checked (functions/shell-input) before a port runs. The welcome marker and the
-//           preferences live in the app's data folder (functions/shell-state), never in web storage. No personal data.
+//          window menu (words, state, typing), native notifications (state, the press that turns them on, show) and the
+//          page's "listening" call that hands over links held while it loaded (Tauri `desktop_ready`).
+// Boundary: main window only; every input is checked (functions/shell-input) before a port runs. The welcome and notification
+//           markers and the preferences live in the app's data folder (functions/shell-state), never in web storage. No
+//           personal data.
 // Runtime: Electron main process.
 // Governing contract: README "The desktop layer"; ACA-1201; ACA-2835 (the opening with sound on desktop); AGENTS.md PII row.
 
 import type { MenuState, ShellPrefs } from "../types/shell.type.ts";
 import {
+  notifyInput,
   parseBadgeInput,
   parseMenuState,
   parseMenuText,
@@ -16,16 +19,23 @@ import {
   parsePrefsInput,
   parseSwitchInput,
 } from "../functions/shell-input.function.ts";
-import type { PrefsStore, WelcomeMarker } from "../functions/shell-state.function.ts";
+import type { NotifyMarker, PrefsStore, WelcomeMarker } from "../functions/shell-state.function.ts";
 import { defineBridge, noInput, type RegisteredBridge } from "./bridge.kind.ts";
 
-/** What the OS says about notifications, in the console's words (lib/desktop.ts `OsNotificationState`). */
-export type NotifyState = "granted" | "unavailable";
+/**
+ * Notifications in the console's words (lib/desktop.ts `OsNotificationState`). Electron can't read the OS's own record, so
+ * "prompt" means nobody has pressed "Turn on notifications" here yet, and "granted" that someone has.
+ */
+export type NotifyState = "granted" | "prompt" | "unavailable";
+/** What the press on "Turn on notifications" answers (lib/desktop.ts `NotificationPermission`). */
+export type NotifyAnswer = "granted" | "unavailable";
 
 export interface ShellBridgeDeps {
   welcome: WelcomeMarker;
   /** Whether this run was opened or reached by a link (a link always wins over the welcome). */
   openedByLink(): boolean;
+  /** The page listens for links now: main sends the next ones and hands over what it held while the page loaded. */
+  pageListening(): { navigate: string[] };
   prefs: PrefsStore;
   /** The saved preferences take effect at once: the tray icon goes or comes back, the badge shows or clears. */
   applyPrefs(prefs: ShellPrefs): void;
@@ -43,6 +53,8 @@ export interface ShellBridgeDeps {
   };
   notify: {
     supported(): boolean;
+    /** Whether the person turned notifications on here; nothing is shown before (never asks on its own). */
+    marker: NotifyMarker;
     show(title: string, body: string): void;
   };
 }
@@ -63,6 +75,12 @@ export function shellBridges(deps: ShellBridgeDeps): RegisteredBridge[] {
         await deps.welcome.finish();
         return null;
       },
+    }),
+    defineBridge({
+      key: "shell.ready",
+      windows: ["main"],
+      parse: noInput("shell.ready"),
+      handle: () => deps.pageListening(),
     }),
     defineBridge({
       key: "shell.prefs",
@@ -132,14 +150,31 @@ export function shellBridges(deps: ShellBridgeDeps): RegisteredBridge[] {
       key: "notify.state",
       windows: ["main"],
       parse: noInput("notify.state"),
-      handle: (): NotifyState => (deps.notify.supported() ? "granted" : "unavailable"),
+      handle: async (): Promise<NotifyState> => {
+        if (!deps.notify.supported()) return "unavailable";
+        return (await deps.notify.marker.asked()) ? "granted" : "prompt";
+      },
+    }),
+    defineBridge({
+      // The press on "Turn on notifications" (a button only): recorded, and a first notification shows at once, so the
+      // OS asks now, while the person is looking (macOS asks at an app's first notification).
+      key: "notify.allow",
+      windows: ["main"],
+      parse: notifyInput("notify.allow"),
+      handle: async ({ title, body }): Promise<NotifyAnswer> => {
+        if (!deps.notify.supported()) return "unavailable";
+        await deps.notify.marker.record();
+        if (title) deps.notify.show(title, body);
+        return "granted";
+      },
     }),
     defineBridge({
       key: "notify.show",
       windows: ["main"],
       parse: parseNotifyInput,
-      handle: ({ title, body }) => {
-        if (title && deps.notify.supported()) deps.notify.show(title, body);
+      handle: async ({ title, body }) => {
+        if (!title || !deps.notify.supported()) return null;
+        if (await deps.notify.marker.asked()) deps.notify.show(title, body);
         return null;
       },
     }),

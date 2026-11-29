@@ -15,12 +15,14 @@ import {
   tauriGlobal,
 } from "./desktop-env";
 import {
+  electronAllowNotifications,
   electronNotificationState,
   electronOpensAtLogin,
   electronSetOpensAtLogin,
   electronSetShellPrefs,
   electronShellPrefs,
   listenElectronMenu,
+  listenElectronShell,
 } from "./electron-commands";
 import { isElectronShell } from "./electron-shell";
 import {
@@ -173,10 +175,14 @@ export type NotificationPermission = "granted" | "denied" | "unavailable";
 /**
  * Ask the OS to allow notifications (macOS shows its prompt the first time). Call it from a
  * button only, never on launch. `denied` and `unavailable` mean no prompt will come: say so and
- * offer `openDesktopNotificationSettings`.
+ * offer `openDesktopNotificationSettings`. The Electron app has no permission call: it records the
+ * press and shows `first` at once, so the OS asks then (Tauri asks without showing anything).
  */
-export const allowDesktopNotifications = async (): Promise<NotificationPermission> => {
-  if (__DESKTOP__ && isElectronShell()) return electronNotificationState();
+export const allowDesktopNotifications = async (first: {
+  title: string;
+  body: string;
+}): Promise<NotificationPermission> => {
+  if (__DESKTOP__ && isElectronShell()) return electronAllowNotifications(first);
   return (await invoke<NotificationPermission>("desktop_allow_notifications")) ?? "unavailable";
 };
 
@@ -260,6 +266,8 @@ export function listenShell(handlers: {
   onNavigate: (path: string) => void;
   onUpdate: (version: string) => void;
 }): () => void {
+  // Electron: the same links through its bridge; the update notice stays the Tauri shell's.
+  if (__DESKTOP__ && isElectronShell()) return listenElectronShell(handlers.onNavigate);
   const t = tauri();
   if (!t) return () => {};
   const offs = [
@@ -318,9 +326,17 @@ export async function openKiosk(navigate: NavigateTo, owner: string | null): Pro
   navigate(KIOSK_PATH, { replace: true });
 }
 
-/** Opens the schedule beside the front desk: its own window on the desktop, a named tab in a browser. */
-export async function openScheduleWindow(): Promise<void> {
+/**
+ * Opens the schedule beside the front desk: its own window in the Tauri app, a named tab in a
+ * browser. The Electron app has no second window (main denies every window.open), so there the
+ * schedule opens in this window through `navigate`.
+ */
+export async function openScheduleWindow(navigate: NavigateTo): Promise<void> {
   if (await invokeDesktop("open_schedule_window")) return;
+  if (__DESKTOP__ && isElectronShell()) {
+    navigate(SCHEDULE_WINDOW_PATH);
+    return;
+  }
   window.open(SCHEDULE_WINDOW_PATH, SCHEDULE_TAB);
 }
 

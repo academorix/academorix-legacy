@@ -24,6 +24,7 @@ import { registerBridges } from "../generated/dispatch.function.ts";
 import { launcherBridges } from "../launcher.bridge.ts";
 import { shellBridges } from "../shell.bridge.ts";
 import {
+  notifyMarker,
   prefsStore,
   welcomeMarker,
   type DataFilePort,
@@ -76,6 +77,8 @@ function fakeShell() {
     login: boolean;
     link: boolean;
     supported: boolean;
+    held: string[];
+    listening: number;
   } = {
     applied: [],
     badge: [],
@@ -86,10 +89,18 @@ function fakeShell() {
     login: false,
     link: false,
     supported: true,
+    held: [],
+    listening: 0,
   };
   const bridges = shellBridges({
     welcome: welcomeMarker(port, { testing: false, skip: false, warn: () => undefined }),
     openedByLink: () => seen.link,
+    pageListening: () => {
+      seen.listening++;
+      const navigate = seen.held;
+      seen.held = [];
+      return { navigate };
+    },
     prefs: prefsStore(port, () => undefined),
     applyPrefs: (p) => seen.applied.push(p),
     openAtLogin: {
@@ -107,6 +118,7 @@ function fakeShell() {
     },
     notify: {
       supported: () => seen.supported,
+      marker: notifyMarker(port, () => undefined),
       show: (title, body) => seen.shown.push([title, body]),
     },
   });
@@ -291,11 +303,45 @@ test("open at login, the badge, the menu and notifications reach their ports onl
   assert.deepEqual(w.shell.seen.states, [{ signedIn: true, enabled: ["today"], academies: [] }]);
   assert.deepEqual(w.shell.seen.typing, [true]);
 
+  // Never asks on its own: nothing shows until the person presses "Turn on notifications".
+  assert.equal(await w.call("notify.state"), "prompt");
+  await w.call("notify.show", { title: "Before the press" });
+  assert.deepEqual(w.shell.seen.shown, []);
+  await assert.rejects(w.call("notify.allow"), BridgeInputError);
+  await assert.rejects(w.call("notify.allow", { title: 4 }), BridgeInputError);
+  assert.ok(!w.shell.files.has("notify-asked"), "a refused press records nothing");
+  assert.equal(
+    await w.call("notify.allow", { title: "Notifications are on.\u0007", body: "A short alert." }),
+    "granted",
+  );
+  assert.ok(w.shell.files.has("notify-asked"), "the press is recorded in the data folder");
   assert.equal(await w.call("notify.state"), "granted");
   await w.call("notify.show", { title: "New messages", body: "3 waiting" });
   await w.call("notify.show", { title: "" });
   w.shell.seen.supported = false;
   assert.equal(await w.call("notify.state"), "unavailable");
+  assert.equal(await w.call("notify.allow", { title: "Not shown" }), "unavailable");
   await w.call("notify.show", { title: "Not shown" });
-  assert.deepEqual(w.shell.seen.shown, [["New messages", "3 waiting"]]);
+  assert.deepEqual(w.shell.seen.shown, [
+    ["Notifications are on.", "A short alert."],
+    ["New messages", "3 waiting"],
+  ]);
+});
+
+test("notifications turned on in an earlier run stay on; a fresh install answers prompt", async () => {
+  const w = all();
+  w.shell.files.set("notify-asked", "");
+  assert.equal(await w.call("notify.state"), "granted");
+  await w.call("notify.show", { title: "New messages" });
+  assert.deepEqual(w.shell.seen.shown, [["New messages", ""]]);
+});
+
+test("the page says it listens and gets the links main held while it loaded, once; no input is taken", async () => {
+  const w = all();
+  w.shell.seen.held = ["/invite/accept"];
+  await assert.rejects(w.call("shell.ready", { navigate: ["/x"] }), BridgeInputError);
+  assert.equal(w.shell.seen.listening, 0);
+  assert.deepEqual(await w.call("shell.ready"), { navigate: ["/invite/accept"] });
+  assert.deepEqual(await w.call("shell.ready"), { navigate: [] });
+  assert.equal(w.shell.seen.listening, 2);
 });

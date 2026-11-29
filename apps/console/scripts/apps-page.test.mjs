@@ -133,12 +133,18 @@ describe("inside the desktop app", () => {
   it("opens the check-in station and the schedule in windows of their own there, the pages elsewhere", () => {
     const all = () => true;
     // The desktop app does not offer the station until its shell confines it.
-    assert.deepEqual(frontDeskActions({ inDesktopApp: true, enabled: all }), [
+    assert.deepEqual(frontDeskActions({ inDesktopApp: true, ownWindows: true, enabled: all }), [
       "checkIn",
       "reception",
       "scheduleWindow",
     ]);
-    assert.deepEqual(frontDeskActions({ inDesktopApp: false, enabled: all }), [
+    // The Electron app has no second window: the schedule is the page there.
+    assert.deepEqual(frontDeskActions({ inDesktopApp: true, ownWindows: false, enabled: all }), [
+      "checkIn",
+      "reception",
+      "schedule",
+    ]);
+    assert.deepEqual(frontDeskActions({ inDesktopApp: false, ownWindows: false, enabled: all }), [
       "checkIn",
       "reception",
       "station",
@@ -153,15 +159,23 @@ describe("inside the desktop app", () => {
 
   it("leaves out pages whose module is off", () => {
     const noDesk = (path) => path === FRONT_DESK_PATHS.schedule;
-    assert.deepEqual(frontDeskActions({ inDesktopApp: true, enabled: noDesk }), ["scheduleWindow"]);
-    assert.deepEqual(frontDeskActions({ inDesktopApp: false, enabled: () => false }), []);
+    assert.deepEqual(frontDeskActions({ inDesktopApp: true, ownWindows: true, enabled: noDesk }), [
+      "scheduleWindow",
+    ]);
+    assert.deepEqual(
+      frontDeskActions({ inDesktopApp: false, ownWindows: false, enabled: () => false }),
+      [],
+    );
     // The station goes with the front desk's module: off with it, on with it.
     const deskOnly = (path) => path.startsWith(FRONT_DESK_PATHS.reception);
-    assert.deepEqual(frontDeskActions({ inDesktopApp: true, enabled: deskOnly }), ["reception"]);
-    assert.deepEqual(frontDeskActions({ inDesktopApp: false, enabled: deskOnly }), [
-      "reception",
-      "station",
-    ]);
+    assert.deepEqual(
+      frontDeskActions({ inDesktopApp: true, ownWindows: true, enabled: deskOnly }),
+      ["reception"],
+    );
+    assert.deepEqual(
+      frontDeskActions({ inDesktopApp: false, ownWindows: false, enabled: deskOnly }),
+      ["reception", "station"],
+    );
   });
 });
 

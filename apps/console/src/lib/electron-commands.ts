@@ -8,6 +8,7 @@
 // Governing contract: apps/desktop/README.md ("The desktop layer", "The bridge"); ACA-1201; ACA-2835.
 
 import type { DesktopBridgeKey } from "./desktop-bridge.generated";
+import { navigatePath } from "./electron-launcher-model";
 import { electronShell } from "./electron-shell";
 
 type Args = Readonly<Record<string, unknown>>;
@@ -38,8 +39,12 @@ export const ELECTRON_COMMANDS: Readonly<Record<string, ElectronRoute>> = {
   desktop_set_attention: { key: "badge.set", input: (a) => ({ count: a.count }) },
   desktop_notify: { key: "notify.show", input: (a) => ({ title: a.title, body: a.body }) },
   desktop_notification_state: { key: "notify.state" },
-  // Electron has no separate ask: macOS asks at the first notification.
-  desktop_allow_notifications: { key: "notify.state" },
+  // Electron has no permission call: main records the press and shows a first notification at once, so macOS asks then
+  // (it asks at an app's first notification), never later at a moment nobody chose.
+  desktop_allow_notifications: {
+    key: "notify.allow",
+    input: (a) => ({ title: a.title, body: a.body }),
+  },
   desktop_menu_text: { key: "menu.set_text", input: (a) => ({ entries: a.entries }) },
   desktop_set_menu_state: {
     key: "menu.set_state",
@@ -87,8 +92,23 @@ export function readLoginAnswer(
 }
 
 /** `notify.state`'s answer in the console's words; anything else is "unavailable". */
-export const readNotifyState = (answer: unknown): "granted" | "unavailable" =>
+export const readNotifyState = (answer: unknown): "granted" | "prompt" | "unavailable" =>
+  answer === "granted" || answer === "prompt" ? answer : "unavailable";
+
+/** `notify.allow`'s answer; anything else is "unavailable". */
+export const readNotifyAnswer = (answer: unknown): "granted" | "unavailable" =>
   answer === "granted" ? "granted" : "unavailable";
+
+/** `shell.ready`'s answer: the in-app paths main held while the page loaded; odd entries are dropped. */
+export function readReadyPaths(answer: unknown): string[] {
+  if (!isRecord(answer)) return [];
+  const navigate: unknown = Reflect.get(answer, "navigate");
+  if (!Array.isArray(navigate)) return [];
+  return navigate.flatMap((entry: unknown) => {
+    const path = navigatePath({ path: entry });
+    return path === null ? [] : [path];
+  });
+}
 
 /** Whether `welcome.status` says the welcome is due; an odd answer or a refusal is "not due". */
 export const readWelcomeStatus = (answer: unknown): boolean =>
@@ -114,8 +134,15 @@ export const electronSetOpensAtLogin = async (
 ): Promise<{ enabled: boolean; failed: boolean } | undefined> =>
   readLoginAnswer(await ask("desktop_set_open_at_login", { enabled }));
 
-export const electronNotificationState = async (): Promise<"granted" | "unavailable"> =>
+export const electronNotificationState = async (): Promise<"granted" | "prompt" | "unavailable"> =>
   readNotifyState(await ask("desktop_notification_state"));
+
+/** The press on "Turn on notifications"; `first` is the notification shown at once (the OS asks then). */
+export const electronAllowNotifications = async (first: {
+  title: string;
+  body: string;
+}): Promise<"granted" | "unavailable"> =>
+  readNotifyAnswer(await ask("desktop_allow_notifications", first));
 
 export const electronWelcomeStatus = async (): Promise<boolean> =>
   readWelcomeStatus(
@@ -138,6 +165,24 @@ export function listenElectronWelcome(onShow: () => void): () => void {
   const shell = electronShell();
   if (!shell) return () => {};
   return shell.on("desktop:welcome", () => onShow());
+}
+
+/**
+ * The page listens for links (lib/desktop.ts `listenShell`, Tauri's `desktop_ready`): links opened in the app arrive as
+ * `desktop:navigate`, and `shell.ready` tells main so and hands over the ones it held while the page loaded.
+ */
+export function listenElectronShell(onNavigate: (path: string) => void): () => void {
+  const shell = electronShell();
+  if (!shell) return () => {};
+  const off = shell.on("desktop:navigate", (payload) => {
+    const path = navigatePath(payload);
+    if (path) onNavigate(path);
+  });
+  void shell
+    .invoke("shell.ready")
+    .then((answer) => readReadyPaths(answer).forEach(onNavigate))
+    .catch(() => undefined);
+  return off;
 }
 
 /** A link opened in the app (`desktop:navigate`, `{ path }`): only that it arrived matters here. */

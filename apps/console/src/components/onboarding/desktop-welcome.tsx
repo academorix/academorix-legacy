@@ -862,7 +862,11 @@ export default function DesktopWelcome() {
   const next = () => (last ? finishWelcome("finished") : go(index + 1));
   const allowNotifications = async () => {
     setAsking(true);
-    const answer = await allowDesktopNotifications();
+    // Electron shows this at once, so the OS asks now; it names no one (PII table).
+    const answer = await allowDesktopNotifications({
+      title: dt("console.desktop.welcome.notifications.on"),
+      body: dt("console.desktop.welcome.notifications.body"),
+    });
     setAsking(false);
     // The page shows the answer (already on simply confirms); the person presses Continue.
     setNotify((m) => onAnswer(m, answer));

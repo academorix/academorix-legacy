@@ -1,6 +1,5 @@
 import { useCoachToday, useFlag, useNotificationCounts } from "@academorix/api/react";
-import { useEffect, useMemo, useRef } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useMemo } from "react";
 
 import { OPEN_PALETTE_EVENT } from "@/components/platform/events";
 import { useCanOpen } from "@/lib/access";
@@ -9,7 +8,6 @@ import {
   LAUNCHER_OFF,
   SCHEDULE_PATH,
   launcherModel,
-  navigatePath,
   type LauncherModel,
   type LauncherSession,
   type LauncherWords,
@@ -115,25 +113,12 @@ export default function ElectronLauncher() {
   const shell = useMemo(() => electronShell(), []);
   const on = useFlag("desktop.launcher");
   const canOpen = useCanOpen();
-  const navigate = useNavigate();
-  const latest = useRef(navigate);
-  useEffect(() => {
-    latest.current = navigate;
-  });
 
+  // A menu bar row's or a link's `desktop:navigate` reaches the page through lib/desktop.ts `listenShell` (DesktopBridge,
+  // the root), which also takes the links main held while the page loaded.
   useEffect(() => {
     if (!shell) return;
-    const offPalette = shell.on("desktop:palette", () =>
-      window.dispatchEvent(new Event(OPEN_PALETTE_EVENT)),
-    );
-    const offNavigate = shell.on("desktop:navigate", (payload) => {
-      const path = navigatePath(payload);
-      if (path) void latest.current(path);
-    });
-    return () => {
-      offPalette();
-      offNavigate();
-    };
+    return shell.on("desktop:palette", () => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT)));
   }, [shell]);
 
   if (!shell) return null;

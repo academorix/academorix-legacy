@@ -10,10 +10,13 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
 import {
+  allowDesktopNotifications,
   desktopNotificationState,
   desktopOpensAtLogin,
   desktopShellPrefs,
   listenMenu,
+  listenShell,
+  openScheduleWindow,
   notifyDesktop,
   setDesktopAttention,
   setDesktopMenuState,
@@ -203,4 +206,55 @@ test("menu clicks: Tauri's desktop:menu event and Electron's reach the same acti
   offElectron();
   assert.ok(!e.listeners.has("desktop:menu"), "stop listening stops");
   assert.deepEqual(seen, ["/schedule/calendar", "/front-desk"]);
+});
+
+test("Electron notifications: not asked until the press; the press sends the first notification's words", async () => {
+  const e = fakeElectron({ "notify.state": "prompt", "notify.allow": "granted" });
+  assert.equal(await desktopNotificationState(), "prompt");
+  assert.equal(
+    await allowDesktopNotifications({ title: "Notifications are on.", body: "A short alert." }),
+    "granted",
+  );
+  assert.deepEqual(e.calls, [
+    ["notify.state", undefined],
+    ["notify.allow", { title: "Notifications are on.", body: "A short alert." }],
+  ]);
+
+  fakeElectron({ "notify.allow": "maybe" });
+  assert.equal(await allowDesktopNotifications({ title: "x", body: "" }), "unavailable");
+
+  // Tauri asks the OS itself and takes no words.
+  Reflect.deleteProperty(globalThis, "academorixDesktop");
+  const t = fakeTauri({ desktop_allow_notifications: "denied" });
+  assert.equal(await allowDesktopNotifications({ title: "x", body: "" }), "denied");
+  assert.deepEqual(t.calls, [["desktop_allow_notifications", undefined]]);
+});
+
+test("Electron links: the page says it listens, gets what main held, then each link; odd paths are dropped", async () => {
+  const e = fakeElectron({
+    "shell.ready": { navigate: ["/invite/accept?code=1", "//evil.example", 7] },
+  });
+  const seen: string[] = [];
+  const off = listenShell({ onNavigate: (path) => seen.push(path), onUpdate: () => undefined });
+  await new Promise((r) => setTimeout(r, 0));
+  e.listeners.get("desktop:navigate")?.({ path: "/schedule/calendar" });
+  e.listeners.get("desktop:navigate")?.({ path: "https://elsewhere.example" });
+  off();
+  assert.ok(!e.listeners.has("desktop:navigate"), "stop listening stops");
+  assert.deepEqual(e.calls, [["shell.ready", undefined]]);
+  assert.deepEqual(seen, ["/invite/accept?code=1", "/schedule/calendar"]);
+});
+
+test("the schedule: its own window in Tauri, this window in Electron (no second window there)", async () => {
+  const t = fakeTauri();
+  const nav: string[] = [];
+  await openScheduleWindow((path) => nav.push(path));
+  assert.deepEqual(t.calls, [["open_schedule_window", undefined]]);
+  assert.equal(nav.length, 0, "Tauri opens its own window");
+  Reflect.deleteProperty(globalThis, "__TAURI__");
+
+  const e = fakeElectron();
+  await openScheduleWindow((path) => nav.push(path));
+  assert.deepEqual(nav, ["/schedule/calendar"]);
+  assert.deepEqual(e.calls, []);
 });

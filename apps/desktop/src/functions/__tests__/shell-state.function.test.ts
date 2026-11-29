@@ -1,7 +1,7 @@
 // Academorix file contract:
 // Purpose: the welcome's marker and the shell preferences in the app's data folder: once per install, a link wins and is
 //          recorded, an unreadable folder never holds anyone behind the welcome, only a testing build forgets; the prefs file
-//          keeps its defaults and a missing `sounds` keeps the stored one.
+//          keeps its defaults and a missing `sounds` keeps the stored one; the notifications' marker records the press.
 // Boundary: tests over an in-memory file port; no disk, no Electron.
 // Runtime: node --test.
 // Governing contract: functions/shell-state.function.ts; src-tauri/src/welcome.rs, prefs.rs.
@@ -10,6 +10,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  NOTIFY_MARKER,
+  notifyMarker,
   PREFS_FILE,
   prefsStore,
   WELCOME_MARKER,
@@ -125,4 +127,25 @@ test("prefs: an unreadable folder gives the defaults and a failed save only warn
     sounds: true,
   });
   assert.deepEqual(m.warnings, ["could not save the shell preferences"]);
+});
+
+test("notifications: not asked until the press, which is recorded as an empty marker and kept across runs", async () => {
+  const m = memory();
+  const first = notifyMarker(m.files, m.warn);
+  assert.equal(await first.asked(), false);
+  await first.record();
+  assert.equal(NOTIFY_MARKER, "notify-asked");
+  assert.equal(m.store.get("notify-asked"), "");
+  assert.equal(await first.asked(), true);
+  assert.equal(await notifyMarker(m.files, m.warn).asked(), true, "a later run reads it back");
+  assert.deepEqual(m.warnings, []);
+});
+
+test("notifications: an unreadable folder is not asked; a failed write still counts for this run and only warns", async () => {
+  const m = memory({ broken: true });
+  const marker = notifyMarker(m.files, m.warn);
+  assert.equal(await marker.asked(), false);
+  await marker.record();
+  assert.equal(await marker.asked(), true);
+  assert.deepEqual(m.warnings, ["could not record that notifications were turned on"]);
 });

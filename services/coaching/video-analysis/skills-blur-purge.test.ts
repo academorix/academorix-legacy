@@ -12,6 +12,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { careFiles } from "../../platform/files/bucket";
 import { storeUpload } from "../../platform/files/upload";
+import { OUTPUTS_SWEEP_GRACE_MS, sweepJobOutputs } from "./batch-runner";
 import { VideoBlurRow } from "./blur-entities";
 import { BLUR_TTL_MS, BLUR_VERSION, CURRENT_BLUR_PARAMS_SHA256 } from "./blur-rules";
 import { FAKE_CLOUD_RUN_TARGET, FakeCloudRunClient } from "./cloudrun-client";
@@ -226,6 +227,10 @@ describe("a skills withdrawal stops the athlete's open jobs (ACA-2506)", () => {
     const scoring = await openJob("skills", mine);
     const blurJob = await openJob("blur", blurId);
     const other = await openJob("skills", newPublicId("skillAttempt"));
+    // Each job has an output in its prefix (synthetic bytes): the withdrawal removes the two
+    // cancelled jobs' at once; the other athlete's job keeps its own.
+    for (const id of [scoring, blurJob, other])
+      await careFiles.upload(blurredKey(id), Buffer.alloc(64, 3), { contentType: "video/mp4" });
     const r = await onSkillsConsentChanged({
       version: 1,
       dedupeKey: "test-skills-jobs-consent",
@@ -240,11 +245,27 @@ describe("a skills withdrawal stops the athlete's open jobs (ACA-2506)", () => {
       const j = await jobOf(id);
       expect(j).toMatchObject({ status: "failed", errorCode: "cancelled" });
       expect(cpu.cancelled).toContain(j.externalId);
-      // Its outputs were cleared now, not left for the sweep.
-      expect(j.outputsClearedAt).not.toBeNull();
+      // Its outputs were removed now, not left for the sweep ...
+      expect(await careFiles.exists(blurredKey(id))).toBe(false);
+      // ... but the job is not recorded cleared yet: a PUT link handed out before the withdrawal
+      // lives 15 minutes, so the sweep takes a late upload once it has expired.
+      expect(j.outputsClearedAt).toBeNull();
     }
     const left = await jobOf(other);
     expect(left).toMatchObject({ status: "running", errorCode: null });
     expect(cpu.cancelled).not.toContain(left.externalId);
+    expect(await careFiles.exists(blurredKey(other))).toBe(true);
+
+    // The late upload through such a link, then the poll's sweep after the grace period.
+    await careFiles.upload(blurredKey(scoring), Buffer.alloc(64, 5), { contentType: "video/mp4" });
+    expect(await careFiles.exists(blurredKey(scoring))).toBe(true);
+    await sweepJobOutputs(w.tenantId, new Date(Date.now() + OUTPUTS_SWEEP_GRACE_MS + 60_000));
+    for (const id of [scoring, blurJob]) {
+      expect(await careFiles.exists(blurredKey(id))).toBe(false);
+      expect((await jobOf(id)).outputsClearedAt).not.toBeNull();
+    }
+    // An open job is never swept.
+    expect(await careFiles.exists(blurredKey(other))).toBe(true);
+    expect((await jobOf(other)).outputsClearedAt).toBeNull();
   });
 });

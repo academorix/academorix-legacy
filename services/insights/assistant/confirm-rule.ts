@@ -5,6 +5,7 @@ import {
   channelNeedsPress,
   type AcceptedApprovalSource,
 } from "./security/approval-source";
+import type { AssistantChannel } from "./security/channel-rules";
 
 /*
  * The pure rules of write confirmations (confirmations.ts): what a token is bound to, when a
@@ -14,7 +15,12 @@ import {
 
 export const CONFIRM_MS = 15 * 60_000;
 
-export type ConfirmChannel = "mcp" | "chat";
+/**
+ * Where a confirmation was issued: `chat` (the in-app approval card), `mcp` (an outside
+ * assistant), or a chat app the assistant answers in (ACA-2724; the approval controls there).
+ * Every channel but `chat` needs a recorded press (`channelNeedsPress`).
+ */
+export type ConfirmChannel = "mcp" | "chat" | AssistantChannel;
 
 export interface ConfirmBinding {
   channel: ConfirmChannel;
@@ -91,15 +97,18 @@ export function confirmationApproved(found: StoredConfirmation | undefined): boo
 /**
  * Whether a press from this source may be recorded on this stored confirmation now: an accepted
  * source (never tool input, chat text, model text or a typed channel message), a channel that
- * needs one, unexpired, and not pressed already.
+ * needs one, unexpired, and not pressed already. A control that names its channel (ACA-2724: a
+ * WhatsApp button presses only a WhatsApp question's confirmation) presses nothing else.
  */
 export function pressAllowed(
   found: StoredConfirmation | undefined,
   source: unknown,
   now: number,
+  channel?: string,
 ): source is AcceptedApprovalSource {
   if (!found || found.expiresAt < now) return false;
   if (!channelNeedsPress(found.channel) || found.pressedBy) return false;
+  if (channel !== undefined && found.channel !== channel) return false;
   return approvalSourceAccepted(source);
 }
 

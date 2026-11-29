@@ -134,4 +134,15 @@ describe("approval needs a control the model can't operate (threat SA, ACA-2754)
     expect(pressAllowed(stored(), "in_app_press", now)).toBe(false);
     expect(pressAllowed(undefined, "in_app_press", now)).toBe(false);
   });
+
+  it("a chat app's control presses only its own channel's confirmation (ACA-2724)", () => {
+    const wa = (o: Partial<StoredConfirmation> = {}) => stored({ channel: "whatsapp", ...o });
+    expect(confirmationApproved(wa())).toBe(false);
+    expect(pressAllowed(wa(), "channel_button", now, "whatsapp")).toBe(true);
+    expect(pressAllowed(wa(), "channel_button", now, "telegram")).toBe(false);
+    expect(pressAllowed(mcp(), "channel_button", now, "whatsapp")).toBe(false);
+    expect(pressAllowed(stored(), "channel_button", now, "chat")).toBe(false);
+    expect(pressAllowed(wa(), "channel_text", now, "whatsapp")).toBe(false);
+    expect(confirmationApproved(wa({ pressedBy: "channel_button" }))).toBe(true);
+  });
 });

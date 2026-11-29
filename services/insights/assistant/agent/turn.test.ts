@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   assertConfirmed,
+  confirmationApproved,
   confirmationMatches,
   confirmedWrite,
   type ConfirmBinding,
@@ -437,6 +438,45 @@ describe("write tools need the person's approval", () => {
     answered(await approve(d, s, "tok1", true));
     expect(runs).toEqual([]);
     expect(JSON.stringify(m.calls[1]!.prompt)).toContain(APPROVAL_EXPIRED);
+  });
+
+  it("a chat app's question binds its confirmation to that app and runs only after its press (ACA-2724)", async () => {
+    const runs: unknown[] = [];
+    const m = scripted([book, { text: "Booked." }]);
+    const { d, store } = deps(m.model, [bookingTool(runs)], {
+      confirmChannel: "whatsapp",
+      consumeConfirmation: async (token, b) => {
+        const found = store.get(token);
+        if (!confirmationMatches(found, b, Date.now()) || !confirmationApproved(found)) return null;
+        store.delete(token);
+        return confirmedWrite(token, b);
+      },
+    });
+    const s = paused(await advance(d, start("Book Maya into U10 training")));
+    expect(store.get("tok1")).toMatchObject({ channel: "whatsapp", toolCallId: "c1_0" });
+    expect(s.pending).toMatchObject({ kind: "approval", channel: "whatsapp" });
+    // The approval controls recorded the person's button press (approvals/redeem.ts).
+    const found = store.get("tok1");
+    if (found) store.set("tok1", { ...found, pressedBy: "channel_button" });
+    answered(await approve(d, s, "tok1", true));
+    expect(runs).toEqual([{ sessionId: "evt_r1", athleteId: "ath_r2" }]);
+  });
+
+  it("a chat app's confirmation without a recorded press runs nothing (typed text never approves)", async () => {
+    const runs: unknown[] = [];
+    const m = scripted([book, { text: "Not yet." }]);
+    const { d, store } = deps(m.model, [bookingTool(runs)], {
+      confirmChannel: "telegram",
+      consumeConfirmation: async (token, b) => {
+        const found = store.get(token);
+        if (!confirmationMatches(found, b, Date.now()) || !confirmationApproved(found)) return null;
+        return confirmedWrite(token, b);
+      },
+    });
+    const s = paused(await advance(d, start()));
+    answered(await approve(d, s, "tok1", true));
+    expect(runs).toEqual([]);
+    expect(JSON.stringify(m.calls[1]?.prompt)).toContain(APPROVAL_EXPIRED);
   });
 
   it("deny: the model is told the person declined; nothing runs", async () => {

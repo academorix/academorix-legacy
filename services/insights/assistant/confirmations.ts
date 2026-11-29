@@ -9,6 +9,7 @@ import {
   confirmedWrite,
   pressAllowed,
   type ConfirmBinding,
+  type ConfirmChannel,
   type ConfirmedWrite,
 } from "./confirm-rule";
 
@@ -105,18 +106,20 @@ export async function confirmationState(
  * Record the person's approval of their own pending write, from a control the model can't
  * operate (the in-app approval list, an MCP elicitation form, a channel button, a push): ACA-2723
  * and ACA-2724 call this from those controls. False when the token is not this person's, has
- * expired, was already pressed, needs no press (chat), or the source is one the model could
+ * expired, was already pressed, needs no press (chat), belongs to another channel than the one the
+ * control names (`channel`, ACA-2724 approvals/store.ts), or the source is one the model could
  * produce (tool input, chat text, model text, a typed channel message).
  */
 export async function pressConfirmation(
   a: Caller,
   token: string,
   source: unknown,
+  channel?: ConfirmChannel,
 ): Promise<boolean> {
   if (!token || typeof token !== "string" || token.length > 64) return false;
   const key = { tenant: a.tenantID, user: a.userID, token };
   const found = await confirmations.get(key).catch(() => undefined);
-  if (!found || !pressAllowed(found, source, Date.now())) return false;
+  if (!found || !pressAllowed(found, source, Date.now(), channel)) return false;
   await confirmations.set(key, { ...found, pressedBy: source });
   return true;
 }

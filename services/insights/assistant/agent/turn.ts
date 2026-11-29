@@ -15,7 +15,12 @@ import {
 import { z } from "zod";
 
 import { blockWords } from "../blocks";
-import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../confirm-rule";
+import {
+  canonicalArgs,
+  type ConfirmBinding,
+  type ConfirmChannel,
+  type ConfirmedWrite,
+} from "../confirm-rule";
 import { cleanDraftBlocks } from "../draft-placeholders";
 import { guardModelFacts } from "../security/tool-output";
 import { approvalEditRoute } from "./approval-edit";
@@ -135,6 +140,11 @@ interface PendingApproval {
   token: string;
   toolCallId: string;
   tool: string;
+  /**
+   * Where the confirmation was issued (`TurnDeps.confirmChannel`); absent in questions saved
+   * before ACA-2724, which were all `chat`.
+   */
+  channel?: ConfirmChannel;
   /** canonicalArgs(model input) and the resolved write (record ids), as bound to the token. */
   args: string;
   subject: Record<string, unknown>;
@@ -215,6 +225,12 @@ export interface TurnDeps {
   tools: readonly AgentTool[];
   send(f: AgentOutFrame): Promise<void>;
   signal?: AbortSignal;
+  /**
+   * The channel this question runs in, for its confirmations: `chat` (the in-app card, default)
+   * or the chat app a channel adapter answers in (ACA-2724), whose confirmation needs a press
+   * recorded from that app's approval controls (approvals/redeem.ts) before the write runs.
+   */
+  confirmChannel?: ConfirmChannel;
   issueConfirmation(b: ConfirmBinding): Promise<{ token: string; expiresAt: number }>;
   consumeConfirmation(token: string, b: ConfirmBinding): Promise<ConfirmedWrite | null>;
   dropConfirmation(token: string): Promise<void>;
@@ -620,8 +636,9 @@ async function callTool(
     return done(errorText(messageOf(e)));
   }
   const args = canonicalArgs(parsed.data as Record<string, unknown>);
+  const channel: ConfirmChannel = deps.confirmChannel ?? "chat";
   const { token, expiresAt } = await deps.issueConfirmation({
-    channel: "chat",
+    channel,
     tool: tool.name,
     args,
     subject: canonicalArgs(preview.subject),
@@ -635,6 +652,7 @@ async function callTool(
       token,
       toolCallId: c.toolCallId,
       tool: tool.name,
+      channel,
       args,
       subject: preview.subject,
       expiresAt,
@@ -828,7 +846,7 @@ export async function approve(
   if (!p || p.kind !== "approval" || typeof token !== "string" || token !== p.token)
     throw new TurnInputError(NOT_OPEN);
   const binding: ConfirmBinding = {
-    channel: "chat",
+    channel: p.channel ?? "chat",
     tool: p.tool,
     args: p.args,
     subject: canonicalArgs(p.subject),

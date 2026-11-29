@@ -4,15 +4,15 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2145,
-  "sourceLines": 443677,
+  "sourceLines": 443684,
   "testFiles": 1256,
-  "testLines": 281582,
+  "testLines": 281588,
   "endpoints": 2483
  },
  "casts": {
   "services": {
    "asAny": 8,
-   "asNever": 3703,
+   "asNever": 3702,
    "asUnknownAs": 102
   },
   "workspaces": {
@@ -201,7 +201,7 @@
  "ceremony": {
   "apiError": 407,
   "can": 432,
-  "coded": 4184,
+  "coded": 4186,
   "defineEndpoint": 0,
   "fromPublicId": 1705,
   "guard": 2120,
@@ -1495,17 +1495,17 @@
    }
   },
   "tenancy": {
-   "sourceLines": 51888,
-   "testLines": 26962,
+   "sourceLines": 51895,
+   "testLines": 26968,
    "casts": {
     "asAny": 0,
-    "asNever": 158,
+    "asNever": 157,
     "asUnknownAs": 5
    },
    "ceremony": {
     "apiError": 40,
     "can": 33,
-    "coded": 514,
+    "coded": 516,
     "defineEndpoint": 0,
     "fromPublicId": 283,
     "guard": 275,

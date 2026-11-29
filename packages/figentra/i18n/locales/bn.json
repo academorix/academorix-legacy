@@ -25205,5 +25205,12 @@
   "ops.recoveryRequests.status.approved": "অনুমোদিত",
   "ops.recoveryRequests.status.declined": "প্রত্যাখ্যাত",
   "ops.recoveryRequests.status.used": "ব্যবহৃত",
-  "ops.recoveryRequests.status.lapsed": "মেয়াদোত্তীর্ণ"
+  "ops.recoveryRequests.status.lapsed": "মেয়াদোত্তীর্ণ",
+  "nav.group.workforce": "কর্মীবাহিনী",
+  "nav.item.workforce-overview": "সারসংক্ষেপ",
+  "nav.item.workforce-rota": "ডিউটি রোস্টার",
+  "nav.item.workforce-tasks": "আজকের কাজ",
+  "nav.item.workforce-checklists": "খোলা ও বন্ধ করা",
+  "nav.item.workforce-templates": "কাজের টেমপ্লেট",
+  "console.area.workforce": "কর্মীবাহিনী"
 }

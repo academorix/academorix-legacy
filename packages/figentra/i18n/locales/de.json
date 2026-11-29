@@ -34494,5 +34494,12 @@
   "ops.recoveryRequests.status.approved": "Genehmigt",
   "ops.recoveryRequests.status.declined": "Abgelehnt",
   "ops.recoveryRequests.status.used": "Verwendet",
-  "ops.recoveryRequests.status.lapsed": "Abgelaufen"
+  "ops.recoveryRequests.status.lapsed": "Abgelaufen",
+  "nav.group.workforce": "Personal",
+  "nav.item.workforce-overview": "Übersicht",
+  "nav.item.workforce-rota": "Dienstplan",
+  "nav.item.workforce-tasks": "Aufgaben heute",
+  "nav.item.workforce-checklists": "Öffnen und Schließen",
+  "nav.item.workforce-templates": "Aufgabenvorlagen",
+  "console.area.workforce": "das Personal"
 }

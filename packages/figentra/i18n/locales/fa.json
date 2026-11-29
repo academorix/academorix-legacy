@@ -34494,5 +34494,12 @@
   "ops.recoveryRequests.status.approved": "تأییدشده",
   "ops.recoveryRequests.status.declined": "ردشده",
   "ops.recoveryRequests.status.used": "استفاده‌شده",
-  "ops.recoveryRequests.status.lapsed": "منقضی‌شده"
+  "ops.recoveryRequests.status.lapsed": "منقضی‌شده",
+  "nav.group.workforce": "نیروی کار",
+  "nav.item.workforce-overview": "نمای کلی",
+  "nav.item.workforce-rota": "برنامهٔ شیفت",
+  "nav.item.workforce-tasks": "کارهای امروز",
+  "nav.item.workforce-checklists": "باز کردن و بستن",
+  "nav.item.workforce-templates": "الگوهای کار",
+  "console.area.workforce": "نیروی کار"
 }

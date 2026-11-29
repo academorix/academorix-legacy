@@ -6908,5 +6908,12 @@
   "ops.recoveryRequests.status.approved": "已批准",
   "ops.recoveryRequests.status.declined": "已拒绝",
   "ops.recoveryRequests.status.used": "已使用",
-  "ops.recoveryRequests.status.lapsed": "已过期"
+  "ops.recoveryRequests.status.lapsed": "已过期",
+  "nav.group.workforce": "员工管理",
+  "nav.item.workforce-overview": "概览",
+  "nav.item.workforce-rota": "值班表",
+  "nav.item.workforce-tasks": "今日任务",
+  "nav.item.workforce-checklists": "开场与闭场",
+  "nav.item.workforce-templates": "任务模板",
+  "console.area.workforce": "员工管理"
 }

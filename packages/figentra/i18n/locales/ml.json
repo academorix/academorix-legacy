@@ -6921,5 +6921,12 @@
   "ops.recoveryRequests.status.approved": "അംഗീകരിച്ചു",
   "ops.recoveryRequests.status.declined": "നിരസിച്ചു",
   "ops.recoveryRequests.status.used": "ഉപയോഗിച്ചു",
-  "ops.recoveryRequests.status.lapsed": "കാലഹരണപ്പെട്ടു"
+  "ops.recoveryRequests.status.lapsed": "കാലഹരണപ്പെട്ടു",
+  "nav.group.workforce": "തൊഴിൽശക്തി",
+  "nav.item.workforce-overview": "അവലോകനം",
+  "nav.item.workforce-rota": "ഡ്യൂട്ടി റോസ്റ്റർ",
+  "nav.item.workforce-tasks": "ഇന്നത്തെ ജോലികൾ",
+  "nav.item.workforce-checklists": "തുറക്കലും അടയ്ക്കലും",
+  "nav.item.workforce-templates": "ജോലി ടെംപ്ലേറ്റുകൾ",
+  "console.area.workforce": "തൊഴിൽശക്തി"
 }

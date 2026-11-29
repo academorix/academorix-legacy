@@ -34494,5 +34494,12 @@
   "ops.recoveryRequests.status.approved": "Naaprubahan",
   "ops.recoveryRequests.status.declined": "Tinanggihan",
   "ops.recoveryRequests.status.used": "Nagamit na",
-  "ops.recoveryRequests.status.lapsed": "Nag-expire"
+  "ops.recoveryRequests.status.lapsed": "Nag-expire",
+  "nav.group.workforce": "Mga tauhan",
+  "nav.item.workforce-overview": "Pangkalahatang-tanaw",
+  "nav.item.workforce-rota": "Iskedyul ng duty",
+  "nav.item.workforce-tasks": "Mga gawain ngayon",
+  "nav.item.workforce-checklists": "Pagbubukas at pagsasara",
+  "nav.item.workforce-templates": "Mga template ng gawain",
+  "console.area.workforce": "ang mga tauhan"
 }

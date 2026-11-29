@@ -275,7 +275,7 @@ export const MODULE_FLAGS = {
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
     pilot: false,
-    note: "server only so far (services/academy/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
+    note: "services/academy/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
   },
   mediaday: {
     label: "Media day (AI studio portraits)",

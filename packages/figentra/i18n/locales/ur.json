@@ -35011,5 +35011,12 @@
   "ops.video.footage.contract": "معاہدہ",
   "ops.video.footage.standing.ok": "ٹھیک جا رہا ہے",
   "ops.video.footage.standing.close": "قریب ({percent}%)",
-  "ops.video.footage.standing.used_up": "ختم"
+  "ops.video.footage.standing.used_up": "ختم",
+  "nav.group.workforce": "عملہ",
+  "nav.item.workforce-overview": "مجموعی نظر",
+  "nav.item.workforce-rota": "ڈیوٹی روسٹر",
+  "nav.item.workforce-tasks": "آج کے کام",
+  "nav.item.workforce-checklists": "کھولنا اور بند کرنا",
+  "nav.item.workforce-templates": "کاموں کے سانچے",
+  "console.area.workforce": "عملہ"
 }

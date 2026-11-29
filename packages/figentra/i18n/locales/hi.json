@@ -35011,5 +35011,12 @@
   "ops.video.footage.contract": "अनुबंध",
   "ops.video.footage.standing.ok": "ठीक चल रहा है",
   "ops.video.footage.standing.close": "क़रीब ({percent}%)",
-  "ops.video.footage.standing.used_up": "ख़त्म"
+  "ops.video.footage.standing.used_up": "ख़त्म",
+  "nav.group.workforce": "कार्यबल",
+  "nav.item.workforce-overview": "सारांश",
+  "nav.item.workforce-rota": "ड्यूटी रोस्टर",
+  "nav.item.workforce-tasks": "आज के काम",
+  "nav.item.workforce-checklists": "खोलना और बंद करना",
+  "nav.item.workforce-templates": "काम के टेम्पलेट",
+  "console.area.workforce": "कार्यबल"
 }

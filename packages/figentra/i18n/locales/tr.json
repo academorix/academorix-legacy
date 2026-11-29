@@ -34494,5 +34494,12 @@
   "ops.recoveryRequests.status.approved": "Onaylandı",
   "ops.recoveryRequests.status.declined": "Reddedildi",
   "ops.recoveryRequests.status.used": "Kullanıldı",
-  "ops.recoveryRequests.status.lapsed": "Süresi doldu"
+  "ops.recoveryRequests.status.lapsed": "Süresi doldu",
+  "nav.group.workforce": "Personel",
+  "nav.item.workforce-overview": "Genel bakış",
+  "nav.item.workforce-rota": "Nöbet çizelgesi",
+  "nav.item.workforce-tasks": "Bugünün görevleri",
+  "nav.item.workforce-checklists": "Açılış ve kapanış",
+  "nav.item.workforce-templates": "Görev şablonları",
+  "console.area.workforce": "personel"
 }

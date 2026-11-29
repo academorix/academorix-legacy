@@ -1081,7 +1081,7 @@ export const NAV: readonly NavEntry[] = [
     pictogram: "coach",
     items: [
       {
-        id: "workforce",
+        id: "workforce-overview",
         label: "Overview", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/workforce`,
         pictogram: "report",
@@ -1420,8 +1420,11 @@ export const availableIn = (m: ModuleId) => `Available in ${MODULES[m].label}`;
  * the items listed as its `tabs` are its tab row, and they belong to the same section. The three
  * Grouped labels hold the sections. A destination sits in exactly one section; `nav.test.ts` proves it.
  *
- * Workforce and Inventory have no pages yet, so they have no section (owner, 16 Nov: a section is one
- * entry here when it ships). Analytics has no page yet either: it stays hidden until one is listed.
+ * Workforce is one People page (ACA-1364): its overview is the hub and the rota, tasks, opening and
+ * closing and templates are its tabs, listed only while the workforce module is on and the person
+ * holds `workforce.view` / `workforce.manage` (`workforce-rail.test.ts`). Inventory has no pages yet,
+ * so it has no section (owner, 16 Nov: a section is one entry here when it ships). Analytics has no
+ * page yet either: it stays hidden until one is listed.
  */
 
 /** The three labels of the Grouped rail (`console.rail.label.<id>`). */
@@ -1494,7 +1497,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "families" },
       { id: "staff", tabs: ["coaches", "staff-transfers", "background-checks"] },
       {
-        id: "workforce",
+        id: "workforce-overview",
         tabs: ["workforce-rota", "workforce-tasks", "workforce-checklists", "workforce-templates"],
       },
       { id: "documents" },

@@ -88,6 +88,8 @@ export function rewritePathStrings(repo, table, { dryRun = false } = {}) {
       rel.startsWith("docs/") ||
       rel.startsWith(".generated/structure/") ||
       rel.startsWith("packages/academorix/cli/src/config/structure/") ||
+      // the move tools quote example paths in their own comments
+      rel.startsWith("packages/academorix/cli/src/core/structure/") ||
       rel.startsWith(".agents/specs/") ||
       rel === "pnpm-lock.yaml" ||
       rel.startsWith("apps/e2e/api/__fixtures__/")

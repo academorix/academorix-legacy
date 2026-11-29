@@ -1,4 +1,5 @@
 import { useMyRealms } from "@academorix/api/react";
+import { initialOf } from "@academorix/ui/web";
 import { Button, Card, Checkbox, Chip, Radio, RadioGroup, Spinner } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Navigate } from "react-router";
@@ -45,7 +46,7 @@ function PlaceCrest({ place, name }: { place: RealmPlace; name: string }) {
           aria-hidden
           className="grid size-10 shrink-0 place-items-center rounded-control bg-accent type-small font-semibold text-accent-foreground"
         >
-          {name.trim().charAt(0).toUpperCase()}
+          {initialOf(name)}
         </span>
       }
       logo={{ light: place.logoUrl, dark: place.logoUrl }}

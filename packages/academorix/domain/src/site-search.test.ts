@@ -194,7 +194,7 @@ describe("searchSite", () => {
     expect(r.hits[0]?.path).toBe("/p0");
   });
 
-  it("skips hidden sections and pages listed twice", () => {
+  it("skips hidden sections, hidden pages and pages listed twice", () => {
     const doc: SiteSearchDocument = {
       defaultLocale: "en",
       pages: [
@@ -203,11 +203,18 @@ describe("searchSite", () => {
           title: { en: "A" },
           sections: [{ kind: "text", hidden: true, body: { en: "secret word" } }],
         },
+        {
+          path: "/off",
+          title: { en: "Taken off" },
+          hidden: true,
+          sections: [{ kind: "text", body: { en: "retired marmalade" } }],
+        },
         { path: "/b", title: { en: "Word" }, sections: [] },
         { path: "/b", title: { en: "Word again" }, sections: [] },
       ],
     };
     expect(searchSite(doc, "secret", "en").hits).toEqual([]);
+    expect(searchSite(doc, "marmalade", "en").total).toBe(0);
     expect(searchSite(doc, "word", "en").hits.map((h) => h.title)).toEqual(["Word"]);
   });
 });

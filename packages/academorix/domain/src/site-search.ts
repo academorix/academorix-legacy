@@ -83,6 +83,8 @@ export function isSiteSearchResult(v: unknown): v is SiteSearchResult {
 export interface SiteSearchPage {
   path: string;
   title: SiteText;
+  /** A page the academy took off the site (a redesigned site's): never searched. */
+  hidden?: boolean;
   seo?: { description?: SiteText } | null;
   sections: readonly object[];
 }
@@ -294,7 +296,8 @@ export function searchSite(
   const scored: { hit: SiteSearchHit; score: number; order: number }[] = [];
   const seen = new Set<string>();
   doc.pages.forEach((page, order) => {
-    if (seen.has(page.path)) return;
+    // The public view already leaves hidden pages out; a hidden one here is still never read.
+    if (page.hidden === true || seen.has(page.path)) return;
     seen.add(page.path);
     const w = pageWords(page, locale, doc.defaultLocale);
     const parts: { text: string; weight: number }[] = [

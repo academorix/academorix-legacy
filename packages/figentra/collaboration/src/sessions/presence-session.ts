@@ -7,9 +7,9 @@ import {
   type PresenceServerMessage,
   type PresenceState,
   type RoomId,
-} from "./protocol";
-import { HEARTBEAT_MS, SeqGate } from "./rules";
-import { Reconnector, type SocketOpener } from "./socket";
+} from "../protocol/protocol";
+import { HEARTBEAT_MS, SeqGate } from "../protocol/rules";
+import { Reconnector, type SocketOpener } from "../protocol/socket";
 
 /*
  * The client side of `/presence` (Phase 1): one connection per app session, any number of

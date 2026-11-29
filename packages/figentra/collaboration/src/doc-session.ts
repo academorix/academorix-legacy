@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 
-import { fromBase64, toBase64 } from "./base64";
+import { fromBase64, toBase64 } from "./protocol/base64";
 import type {
   AiAwareWire,
   CursorWire,
@@ -8,9 +8,9 @@ import type {
   DocServerMessage,
   PeerWire,
   ViewWire,
-} from "./protocol";
-import { HEARTBEAT_MS } from "./rules";
-import { Reconnector, type SocketOpener } from "./socket";
+} from "./protocol/protocol";
+import { HEARTBEAT_MS } from "./protocol/rules";
+import { Reconnector, type SocketOpener } from "./protocol/socket";
 
 /*
  * The client side of a Live Board (Phase 2): a Yjs document kept in step with

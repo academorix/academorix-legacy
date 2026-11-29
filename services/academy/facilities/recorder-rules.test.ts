@@ -1,6 +1,8 @@
 import { isRecorderCredential, normalisePairingCode } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
+import type { RateLimitRule } from "../../lib/rate-limit";
+import { decideWindow, windowIndex } from "../../lib/rate-window";
 import {
   ancestorsOf,
   cleanDeviceWord,
@@ -12,6 +14,9 @@ import {
   keyHash,
   newPairingCode,
   newRecorderCredential,
+  PAIR_GLOBAL,
+  PAIR_PER_NETWORK,
+  PER_RECORDER,
   plausibleInstant,
   watchedSpaceIds,
 } from "./recorder-rules";
@@ -109,5 +114,71 @@ describe("what the box sends", () => {
     expect(plausibleInstant("2026-11-14T14:00:00Z", now)).toBe(false);
     expect(plausibleInstant("2026-09-01T14:00:00Z", now)).toBe(false);
     expect(plausibleInstant("yesterday", now)).toBe(false);
+  });
+});
+
+/**
+ * The limiter's counter, the way `consume` (lib/rate-limit.ts) drives it: count the hit in its window, read the
+ * previous window's count for a sliding rule, decide with the shared window maths, and take a refused sliding hit back.
+ */
+function limiter(rule: RateLimitRule) {
+  const counts = new Map<number, number>();
+  return (t: number): boolean => {
+    const w = windowIndex(t, rule.windowMs);
+    const current = (counts.get(w) ?? 0) + 1;
+    counts.set(w, current);
+    const d = decideWindow(rule, current, rule.sliding ? (counts.get(w - 1) ?? 0) : 0, t);
+    if (!d.allowed && rule.sliding) counts.set(w, current - 1);
+    return d.allowed;
+  };
+}
+
+/** `n` hits from `try_`, one a millisecond from `t`: how many were admitted. */
+const admitted = (try_: (t: number) => boolean, t: number, n: number) =>
+  Array.from({ length: n }, (_, i) => try_(t + i)).filter(Boolean).length;
+
+describe("pairing and recorder rate limits (DPIA T1)", () => {
+  it("one network: ten tries in ten minutes, the eleventh is refused", () => {
+    expect(PAIR_PER_NETWORK).toMatchObject({ max: 10, windowMs: 600_000, sliding: true });
+    const B = 4_000_000 * PAIR_PER_NETWORK.windowMs;
+    const net = limiter(PAIR_PER_NETWORK);
+    expect(admitted(net, B + 60_000, 10)).toBe(10);
+    expect(net(B + 120_000)).toBe(false);
+  });
+
+  it("one network: no second burst just after a window boundary; the tries come back as time passes", () => {
+    const B = 4_000_000 * PAIR_PER_NETWORK.windowMs;
+    const net = limiter(PAIR_PER_NETWORK);
+    // Ten tries at the very end of one window ...
+    expect(admitted(net, B - 1_000, 10)).toBe(10);
+    // ... and the next window still counts them: a box that keeps typing gets nothing, and its refusals are not counted.
+    expect(admitted(net, B + 1_000, 20)).toBe(0);
+    // Half a window on, half of them have aged out.
+    expect(admitted(net, B + PAIR_PER_NETWORK.windowMs / 2, 10)).toBe(5);
+  });
+
+  it("across the platform: 300 tries a minute, then refused until the next minute", () => {
+    expect(PAIR_GLOBAL).toMatchObject({ max: 300, windowMs: 60_000 });
+    const B = 40_000_000 * PAIR_GLOBAL.windowMs;
+    const all = limiter(PAIR_GLOBAL);
+    expect(admitted(all, B, 301)).toBe(300);
+    expect(all(B + 30_000)).toBe(false);
+    expect(all(B + PAIR_GLOBAL.windowMs)).toBe(true);
+  });
+
+  it("a paired box: a poll every 30 seconds and its uploads fit; a flood is refused", () => {
+    expect(PER_RECORDER).toMatchObject({ max: 120, windowMs: 60_000 });
+    const B = 40_000_000 * PER_RECORDER.windowMs;
+    const box = limiter(PER_RECORDER);
+    // Two polls and twenty upload calls (announce + done for ten files) a minute, for an hour.
+    for (let m = 0; m < 60; m++) expect(admitted(box, B + m * PER_RECORDER.windowMs, 22)).toBe(22);
+    const flood = limiter(PER_RECORDER);
+    expect(admitted(flood, B, 200)).toBe(120);
+  });
+
+  it("the three limits count in buckets of their own", () => {
+    expect(new Set([PAIR_PER_NETWORK.bucket, PAIR_GLOBAL.bucket, PER_RECORDER.bucket]).size).toBe(
+      3,
+    );
   });
 });

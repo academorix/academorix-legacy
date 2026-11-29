@@ -41,6 +41,9 @@ import {
   isSha256,
   keyHash,
   newRecorderCredential,
+  PAIR_GLOBAL,
+  PAIR_PER_NETWORK,
+  PER_RECORDER,
   plausibleInstant,
   sessionById,
   watchedSpaceIds,
@@ -69,18 +72,6 @@ import type {
  * write runs under that academy's RLS. The box is told its venue's name, its cameras' ids and the start and end of the
  * sessions to record; never a name, a roster, a check-in or a consent answer.
  */
-
-/** Pairing attempts per network: a box types a code a few times at most. */
-const PAIR_PER_NETWORK = {
-  bucket: "recorder-pair-net",
-  max: 10,
-  windowMs: 10 * 60_000,
-  sliding: true,
-};
-/** Pairing attempts across the platform: a ceiling on guessing (codes are 2.4 × 10⁸ and live 10 minutes). */
-const PAIR_GLOBAL = { bucket: "recorder-pair-all", max: 300, windowMs: 60_000 };
-/** Requests per recorder: a poll every 30 seconds and its uploads fit well under this. */
-const PER_RECORDER = { bucket: "recorder-calls", max: 120, windowMs: 60_000 };
 
 /** The most found cameras one report may list (a venue network rarely has more). */
 const FOUND_MAX = 64;

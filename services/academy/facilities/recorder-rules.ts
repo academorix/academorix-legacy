@@ -7,10 +7,32 @@ import {
   type CameraSession,
 } from "@academorix/domain";
 
+import type { RateLimitRule } from "../../lib/rate-limit";
+
 /*
- * The venue recorder's server-side pure helpers (ACA-2832): secrets and their hashes, which spaces a camera watches,
- * and checks on what a box sends. No Encore, no database: unit-tested in recorder-rules.test.ts.
+ * The venue recorder's server-side pure helpers (ACA-2832): its rate-limit rules, secrets and their hashes, which
+ * spaces a camera watches, and checks on what a box sends. No Encore, no database: unit-tested in
+ * recorder-rules.test.ts.
  */
+
+/**
+ * Pairing attempts per network: a box types a code a few times at most. Sliding, so no burst of twice the allowance
+ * across a window boundary. `pairRecorder` counts it fail-closed (no pairing while the counter can't be read).
+ */
+export const PAIR_PER_NETWORK: RateLimitRule = {
+  bucket: "recorder-pair-net",
+  max: 10,
+  windowMs: 10 * 60_000,
+  sliding: true,
+};
+/** Pairing attempts across the platform: a ceiling on guessing (codes are 2.4 × 10⁸ and live 10 minutes). */
+export const PAIR_GLOBAL: RateLimitRule = {
+  bucket: "recorder-pair-all",
+  max: 300,
+  windowMs: 60_000,
+};
+/** Requests per recorder: a poll every 30 seconds and its uploads fit well under this. */
+export const PER_RECORDER: RateLimitRule = { bucket: "recorder-calls", max: 120, windowMs: 60_000 };
 
 /** Hex SHA-256 of a secret (a normalised pairing code or a recorder credential): the only form ever stored. */
 export function keyHash(secret: string): string {

@@ -24,6 +24,7 @@ import { MATCH_ROUTES } from "./routes-match";
 import { STORIES_ROUTES } from "./routes-stories";
 import { MONEY_ROUTES } from "./routes-money";
 import { OAUTH_ROUTES } from "./routes-oauth";
+import { ASSISTANT_APPROVALS_ROUTES } from "./routes-assistant-approvals";
 import { SESSION_UNITS_ROUTES } from "./routes-session-units";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
 import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
@@ -1920,6 +1921,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...SESSION_UNITS_ROUTES,
   // Outside assistants connecting with OAuth (ACA-2714).
   ...OAUTH_ROUTES,
+  // Approving a change the assistant proposed by email (ACA-2724).
+  ...ASSISTANT_APPROVALS_ROUTES,
 
   // Competition: fixtures, matches, results, league tables.
   ...COMPETITION_ROUTES,

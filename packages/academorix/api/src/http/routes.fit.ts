@@ -70,6 +70,10 @@ export const ROUTE_FITS = {
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
   saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
   oauthConsent: fits<Serves<Wire<"identity", "oauthConsent">, Out<"oauthConsent">>>(true),
+  approvalLinkView:
+    fits<Serves<Wire<"assistant", "approvalLinkView">, Out<"approvalLinkView">>>(true),
+  approvalLinkPress:
+    fits<Serves<Wire<"assistant", "approvalLinkPress">, Out<"approvalLinkPress">>>(true),
   oauthDecision: fits<Serves<Wire<"identity", "oauthDecision">, Out<"oauthDecision">>>(true),
   oauthGrants: fits<Serves<Wire<"identity", "oauthGrants">, Out<"oauthGrants">>>(true),
   revokeOAuthGrant:

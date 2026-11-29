@@ -148,6 +148,42 @@ export interface VideoRunsMonth {
   footageAmountMinor: number | null;
 }
 
+/** Where an academy's footage hours stand this month. */
+export type FootageStanding = "ok" | "close" | "used_up";
+
+/** One academy's footage hours this month, in videos (one video = up to `minutesPerVideo`). */
+export interface VideoFootageAcademy {
+  tenantId: string;
+  name: string;
+  /** Videos counted this month (reserved or settled). */
+  used: number;
+  /** The part of `used` held by runs still open. */
+  reserved: number;
+  /** The plan's videos a month after any contract figure; null = no plan limit. */
+  allowance: number | null;
+  /** An operator's contract figure raised the plan's videos. */
+  contract: boolean;
+  /** Purchased videos left (unexpired packs). */
+  packsLeft: number;
+  /** Videos it can still start this month; null = no plan limit. */
+  left: number | null;
+  /** used + left; null = no plan limit. */
+  total: number | null;
+  /** Whole percent of `total` used; null = no plan limit. */
+  percent: number | null;
+  standing: FootageStanding;
+}
+
+/** Footage hours per academy this month (the Ops "close to footage hours" view, V21). */
+export interface VideoFootage {
+  month: string;
+  resetsAt: Iso;
+  minutesPerVideo: number;
+  closePercent: number;
+  /** Academies that used videos this month: used up first, then close, then the rest. */
+  academies: readonly VideoFootageAcademy[];
+}
+
 /** The Ops app's view of video runs (platform operators only). */
 export interface VideoOperatorRuns {
   days: number;
@@ -157,6 +193,8 @@ export interface VideoOperatorRuns {
   failures: readonly { errorCode: string; count: number }[];
   recent: readonly VideoRun[];
   rates: VideoRunsRates;
+  /** Footage hours per academy this month; null when the allowance could not be read. */
+  footage: VideoFootage | null;
 }
 
 /** One event on the review timeline. */

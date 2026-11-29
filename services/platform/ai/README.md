@@ -18,6 +18,7 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | `ai.turnCredits`      | internal, as the caller                                 | a question's credits (turn id or call ids) + remaining, for the `done` frame / run result |
 | `ai.callPriceVersions` | internal; operators, or a support session for its academy | the price table each call was charged with (feedback review) |
 | `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month; month totals with the cost of one credit and the platform's own calls; usage by provider / model / capability across academies (no tenant) |
+| `ai.aiVideoFootageOperator` | internal; platform operators (second factor; never in a session), read by video-analysis into `GET /support/operator/video/runs` | footage hours per academy this month in videos (V21): used, held, plan videos after any contract figure, pack videos left, close from 80% / used up; academies that used none are left out |
 
 Every call: academy switch on (no row = off) → provider secret set → 20 calls/min per user, 600/h
 per academy → this month's credits (`creditSource`: the plan's AI credits from `aiCreditAllowance`,

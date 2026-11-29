@@ -25,7 +25,7 @@ import { ACADEMORIX_LOCALES } from "../../../definitions/locales";
  *    Qatar, or keeps the old "hosted in the EU (Encore Cloud, Ireland region)" wording.
  */
 
-const ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../../../../", import.meta.url));
 const LOCALES_DIR = join(ROOT, "packages/figentra/i18n/locales");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 /** Compare text as a reader sees it: one normal form (Bengali, Hindi nukta letters), one space. */

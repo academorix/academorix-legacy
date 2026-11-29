@@ -184,7 +184,7 @@ describe("literal-free package", () => {
       else if (p.endsWith(".ts") && !p.endsWith(".test.ts")) files.push(p);
     }
   };
-  walk(join(__dirname));
+  walk(join(__dirname, "..", ".."));
 
   it.each(files)("%s has no product literal", (f) => {
     const src = readFileSync(f, "utf8");

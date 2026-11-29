@@ -353,7 +353,7 @@ describe.each(AUTHORITIES)("API keys (%s)", (authorityId) => {
   it("writes no secret into any file of the package", () => {
     const files = ["fixture/api-keys.ts", "contracts/api-keys.ts", "contract.api-keys.test.ts"];
     for (const f of files) {
-      const text = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
+      const text = readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
       expect(text, f).not.toMatch(/ak_[0-9a-f]{40}/);
     }
   });

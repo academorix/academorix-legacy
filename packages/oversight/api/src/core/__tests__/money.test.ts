@@ -68,8 +68,8 @@ describe("nothing formats money by hand", () => {
       return /\.(ts|tsx)$/.test(name) && !/\.test\./.test(name) ? [path] : [];
     });
   const roots = [
-    new URL("./", import.meta.url).pathname,
-    new URL("../../../../apps/oversight/src/", import.meta.url).pathname,
+    new URL("../../", import.meta.url).pathname,
+    new URL("../../../../../../apps/oversight/src/", import.meta.url).pathname,
   ];
 
   it("has no currency style, no Intl.NumberFormat and no minor-units division in the package or the app", () => {

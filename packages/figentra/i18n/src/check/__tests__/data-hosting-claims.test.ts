@@ -20,7 +20,7 @@ import ru from "../../../locales/ru.json";
  * (apps/docs, the MDX behind help.academorix.com) and the assistant's generated help corpora.
  */
 
-const ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../../../../", import.meta.url));
 
 /**
  * Keys that name the UAE for another true reason AND would otherwise trip a pattern below (key ->

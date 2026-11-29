@@ -181,7 +181,7 @@ describe("withdrawing", () => {
 });
 
 describe("the module", () => {
-  const dir = new URL("./", import.meta.url).pathname;
+  const dir = new URL("../", import.meta.url).pathname;
   const code = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
 
   it("imports nothing but its own files, and reads no clock, random or environment", () => {

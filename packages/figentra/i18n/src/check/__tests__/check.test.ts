@@ -28,7 +28,9 @@ describe("duplicateKeys", () => {
   it("passes the shipped catalogs", () => {
     for (const lang of ["en", "ar", "ru"])
       expect(
-        duplicateKeys(readFileSync(new URL(`../../locales/${lang}.json`, import.meta.url), "utf8")),
+        duplicateKeys(
+          readFileSync(new URL(`../../../locales/${lang}.json`, import.meta.url), "utf8"),
+        ),
       ).toEqual([]);
   });
 });

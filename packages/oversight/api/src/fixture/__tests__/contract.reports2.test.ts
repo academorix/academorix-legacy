@@ -82,7 +82,7 @@ const catalogue = (lang: string) =>
   JSON.parse(
     readFileSync(
       fileURLToPath(
-        new URL(`../../../figentra/i18n/locales/${lang}/oversight.json`, import.meta.url),
+        new URL(`../../../../../figentra/i18n/locales/${lang}/oversight.json`, import.meta.url),
       ),
       "utf8",
     ),

@@ -12,7 +12,7 @@ import { afterAll, describe, expect, it } from "vitest";
  * and its repository root from its own location, so it runs here in a copy of the package: the script, the check
  * module, a small config and two tiny catalogues; the real node_modules are linked in.
  */
-const pkg = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const pkg = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const tmp = mkdtempSync(join(tmpdir(), "i18n-check-"));
 const fake = join(tmp, "a", "b", "pkg"); // the script's repository root is three levels above the package
 for (const dir of ["scripts", "src/check", "locales"])

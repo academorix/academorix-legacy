@@ -656,7 +656,7 @@ describe("the reading of a visit's time", () => {
 });
 
 describe("the checklist module", () => {
-  const dir = new URL("./checklist/", import.meta.url).pathname;
+  const dir = new URL("../", import.meta.url).pathname;
   const code = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
 
   it("imports only its own files, the privacy module and the contract", () => {

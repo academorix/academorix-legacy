@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  * clock, no random and no environment.
  */
 
-const dir = new URL("./", import.meta.url).pathname;
+const dir = new URL("../", import.meta.url).pathname;
 const code = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
 
 describe("the privacy module", () => {

@@ -23,7 +23,7 @@ import {
  * (docs/specs/oversight-error-codes.md).
  */
 
-const src = new URL("./", import.meta.url).pathname;
+const src = new URL("../../", import.meta.url).pathname;
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

@@ -482,6 +482,27 @@ export const ID_PREFIX = {
   videoPlaylist: "vpy",
   /** Video: one tagged moment in a playlist, with its position and note. */
   videoPlaylistItem: "vpz",
+  // --- the Vision data platform (ACA-2834, ADR 0080, video.analysis.dataPlatform) ---
+  /** Video: a match's tracking file (Parquet: every track's position per frame), its state and drop list. */
+  videoTrackingStore: "vtf",
+  /** Video: one per-player number for a 5-minute window of a match (recomputed from the tracking file). */
+  videoWindowMetric: "vwm",
+  /** Video: one pass-network edge (passer, receiver, period, count) between two of our tracks. */
+  videoPassEdge: "vpe",
+  /** Video: one who-played-with-whom edge (two of our tracks, period, seconds on the pitch together). */
+  videoTogetherEdge: "vwe",
+  /** Video: one pass-network number of a track or of the team, per period. */
+  videoNetworkMetric: "vnm",
+  /** Video: one approved match's number for a consented player, per period (an aggregate row). */
+  videoPlayerAggregate: "vag",
+  /** Video: one approved match's number for a consented player, per 5-minute window. */
+  videoPlayerWindowAggregate: "vaw",
+  /** Video: one approved match's number for the team, per period (an aggregate row). */
+  videoTeamAggregate: "vaq",
+  /** Video: one season's figure for a player or the team (matches, total, best, average). */
+  videoSeasonAggregate: "vas",
+  /** Video: one text search entry (an event description, a coach's note, a tag, a playlist title). */
+  videoSearchEntry: "vse",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
   // --- player highlight reels (AI scope wave 2, video.highlights) ---

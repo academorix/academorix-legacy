@@ -9,5 +9,7 @@ export * from "./goals-saves";
 export * from "./match-data";
 export * from "./trial-day";
 export { VIDEO_FAKE_RESULT_V1 } from "./fixtures/result-v1";
+export * from "./tracking";
+export { VIDEO_FAKE_TRACKING_RESULT_V1 } from "./fixtures/tracking-result-v1";
 export * from "./skills";
 export * from "./clock-times";

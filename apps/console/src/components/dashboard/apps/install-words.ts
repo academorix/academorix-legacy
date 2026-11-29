@@ -130,6 +130,7 @@ export const REFUSAL: Record<InstallRefusal, AcademorixMessageKey> = {
   unpriced: "console.apps.install.refused.unpriced",
   running: "console.apps.install.refused.running",
   not_staff: "console.apps.install.refused.not_staff",
+  billing_pending: "console.apps.install.refused.billing_pending",
 };
 
 export const STEP_TITLE: Record<InstallStep, AcademorixMessageKey> = {

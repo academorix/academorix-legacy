@@ -28215,6 +28215,7 @@
   "console.apps.install.refused.unpriced": "आपके प्लान पर {name} की कोई कीमत नहीं है। Academorix से पूछें।",
   "console.apps.install.refused.running": "{name} पहले से चालू है।",
   "console.apps.install.refused.not_staff": "केवल इस अकादमी का स्टाफ ऐप जोड़ या मांग सकता है।",
+  "console.apps.install.refused.billing_pending": "{name} अभी कंसोल से नहीं जोड़ा जा सकता: पेड ऐप्स यहां तब खुलेंगे जब उनकी बिलिंग तैयार होगी। Academorix से इसे आपके लिए जोड़ने को कहें।",
   "console.apps.install.done.title": "{name} चालू है",
   "console.apps.install.done.next": "यह 1 तारीख के इनवॉइस पर दिखेगा।",
   "console.apps.install.done.toast": "{name} जोड़ा गया",

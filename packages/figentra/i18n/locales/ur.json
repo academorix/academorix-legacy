@@ -28215,6 +28215,7 @@
   "console.apps.install.refused.unpriced": "آپ کے پلان پر {name} کی کوئی قیمت نہیں۔ Academorix سے پوچھیں۔",
   "console.apps.install.refused.running": "{name} پہلے سے فعال ہے۔",
   "console.apps.install.refused.not_staff": "صرف اس اکیڈمی کا عملہ ایپ شامل یا طلب کر سکتا ہے۔",
+  "console.apps.install.refused.billing_pending": "{name} ابھی کنسول سے شامل نہیں کی جا سکتی: ادا شدہ ایپس یہاں تب کھلیں گی جب ان کی بلنگ تیار ہو۔ Academorix سے کہیں کہ آپ کے لیے اسے شامل کر دے۔",
   "console.apps.install.done.title": "{name} فعال ہے",
   "console.apps.install.done.next": "یہ یکم تاریخ کے انوائس پر ظاہر ہوگی۔",
   "console.apps.install.done.toast": "{name} شامل ہو گئی",

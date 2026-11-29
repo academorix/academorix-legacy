@@ -34282,6 +34282,7 @@
   "console.apps.install.refused.unpriced": "{name} n'a pas de prix avec votre formule. Renseignez-vous auprès d'Academorix.",
   "console.apps.install.refused.running": "{name} est déjà activée.",
   "console.apps.install.refused.not_staff": "Seul le personnel de cette académie peut ajouter ou demander une app.",
+  "console.apps.install.refused.billing_pending": "{name} ne peut pas encore être ajouté depuis la console : les apps payantes s'ouvrent ici dès que leur facturation est prête. Demandez à Academorix de l'ajouter pour vous.",
   "console.apps.install.done.title": "{name} est activée",
   "console.apps.install.done.next": "Elle figure sur la facture du 1er.",
   "console.apps.install.done.toast": "{name} ajoutée",

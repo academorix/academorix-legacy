@@ -48,6 +48,22 @@ export function stepStatuses(current: InstallStep): StepStatus[] {
   );
 }
 
+/**
+ * The step the drawer shows for the step the address asks for (`?step=`, so a reload or a shared
+ * link lands where it was). A refused app shows only its first step (the notice says why; Access
+ * and the price are never reached); the last step shows only after this drawer added or asked for
+ * the app, so an address can't jump to "is on"; once it did, the last step stays.
+ */
+export function shownStep(
+  asked: InstallStep,
+  decision: QuoteFacts["decision"],
+  finished: boolean,
+): InstallStep {
+  if (finished) return "on";
+  if (decision === "refused") return "academy";
+  return asked === "on" ? "access" : asked;
+}
+
 /** The part of the quote the drawer's choices read. */
 export interface QuoteFacts {
   decision: "install" | "request" | "refused";

@@ -40,7 +40,10 @@ export const STORE_SEGMENT = "store";
 /**
  * Whether the store is open in production. OFF until the owner opens it with the visuals of the
  * published AppsStore boards: production answers 404 on every store address and the landing does
- * not redirect to it. Staging, dev and previews always serve it.
+ * not redirect to it. Staging, dev and previews always serve it. The console's install drawer and
+ * tenancy's install endpoints read the same switch from `@academorix/domain`
+ * (`APPS_STORE_IN_PRODUCTION`, app-install.ts); flip both together (scripts/apps-store-install.test.mjs
+ * fails while they differ).
  */
 export const APPS_STORE_IN_PRODUCTION = false;
 

@@ -33,7 +33,13 @@ import { Notice } from "@/components/platform/notice";
 import { SuccessState } from "@/components/platform/success-state";
 import { useT } from "@/lib/i18n";
 
-import { ProgressTabs, ResourceDrawer, RouteDrawer, useRouteOverlay } from "../drawer";
+import {
+  ProgressTabs,
+  ResourceDrawer,
+  RouteDrawer,
+  useDrawerStep,
+  useRouteOverlay,
+} from "../drawer";
 import { formatDate } from "../format";
 import { ConnectorsPage } from "../settings/connectors/connectors-page";
 import { CONNECTORS } from "../settings/connectors/registry";
@@ -47,6 +53,7 @@ import {
   priceParts,
   primaryAction,
   shownRole,
+  shownStep,
   stepStatuses,
   type InstallStep,
   type PriceParts,
@@ -70,8 +77,10 @@ import {
  * Academy, Access, On, and reads ONE quote from the server: the academy is the session's (Switch
  * academy opens THE academy switcher, `switchTenant`, where the id is a hint the server checks), the
  * status, the price, the first partial month, the plan and whether the person may add it or only ask
- * are all the server's. Nothing here computes a price or a permission. A connection the store lists
- * opens its own connector page instead; anything else is "not in the store".
+ * are all the server's. Nothing here computes a price or a permission. The step is in the address
+ * (`?step=`, ui.md "Deep links"). After it is on, "Ask for consent" is the next step for every app.
+ * A connection the store lists opens its own connector page instead; anything else is "not in the
+ * store". In production the route does not exist while the store is closed there (router.tsx).
  */
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -94,6 +103,7 @@ const REFUSAL_KIND: Record<InstallRefusal, "info" | "warning" | "danger"> = {
   unpriced: "warning",
   running: "info",
   not_staff: "danger",
+  billing_pending: "warning",
 };
 
 /** Where the app is set up once it is on (its own settings page). */
@@ -201,8 +211,11 @@ function InstallSteps({ q }: { q: AddOnInstallQuoteView }) {
   const overlay = useRouteOverlay();
   const install = useInstallAddOn();
   const request = useRequestAddOn();
-  const [step, setStep] = useState<InstallStep>("academy");
   const [done, setDone] = useState<Done>(null);
+  // The step lives in the address (`?step=`), so a reload on Access stays on Access.
+  const [index, setIndex] = useDrawerStep(INSTALL_STEPS.length);
+  const step = shownStep(INSTALL_STEPS[index] ?? "academy", q.decision, done !== null);
+  const setStep = (s: InstallStep) => setIndex(INSTALL_STEPS.indexOf(s));
   const name = appName(t, q.addOn);
   const category = storeCategoryOfAddOn(q.addOn);
   const CategoryIcon = category ? CATEGORY_ICON[category] : Palette;
@@ -513,7 +526,7 @@ function includedLine(t: T, plans: readonly string[]): string {
   return t("console.apps.install.includedBy1", { a });
 }
 
-/** The last step: what was done and what comes next ("Ask for consent" for children's data). */
+/** The last step: what was done and what comes next ("Ask for consent", for every app). */
 function OnStep({ q, name, done }: { q: AddOnInstallQuoteView; name: string; done: Done }) {
   const t = useT();
   if (done?.kind === "requested")
@@ -525,10 +538,9 @@ function OnStep({ q, name, done }: { q: AddOnInstallQuoteView; name: string; don
       />
     );
   const setUp = SET_UP_HREF[q.addOn];
+  // "Ask for consent" is next after every install (ACA-2606); the line says why for children's data.
   const links = [
-    ...(q.asksFamilyConsent
-      ? [{ label: t("console.apps.install.next.consent"), to: CONSENT_HREF }]
-      : []),
+    { label: t("console.apps.install.next.consent"), to: CONSENT_HREF },
     ...(setUp ? [{ label: t("console.apps.install.next.setUp"), to: setUp }] : []),
   ];
   return (

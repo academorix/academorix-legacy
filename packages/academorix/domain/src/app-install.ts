@@ -20,6 +20,10 @@ import { ADD_ONS, type AddOnDefinition, type AddOnId } from "./pricing-catalogue
  *   first month the first partial month, computed from the price and the day the server says it
  *               is (the invoice of the 1st carries it);
  *   decision    install (who may manage billing), request (staff who may not), or why neither;
+ *               nothing paid is added while add-on billing is not ready (`ADD_ON_BILLING_READY`);
+ *   switches    whether the store, the console's drawer and the install endpoints are open in
+ *               production (`APPS_STORE_IN_PRODUCTION`, `appsStoreOpen`) and whether a paid add-on
+ *               can be charged yet (`ADD_ON_BILLING_READY`);
  *   access      what each add-on reads, changes and never touches (the store's disclosure, written
  *               once here so the store page and the console drawer say the same thing).
  */
@@ -182,6 +186,34 @@ export function firstInvoiceDate(now: Date): string {
   return next.toISOString().slice(0, 10);
 }
 
+// ── the switches ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Whether the Apps store is open in production: the store's pages (apps/web, `hosts.mjs` keeps the
+ * same value, and its test checks it equals this one), the console's `/apps/<appId>` drawer and
+ * Requests tab, and tenancy's install endpoints. OFF until the owner opens it with the visuals of
+ * the published AppsStore boards. Staging, dev, previews and tests are always open.
+ */
+export const APPS_STORE_IN_PRODUCTION = false;
+
+/** Whether the store's surfaces serve where `production` says the build or environment is. */
+export function appsStoreOpen(
+  production: boolean,
+  inProduction: boolean = APPS_STORE_IN_PRODUCTION,
+): boolean {
+  return !production || inProduction;
+}
+
+/**
+ * Whether a paid add-on added from the console is charged. OFF: tenancy's billing has no add-on
+ * charge yet (no Stripe subscription item per purchased add-on, no first partial month on the
+ * invoice of the 1st, nothing that keeps the charge in step with a plan change or an end), so an
+ * install would turn on a paid app that no invoice carries. While it is off nobody adds or asks
+ * for a paid app from the console (`billing_pending`), and the drawer never promises an invoice.
+ * Turn it on only in the change that makes the charge, with its tests (ACA-2606 D1).
+ */
+export const ADD_ON_BILLING_READY = false;
+
 // ── the decision ────────────────────────────────────────────────────────────────────────────
 
 /** Why the drawer offers neither Install nor Request. */
@@ -192,7 +224,8 @@ export type InstallRefusal =
   | "not_sold"
   | "unpriced"
   | "running"
-  | "not_staff";
+  | "not_staff"
+  | "billing_pending";
 
 export type InstallDecision =
   | { kind: "install" }
@@ -201,8 +234,10 @@ export type InstallDecision =
 
 /**
  * What the caller may do: `canManage` is the server's answer (`settings.billing.manage`), `isStaff`
- * whether they are staff at all. A Coming or unlisted app is never offered, nor a plan that
- * includes it, does not sell it or has no price for it, nor an app already running.
+ * whether they are staff at all, `billingReady` whether a paid add-on can be charged
+ * (`ADD_ON_BILLING_READY`). A Coming or unlisted app is never offered, nor a plan that includes
+ * it, does not sell it or has no price for it, nor an app already running, nor a paid app while
+ * nothing would charge for it.
  */
 export function installDecision(input: {
   status: AddOnStoreStatus | null;
@@ -210,14 +245,16 @@ export function installDecision(input: {
   running: boolean;
   canManage: boolean;
   isStaff: boolean;
+  billingReady: boolean;
 }): InstallDecision {
   const refuse = (why: InstallRefusal): InstallDecision => ({ kind: "refused", why });
   if (input.status === null) return refuse("unlisted");
   if (input.status === "coming") return refuse("coming");
   if (input.running) return refuse("running");
   if (input.offer.kind !== "price") return refuse(input.offer.kind);
-  if (input.canManage) return { kind: "install" };
-  return input.isStaff ? { kind: "request" } : refuse("not_staff");
+  if (!input.canManage && !input.isStaff) return refuse("not_staff");
+  if (!input.billingReady) return refuse("billing_pending");
+  return input.canManage ? { kind: "install" } : { kind: "request" };
 }
 
 /** Whether the store may show an Install for an add-on on a plan: Live or Beta, and priced. */

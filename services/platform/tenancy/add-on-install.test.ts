@@ -5,16 +5,24 @@ import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, outcomeOf, refusalCode, testSlug } from "../../lib/testing";
 import { getOrm as websiteOrm } from "../website/orm";
+import { assertAppsStoreOpen, overrideAddOnBillingReady } from "./add-on-install";
 import { getOrm } from "./orm";
 
 /*
  * Installing an app of the Apps store from the console (add-on-install.ts, ACA-2606). HIGH: install
  * and money. Threat model: a member forges the academy, the price or the plan in the request; a
  * member without billing rights adds a paid app; a Coming or unpriced app is added; another academy
- * reads or answers this academy's requests; a replay adds twice. The server decides each from the
- * session, the price book and the one status source, and these tests pin that down. Real tenancy
- * endpoints; the Ops status chip of Live streaming is switched in the website's own table.
+ * reads or answers this academy's requests; a replay adds twice; a paid app is turned on that no
+ * invoice charges for; the endpoints answer in production while the store is closed there. The
+ * server decides each from the session, the price book and the one status source, and these tests
+ * pin that down. Real tenancy endpoints; the Ops status chip of Live streaming is switched in the
+ * website's own table. Nothing charges a console install yet (`ADD_ON_BILLING_READY` is off), so
+ * the first block proves every paid install and request is refused; the rest run the install path
+ * with the switch on (`overrideAddOnBillingReady`), as it will run once add-on billing lands.
  */
+
+beforeAll(() => overrideAddOnBillingReady(true));
+afterAll(() => overrideAddOnBillingReady(null));
 
 const CHIP = "/pricing/add-ons/live-streaming";
 
@@ -64,6 +72,66 @@ async function setLiveStreamingChip(status: "live" | "coming") {
     ),
   );
 }
+
+describe("while add-on billing is not ready, nothing paid is added (D1)", () => {
+  let A: Awaited<ReturnType<typeof academy>>;
+  beforeAll(async () => {
+    overrideAddOnBillingReady(false);
+    A = await academy("aobp");
+  });
+  afterAll(() => overrideAddOnBillingReady(true));
+
+  it("an owner's quote is refused as billing_pending: no Add, no invoice promise", async () => {
+    const q = await tenancy.addOnInstallQuote({ addOn: "own_domain" }, { authData: A.owner });
+    expect(q.canManage).toBe(true);
+    expect(q.decision).toBe("refused");
+    expect(q.refusal).toBe("billing_pending");
+  });
+
+  it("an owner's install is refused and the app stays off; a replay of the same key too", async () => {
+    const key = idem();
+    for (let i = 0; i < 2; i++)
+      expect(
+        await outcomeOf(
+          tenancy.installAddOn({ idempotencyKey: key, addOn: "own_domain" }, { authData: A.owner }),
+        ),
+      ).toBe("tenancy_add_on_billing_pending");
+    expect(await A.running()).not.toContain("own_domain");
+  });
+
+  it("a coach cannot ask for a paid app either: nothing to approve that would be charged", async () => {
+    const q = await tenancy.addOnInstallQuote({ addOn: "own_domain" }, { authData: A.coach });
+    expect(q.refusal).toBe("billing_pending");
+    expect(
+      await outcomeOf(
+        tenancy.requestAddOn(
+          { idempotencyKey: idem(), addOn: "own_domain" },
+          { authData: A.coach },
+        ),
+      ),
+    ).toBe("tenancy_add_on_billing_pending");
+    expect((await tenancy.addOnRequests({ authData: A.owner })).requests).toEqual([]);
+  });
+
+  it("the other refusals are unchanged: a family member is still staff_only", async () => {
+    expect(
+      await outcomeOf(tenancy.addOnInstallQuote({ addOn: "own_domain" }, { authData: A.guardian })),
+    ).toBe("tenancy_add_on_staff_only");
+  });
+});
+
+describe("the production switch (D2)", () => {
+  it("closed in production: every endpoint's gate answers not_found", async () => {
+    expect(await outcomeOf(Promise.resolve().then(() => assertAppsStoreOpen(true)))).toBe(
+      "tenancy_apps_store_closed",
+    );
+  });
+
+  it("open everywhere else, so this test environment serves the endpoints", () => {
+    expect(() => assertAppsStoreOpen(false)).not.toThrow();
+    expect(() => assertAppsStoreOpen()).not.toThrow();
+  });
+});
 
 describe("the quote: the academy, the plan and the price are the server's", () => {
   let A: Awaited<ReturnType<typeof academy>>;

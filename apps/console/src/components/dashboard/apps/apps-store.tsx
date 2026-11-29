@@ -21,6 +21,7 @@ import {
   Receipt,
   TriangleExclamation,
 } from "@gravity-ui/icons";
+import { appsStoreOpen } from "@academorix/domain";
 import { Button, Card, Label, SearchField, Switch, Tabs } from "@heroui/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useMemo, useState } from "react";
@@ -36,6 +37,7 @@ import { CopyValue } from "@/components/platform/copy-value";
 import { EmptyState } from "@/components/platform/empty-state";
 import { Notice } from "@/components/platform/notice";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
+import { APP_ENV } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
 import { formatWhen } from "../audit/kit";
@@ -185,8 +187,9 @@ export function AppsStore({ apps }: { apps: readonly AppEntry[] }) {
   const consent = parseConsentParams(params);
   const category = parseCategory(params.get("category"));
   // Requests (ACA-2606): staff asked the owners to add an app. Only whoever the server lets read
-  // the list sees the tab (`settings.billing.manage`); anyone else gets no tab, not an error.
-  const requests = useAddOnRequests();
+  // the list sees the tab (`settings.billing.manage`); anyone else gets no tab, not an error. Not
+  // asked at all in a production build while the Apps store is closed there.
+  const requests = useAddOnRequests(appsStoreOpen(APP_ENV === "production"));
   const seesRequests = requests.isSuccess;
   const asked = params.get("tab");
   const tab =

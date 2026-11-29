@@ -452,7 +452,7 @@ export namespace src {
     /**
      * Why the drawer offers neither Install nor Request.
      */
-    export type InstallRefusal = "coming" | "unlisted" | "included" | "not_sold" | "unpriced" | "running" | "not_staff"
+    export type InstallRefusal = "coming" | "unlisted" | "included" | "not_sold" | "unpriced" | "running" | "not_staff" | "billing_pending"
 
     /**
      * ISO-8601 timestamp (UTC).

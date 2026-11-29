@@ -2,9 +2,11 @@ import {
   ACADEMY_PLAN_IDS,
   ADD_ONS,
   ADD_ON_ASKS_FAMILY_CONSENT,
+  ADD_ON_BILLING_READY,
   addOnDataAccess,
   addOnStatusChipKey,
   addOnStoreStatus,
+  appsStoreOpen,
   firstInvoiceDate,
   firstPartialMonthMinor,
   installDecision,
@@ -27,6 +29,8 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, holdsAsStaff, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { assertFakesAllowed } from "../../lib/provider-mode";
+import { isProductionEnv } from "../../lib/stripe-mode";
 import { academyAddOnList, startAddOn, type AcademyAddOnWire } from "./add-ons";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
@@ -54,9 +58,14 @@ import { planOf } from "./plans";
  *                                              the console's Apps page, Requests tab
  *   POST /tenancy/add-on-requests/:id/decline  decline one (`settings.billing.manage`)
  *
- * The first partial month is computed here from the price and today (`firstPartialMonthMinor`); the
- * invoice of the 1st carries it. Storage for requests: `add_on_requests` (migration 71), RLS per
- * academy; ids, a plan word, integer amounts and times only (names are read from identity).
+ * The first partial month is computed here from the price and today (`firstPartialMonthMinor`).
+ * Nothing charges a console install yet (no add-on line in tenancy's billing), so while
+ * `ADD_ON_BILLING_READY` is off every paid app is refused as `billing_pending`, for owners and
+ * staff alike, and install re-checks it before anything starts: an app is never turned on as a
+ * purchase that no invoice carries (ACA-2606 D1). All five endpoints answer `not_found` in
+ * production while the Apps store is closed there (`appsStoreOpen`, D2). Storage for requests:
+ * `add_on_requests` (migration 71), RLS per academy; ids, a plan word, integer amounts and times
+ * only (names are read from identity).
  */
 
 // ── wire ────────────────────────────────────────────────────────────────────────────────────
@@ -167,6 +176,7 @@ const REFUSAL_MESSAGE: Record<InstallRefusal, string> = {
   unpriced: "this app has no price on your plan: ask Academorix about it",
   running: "this app is already on",
   not_staff: "only staff of this academy can add or ask for an app",
+  billing_pending: "paid apps can't be added from the console yet: ask Academorix to add it",
 };
 
 const REFUSAL_CODE = {
@@ -177,6 +187,7 @@ const REFUSAL_CODE = {
   unpriced: "tenancy_add_on_unpriced",
   running: "tenancy_add_on_running",
   not_staff: "tenancy_add_on_staff_only",
+  billing_pending: "tenancy_add_on_billing_pending",
 } as const satisfies Record<InstallRefusal, string>;
 
 function refused(why: InstallRefusal): Error {
@@ -184,6 +195,32 @@ function refused(why: InstallRefusal): Error {
   if (why === "not_staff") return coded.permissionDenied(REFUSAL_CODE[why], REFUSAL_MESSAGE[why]);
   return coded.failedPrecondition(REFUSAL_CODE[why], REFUSAL_MESSAGE[why]);
 }
+
+// ── the switches ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The Apps store is closed in production until the owner opens it (`APPS_STORE_IN_PRODUCTION`):
+ * every endpoint here then answers `not_found`, as if it were not there. `production` is the
+ * environment's own kind (staging is not production).
+ */
+export function assertAppsStoreOpen(production: boolean = isProductionEnv()): void {
+  if (!appsStoreOpen(production))
+    throw coded.notFound("tenancy_apps_store_closed", "the apps store is not open here");
+}
+
+let billingReadyOverride: boolean | null = null;
+
+/**
+ * The test seam for `ADD_ON_BILLING_READY`: the install path's tests run it as it will run once
+ * add-on billing lands. Refused outside `encore test` and previews; null restores the switch.
+ */
+export function overrideAddOnBillingReady(ready: boolean | null): void {
+  if (ready !== null) assertFakesAllowed("overrideAddOnBillingReady");
+  billingReadyOverride = ready;
+}
+
+/** Whether a paid add-on added here would be charged (the switch, or a test's override). */
+export const addOnBillingReady = (): boolean => billingReadyOverride ?? ADD_ON_BILLING_READY;
 
 /** The catalogue id from the path, or `not_found` (no other shape is accepted). */
 export function catalogueAddOn(raw: string): AddOnId {
@@ -272,7 +309,14 @@ export async function buildQuote(
   const running = (await academyAddOnList(a.tenantID)).some((x) => x.id === id && x.active);
   const offer: InstallOffer = plan ? installOffer(id, plan.plan) : { kind: "unpriced" };
   const canManage = can(a, "settings.billing.manage", academyRoot(a));
-  const decision = installDecision({ status, offer, running, canManage, isStaff: isStaff(a) });
+  const decision = installDecision({
+    status,
+    offer,
+    running,
+    canManage,
+    isStaff: isStaff(a),
+    billingReady: addOnBillingReady(),
+  });
   const access = addOnDataAccess(id);
   const firstPartial = firstPartialMonthMinor(offer, now);
   const mine = pending[0];
@@ -317,6 +361,7 @@ export const addOnInstallQuote = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/add-ons/:addOn/install" },
   async (req: { addOn: string }): Promise<InstallQuoteWire> =>
     guard(async () => {
+      assertAppsStoreOpen();
       const a = tenantCaller();
       if (!isStaff(a)) throw refused("not_staff");
       return buildQuote(a, catalogueAddOn(req.addOn));
@@ -328,6 +373,7 @@ export const installAddOn = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/add-ons/:addOn/install" },
   async (req: InstallAddOnRequest): Promise<InstallAddOnResponse> =>
     guard(async () => {
+      assertAppsStoreOpen();
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", academyRoot(a));
       const id = catalogueAddOn(req.addOn);
@@ -342,6 +388,8 @@ export const installAddOn = api(
         async () => {
           const quote = await buildQuote(a, id);
           if (quote.decision !== "install") throw refused(quote.refusal ?? "unlisted");
+          // Never a paid app nothing charges for, whatever the quote said (D1).
+          if (!addOnBillingReady()) throw refused("billing_pending");
           const started = await startAddOn({
             tenantId: a.tenantID,
             addOn: id,
@@ -419,6 +467,7 @@ export const requestAddOn = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/add-ons/:addOn/requests" },
   async (req: RequestAddOnRequest): Promise<AddOnRequestWire> =>
     guard(async () => {
+      assertAppsStoreOpen();
       const a = tenantCaller();
       if (!holdsAsStaff(a, "approvals.request")) throw refused("not_staff");
       const id = catalogueAddOn(req.addOn);
@@ -477,6 +526,7 @@ export const addOnRequests = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/add-on-requests" },
   async (): Promise<{ requests: AddOnRequestWire[] }> =>
     guard(async () => {
+      assertAppsStoreOpen();
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", academyRoot(a));
       const rows = await withTenant(await getOrm(), a, (em) =>
@@ -502,6 +552,7 @@ export const declineAddOnRequest = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/add-on-requests/:id/decline" },
   async (req: DeclineAddOnRequestRequest): Promise<AddOnRequestWire> =>
     guard(async () => {
+      assertAppsStoreOpen();
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", academyRoot(a));
       // A malformed or wrong-kind id is invalid_argument; another academy's is simply not found.

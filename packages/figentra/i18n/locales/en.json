@@ -31799,6 +31799,7 @@
   "console.apps.install.refused.unpriced": "{name} has no price on your plan. Ask Academorix about it.",
   "console.apps.install.refused.running": "{name} is already on.",
   "console.apps.install.refused.not_staff": "Only staff of this academy can add or ask for an app.",
+  "console.apps.install.refused.billing_pending": "{name} can't be added from the console yet: paid apps open here once their billing is ready. Ask Academorix to add it for you.",
   "console.apps.install.done.title": "{name} is on",
   "console.apps.install.done.next": "It shows on the invoice of the 1st.",
   "console.apps.install.done.toast": "{name} added",

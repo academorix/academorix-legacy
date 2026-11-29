@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { ACADEMY_PLAN_IDS } from "./academy-plans";
 import {
+  ADD_ON_BILLING_READY,
   ADD_ON_DATA_ACCESS,
+  APPS_STORE_IN_PRODUCTION,
+  appsStoreOpen,
   ADD_ON_STATUS_SLUG,
   STORE_DATA_KINDS,
   addOnDataAccess,
@@ -166,6 +169,7 @@ describe("the decision", () => {
     running: false,
     canManage: true,
     isStaff: true,
+    billingReady: true,
   };
 
   it("an owner installs, staff who may not manage billing request, anyone else is refused", () => {
@@ -203,6 +207,30 @@ describe("the decision", () => {
     ).toEqual({ kind: "refused", why: "not_sold" });
   });
 
+  it("while add-on billing is not ready nobody adds or asks for a paid app (ACA-2606 D1)", () => {
+    const held = { ...base, billingReady: false };
+    expect(installDecision(held)).toEqual({ kind: "refused", why: "billing_pending" });
+    expect(installDecision({ ...held, canManage: false })).toEqual({
+      kind: "refused",
+      why: "billing_pending",
+    });
+    // The other refusals still say what they always said.
+    expect(installDecision({ ...held, canManage: false, isStaff: false })).toEqual({
+      kind: "refused",
+      why: "not_staff",
+    });
+    expect(installDecision({ ...held, status: "coming" })).toEqual({
+      kind: "refused",
+      why: "coming",
+    });
+    expect(installDecision({ ...held, offer: { kind: "included" } })).toEqual({
+      kind: "refused",
+      why: "included",
+    });
+    // Nothing charges a console install yet, so the switch stays off until the charge lands.
+    expect(ADD_ON_BILLING_READY).toBe(false);
+  });
+
   it("the store shows Install only on a Live or Beta app with a price", () => {
     expect(storeShowsInstall("live", price(2_900))).toBe(true);
     expect(storeShowsInstall("beta", price(2_900))).toBe(true);
@@ -226,5 +254,18 @@ describe("what it reads and changes", () => {
   it("an add-on the store does not list has no disclosure", () => {
     expect(addOnDataAccess("basic_look")).toBeNull();
     expect(addOnDataAccess("own_domain")?.changes).toEqual(["academy_address"]);
+  });
+});
+
+describe("the production switch", () => {
+  it("is off: production is closed, every other environment is open", () => {
+    expect(APPS_STORE_IN_PRODUCTION).toBe(false);
+    expect(appsStoreOpen(true)).toBe(false);
+    expect(appsStoreOpen(false)).toBe(true);
+  });
+
+  it("opening it opens production too", () => {
+    expect(appsStoreOpen(true, true)).toBe(true);
+    expect(appsStoreOpen(false, true)).toBe(true);
   });
 });

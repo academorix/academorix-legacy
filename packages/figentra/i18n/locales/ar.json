@@ -31799,6 +31799,7 @@
   "console.apps.install.refused.unpriced": "ليس لـ {name} سعر على خطتك. اسأل Academorix عنه.",
   "console.apps.install.refused.running": "{name} مفعّل بالفعل.",
   "console.apps.install.refused.not_staff": "وحدهم موظفو هذه الأكاديمية يستطيعون إضافة تطبيق أو طلبه.",
+  "console.apps.install.refused.billing_pending": "لا يمكن إضافة {name} من لوحة التحكم بعد: تُفتح التطبيقات المدفوعة هنا عندما تجهز فوترتها. اطلب من Academorix إضافته لك.",
   "console.apps.install.done.title": "{name} مفعّل",
   "console.apps.install.done.next": "يظهر على فاتورة يوم 1 من الشهر.",
   "console.apps.install.done.toast": "أُضيف {name}",

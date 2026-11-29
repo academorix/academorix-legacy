@@ -1,5 +1,6 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useFlag } from "@academorix/api/react";
+import { appsStoreOpen } from "@academorix/domain";
 import {
   Component,
   isValidElement,
@@ -24,6 +25,7 @@ import {
 import { lastRoute } from "@/components/dashboard/settings/last-route";
 import { SettingsBackdropFrame } from "@/components/platform/settings-window/backdrop";
 import { closeTarget } from "@/components/platform/settings-window/model";
+import { APP_ENV } from "@/lib/config";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
 import {
@@ -395,7 +397,10 @@ const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
 const AppsPage = named(() => import("@/components/dashboard/apps/apps-page"), "AppsPage");
-// The Apps store's install hand-off (ACA-2606): /apps/<appId> opens the app's install drawer.
+// The Apps store's install hand-off (ACA-2606): /apps/<appId> opens the app's install drawer. Not a
+// route in a production build while the store is closed there (the same switch as the store's
+// pages and tenancy's install endpoints, `APPS_STORE_IN_PRODUCTION` in @academorix/domain).
+const APPS_STORE_OPEN = appsStoreOpen(APP_ENV === "production");
 const AppInstallPage = named(
   () => import("@/components/dashboard/apps/install-drawer"),
   "AppInstallPage",
@@ -1728,10 +1733,14 @@ export const routes: RouteObject[] = [
             element: page("console.apps.streaming.title", <StreamingAppPage />),
           },
           // The store hands off with the app's id only; the server decides the rest (ACA-2606).
-          {
-            path: "apps/:appId",
-            element: page("console.apps.install.pageTitle", <AppInstallPage />),
-          },
+          ...(APPS_STORE_OPEN
+            ? [
+                {
+                  path: "apps/:appId",
+                  element: page("console.apps.install.pageTitle", <AppInstallPage />),
+                },
+              ]
+            : []),
           { path: "search", element: page("console.search.title", <SearchResults />) },
           {
             path: "me/notifications",

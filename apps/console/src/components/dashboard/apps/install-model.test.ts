@@ -7,6 +7,7 @@ import {
   priceParts,
   primaryAction,
   shownRole,
+  shownStep,
   stepStatuses,
   type OfferFacts,
   type QuoteFacts,
@@ -108,4 +109,17 @@ test("the line under the academy names the most senior role; plans that include 
   assert.equal(shownRole(["coach"]), "coach");
   assert.equal(shownRole(["something_new"]), null);
   assert.deepEqual(includedPlans(["business", "enterprise"]), ["business", "enterprise"]);
+});
+
+test("the address's step shows, except a refused app stays on Academy and On needs a finished install", () => {
+  assert.equal(shownStep("academy", "install", false), "academy");
+  assert.equal(shownStep("access", "install", false), "access");
+  assert.equal(shownStep("access", "request", false), "access");
+  // A reload or a link can't jump to "is on", nor past a refusal to the price.
+  assert.equal(shownStep("on", "install", false), "access");
+  assert.equal(shownStep("access", "refused", false), "academy");
+  assert.equal(shownStep("on", "refused", false), "academy");
+  // Once this drawer added it (the quote then says running), the last step stays.
+  assert.equal(shownStep("on", "refused", true), "on");
+  assert.equal(shownStep("academy", "install", true), "on");
 });

@@ -31566,6 +31566,7 @@
   "console.apps.install.refused.unpriced": "У {name} нет цены на вашем плане. Спросите Academorix.",
   "console.apps.install.refused.running": "{name} уже включено.",
   "console.apps.install.refused.not_staff": "Добавить или запросить приложение могут только сотрудники этой академии.",
+  "console.apps.install.refused.billing_pending": "{name} пока нельзя добавить из консоли: платные приложения откроются здесь, когда для них будет готова оплата. Попросите Academorix добавить его для вас.",
   "console.apps.install.done.title": "{name} включено",
   "console.apps.install.done.next": "Оно появится в счёте от 1-го числа.",
   "console.apps.install.done.toast": "{name}: добавлено",

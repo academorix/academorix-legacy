@@ -18,6 +18,7 @@ const { addOnStatus, addOnKey, pricedOn, storeShelves } =
 const { ADDON_OF, ADDON_SLUGS, addOnChipKey } =
   await import("../lib/marketing/content/docs/land/addons-prices.ts");
 const {
+  APPS_STORE_IN_PRODUCTION: DOMAIN_IN_PRODUCTION,
   ADD_ON_STATUS_SLUG,
   ADD_ON_DATA_ACCESS,
   addOnOfStoreAppId,
@@ -30,6 +31,7 @@ const { ADD_ONS } = await import("../../../packages/academorix/domain/src/pricin
 const { ACADEMY_PLAN_IDS } =
   await import("../../../packages/academorix/domain/src/academy-plans.ts");
 const { STORE_APP_SOURCES } = await import("../lib/apps-store/catalogue-source.ts");
+const { APPS_STORE_IN_PRODUCTION } = await import("../lib/apps-store/hosts.mjs");
 
 const IDS = Object.keys(ADD_ONS);
 const CONSOLE = "https://console.academorix.com";
@@ -140,5 +142,11 @@ describe("the store page and the console drawer disclose the same access", () =>
       const { reads, changes, never } = row.access;
       assert.deepEqual({ reads, changes, never }, ADD_ON_DATA_ACCESS[row.ref.id], row.ref.id);
     }
+  });
+});
+
+describe("one production switch for the store, the console drawer and the install endpoints", () => {
+  it("the store's switch (hosts.mjs) equals the domain's that the console and tenancy read", () => {
+    assert.equal(APPS_STORE_IN_PRODUCTION, DOMAIN_IN_PRODUCTION);
   });
 });

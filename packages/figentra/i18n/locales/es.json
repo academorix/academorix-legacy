@@ -33869,6 +33869,7 @@
   "console.apps.install.refused.unpriced": "{name} no tiene precio en tu plan. Pregunta a Academorix.",
   "console.apps.install.refused.running": "{name} ya está activada.",
   "console.apps.install.refused.not_staff": "Solo el personal de esta academia puede añadir o pedir una app.",
+  "console.apps.install.refused.billing_pending": "{name} aún no se puede añadir desde la consola: las apps de pago se abren aquí cuando su facturación esté lista. Pide a Academorix que lo añada por ti.",
   "console.apps.install.done.title": "{name} está activada",
   "console.apps.install.done.next": "Aparece en la factura del día 1.",
   "console.apps.install.done.toast": "{name} añadida",

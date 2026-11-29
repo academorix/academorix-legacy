@@ -30,6 +30,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Choose a component in order: platform primitive, (console) a `@stackra/ui` base component, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | A pattern not in this file is added here first, then built | [top](#ui-standard--one-look-across-every-surface), [§7](#7-how-it-is-enforced) |
+| MUST | Every product app on a path of the academy host (Venue `apps/venue`, the Website editor `apps/website-editor`) uses the console's brand package, tokens, HeroUI / Pro, rail and states; shared parts come from `@academorix/web-ui`, `@academorix/console-kit` or a named shared package, never copied; one rich-text editor (the platform `RichTextEditor`); the console links out with "Open <product> →" entries | [5k](#5k-product-apps-on-a-path) |
 | MUST | A redesign (a full page, a new section, a new visual style, new motion) is designed in the Academorix product artifact first, linked on the issue and labelled `needs-design` until the design is there; pure fixes build directly | [Design first](#redesigns-design-first-aca-2324) |
 
 **Foundations**
@@ -334,6 +335,7 @@ holds the detail; the section wins if a line here reads differently.
 | Tag | Rule | See |
 | --- | --- | --- |
 | MUST | The console first load stays inside its locked gzip budget; heavy parts load lazily | [5g.13](#5g13-performance-that-the-person-feels) |
+| MUST | Until 16 Dec 2026 a train that grows the console's deploy-like total cuts as much in the same train (no-growth rule) | [5g.13](#5g13-performance-that-the-person-feels) |
 | MUST | The landing keeps its Lighthouse budgets | [5g.13](#5g13-performance-that-the-person-feels) |
 | MUST | No layout shift; a press answers within a frame; long lists virtualise | [5g.13](#5g13-performance-that-the-person-feels) |
 
@@ -399,6 +401,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Console + desktop (`apps/console`, `apps/operator`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
 | Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
 | Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
+| Product apps on a path of the academy host (`apps/venue` at `/venue/*`, `apps/website-editor` at `/website/*`; ADR 0079 and its amendment; section 5k) | the console's stack: `@stackra/ui` base components themed by the same bridge, `@heroui/react` v3 + `@heroui-pro/react`, shared parts from `@academorix/web-ui` and `@academorix/console-kit` | Tailwind v4, `@academorix/brand` tokens and the academy theme from `@academorix/theming`, the console's fonts | a local copy of a console part, an import from `apps/console`, a look of its own |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
 | Academy sites (`apps/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
@@ -1690,7 +1693,8 @@ mobile lane (ACA-2333), which reuses the piece model rather than copying it.
 ## 5d. Full-screen editors with a live preview (the Website editor)
 
 The academy Website editor (`/website`, behind `sites.builder`; `apps/console/src/components/website/`,
-plan `docs/plans/sites-builder-2026-11-12.md` §3) is the pattern for any editor whose result is a
+moving to its own app `apps/website-editor` on the same path, 5k; plan `docs/plans/sites-builder-2026-11-12.md` §3)
+is the pattern for any editor whose result is a
 whole surface (a site, later an email or a form). It reuses the primitives above; these are the
 parts it adds, and the next editor of the kind reuses them rather than drawing its own.
 
@@ -2193,6 +2197,9 @@ stored video stays in Qatar (Doha) (ADR 0073 EU GPU addendum, 27 Nov 2026).
 - Anything that opens a new browser tab, another app, a provider's site, an email client or a download ends
   with the new-tab mark, and its accessible name ends "(opens in a new tab)". Navigation inside the console
   never carries the mark.
+- A product app on a path of the same host (5k: "Open Venue →", "Open Website editor →") is not "another app"
+  here: it opens in the same tab with the arrow and no new-tab mark. In the desktop app, where it opens the system
+  browser, it carries the mark.
 
 ### Danger actions
 
@@ -3324,6 +3331,10 @@ budget.
 - **MUST** The console's first load stays inside its gzip budget (locked at 1341 KiB and lowered 5 % per release;
   total tripwire and largest chunk in `ci/scripts/console-bundle-budget.json`). A heavy part (maps, charts, the
   editor) loads lazily on the screen that uses it.
+- **MUST** No-growth rule (CTO, 28 Nov 2026, until 16 Dec 2026): any train that grows the console's total (the
+  deploy-like measurement of `console-bundle-budget.mjs`) cuts at least as much in the same train, so the total
+  never ends a train higher than it started. Each train reports its console delta. The budget numbers, the
+  restore line and the tools do not change for this rule.
 - **MUST** The landing keeps its Lighthouse budgets (accessibility 95, SEO 100 blocking; performance and best
   practices warn under 0.9, `apps/web/figentra.yaml`).
 - **MUST** No layout shift: images, video, embeds and carousels reserve their box (width and height or an aspect
@@ -3504,6 +3515,70 @@ Native on mobile. These are the only written exceptions; anything else is added 
   search engines), styled by the C look; controls that change state are plain elements drawn by the
   `@academorix/theming/site` compounds, never a component library.
 
+## 5k. Product apps on a path
+
+A product that leaves the console to keep the console small (owner, 28 Nov 2026; CTO ruling, ADR 0079 and its
+amendment of 28 Nov 2026) becomes its own app on a path of the same host, on every console host. To the person it is
+still the console. These rules hold for every product app on a path, the same way; every other rule in this file
+holds there too.
+
+| Product | App | Path | Design canvas | Catalogue part | Shared-parts list |
+| --- | --- | --- | --- | --- | --- |
+| Venue | `apps/venue` | `/venue/*` | `venue-canvas` | `venue` | `docs/plans/aca-2653-shared-parts.md` |
+| Website editor | `apps/website-editor` | `/website/*` | `sites-canvas` | `website` | `docs/plans/website-editor-shared-parts.md` (W1) |
+
+A new product app joins by a row in ADR 0079's table (the rule for adding a prefix is there) and a row here, in the
+same change; nothing below is rewritten per product.
+
+- **MUST** One look with the console. The same brand package (`@academorix/brand`), the academy theme from
+  `@academorix/theming`, the same fonts, the same stack (section 2: `@stackra/ui` base components themed by the
+  same bridge, HeroUI v3 and HeroUI Pro), light, dark and right to left. Its screens are built from its design
+  canvas (the table above), and where a board and this file disagree, this file wins. A product whose editor's
+  result is a whole surface keeps that editor's frame, top bar and behaviour (the Website editor: 5d); the folded
+  rail beside it follows the product's shell boards (`sites-canvas` `Rail` and `Main`).
+- **MUST** The console's shell. The rail (`Rail`, folded to icons on the product with its item marked as current),
+  the slim top bar with the breadcrumb, the scope switcher in the rail head (5g.3), the lock screen ("Lock screen
+  (console and Ops)") and the states (empty, loading, error and no access, 5g.7 and 5g.8) look and behave as in the
+  console. A way back to the console sits in the rail head (the academy's lockup), and each console item in the
+  rail is a full-document link to the console.
+- **MUST** Shared parts come from a package, never a copy. A part two apps draw lives in `@academorix/web-ui` (it
+  may say "Academorix") or `@academorix/console-kit` (product-neutral, no router or API), or in the named shared
+  package (`@academorix/logic`, `@academorix/theming`, `@academorix/api`); a part only one product draws stays in that
+  product app. No app imports another (`apps/console`, `apps/venue`, `apps/website-editor`). A part that is still in
+  the console moves to the package first, in its own commit, and the console switches to it. The product's
+  shared-parts list (the table above) names every part, file by file, before its views move.
+- **MUST** One rich-text editor everywhere (CTO ruling, 28 Nov 2026): the platform `RichTextEditor` (today
+  `apps/console/src/components/platform/rich-text`, built on HeroUI with no editor library) with the toolbar by use
+  (5g.6). A product app that needs it takes it from the shared package it moves to, never a copy, and never a second
+  editor: no tiptap or ProseMirror, no HeroUI Pro `rich-text-editor`. What a product needs beyond it (the Website
+  editor's news post: pictures and embeds) is added to that one editor, behind its capabilities, for every surface.
+- **MUST** Words from the catalogue, in the product's own part (`locales/<lang>/<part>.json`, 15 languages: Venue
+  `venue.json`, the Website editor `website.json`), never from the console's catalogue and never in a component.
+- **MUST** The console links out with "Open <product> →" entries: "Open Venue →", "Open Website editor →" and, for
+  a part of a product with its own address, its own words ("Open Website widgets →" to `/website/widgets`). An entry
+  sits in the place the product's nav item, settings card or link had (Venue: Today rail, Schedule; the Website
+  editor: the Settings → Website card, the old-page notice on Settings → Website and Branding, the Teams page, the
+  settings registry and the connect page's "Manage") and in ⌘K. It is a plain link with the product's icon, the
+  words and the arrow ("Action links and the new-tab mark"), never colour alone. It opens in the same tab with a
+  full-document load (⌘-click opens a new tab, as browsers do), never a client-side navigation; any other path the
+  console turns into a link (the notification inbox, ⌘K results, help links) is checked against the product
+  prefixes and becomes a full-document load the same way. It shows only when the server opens the product's area,
+  module or flag (Venue: `facilities.view` and the `facilities` module; the Website editor: the `website` area with
+  the `sites.builder` flag, widgets with `sites.widgets`); the console never recomputes the permission. In the
+  desktop app it opens the system browser and carries the new-tab mark, until the desktop shell can host the
+  product.
+- **MUST** The product's look stays in the product. No product code, route, string or dependency stays in the
+  console bundle (ADR 0079 guards, one row per product); the console keeps only the entries, the old addresses as
+  full-document redirects (`/teams/website` → `/website/teams`), a `<prefix>/*` stub and the sign-in round trip
+  (`/sign-in?next=/venue/…`, `/sign-in?next=/website/…`). A page the product links back to the console with, such as
+  the connect approval page (`/connect/:platform`), stays a console page.
+- **MUST** Leaving a product for the console is a full-document load. A product with work not yet saved keeps the
+  browser's leave warning (`beforeunload`) until the save lands, as well as the in-app ask of section 5 "Confirming
+  (one rule)"; a product that holds a server-side session open (the Website editor's site preview) ends it on
+  `pagehide` and on sign-out.
+- **SHOULD** The product's wall view (Venue: `/venue/wall`) follows Oversight's wall rules (5h): no shell, nothing
+  under 18 px, no control that needs a pointer besides the way back.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
@@ -3559,6 +3634,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
 | 28 Nov 2026 | One rich text editor in every product app: the platform `RichTextEditor`, no other editor library (TipTap, ProseMirror, HeroUI Pro's TipTap-based `rich-text-editor`); website news posts moved onto it (CTO ruling on FIG-88, ACA-2643; 5g.6, rules index) |
+| 28 Nov 2026 | Product apps on a path, for every product app: the table of apps (Venue at `/venue/*`, the Website editor at `/website/*`, ADR 0079 amendment), the "Open <product> →" entries and the links the console turns into full-document loads, shared parts from a package never copied, one rich-text editor (the platform `RichTextEditor`, CTO ruling 28 Nov) named in 5g.6 too; 5k's anchor is now `#5k-product-apps-on-a-path` (5k, section 2, 5d, "Action links and the new-tab mark"; the Website editor move, ACA-2653) |
+| 28 Nov 2026 | Product apps on a path of the academy host (Venue at `/venue/*`, ADR 0079): the console's look, shell and states, shared parts from `@academorix/web-ui` / `@academorix/console-kit` never copied, the console's one "Open Venue →" entry (5k, section 2, "Action links and the new-tab mark"; ACA-2653) |
+| 28 Nov 2026 | Console no-growth rule until 16 Dec 2026: a train that grows the console total cuts as much in the same train; no budget number or tool changed (5g.13; CTO, ACA-2653) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |

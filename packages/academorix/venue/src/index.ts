@@ -15,4 +15,5 @@ export * from "./samples/index";
 export * from "./edit/index";
 export * from "./live";
 export * from "./pins";
+export * from "./tour";
 export * from "./planner/index";

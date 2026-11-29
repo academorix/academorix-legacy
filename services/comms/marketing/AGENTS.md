@@ -42,6 +42,10 @@
   read / written through `settings.ts`; credentials are never
   marketing's (notifications owns the SMS port and its encrypted credentials).
 
+- The website's venue tour (LV9, `site-tours.ts`, `GET /sites/tours?host=`, public): the host is resolved by
+  `liveAcademy` (site-news.ts) and the tour comes only from facilities' `siteVenueTours`, which holds the gate (flag
+  `facilities.venueTour`) and builds it from places only. Never add a field there that facilities did not send.
+
 ## PII
 
 | Data                                    | Table                   | Class    | Notes                                                                         |

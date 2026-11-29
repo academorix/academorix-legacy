@@ -1627,6 +1627,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "venue.draft_saved": a("Venue plan draft saved", "facilities", "venue", "update"),
   "venue.published": a("Venue plan published", "facilities", "venue", "transition"),
   "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
+  // The virtual tour on the academy's website (LV9; behind `facilities.venueTour`): switches and counts, never a name.
+  "venue.tour_updated": a("Venue tour on the website changed", "facilities", "venue", "update"),
   // Venue income (wave 6; behind `facilities.hireIncome`): ids, words and numbers only, never a hirer's contact or a name
   "hire.terms_set": a("Hire terms of a space set", "facilities", "facility", "update"),
   "hire.terms_off": a("A space taken off hire", "facilities", "facility", "update"),

@@ -118,6 +118,19 @@ export const FIELD_CLASSES = defineFieldClasses({
     publishedBy: "internal",
     publishedAt: "internal",
   },
+  // The virtual tour (LV9): which model spaces the website shows; ids and switches only.
+  VenueTourRow: {
+    venueId: "internal",
+    tenantId: "internal",
+    scopeId: "internal",
+    scopePath: "internal",
+    published: "public",
+    spaceIds: "internal",
+    showLocation: "public",
+    version: "internal",
+    updatedBy: "internal",
+    updatedAt: "internal",
+  },
   HireTermsRow: {
     resourceId: "internal",
     tenantId: "internal",

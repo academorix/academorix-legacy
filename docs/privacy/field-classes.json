@@ -11,14 +11,14 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 398,
-  "fields": 4662,
-  "classed": 804,
+  "entities": 399,
+  "fields": 4672,
+  "classed": 814,
   "missing": 0,
   "unknown": 0,
   "byClass": {
-   "public": 6,
-   "internal": 720,
+   "public": 8,
+   "internal": 728,
    "personal": 44,
    "special": 28,
    "secret": 6
@@ -367,6 +367,23 @@
       "updatedAt": "internal",
       "updatedBy": "internal",
       "venueId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "VenueTourRow": {
+     "table": "venue_tours",
+     "fields": {
+      "published": "public",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "showLocation": "public",
+      "spaceIds": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "venueId": "internal",
+      "version": "internal"
      },
      "missing": [],
      "unknown": []

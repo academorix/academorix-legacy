@@ -14,6 +14,15 @@
   title, a hirer or any person (L2). A new field there needs the same proof in `venues-live.test.ts`.
 - Venue writes update `WHERE draft_version = <expected>`; never go back to read-compare-write. Autosave audit is coalesced (see README).
 - Venue income (`hire-*.ts`, flag `facilities.hireIncome`, off everywhere): every endpoint calls `requireHireOn` first and answers `not_found` while the flag is off for the caller's academy, before any read or write (a caller with no academy, such as an operator, is refused by the session check first). The pure rules (`validateTerms`, `validateExtra`) are the domain package's: never re-implement them. A price is integer minor units. `hire_terms` and `hire_extras` hold no person; a hirer's contact is on `hire_quotes` (PII table below). Hire writes carry the optimistic version in the UPDATE; the audit holds ids, words and numbers, never an extra's name.
+- The virtual tour (LV9, ACA-1496, `venue-tour.ts`, flag `facilities.venueTour`, off everywhere): `venue_tours` holds a
+  manager's choice per venue (model space ids, published, show location), never a person. `venueTour` / `setVenueTour`
+  call `requireTourOn` first (`not_found` while off), then `facilities.manage` at the venue's scope; writes carry the
+  optimistic version in the UPDATE, are idempotent and audited as `venue.tour_updated` with switches and counts only.
+  The website reads `siteVenueTours` (internal, no caller, tenant resolved by marketing from the host): an empty list
+  while the flag is off, the tour unpublished, the venue has no published plan or is archived. The tour is ALWAYS
+  built by `publicTourModel` (@academorix/venue) from the latest published version: the chosen spaces only, no
+  `resourceId`, no gate note, no fixture name, no pin unless chosen. A new field on that wire needs the same proof in
+  `venue-tour.test.ts`.
 - Quotes (slice 3, `hire-quotes.ts`): `facilities.manage` only (read too), at the space's scope (no space: academy level). Number `QT-<year>-NNNN` comes from `hire_quote_counters` in the insert's own transaction (never read-then-write). Money and lines come only from the domain's `hireQuoteLines` / `quoteTotals`; a hire is VAT included and paid in full, other kinds VAT added; the VAT rate is the academy's own, read by the server from its invoicing entity (`hire-tax.ts` `academyVat`; no entity = `facilities_hire_quote_needs_invoicing_entity`, never a guessed rate, never a request field) and the number's year is the academy's calendar year in its zone. A status moves only along `canMoveQuote`; `viewed` / `accepted` are the hirer's side (slice 4), never set here. Replace is one transaction. A hirer's name, organisation, email and phone and a line's free-text name never reach the audit, a log or an error message.
 
 ## PII

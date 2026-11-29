@@ -161,6 +161,27 @@ export const VenueVersionRow = defineEntity({
 });
 
 /**
+ * The virtual tour of a venue on the academy's website (LV9, ACA-1496; flag `facilities.venueTour`): which spaces of
+ * the published model the academy shows, one row per venue (no row = no tour). Places only, never a person.
+ */
+export const VenueTourRow = defineEntity({
+  name: "VenueTourRow",
+  tableName: "venue_tours",
+  filters: scopedFilters(),
+  properties: {
+    venueId: publicIdPk("resource").fieldName("venue_id"),
+    ...scopedColumns(),
+    published: p.boolean(),
+    /** Model space ids (not schedule ids), each once. */
+    spaceIds: p.json<string[]>(),
+    showLocation: p.boolean(),
+    version: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/**
  * Venue income, slice 2 (wave 6; flag `facilities.hireIncome`): the terms of a space for hire, one row per space
  * (no row = not for hire). Integer minor units elsewhere; no hirer data here (that arrives with quotes, slice 3).
  */
@@ -258,6 +279,7 @@ export const ENTITIES = [
   HireSeriesRow,
   VenueModelRow,
   VenueVersionRow,
+  VenueTourRow,
   HireTermsRow,
   HireExtraRow,
   HireQuoteRow,
@@ -268,6 +290,7 @@ export type Booking = InferEntity<typeof BookingRow>;
 export type HireSeries = InferEntity<typeof HireSeriesRow>;
 export type VenueModelRecord = InferEntity<typeof VenueModelRow>;
 export type VenueVersion = InferEntity<typeof VenueVersionRow>;
+export type VenueTourRecord = InferEntity<typeof VenueTourRow>;
 export type HireTermsRecord = InferEntity<typeof HireTermsRow>;
 export type HireExtraRecord = InferEntity<typeof HireExtraRow>;
 export type HireQuoteRecord = InferEntity<typeof HireQuoteRow>;

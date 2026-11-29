@@ -30,6 +30,7 @@ against scheduling's sessions by the same conflict engine.`,
       "HireSeriesRow",
       "VenueModelRow",
       "VenueVersionRow",
+      "VenueTourRow",
       "HireTermsRow",
       "HireExtraRow",
       "HireQuoteRow",
@@ -171,6 +172,12 @@ against scheduling's sessions by the same conflict engine.`,
       { export: "purgeHirerContacts", file: "./hire-contact-retention" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "purgeHirerContactsDaily", file: "./hire-contact-retention" },
+      // the flag check (requireTourOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "venueTour", file: "./venue-tour" },
+      // the flag check (requireTourOn) runs before the permission, and the permission is checked at the venue's scope
+      { export: "setVenueTour", file: "./venue-tour" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "siteVenueTours", file: "./venue-tour" },
     ],
   },
 });

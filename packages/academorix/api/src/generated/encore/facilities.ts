@@ -763,6 +763,22 @@ export namespace facilities {
         leadMaxDays: number
     }
 
+    export interface SetVenueTourRequest {
+        idempotencyKey: string
+        /**
+         * The tour version the change was made on (0 for a venue with no tour yet).
+         */
+        version: number
+
+        published: boolean
+        /**
+         * Model space ids of the venue's published model, each once; at least one to publish.
+         */
+        spaceIds: string[]
+
+        showLocation: boolean
+    }
+
     export interface SwitchHireExtraRequest {
         idempotencyKey: string
         /**
@@ -1018,6 +1034,60 @@ export namespace facilities {
         updatedAt: string | null
     }
 
+    export interface VenueTourSpaceWire {
+        /**
+         * The model space id (not a schedule id).
+         */
+        id: string
+
+        name: string
+        kind: string
+    }
+
+    export interface VenueTourWire {
+        venueId: string
+        name: string
+        /**
+         * Shown on the academy's website.
+         */
+        published: boolean
+
+        /**
+         * The model space ids chosen, each once.
+         */
+        spaceIds: string[]
+
+        showLocation: boolean
+        /**
+         * 0 while the venue has no tour yet.
+         */
+        version: number
+
+        /**
+         * Whether the venue has a published version: a tour is built from it, so it needs one.
+         */
+        venuePublished: boolean
+
+        /**
+         * The spaces of the published model the manager can choose from; empty while it has none.
+         */
+        spaces: VenueTourSpaceWire[]
+
+        /**
+         * Chosen ids the published model no longer has (a later version removed them): they drop out of the tour.
+         */
+        missing: string[]
+
+        /**
+         * What the website shows (a `VenueModel` of @academorix/venue), or null when it shows nothing (not published, no
+         * published venue, no chosen space left). Typed `unknown` on the wire; the client package types it.
+         */
+        preview: any
+
+        canManage: boolean
+        updatedAt: string | null
+    }
+
     export interface VenueVersionWire {
         version: number
         publishedAt: string
@@ -1067,6 +1137,7 @@ export namespace facilities {
             this.setHireQuoteStatus = this.setHireQuoteStatus.bind(this)
             this.setHireTerms = this.setHireTerms.bind(this)
             this.setHireTermsOff = this.setHireTermsOff.bind(this)
+            this.setVenueTour = this.setVenueTour.bind(this)
             this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
             this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
@@ -1079,6 +1150,7 @@ export namespace facilities {
             this.venueImageryTile = this.venueImageryTile.bind(this)
             this.venueLive = this.venueLive.bind(this)
             this.venueModel = this.venueModel.bind(this)
+            this.venueTour = this.venueTour.bind(this)
             this.venueVersions = this.venueVersions.bind(this)
             this.venues = this.venues.bind(this)
         }
@@ -1824,6 +1896,15 @@ export namespace facilities {
         }
 
         /**
+         * `PUT /facilities/venues/:venueId/tour`: set the choice (`facilities.manage` at the venue). Idempotent, audited.
+         */
+        public async setVenueTour(venueId: string, params: SetVenueTourRequest): Promise<VenueTourWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/tour`, JSON.stringify(params))
+            return await resp.json() as VenueTourWire
+        }
+
+        /**
          * Settle a hire's refundable deposit after the hire ended (for a recurring hire: after its last
          * live occurrence): `release` gives it back — a wallet refund of the deposit line when it was
          * charged on an order — and `keep` records why the academy keeps it. `facilities.manage`.
@@ -2010,6 +2091,15 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/model`, undefined, {query})
             return await resp.json() as VenueModelWire
+        }
+
+        /**
+         * `GET /facilities/venues/:venueId/tour`: the choice, the spaces to choose from and what the website shows.
+         */
+        public async venueTour(venueId: string): Promise<VenueTourWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/tour`)
+            return await resp.json() as VenueTourWire
         }
 
         public async venueVersions(venueId: string): Promise<{

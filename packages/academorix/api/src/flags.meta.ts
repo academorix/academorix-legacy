@@ -354,6 +354,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "wave 6: off until the owner launches Hire, Sponsors and Rent (money and a hirer's contact details)",
     removal: "docs/plans/venue-income-backend-2026-11-17.md",
   },
+  "facilities.venueTour": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "LV9: off until the website's tour block ships (design first: no tour board yet; the open-day link waits for ACA-2673)",
+    removal: "Linear ACA-1496",
+  },
   "facilities.hireDeposits": {
     owner: "billing",
     permanent: true,

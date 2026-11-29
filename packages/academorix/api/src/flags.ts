@@ -811,6 +811,13 @@ export const CAPABILITY_FLAGS = {
    */
   "facilities.hireIncome": offEverywhere("Venue income: hire endings, extras and quotes", true),
   /**
+   * The virtual tour of a venue on the academy's website (LV9, ACA-1496): a manager chooses which spaces of the
+   * venue's published plan the website shows, and whether the map pin is shown. Places only, never a person. Off
+   * everywhere until the tour block of the website (and its board) ships: every tour endpoint answers `not_found`
+   * and the website gets no tour. A Platform Operator turns it on for one academy with a tenant override.
+   */
+  "facilities.venueTour": offEverywhere("Venue: virtual tour on the academy's website", true),
+  /**
    * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
    * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,
    * so it was held until the owner signed the flow off; on in every environment from launch (owner

@@ -324,6 +324,39 @@ export interface VenueVersionRow {
   live: boolean;
 }
 
+/** A space of the published plan a manager can show in the virtual tour (its model id, never a schedule id). */
+export interface VenueTourSpace {
+  id: string;
+  name: string;
+  kind: string;
+}
+
+/**
+ * The virtual tour of a venue on the academy's website (LV9, ACA-1496; flag `facilities.venueTour`): which spaces of
+ * the published plan the website shows and whether the map pin is shown. Places only, never a person.
+ */
+export interface VenueTourShape {
+  venueId: Id<"resource">;
+  name: string;
+  /** Shown on the academy's website. */
+  published: boolean;
+  /** The plan's space ids chosen, each once. */
+  spaceIds: string[];
+  showLocation: boolean;
+  /** 0 while the venue has no tour yet. */
+  version: number;
+  /** A tour is built from the published plan: false while the venue has none. */
+  venuePublished: boolean;
+  /** The published plan's spaces to choose from. */
+  spaces: VenueTourSpace[];
+  /** Chosen ids a later plan removed: they drop out of the tour. */
+  missing: string[];
+  /** What the website shows (no schedule link, gate note, fixture name or, unless chosen, pin); null = nothing. */
+  preview: VenueModel | null;
+  canManage: boolean;
+  updatedAt: Iso | null;
+}
+
 /** One drawn space's live state: counts and the name of what is on, never a person. */
 export interface VenueLiveSpaceState {
   status: VenueLiveStatus;
@@ -411,6 +444,21 @@ export interface FacilitiesApi {
       plotHint?: { width: number; depth: number };
     },
   ): Promise<VenueDraft>;
+  /**
+   * The virtual tour of a venue on the academy's website (LV9): the choice, the spaces of the published plan and what
+   * the website shows. `facilities.manage` at the venue; with the flag `facilities.venueTour` off it answers not_found.
+   */
+  venueTour(query: { venueId: Id<"resource"> }): Promise<VenueTourShape>;
+  /** Set the tour (`facilities.manage` at the venue; `version` 0 for a venue with no tour yet; a stale one is aborted). */
+  setVenueTour(
+    input: Idempotent & {
+      venueId: Id<"resource">;
+      version: number;
+      published: boolean;
+      spaceIds: string[];
+      showLocation: boolean;
+    },
+  ): Promise<VenueTourShape>;
   /** What is on across the venue at `at` (an ISO moment; omit for now). `facilities.view` at the venue. */
   venueLive(query: { venueId: Id<"resource">; at?: Iso }): Promise<VenueLiveShape>;
   /**

@@ -132,6 +132,7 @@ const CASES: ModuleCase[] = [
       "pathways",
       "promoteAthlete",
       "recommendForPromotion",
+      "savePathway",
       "saveProspect",
       "saveWatchList",
       "scoutingNotes",
@@ -285,10 +286,12 @@ describe("development gate performance: the card-suggestion queue stays open, it
         },
         as(w.coach),
       );
+    // The wearable proposal is for another U10 athlete: on the same athlete's `pac` it would
+    // supersede the PB's pending suggestion (supersedePending), as it would in production.
     await development.proposeCardSuggestion(
       {
-        athleteId,
-        enrollmentId: w.u10.enrollments[0] ?? "",
+        athleteId: w.u10.athletes[1] ?? "",
+        enrollmentId: w.u10.enrollments[1] ?? "",
         source: "wearable",
         attribute: "pac",
         to: 72,

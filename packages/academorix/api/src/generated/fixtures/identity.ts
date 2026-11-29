@@ -35,6 +35,8 @@ export const saveMyProfileFixture: Res<identity.ServiceClient, "saveMyProfile"> 
 /** `POST /identity/me/step-up` (identity.stepUp) */
 export const stepUpFixture: Res<identity.ServiceClient, "stepUp"> = {
   confirmedAt: "confirmedAt",
+  setCookie: "setCookie",
+  sessionToken: "sessionToken",
 };
 
 /** Every fixture of the domain by registry name, with the route that returns it. */

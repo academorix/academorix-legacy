@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2163,
-  "sourceLines": 448334,
-  "testFiles": 1270,
-  "testLines": 287051,
-  "endpoints": 2497
+  "sourceFiles": 2169,
+  "sourceLines": 449200,
+  "testFiles": 1275,
+  "testLines": 288266,
+  "endpoints": 2499
  },
  "casts": {
   "services": {
@@ -201,10 +201,10 @@
  "ceremony": {
   "apiError": 406,
   "can": 433,
-  "coded": 4222,
+  "coded": 4229,
   "defineEndpoint": 0,
-  "fromPublicId": 1712,
-  "guard": 2134,
+  "fromPublicId": 1715,
+  "guard": 2136,
   "idempotent": 657,
   "recordAudit": 569,
   "recordSystemAudit": 79,
@@ -213,7 +213,7 @@
   "withTenant": 1775
  },
  "handlers": {
-  "endpoints": 2497,
+  "endpoints": 2499,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -310,8 +310,8 @@
   },
   "isolation.test.ts": {
    "files": 43,
-   "lines": 10329,
-   "sharedLines": 2446,
+   "lines": 10336,
+   "sharedLines": 2447,
    "sharedShare": 27
   },
   "migrations.test.ts": {
@@ -857,8 +857,8 @@
    }
   },
   "identity": {
-   "sourceLines": 26632,
-   "testLines": 23257,
+   "sourceLines": 27335,
+   "testLines": 24262,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -867,10 +867,10 @@
    "ceremony": {
     "apiError": 11,
     "can": 2,
-    "coded": 212,
+    "coded": 217,
     "defineEndpoint": 0,
-    "fromPublicId": 64,
-    "guard": 111,
+    "fromPublicId": 67,
+    "guard": 112,
     "idempotent": 16,
     "recordAudit": 8,
     "recordSystemAudit": 0,
@@ -879,10 +879,10 @@
     "withTenant": 8
    },
    "handlers": {
-    "endpoints": 133,
+    "endpoints": 134,
     "median": 20,
-    "p90": 70,
-    "max": 163
+    "p90": 71,
+    "max": 167
    }
   },
   "live": {
@@ -1466,7 +1466,7 @@
    }
   },
   "support": {
-   "sourceLines": 13477,
+   "sourceLines": 13508,
    "testLines": 7011,
    "casts": {
     "asAny": 0,
@@ -1479,7 +1479,7 @@
     "coded": 102,
     "defineEndpoint": 0,
     "fromPublicId": 14,
-    "guard": 127,
+    "guard": 128,
     "idempotent": 41,
     "recordAudit": 17,
     "recordSystemAudit": 1,
@@ -1488,7 +1488,7 @@
     "withTenant": 23
    },
    "handlers": {
-    "endpoints": 123,
+    "endpoints": 124,
     "median": 31,
     "p90": 64,
     "max": 160
@@ -1758,8 +1758,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 19302,
-   "testLines": 9314,
+   "sourceLines": 19434,
+   "testLines": 9524,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -1768,7 +1768,7 @@
    "ceremony": {
     "apiError": 18,
     "can": 4,
-    "coded": 55,
+    "coded": 57,
     "defineEndpoint": 0,
     "fromPublicId": 10,
     "guard": 0,

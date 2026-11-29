@@ -896,6 +896,21 @@ export namespace identity {
         reason: string
     }
 
+    export interface RotateRequest {
+        idempotencyKey?: string
+    }
+
+    export interface RotateResponse {
+        rotated: boolean
+        setCookie?: string
+        /**
+         * A bearer app's new session token (the frozen desktop console, the phone app on its session
+         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
+         * session (whose token a page must never read). The API client hands it to the app's token store.
+         */
+        sessionToken?: string
+    }
+
     export interface SaveAppearanceRequest {
         idempotencyKey: string
         mode?: string
@@ -1133,12 +1148,50 @@ export namespace identity {
         code: string
     }
 
+    /**
+     * The step-up's answer: when it was proved, and the session's new token (session-rotation.ts).
+     */
+    export interface StepUpResponse {
+        confirmedAt: string
+        setCookie?: string
+        /**
+         * A bearer app's new session token (the frozen desktop console, the phone app on its session
+         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
+         * session (whose token a page must never read). The API client hands it to the app's token store.
+         */
+        sessionToken?: string
+    }
+
     export interface SwitchTenantRequest {
         idempotencyKey: string
         /**
          * A hint: checked against the caller's memberships. Anything else is not_found.
          */
         tenantId: string
+    }
+
+    /**
+     * The new tenancy snapshot, and the session's new token (ACA-2769, session-rotation.ts).
+     */
+    export interface SwitchTenantResponse {
+        account: {
+            id: string
+            name: string
+        } | null
+        tenant: contracts.TenantWire
+        memberships: contracts.TenantMembershipWire[]
+        scopeConfig: contracts.TenantScopeConfigWire
+        scopes: contracts.ScopeNodeWire[]
+        grantedPaths: string[]
+        consoleRole: string | null
+        flags: { [key: string]: boolean }
+        setCookie?: string
+        /**
+         * A bearer app's new session token (the frozen desktop console, the phone app on its session
+         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
+         * session (whose token a page must never read). The API client hands it to the app's token store.
+         */
+        sessionToken?: string
     }
 
     export interface TestStep {
@@ -1269,6 +1322,7 @@ export namespace identity {
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.revokeTokens = this.revokeTokens.bind(this)
             this.rotateApiKey = this.rotateApiKey.bind(this)
+            this.rotateMySession = this.rotateMySession.bind(this)
             this.saveAcademySso = this.saveAcademySso.bind(this)
             this.saveAuthoritySso = this.saveAuthoritySso.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
@@ -1942,9 +1996,7 @@ export namespace identity {
             return await resp.json() as PasskeyStepUpOptionsResponse
         }
 
-        public async passkeyStepUpVerify(params: PasskeyStepUpVerifyRequest): Promise<{
-    confirmedAt: string
-}> {
+        public async passkeyStepUpVerify(params: PasskeyStepUpVerifyRequest): Promise<StepUpResponse> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1957,9 +2009,13 @@ export namespace identity {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up/passkey/verify`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    confirmedAt: string
-}
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as StepUpResponse
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         public async passwordPolicy(params: PasswordPolicyRequest): Promise<PasswordPolicyResponse> {
@@ -2185,6 +2241,31 @@ export namespace identity {
     secret: string
     revoked: ApiKeyView
 }
+        }
+
+        /**
+         * `POST /identity/me/session/rotate` — swap this session's token for a new one. The API clients
+         * call it when a request is refused with `session_rotation_due` (a role changed since the token
+         * was issued), then send that request again. Any session may call it; one that is not marked is
+         * rotated too (harmless, and recorded). Tagged so a marked or locked session still reaches it.
+         * Naturally safe to repeat: each call rotates the token the request carried, which the previous
+         * call already replaced, so a replay with the old token never authenticates.
+         */
+        public async rotateMySession(params: RotateRequest): Promise<RotateResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/session/rotate`, undefined, {headers})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as RotateResponse
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         public async saveAcademySso(params: {
@@ -2505,9 +2586,7 @@ export namespace identity {
             return await resp.json() as TokenPair
         }
 
-        public async stepUp(params: StepUpRequest): Promise<{
-    confirmedAt: string
-}> {
+        public async stepUp(params: StepUpRequest): Promise<StepUpResponse> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2520,16 +2599,22 @@ export namespace identity {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    confirmedAt: string
-}
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as StepUpResponse
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         /**
          * Set the session's active tenant after a membership check, and return the new tenancy
-         * snapshot. Any tenant the caller is not an active member of answers `not_found`.
+         * snapshot. Any tenant the caller is not an active member of answers `not_found`. ACA-2769: the
+         * switch replaces the session's token (the answer carries the new one), so a token captured in one
+         * academy does not follow the member into the next.
          */
-        public async switchTenant(params: SwitchTenantRequest): Promise<contracts.TenancySnapshotWire> {
+        public async switchTenant(params: SwitchTenantRequest): Promise<SwitchTenantResponse> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2542,7 +2627,13 @@ export namespace identity {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/switch-tenant`, JSON.stringify(body), {headers})
-            return await resp.json() as contracts.TenancySnapshotWire
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as SwitchTenantResponse
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         public async testAcademySso(): Promise<{

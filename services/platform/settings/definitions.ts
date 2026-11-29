@@ -10,7 +10,7 @@ import config from "../config/settings";
 import facilities from "../../venue/facilities/settings-definitions";
 import files from "../files/settings-definitions";
 import development from "../../coaching/development/settings-definitions";
-import documents from "../../care/documents/settings-definitions";
+import documents from "../../care/documents/src/modules/documents/functions/settings-definitions.function";
 import finance from "../../money/finance/settings-definitions";
 import forms from "../forms/settings-definitions";
 import frontdesk from "../../academy/front-desk/settings-definitions";

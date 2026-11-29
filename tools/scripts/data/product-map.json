@@ -993,7 +993,7 @@
    "files": 38,
    "source": 23,
    "tests": 8,
-   "lines": 5209,
+   "lines": 5315,
    "database": "documents",
    "tables": [
     "doc_records",
@@ -2239,7 +2239,7 @@
     "files": 444,
     "source": 245,
     "tests": 105,
-    "lines": 69360
+    "lines": 69466
    },
    "community": {
     "files": 206,
@@ -2463,7 +2463,7 @@
     "files": 12744,
     "source": 6643,
     "tests": 2358,
-    "lines": 1806944
+    "lines": 1807050
    },
    "os:verification": {
     "files": 52,
@@ -24681,10 +24681,10 @@
    ]
   },
   {
-   "path": "services/care/documents/demo-purge.ts",
-   "line": 14,
+   "path": "services/care/documents/src/modules/documents/actions/demo-purge.action.ts",
+   "line": 19,
    "lines": [
-    14
+    19
    ],
    "from": "services/care/documents",
    "to": "services/lib",
@@ -24707,10 +24707,10 @@
    ]
   },
   {
-   "path": "services/care/documents/queue.ts",
-   "line": 127,
+   "path": "services/care/documents/src/modules/documents/actions/queue.action.ts",
+   "line": 132,
    "lines": [
-    127
+    132
    ],
    "from": "services/care/documents",
    "to": "services/academy/people",
@@ -24731,10 +24731,34 @@
    ]
   },
   {
-   "path": "services/care/documents/records.ts",
+   "path": "services/care/documents/src/modules/documents/functions/update-notices.function.ts",
    "line": 6,
    "lines": [
     6
+   ],
+   "from": "services/care/documents",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "care",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "Iso"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/ids.ts"
+   ]
+  },
+  {
+   "path": "services/care/documents/src/modules/documents/listeners/records.listener.ts",
+   "line": 11,
+   "lines": [
+    11
    ],
    "from": "services/care/documents",
    "to": "services/academy/people",
@@ -24753,30 +24777,6 @@
    ],
    "toPaths": [
     "services/academy/people/events"
-   ]
-  },
-  {
-   "path": "services/care/documents/update-notices.ts",
-   "line": 1,
-   "lines": [
-    1
-   ],
-   "from": "services/care/documents",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "care",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "Iso"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/ids.ts"
    ]
   },
   {
@@ -32406,7 +32406,7 @@
     "saveDocumentTemplate"
    ],
    "toPaths": [
-    "services/care/documents/templates.ts"
+    "services/care/documents/src/modules/documents/actions/templates.action.ts"
    ]
   },
   {
@@ -33522,7 +33522,7 @@
    ],
    "names": [],
    "toPaths": [
-    "services/care/documents/settings-definitions"
+    "services/care/documents/src/modules/documents/functions/settings-definitions.function"
    ]
   },
   {
@@ -34450,8 +34450,8 @@
     "purgeSample"
    ],
    "toPaths": [
-    "services/care/documents/demo-data.ts",
-    "services/care/documents/demo-purge.ts"
+    "services/care/documents/src/modules/documents/actions/demo-data.action.ts",
+    "services/care/documents/src/modules/documents/actions/demo-purge.action.ts"
    ]
   },
   {
@@ -35008,7 +35008,7 @@
    ],
    "toPaths": [
     "services/care/documents/api.ts",
-    "services/care/documents/signatures.ts"
+    "services/care/documents/src/modules/documents/actions/signatures.action.ts"
    ]
   },
   {
@@ -35521,9 +35521,9 @@
    ],
    "toPaths": [
     "services/care/documents/api.ts",
-    "services/care/documents/queue.ts",
-    "services/care/documents/templates.ts",
-    "services/care/documents/signatures.ts"
+    "services/care/documents/src/modules/documents/actions/queue.action.ts",
+    "services/care/documents/src/modules/documents/actions/templates.action.ts",
+    "services/care/documents/src/modules/documents/actions/signatures.action.ts"
    ]
   },
   {
@@ -36498,7 +36498,7 @@
     "purgeReviewTenant"
    ],
    "toPaths": [
-    "services/care/documents/demo-purge.ts"
+    "services/care/documents/src/modules/documents/actions/demo-purge.action.ts"
    ]
   },
   {
@@ -36691,8 +36691,8 @@
    ],
    "toPaths": [
     "services/care/documents/api.ts",
-    "services/care/documents/templates.ts",
-    "services/care/documents/signatures.ts"
+    "services/care/documents/src/modules/documents/actions/templates.action.ts",
+    "services/care/documents/src/modules/documents/actions/signatures.action.ts"
    ]
   },
   {

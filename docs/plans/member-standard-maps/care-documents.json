@@ -19,11 +19,6 @@
   ],
   "moves": [
     {
-      "from": "api.ts",
-      "to": "src/modules/documents/actions/documents.action.ts",
-      "purpose": "Declares every documents endpoint (queue, reject, file attach, expiry reminders and cron, templates, signature requests, sign, decline, cancel, my documents), the people.document-changed subscription and the wire types, whole in one file."
-    },
-    {
       "from": "demo-data.ts",
       "to": "src/modules/documents/actions/demo-data.action.ts",
       "purpose": "Declares the private demo coverage endpoint that counts this service's tenant rows for the seed coverage check."
@@ -32,11 +27,6 @@
       "from": "demo-purge.ts",
       "to": "src/modules/documents/actions/demo-purge.action.ts",
       "purpose": "Declares the private endpoints that wipe this service's demo rows, refresh the review academy and remove sample data."
-    },
-    {
-      "from": "entities.ts",
-      "to": "src/modules/documents/models/entities.model.ts",
-      "purpose": "Defines the five MikroORM entities (doc_records, templates, template_versions, signature_requests, signatures) and their inferred types."
     },
     {
       "from": "update-notices.ts",
@@ -130,7 +120,9 @@
     "support-recorder.ts",
     "cron.ts",
     "service.declaration.ts",
-    "wire.ts"
+    "wire.ts",
+    "api.ts",
+    "entities.ts"
   ],
   "refreshed": {
     "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
@@ -150,5 +142,11 @@
       "settings-definitions.ts -> src/modules/documents/functions/settings-definitions.function.ts",
       "order.test.ts -> src/__tests__/order.test.ts"
     ]
+  },
+  "keptAtRootForTheClient": ["entities.ts"],
+  "keptAsGeneratedRoots": ["api.ts"],
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
   }
 }

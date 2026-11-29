@@ -1,7 +1,7 @@
 import { kindChannels } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { signedNotices, uploadedNotices } from "./update-notices";
+import { signedNotices, uploadedNotices } from "../update-notices.function";
 
 /*
  * NL9: a signature tells the requester and the co-signers; an upload tells the reviewers (when a

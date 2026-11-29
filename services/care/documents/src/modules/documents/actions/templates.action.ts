@@ -1,19 +1,24 @@
+// Academorix file contract:
+// Purpose: templates action, part of the documents module.
+// Boundary: what templates.action declares and nothing the rest of the documents module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { validateTemplate } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import type { ActionContext } from "../../lib/kit/action";
-import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
-import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
-import { RequestRow, TemplateRow, VersionRow, type Template } from "./entities";
-import { getOrm } from "./orm";
-import { iso, rememberTenant, templateWire, versionOf } from "./views";
-import type { TemplateVersionWire, TemplateWire } from "./wire";
+import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
+import { coded, guard } from "../../../../../../lib/errors";
+import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { ActionContext } from "../../../../../../lib/kit/action";
+import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { recordChanged } from "../../../../../../platform/live/events";
+import { recordAudit } from "../../../../audit-publish";
+import { idempotencyStore } from "../../../../cache";
+import { RequestRow, TemplateRow, VersionRow, type Template } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import { iso, rememberTenant, templateWire, versionOf } from "../services/views.service";
+import type { TemplateVersionWire, TemplateWire } from "../../../../wire";
 
 /*
  * The template library. `documentTemplates` and `documentTemplateVersions` are generated;

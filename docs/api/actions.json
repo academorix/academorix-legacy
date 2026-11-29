@@ -28793,7 +28793,7 @@
     "type": "QueueDocumentWire",
     "hash": "3ebced0cad78"
    },
-   "source": "services/care/documents/queue.ts"
+   "source": "services/care/documents/src/modules/documents/actions/queue.action.ts"
   },
   {
    "key": "documents.cancelSignatureRequest",
@@ -28840,7 +28840,7 @@
     "type": "SignatureRequestWire",
     "hash": "ebe28e2e9c4b"
    },
-   "source": "services/care/documents/signatures.ts"
+   "source": "services/care/documents/src/modules/documents/actions/signatures.action.ts"
   },
   {
    "key": "documents.declineSignature",
@@ -28887,7 +28887,7 @@
     "type": "SignatureRequestWire",
     "hash": "ebe28e2e9c4b"
    },
-   "source": "services/care/documents/signatures.ts"
+   "source": "services/care/documents/src/modules/documents/actions/signatures.action.ts"
   },
   {
    "key": "documents.demoCoverage",
@@ -28932,7 +28932,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/care/documents/demo-data.ts"
+   "source": "services/care/documents/src/modules/documents/actions/demo-data.action.ts"
   },
   {
    "key": "documents.documentQueue",
@@ -29111,7 +29111,7 @@
     "type": null,
     "hash": "034f84352a53"
    },
-   "source": "services/care/documents/reminders.ts"
+   "source": "services/care/documents/src/modules/documents/actions/reminders.action.ts"
   },
   {
    "key": "documents.myDocuments",
@@ -29200,7 +29200,7 @@
     "type": null,
     "hash": "508c818dc355"
    },
-   "source": "services/care/documents/family.ts"
+   "source": "services/care/documents/src/modules/documents/actions/family.action.ts"
   },
   {
    "key": "documents.purgeAll",
@@ -29245,7 +29245,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/care/documents/demo-purge.ts"
+   "source": "services/care/documents/src/modules/documents/actions/demo-purge.action.ts"
   },
   {
    "key": "documents.purgeReviewTenant",
@@ -29288,7 +29288,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/care/documents/demo-purge.ts"
+   "source": "services/care/documents/src/modules/documents/actions/demo-purge.action.ts"
   },
   {
    "key": "documents.purgeSample",
@@ -29331,7 +29331,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/care/documents/demo-purge.ts"
+   "source": "services/care/documents/src/modules/documents/actions/demo-purge.action.ts"
   },
   {
    "key": "documents.rejectDocument",
@@ -29376,7 +29376,7 @@
     "type": "QueueDocumentWire",
     "hash": "3ebced0cad78"
    },
-   "source": "services/care/documents/queue.ts"
+   "source": "services/care/documents/src/modules/documents/actions/queue.action.ts"
   },
   {
    "key": "documents.runExpiryReminders",
@@ -29421,7 +29421,7 @@
     "type": null,
     "hash": "3a4d70f77633"
    },
-   "source": "services/care/documents/reminders.ts"
+   "source": "services/care/documents/src/modules/documents/actions/reminders.action.ts"
   },
   {
    "key": "documents.saveDocumentTemplate",
@@ -29468,7 +29468,7 @@
     "type": "TemplateWire",
     "hash": "ea7aa6a44844"
    },
-   "source": "services/care/documents/templates.ts"
+   "source": "services/care/documents/src/modules/documents/actions/templates.action.ts"
   },
   {
    "key": "documents.sendForSignature",
@@ -29515,7 +29515,7 @@
     "type": null,
     "hash": "323f2aea8c43"
    },
-   "source": "services/care/documents/signatures.ts"
+   "source": "services/care/documents/src/modules/documents/actions/signatures.action.ts"
   },
   {
    "key": "documents.signDocument",
@@ -29563,7 +29563,7 @@
     "type": "SignatureRequestWire",
     "hash": "ebe28e2e9c4b"
    },
-   "source": "services/care/documents/signatures.ts"
+   "source": "services/care/documents/src/modules/documents/actions/signatures.action.ts"
   },
   {
    "key": "documents.signatureRequest",

@@ -906,7 +906,7 @@
     {
      "name": "documents-records",
      "service": "documents",
-     "source": "services/care/documents/records.ts"
+     "source": "services/care/documents/src/modules/documents/listeners/records.listener.ts"
     },
     {
      "name": "frontdesk-approvals-documents",

@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: signatures action, part of the documents module.
+// Boundary: what signatures.action declares and nothing the rest of the documents module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   checkCanSign,
   signatureValidUntil,
@@ -7,17 +12,17 @@ import {
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import type { ActionContext } from "../../lib/kit/action";
-import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
-import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
-import { RequestRow, SignatureRow, TemplateRow, type Request_ } from "./entities";
-import { getOrm } from "./orm";
-import { signedNotices } from "./update-notices";
+import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
+import { coded, guard } from "../../../../../../lib/errors";
+import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { ActionContext } from "../../../../../../lib/kit/action";
+import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { recordChanged } from "../../../../../../platform/live/events";
+import { recordAudit } from "../../../../audit-publish";
+import { idempotencyStore } from "../../../../cache";
+import { RequestRow, SignatureRow, TemplateRow, type Request_ } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import { signedNotices } from "../functions/update-notices.function";
 import {
   careAthletes,
   notify,
@@ -29,8 +34,8 @@ import {
   signable,
   today,
   versionOf,
-} from "./views";
-import type { SignableDocumentWire, SignatureRequestWire } from "./wire";
+} from "../services/views.service";
+import type { SignableDocumentWire, SignatureRequestWire } from "../../../../wire";
 
 /*
  * E-signature requests. `signatureRequests` and `signatureRequest` are generated. The four writes

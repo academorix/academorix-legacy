@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: reminders action, part of the documents module.
+// Boundary: what reminders.action declares and nothing the rest of the documents module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   dueExpiryReminder,
   expiryReminderIntents,
@@ -8,15 +13,15 @@ import { toPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
 
-import type { AuthData } from "../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { authAs } from "../../lib/synthetic-auth";
-import { idempotencyStore } from "./cache";
-import { DocRow } from "./entities";
-import { getOrm } from "./orm";
-import { careAthletes, notify, today } from "./views";
+import type { AuthData } from "../../../../../../lib/auth-data";
+import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
+import { guard } from "../../../../../../lib/errors";
+import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { authAs } from "../../../../../../lib/synthetic-auth";
+import { idempotencyStore } from "../../../../cache";
+import { DocRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import { careAthletes, notify, today } from "../services/views.service";
 
 /*
  * Expiry reminders at 30 / 14 / 7 / 0 days, once each: `runExpiryReminders` runs it now for the

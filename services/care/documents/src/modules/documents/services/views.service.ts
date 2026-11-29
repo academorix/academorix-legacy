@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: views service, part of the documents module.
+// Boundary: what views.service declares and nothing the rest of the documents module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import {
   checkCanSign,
   effectiveSignatureStatus,
@@ -11,10 +16,10 @@ import log from "encore.dev/log";
 import { createHash } from "node:crypto";
 import { files, notifications, safety } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
-import { coded } from "../../lib/errors";
-import type { Caller, Em } from "../../lib/kit/action";
+import type { AuthData } from "../../../../../../lib/auth-data";
+import { can } from "../../../../../../lib/authz";
+import { coded } from "../../../../../../lib/errors";
+import type { Caller, Em } from "../../../../../../lib/kit/action";
 import {
   RequestRow,
   SignatureRow,
@@ -25,13 +30,13 @@ import {
   type SignatureEntity,
   type Template,
   type Version,
-} from "./entities";
+} from "../../../../entities";
 import type {
   QueueDocumentWire,
   SignableDocumentWire,
   SignatureRequestWire,
   TemplateWire,
-} from "./wire";
+} from "../../../../wire";
 
 /*
  * What the handlers of this service share: the cross-service helpers (care context, notification

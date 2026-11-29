@@ -12,7 +12,7 @@
   "services": 43,
   "servicesWithClasses": 7,
   "entities": 372,
-  "fields": 4329,
+  "fields": 4332,
   "classed": 581,
   "missing": 0,
   "unknown": 0,
@@ -1154,7 +1154,7 @@
   "platform/verification": {
    "file": null,
    "entities": 9,
-   "fields": 100
+   "fields": 103
   },
   "platform/wallet": {
    "file": null,

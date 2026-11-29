@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 130,
-  "subscriptions": 287,
-  "cronJobs": 120,
+  "subscriptions": 288,
+  "cronJobs": 121,
   "services": 48
  },
  "topics": [
@@ -150,6 +150,11 @@
      "name": "tenancy-staff-photo-account-erased",
      "service": "tenancy",
      "source": "services/platform/tenancy/staff-photos.ts"
+    },
+    {
+     "name": "verification-register-account-erased",
+     "service": "verification",
+     "source": "services/platform/verification/register.ts"
     },
     {
      "name": "workforce-account-erased",
@@ -4021,6 +4026,13 @@
    "schedule": null,
    "every": "24h",
    "source": "services/platform/tenancy/realms.ts"
+  },
+  {
+   "name": "tenancy-requirements-adopt",
+   "service": "tenancy",
+   "schedule": "*/10 * * * *",
+   "every": null,
+   "source": "services/platform/tenancy/requirements-adopt.ts"
   },
   {
    "name": "tenancy-staff-photo-purge",

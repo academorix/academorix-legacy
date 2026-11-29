@@ -334,6 +334,8 @@ export const AssistantOutsideApprovalRow = defineEntity({
     requester: p.text(),
     oauthGrantId: p.text().nullable(),
     stepUpRequired: p.boolean().default(false),
+    /** Hash of the single-use channel button id (outside-rule.ts `channelButtonHash`). */
+    channelButtonHash: p.text().nullable(),
     tokenHash: p.text(),
     previewHash: p.text(),
     previewTitle: p.text().nullable(),

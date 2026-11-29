@@ -24,6 +24,8 @@ import {
   OUTSIDE_APPROVAL_MODE_KEY,
   acceptedSource,
   boundedPreview,
+  channelButtonHash,
+  newChannelButtonId,
   outsideApprovalExpiry,
   outsideApprovalNotice,
   outsidePressVerdict,
@@ -48,7 +50,9 @@ import {
  *
  *   openOutsideApproval        mcp.ts, when a write tool previews: one pending row + the notice
  *   approveOutside             a press: the app's card (outside-api.ts), the host's elicitation form
- *                              (answerElicitation), a channel button (ACA-2724's sets, w6 join)
+ *                              (answerElicitation), a channel button (ACA-2724's sets, w6 join),
+ *                              which counts only with the id `issueOutsideChannelButton` gave
+ *   issueOutsideChannelButton  a single-use button id for one pending approval (stored as a hash)
  *   declineOutside             the person said no: the confirmation is dropped
  *   answerElicitation          the host's JSON-RPC answer to `elicitation/create`
  *   awaitOutsideDecision       the tool call's wait on the person, bounded
@@ -56,6 +60,12 @@ import {
  * Everything sits behind the flag `ai.approvals.outside` (off in every environment, out of every
  * all-on list). The academy is always the caller's (AGENTS.md rule 10): the row is read under RLS
  * for the caller's tenant and must be the caller's own; no request names a tenant.
+ *
+ * Where the confirmation token lives: Postgres keeps only its SHA-256 (`token_hash`). The press
+ * needs the token itself to mark the confirmation approved, so the cache keeps it for as long as
+ * the confirmation lives, at most 15 minutes (`outsideApprovalTokens`, outside-cache.ts), deleted
+ * on the decision; the confirmation store already holds the same token as its own key for the
+ * same time (cache.ts `confirmations`). Neither is ever returned to the app, logged or audited.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -180,6 +190,7 @@ export async function openOutsideApproval(
       requester,
       oauthGrantId: i.oauthGrantId ?? null,
       stepUpRequired: i.stepUpRequired === true,
+      channelButtonHash: null,
       tokenHash: tokenHash(i.token),
       previewHash,
       previewTitle: preview.title,
@@ -321,6 +332,7 @@ const facts = (r: Row) => ({
   previewHash: r.previewHash,
   requester: r.requester,
   stepUpRequired: r.stepUpRequired === true,
+  channelButtonHash: r.channelButtonHash ?? null,
 });
 
 const cleared = {
@@ -328,6 +340,7 @@ const cleared = {
   previewLines: null,
   previewAmountMinor: null,
   previewCurrency: null,
+  channelButtonHash: null,
 };
 
 /**
@@ -377,6 +390,8 @@ export async function approveOutside(
         state: "pending",
         expiresAt: { $gt: new Date(now) },
         previewHash: row.previewHash,
+        // A channel button's id is single use: the take needs the same issued button.
+        ...(source === "channel_button" ? { channelButtonHash: row.channelButtonHash } : {}),
       },
       { state: "approved", decidedSource: source, decidedAt: new Date(now), ...cleared },
     ),
@@ -452,6 +467,34 @@ export async function declineOutside(
   await audit(a, "declined", row.id, row.tool, { source });
   const after = await ownRow(a, row.id);
   return { outcome: "declined", approval: after ? view(after, now) : view(row, now) };
+}
+
+// --- channel buttons -------------------------------------------------------------------------------
+
+/**
+ * A single-use button id for one of the person's own pending approvals (ACA-2724's channel sets
+ * put it in the reply button's payload, w6 join). Stored only as its hash; a new button replaces
+ * the last one; the decision clears it. A channel press counts only with this id
+ * (`outsidePressVerdict`), so `approveOutside` from a channel never trusts its caller alone. Null
+ * when the approval is not the caller's own, is decided or has expired.
+ */
+export async function issueOutsideChannelButton(
+  a: Caller,
+  id: string,
+  now = Date.now(),
+): Promise<{ buttonId: string; previewHash: string; expiresAt: number } | null> {
+  const row = await ownRow(a, id);
+  if (!row || row.state !== "pending" || row.expiresAt.getTime() <= now) return null;
+  const buttonId = newChannelButtonId();
+  const set = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
+    em.nativeUpdate(
+      AssistantOutsideApprovalRow,
+      { id: row.id, userId: a.userID, state: "pending", expiresAt: { $gt: new Date(now) } },
+      { channelButtonHash: channelButtonHash(buttonId) },
+    ),
+  );
+  if (set !== 1) return null;
+  return { buttonId, previewHash: row.previewHash, expiresAt: row.expiresAt.getTime() };
 }
 
 // --- elicitation -----------------------------------------------------------------------------------

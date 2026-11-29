@@ -8,14 +8,18 @@ import {
   acceptedSource,
   approvalIdShape,
   boundedPreview,
+  channelButtonHash,
+  channelButtonIdShape,
   elicitationAllowed,
   firstPartyPresser,
   inAppSource,
+  newChannelButtonId,
   outsideApprovalExpiry,
   outsideApprovalModeError,
   outsideApprovalNotice,
   outsidePressVerdict,
   outsidePreviewHash,
+  outsideStandingOf,
   parseOutsideApprovalMode,
   previewHashShape,
   requesterKey,
@@ -60,6 +64,7 @@ const row = (over: Partial<OutsideApprovalFacts> = {}): OutsideApprovalFacts => 
   previewHash: hash,
   requester: oauth,
   stepUpRequired: false,
+  channelButtonHash: null,
   ...over,
 });
 const web = (over: Partial<PresserFacts> = {}): PresserFacts => ({
@@ -258,6 +263,115 @@ describe("the host's elicitation form", () => {
 
   it("replayed after the approval was taken is closed", () => {
     expect(outsidePressVerdict(row({ state: "approved" }), elicit(), NOW)).toBe("closed");
+  });
+});
+
+describe("a channel button (ACA-2724's sets, bound to the server's single-use button id)", () => {
+  const button = newChannelButtonId();
+  const withButton = row({ channelButtonHash: channelButtonHash(button) });
+  const tap = (over: Partial<OutsidePress> = {}, mode: OutsideApprovalMode = "app_only") =>
+    press({ source: "channel_button", presser: null, buttonId: button, ...over }, mode);
+
+  it("approves only with the button issued for this approval", () => {
+    expect(channelButtonIdShape(button)).toBe(true);
+    expect(channelButtonHash(button)).toMatch(/^[0-9a-f]{64}$/);
+    expect(channelButtonHash(button)).not.toContain(button);
+    expect(outsidePressVerdict(withButton, tap(), NOW)).toBe("ok");
+    expect(outsidePressVerdict(withButton, tap({}, "elicitation_or_app"), NOW)).toBe("ok");
+  });
+
+  it("a press without the button id, with another approval's button or a forged id is refused", () => {
+    for (const buttonId of [undefined, null, "", "yes", newChannelButtonId(), `${button}x`])
+      expect(outsidePressVerdict(withButton, tap({ buttonId }), NOW)).toBe("source_refused");
+    // No button was issued for this approval: no channel press can approve it.
+    expect(outsidePressVerdict(row(), tap(), NOW)).toBe("source_refused");
+  });
+
+  it("replay: once the take cleared the button, or the approval is decided, nothing approves", () => {
+    expect(outsidePressVerdict(row({ channelButtonHash: null }), tap(), NOW)).toBe(
+      "source_refused",
+    );
+    expect(
+      outsidePressVerdict(
+        row({ state: "approved", channelButtonHash: channelButtonHash(button) }),
+        tap(),
+        NOW,
+      ),
+    ).toBe("closed");
+  });
+
+  it("can't stand in for a fresh factor, and a switched-off academy refuses it", () => {
+    expect(
+      outsidePressVerdict(
+        row({ channelButtonHash: channelButtonHash(button), stepUpRequired: true }),
+        tap(),
+        NOW,
+      ),
+    ).toBe("mode_refused");
+    expect(outsidePressVerdict(withButton, tap({}, "off"), NOW)).toBe("mode_refused");
+  });
+});
+
+describe("who asks: one answer for the tool call and the host's reply (ACA-2723 D2, D3)", () => {
+  const grant = { id: "acg_1", clientName: "Claude" };
+
+  it("an OAuth token asks as its grant, with the academy's write step-up", () => {
+    const s = outsideStandingOf({
+      oauth: { grantId: "ogr_1", clientName: "Claude", writeStepUp: { required: true } },
+      connectorsOn: true,
+      grant,
+      sessionID: "sess-1",
+    });
+    expect(s).toEqual({
+      requester: { kind: "oauth", grantId: "ogr_1" },
+      clientName: "Claude",
+      oauthGrantId: "ogr_1",
+      stepUpRequired: true,
+    });
+    expect(s && requesterKey(s.requester)).toBe(oauth);
+  });
+
+  it("an unread step-up rule counts as required; only an explicit no lets the host's form approve", () => {
+    const of = (writeStepUp: { required: boolean } | null) =>
+      outsideStandingOf({
+        oauth: { grantId: "ogr_1", clientName: null, writeStepUp },
+        connectorsOn: false,
+        grant: null,
+        sessionID: null,
+      })?.stepUpRequired;
+    expect(of(null)).toBe(true);
+    expect(of({ required: true })).toBe(true);
+    expect(of({ required: false })).toBe(false);
+    expect(
+      outsideStandingOf({
+        oauth: { grantId: "", clientName: null, writeStepUp: { required: false } },
+        connectorsOn: false,
+        grant: null,
+        sessionID: "sess-1",
+      }),
+    ).toBeNull();
+  });
+
+  it("with connector consent in force: the live grant, or nobody (never the session behind it)", () => {
+    expect(outsideStandingOf({ oauth: null, connectorsOn: true, grant, sessionID: "s" })).toEqual({
+      requester: { kind: "connector", grantId: "acg_1" },
+      clientName: "Claude",
+      oauthGrantId: null,
+      stepUpRequired: false,
+    });
+    expect(
+      outsideStandingOf({ oauth: null, connectorsOn: true, grant: null, sessionID: "s" }),
+    ).toBeNull();
+  });
+
+  it("otherwise the person's own session, or nobody", () => {
+    expect(
+      outsideStandingOf({ oauth: null, connectorsOn: false, grant: null, sessionID: "s" }),
+    ).toMatchObject({ requester: { kind: "session", sessionId: "s" }, stepUpRequired: false });
+    for (const sessionID of [null, undefined, ""])
+      expect(
+        outsideStandingOf({ oauth: null, connectorsOn: false, grant: null, sessionID }),
+      ).toBeNull();
   });
 });
 

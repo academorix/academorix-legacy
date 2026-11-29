@@ -2,9 +2,11 @@
 -- docs/security/threat-model-ai-surface.md; services/insights/assistant/approvals/outside-store.ts).
 --
 -- assistant_outside_approvals: one row per write an outside assistant (an MCP client) previewed and
--- the person has to approve. The confirmation token the assistant holds is never stored (only its
--- SHA-256, token_hash), nor is the credential that asked (only a hash of it, requester: s: a session,
--- g: an OAuth grant, c: a pasted connector grant). preview_hash binds the approval to the exact
+-- the person has to approve. The confirmation token the assistant holds is never stored here (only
+-- its SHA-256, token_hash; the press keeps the token itself in the cache for the confirmation's 15
+-- minutes at most), nor is the credential that asked (only a hash of it, requester: s: a session,
+-- g: an OAuth grant, c: a pasted connector grant), nor a channel button's id (only its hash,
+-- channel_button_hash: a channel press counts only with the button issued for this approval). preview_hash binds the approval to the exact
 -- write and card (tool, canonical arguments, resolved write, title, lines, amount). The card itself
 -- (preview_*) is kept only while the approval is pending: it is cleared when the approval is decided
 -- or expires. A pending row lives ten minutes at most (never past the confirmation's own fifteen);
@@ -24,6 +26,7 @@ CREATE TABLE assistant_outside_approvals (
   requester             text NOT NULL,               -- hash of the asking credential
   oauth_grant_id        text NULL,                   -- the OAuth grant that asked (step-up at the press)
   step_up_required      boolean NOT NULL DEFAULT false,
+  channel_button_hash   text NULL,                   -- SHA-256 of the single-use channel button id
   token_hash            text NOT NULL,               -- SHA-256 of the confirmation token
   preview_hash          text NOT NULL,               -- SHA-256 of the exact write and card
   preview_title         text NULL,
@@ -48,11 +51,12 @@ CREATE TABLE assistant_outside_approvals (
     (state = 'pending') = (decided_at IS NULL)
     AND (state IN ('approved', 'declined')) = (decided_source IS NOT NULL)
   ),
-  -- The card is kept only while the approval waits.
+  -- The card and the channel button are kept only while the approval waits.
   CONSTRAINT assistant_outside_approvals_preview_chk CHECK (
     state = 'pending' OR (
       preview_title IS NULL AND preview_lines IS NULL
       AND preview_amount_minor IS NULL AND preview_currency IS NULL
+      AND channel_button_hash IS NULL
     )
   ),
   CONSTRAINT assistant_outside_approvals_amount_chk CHECK (
@@ -62,6 +66,7 @@ CREATE TABLE assistant_outside_approvals (
   CONSTRAINT assistant_outside_approvals_hash_chk CHECK (
     token_hash ~ '^[0-9a-f]{64}$' AND preview_hash ~ '^[0-9a-f]{64}$'
     AND requester ~ '^[sgc]:[0-9a-f]{64}$'
+    AND (channel_button_hash IS NULL OR channel_button_hash ~ '^[0-9a-f]{64}$')
   ),
   CONSTRAINT assistant_outside_approvals_text_chk CHECK (
     char_length(tool) BETWEEN 1 AND 64

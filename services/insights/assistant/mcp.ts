@@ -51,10 +51,12 @@ import {
   OUTSIDE_DECLINED,
   OUTSIDE_WRITES_OFF,
   elicitationAllowed,
+  outsideStandingOf,
   requesterKey,
+  type McpOAuthStanding,
   type OutsideApprovalMode,
   type OutsidePreview,
-  type OutsideRequester,
+  type OutsideStanding,
 } from "./approvals/outside-rule";
 import {
   answerElicitation,
@@ -114,7 +116,11 @@ import { guardModelFacts } from "./security/tool-output";
  * `elicitation/create` with the server's card, waits up to two minutes for the person and, once
  * they approved, runs the write in the same call. The host's answer is a JSON-RPC response of its
  * own (never tool input): only `accept` with the tick approves, on the asking connection, once.
- * Mode `off`: outside assistants make no changes (no preview token is issued).
+ * Mode `off`: outside assistants make no changes (no preview token is issued). Who asks is one
+ * answer for the tool call and the host's reply (`mcpStanding`): an OAuth token's grant (with the
+ * academy's write step-up, ACA-2715: where writes need a fresh factor there is no host form, and
+ * the press in Academorix goes through `identity.oauthWriteStepUp`), a connector grant, or the
+ * person's own session.
  *
  * AI permissions (`ai.permissions`, plan §14; off = no change): each tool needs its permission
  * (MCP_TOOL_PERMISSION: reads `billing.read`, writes `billing.book`), resolved like the chat's —
@@ -178,6 +184,13 @@ function rpcRequestOf(v: unknown): RpcRequest | null {
  */
 export interface McpTransport {
   connectorToken?: string;
+  /**
+   * The OAuth access token's standing, from identity's introspection (never from the request):
+   * the OAuth path at /assistant/mcp sets it (ACA-2725, w4 join). An approval it asks for is bound
+   * to the grant, carries the academy's write step-up, and is pressed only after
+   * `identity.oauthWriteStepUp` (ACA-2715).
+   */
+  oauth?: McpOAuthStanding | null;
   /** The `Mcp-Session-Id` the client sent. */
   mcpSession?: string;
   /** Called at `initialize` with a new session id to send back in `Mcp-Session-Id`. */
@@ -197,9 +210,34 @@ export interface McpStream {
 
 /** The asking credential an approval is bound to (null = none: no outside approval is opened). */
 interface CallContext {
-  requester: OutsideRequester | null;
-  clientName: string | null;
+  standing: OutsideStanding | null;
   transport: McpTransport;
+}
+
+/**
+ * The connector consent and the asking credential of one message (ACA-2723 D3): the tool call and
+ * the host's reply to an elicitation both read it here, so they never disagree about who asks.
+ */
+async function mcpStanding(
+  a: AuthData & { tenantID: string; userID: string },
+  opts: McpTransport,
+): Promise<{
+  consentOn: boolean;
+  grant: LiveConnectorGrant | null;
+  standing: OutsideStanding | null;
+}> {
+  const consentOn = await connectorsOn(a);
+  const grant = consentOn ? await liveConnectorGrant(a, opts.connectorToken) : null;
+  return {
+    consentOn,
+    grant,
+    standing: outsideStandingOf({
+      oauth: opts.oauth ?? null,
+      connectorsOn: consentOn,
+      grant,
+      sessionID: a.sessionID,
+    }),
+  };
 }
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -311,7 +349,7 @@ async function outsidePolicy(
   a: AuthData & { tenantID: string; userID: string },
   ctx: CallContext,
 ): Promise<OutsideApprovalMode | null> {
-  if (!ctx.requester || !(await outsideApprovalsOn(a))) return null;
+  if (!ctx.standing || !(await outsideApprovalsOn(a))) return null;
   return outsideApprovalMode(a);
 }
 
@@ -332,20 +370,32 @@ async function askToConfirm(
   const binding = mcpBinding(tool, args, subject);
   const { token, expiresAt } = await issueConfirmation(a, binding);
   const waiting = waitingResult(token, `${preview}\n\n${APPROVE_IN_ACADEMORIX}`, structured);
-  if (!mode || !ctx.requester) return waiting;
+  const standing = ctx.standing;
+  if (!mode || !standing) return waiting;
   const opened = await openOutsideApproval(a, {
     tool,
     token,
     tokenExpiresAt: expiresAt,
     binding,
     preview: card,
-    requester: ctx.requester,
-    clientName: ctx.clientName,
+    requester: standing.requester,
+    clientName: standing.clientName,
+    oauthGrantId: standing.oauthGrantId,
+    stepUpRequired: standing.stepUpRequired,
   });
   const stream = ctx.transport.stream;
   const elicits =
-    !!stream && (await mcpSessionElicits(a, ctx.transport.mcpSession, requesterKey(ctx.requester)));
-  if (!stream || !elicitationAllowed(mode, { clientSupports: elicits, stepUpRequired: false }))
+    !!stream &&
+    (await mcpSessionElicits(a, ctx.transport.mcpSession, requesterKey(standing.requester)));
+  // Where the connection's policy marks writes (an OAuth grant, ACA-2715), the host's form can't
+  // prove the fresh factor: the person approves in Academorix, where identity checks it.
+  if (
+    !stream ||
+    !elicitationAllowed(mode, {
+      clientSupports: elicits,
+      stepUpRequired: standing.stepUpRequired,
+    })
+  )
     return waiting;
   // The host shows the person the server's card; the answer comes back as its own message.
   const el = await startElicitation(a, opened);
@@ -454,7 +504,7 @@ async function callTool(
   a: AuthData & { tenantID: string; userID: string },
   name: string,
   args: Record<string, unknown>,
-  ctx: CallContext = { requester: null, clientName: null, transport: {} },
+  ctx: CallContext = { standing: null, transport: {} },
 ): Promise<ToolResult> {
   const as = { authData: a };
   switch (name as ToolName) {
@@ -622,13 +672,10 @@ async function answerReply(
   if (!tenantID || !a.userID) return;
   const caller = { ...a, tenantID, userID: a.userID };
   if (!(await ai.availability({ authData: a })).on) return;
-  let requester: OutsideRequester | null = null;
-  if (await connectorsOn(caller)) {
-    const g = await liveConnectorGrant(caller, opts.connectorToken);
-    requester = g ? { kind: "connector", grantId: g.id } : null;
-  } else if (a.sessionID) requester = { kind: "session", sessionId: a.sessionID };
-  if (!requester) return;
-  await answerElicitation(caller, reply, requesterKey(requester));
+  // The same answer as the tool call's (mcpStanding): who asks, or nobody.
+  const { standing } = await mcpStanding(caller, opts);
+  if (!standing) return;
+  await answerElicitation(caller, reply, requesterKey(standing.requester));
 }
 
 /**
@@ -656,6 +703,8 @@ export async function handleMcp(
     const caller = a as AuthData & { tenantID: string; userID: string };
     /** The person's consent for this app while `ai.connectors.consent` is on; null = not in force. */
     let grant: LiveConnectorGrant | null = null;
+    /** Who asks for a write (ACA-2723): read once per message with the grant (mcpStanding). */
+    let standing: OutsideStanding | null = null;
     // DPIA C11: the billing tools are Academorix AI, so they obey the platform kill switch and
     // the academy's own switch like every other AI surface (checked on every message).
     if (msg.method !== "ping" && !msg.method.startsWith("notifications/")) {
@@ -668,10 +717,10 @@ export async function handleMcp(
       const away = await residencyRefusal(a, "mcp");
       if (away) throw new RpcError(MCP_AI_OFF, away);
       // Plan §14: with consent in force, a live grant the person gave this app, or nothing.
-      if (await connectorsOn(a)) {
-        grant = await liveConnectorGrant(caller, opts.connectorToken);
-        if (!grant) throw new RpcError(MCP_CONSENT_REQUIRED, CONSENT_REQUIRED);
-      }
+      const s = await mcpStanding(caller, opts);
+      if (s.consentOn && !s.grant) throw new RpcError(MCP_CONSENT_REQUIRED, CONSENT_REQUIRED);
+      grant = s.grant;
+      standing = s.standing;
     }
     /** What the AI may do for this person (null while `ai.permissions` is off: no change). */
     const allowed =
@@ -682,24 +731,18 @@ export async function handleMcp(
       const p = (MCP_TOOL_PERMISSION as Readonly<Record<string, AiPermissionId | undefined>>)[tool];
       return !allowed || (!!p && allowed.has(p));
     };
-    /** The credential asking: a connector grant, else the person's own session (ACA-2723). */
-    const requester: OutsideRequester | null = grant
-      ? { kind: "connector", grantId: grant.id }
-      : a.sessionID
-        ? { kind: "session", sessionId: a.sessionID }
-        : null;
-    const ctx: CallContext = { requester, clientName: grant?.clientName ?? null, transport: opts };
+    const ctx: CallContext = { standing, transport: opts };
     let result: unknown;
     switch (msg.method) {
       case "initialize":
         // A client that declared elicitation gets an MCP session id to send back (ACA-2723).
         if (
-          requester &&
+          standing &&
           opts.onSession &&
           clientSupportsElicitation(msg.params) &&
           (await outsideApprovalsOn(a))
         )
-          opts.onSession(await openMcpSession(caller, requesterKey(requester), true));
+          opts.onSession(await openMcpSession(caller, requesterKey(standing.requester), true));
         result = {
           protocolVersion: MCP_PROTOCOL_VERSION,
           capabilities: { tools: { listChanged: false } },

@@ -6,8 +6,12 @@ import { cluster } from "../../../lib/cache-cluster";
  * Short-lived state of approvals for writes outside assistants ask for (ACA-2723). Every key is
  * the person's own (tenant + user) and expires on its own.
  *
- *   outsideApprovalTokens   approval id → the confirmation token it presses (the token never goes
- *                           to Postgres or to the app; it lives here as long as the confirmation)
+ *   outsideApprovalTokens   approval id → the confirmation token it presses. The raw token is
+ *                           kept here (the press needs it to mark the confirmation approved) for
+ *                           as long as the confirmation lives, at most 15 minutes, and deleted on
+ *                           the decision; the confirmation store keys the same token for the same
+ *                           time (cache.ts). It never goes to Postgres (only its SHA-256), to the
+ *                           app, a log or the audit log.
  *   elicitations            elicitation id → the approval it answers, its preview hash and the
  *                           asking connection; taken (deleted) by the one answer that counts
  *   mcpSessions             the MCP session id issued at `initialize` → whether the client declared

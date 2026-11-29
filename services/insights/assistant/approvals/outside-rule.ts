@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 import type { AcceptedApprovalSource } from "../security/approval-source";
 import { approvalSourceAccepted } from "../security/approval-source";
@@ -19,7 +19,8 @@ import { approvalSourceAccepted } from "../security/approval-source";
  *                      Approvals screen), from the person's own first-party session;
  *   out_of_band_push   the same card opened from the "waiting for your approval" push or inbox item;
  *   channel_button     a WhatsApp / Telegram / Apple reply button whose payload is the server's
- *                      single-use id (ACA-2724's approval sets call `approveOutsideFromControl`).
+ *                      single-use button id (`issueOutsideChannelButton`, outside-store.ts): the
+ *                      press counts only with that id, once (ACA-2724's channel sets, w6 join).
  *
  * Nothing the model can write or relay approves: tool input (the token included), chat text, model
  * text or a typed channel message never reach a press. An approval is one row bound to the exact
@@ -173,6 +174,81 @@ export function requesterKey(r: OutsideRequester): string {
 export const sessionKey = (sessionId: string): string =>
   requesterKey({ kind: "session", sessionId });
 
+/**
+ * An OAuth access token's standing at the MCP server, as identity's introspection answers it
+ * (`oauthIntrospect`: the grant, the client and `writeStepUp`). The OAuth path at /assistant/mcp
+ * (ACA-2725, w4 join) hands it in; nothing in a request can name it.
+ */
+export interface McpOAuthStanding {
+  grantId: string;
+  clientName: string | null;
+  /** The academy's rule for this grant's writes (ACA-2715); null = unread, so required. */
+  writeStepUp: { required: boolean } | null;
+}
+
+/** Who asks for a write, as an approval is bound to it (one answer for the call and the reply). */
+export interface OutsideStanding {
+  requester: OutsideRequester;
+  clientName: string | null;
+  /** The OAuth grant that asked: the press in Academorix proves identity's write step-up. */
+  oauthGrantId: string | null;
+  /** The connection's policy marks writes (ACA-2715): the host's form can't approve. */
+  stepUpRequired: boolean;
+}
+
+/**
+ * The asking credential of one MCP message, the same for a tool call and for the host's reply to
+ * an elicitation (one function, so the two never disagree):
+ *
+ *   an OAuth token     the grant (`g:`), its client, and the academy's write step-up; an unread
+ *                      rule counts as required (the host's form never approves on a guess);
+ *   connector consent  in force (`ai.connectors.consent`): the live connector grant (`c:`), or
+ *                      none at all (the call is refused, so no reply can count either);
+ *   otherwise          the person's own session (`s:`), or none.
+ */
+export function outsideStandingOf(i: {
+  oauth: McpOAuthStanding | null;
+  connectorsOn: boolean;
+  grant: { id: string; clientName: string } | null;
+  sessionID: string | null | undefined;
+}): OutsideStanding | null {
+  if (i.oauth) {
+    const grantId = i.oauth.grantId;
+    if (typeof grantId !== "string" || grantId === "") return null;
+    return {
+      requester: { kind: "oauth", grantId },
+      clientName: i.oauth.clientName,
+      oauthGrantId: grantId,
+      stepUpRequired: i.oauth.writeStepUp?.required !== false,
+    };
+  }
+  if (i.connectorsOn || i.grant) {
+    if (!i.grant) return null;
+    return {
+      requester: { kind: "connector", grantId: i.grant.id },
+      clientName: i.grant.clientName,
+      oauthGrantId: null,
+      stepUpRequired: false,
+    };
+  }
+  if (typeof i.sessionID !== "string" || i.sessionID === "") return null;
+  return {
+    requester: { kind: "session", sessionId: i.sessionID },
+    clientName: null,
+    oauthGrantId: null,
+    stepUpRequired: false,
+  };
+}
+
+/** A channel button's single-use id (the button's payload; stored only as its hash). */
+export const newChannelButtonId = (): string => `cb.${randomBytes(16).toString("base64url")}`;
+
+export const channelButtonIdShape = (v: unknown): v is string =>
+  typeof v === "string" && /^cb\.[A-Za-z0-9_-]{22}$/.test(v);
+
+/** A channel button id is stored only as this. */
+export const channelButtonHash = (id: string): string => sha256(`channel-button:${id}`);
+
 /** The fields of AuthData a press is judged on. */
 export interface PresserFacts {
   method: string;
@@ -215,6 +291,8 @@ export interface OutsideApprovalFacts {
   requester: string;
   /** The connection must prove a fresh factor for writes: the elicitation form can't. */
   stepUpRequired: boolean;
+  /** The hash of the channel button issued for this approval; null when none was. */
+  channelButtonHash: string | null;
 }
 
 /** One press, as the verdict judges it. */
@@ -230,6 +308,8 @@ export interface OutsidePress {
   requester?: string | null;
   /** in_app_press / out_of_band_push: the pressing caller. */
   presser?: PresserFacts | null;
+  /** channel_button: the button's single-use id, from the button's payload. */
+  buttonId?: string | null;
 }
 
 export type OutsideVerdict =
@@ -277,6 +357,15 @@ export function outsidePressVerdict(
       return "ok";
     }
     case "channel_button":
+      // Only the server's button for this approval, once: no button id, another approval's or a
+      // used one is refused (the take clears it). A button can't prove a fresh factor.
+      if (
+        !row.channelButtonHash ||
+        !channelButtonIdShape(press.buttonId) ||
+        channelButtonHash(press.buttonId) !== row.channelButtonHash
+      )
+        return "source_refused";
+      if (row.stepUpRequired) return "mode_refused";
       return "ok";
   }
 }

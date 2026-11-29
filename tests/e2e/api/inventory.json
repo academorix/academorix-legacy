@@ -332684,7 +332684,7 @@
     ],
     "name": "Page"
    },
-   "source": "services/comms/showcase/api-pieces.ts:825"
+   "source": "services/comms/showcase/api-pieces.ts:858"
   },
   {
    "service": "showcase",
@@ -332742,7 +332742,7 @@
      "name"
     ]
    },
-   "source": "services/comms/showcase/api-outputs.ts:263"
+   "source": "services/comms/showcase/api-outputs.ts:287"
   },
   {
    "service": "showcase",
@@ -332965,7 +332965,7 @@
     ],
     "name": "PieceOutputsWire"
    },
-   "source": "services/comms/showcase/api-outputs.ts:85"
+   "source": "services/comms/showcase/api-outputs.ts:89"
   },
   {
    "service": "showcase",
@@ -333404,7 +333404,7 @@
     ],
     "name": "PieceDetailWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:748"
+   "source": "services/comms/showcase/api-pieces.ts:781"
   },
   {
    "service": "showcase",
@@ -333725,7 +333725,7 @@
     ],
     "name": "PieceDetailWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:660"
+   "source": "services/comms/showcase/api-pieces.ts:687"
   },
   {
    "service": "showcase",
@@ -333777,7 +333777,7 @@
      "deleted"
     ]
    },
-   "source": "services/comms/showcase/api-pieces.ts:599"
+   "source": "services/comms/showcase/api-pieces.ts:615"
   },
   {
    "service": "showcase",
@@ -334080,7 +334080,7 @@
     ],
     "name": "PieceDetailWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:369"
+   "source": "services/comms/showcase/api-pieces.ts:377"
   },
   {
    "service": "showcase",
@@ -334551,7 +334551,7 @@
     ],
     "name": "PieceDetailWire"
    },
-   "source": "services/comms/showcase/api-pieces.ts:406"
+   "source": "services/comms/showcase/api-pieces.ts:414"
   },
   {
    "service": "showcase",
@@ -335100,7 +335100,7 @@
     ],
     "name": "JobWire"
    },
-   "source": "services/comms/showcase/api-render.ts:258"
+   "source": "services/comms/showcase/api-render.ts:272"
   },
   {
    "service": "showcase",
@@ -335254,7 +335254,7 @@
      "outputs"
     ]
    },
-   "source": "services/comms/showcase/api-outputs.ts:135"
+   "source": "services/comms/showcase/api-outputs.ts:139"
   },
   {
    "service": "showcase",
@@ -335360,7 +335360,7 @@
     ],
     "name": "JobWire"
    },
-   "source": "services/comms/showcase/api-render.ts:273"
+   "source": "services/comms/showcase/api-render.ts:287"
   },
   {
    "service": "showcase",
@@ -335544,7 +335544,7 @@
     ],
     "name": "RenderQueueWire"
    },
-   "source": "services/comms/showcase/api-render.ts:156"
+   "source": "services/comms/showcase/api-render.ts:164"
   },
   {
    "service": "site-sync",

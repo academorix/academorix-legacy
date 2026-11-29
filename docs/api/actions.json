@@ -80877,7 +80877,7 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; id: string }",
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; id: string; }",
     "fields": 2,
     "hash": "ba9e5d8a9e16"
    },
@@ -81267,7 +81267,7 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; id: string }",
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; id: string; }",
     "fields": 2,
     "hash": "ba9e5d8a9e16"
    },

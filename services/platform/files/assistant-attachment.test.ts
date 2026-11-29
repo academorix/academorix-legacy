@@ -104,8 +104,19 @@ describe("assistant attachments in the files service", () => {
     // Two academy files of a restricted purpose, each with its own bytes (so its own hash).
     const medicalBytes = pdfOf("several-hashes medical copy 6e21");
     const careBytes = pdfOf("several-hashes care document 91c4");
-    await upload(w.owner, { purpose: "medical_media", bytes: medicalBytes });
-    const careDoc = await upload(w.coach, { purpose: "document", bytes: careBytes });
+    // Only an assistant attachment is hashed server-side; for any other purpose the stored hash
+    // is the client's claim, so these two carry the real hash of their bytes.
+    const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+    await upload(w.owner, {
+      purpose: "medical_media",
+      bytes: medicalBytes,
+      claimedSha: sha(medicalBytes),
+    });
+    const careDoc = await upload(w.coach, {
+      purpose: "document",
+      bytes: careBytes,
+      claimedSha: sha(careBytes),
+    });
     // The caller's attachments: the same bytes as each restricted file, and two clean ones.
     const medicalCopy = await upload(w.coach, { bytes: medicalBytes });
     const cleanBytes = pdfOf("several-hashes clean one 3a07");

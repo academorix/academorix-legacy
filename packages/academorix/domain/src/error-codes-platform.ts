@@ -823,6 +823,7 @@ export const PLATFORM_ERROR_CODES = [
   "identity_oauth_invalid_client",
   "identity_oauth_invalid_request",
   "identity_oauth_no_academy",
+  "identity_oauth_not_found",
   "identity_oauth_off",
   "identity_oauth_redirect_mismatch",
   "identity_oauth_region_unknown",

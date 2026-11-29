@@ -12,7 +12,7 @@ import { hit, type RateLimitRule } from "../../../lib/rate-limit";
 import { signupAttempts } from "../cache";
 import { isLocal } from "../secrets";
 import { resolveClient } from "./clients";
-import { oauthIssuer, oauthResources, oauthScopeCatalogue } from "./config";
+import { oauthDiscoveryOn, oauthIssuer, oauthResources, oauthScopeCatalogue } from "./config";
 import { signingReady } from "./keys";
 import {
   CODE_TTL_MS,
@@ -53,6 +53,20 @@ import { createGrant, getClient, grantsOfUser, insertCode, randomSecret } from "
  * academy switcher on the screen (`useSwitchTenant`), never with a request parameter, and the
  * grant is bound to it alone.
  */
+
+/** Whether this environment serves the authorization server at all (tests stand in for production). */
+export const authorizeDeps = {
+  served: (): boolean => oauthDiscoveryOn(envConfig()),
+};
+
+/**
+ * Where the server is dark (production until the switch-on gates), the screen and the decision
+ * answer not_found like the machine endpoints, before the caller, the client or any fetch is looked
+ * at: no metadata document is fetched and no client row is written there.
+ */
+function assertServed(): void {
+  if (!authorizeDeps.served()) throw coded.notFound("identity_oauth_not_found", "not found");
+}
 
 /** Per person: far more than anyone pressing Allow. */
 export const OAUTH_DECISION_LIMIT = {
@@ -233,6 +247,7 @@ export async function oauthConsentFor(
   origin: string | undefined,
   now = new Date(),
 ): Promise<OAuthConsentView> {
+  assertServed();
   const d = assertDecider(a, origin);
   const e = await evaluate(d, query, now);
   const empty = {
@@ -289,6 +304,7 @@ export async function oauthDecisionFor(
   origin: string | undefined,
   now = new Date(),
 ): Promise<{ redirectUrl: string }> {
+  assertServed();
   const d = assertDecider(a, origin);
   await hit(signupAttempts, OAUTH_DECISION_LIMIT, d.userID);
   const issuer = oauthIssuer(envConfig());

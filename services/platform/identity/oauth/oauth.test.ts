@@ -13,7 +13,7 @@ import { auditRecorded } from "../../audit/events";
 import { resolveAuth } from "../auth";
 import { getAuth } from "../better-auth";
 import { db } from "../db";
-import { oauthConsentFor, oauthDecisionFor, oauthOriginAllowed } from "./authorize";
+import { authorizeDeps, oauthConsentFor, oauthDecisionFor, oauthOriginAllowed } from "./authorize";
 import { clientDeps } from "./clients";
 import { oauthIssuer, oauthResources } from "./config";
 import { introspectToken, revokeOwnGrant } from "./grants";
@@ -49,9 +49,11 @@ const operator: AuthData = {
 
 const realDeps = { ...oauthDeps };
 const realClientDeps = { ...clientDeps };
+const realAuthorizeDeps = { ...authorizeDeps };
 afterEach(() => {
   Object.assign(oauthDeps, realDeps);
   Object.assign(clientDeps, realClientDeps);
+  Object.assign(authorizeDeps, realAuthorizeDeps);
   vi.restoreAllMocks();
 });
 
@@ -533,6 +535,38 @@ describe("tenant isolation of the grants", () => {
 });
 
 describe("refusals", () => {
+  it("production stays dark: the screen and the decision are not_found, nothing is fetched or stored", async () => {
+    assistantOpen();
+    const dark = "https://dark.example.com/oauth/client.json";
+    const fetched: string[] = [];
+    clientDeps.fetchMetadataDocument = async (url: string) => {
+      fetched.push(url);
+      return { client_id: dark, client_name: "Dark Assistant", redirect_uris: [REDIRECT] };
+    };
+    const p = await person("oa-dark", [tA]);
+    const a = await browser(p.token);
+    authorizeDeps.served = () => false;
+    const q = authorizeQuery({ client_id: dark });
+    expect(await outcomeOf(oauthConsentFor(a, q, PAGE()))).toBe("identity_oauth_not_found");
+    expect(
+      await outcomeOf(
+        oauthDecisionFor(a, { query: q, allow: true, scopes: ["billing.read"] }, PAGE()),
+      ),
+    ).toBe("identity_oauth_not_found");
+    // Not even a caller check runs first: a bearer session gets the same answer.
+    const asBearer = await resolveAuth({ authorization: `Bearer ${p.token}` });
+    expect(await outcomeOf(oauthConsentFor(asBearer, q, PAGE()))).toBe("identity_oauth_not_found");
+    expect(fetched).toEqual([]);
+    const stored = await db.queryRow<{
+      n: number;
+    }>`SELECT count(*)::int AS n FROM oauth_clients WHERE id = ${dark}`;
+    expect(stored?.n).toBe(0);
+    const grants = await db.queryRow<{
+      n: number;
+    }>`SELECT count(*)::int AS n FROM oauth_grants WHERE user_id = ${p.uuid}`;
+    expect(grants?.n).toBe(0);
+  });
+
   it("switch off: the screen says it can't be allowed here, Allow is refused, live tokens stop", async () => {
     assistantOpen();
     serveClientDocument();

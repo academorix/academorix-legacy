@@ -62472,7 +62472,7 @@
      "deleted"
     ]
    },
-   "source": "services/money/commerce/guest-invoice.ts:289"
+   "source": "services/money/commerce/guest-invoice.ts:313"
   },
   {
    "service": "commerce",
@@ -62627,7 +62627,7 @@
     ],
     "name": "GuestInvoiceWire"
    },
-   "source": "services/money/commerce/guest-invoice.ts:229"
+   "source": "services/money/commerce/guest-invoice.ts:249"
   },
   {
    "service": "commerce",
@@ -62676,7 +62676,7 @@
      "voided"
     ]
    },
-   "source": "services/money/commerce/guest-invoice.ts:245"
+   "source": "services/money/commerce/guest-invoice.ts:269"
   },
   {
    "service": "commerce",
@@ -62824,7 +62824,7 @@
     ],
     "name": "GuestInvoiceWire"
    },
-   "source": "services/money/commerce/guest-invoice.ts:211"
+   "source": "services/money/commerce/guest-invoice.ts:226"
   },
   {
    "service": "commerce",

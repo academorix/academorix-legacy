@@ -1,8 +1,12 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { ERROR_CODE_FIELD } from "@academorix/domain";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { commerce, config } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, idem } from "../../lib/testing";
+import { flagStoreUnreachableForTest } from "../../platform/config/store";
+import { moneyGate } from "./gate";
 import { getOrm } from "./orm";
 import { makeWorld, type World } from "./test-world";
 
@@ -225,5 +229,177 @@ describe("the public hire page's variant", () => {
         }),
       ),
     ).not.toBe("ok");
+  });
+});
+
+/*
+ * The money module gate (owner decision D2, ACA-1712): a guest invoice is an order and an online card payment, so
+ * with the academy's `payments` module off both creates refuse with `money_module_off` before any other work and
+ * create nothing; the public hire page (no session) is answered from the academy's own switch. The void of an unpaid
+ * invoice made while the module was on still works. An unreadable flag store counts as off.
+ */
+describe("the money module gate (D2)", () => {
+  const OFF = "money_module_off";
+  const operator: AuthData = {
+    ...authAs({ tenantID: null, operator: true }),
+    secondFactor: "totp",
+  };
+  let G: World;
+
+  async function setPayments(tenantId: string, value: boolean | null) {
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId,
+        key: "payments",
+        value,
+        reason: "guest invoice gate test",
+      },
+      { authData: operator },
+    );
+    moneyGate.reset();
+  }
+
+  /** The stable code of a refusal, or `ok`, or the transport code of any other error. */
+  const stable = (p: Promise<unknown>) =>
+    p.then(
+      () => "ok",
+      (e: { code?: string; details?: { fields?: { field: string; message: string }[] } }) =>
+        e.details?.fields?.find((f) => f.field === ERROR_CODE_FIELD)?.message ??
+        e.code ??
+        `unknown: ${String(e)}`,
+    );
+
+  const asUser = (authData: AuthData) => ({ authData });
+  const ours = (ref: string, over: Record<string, unknown> = {}) =>
+    base(ref, { scopeId: G.dubai.id, ...over });
+  const ordersFor = async (ref: string) =>
+    withTenant(await getOrm(), G.owner, (em) =>
+      em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM orders WHERE external_ref = ?`, [
+        ref,
+      ]),
+    );
+
+  beforeAll(async () => {
+    G = await makeWorld("gstgate");
+  });
+
+  afterAll(async () => {
+    flagStoreUnreachableForTest(false);
+    await setPayments(G.tenantId, null);
+  });
+
+  it("with payments off, the signed-in create refuses money_module_off for every role and creates nothing", async () => {
+    await setPayments(G.tenantId, false);
+    const ref = `hire-quote:g${idem()}`;
+    for (const who of [G.owner, G.admin, G.finance, G.frontDesk])
+      expect(await stable(commerce.createGuestInvoice(ours(ref), asUser(who)))).toBe(OFF);
+    expect(await ordersFor(ref)).toEqual([{ n: 0 }]);
+  });
+
+  it("with payments off, the public hire page's create refuses too, with no session, and creates nothing", async () => {
+    await setPayments(G.tenantId, false);
+    const ref = `hire-quote:p${idem()}`;
+    expect(
+      await stable(commerce.createGuestInvoiceForTenant({ tenantId: G.tenantId, ...ours(ref) })),
+    ).toBe(OFF);
+    expect(await ordersFor(ref)).toEqual([{ n: 0 }]);
+    expect(await moneyGate.moduleOnForAcademy("payments", G.tenantId)).toBe(false);
+  });
+
+  it("the gate comes first: a malformed request is refused by the gate, not by the input checks", async () => {
+    await setPayments(G.tenantId, false);
+    expect(await stable(commerce.createGuestInvoice(ours("quote:1234"), asUser(G.owner)))).toBe(
+      OFF,
+    );
+    expect(
+      await stable(
+        commerce.createGuestInvoiceForTenant({ tenantId: G.tenantId, ...ours("quote:1234") }),
+      ),
+    ).toBe(OFF);
+  });
+
+  it("names the reason in words a person can act on", async () => {
+    await setPayments(G.tenantId, false);
+    await expect(
+      commerce.createGuestInvoiceForTenant({
+        tenantId: G.tenantId,
+        ...ours(`hire-quote:w${idem()}`),
+      }),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringMatching(/aren't switched on/),
+    });
+  });
+
+  it("an unpaid guest invoice made while payments was on can still be voided once it is off", async () => {
+    await setPayments(G.tenantId, true);
+    const ref = `hire-quote:o${idem()}`;
+    const g = await commerce.createGuestInvoice(ours(ref), asUser(G.owner));
+    expect(g.totalMinor).toBe(21_000);
+    await setPayments(G.tenantId, false);
+    const r = await commerce.voidGuestInvoice(
+      { externalRef: ref, reason: "Module switched off" },
+      asUser(G.owner),
+    );
+    expect(r.voided).toBe(true);
+  });
+
+  it("each academy is answered by its own switch", async () => {
+    await setPayments(G.tenantId, false);
+    const H = await makeWorld("gstgate2");
+    await setPayments(H.tenantId, true);
+    try {
+      const h = await commerce.createGuestInvoiceForTenant({
+        tenantId: H.tenantId,
+        ...base(`hire-quote:h${idem()}`, { scopeId: H.dubai.id }),
+      });
+      expect(h.totalMinor).toBe(21_000);
+      expect(
+        await stable(
+          commerce.createGuestInvoiceForTenant({
+            tenantId: G.tenantId,
+            ...ours(`hire-quote:k${idem()}`),
+          }),
+        ),
+      ).toBe(OFF);
+    } finally {
+      await setPayments(H.tenantId, null);
+    }
+  });
+
+  it("with payments on, both creates answer and make one invoice for the ref", async () => {
+    await setPayments(G.tenantId, true);
+    const ref = `hire-quote:n${idem()}`;
+    const viaPage = await commerce.createGuestInvoiceForTenant({
+      tenantId: G.tenantId,
+      ...ours(ref),
+    });
+    expect(viaPage.totalMinor).toBe(21_000);
+    const viaManager = await commerce.createGuestInvoice(ours(ref), asUser(G.owner));
+    expect(viaManager.invoiceId).toBe(viaPage.invoiceId);
+    expect(await ordersFor(ref)).toEqual([{ n: 1 }]);
+    expect(await moneyGate.moduleOnForAcademy("payments", G.tenantId)).toBe(true);
+  });
+
+  it("an unreadable flag store counts as off for both creates, although the default is on", async () => {
+    await setPayments(G.tenantId, null);
+    flagStoreUnreachableForTest(true);
+    try {
+      moneyGate.reset();
+      const ref = `hire-quote:u${idem()}`;
+      expect(await stable(commerce.createGuestInvoice(ours(ref), asUser(G.owner)))).toBe(OFF);
+      expect(
+        await stable(commerce.createGuestInvoiceForTenant({ tenantId: G.tenantId, ...ours(ref) })),
+      ).toBe(OFF);
+      expect(await ordersFor(ref)).toEqual([{ n: 0 }]);
+    } finally {
+      flagStoreUnreachableForTest(false);
+      moneyGate.reset();
+    }
+    // Readable again: the development default (on) answers.
+    const ok = await commerce.createGuestInvoice(ours(`hire-quote:r${idem()}`), asUser(G.owner));
+    expect(ok.totalMinor).toBe(21_000);
   });
 });

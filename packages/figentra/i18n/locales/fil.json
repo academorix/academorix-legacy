@@ -29438,7 +29438,7 @@
   "mobile.auth.offline.title": "Offline ka",
   "mobile.calendar.revokeFailed": "Hindi mabawi ang link",
   "mobile.cardPhoto.agreed": "Pumayag",
-  "mobile.cardPhoto.agreedAddNext": "Puwede nang idagdag ng coach o tagapag-alaga ang larawan mula sa player card.",
+  "mobile.cardPhoto.agreedAddNext": "Puwedeng idagdag ng coach o tagapag-alaga ang larawan mula sa player card kapag pumayag na sa mga larawan ang lahat ng tagapag-alaga ni {first}.",
   "mobile.cardPhoto.agreedBy": "Pinayagan ni {name}, {date}",
   "mobile.cardPhoto.notAgreed": "Hindi pumayag",
   "mobile.cardPhoto.title": "Larawan sa card",

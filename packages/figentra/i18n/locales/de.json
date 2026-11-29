@@ -29436,7 +29436,7 @@
   "mobile.auth.offline.title": "Sie sind offline",
   "mobile.calendar.revokeFailed": "Der Link konnte nicht widerrufen werden",
   "mobile.cardPhoto.agreed": "Zugestimmt",
-  "mobile.cardPhoto.agreedAddNext": "Eine Trainer:in oder erziehungsberechtigte Person kann das Foto jetzt über die Spielerkarte hinzufügen.",
+  "mobile.cardPhoto.agreedAddNext": "Eine Trainer:in oder erziehungsberechtigte Person kann das Foto über die Spielerkarte hinzufügen, sobald alle Erziehungsberechtigten von {first} Fotos zugestimmt haben.",
   "mobile.cardPhoto.agreedBy": "Zugestimmt von {name}, {date}",
   "mobile.cardPhoto.notAgreed": "Nicht zugestimmt",
   "mobile.cardPhoto.title": "Kartenfoto",

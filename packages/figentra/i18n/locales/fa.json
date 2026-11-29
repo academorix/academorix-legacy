@@ -29438,7 +29438,7 @@
   "mobile.auth.offline.title": "شما آفلاین هستید",
   "mobile.calendar.revokeFailed": "لغو پیوند انجام نشد",
   "mobile.cardPhoto.agreed": "موافق",
-  "mobile.cardPhoto.agreedAddNext": "اکنون مربی یا سرپرست می‌تواند عکس را از کارت بازیکن اضافه کند.",
+  "mobile.cardPhoto.agreedAddNext": "مربی یا سرپرست پس از آنکه همهٔ سرپرستان {first} با عکس‌ها موافقت کردند، می‌تواند عکس را از کارت بازیکن اضافه کند.",
   "mobile.cardPhoto.agreedBy": "موافقت‌شده توسط {name}، {date}",
   "mobile.cardPhoto.notAgreed": "موافقت نشده",
   "mobile.cardPhoto.title": "عکس کارت",

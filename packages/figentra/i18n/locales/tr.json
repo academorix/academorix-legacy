@@ -29436,7 +29436,7 @@
   "mobile.auth.offline.title": "Çevrimdışısınız",
   "mobile.calendar.revokeFailed": "Bağlantı iptal edilemedi",
   "mobile.cardPhoto.agreed": "Kabul etti",
-  "mobile.cardPhoto.agreedAddNext": "Bir antrenör veya veli artık fotoğrafı oyuncu kartından ekleyebilir.",
+  "mobile.cardPhoto.agreedAddNext": "Bir antrenör veya veli, {first} adlı oyuncunun tüm velileri fotoğraflara onay verdiğinde fotoğrafı oyuncu kartından ekleyebilir.",
   "mobile.cardPhoto.agreedBy": "{name} tarafından kabul edildi, {date}",
   "mobile.cardPhoto.notAgreed": "Kabul edilmedi",
   "mobile.cardPhoto.title": "Kart fotoğrafı",

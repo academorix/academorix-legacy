@@ -82,7 +82,11 @@ async function auditGate(
     action,
     scopePath: cam.scopePath,
     target: { type: "venue_camera", id: cam.id, eventId },
-    changes: changes.map((c) => ({ field: c.field, after: c.after, class: "internal" as const })),
+    changes: changes.map((c): { field: string; after: string | number; class: "internal" } => ({
+      field: c.field,
+      after: c.after,
+      class: "internal",
+    })),
     dedupeKey: dedupe,
   });
 }

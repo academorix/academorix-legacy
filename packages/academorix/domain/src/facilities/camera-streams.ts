@@ -29,8 +29,8 @@ export const PHONE_POLL_SECONDS = 10;
 export const STREAM_RESUME_AFTER_MS = 30_000;
 
 /** How the console's chooser offers the three ways (board VenueCameraAdd "How does the camera connect?"). */
-export const CAMERA_WAYS = ["recorder", "own_stream", "phone"] as const;
-export type CameraWay = (typeof CAMERA_WAYS)[number];
+export type CameraWay = "recorder" | "own_stream" | "phone";
+export const CAMERA_WAYS: readonly CameraWay[] = ["recorder", "own_stream", "phone"];
 
 /** The last characters of a key, or null when it is too short to show any without giving most of it away. */
 export function keyTail(key: string): string | null {

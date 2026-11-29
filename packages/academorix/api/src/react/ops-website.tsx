@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { withIdempotencyKey } from "../endpoint-registry";
+import { invalidationKeys, withIdempotencyKey } from "../endpoint-registry";
+import { endpointSpecs } from "../generated/query-keys";
 import { useApi } from "./api-context";
 
 /*
@@ -101,7 +102,13 @@ export function useOpsImportSiteWords() {
       await Promise.all([worker(), worker(), worker(), worker()]);
       return { changed, failed };
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: ["ops-website"] }),
+    // The same refresh as every other Ops website write: the whole "ops-website" root.
+    onSettled: () =>
+      Promise.all(
+        invalidationKeys(endpointSpecs.opsWebsite.opsEditSiteWord).map((queryKey) =>
+          qc.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }
 

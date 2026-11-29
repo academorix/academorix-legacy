@@ -1,4 +1,4 @@
-import type { EventKind, Id, InvoiceStatus } from "@academorix/domain";
+import type { Id, InvoiceStatus } from "@academorix/domain";
 import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 

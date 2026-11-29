@@ -119,9 +119,6 @@ type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
   ? A
   : never;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-type Result<K extends keyof AcademorixClient> = Awaited<
-  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
->;
 /** Live check while a booking drawer is open (no write). */
 export const useFacilityBookingPreview = (draft: FacilityBookingDraft | null) => {
   const api = useApi();

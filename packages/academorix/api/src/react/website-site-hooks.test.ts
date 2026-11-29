@@ -77,13 +77,12 @@ describe("generated ops website hooks", () => {
   const E = endpointSpecs.opsWebsite;
 
   it("every read and write sits under one ops-website root", () => {
-    for (const s of Object.values(E)) {
-      if (s.method === "GET") expect(endpointKey(s, {})[0]).toBe("ops-website");
-      else expect(invalidationKeys(s)).toEqual([["ops-website"]]);
-    }
-    const prefixes = Object.values(E)
-      .filter((s) => s.method === "GET")
-      .map((s) => JSON.stringify(endpointKey(s, {}).slice(0, 2)));
+    const all = Object.values(E);
+    const reads = all.filter((s) => s.method === "GET");
+    const writes = all.filter((s) => s.method !== "GET");
+    expect(reads.map((s) => endpointKey(s, {})[0])).toEqual(reads.map(() => "ops-website"));
+    expect(writes.map((s) => invalidationKeys(s))).toEqual(writes.map(() => [["ops-website"]]));
+    const prefixes = reads.map((s) => JSON.stringify(endpointKey(s, {}).slice(0, 2)));
     expect(new Set(prefixes).size).toBe(prefixes.length);
   });
 

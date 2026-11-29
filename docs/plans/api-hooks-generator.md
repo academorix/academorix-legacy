@@ -37,15 +37,32 @@ one or the series) stay hand-written for the same reason.
 **Step 2, ACA-183 (29 Nov 2026):** commerce (52 reads), then support, safety, reports, marketing,
 academy admin, finance, development, documents, wearables, organizations and held invites moved,
 one commit each, with `gate: "opts"` (a trailing `opts: { enabled?: boolean } = {}`, the form 25
-hand hooks took) and a type-alias reader that counts brackets. A moved file keeps every exported
+hand hooks took) and a type-alias reader that counts brackets. The second round moved audit, access,
+settings, session lock, skills, trial-day and match video, video, notifications, messaging, theming,
+activity, facilities, front desk and staff invites, and the third the website (words, policies,
+templates, asks, the editor, the revamp, Ops content), sign-up, onboarding, community, Coach Studio,
+the assistant and the core reads and writes of `react/index.tsx`. A moved file keeps every exported
 name and argument (a one-line wrapper where the old argument differs, a `...For` generated name
-under it) and lists what stays hand-written with a reason: a `scope` / `scopePath` / `tenantId`
-parameter (the rule above), a bare-id write (`mutate(id)`), a read that takes two client arguments,
-a POST read, a poll decided from the answer or a caller option, an export that follows its job.
-The `*Keys` objects of a moved domain are built from `endpointKeys`, so a hand-written write that
-refreshes one still reaches the generated read. Not moved yet, in file size order: index,
-assistant, studio, onboarding, community, signup, staff, facilities, front desk, activity,
-notifications, messaging, theming, video, website, skills and the files of three hooks or fewer.
+under it) and lists what stays hand-written with a reason. The `*Keys` objects of a moved domain are
+built from `endpointKeys`, so a hand-written write that refreshes one still reaches the generated read.
+
+What the generator and its runtime gained, each from a pattern the hand-written hooks had and each
+with a generator test: `callbacks` (a write whose hook takes the screen's own `onSuccess`, `onMutate`
+and `onError`, typed with the answer and the input: an answer put into a cached list, an optimistic
+patch with its rollback), an empty `mutate()` for a write whose fields are all optional, `arg` on a
+write of one field (`mutate(id)`, a bare id), `defaults` (wire fields the hook fills in: `at`,
+`sites`, `reason`), `gcTime`, `retryWhen` (retry while a rule holds on the error), `extra` (a read
+whose caller passes its `refetchInterval`, as the hooks that follow a socket do) and the runtime's
+`select`. A write that changes no cached read belongs to a resource with no read, which refreshes
+nothing (the editor's autosave); a hook that must keep the exact roots it refreshed before names
+them in `legacyInvalidates` of such a resource.
+
+Hooks that stay hand-written, each with its reason in its file: a `scope` / `scopePath` /
+`scopeId` / `tenantId` parameter (the rule above, awaiting the owner's decision on a target scope:
+access, audit, settings, the community audience calls, a staff invite's node), a call the server
+takes no idempotency key for, a POST that reads (a preview, a report definition), a read that takes
+two client arguments, a client method that composes several endpoints, and an audited export or a
+download taken on a press. `ci/scripts/query-keys-baseline.json` is lowered to the sites that remain.
 
 ## Problem
 

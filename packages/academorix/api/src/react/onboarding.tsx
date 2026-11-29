@@ -8,7 +8,6 @@ import {
   type OnboardingSurface,
   type RunAction,
   type RunState,
-  type SampleSize,
   type StepId,
 } from "@academorix/domain";
 import { useMutation, useQueryClient } from "@tanstack/react-query";

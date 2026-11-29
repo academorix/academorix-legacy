@@ -161,6 +161,21 @@ authentication failure pauses it and tells the admin who set it up.
 - Each SMS delivery records `provider`, `account_model`, `units` (segments) and a SHA-256 of the
   number (`to_hash`, for STOP matching) — never the number.
 
+## Platform wording (hardcoded-scan move 7)
+
+Under an academy's own wording (2.47) sits the platform's: `platform_copy_versions` (migration 28, global by
+design), edited in Ops > Notification wording. Support gates it (`ops-notification-copy.ts`,
+`/support/operator/notification-copy*`) and calls the internal endpoints here (`platform-copy-api.ts`,
+`/internal/ops/notifications/platform-copy*`: the catalogue, one key in one language, save draft, discard, publish,
+withdraw). For one recipient's language `renderCopy` (`copy.ts`) takes: the academy's published row, else the
+platform's newest published version (`platform-copy.ts`, cached a minute per key and channel), else the code's built-in
+wording in the recipient's language (the booking and credit notices in en / ar / ru), else the producer's text. A row
+in another language never hides the built-in wording of the recipient's. A withdrawn version sends a language back to
+the code's text; with no platform row nothing changes. A platform version is checked like an academy's (`checkSave`:
+the per-key `{{variables}}`, the length limits, the emails and safety texts that are fixed). Reads: every operator.
+Writes: the roster capability `platform_config`, a second factor and a reason of 10 to 500 characters; the change goes
+to the operator trail (key, language, channel, version; never the words).
+
 ## WhatsApp template catalogue (13.5)
 
 `whatsapp-templates.ts` mirrors Meta's template list (name x language x approval status) into the global `whatsapp_templates` table hourly. Needs `envConfig().whatsapp.templateSync` (an explicit switch, off in every environment until `academy_update` is approved in WhatsApp Manager), `envConfig().whatsapp.businessAccountId` (staging is Meta's test account; production stays empty until the real number is registered) and the existing `WhatsAppAccessToken`; otherwise it is a no-op. `readiness()` answers whether a kind's template is usable per language. Console display and per-module templates: 13.8.

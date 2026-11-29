@@ -4,7 +4,7 @@ import { defineService } from "../../lib/kit/declaration";
  * The declaration of the support service: what tools/scripts/gen-service.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 1 of 112 endpoints are generated, 111 stay by hand.
+ * tools/scripts/codemods/to-declaration.mjs; 1 of 118 endpoints are generated, 117 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -202,6 +202,18 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "operatorJobs", file: "./ops-jobs" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "operatorRetryDeadLetter", file: "./ops-jobs" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); operator copy read, added on ACA-1546 after the conversion
+      { export: "operatorNotificationCopy", file: "./ops-notification-copy" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor(); operator copy read, added on ACA-1546 after the conversion
+      { export: "operatorNotificationCopyOne", file: "./ops-notification-copy" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith(); operator copy write with step-up, added on ACA-1546 after the conversion
+      { export: "saveOperatorNotificationCopyDraft", file: "./ops-notification-copy" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith(); operator copy write with step-up, added on ACA-1546 after the conversion
+      { export: "discardOperatorNotificationCopyDraft", file: "./ops-notification-copy" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith(); operator copy write with step-up, added on ACA-1546 after the conversion
+      { export: "publishOperatorNotificationCopy", file: "./ops-notification-copy" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith(); operator copy write with step-up, added on ACA-1546 after the conversion
+      { export: "withdrawOperatorNotificationCopy", file: "./ops-notification-copy" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "operatorReleases", file: "./ops-platform" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()

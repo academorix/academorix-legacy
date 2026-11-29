@@ -119,11 +119,15 @@ export const CONSENT_CENTER_LABELS: Record<
   // C9 (owner decision; docs/AI.md "Per-child AI consent"): opt-in, no decision = no. Without a
   // yes, Academorix AI runs without this child's data (or says the guardian hasn't allowed it).
   // The text lists everything any AI capability sends about the child (assistant context.ts,
-  // Studio AI) and says who reads the result: coaches, and families directly in the app.
+  // Studio AI) and says who reads the result: coaches, and families directly in the app. Its last
+  // passage (ACA-2499, CTO decision 26 Nov on ACA-1422) covers "Ask about this match" and video
+  // summaries: events and measured numbers only (agent/video-ask-facts.ts), named only for a track
+  // a coach confirmed with the Video analysis yes too, only the team's coaches ask, and only where
+  // the academy turned on `ai.video.ask.outsideUs`.
   ai: {
     label: "Academorix AI",
     description:
-      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, outside Qatar: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. The data itself is hosted on Google Cloud in Doha, Qatar. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
+      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, outside Qatar: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. The data itself is hosted on Google Cloud in Doha, Qatar. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI. If your academy turns it on, Academorix AI can also answer your child's coaches' questions about a match analysed from video, and write a short match summary. For that it is sent the times of match events and measured numbers, such as distance and sprints, outside Qatar in the same way, never the video, a picture or a face. Your child's first name, shirt number and match numbers are included only when a coach has confirmed who is who and you have also said yes to Video analysis; otherwise your child is only \"a player of ours\". Only the coaches of your child's team can ask.",
   },
   // Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
   // video and AI; a guardian decides it per child, an adult athlete for themselves. No decision
@@ -178,9 +182,12 @@ export function videoAnalysisGranted(
  * 2026-11-13.1 (docs/policies/ai-consent-texts.md A9): stored in the UAE, processed outside it by
  * the Claude API (United States) or Amazon Bedrock (EU, Sweden). 2026-11-23.1 (ACA-2125, DPA v1.0
  * section 8): "stays stored in the UAE" became "is hosted on Google Cloud in Doha, Qatar", and
- * "outside the UAE" became "outside Qatar". Decisions made before versions were recorded carry none.
+ * "outside the UAE" became "outside Qatar". 2026-11-28.1 (ACA-2499, docs/policies/ai-consent-texts.md
+ * A11): the match video passage was added (questions about an analysed match and match summaries,
+ * where the academy turned it on); a yes to 2026-11-23.1 is asked again (ACA-2125 rule). Decisions
+ * made before versions were recorded carry none.
  */
-export const AI_CONSENT_TEXT_VERSION = "2026-11-23.1";
+export const AI_CONSENT_TEXT_VERSION = "2026-11-28.1";
 
 /**
  * The version of the video analysis consent wording (`CONSENT_CENTER_LABELS.video_analysis` and

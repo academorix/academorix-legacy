@@ -5,7 +5,8 @@
  *   assistantRun        one capability for the record on screen -> an AI-labelled DRAFT the
  *                       person edits before using it (nothing is written to a record)
  *   aiSettings          whether AI is on for this academy (+ provider / secrets / usage for staff)
- *   updateAiSettings    the academy's switch, provider and monthly cap (settings.tenant.edit)
+ *   updateAiSettings    the academy's switch, provider, monthly cap and match video AI outside
+ *                       the US (settings.tenant.edit)
  *   assistantInterest / assistantRequests   the caller's own saved prompts
  *
  * The console chat streams over `/assistant/chat` (http/assistant-chat.ts, via `Realtime`).
@@ -183,6 +184,16 @@ export interface AiSettings {
   noticeOutdated: boolean;
   canManage: boolean;
   /**
+   * Match video AI outside the US (`ai.video.ask.outsideUs`, ACA-1422 / ACA-2499): "Ask about
+   * this match" and video summaries for an academy whose data region is not the US. Off by
+   * default; an owner or admin turns it on in Settings → AI after accepting the words
+   * (`setting.ai.video.ask.outsideUs.description`) by sending `acceptedVideoWording` equal to
+   * `wordingVersion`. `on` is the server's effective answer (switch on AND the current words
+   * accepted); `wordingOutdated`: switched on, but older words accepted (paused until the new
+   * ones are). Everyone reads it; only `canManage` may change it.
+   */
+  videoOutsideUs: { on: boolean; wordingVersion: string; wordingOutdated: boolean };
+  /**
    * The provider calls run on now (the Claude API while Bedrock is not allowed). This and the
    * rest: staff with settings.tenant.view only (null / [] / false for everyone else).
    */
@@ -296,6 +307,13 @@ export interface UpdateAiSettingsInput {
   monthlyCap: number | null;
   /** Turning AI on: the AI notice version the admin accepted (`AI_NOTICE_VERSION`). */
   acceptedNotice?: string;
+  /**
+   * Match video AI outside the US (`ai.video.ask.outsideUs`). Omit to keep what is stored.
+   * Turning it on needs `acceptedVideoWording`.
+   */
+  videoOutsideUs?: boolean;
+  /** Turning it on: the words version the admin accepted (`videoOutsideUs.wordingVersion`). */
+  acceptedVideoWording?: string;
 }
 
 /** Stable server refusals the apps key their copy on. */

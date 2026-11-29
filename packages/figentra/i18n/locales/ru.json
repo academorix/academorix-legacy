@@ -35488,5 +35488,18 @@
   "mobile.workforce.visit.done.notVerified": "Проверка телефоном не прошла, поэтому инспектор видит, что подтверждения нет.",
   "mobile.workforce.visit.done.manual": "Инспектор видит запись, внесённую за вас руководителем.",
   "mobile.workforce.visit.done.noCheck": "Подтверждено без проверки телефоном.",
-  "mobile.workforce.visit.done.close": "Закрыть"
+  "mobile.workforce.visit.done.close": "Закрыть",
+  "console.ai.videoOutsideUs.hint": "«Спросить об этом матче» и сводки матчей для академии, чей регион данных находится за пределами США. Для каждого ребёнка по-прежнему нужно согласие опекуна на ИИ и на видеоанализ.",
+  "console.ai.videoOutsideUs.on": "Включено: тренеры могут спрашивать ИИ Academorix о проанализированных матчах.",
+  "console.ai.videoOutsideUs.off": "Выключено: ИИ для видео матчей в этой академии не работает.",
+  "console.ai.videoOutsideUs.outdated": "Текст изменился после того, как его приняли, поэтому ИИ для видео матчей приостановлен. Владелец или администратор включает его снова, приняв новый текст.",
+  "console.ai.videoOutsideUs.review": "Прочитать новый текст",
+  "console.ai.videoOutsideUs.aiOff": "Работает, только пока ИИ Academorix включён для этой академии.",
+  "console.ai.videoOutsideUs.dialogTitle": "Включить ИИ для видео матчей за пределами США?",
+  "console.ai.videoOutsideUs.dialogLead": "Прочитайте этот текст перед включением. Ваше согласие записывается от имени академии, с вашим именем и временем.",
+  "console.ai.videoOutsideUs.version": "Версия текста",
+  "console.ai.videoOutsideUs.accept": "Принять и включить",
+  "console.ai.videoOutsideUs.savedOn": "ИИ для видео матчей за пределами США включён",
+  "console.ai.videoOutsideUs.savedOff": "ИИ для видео матчей за пределами США выключен",
+  "console.ai.videoOutsideUs.reloadWords": "На этой странице показан более старый текст, чем действующий сейчас. Перезагрузите страницу, чтобы прочитать актуальный текст, прежде чем включать."
 }

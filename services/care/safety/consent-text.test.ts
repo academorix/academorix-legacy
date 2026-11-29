@@ -33,9 +33,38 @@ describe("the AI consent text in the apps", () => {
       "Amazon Bedrock in the EU (Sweden)",
       "is hosted on Google Cloud in Doha, Qatar",
       "directly in the app",
+      // ACA-2499: the match video passage, in the athlete's own words.
+      "If your academy turns it on",
+      "your coaches' questions about a match analysed from video",
+      "times of match events and measured numbers",
+      "never the video, a picture or a face",
+      "only when a coach has confirmed who is who",
+      "said yes to Video analysis",
+      "Only the coaches of your team can ask",
     ])
       expect(self).toContain(item);
     expect(self).not.toContain("child");
+  });
+
+  it("the Arabic and Russian texts carry the match video passage too (ACA-2499)", () => {
+    const read = (lang: string): Record<string, string> =>
+      JSON.parse(
+        readFileSync(
+          join(__dirname, `../../../packages/figentra/i18n/locales/${lang}.json`),
+          "utf8",
+        ),
+      );
+    const ar = read("ar");
+    const ru = read("ru");
+    for (const key of [
+      "mobile.safety.consentKind.ai.description",
+      "mobile.safety.consentKind.ai.descriptionSelf",
+    ]) {
+      expect(ar[key]).toContain("«تحليل الفيديو»");
+      expect(ar[key]).toContain("«لاعباً من فريقنا»");
+      expect(ru[key]).toContain("видеоанализ");
+      expect(ru[key]).toContain("«игрок нашей команды»");
+    }
   });
 });
 

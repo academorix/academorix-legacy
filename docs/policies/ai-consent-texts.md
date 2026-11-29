@@ -378,6 +378,95 @@ unless counsel rules that a fresh yes is needed (sign pack part C, question 1).
 If the wording changes, the consent ledger should record a text version with each decision first
 (A9), so a guardian's earlier yes can be matched to the words they saw.
 
+### A11. Match video passage in A2 and A2a (in code 2026-11-28, ACA-2499)
+
+CTO decision of 26 Nov 2026 on ACA-1422 (owner, "apply all recommendations"): video questions are
+allowed for academies outside the US behind the academy setting `ai.video.ask.outsideUs` (off by
+default; an owner or admin turns it on in Settings → AI after accepting
+`setting.ai.video.ask.outsideUs.description`, version `VIDEO_OUTSIDE_US_WORDING_VERSION`), and each
+child's guardian consent is required. The family passage drafted in
+`draft-video-ask-consent-wording-2026-11-17.md` section 2 is now appended to the end of the A2
+(guardian) and A2a (adult athlete) texts: `CONSENT_CENTER_LABELS.ai.description` in
+`packages/academorix/domain/src/safety/consent.ts` and `mobile.safety.consentKind.ai.description` /
+`.descriptionSelf` in `packages/figentra/i18n/locales/{en,ar,ru}.json` (the other catalogues show the
+English, `fallbackToEnglish` in `check.config.json`).
+
+Changes from the draft, so the words follow the code and legal v2.2 (approved 27 Nov 2026: storage in
+Qatar; AI processing in the US or the EU):
+
+- No storage sentence of its own. The draft's "the data itself stays stored in the UAE" is wrong under
+  ACA-2125 and legal v2.2; the passage says the facts go "outside Qatar in the same way", so the
+  places named earlier in the same text (the Claude API in the United States, Amazon Bedrock in the
+  EU, hosting on Google Cloud in Doha, Qatar) are the only ones a reader is given.
+- "If your academy turns it on": the passage applies only where `ai.video.ask.outsideUs` is on.
+- The two conditions for a name are said together: a coach confirmed who is who AND the Video
+  analysis yes (`services/coaching/video-analysis/ask.ts`, `agent/video-ask-facts.ts`); the AI yes is
+  the text itself.
+- Sport-neutral examples ("distance and sprints") instead of "shots and sprints".
+- The CTO comment's "only the frames needed for the answer are sent" is not used: no frame, image or
+  video reaches the model (`agent/video-ask-facts.ts`), and the text says so.
+
+**Version.** `AI_CONSENT_TEXT_VERSION` moves from `2026-11-23.1` to `2026-11-28.1`. Under the ACA-2125
+rule (a yes to older wording is "ask again") and the owner's 27 Nov rule (consent is asked again when
+the version changes), every `ai` yes given to `2026-11-23.1` is asked again at the family's next
+Consent Centre visit, and the child's data is not sent to AI until then. Production had no real
+academy data in AI on 28 Nov.
+
+**A2 addition, guardian (appended after "never used to train AI.")**
+
+- English (final): If your academy turns it on, Academorix AI can also answer your child's coaches'
+  questions about a match analysed from video, and write a short match summary. For that it is sent
+  the times of match events and measured numbers, such as distance and sprints, outside Qatar in the
+  same way, never the video, a picture or a face. Your child's first name, shirt number and match
+  numbers are included only when a coach has confirmed who is who and you have also said yes to Video
+  analysis; otherwise your child is only "a player of ours". Only the coaches of your child's team can
+  ask.
+- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لذكاء Academorix الاصطناعي أيضاً
+  الإجابة عن أسئلة مدرّبي طفلك حول مباراة جرى تحليلها من الفيديو، وكتابة ملخّص قصير لها. ولذلك تُرسَل
+  إليه أوقات أحداث المباراة وأرقام مقيسة، مثل المسافة والانطلاقات السريعة، خارج قطر بالطريقة نفسها،
+  ولا يُرسَل أبداً الفيديو أو صورة أو وجه. ولا يُضاف الاسم الأول لطفلك ورقم قميصه وأرقامه في المباراة
+  إلا إذا أكّد المدرّب هوية اللاعبين ووافقتَ أيضاً على «تحليل الفيديو»؛ وإلا يظهر طفلك فقط بوصفه «لاعباً
+  من فريقنا». ولا يستطيع السؤال إلا مدرّبو فريق طفلك.
+- Russian (in code, for native read): Если ваша академия это включит, ИИ Academorix сможет также
+  отвечать на вопросы тренеров вашего ребёнка о матче, проанализированном по видео, и писать краткую
+  сводку матча. Для этого ему так же за пределы Катара передаются время событий матча и измеренные
+  показатели, например дистанция и рывки, но никогда видео, снимок или лицо. Имя ребёнка, номер на
+  футболке и его показатели в матче включаются, только если тренер подтвердил, кто есть кто, и вы также
+  дали согласие на видеоанализ; иначе ребёнок указывается лишь как «игрок нашей команды». Задавать
+  вопросы могут только тренеры команды вашего ребёнка.
+
+**A2a addition, adult athlete (appended after "never used to train AI.")**
+
+- English (final): If your academy turns it on, Academorix AI can also answer your coaches' questions
+  about a match analysed from video, and write a short match summary. For that it is sent the times of
+  match events and measured numbers, such as distance and sprints, outside Qatar in the same way, never
+  the video, a picture or a face. Your first name, shirt number and match numbers are included only
+  when a coach has confirmed who is who and you have also said yes to Video analysis; otherwise you are
+  only "a player of ours". Only the coaches of your team can ask.
+- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لذكاء Academorix الاصطناعي أيضاً
+  الإجابة عن أسئلة مدرّبيك حول مباراة جرى تحليلها من الفيديو، وكتابة ملخّص قصير لها. ولذلك تُرسَل إليه
+  أوقات أحداث المباراة وأرقام مقيسة، مثل المسافة والانطلاقات السريعة، خارج قطر بالطريقة نفسها، ولا
+  يُرسَل أبداً الفيديو أو صورة أو وجه. ولا يُضاف اسمك الأول ورقم قميصك وأرقامك في المباراة إلا إذا أكّد
+  المدرّب هوية اللاعبين ووافقتَ أيضاً على «تحليل الفيديو»؛ وإلا تظهر فقط بوصفك «لاعباً من فريقنا». ولا
+  يستطيع السؤال إلا مدرّبو فريقك.
+- Russian (in code, for native read): Если ваша академия это включит, ИИ Academorix сможет также
+  отвечать на вопросы ваших тренеров о матче, проанализированном по видео, и писать краткую сводку
+  матча. Для этого ему так же за пределы Катара передаются время событий матча и измеренные показатели,
+  например дистанция и рывки, но никогда видео, снимок или лицо. Ваше имя, номер на футболке и ваши
+  показатели в матче включаются, только если тренер подтвердил, кто есть кто, и вы также дали согласие
+  на видеоанализ; иначе вы указываетесь лишь как «игрок нашей команды». Задавать вопросы могут только
+  тренеры вашей команды.
+
+The A10 phase 4 additions are not part of this version; they still wait for counsel (sign pack part
+C). The existing A2 / A2a sentence "Amazon Bedrock in the EU (Sweden)" is unchanged here; legal v2.2
+names Ireland for Bedrock, which is a separate text change with its own version bump.
+
+The academy side: Settings → AI shows "Match video AI outside the US" as a switch
+(`apps/console/src/components/dashboard/settings/ai-video-outside-us-card.tsx`). Turning it on opens
+the words dialog with `setting.ai.video.ask.outsideUs.description` and the version the server names;
+"Accept and turn on" sends that version back, and the server records and audits it (who, when, which
+words). Turning it off saves at once. New words read as off until accepted again.
+
 ---
 
 ## Part B. Video analysis (new, not built)

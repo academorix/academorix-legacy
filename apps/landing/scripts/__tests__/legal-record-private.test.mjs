@@ -82,15 +82,15 @@ test("1: no app, package, service or tool names the approval record", async () =
 test("1: only the generator, the legal modules and the tests name the v2.2 folder; no glob copies it", () => {
   const code = ["apps", "packages", "services", "tools", "ci", ".github"];
   assert.deepEqual(grepFiles("docs/policies/legal/v2.2", code).sort(), [
-    "apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts",
-    "apps/landing/src/constants/marketing/content/docs/legal.ts",
-    "apps/landing/src/constants/marketing/content/legal-pin.ts",
     // The company-name rule names the v2.2 files it exempts (CTO-approved entries) and its test
     // checks those entries; neither reads them.
-    "apps/landing/scripts/company-name-rule.mjs",
     "apps/landing/scripts/__tests__/company-name.test.mjs",
     "apps/landing/scripts/__tests__/legal-record-private.test.mjs",
     "apps/landing/scripts/__tests__/legal-v22.test.mjs",
+    "apps/landing/scripts/company-name-rule.mjs",
+    "apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts",
+    "apps/landing/src/constants/marketing/content/docs/legal.ts",
+    "apps/landing/src/constants/marketing/content/legal-pin.ts",
     "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs",
   ]);
   // A whole-folder copy or serve of the legal folders (CI path filters on docs/** only trigger runs).

@@ -4,7 +4,7 @@
  * the reason it stays out. The counts are asserted so the guard cannot pass on an empty list.
  */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const scriptsDir = new URL(".", import.meta.url);
@@ -18,7 +18,7 @@ const onDisk = readdirSync(scriptsDir)
   .filter((n) => n.endsWith(".test.mjs"))
   .sort();
 const wired = new Set(
-  [...testScript.matchAll(/(?:^|\s)scripts\/__tests__\/([\w.-]+\.test\.mjs)(?=\s|$)/g)].map(
+  [...testScript.matchAll(/(?:^|\s)scripts\/(?:__tests__\/)?([\w.-]+\.test\.mjs)(?=\s|$)/g)].map(
     (m) => m[1],
   ),
 );
@@ -38,13 +38,25 @@ test("every scripts/*.test.mjs is wired into the test script or allowed with a r
   );
 });
 
-test("the test script names no file that does not exist", () => {
+test("the test script names no file outside scripts/ that does not exist", () => {
+  const outside = [
+    ...testScript.matchAll(/(?:^|\s)((?:src|app)\/[\w./-]+\.test\.mjs)(?=\s|$)/g),
+  ].map((m) => m[1]);
+  assert.ok(
+    outside.includes("src/components/land/kit/__tests__/link-url.test.mjs"),
+    "the guard sees the link-url test",
+  );
+  const gone = outside.filter((p) => !existsSync(new URL(`../../${p}`, import.meta.url)));
+  assert.deepEqual(gone, [], `named in the test script but missing on disk: ${gone.join(", ")}`);
+});
+
+test("the test script names no file under scripts/ that does not exist", () => {
   const gone = [...wired].filter((n) => !onDisk.includes(n));
   assert.deepEqual(gone, [], `named in the test script but missing on disk: ${gone.join(", ")}`);
 });
 
 test("a file is wired twice or allowed and wired: never", () => {
-  const twice = [...testScript.matchAll(/scripts\/__tests__\/([\w.-]+\.test\.mjs)/g)]
+  const twice = [...testScript.matchAll(/scripts\/(?:__tests__\/)?([\w.-]+\.test\.mjs)/g)]
     .map((m) => m[1])
     .filter((n, i, all) => all.indexOf(n) !== i);
   assert.deepEqual(twice, [], `named twice in the test script: ${twice.join(", ")}`);

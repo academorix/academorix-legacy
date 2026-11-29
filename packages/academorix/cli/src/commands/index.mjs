@@ -32,6 +32,12 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "tools",
+    summary: "plan the move of tools/ into the CLI (root scripts become commands)",
+    load: () => import("./structure/tools.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "check",
     summary: "report where tracked files drift from docs/standards/repo-layout.md",
     load: () => import("./structure/check.command.mjs"),

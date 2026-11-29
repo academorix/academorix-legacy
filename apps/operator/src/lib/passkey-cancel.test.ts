@@ -11,6 +11,8 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const SIGN_IN = read("../screens/sign-in.tsx");
 const CONFIRM = read("../components/confirm-factor.tsx");
 const SETUP = read("../components/two-step-setup.tsx");
+// "Confirm it's you" draws the shared second step (ACA-2707), which runs the lock screen's unlock flow.
+const PANEL = read("../../../../packages/academorix/web-ui/src/lock/second-factor-panel.tsx");
 const catalog = (lang: string): Record<string, string> =>
   JSON.parse(read(`../../../../packages/figentra/i18n/locales/${lang}.json`));
 
@@ -47,15 +49,19 @@ test("every passkey site reads a cancel through a shared helper, never a list of
       /import \{[^}]*\bisPasskeyCancel\b[^}]*\} from "@academorix\/identity";/,
       name,
     );
-  // "Confirm it's you" runs the shared lock screen's unlock flow, which reads the cancel itself.
+  // "Confirm it's you" draws the shared second step (SecondFactorPanel, ACA-2707), which runs the
+  // shared lock screen's unlock flow, and that reads the cancel itself.
   assert.match(
     CONFIRM,
-    /import \{[^}]*\bcreateUnlockFlow\b[^}]*\} from "@academorix\/web-ui\/lock";/,
+    /import \{[^}]*\bSecondFactorPanel\b[^}]*\} from "@academorix\/web-ui\/lock";/,
   );
-  assert.match(CONFIRM, /notice\?\.kind === "passkey_not_used"/);
+  assert.match(CONFIRM, /<SecondFactorPanel\b/);
+  assert.match(PANEL, /import \{[^}]*\bcreateUnlockFlow\b[^}]*\} from "\.\/unlock-flow";/);
+  assert.match(PANEL, /notice\.kind === "passkey_not_used"/);
   for (const [name, source] of [
     ["sign-in", SIGN_IN],
     ["confirm-factor", CONFIRM],
+    ["second-factor-panel", PANEL],
     ["two-step-setup", SETUP],
   ] as const)
     assert.doesNotMatch(source, /"(NotAllowedError|AbortError)"/, name);
@@ -73,20 +79,21 @@ test("sign-in: the cancel line is neutral (muted, role=status) and never marks a
 });
 
 test("confirm it's you: a cancel is a neutral line, a real failure one plain sentence", () => {
+  // The shared second step draws the notice (ACA-2707): a closed prompt is a muted status line, a
+  // real failure one sentence as an alert.
   assert.match(
-    CONFIRM,
-    /notice\?\.kind === "passkey_not_used"\s+\? t\(totp \? "ops\.confirm\.passkeyCancelledCode" : "ops\.confirm\.passkeyNotUsed"\)/,
+    PANEL,
+    /if \(notice\.kind === "passkey_not_used" \|\| notice\.kind === "email_sent"\)\s+return \(\s+<p className="text-center text-sm text-muted" role="status">/,
   );
-  assert.match(CONFIRM, /const quiet = notice\?\.kind === "passkey_not_used";/);
-  assert.match(CONFIRM, /className=\{quiet \? "text-sm text-muted" : "text-sm text-danger"\}/);
-  assert.match(CONFIRM, /role=\{quiet \? "status" : "alert"\}/);
+  assert.match(PANEL, /<p className="text-center text-sm text-danger" role="alert">/);
   // The code field is never marked invalid by a cancel: only a refused code turns it red.
-  assert.match(CONFIRM, /errorMessage=\{quiet \? null : line\}/);
-  assert.match(CONFIRM, /notice\?\.kind === "bad_code" \? "invalid"/);
-  assert.doesNotMatch(
-    CONFIRM,
-    /t\(totp \? "ops\.confirm\.passkeyCancelledCode" : "auth\.signIn\.error\.passkeyCancelled"\)/,
+  assert.match(
+    PANEL,
+    /errorMessage: s\.notice\?\.kind === "bad_code" \? t\("lock\.badCode"\) : null/,
   );
+  assert.match(PANEL, /s\.notice\?\.kind === "bad_code" \? "invalid"/);
+  // Ops draws no notice of its own around it.
+  assert.doesNotMatch(CONFIRM, /passkey_not_used|text-danger|role="alert"/);
 });
 
 test("setting up a passkey: a cancel leaves the choice on screen and says nothing", () => {

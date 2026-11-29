@@ -334,14 +334,10 @@ export const MODULE_SERVER_GATES = {
   // --- schedule & attendance --------------------------------------------------------
   // Sessions, events, RSVPs, resources, session bookings and waitlists, calendar feeds and the
   // history import; private sessions are `privateSessions`. A calendar app fetches a feed by its
-  // secret link (nobody signed in).
+  // secret link (nobody signed in): the feed's own academy answers the gate.
   schedule: {
     gate: "server",
     paths: ["academy/scheduling"],
-    open: {
-      calendarFeedIcs:
-        "A calendar app fetches the feed by its secret link (nobody signed in); a revoked feed 404s.",
-    },
     core: CORE.schedule,
   },
   privateSessions: { gate: "server", paths: ["academy/scheduling/private-sessions.ts"] },

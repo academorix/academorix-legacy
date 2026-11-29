@@ -11,9 +11,10 @@
  * home's visual wave. The search finds an app or a provider by the name the page shows
  * (`store-search.tsx`).
  *
- * Facts come from the catalogue when the page renders (`lib/marketing/content/apps-store.ts`): no shelf, status or
- * price is ever written in content, and nothing ranks, rates or counts installs. Every word is the
- * section's; provider and plan names are product names.
+ * Facts come from the catalogue when the page renders (`lib/marketing/content/apps-store.ts`), for
+ * the environment the page is served in (an app its pilot switch holds back is Coming): no shelf,
+ * status or price is ever written in content, and nothing ranks, rates or counts installs. Every
+ * word is the section's; provider and plan names are product names.
  *
  * The store is its own site: links back to the landing are absolute (a relative address on the
  * store host would open a store page), and the landing's header and footer step aside
@@ -32,6 +33,7 @@ import {
   addOnKey,
   pricedOn,
   priceLineText,
+  storeEnv,
   storeShelves,
   type StoreEntry,
   type StoreStatus,
@@ -67,7 +69,14 @@ export async function AppsStoreHome({
   locale: Locale;
 }) {
   const [record, { catalogue }] = await Promise.all([getStatusMap(), getCatalogue()]);
-  const shelves = storeShelves(record);
+  // The environment the page is served in: an app its pilot switch holds back there is Coming
+  // (never on a priced shelf), read by the same status source as the catalogue.
+  const shelves = storeShelves(record, {
+    env: storeEnv({
+      ACADEMORIX_APP_ENV: process.env.ACADEMORIX_APP_ENV,
+      NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+    }),
+  });
   const ctx: PriceContext = { currency: defaultCurrencyFor(locale), table: priceTable(catalogue) };
   const prefix = locale === DEFAULT_LOCALE ? "" : `/${locale}`;
   const home = storeUrl("/", prefix, storeOrigin(process.env.NEXT_PUBLIC_APPS_STORE_URL));

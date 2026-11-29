@@ -60,8 +60,14 @@ const { landingStatus, pilotFlagOn, storeAppStatus } =
 const { INTEGRATION_DIRECTORY } =
   await import("../components/land/sections/integrations/catalogue.ts");
 const { PROVIDER_MARKS } = await import("../components/land/kit/provider-marks.ts");
-const { STORE_ADD_ON_IDS, addOnStatus, slugOfAddOn } =
-  await import("../lib/marketing/content/apps-store.ts");
+const {
+  STORE_ADD_ON_IDS,
+  addOnLandingStatus,
+  addOnStatus,
+  connectionStatus,
+  slugOfAddOn,
+  storeShelves,
+} = await import("../lib/marketing/content/apps-store.ts");
 const { addOnChipKey } = await import("../lib/marketing/content/docs/land/addons-prices.ts");
 const { ADD_ONS } = await import("../../../packages/academorix/domain/src/pricing-catalogue.ts");
 const { ACADEMY_PLAN_IDS } =
@@ -333,14 +339,10 @@ describe("status: the one status source, fed by the pilot switches", () => {
   it("every environment's status is the status source's answer", () => {
     for (const e of entries)
       for (const env of STORE_ENVS)
-        assert.equal(
-          e.availability[env].status,
-          storeAppStatus(e.ref, e.pilotFlag, env),
-          `${e.id} ${env}`,
-        );
+        assert.equal(e.availability[env].status, storeAppStatus(e.ref, env), `${e.id} ${env}`);
   });
 
-  it("without a switch, the landing's own answer: the directory for a provider, addOnStatus for an add-on", () => {
+  it("without a switch, the landing's own answer: the directory for a provider, the add-on page for an add-on", () => {
     for (const d of INTEGRATION_DIRECTORY) {
       const e = entry(d.slug);
       assert.equal(landingStatus(e.ref), d.status === "live" ? "live" : "coming", d.slug);
@@ -350,7 +352,38 @@ describe("status: the one status source, fed by the pilot switches", () => {
     }
     for (const id of STORE_ADD_ON_IDS) {
       const e = entry(id.replaceAll("_", "-"));
-      assert.equal(landingStatus(e.ref), addOnStatus(id, null), id);
+      assert.equal(landingStatus(e.ref), addOnLandingStatus(id, null), id);
+    }
+  });
+
+  it("the switches sit inside the one source: the store home's shelves and the catalogue agree in every environment", () => {
+    for (const env of STORE_ENVS) {
+      const at = { env };
+      const shelves = storeShelves(null, at);
+      const onShelf = new Map(
+        [...shelves.free, ...shelves.addOns, ...shelves.coming].map((s) => [
+          s.kind === "connection" ? s.id : s.id.replaceAll("_", "-"),
+          s.status,
+        ]),
+      );
+      for (const d of INTEGRATION_DIRECTORY)
+        assert.equal(
+          connectionStatus(d, at),
+          entry(d.slug).availability[env].status,
+          `${d.slug} ${env}`,
+        );
+      for (const id of STORE_ADD_ON_IDS) {
+        const e = byId.get(id.replaceAll("_", "-"));
+        if (!e) continue; // sold on no plan: off the page
+        assert.equal(addOnStatus(id, null, at), e.availability[env].status, `${id} ${env}`);
+      }
+      for (const e of entries)
+        if (onShelf.has(e.id))
+          assert.equal(
+            onShelf.get(e.id),
+            e.availability[env].status,
+            `${e.id} on the ${env} shelves`,
+          );
     }
   });
 
@@ -382,12 +415,7 @@ describe("status: the one status source, fed by the pilot switches", () => {
     );
     // An Ops chip cannot lift an app over its switch.
     const record = new Map([[addOnChipKey("ads-connector"), "live"]]);
-    assert.equal(
-      storeAppStatus(entry("ads-connector").ref, "apps.adsConnector.live", "production", {
-        record,
-      }),
-      "coming",
-    );
+    assert.equal(storeAppStatus(entry("ads-connector").ref, "production", { record }), "coming");
   });
 
   it("Wearables, Payroll and WPS, Accounting, the support desks and the Branded store app are Coming in production", () => {

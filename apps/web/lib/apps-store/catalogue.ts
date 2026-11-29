@@ -317,7 +317,7 @@ export function buildStoreEntry(source: StoreAppSource, inputs: StoreBuildInputs
   };
   const statuses = STORE_ENVS.map((env) => ({
     env,
-    status: storeAppStatus(source.ref, pilotFlag, env, statusInputs),
+    status: storeAppStatus(source.ref, env, statusInputs),
   }));
   if (statuses.some((s) => s.status === null))
     problems.push(at("the status source lists no status (unlisted add-on)"));

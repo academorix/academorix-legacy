@@ -22,11 +22,13 @@ const {
   APPS_STORE_PRICE_LINES,
   STORE_ADD_ON_IDS,
   addOnKey,
+  addOnLandingStatus,
   addOnPriceLine,
   addOnStatus,
   priceLineText,
   pricedOn,
   slugOfAddOn,
+  storeEnv,
   storeShelves,
 } = await import("../lib/marketing/content/apps-store.ts");
 const { INTEGRATION_DIRECTORY } =
@@ -46,9 +48,12 @@ const { fillSearchLine, findByName, foldName, requestWithName } =
 const doc = DOCS[0];
 const home = doc.sections.find((s) => s._type === "appsStoreHome");
 const ctx = { currency: "AED", table: codePriceTable(new Date("2026-12-01T00:00:00Z")) };
+/** Development: every pilot switch of the store is on, so the landing's answer stands alone. */
+const DEV = { env: "development" };
+const PROD = { env: "production" };
 
 describe("the shelves are built on the catalogue's facts", () => {
-  const shelves = storeShelves(null);
+  const shelves = storeShelves(null, DEV);
 
   it("free to connect: every Live connection that is free to connect, and nothing else", () => {
     const want = INTEGRATION_DIRECTORY.filter(
@@ -88,17 +93,21 @@ describe("the shelves are built on the catalogue's facts", () => {
         : state === "live"
           ? "shipped"
           : "coming";
-      assert.equal(addOnStatus(id, null), want === "shipped" ? "live" : want, id);
+      assert.equal(addOnLandingStatus(id, null), want === "shipped" ? "live" : want, id);
+      assert.equal(addOnStatus(id, null, DEV), addOnLandingStatus(id, null), `${id} development`);
     }
     // The Ops record wins: a record that says Coming moves the add-on to the Coming shelf.
     const slug = slugOfAddOn("payroll");
     assert.ok(slug);
     const record = new Map([[addOnChipKey(slug), "coming"]]);
-    assert.equal(addOnStatus("payroll", record), "coming");
-    const moved = storeShelves(record);
+    assert.equal(addOnStatus("payroll", record, DEV), "coming");
+    const moved = storeShelves(record, DEV);
     assert.ok(!moved.addOns.some((a) => a.id === "payroll"));
     assert.ok(moved.coming.some((e) => e.kind === "addOn" && e.id === "payroll"));
-    assert.equal(addOnStatus("payroll", new Map([[addOnChipKey(slug), "beta_invite"]])), "beta");
+    assert.equal(
+      addOnStatus("payroll", new Map([[addOnChipKey(slug), "beta_invite"]]), DEV),
+      "beta",
+    );
   });
 
   it("an add-on is on a plan's shelf only when that plan sells it at a price", () => {
@@ -109,6 +118,83 @@ describe("the shelves are built on the catalogue's facts", () => {
     assert.ok(!pricedOn(shelves.addOns, "starter").some((p) => p.addOn.id === "white_label"));
     assert.ok(!pricedOn(shelves.addOns, "business").some((p) => p.addOn.id === "white_label"));
     assert.ok(pricedOn(shelves.addOns, "pro").some((p) => p.addOn.id === "white_label"));
+  });
+});
+
+describe("in production, an app its pilot switch holds back is Coming on the home, never priced (ruling 3)", () => {
+  /** The apps held by a switch that is off in production: [kind, id, switch]. */
+  const HELD = [
+    ["connection", "stripe", "apps.payments.live"],
+    ["connection", "footbar", "wearables"],
+    ["addOn", "payroll", "apps.payrollWps.live"],
+    ["addOn", "live_streaming", "apps.liveStreaming.live"],
+    ["addOn", "branded_app", "apps.brandedStoreApp.live"],
+    ["addOn", "ads_connector", "apps.adsConnector.live"],
+    ["addOn", "wearables", "wearables"],
+  ];
+  const shelves = storeShelves(null, PROD);
+  const on = (list, kind, id) => list.some((e) => e.kind === kind && e.id === id);
+
+  it("lists each on the Coming shelf as Coming, and on no other shelf", () => {
+    for (const [kind, id] of HELD) {
+      const e = shelves.coming.find((x) => x.kind === kind && x.id === id);
+      assert.ok(e, `${id} is not on the Coming shelf`);
+      assert.equal(e.status, "coming", id);
+      assert.ok(!on(shelves.free, kind, id), `${id} is on the free shelf`);
+      assert.ok(!on(shelves.addOns, kind, id), `${id} is on the add-on shelf`);
+    }
+    for (const e of [...shelves.free, ...shelves.addOns]) assert.notEqual(e.status, "coming", e.id);
+  });
+
+  it("prices none of them on any plan", () => {
+    const held = new Set(HELD.filter(([kind]) => kind === "addOn").map(([, id]) => id));
+    for (const plan of ACADEMY_PLAN_IDS)
+      for (const { addOn } of pricedOn(shelves.addOns, plan))
+        assert.ok(!held.has(addOn.id), `${addOn.id} is priced on ${plan} while Coming`);
+  });
+
+  it("an Ops chip cannot lift an app over its switch", () => {
+    const slug = slugOfAddOn("payroll");
+    assert.ok(slug);
+    const record = new Map([[addOnChipKey(slug), "live"]]);
+    assert.equal(addOnStatus("payroll", record, PROD), "coming");
+    assert.ok(on(storeShelves(record, PROD).coming, "addOn", "payroll"));
+  });
+
+  it("each comes back with its switch, and with nothing else", () => {
+    const opened = storeShelves(null, {
+      env: "production",
+      flagOverrides: { "apps.payrollWps.live": true, "apps.payments.live": true },
+    });
+    assert.ok(on(opened.addOns, "addOn", "payroll"));
+    assert.ok(pricedOn(opened.addOns, "pro").some((p) => p.addOn.id === "payroll"));
+    assert.ok(on(opened.free, "connection", "stripe"));
+    assert.ok(on(opened.coming, "addOn", "live_streaming"));
+    // Staging: the store's own switches are on; the Wearables module switch stays off there.
+    const staging = storeShelves(null, { env: "staging" });
+    assert.ok(on(staging.free, "connection", "stripe"));
+    assert.ok(on(staging.coming, "addOn", "wearables"));
+  });
+
+  it("the page reads the environment it is served in, the more careful of the two variables", () => {
+    assert.equal(storeEnv({}), "development");
+    assert.equal(storeEnv({ ACADEMORIX_APP_ENV: "production" }), "production");
+    assert.equal(storeEnv({ NEXT_PUBLIC_APP_ENV: "prod" }), "production");
+    assert.equal(
+      storeEnv({ ACADEMORIX_APP_ENV: "staging", NEXT_PUBLIC_APP_ENV: "production" }),
+      "production",
+    );
+    assert.equal(
+      storeEnv({ ACADEMORIX_APP_ENV: "development", NEXT_PUBLIC_APP_ENV: "staging" }),
+      "staging",
+    );
+    const code = readFileSync(
+      join(WEB, "components", "land", "sections", "apps-store", "home.tsx"),
+      "utf8",
+    );
+    assert.match(code, /storeShelves\(record, \{\s*env: storeEnv\(\{/);
+    assert.match(code, /ACADEMORIX_APP_ENV: process\.env\.ACADEMORIX_APP_ENV/);
+    assert.match(code, /NEXT_PUBLIC_APP_ENV: process\.env\.NEXT_PUBLIC_APP_ENV/);
   });
 });
 
@@ -175,7 +261,7 @@ describe("no ratings, no popularity, no install counts", () => {
     /rating|stars|popular|install(?:s|ed)?Count|installs|downloads|reviewCount|ranking/i;
 
   it("the model's entries carry only what the catalogue holds", () => {
-    const shelves = storeShelves(null);
+    const shelves = storeShelves(null, DEV);
     for (const e of [...shelves.free, ...shelves.addOns, ...shelves.coming]) {
       const keys = Object.keys(e).sort();
       assert.deepEqual(

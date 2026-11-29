@@ -26,7 +26,8 @@
  *     it is Coming everywhere, a "never" list that shares nothing with the other two, and its
  *     processors, each with the processor catalogue's place and country;
  *   - no canvas blob id or `/_blob/` address anywhere (pictures ship from the app's own assets);
- *   - a pilot switch, when it names one, that is a key of the flag catalogue.
+ *   - a pilot switch, when it names one, that is a key of the flag catalogue and the very switch
+ *     the status source reads for the app (its row's `pilotFlag`).
  *
  * Release items (`storeReleaseItems`): what must be true before the store opens in production
  * (every screenshot captured in all four variants, no console screen missing, every outside
@@ -59,7 +60,7 @@ import {
   type StorePriceAmount,
 } from "./catalogue-model";
 import { BILLING_PERMISSION, STORE_APP_SOURCES } from "./catalogue-source";
-import { storeAppStatus } from "./store-status";
+import { pilotSwitchOf, storeAppStatus } from "./store-status";
 
 /** What the checks read from outside the store's own modules. */
 export interface StoreCheckRefs {
@@ -231,13 +232,18 @@ function availabilityProblems(entry: StoreAppEntry, refs: StoreCheckRefs): strin
   const inputs = { record: refs.statusRecord ?? null, flagOverrides: refs.flagOverrides ?? null };
   if (entry.pilotFlag !== null && !isFlagKey(entry.pilotFlag))
     out.push(`pilotFlag "${entry.pilotFlag}" is not a key of the flag catalogue`);
+  const reads = pilotSwitchOf(entry.ref);
+  if (entry.pilotFlag !== reads)
+    out.push(
+      `pilotFlag "${entry.pilotFlag ?? "none"}" is not the switch the status source reads ("${reads ?? "none"}")`,
+    );
   for (const env of STORE_ENVS) {
     const a = entry.availability[env];
     if (!a) {
       out.push(`availability.${env} is missing`);
       continue;
     }
-    const want = storeAppStatus(entry.ref, entry.pilotFlag, env, inputs);
+    const want = storeAppStatus(entry.ref, env, inputs);
     if (a.status !== want)
       out.push(
         `availability.${env} says ${a.status}; the status source says ${want ?? "nothing"} (a written status)`,

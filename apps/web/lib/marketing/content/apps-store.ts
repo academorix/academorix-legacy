@@ -11,7 +11,13 @@
  *   - add-ons: the price book (`ADD_ONS`) for whether and how an add-on is sold on a plan, and the
  *     landing's add-on status (`statusOf`: the Ops status record when the website endpoint answers,
  *     then the owner's Live list, then the price book's `launchState`). An add-on is an app of the
- *     store when the shared category list files it (`STORE_CATEGORY_OF_ADD_ON`).
+ *     store when the shared category list files it (`STORE_CATEGORY_OF_ADD_ON`);
+ *   - then the app's pilot switch (`pilotFlag` of its row in `lib/apps-store/catalogue-source.ts`,
+ *     a key of `@academorix/api` `FLAG_CATALOGUE`): wherever it is off, the app is Coming, whatever
+ *     the answer before it (an Ops chip included). `addOnStatus` and `connectionStatus` are the
+ *     store's one status source (CTO ruling 3): the shelves, the catalogue generator
+ *     (`lib/apps-store/store-status.ts`) and the tests all read them, for the environment the page
+ *     is served in (`storeEnv`), so a Coming app never sits on a priced shelf.
  *
  * The shelves:
  *   - free to connect: Live connections an academy connects for free (the provider bills it);
@@ -24,12 +30,22 @@
  * It sits beside the content loader because it reads the add-on statuses the landing's add-on pages
  * use (`docs/land/addons-prices.ts`); routes and components read it from here, never the snapshot.
  */
+import {
+  FLAG_CATALOGUE,
+  isFlagKey,
+  layerFlags,
+  resolveAppEnv,
+  type AppEnv,
+  type OverrideMap,
+} from "@academorix/api";
 import { ADD_ON_IDS, STORE_CATEGORY_OF_ADD_ON, type AppStoreCategoryId } from "@academorix/domain";
 
 import {
   INTEGRATION_DIRECTORY,
   type IntegrationEntry,
 } from "../../../components/land/sections/integrations/catalogue";
+import type { StoreAppRef } from "../../apps-store/catalogue-model";
+import { STORE_APP_SOURCES } from "../../apps-store/catalogue-source";
 import {
   ADDON_OF,
   ADDON_SLUGS,
@@ -101,11 +117,63 @@ export function slugOfAddOn(id: AddOnId): AddOnSlug | null {
 
 const fromShip = (s: "shipped" | "beta" | "coming"): StoreStatus => (s === "shipped" ? "live" : s);
 
+/** Where the store is read: the environment, and the flag catalogue's global overrides if known. */
+export interface StoreAt {
+  env: AppEnv;
+  /** The flag catalogue's global overrides (`config`'s global layer), when the reader has them. */
+  flagOverrides?: OverrideMap | null;
+}
+
+/** The app-environment variables a build or a server carries (either may be missing). */
+export interface StoreEnvVars {
+  ACADEMORIX_APP_ENV?: string | undefined;
+  NEXT_PUBLIC_APP_ENV?: string | undefined;
+}
+
+const ENV_CAUTION: readonly AppEnv[] = ["production", "staging", "development"];
+
 /**
- * An add-on's status: the landing's own answer for an add-on with a page (Ops record first), else
- * the price book's launch state. `null`: unlisted, never shown.
+ * The environment the store is served in, from both app-environment variables: the more careful
+ * of the two (production over staging over development), so a build that names production in
+ * either one never shows an app its switch holds back.
  */
-export function addOnStatus(id: AddOnId, record?: StatusRecord | null): StoreStatus | null {
+export function storeEnv(vars: StoreEnvVars): AppEnv {
+  const named = [resolveAppEnv(vars.ACADEMORIX_APP_ENV), resolveAppEnv(vars.NEXT_PUBLIC_APP_ENV)];
+  return ENV_CAUTION.find((env) => named.includes(env)) ?? "development";
+}
+
+/** The switch's value in an environment: the catalogue default, then the global override. */
+export function pilotFlagOn(
+  key: string,
+  env: AppEnv,
+  overrides: OverrideMap | null = null,
+): boolean {
+  if (!isFlagKey(key)) return false;
+  const values = layerFlags(FLAG_CATALOGUE, env, overrides ? { global: overrides } : {});
+  return values[key] === true;
+}
+
+const sameApp = (a: StoreAppRef, b: StoreAppRef): boolean =>
+  a.kind === "connection"
+    ? b.kind === "connection" && a.slug === b.slug
+    : b.kind === "addOn" && a.id === b.id;
+
+/** The pilot switch the store's catalogue names for an app (its row's `pilotFlag`), or null. */
+export function pilotSwitchOf(ref: StoreAppRef): string | null {
+  return STORE_APP_SOURCES.find((s) => sameApp(s.ref, ref))?.pilotFlag ?? null;
+}
+
+/** Whether the app's switch holds it back where the store is read. */
+function heldBySwitch(ref: StoreAppRef, at: StoreAt): boolean {
+  const key = pilotSwitchOf(ref);
+  return key !== null && !pilotFlagOn(key, at.env, at.flagOverrides ?? null);
+}
+
+/**
+ * The landing's own answer for an add-on, before its switch: the add-on page's status (Ops record
+ * first) for an add-on with a page, else the price book's launch state. `null`: unlisted.
+ */
+export function addOnLandingStatus(id: AddOnId, record: StatusRecord | null): StoreStatus | null {
   const state = ADD_ONS[id].launchState;
   const slug = slugOfAddOn(id);
   if (slug) {
@@ -117,29 +185,59 @@ export function addOnStatus(id: AddOnId, record?: StatusRecord | null): StoreSta
   return null;
 }
 
-const connection = (e: IntegrationEntry): StoreConnection => ({
+/** The landing's own answer for a provider, before its switch: the directory's Live or Coming. */
+export const connectionLandingStatus = (e: IntegrationEntry): StoreStatus =>
+  e.status === "live" ? "live" : "coming";
+
+/**
+ * An add-on's status where the store is read: the landing's answer, then its pilot switch
+ * (Coming wherever the switch is off). `null`: unlisted, never shown.
+ */
+export function addOnStatus(
+  id: AddOnId,
+  record: StatusRecord | null,
+  at: StoreAt,
+): StoreStatus | null {
+  const landing = addOnLandingStatus(id, record);
+  if (landing === null) return null;
+  return heldBySwitch({ kind: "addOn", id }, at) ? "coming" : landing;
+}
+
+/** A provider's status where the store is read: the directory's, then its pilot switch. */
+export function connectionStatus(e: IntegrationEntry, at: StoreAt): StoreStatus {
+  return heldBySwitch({ kind: "connection", slug: e.slug }, at)
+    ? "coming"
+    : connectionLandingStatus(e);
+}
+
+const connection = (e: IntegrationEntry, status: StoreStatus): StoreConnection => ({
   kind: "connection",
   id: e.slug,
   name: e.name,
-  status: e.status === "live" ? "live" : "coming",
+  status,
 });
 
-/** The three shelves, from the catalogue (and the Ops record when the endpoint answered). */
-export function storeShelves(record?: StatusRecord | null): StoreShelves {
+/**
+ * The three shelves where the store is read, from the catalogue (and the Ops record when the
+ * endpoint answered): an app its switch holds back is on the Coming shelf, never priced.
+ */
+export function storeShelves(record: StatusRecord | null, at: StoreAt): StoreShelves {
   const addOns: StoreAddOn[] = [];
   for (const id of STORE_ADD_ON_IDS) {
     const category = STORE_CATEGORY_OF_ADD_ON[id];
-    const status = addOnStatus(id, record);
+    const status = addOnStatus(id, record, at);
     if (category === null || status === null) continue;
     addOns.push({ kind: "addOn", id, category, status });
   }
+  const connections = INTEGRATION_DIRECTORY.map((e) => ({
+    free: e.price.kind === "free",
+    entry: connection(e, connectionStatus(e, at)),
+  }));
   return {
-    free: INTEGRATION_DIRECTORY.filter((e) => e.status === "live" && e.price.kind === "free").map(
-      connection,
-    ),
+    free: connections.filter((c) => c.free && c.entry.status === "live").map((c) => c.entry),
     addOns: addOns.filter((a) => a.status !== "coming"),
     coming: [
-      ...INTEGRATION_DIRECTORY.filter((e) => e.status === "coming").map(connection),
+      ...connections.filter((c) => c.entry.status === "coming").map((c) => c.entry),
       ...addOns.filter((a) => a.status === "coming"),
     ],
   };

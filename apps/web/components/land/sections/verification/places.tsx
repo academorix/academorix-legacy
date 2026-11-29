@@ -11,7 +11,8 @@
  * example note. A drawer closes after 20 s untouched. Local state only.
  *
  * The screens are samples: the academy is labelled as an example, people are board sample names
- * drawn as initials (never a photo), a family is a drawn avatar and a child never carries a mark.
+ * drawn as their cast character (`LandPerson`, never a photo and never initials: CTO, 27 Nov), a
+ * family is a drawn avatar and a child never carries a mark.
  */
 import { Person } from "@gravity-ui/icons";
 import type { CSSProperties } from "react";
@@ -25,32 +26,33 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Section } from "../../kit/base";
+import { demoPeople } from "../../kit/demo-people";
 import { ExamplePicture, PictureOpen, PicturePress } from "../../kit/example-picture";
 import { BrowserFrame, PhoneFrame } from "../../kit/frames";
+import { LandPerson } from "../../kit/land-person";
 import type { SectionProps } from "../types";
 import { Crest } from "./hero";
 import { MarkName, VerifyMark } from "./mark";
 import { PlacesTabs } from "./places-client";
 
-/** A sample person's picture: their initials on a drawn disc, with the coach's mark at the corner. */
-export function Initials({
+/**
+ * A sample person's picture: their cast character (a demo id from `demoPeople`; a person never gets
+ * initials) on the drawn disc, with the coach's mark at the corner. The name is beside it.
+ */
+export function SamplePerson({
   name,
+  demoId,
   size = 56,
   marked,
 }: {
   name: string;
+  demoId: string;
   size?: number;
   marked?: boolean;
 }) {
-  const letters = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w.charAt(0))
-    .join("");
   return (
     <span className="vf-photo" style={{ "--vf-ph": `${size}px` } as CSSProperties}>
-      <span className="vf-face">{letters}</span>
+      <LandPerson className="vf-face" decorative demoId={demoId} name={name} />
       {marked ? <VerifyMark kind="coach" size={Math.round(size * 0.36)} /> : null}
     </span>
   );
@@ -67,6 +69,10 @@ function MarkChip({ kind, name }: { kind: "academy" | "identity" | "guardian"; n
 }
 
 function SiteScreen({ tab }: { tab: VerifyPlaceSite }) {
+  const faceOf = demoPeople(
+    "verify-site",
+    tab.coaches.map((c) => c.name),
+  );
   return (
     <BrowserFrame bar="address" url={tab.url}>
       <ExamplePicture className="vf-site" label={tab.alt}>
@@ -101,7 +107,12 @@ function SiteScreen({ tab }: { tab: VerifyPlaceSite }) {
                 detail={
                   <>
                     <span className="vf-d-row">
-                      <Initials marked={Boolean(c.chip)} name={c.name} size={40} />
+                      <SamplePerson
+                        demoId={faceOf(c.name)}
+                        marked={Boolean(c.chip)}
+                        name={c.name}
+                        size={40}
+                      />
                       <span className="text-muted">{c.role}</span>
                     </span>
                     {c.chip ? <span className="vf-chip self-start">{c.chip}</span> : null}
@@ -109,7 +120,7 @@ function SiteScreen({ tab }: { tab: VerifyPlaceSite }) {
                 }
                 title={c.name}
               >
-                <Initials marked={Boolean(c.chip)} name={c.name} />
+                <SamplePerson demoId={faceOf(c.name)} marked={Boolean(c.chip)} name={c.name} />
                 <b>{c.name}</b>
                 <span className="text-muted">{c.role}</span>
                 {c.chip ? <span className="vf-chip">{c.chip}</span> : null}
@@ -124,6 +135,10 @@ function SiteScreen({ tab }: { tab: VerifyPlaceSite }) {
 }
 
 function AppScreen({ tab }: { tab: VerifyPlaceApp }) {
+  const faceOf = demoPeople(
+    "verify-app",
+    tab.sessions.map((x) => x.coach),
+  );
   return (
     <PhoneFrame className="vf-phone">
       <ExamplePicture className="vf-app" label={tab.alt}>
@@ -141,14 +156,14 @@ function AppScreen({ tab }: { tab: VerifyPlaceApp }) {
                 <>
                   <span>{s.line}</span>
                   <span className="vf-d-row">
-                    <Initials marked name={s.coach} size={32} />
+                    <SamplePerson demoId={faceOf(s.coach)} marked name={s.coach} size={32} />
                     <b>{s.coach}</b>
                   </span>
                 </>
               }
               title={s.title}
             >
-              <Initials marked name={s.coach} size={36} />
+              <SamplePerson demoId={faceOf(s.coach)} marked name={s.coach} size={36} />
               <span className="flex min-w-0 flex-col">
                 <b>{s.title}</b>
                 <span className="text-muted">

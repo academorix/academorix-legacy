@@ -1937,6 +1937,9 @@ importers:
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../packages/academorix/ui
       '@fontsource/tajawal':
         specifier: 'catalog:'
         version: 5.3.0
@@ -2041,6 +2044,9 @@ importers:
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../packages/figentra/theming
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../packages/academorix/ui
       '@fontsource/barlow':
         specifier: 'catalog:'
         version: 5.3.0
@@ -2267,6 +2273,9 @@ importers:
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../figentra/theming
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../ui
       '@react-email/components':
         specifier: 'catalog:'
         version: 1.0.12(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2778,6 +2787,9 @@ importers:
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../academorix/domain
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../academorix/ui
     devDependencies:
       '@types/react':
         specifier: 'catalog:'
@@ -2852,6 +2864,9 @@ importers:
       '@academorix/i18n':
         specifier: workspace:^
         version: link:../i18n
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../academorix/ui
       react-native:
         specifier: 'catalog:'
         version: 0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2)

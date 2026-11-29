@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AiMark } from "@/components/land/brand/ai-mark";
 import { Icon } from "@/components/land/brand/icon";
 import { Wordmark } from "@/components/land/brand/wordmark";
+import { LandPerson } from "@/components/land/kit/land-person";
 import { intlTag, isLocale, type Locale } from "@/lib/i18n/locale";
 import {
   aiSidekickCoach,
@@ -34,7 +35,6 @@ import {
   BRIEF_SESSION,
   COACH_ACADEMY,
   COACH_BRANCH,
-  COACH_INITIALS,
   COACH_PLAN,
   COACH_SESSIONS,
   COACH_SPORT,
@@ -288,9 +288,8 @@ export function CoachDemo({
             ⌘K
           </span>
         </span>
-        <span aria-label={copy.console.signedIn} className="aisc-av" role="img">
-          {COACH_INITIALS}
-        </span>
+        {/* The signed-in coach: their cast character, never initials (CTO, 27 Nov). */}
+        <LandPerson className="aisc-av" demoId="ai-sidekick-coach" name={copy.console.signedIn} />
       </div>
 
       <div className="aisc-body">

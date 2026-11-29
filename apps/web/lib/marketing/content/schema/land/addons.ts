@@ -206,7 +206,8 @@ interface AoPayrollBase extends SectionBase {
 
 /** One person on the ledger. */
 export interface AoLedgerRow {
-  initials: string;
+  /** Not drawn: a person shows their cast character (`LandPerson`), never initials. Kept for stored content. */
+  initials?: string;
   name: string;
   role: string;
   base: string;
@@ -434,7 +435,8 @@ export interface AoLiveHeroSection extends AoHeroBase {
   rail: {
     title: string;
     sub: string;
-    messages: { initials: string; name: string; role: string; text: string; held?: string }[];
+    /** `initials` is not drawn (the writer shows their cast character); kept for stored content. */
+    messages: { initials?: string; name: string; role: string; text: string; held?: string }[];
     placeholder: string;
     reactions: string[];
   };
@@ -527,7 +529,8 @@ export interface AoBgHeroSection extends AoHeroBase {
   card: {
     title: string;
     sub: string;
-    initials: string;
+    /** Not drawn: a person shows their cast character (`LandPerson`), never initials. Kept for stored content. */
+    initials?: string;
     person: string;
     role: string;
     statusLabel: string;
@@ -554,7 +557,8 @@ export interface AoBgCredentialsSection extends SectionBase {
   stats: { n: string; label: string; text: string; tone: "plain" | "ok" | "warn" | "bad" }[];
   columns: { person: string; check: string; licence: string; firstAid: string };
   rows: {
-    initials: string;
+    /** Not drawn: a person shows their cast character (`LandPerson`), never initials. Kept for stored content. */
+    initials?: string;
     name: string;
     role: string;
     flag?: string;

@@ -616,9 +616,12 @@ const SECTION_ID = /^[a-z0-9_-]{2,24}$/;
  * Console → preview messages (the bridge looks sections up by `data-section`):
  *   select    the editor's selection, an id only (null clears)
  *   editing   the co-editing marks (lead decision A3; canvas EditorCoedit "Dalia is editing this
- *             section"): per section another member has selected, their initials and the sentence
- *             in the editor's language; an empty list clears every mark. Nothing else about the
- *             member travels (no id, no colour, no cursor), and the bridge writes it as text only.
+ *             section"): per section another member has selected, the first member's cast
+ *             character (a cast id such as "char-zayd", picked from their public id by
+ *             `defaultCastId`: a person never gets initials, ui.md entry J) and the sentence in
+ *             the editor's language; an empty list clears every mark. Nothing else about the
+ *             member travels (no id, no colour, no cursor), and the bridge writes the sentence as
+ *             text only and the cast head as the console's own `/cast/<id>.webp`.
  */
 export type ToPreview =
   | { source: "academorix-editor"; type: "select"; sectionId: string | null }
@@ -627,8 +630,11 @@ export type ToPreview =
 /** One section's co-editing mark in the preview. */
 export interface PreviewEditingMark {
   sectionId: string;
-  /** One to three letters (the first member's initials). */
-  initials: string;
+  /**
+   * The first member's cast character, a cast id ("char-zayd"): their default character from
+   * their public id, so the same face as their avatar in the editor. Never letters, never the id.
+   */
+  cast: string;
   /** "Dalia is editing this section", at most 120 characters. */
   label: string;
 }
@@ -639,12 +645,13 @@ export const PREVIEW_MARKS_MAX = 20;
 /**
  * The marks to send (pure): one per section another member has selected, members counted once
  * per section, in the order first seen. `say` writes the sentence from the members' first names
- * and how many more there are; `initialsOf` the avatar's letters.
+ * and how many more there are; `castOf` the avatar's cast character from the member's PUBLIC id
+ * (`defaultCastId` from `@academorix/ui/web`), never from a name.
  */
 export function previewEditingMarks(
   peers: readonly { userId: string; name: string; selection: readonly string[] }[],
   say: (names: string, more: number, count: number) => string,
-  initialsOf: (name: string) => string,
+  castOf: (publicId: string) => string,
   named = 2,
 ): PreviewEditingMark[] {
   const by = new Map<string, { userId: string; name: string }[]>();
@@ -658,7 +665,7 @@ export function previewEditingMarks(
   const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
   return [...by.entries()].slice(0, PREVIEW_MARKS_MAX).map(([sectionId, on]) => ({
     sectionId,
-    initials: initialsOf(on[0]!.name).slice(0, 3),
+    cast: castOf(on[0]?.userId ?? ""),
     label: say(
       on
         .slice(0, named)

@@ -4,6 +4,7 @@ import { useSetConsents, useUpsertGuardianLink } from "@academorix/api/react";
 import { channelLabel, CONSENT_KINDS, type ConsentKind } from "@academorix/domain";
 import { ChevronRight, CircleCheck, CircleXmark, Envelope, Handset, Plus } from "@gravity-ui/icons";
 import { Button, Switch } from "@heroui/react";
+import { PersonAvatar } from "@academorix/ui/web";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 
@@ -13,7 +14,6 @@ import { useT } from "@/lib/i18n";
 import { StackedDrawer, useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { formatDate } from "../format";
-import { RoleAvatar } from "../role-avatar";
 import {
   GUARDIAN_STACK_ID,
   GuardianBadges,
@@ -93,7 +93,7 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                 type="button"
                 onClick={() => openGuardian(g)}
               >
-                <RoleAvatar className="size-10" name={name(g)} role="guardian" seed={g.userId} />
+                <PersonAvatar kind="guardian" name={name(g)} publicId={g.userId} size="md" />
                 <span className="min-w-0 flex-1 space-y-1.5">
                   <span className="flex flex-wrap items-center gap-2 font-semibold">
                     {name(g)}

@@ -1,4 +1,5 @@
 import { readTenantTheme } from "@academorix/theming";
+import { initialOf } from "@academorix/ui/web";
 import { clsx } from "clsx";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -211,7 +212,7 @@ function AcademyInitial({ academy, size }: { academy: AuthAcademy; size: number 
       className="grid shrink-0 place-items-center rounded-surface bg-surface-secondary font-semibold text-surface-secondary-foreground"
       style={{ width: size, height: size, fontSize: size * 0.42 }}
     >
-      {academy.name.trim().charAt(0).toUpperCase()}
+      {initialOf(academy.name)}
     </span>
   );
 }

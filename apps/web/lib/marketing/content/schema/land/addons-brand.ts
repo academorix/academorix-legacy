@@ -217,7 +217,13 @@ export interface AoWhiteChangesSection extends SectionBase {
 
 /** One mail in the inbox the hero draws. */
 export interface AoMailRow {
-  initials: string;
+  /** Not drawn: a person shows their cast character (`LandPerson`), never initials. Kept for stored content. */
+  initials?: string;
+  /**
+   * The sender is not one person (an office, a school, a business): it shows letters from its name
+   * (`initialsOf`). Otherwise the sender is a person and shows their cast character.
+   */
+  org?: boolean;
   who: string;
   subject: string;
   preview: string;

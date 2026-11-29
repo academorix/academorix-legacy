@@ -9,10 +9,11 @@ import { eventCardSpoken } from "@/components/event-card-model";
 
 import { Pictogram } from "@/components/brand/pictogram";
 import { ConflictBanner } from "@/components/schedule/conflict-banner";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { DataNum } from "@/components/ui/typography";
 import { RsvpBar } from "@/components/viz/rsvp-bar";
 import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
-import { siblingColour, siblingInitial } from "@/lib/sibling";
+import { siblingColour } from "@/lib/sibling";
 
 import { RSVP } from "./status";
 import { Icon } from "./ui/icon";
@@ -140,16 +141,21 @@ export function EventCard({
               <View className="flex-row flex-wrap gap-1.5">
                 {mine.map((r) => (
                   <View key={r.athleteId} className="flex-row items-center gap-1">
-                    {/* Sibling view (G11): the child's colour + initial; the pill names them. */}
+                    {/* Sibling view (G11): the child's face (their PersonAvatar, never a letter: a
+                        person never gets initials) in their colour's ring; the pill names them. */}
                     {mode === "family" ? (
                       <View
                         importantForAccessibility="no-hide-descendants"
                         accessibilityElementsHidden
                         className={`size-5 items-center justify-center rounded-full ${siblingColour(r.athleteId)}`}
                       >
-                        <Text className="font-body-bold text-[11px] text-white">
-                          {siblingInitial(r.athlete.firstName)}
-                        </Text>
+                        <PersonAvatar
+                          decorative
+                          kind="athlete"
+                          name={r.athlete.firstName}
+                          publicId={r.athleteId}
+                          size={16}
+                        />
                       </View>
                     ) : null}
                     <Pill

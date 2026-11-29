@@ -37,7 +37,8 @@ export function AvatarPicker() {
   const { me } = useConsoleSession();
   if (!me) return null;
   const role = avatarRoleFor(me.consoleRole ?? "viewer");
-  // No athlete path builds an avatar (AC-8): athletes show initials until a character is picked.
+  // No athlete path builds an avatar (AC-8): athletes show their default cast character until one
+  // is picked (PersonAvatar, never initials).
   if (role === "athlete") return null;
   return (
     <AvatarBuilder

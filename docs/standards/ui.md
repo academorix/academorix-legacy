@@ -66,7 +66,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Illustrations only from the brand set, in its grammar; none drawn in a screen | [§4](#4-visual-rules) |
 | MUST | Full-page states always carry a brand illustration: the app's shared state page (heading, one line, actions) with a drawing from the brand set, decorative, light + dark + RTL; no new art (`check-state-illustrations`) | [Full-page states](#full-page-states-always-carry-a-brand-illustration-owner-28-nov-2026) |
 | MUST | Brand patterns from `brand-pattern-*`, faded; the slash field on stages only | [5g.1](#5g1-foundations) |
-| MUST | People show their character avatar (photo where consented and allowed); initials only for a household | [§4](#4-visual-rules) |
+| MUST | People show `PersonAvatar` (photo where consented and chosen, else their cast character from their public id); never initials; letters only for a team, branch, academy or venue | [§4](#4-visual-rules) |
 | MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 | MUST | No stand-in people anywhere: never a grey bar, grey circle, generic person glyph or "Lorem" line for a person or their words, in product, boards, shots, decks or emails | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Three or more people in one place: `AvatarGroup` with "+N" and every name in the label | [Avatar group](#avatar-group) |
@@ -751,15 +751,22 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   - **Badges**: a ring frame and a corner ribbon, one at a time, never more. Birthday (from a date of
     birth the viewer may already see) and new joiner (first 14 days) are awarded; captain, player of
     the week, perfect attendance and champion are drawn and wait for the awards system.
-  - **Initials** only where the row is not one person (a household): pass `initials` (two characters
-    at most) for the lettered tile. A person never gets initials instead of a character.
+  - **Initials** only for a thing that is not one person (CTO, 27 Nov): a team, a branch, an academy or
+    a venue without a crest, the tenant mark, the mobile brand crest. A person never gets initials, a
+    household's row included (it shows the paying guardian): they get `PersonAvatar` (entry J).
+    The lettered tile is the tinted ground, the sport's surface lines and the letters, nothing else: no
+    slash or other mark beside the letters, which reads as punctuation ("RH,"; owner screenshot, 27 Nov
+    2026). Letters from a name come from `initialsOf` (letters only, never a comma or the article "ال").
   - **Sizes and masks:** 24, 32, 40 and 64 px (console `size-6 · 8 · 10 · 16`; mobile `sm · md · lg ·
     xl`), larger in the builder. Rounded square by default; `shape="circle"` where the row's photos
     are round. Status that is not a badge goes beside the avatar as a chip.
   - **Never:** a flag, a crest or the academy colour on a member's outfit; a part, tone or theme outside
     the set; a face or colours derived from a name. The accessible name is the person's name; the art
     is decorative.
-  - Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
+  - Teams (`TeamAvatar`) keep their own tile. Live collaborators (`PresenceAvatars`, the website
+    editor's section markers in the console) are `PersonAvatar` inside a ring of their presence
+    colour. Coach Studio's board tokens keep their shirt number or up to three letters of the token's
+    label: a position on a tactics board, not an avatar (`@academorix/ui/names` header).
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
 - **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
@@ -1170,17 +1177,23 @@ by page. The words always come from the app.
   15 px, left-aligned (start in Arabic). Two or four columns on a desktop, two on a tablet, one on a phone. The
   icon is decoration (`aria-hidden`); the sentence is the content; the row is a list. A fact that needs more than
   two lines is a card, not a point. The words come from the page.
-- **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling). The one picture of a person
-  on the web (`@academorix/ui/web`, rules in `person-avatar-model.ts`). An **athlete** is the 3D head of the cast
-  (`castId` = the image's file stem, `char-zayd`, `char-lib-07`; `castImageUrl(id, size, base)` builds the address,
-  webp as shipped, and refuses anything that is not a lowercase id); nothing is drawn per athlete. A **guardian** is a
-  neutral initials chip (no colour per person, never the old flat avatar) until adult heads exist. **Staff** show the
-  approved official photo the app hands over as a signed URL (never built from a name or an id), with the verified
-  mark (`verified` + the app's own `verifiedLabel`), and the initials chip until there is one. Round, one edge,
-  five sizes: xs 24, sm 32, md 40, lg 56, xl 80. The name is the accessible name (`alt` on the image, `aria-label` on
-  the chip); initials are the first and last word's first letter, the Arabic article "ال" never one. Where this
-  conflicts with the older "Avatars" rules in 5f (drawn avatars for athletes and families), this entry wins and 5f is
-  updated when the products have switched.
+- **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling; CTO, 27 Nov: a person never
+  gets an initials tile). The one picture of a person: web `@academorix/ui/web`, phone
+  `apps/mobile/components/ui/person-avatar.tsx`, email `PersonAvatar` in `@academorix/emails` (`components/parts.tsx`);
+  the rules once, in `@academorix/ui/person`. Every people list (athletes, families, guardians, staff, the People 360
+  header, pickers, presence) draws it. What it shows, first that applies: a photo the person consented to and chose
+  (an athlete's where the screen may show one; a staff member's approved official photo, a signed URL never built from
+  a name or an id, with the verified mark); the cast character they picked; else their **default cast character**,
+  `defaultCastId(publicId)` (FNV-1a over the PUBLIC id, `ath_…` / `usr_…`, onto `CAST_IDS`), so one person has one
+  face on every screen, in every app and after every reload. Never seeded by a name. A guardian never has a photo. A
+  picture that fails falls back to the default head; if that fails, the plain ground, named by the person, with no
+  letters. The cast heads ship with each app (`apps/web/public/cast`, `apps/console/public/cast`,
+  `apps/mobile/assets/cast`, byte-equal, checked by the apps' tests) and as PNG for email (`apps/web/public/cast/email`,
+  absolute URLs). `castImageUrl(id, size, base)` builds a web address and refuses anything that is not a lowercase id.
+  Round, one edge, five sizes: xs 24, sm 32, md 40, lg 56, xl 80 (or a px size, or `auto` from the class). The name is
+  the accessible name (`alt` on the image). Letters exist only for things that are not one person, from the one
+  `initialsOf` (`@academorix/ui/names`). Where this conflicts with the older "Avatars" rules in 5f (drawn avatars for
+  athletes and families), this entry wins; the drawn character stays for the avatar builder and its previews.
 
 ### Feedback: toasts, alerts and notices (owner OK, 19 Nov 2026)
 
@@ -1618,9 +1631,11 @@ parts it adds, and the next editor of the kind reuses them rather than drawing i
   - The status words say where **this member's** work stands: "Connecting…", "Saving…" (their edits
     are not in the stored draft yet), "Saved", "Reconnecting…", "Not connected". There is no
     conflict reload: edits merge.
-  - Each section row's marker slot shows a 20 px initials avatar per other member on that section
-    and the word "Editing", with a screen-reader sentence ("Sara is editing this section"). Only a
-    section id travels; no carets or cursors anywhere, nothing drawn in the preview.
+  - Each section row's marker slot shows a 20 px `PersonAvatar` per other member on that section
+    (their cast character from their public id, never initials: CTO, 27 Nov) and the word
+    "Editing", with a screen-reader sentence ("Sara is editing this section"). Only a section id
+    travels; no carets or cursors anywhere. The preview's co-edit mark carries the first member's
+    cast id (never letters, a name or the member's id) and draws that head.
   - Undo / Redo undo only this member's own steps.
   - While the connection is down, editing pauses behind a warning `Notice` ("Reconnecting…, editing
     is paused") and the editor rejoins with the latest copy. When the server ends the session (the
@@ -1926,7 +1941,8 @@ is shown. A design board of a screen has no frame: the board is the screen.
   flow shows the scrolled state with the edge blur.
 - **Real people, never stand-ins** (owner, 14 Nov). Everything we show or design (product screens, design boards,
   captured shots, frames, decks, emails, the 360, demos) draws each person as the product would: staff with
-  their approved official photo, families and athletes with their drawn cast avatar, a household with initials,
+  their approved official photo, families and athletes with their drawn cast avatar, a household with its paying
+  guardian's `PersonAvatar` (never initials, CTO 27 Nov),
   every name and line of text real-looking fixture copy. A grey bar, grey circle, generic person glyph or
   "Lorem" line standing in for a person or their words is a defect, wherever it is. The only grey shapes allowed
   are a loading skeleton shown as the loading state. A board that still has stand-ins is fixed in the next sweep.
@@ -3220,7 +3236,7 @@ Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as
   Typed and shown codes there use the calm variants. `apps/mobile/components/ui/calm-screens.test.ts` fails if a listed
   calm route imports a banned piece.
 - **MUST** Always dark. Story, highlights, live video, camera and scanner screens are dark whatever the device theme.
-- **MUST** Children and pictures. A child is shown as the drawn character or initials, never a bundled photo. Staff show
+- **MUST** Children and pictures. A child is shown as the drawn character (`PersonAvatar`; never initials, CTO 27 Nov), never a bundled photo. Staff show
   the approved official photo with the verified mark. A picture of a person that is personal or special category (a
   receipt, a pickup photo, a private message picture, an incident photo, a story) is never written to the disk image
   cache.

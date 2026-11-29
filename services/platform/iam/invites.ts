@@ -423,6 +423,8 @@ export async function inviteStaffAs(
       const mail = await renderEmail("staff-invite", {
         academy: academy.frame,
         inviterName: a.displayName,
+        // Their public id picks their cast head in the who row (never their name).
+        inviterId: a.userID,
         inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
         role,
         ...(customName ? { roleName: customName } : {}),

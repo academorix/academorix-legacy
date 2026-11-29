@@ -22,6 +22,9 @@ import {
   ASK_FAILED_CHECKS,
   ASK_LIMIT_REACHED,
   DECLINED,
+  DRAFT_GAPS,
+  DRAFT_GAPS_REWRITE,
+  MAX_DRAFT_REWRITES,
   MAX_STEPS,
   newTurn,
   NOT_OPEN,
@@ -544,6 +547,117 @@ describe("answer blocks and output checks", () => {
       text: "He came to 9 of 10.",
       attempts: 2,
     });
+  });
+});
+
+describe("message drafts never carry a gap to fill (owner screenshot, 27 Nov)", () => {
+  const SCREENSHOT = [
+    "Dear families,",
+    "",
+    "Here is this month's progress update: strong attendance and great passing work.",
+    "",
+    "[Add any additional announcements or reminders here]",
+    "",
+    "Best regards,",
+    "[Your Academy Team]",
+  ].join("\n");
+
+  const draftTurn = (academyName?: string): TurnState =>
+    newTurn({
+      turnId: "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b",
+      locale: "en",
+      system: "rules",
+      history: [],
+      question: "Draft a family progress update",
+      ...(academyName ? { academyName } : {}),
+    });
+
+  const draftBlock = (body: string, title = "Family Progress Update") => ({
+    kind: "message_draft" as const,
+    title,
+    body,
+    audience: ["guardian" as const],
+    channels: ["push" as const, "email" as const],
+  });
+  const show = (body: string) => ({ name: "show_blocks", input: { blocks: [draftBlock(body)] } });
+
+  const bodyOf = (o: TurnOutcome): string => {
+    const [b] = answered(o).blocks ?? [];
+    if (b?.kind !== "message_draft") throw new Error("expected a message draft");
+    return b.body;
+  };
+
+  it("the screenshot's draft: the optional line goes and the sign-off is the tenant's academy", async () => {
+    const m = scripted([{ text: "Here is a draft.", calls: [show(SCREENSHOT)] }]);
+    const { d } = deps(m.model, []);
+    const body = bodyOf(await advance(d, draftTurn("Hawks Academy")));
+    expect(body).not.toMatch(/[[\]]/);
+    expect(body).not.toContain("Add any additional");
+    expect(body.endsWith("Best regards,\nHawks Academy")).toBe(true);
+    // Cleaned on the server: no rewrite was needed.
+    expect(m.used()).toBe(1);
+  });
+
+  it("a gap mid-text goes back to the model; its clean rewrite is the answer", async () => {
+    const m = scripted([
+      { calls: [show("Training moves to [date] at [time].")] },
+      { text: "Here is the draft.", calls: [show("Training moves to Saturday at 9:00.")] },
+    ]);
+    const { d } = deps(m.model, []);
+    const o = await advance(d, draftTurn("Hawks Academy"));
+    expect(bodyOf(o)).toBe("Training moves to Saturday at 9:00.");
+    expect(o.state.draftRewrites).toBe(1);
+    // The model was told why, as the show_blocks tool result.
+    expect(JSON.stringify(m.calls[1]!.prompt)).toContain(DRAFT_GAPS_REWRITE);
+  });
+
+  it("a draft that keeps its gap fails with a clear message after the bounded rewrites", async () => {
+    const m = scripted(
+      Array.from({ length: MAX_DRAFT_REWRITES + 1 }, () => ({
+        text: "Here is the draft.",
+        calls: [show("See you on [date] at [time].")],
+      })),
+    );
+    const { d } = deps(m.model, []);
+    const o = await advance(d, draftTurn("Hawks Academy"));
+    expect(o).toMatchObject({ kind: "failed", code: "failed_precondition", message: DRAFT_GAPS });
+    expect(m.used()).toBe(MAX_DRAFT_REWRITES + 1);
+    expect(o.state.blocks).toBeNull();
+  });
+
+  it("any square-bracketed span is a gap: '[Update] …' goes back to the model, never shipped", async () => {
+    const m = scripted([
+      { calls: [show("[Update] Training moved to Thursday")] },
+      { text: "Here is the draft.", calls: [show("Update: training moved to Thursday.")] },
+    ]);
+    const { d } = deps(m.model, []);
+    const o = await advance(d, draftTurn("Hawks Academy"));
+    expect(bodyOf(o)).toBe("Update: training moved to Thursday.");
+    expect(o.state.draftRewrites).toBe(1);
+    expect(JSON.stringify(m.calls[1]?.prompt)).toContain(DRAFT_GAPS_REWRITE);
+  });
+
+  it("a clean draft passes unchanged", async () => {
+    const block = draftBlock(
+      "Dear families,\n\nThe U12 squad trains Saturday at 9:00.\n\nHawks Academy",
+    );
+    const m = scripted([
+      { text: "Here is a draft.", calls: [{ name: "show_blocks", input: { blocks: [block] } }] },
+    ]);
+    const { d } = deps(m.model, []);
+    const o = answered(await advance(d, draftTurn("Hawks Academy")));
+    expect(o.blocks).toEqual([block]);
+    expect(m.used()).toBe(1);
+  });
+
+  it("without the academy's name a sign-off gap is dropped with its dangling closing", async () => {
+    const m = scripted([{ text: "Here is a draft.", calls: [show(SCREENSHOT)] }]);
+    const { d } = deps(m.model, []);
+    const body = bodyOf(await advance(d, draftTurn()));
+    expect(body).not.toContain("[");
+    // CTO, 27 Nov: no "Best regards," left hanging with nobody after it.
+    expect(body).not.toContain("Best regards");
+    expect(body.endsWith("great passing work.")).toBe(true);
   });
 });
 

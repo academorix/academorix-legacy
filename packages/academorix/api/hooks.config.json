@@ -3801,6 +3801,112 @@
           "hooks": [{ "name": "useSetActivityReactionMutation", "call": "setActivityReaction" }]
         }
       }
+    },
+    "facilities": {
+      "resources": ["facilities"],
+      "legacyInvalidates": ["schedule", "admin", "commerce", "orders", "audit"],
+      "endpoints": {
+        "facilities.facilities": {
+          "hooks": [{ "name": "useFacilitiesFor", "key": ["facilities", "list"] }]
+        },
+        "facilities.facilityBookings": {
+          "hooks": [
+            {
+              "name": "useFacilityBookings",
+              "keepPrevious": true,
+              "key": ["facilities", "bookings"]
+            }
+          ]
+        },
+        "facilities.facilityDay": {
+          "hooks": [
+            { "name": "useFacilityDayFor", "keepPrevious": true, "key": ["facilities", "day"] }
+          ]
+        },
+        "facilities.facilityUtilisation": {
+          "hooks": [
+            {
+              "name": "useFacilityUtilisation",
+              "keepPrevious": true,
+              "key": ["facilities", "utilisation"]
+            }
+          ]
+        },
+        "facilities.bookableFacilities": {
+          "hooks": [
+            { "name": "useBookableFacilities", "gate": true, "key": ["facilities", "bookable"] }
+          ]
+        },
+        "facilities.facilityAvailability": {
+          "hooks": [
+            {
+              "name": "useFacilityAvailabilityFor",
+              "nullable": true,
+              "keepPrevious": true,
+              "key": ["facilities", "availability"]
+            }
+          ]
+        },
+        "facilities.myFacilityBookings": {
+          "hooks": [{ "name": "useMyFacilityBookings", "key": ["facilities", "mine"] }]
+        },
+        "facilities.facilityHireSeries": {
+          "hooks": [{ "name": "useFacilityHireSeriesFor", "key": ["facilities", "series"] }]
+        },
+        "facilities.venues": {
+          "hooks": [{ "name": "useVenues", "key": ["facilities", "venues"] }]
+        },
+        "facilities.venueModel": {
+          "hooks": [
+            { "name": "useVenueModelFor", "nullable": true, "key": ["facilities", "venueModel"] }
+          ]
+        },
+        "facilities.venueVersions": {
+          "hooks": [
+            {
+              "name": "useVenueVersionsFor",
+              "nullable": true,
+              "key": ["facilities", "venueVersions"]
+            }
+          ]
+        },
+        "facilities.updateFacility": { "hooks": [{ "name": "useUpdateFacilityMutation" }] },
+        "facilities.subdivideFacility": { "hooks": [{ "name": "useSubdivideFacilityMutation" }] },
+        "facilities.addFacilityBlock": { "hooks": [{ "name": "useAddFacilityBlockMutation" }] },
+        "facilities.removeFacilityBlock": {
+          "hooks": [{ "name": "useRemoveFacilityBlockMutation" }]
+        },
+        "facilities.setFacilitySettings": {
+          "hooks": [{ "name": "useSetFacilitySettingsMutation" }]
+        },
+        "facilities.createFacilityBooking": {
+          "hooks": [{ "name": "useCreateFacilityBookingMutation" }]
+        },
+        "facilities.cancelFacilityBooking": {
+          "hooks": [{ "name": "useCancelFacilityBookingMutation" }]
+        },
+        "facilities.bookFacility": { "hooks": [{ "name": "useBookFacilityMutation" }] },
+        "facilities.cancelMyFacilityBooking": {
+          "hooks": [{ "name": "useCancelMyFacilityBookingMutation" }]
+        },
+        "facilities.createFacilityHireSeries": {
+          "hooks": [{ "name": "useCreateFacilityHireSeriesMutation" }]
+        },
+        "facilities.skipFacilityHireOccurrence": {
+          "hooks": [{ "name": "useSkipFacilityHireOccurrenceMutation" }]
+        },
+        "facilities.cancelFacilityHireSeries": {
+          "hooks": [{ "name": "useCancelFacilityHireSeriesMutation" }]
+        },
+        "facilities.settleFacilityDeposit": {
+          "hooks": [{ "name": "useSettleFacilityDepositMutation" }]
+        },
+        "facilities.saveVenueDraft": { "hooks": [{ "name": "useSaveVenueDraftMutation" }] },
+        "facilities.publishVenue": { "hooks": [{ "name": "usePublishVenueMutation" }] },
+        "facilities.restoreVenueVersion": {
+          "hooks": [{ "name": "useRestoreVenueVersionMutation" }]
+        }
+      }
     }
   }
 }

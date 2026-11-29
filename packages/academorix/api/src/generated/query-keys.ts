@@ -2171,6 +2171,271 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  facilities: {
+    /** `POST /facilities/blocks` (facilities.addFacilityBlock) */
+    addFacilityBlock: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: [
+        "cancelClashingBookings",
+        "dryRun",
+        "end",
+        "kind",
+        "reason",
+        "resourceId",
+        "start",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/book` (facilities.bookFacility) */
+    bookFacility: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["end", "headcount", "resourceId", "start", "title"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/bookable` (facilities.bookableFacilities) */
+    bookableFacilities: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      key: ["facilities", "bookable"],
+    },
+    /** `PUT /facilities/bookings/:bookingId/cancel` (facilities.cancelFacilityBooking) */
+    cancelFacilityBooking: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["bookingId", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/series/:seriesId/cancel` (facilities.cancelFacilityHireSeries) */
+    cancelFacilityHireSeries: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["seriesId", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/my-bookings/:bookingId/cancel` (facilities.cancelMyFacilityBooking) */
+    cancelMyFacilityBooking: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["bookingId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/bookings` (facilities.createFacilityBooking) */
+    createFacilityBooking: {
+      resource: "facilities",
+      op: "create",
+      method: "POST",
+      params: [
+        "acknowledgeWarnings",
+        "customer",
+        "end",
+        "headcount",
+        "kind",
+        "resourceId",
+        "start",
+        "title",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/series` (facilities.createFacilityHireSeries) */
+    createFacilityHireSeries: {
+      resource: "facilities",
+      op: "create",
+      method: "POST",
+      params: [
+        "acknowledgeWarnings",
+        "customer",
+        "headcount",
+        "resourceId",
+        "rule",
+        "skipClashes",
+        "title",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities` (facilities.facilities) */
+    facilitiesFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId"],
+      key: ["facilities", "list"],
+    },
+    /** `GET /facilities/availability` (facilities.facilityAvailability) */
+    facilityAvailabilityFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["date", "minutes", "resourceId"],
+      key: ["facilities", "availability"],
+    },
+    /** `GET /facilities/bookings` (facilities.facilityBookings) */
+    facilityBookings: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "from", "kind", "resourceId", "status", "to"],
+      key: ["facilities", "bookings"],
+    },
+    /** `GET /facilities/day` (facilities.facilityDay) */
+    facilityDayFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "date"],
+      key: ["facilities", "day"],
+    },
+    /** `GET /facilities/series` (facilities.facilityHireSeries) */
+    facilityHireSeriesFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["facilities", "series"],
+    },
+    /** `GET /facilities/utilisation` (facilities.facilityUtilisation) */
+    facilityUtilisation: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "from", "to"],
+      key: ["facilities", "utilisation"],
+    },
+    /** `GET /facilities/my-bookings` (facilities.myFacilityBookings) */
+    myFacilityBookings: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      key: ["facilities", "mine"],
+    },
+    /** `POST /facilities/venues/:venueId/publish` (facilities.publishVenue) */
+    publishVenue: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/blocks/:blockId/remove` (facilities.removeFacilityBlock) */
+    removeFacilityBlock: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["blockId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/venues/:venueId/versions/:version/restore` (facilities.restoreVenueVersion) */
+    restoreVenueVersion: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["venueId", "version"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/venues/:venueId/draft` (facilities.saveVenueDraft) */
+    saveVenueDraft: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["venueId"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/settings` (facilities.setFacilitySettings) */
+    setFacilitySettings: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["currency", "publicBookingEnabled"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/bookings/:bookingId/deposit` (facilities.settleFacilityDeposit) */
+    settleFacilityDeposit: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["bookingId", "decision", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/series/:seriesId/occurrences/:bookingId/skip` (facilities.skipFacilityHireOccurrence) */
+    skipFacilityHireOccurrence: {
+      resource: "facilities",
+      op: "action",
+      method: "PUT",
+      params: ["seriesId", "bookingId", "reason"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/:resourceId/subdivide` (facilities.subdivideFacility) */
+    subdivideFacility: {
+      resource: "facilities",
+      op: "action",
+      method: "POST",
+      params: ["resourceId", "plan"],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /facilities/:resourceId` (facilities.updateFacility) */
+    updateFacility: {
+      resource: "facilities",
+      op: "update",
+      method: "PATCH",
+      params: [
+        "resourceId",
+        "capacity",
+        "name",
+        "notes",
+        "openingHours",
+        "pricing",
+        "publicBooking",
+        "version",
+      ],
+      invalidates: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/venues/:venueId/model` (facilities.venueModel) */
+    venueModelFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["venueId", "draft"],
+      key: ["facilities", "venueModel"],
+    },
+    /** `GET /facilities/venues/:venueId/versions` (facilities.venueVersions) */
+    venueVersionsFor: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      params: ["venueId"],
+      key: ["facilities", "venueVersions"],
+    },
+    /** `GET /facilities/venues` (facilities.venues) */
+    venues: {
+      resource: "facilities",
+      op: "list",
+      method: "GET",
+      key: ["facilities", "venues"],
+    },
+  },
   familyInvites: {
     /** `PUT /people/invites/:id/accept` (people.acceptFamilyInvite) */
     acceptFamilyInvite: {
@@ -7036,6 +7301,19 @@ export const endpointKeys = {
     trialSessions: () => endpointKey(endpointSpecs.enrollment.trialSessions),
     waitlistBoard: (params: object = {}) => endpointKey(endpointSpecs.enrollment.waitlistBoard, params),
   },
+  facilities: {
+    bookableFacilities: () => endpointKey(endpointSpecs.facilities.bookableFacilities),
+    facilitiesFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilitiesFor, params),
+    facilityAvailabilityFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityAvailabilityFor, params),
+    facilityBookings: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityBookings, params),
+    facilityDayFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityDayFor, params),
+    facilityHireSeriesFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityHireSeriesFor, params),
+    facilityUtilisation: (params: object = {}) => endpointKey(endpointSpecs.facilities.facilityUtilisation, params),
+    myFacilityBookings: () => endpointKey(endpointSpecs.facilities.myFacilityBookings),
+    venueModelFor: (params: object = {}) => endpointKey(endpointSpecs.facilities.venueModelFor, params),
+    venueVersionsFor: (venueId: unknown) => endpointKey(endpointSpecs.facilities.venueVersionsFor, { venueId }),
+    venues: () => endpointKey(endpointSpecs.facilities.venues),
+  },
   familyInvites: {
     familyInvitePreview: (token: unknown) => endpointKey(endpointSpecs.familyInvites.familyInvitePreview, { token }),
   },
@@ -7397,6 +7675,7 @@ export const resourceRoots = {
   development: ["athlete", "development"],
   documents: ["documents"],
   enrollment: ["enrollment"],
+  facilities: ["facilities"],
   "family-invites": ["family-invites"],
   finance: ["finance"],
   forms: ["forms"],

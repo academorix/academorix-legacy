@@ -16,6 +16,7 @@ export * from "./custom-attributes";
 export * from "./development";
 export * from "./documents";
 export * from "./enrollment";
+export * from "./facilities";
 export * from "./family-invites";
 export * from "./finance";
 export * from "./forms";

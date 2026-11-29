@@ -3,34 +3,110 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import type { FacilityBookingDraft, FacilityBookingQuery, HireSeriesDraft } from "../facilities";
+import { endpointKeys } from "../generated/query-keys";
+import {
+  useFacilitiesFor,
+  useFacilityAvailabilityFor,
+  useFacilityDayFor,
+  useFacilityHireSeriesFor,
+  useVenueModelFor,
+  useVenueVersionsFor,
+} from "../generated/hooks/facilities";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
-import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Facilities & bookings (M11). Every key sits under "facilities"; a booking write also
  * refreshes "schedule" (the agenda sees bookings as conflicts) and commerce ("admin",
  * "commerce", "orders") because a member hire creates an order.
+ *
+ * Generated (ACA-183): eleven reads and sixteen writes come from `generated/hooks/facilities.ts`
+ * (`pnpm gen:hooks`; resource "facilities" in services/endpoints.json, the "facilities" domain of
+ * hooks.config.json). Each read is keyed ["facilities", <name>, params]; a write refreshes
+ * "facilities", and still the schedule, admin, commerce, orders and audit roots it refreshed
+ * before. This file keeps the names and arguments screens import (a day, a branch id, a venue id
+ * and a `draft` flag stay separate arguments behind a one-line wrapper).
+ *
+ * Stays here, with its reason:
+ *   - `useFacilityBookingPreview`, `useFacilityHireSeriesPreview`: POST reads (a draft is the body),
+ *     which the registry counts as writes.
+ *   - `useVenueImagery`: never kept once unused (`gcTime: 0`, the address holds a key), which is
+ *     not special-category data.
+ *   - `useVenueLive`: polls every 5 s while the tab shows, keeps the last state and runs offline
+ *     (`networkMode: "always"`), options a generated read does not take.
+ *   - `useDraftVenueFromText`: metered once per key and changes nothing on the server, so it
+ *     declares no invalidation.
  */
 
+export {
+  useAddFacilityBlockMutation as useAddFacilityBlock,
+  useBookFacilityMutation as useBookFacility,
+  useBookableFacilities,
+  useCancelFacilityBookingMutation as useCancelFacilityBooking,
+  useCancelFacilityHireSeriesMutation as useCancelFacilityHireSeries,
+  useCancelMyFacilityBookingMutation as useCancelMyFacilityBooking,
+  useCreateFacilityBookingMutation as useCreateFacilityBooking,
+  useCreateFacilityHireSeriesMutation as useCreateFacilityHireSeries,
+  useFacilityBookings,
+  useFacilityUtilisation,
+  useMyFacilityBookings,
+  usePublishVenueMutation as usePublishVenue,
+  useRemoveFacilityBlockMutation as useRemoveFacilityBlock,
+  useRestoreVenueVersionMutation as useRestoreVenueVersion,
+  useSaveVenueDraftMutation as useSaveVenueDraft,
+  useSetFacilitySettingsMutation as useSetFacilitySettings,
+  useSettleFacilityDepositMutation as useSettleFacilityDeposit,
+  useSkipFacilityHireOccurrenceMutation as useSkipFacilityHireOccurrence,
+  useSubdivideFacilityMutation as useSubdivideFacility,
+  useUpdateFacilityMutation as useUpdateFacility,
+  useVenues,
+} from "../generated/hooks/facilities";
+
+// --- console ----------------------------------------------------------------------------------
+export const useFacilities = (branchScopeId?: Id<"scope">) =>
+  useFacilitiesFor(branchScopeId ? { branchScopeId } : {});
+export const useFacilityDay = (date: IsoDate, branchScopeId?: Id<"scope">) =>
+  useFacilityDayFor(branchScopeId ? { date, branchScopeId } : { date });
+
+// --- app --------------------------------------------------------------------------------------
+export const useFacilityAvailability = (
+  resourceId: Id<"resource"> | null,
+  date: IsoDate,
+  minutes: number,
+) => useFacilityAvailabilityFor(resourceId ? { resourceId, date, minutes } : null);
+
+// --- recurring hires and deposits (row 2.34) ------------------------------------------------------
+export const useFacilityHireSeries = (status?: "active" | "cancelled") =>
+  useFacilityHireSeriesFor(status ? { status } : {});
+
+// --- Venue in 3D: a venue's shape (ADR 0058) ----------------------------------------------------
+
+/** One venue's shape: the live (published) model, or the draft for a manager who asks for it. */
+export const useVenueModel = (venueId: Id<"resource"> | null, opts: { draft?: boolean } = {}) =>
+  useVenueModelFor(venueId ? { venueId, draft: Boolean(opts.draft) } : null);
+export const useVenueVersions = (venueId: Id<"resource"> | null) =>
+  useVenueVersionsFor(venueId ? { venueId } : null);
+
 export const facilityKeys = {
-  list: (branchScopeId?: string) => ["facilities", "list", branchScopeId ?? "all"] as const,
-  bookings: (q: FacilityBookingQuery) => ["facilities", "bookings", q] as const,
+  list: (branchScopeId?: string) =>
+    endpointKeys.facilities.facilitiesFor(branchScopeId ? { branchScopeId } : {}),
+  bookings: (q: FacilityBookingQuery) => endpointKeys.facilities.facilityBookings(q),
   preview: (d: FacilityBookingDraft | null) => ["facilities", "preview", d] as const,
   day: (date: string, branchScopeId?: string) =>
-    ["facilities", "day", date, branchScopeId ?? "all"] as const,
+    endpointKeys.facilities.facilityDayFor(branchScopeId ? { date, branchScopeId } : { date }),
   utilisation: (q: { from: string; to: string; branchScopeId?: string }) =>
-    ["facilities", "utilisation", q] as const,
-  bookable: ["facilities", "bookable"] as const,
+    endpointKeys.facilities.facilityUtilisation(q),
+  bookable: endpointKeys.facilities.bookableFacilities(),
   availability: (resourceId: string, date: string, minutes: number) =>
-    ["facilities", "availability", resourceId, date, minutes] as const,
-  mine: ["facilities", "mine"] as const,
-  series: (status?: string) => ["facilities", "series", status ?? "all"] as const,
+    endpointKeys.facilities.facilityAvailabilityFor({ resourceId, date, minutes }),
+  mine: endpointKeys.facilities.myFacilityBookings(),
+  series: (status?: string) =>
+    endpointKeys.facilities.facilityHireSeriesFor(status ? { status } : {}),
   seriesPreview: (d: HireSeriesDraft | null) => ["facilities", "seriesPreview", d] as const,
-  venues: ["facilities", "venues"] as const,
+  venues: endpointKeys.facilities.venues(),
   venueModel: (venueId: string, draft: boolean) =>
-    ["facilities", "venues", venueId, draft ? "draft" : "live"] as const,
-  venueVersions: (venueId: string) => ["facilities", "venues", venueId, "versions"] as const,
+    endpointKeys.facilities.venueModelFor({ venueId, draft }),
+  venueVersions: (venueId: string) => endpointKeys.facilities.venueVersionsFor({ venueId }),
   venueLive: (venueId: string, at: string) =>
     ["facilities", "venues", venueId, "live", at] as const,
   imagery: ["facilities", "map", "imagery"] as const,
@@ -43,29 +119,9 @@ type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
   ? A
   : never;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
-function useFacilityWrite<K extends keyof AcademorixClient>(method: K) {
-  return useIdempotentWrite(method, {
-    roots: ["facilities", "schedule", "admin", "commerce", "orders", "audit"],
-  });
-}
-
-// --- console ----------------------------------------------------------------------------------
-export const useFacilities = (branchScopeId?: Id<"scope">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: facilityKeys.list(branchScopeId),
-    queryFn: () => api.facilities(branchScopeId ? { branchScopeId } : {}),
-  });
-};
-export const useFacilityBookings = (q: FacilityBookingQuery) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: facilityKeys.bookings(q),
-    queryFn: () => api.facilityBookings(q),
-    placeholderData: keepPreviousData,
-  });
-};
+type Result<K extends keyof AcademorixClient> = Awaited<
+  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
+>;
 /** Live check while a booking drawer is open (no write). */
 export const useFacilityBookingPreview = (draft: FacilityBookingDraft | null) => {
   const api = useApi();
@@ -76,71 +132,6 @@ export const useFacilityBookingPreview = (draft: FacilityBookingDraft | null) =>
     placeholderData: keepPreviousData,
   });
 };
-export const useFacilityDay = (date: IsoDate, branchScopeId?: Id<"scope">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: facilityKeys.day(date, branchScopeId),
-    queryFn: () => api.facilityDay(branchScopeId ? { date, branchScopeId } : { date }),
-    placeholderData: keepPreviousData,
-  });
-};
-export const useFacilityUtilisation = (q: {
-  from: IsoDate;
-  to: IsoDate;
-  branchScopeId?: Id<"scope">;
-}) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: facilityKeys.utilisation(q),
-    queryFn: () => api.facilityUtilisation(q),
-    placeholderData: keepPreviousData,
-  });
-};
-export const useUpdateFacility = () => useFacilityWrite("updateFacility");
-export const useSubdivideFacility = () => useFacilityWrite("subdivideFacility");
-export const useAddFacilityBlock = () => useFacilityWrite("addFacilityBlock");
-export const useRemoveFacilityBlock = () => useFacilityWrite("removeFacilityBlock");
-export const useSetFacilitySettings = () => useFacilityWrite("setFacilitySettings");
-export const useCreateFacilityBooking = () => useFacilityWrite("createFacilityBooking");
-export const useCancelFacilityBooking = () => useFacilityWrite("cancelFacilityBooking");
-
-// --- app --------------------------------------------------------------------------------------
-export const useBookableFacilities = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: facilityKeys.bookable,
-    queryFn: () => api.bookableFacilities(),
-    enabled,
-  });
-};
-export const useFacilityAvailability = (
-  resourceId: Id<"resource"> | null,
-  date: IsoDate,
-  minutes: number,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: facilityKeys.availability(resourceId ?? "", date, minutes),
-    queryFn: () => api.facilityAvailability({ resourceId: resourceId!, date, minutes }),
-    enabled: !!resourceId,
-    placeholderData: keepPreviousData,
-  });
-};
-export const useMyFacilityBookings = () => {
-  const api = useApi();
-  return useQuery({ queryKey: facilityKeys.mine, queryFn: () => api.myFacilityBookings() });
-};
-export const useBookFacility = () => useFacilityWrite("bookFacility");
-export const useCancelMyFacilityBooking = () => useFacilityWrite("cancelMyFacilityBooking");
-
-// --- recurring hires and deposits (row 2.34) ------------------------------------------------------
-export const useFacilityHireSeries = (status?: "active" | "cancelled") => {
-  const api = useApi();
-  return useQuery({
-    queryKey: facilityKeys.series(status),
-    queryFn: () => api.facilityHireSeries(status ? { status } : {}),
-  });
-};
 /** Live check of every date while the recurring-hire drawer is open (no write). */
 export const useFacilityHireSeriesPreview = (draft: HireSeriesDraft | null) => {
   const api = useApi();
@@ -149,28 +140,6 @@ export const useFacilityHireSeriesPreview = (draft: HireSeriesDraft | null) => {
     queryFn: () => api.previewFacilityHireSeries(draft!),
     enabled: !!draft,
     placeholderData: keepPreviousData,
-  });
-};
-export const useCreateFacilityHireSeries = () => useFacilityWrite("createFacilityHireSeries");
-export const useSkipFacilityHireOccurrence = () => useFacilityWrite("skipFacilityHireOccurrence");
-export const useCancelFacilityHireSeries = () => useFacilityWrite("cancelFacilityHireSeries");
-export const useSettleFacilityDeposit = () => useFacilityWrite("settleFacilityDeposit");
-
-// --- Venue in 3D: a venue's shape (ADR 0058) ----------------------------------------------------
-
-/** The academy's venues the person can see, with whether each is set up, drafted or live. */
-export const useVenues = () => {
-  const api = useApi();
-  return useQuery({ queryKey: facilityKeys.venues, queryFn: () => api.venues() });
-};
-/** One venue's shape: the live (published) model, or the draft for a manager who asks for it. */
-export const useVenueModel = (venueId: Id<"resource"> | null, opts: { draft?: boolean } = {}) => {
-  const api = useApi();
-  const draft = Boolean(opts.draft);
-  return useQuery({
-    queryKey: facilityKeys.venueModel(venueId ?? "", draft),
-    queryFn: () => api.venueModel({ venueId: venueId!, draft }),
-    enabled: Boolean(venueId),
   });
 };
 /** The satellite base map (E2): the style to load, or `available: false`. Never kept (`gcTime: 0`): the address holds the key. */
@@ -212,17 +181,6 @@ export const useVenueLive = (
     placeholderData: (prev) => (prev && prev.venueId === venueId ? prev : undefined),
   });
 };
-export const useVenueVersions = (venueId: Id<"resource"> | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: facilityKeys.venueVersions(venueId ?? ""),
-    queryFn: () => api.venueVersions({ venueId: venueId! }),
-    enabled: Boolean(venueId),
-  });
-};
-export const useSaveVenueDraft = () => useFacilityWrite("saveVenueDraft");
-export const usePublishVenue = () => useFacilityWrite("publishVenue");
-export const useRestoreVenueVersion = () => useFacilityWrite("restoreVenueVersion");
 /** The Assistant drafts a venue from a description (E5). Saves nothing: the editor applies the draft itself. */
 export const useDraftVenueFromText = () => {
   const api = useApi();

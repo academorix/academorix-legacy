@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 692,
+  "withResource": 719,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -29607,8 +29607,10 @@
     "facility.blocked",
     "facility_booking.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -29703,8 +29705,10 @@
    "audit": [
     "facility_booking.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -29750,7 +29754,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -29799,8 +29803,10 @@
    "audit": [
     "facility_booking.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -29848,8 +29854,10 @@
     "facility_booking.cancelled",
     "facility_hire_series.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -29896,8 +29904,10 @@
    "audit": [
     "facility_booking.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -29990,8 +30000,10 @@
    "audit": [
     "facility_booking.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -30042,8 +30054,10 @@
     "facility_booking.created",
     "facility_hire_series.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -30287,7 +30301,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -30334,7 +30348,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -30382,7 +30396,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -30427,7 +30441,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -30475,7 +30489,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -30520,7 +30534,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -30764,7 +30778,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -30906,8 +30920,10 @@
    "audit": [
     "venue.published"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -31084,8 +31100,10 @@
    "audit": [
     "facility.unblocked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -31185,8 +31203,10 @@
    "audit": [
     "venue.restored"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -31233,8 +31253,10 @@
    "audit": [
     "venue.draft_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -31280,8 +31302,10 @@
    "audit": [
     "facility.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -31536,8 +31560,10 @@
    "audit": [
     "facility_booking.deposit_settled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -31629,8 +31655,10 @@
     "facility_booking.cancelled",
     "facility_hire_series.occurrence_skipped"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -31676,8 +31704,10 @@
    "audit": [
     "facility.subdivided"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -31723,8 +31753,10 @@
    "audit": [
     "facility.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "facilities",
+   "invalidates": [
+    "facilities"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -32090,7 +32122,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -32136,7 +32168,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -32182,7 +32214,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "facilities",
    "invalidates": [],
    "app": null,
    "live": false,

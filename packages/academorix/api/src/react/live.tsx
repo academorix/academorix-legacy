@@ -116,7 +116,12 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   day_pass: [["frontDesk"]],
   approval: [["frontDesk"]],
   // A venue's shape published or restored (`venue`): the model and the live state redraw.
-  venue: [["facilities", "venues"]],
+  // The model and the versions are generated reads, keyed under their own names (facilities.tsx).
+  venue: [
+    ["facilities", "venues"],
+    ["facilities", "venueModel"],
+    ["facilities", "venueVersions"],
+  ],
   facility: [["facilities"]],
   facility_block: [["facilities"]],
   facility_booking: [["facilities"]],

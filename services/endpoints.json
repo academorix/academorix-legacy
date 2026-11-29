@@ -5986,5 +5986,226 @@
     "resource": "activity",
     "invalidates": ["activity", "audit"],
     "idempotent": true
+  },
+  "facilities.facilities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities",
+    "resource": "facilities"
+  },
+  "facilities.facilityBookings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/bookings",
+    "resource": "facilities"
+  },
+  "facilities.facilityDay": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/day",
+    "resource": "facilities"
+  },
+  "facilities.facilityUtilisation": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/utilisation",
+    "resource": "facilities"
+  },
+  "facilities.bookableFacilities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/bookable",
+    "resource": "facilities"
+  },
+  "facilities.facilityAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/availability",
+    "resource": "facilities"
+  },
+  "facilities.myFacilityBookings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/my-bookings",
+    "resource": "facilities"
+  },
+  "facilities.facilityHireSeries": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/series",
+    "resource": "facilities"
+  },
+  "facilities.venues": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/venues",
+    "resource": "facilities"
+  },
+  "facilities.venueModel": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/venues/:venueId/model",
+    "resource": "facilities"
+  },
+  "facilities.venueVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/venues/:venueId/versions",
+    "resource": "facilities"
+  },
+  "facilities.updateFacility": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/facilities/:resourceId",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.subdivideFacility": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/:resourceId/subdivide",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.addFacilityBlock": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/blocks",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.removeFacilityBlock": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/blocks/:blockId/remove",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.setFacilitySettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/settings",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.createFacilityBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/bookings",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.cancelFacilityBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/bookings/:bookingId/cancel",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.bookFacility": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/book",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.cancelMyFacilityBooking": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/my-bookings/:bookingId/cancel",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.createFacilityHireSeries": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/series",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.skipFacilityHireOccurrence": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/series/:seriesId/occurrences/:bookingId/skip",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.cancelFacilityHireSeries": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/series/:seriesId/cancel",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.settleFacilityDeposit": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/bookings/:bookingId/deposit",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.saveVenueDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/venues/:venueId/draft",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.publishVenue": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/publish",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
+  },
+  "facilities.restoreVenueVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/versions/:version/restore",
+    "resource": "facilities",
+    "invalidates": ["facilities"],
+    "idempotent": true
   }
 }

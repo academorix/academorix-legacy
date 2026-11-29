@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { skipFile } from "./codemods/rules/apps.function.mjs";
 import {
@@ -308,13 +308,56 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       touched.add(p);
       report.strings += r.count;
     }
+    // another app naming this one's files relatively: `../landing/lib/x.ts`
+    const crossPairs = pending.map((m) => [`${name}/${m.from}`, `${name}/${m.to}`]);
+    for (const f of candidates(
+      repoRoot,
+      crossPairs.map((p) => `../${p[0]}`),
+    )) {
+      if (f.startsWith(`${appRel}/`)) continue;
+      const p = join(repoRoot, f);
+      const r = replacePathTokens(readFileSync(p, "utf8"), crossPairs, name);
+      if (!r.count) continue;
+      writeFileSync(p, r.text);
+      touched.add(p);
+      report.strings += r.count;
+    }
+    // git mv leaves the emptied folders on disk: remove them (an empty folder only), and note them as gone
     for (const m of pending) {
       let d = dirname(m.from);
-      while (d !== "." && !existsSync(join(appDir, d))) {
+      while (d !== ".") {
+        const abs = join(appDir, d);
+        if (existsSync(abs)) {
+          try {
+            rmdirSync(abs);
+          } catch {
+            break; // not empty: it stays, and so do its parents
+          }
+        }
         gone.add(d);
         d = dirname(d);
       }
     }
+  }
+  // a folder renamed as a whole (an `assets` rule, `tests/` to `__tests__/`): its repo path is rewritten everywhere
+  const renames = (config.rules ?? [])
+    .filter((r) => r.kind === "assets" && !existsSync(join(appDir, r.from)))
+    .map((r) => [`${appRel}/${r.from.replace(/\/$/, "")}`, `${appRel}/${r.to.replace(/\/$/, "")}`]);
+  for (const [from, to] of renames)
+    if (to.startsWith(`${from}/`)) throw new Error(`rename ${from} -> ${to} would apply twice`);
+  for (const f of candidates(
+    repoRoot,
+    renames.map((r) => r[0]),
+  )) {
+    const p = join(repoRoot, f);
+    const before = readFileSync(p, "utf8");
+    let text = before;
+    for (const [from, to] of renames)
+      text = text.replace(new RegExp(`(?<![\\w@-])${escapeRe(from)}(?![\\w-])`, "g"), to);
+    if (text === before) continue;
+    writeFileSync(p, text);
+    touched.add(p);
+    report.strings += 1;
   }
   // configured fixups (package.json globs, test includes, lint roots): exact text, applied once
   for (const fx of config.fixups ?? []) {
@@ -337,6 +380,13 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
   for (const f of candidates(repoRoot, goneRepo)) {
     const text = readFileSync(join(repoRoot, f), "utf8");
     for (const d of goneRepo)
+      if (new RegExp(`${escapeRe(d)}(?![\\w-])`).test(text)) report.staleDirs.push(`${f}: ${d}`);
+  }
+  const goneCross = [...gone].map((d) => `../${name}/${d}`);
+  for (const f of candidates(repoRoot, goneCross)) {
+    if (f.startsWith(`${appRel}/`)) continue;
+    const text = readFileSync(join(repoRoot, f), "utf8");
+    for (const d of goneCross)
       if (new RegExp(`${escapeRe(d)}(?![\\w-])`).test(text)) report.staleDirs.push(`${f}: ${d}`);
   }
   const configs = git(repoRoot, "ls-files", "-z", "--", appRel)

@@ -45,7 +45,14 @@ test("kindOf: names first, then the text", () => {
   assert.equal(kindOf("en.json"), "constants");
   assert.equal(kindOf("use-now.ts"), "hooks");
   assert.equal(kindOf("types.ts"), "types");
-  assert.equal(kindOf("theme-store.ts"), "stores");
+  assert.equal(
+    kindOf(
+      "theme-store.ts",
+      "const listeners = new Set();\nexport const subscribe = (l) => listeners.add(l);",
+    ),
+    "stores",
+  );
+  assert.equal(kindOf("file-store.ts", "export async function readFile() {}"), "functions");
   assert.equal(
     kindOf("tours.ts", 'import { create } from "zustand";\nexport const t = create(() => ({}));'),
     "stores",
@@ -89,6 +96,8 @@ const VITE = {
 const TEXTS = {
   "src/lib/theme.tsx": "export function ThemeProvider() { return null; }",
   "src/lib/types.ts": "export type A = 1;",
+  "src/lib/data/store.ts":
+    'import { create } from "zustand";\nexport const useData = create(() => ({}));',
 };
 const FILES = [
   "index.html",
@@ -180,6 +189,36 @@ test("planApp keeps the first file at a taken place and sends a later lib file t
   assert.equal(notes.length, 1);
 });
 
+test("planApp: file and assets rules, a tests folder renamed once, a rule with its own src", () => {
+  const cfg = {
+    rules: [
+      { from: "structure.ts", kind: "file", to: "src/functions/structure.ts" },
+      { from: "tests/", kind: "assets", to: "__tests__" },
+      { from: "worker/src/", kind: "loose", src: "worker/src" },
+    ],
+    entries: ["worker/src/index.ts"],
+  };
+  const files = [
+    "structure.ts",
+    "structure-two.ts",
+    "tests/helpers.mjs",
+    "tests/plugin.test.mjs",
+    "tests/harness/smoke.php",
+    "worker/src/index.ts",
+    "worker/src/jwt.ts",
+  ];
+  const to = Object.fromEntries(
+    planApp(cfg, files, () => "export const x = 1;").moves.map((m) => [m.from, m.to]),
+  );
+  assert.equal(to["structure.ts"], "src/functions/structure.ts");
+  assert.equal(to["structure-two.ts"], undefined);
+  assert.equal(to["tests/helpers.mjs"], "__tests__/helpers.mjs");
+  assert.equal(to["tests/plugin.test.mjs"], "__tests__/plugin.test.mjs");
+  assert.equal(to["tests/harness/smoke.php"], "__tests__/harness/smoke.php");
+  assert.equal(to["worker/src/index.ts"], undefined);
+  assert.equal(to["worker/src/jwt.ts"], "worker/src/functions/jwt.ts");
+});
+
 test("rewriteRelativeRefs maps new URL, template prefixes and path joins from the old folder to the new", () => {
   const repo = join(base, `refs${(n += 1)}`);
   mkdirSync(join(repo, "src/functions"), { recursive: true });
@@ -251,6 +290,7 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
       'import { price } from "./price";\nconst src = readFileSync(new URL("./price.ts", import.meta.url), "utf8");\nexport const t = [price, src];\n',
     "apps/demo/scripts/list.mjs": 'export const files = ["src/lib/price.ts"];\n',
     "docs/standards/demo.md": "See apps/demo/src/lib/price.ts.\n",
+    "apps/other/scripts/read.mjs": 'export const p = "../demo/src/lib/price.ts";\n',
   });
   const config = {
     rules: [
@@ -296,7 +336,10 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
   assert.match(t, /new URL\("\.\.\/price\.ts", import\.meta\.url\)/);
   assert.match(read("apps/demo/scripts/list.mjs"), /"src\/functions\/price\.ts"/);
   assert.match(read("docs/standards/demo.md"), /apps\/demo\/src\/functions\/price\.ts/);
+  assert.match(read("apps/other/scripts/read.mjs"), /"\.\.\/demo\/src\/functions\/price\.ts"/);
   assert.match(read("apps/demo/package.json"), /src\/functions\/__tests__\/\*\.test\.ts/);
+  assert.equal(existsSync(join(repo, "apps/demo/src/lib")), false, "the emptied folder is removed");
+  assert.ok(report.staleDirs.length === 0, report.staleDirs.join("; "));
   assert.equal(report.fixups, 1);
   // idempotent
   assert.deepEqual(pendingMoves(repo, "demo", plan.apps.demo.moves), []);

@@ -51,7 +51,12 @@ export function kindOf(name, text = "") {
   if (name.endsWith(".json")) return "constants";
   if (/^use-[a-z0-9-]+$/.test(stem)) return "hooks";
   if (/(?:^|[.-])types?$/.test(stem)) return "types";
-  if (/(?:^|[.-])stores?$/.test(stem) || /\bfrom\s+["']zustand(?:\/[\w-]+)?["']/.test(text))
+  // a store holds state a screen subscribes to: zustand, or a hand-made store named one (a "file-store" driver is not)
+  if (
+    /\bfrom\s+["']zustand(?:\/[\w-]+)?["']/.test(text) ||
+    (/(?:^|[.-])stores?$/.test(stem) &&
+      /\buseSyncExternalStore\b|\bsubscribe\s*[(:=]|\bcreateStore\b|\blisteners\b/.test(text))
+  )
     return "stores";
   if (/(?:^|[.-])(?:constants?|strings|copy|tokens|catalogue|catalog)$/.test(stem))
     return "constants";
@@ -74,10 +79,13 @@ const baseOf = (p) => posix.basename(p);
  * Where a non-test file goes under one source rule. `rest` is its path below the rule's `from`; `src` the app's src root.
  * Kinds: `components` (a flat file gets its own <name>/ folder; folders stay), `lib` and `module` (each file to the folder
  * of its kind; a lib sub-folder or a module name becomes a sub-folder there), `styles` / `types` / `build` / `boot` /
- * `constants` (the whole tree under that kind folder), `loose` (the files directly in `from`: entries kept, the rest
- * classified as lib files; sub-folders are left to other rules).
+ * `constants` / `functions` (the whole tree under that kind folder, below `name` when given), `loose` (the files directly
+ * in `from`: entries kept, the rest classified as lib files; sub-folders are left to other rules), `assets` (the whole tree
+ * to `to`, for a folder that is renamed as it is, `tests/` to `__tests__/`) and `file` (one path to `to`). A rule's own
+ * `src` replaces the app's (an app with more than one project inside).
  */
-export function targetOf(rule, rest, text, src) {
+export function targetOf(rule, rest, text, appSrc) {
+  const src = rule.src ?? appSrc;
   const name = baseOf(rest);
   const sub = dirOf(rest) === "." ? "" : dirOf(rest);
   const join = (...parts) => posix.join(src, ...parts.filter(Boolean));
@@ -109,6 +117,8 @@ export function targetOf(rule, rest, text, src) {
       return join(rule.kind, rule.name ?? "", rest);
     case "assets":
       return posix.join(rule.to, rest);
+    case "file":
+      return rule.to;
     default:
       throw new Error(`apps layout: unknown rule kind ${rule.kind}`);
   }
@@ -119,6 +129,7 @@ export function ruleFor(rules, rel) {
   let best = null;
   for (const r of rules) {
     if (!rel.startsWith(r.from)) continue;
+    if (r.kind === "file" && rel !== r.from) continue;
     if (r.kind === "loose" && rel.slice(r.from.length).includes("/")) continue;
     if (!best || r.from.length > best.from.length) best = r;
   }
@@ -144,6 +155,7 @@ export function subjectOf(rel, files) {
  */
 export function planApp(config, files, read) {
   const src = config.src ?? "src";
+  const appSrc = src;
   const rules = config.rules ?? [];
   const keep = config.keep ?? [];
   const entries = new Set(config.entries ?? []);
@@ -172,7 +184,7 @@ export function planApp(config, files, read) {
     }
     const rule = ruleFor(rules, rel);
     const fallback = posix.join(
-      src,
+      rule?.src ?? src,
       "functions",
       rule?.name ?? "",
       rel.slice((rule?.from ?? "").length),
@@ -198,17 +210,18 @@ export function planApp(config, files, read) {
     const sub = `${own}/`.startsWith(r.from)
       ? `${own}/`.slice(r.from.length).replace(/\/$/, "")
       : "";
+    const home = r.src ?? appSrc;
     switch (r.kind) {
       case "lib":
-        return posix.join(src, "functions", sub);
+        return posix.join(home, "functions", sub);
       case "module":
-        return posix.join(src, "functions", r.name, sub);
+        return posix.join(home, "functions", r.name, sub);
       case "components":
-        return posix.join(src, "components", sub);
+        return posix.join(home, "components", sub);
       case "assets":
         return posix.join(r.to, sub);
       default:
-        return posix.join(src, r.kind, r.name ?? "", sub);
+        return posix.join(home, r.kind, r.name ?? "", sub);
     }
   };
   // 3. tests: beside their subject's new place, in __tests__/
@@ -220,7 +233,12 @@ export function planApp(config, files, read) {
     const subject = subjectOf(rel, all);
     const own = baseOf(dirOf(rel)) === "__tests__" ? dirOf(dirOf(rel)) : dirOf(rel);
     const home = subject ? dirOf(target.get(subject) ?? subject) : homeOf(own);
-    const to = posix.join(home.replace(/\/$/, ""), "__tests__", baseOf(rel));
+    const dir = home.replace(/\/$/, "");
+    // a test whose home is a tests folder of its own (`tests/` renamed `__tests__/`) is not nested again
+    const to =
+      baseOf(dir) === "__tests__"
+        ? posix.join(dir, baseOf(rel))
+        : posix.join(dir, "__tests__", baseOf(rel));
     if (to === rel) continue;
     if (taken.has(to) || all.has(to)) {
       notes.push(`${rel}: ${to} exists; left in place`);

@@ -1,7 +1,6 @@
 import { api, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
 
-import { authorityCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import {
   ACADEMY_REF,
@@ -19,6 +18,7 @@ import { appendAuditLine, listAuditLines, verifyAuthorityChain } from "./audit-s
 import { authorityIdOf, withAuthority, type Em } from "./authority-context";
 import { cellInReach, type FiguresReach } from "./figures";
 import { getOrm } from "./orm";
+import { officialFor } from "./route-guards";
 
 /*
  * The authority's audit log on the wire (ACA-845; ADR 0065; contract `listAuditEntries`,
@@ -114,7 +114,7 @@ export const listAuditEntries = api(
   },
   async (req: AuditEntriesRequest): Promise<AuditEntriesResponse> =>
     guard(async () => {
-      const a = authorityCaller();
+      const a = officialFor("listAuditEntries");
       const { authority } = a;
       if (!canReadAudit(authority.role))
         throw coded.permissionDenied("missing_permission", "your role cannot read the audit log");

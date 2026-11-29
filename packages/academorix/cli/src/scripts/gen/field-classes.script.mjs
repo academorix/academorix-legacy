@@ -165,12 +165,49 @@ function listDirs(dir) {
     : [];
 }
 
+/** Where a service keeps its entity declarations and the side file beside them (the services layout). */
+const ENTITIES_FOLDER = "src/database/entities";
+const SKIPPED_FOLDERS = new Set(["node_modules", "__tests__", "migrations", "encore.gen"]);
+
+/**
+ * The repository-relative path of the service's own `name` (entities.ts, field-classes.ts): the
+ * service root in the flat layout, else its src/database/entities folder; the flat path when
+ * neither exists, so a missing file reads as missing at the place it used to live.
+ */
+export function entityFile(repoRoot, key, name) {
+  for (const rel of [`services/${key}/${name}`, `services/${key}/${ENTITIES_FOLDER}/${name}`])
+    if (existsSync(join(repoRoot, rel))) return rel;
+  return `services/${key}/${name}`;
+}
+
+/**
+ * The repository-relative path of a file the service names `name` anywhere in its source (an
+ * account export or a member erasure, which sit in a module's actions or listeners), the service
+ * root first; the flat path when it has none.
+ */
+export function moduleFile(repoRoot, key, name) {
+  const flat = `services/${key}/${name}`;
+  if (existsSync(join(repoRoot, flat))) return flat;
+  const found = [];
+  const visit = (rel) => {
+    for (const n of readdirSync(join(repoRoot, rel)).sort(byCodePoint)) {
+      const next = `${rel}/${n}`;
+      if (statSync(join(repoRoot, next)).isDirectory()) {
+        if (!SKIPPED_FOLDERS.has(n)) visit(next);
+      } else if (n === name) found.push(next);
+    }
+  };
+  if (existsSync(join(repoRoot, `services/${key}/src`))) visit(`services/${key}/src`);
+  return found[0] ?? flat;
+}
+
 /** Service keys (`group/name`) that have an `entities.ts`, in code-point order. */
 export function listServices(repoRoot) {
   const out = [];
   for (const g of listDirs(join(repoRoot, "services")))
     for (const n of listDirs(join(repoRoot, "services", g)))
-      if (existsSync(join(repoRoot, "services", g, n, "entities.ts"))) out.push(`${g}/${n}`);
+      if (existsSync(join(repoRoot, entityFile(repoRoot, `${g}/${n}`, "entities.ts"))))
+        out.push(`${g}/${n}`);
   return out;
 }
 
@@ -182,7 +219,8 @@ const read = (repoRoot, rel) => {
 // ---- the document ------------------------------------------------------------------------------
 /**
  * Build the document from in-memory inputs.
- * `services`: [{ key, entitiesText, classesText | null }]
+ * `services`: [{ key, entitiesText, classesText | null, entitiesFile?, classesFile? }] (the files
+ * default to the service root's entities.ts and field-classes.ts)
  */
 export function buildDocument(ts, services) {
   const doc = {
@@ -203,7 +241,12 @@ export function buildDocument(ts, services) {
   };
   const problems = [];
   for (const s of [...services].sort((a, b) => byCodePoint(a.key, b.key))) {
-    const ents = readEntities(ts, `services/${s.key}/entities.ts`, s.entitiesText);
+    const classesFile = s.classesFile ?? `services/${s.key}/field-classes.ts`;
+    const ents = readEntities(
+      ts,
+      s.entitiesFile ?? `services/${s.key}/entities.ts`,
+      s.entitiesText,
+    );
     const fieldTotal = ents.reduce((n, e) => n + e.fields.length, 0);
     doc.summary.services += 1;
     doc.summary.entities += ents.length;
@@ -212,12 +255,8 @@ export function buildDocument(ts, services) {
       doc.services[s.key] = { file: null, entities: ents.length, fields: fieldTotal };
       continue;
     }
-    const { table, problems: bad } = readClasses(
-      ts,
-      `services/${s.key}/field-classes.ts`,
-      s.classesText,
-    );
-    for (const b of bad) problems.push({ service: s.key, message: b });
+    const { table, problems: bad } = readClasses(ts, classesFile, s.classesText);
+    for (const b of bad) problems.push({ service: s.key, file: classesFile, message: b });
     doc.summary.servicesWithClasses += 1;
     const entities = {};
     for (const e of [...ents].sort((a, b) => byCodePoint(a.name, b.name))) {
@@ -241,7 +280,7 @@ export function buildDocument(ts, services) {
     );
     doc.summary.unknown += unknownEntities.length;
     doc.services[s.key] = {
-      file: `services/${s.key}/field-classes.ts`,
+      file: classesFile,
       entities,
       unknownEntities,
     };
@@ -275,11 +314,17 @@ export function render(doc) {
 }
 
 export function buildFromDisk(repoRoot = root, ts = loadTypeScript(repoRoot)) {
-  const services = listServices(repoRoot).map((key) => ({
-    key,
-    entitiesText: read(repoRoot, `services/${key}/entities.ts`),
-    classesText: read(repoRoot, `services/${key}/field-classes.ts`),
-  }));
+  const services = listServices(repoRoot).map((key) => {
+    const entitiesFile = entityFile(repoRoot, key, "entities.ts");
+    const classesFile = entityFile(repoRoot, key, "field-classes.ts");
+    return {
+      key,
+      entitiesFile,
+      classesFile,
+      entitiesText: read(repoRoot, entitiesFile),
+      classesText: read(repoRoot, classesFile),
+    };
+  });
   return buildDocument(ts, services);
 }
 
@@ -451,6 +496,7 @@ const PERSONAL_DATA = new Set(["personal", "special"]);
  *   audit      { classify(field), auditClassOf(c), classRank(c) }
  *   exportText service -> text of its account export (and local imports) | absent
  *   erasure    service -> text of its member-erasure.ts | absent
+ *   entityFiles service -> path of its entities.ts (default: the service root's)
  *   allowLists [{ path, line, name, fields }]
  */
 export function findingsFor({
@@ -459,6 +505,7 @@ export function findingsFor({
   audit,
   exportText = {},
   erasureText = {},
+  entityFiles = {},
   allowLists = [],
 }) {
   const out = [];
@@ -469,13 +516,13 @@ export function findingsFor({
     add(
       "unreadable",
       "warn",
-      `services/${p.service}/field-classes.ts`,
+      p.file ?? `services/${p.service}/field-classes.ts`,
       `${p.service}: ${p.message}.`,
       "Keep the side file to the literal shape in packages/figentra/audit/src/field-classes.ts.",
     );
 
   for (const [key, s] of Object.entries(doc.services)) {
-    const entitiesPath = `services/${key}/entities.ts`;
+    const entitiesPath = entityFiles[key] ?? `services/${key}/entities.ts`;
     if (s.file === null) {
       add(
         "no-field-classes",
@@ -587,16 +634,29 @@ export async function analyse(repoRoot = root) {
   const { doc, problems } = buildFromDisk(repoRoot, ts);
   const exportText = {};
   const erasureText = {};
+  const entityFiles = {};
   for (const key of Object.keys(doc.services)) {
-    exportText[key] = textWithLocalImports(repoRoot, `services/${key}/account-export.ts`);
-    erasureText[key] = read(repoRoot, `services/${key}/member-erasure.ts`);
+    entityFiles[key] = entityFile(repoRoot, key, "entities.ts");
+    exportText[key] = textWithLocalImports(
+      repoRoot,
+      moduleFile(repoRoot, key, "account-export.ts"),
+    );
+    erasureText[key] = read(repoRoot, moduleFile(repoRoot, key, "member-erasure.ts"));
   }
   const audit = await loadAudit(repoRoot, ts);
   const allowLists = collectAllowLists(repoRoot, ts);
   return {
     doc,
     problems,
-    findings: findingsFor({ doc, problems, audit, exportText, erasureText, allowLists }),
+    findings: findingsFor({
+      doc,
+      problems,
+      audit,
+      exportText,
+      erasureText,
+      entityFiles,
+      allowLists,
+    }),
   };
 }
 

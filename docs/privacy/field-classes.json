@@ -177,7 +177,7 @@
    "fields": 54
   },
   "academy/workforce": {
-   "file": "services/academy/workforce/field-classes.ts",
+   "file": "services/academy/workforce/src/database/entities/field-classes.ts",
    "entities": {
     "AssignmentRow": {
      "table": "workforce_assignments",
@@ -325,7 +325,7 @@
    "fields": 65
   },
   "care/medical": {
-   "file": "services/care/medical/field-classes.ts",
+   "file": "services/care/medical/src/database/entities/field-classes.ts",
    "entities": {
     "CardPromptRow": {
      "table": "card_prompts",
@@ -465,7 +465,7 @@
    "fields": 373
   },
   "coaching/mediaday": {
-   "file": "services/coaching/mediaday/field-classes.ts",
+   "file": "services/coaching/mediaday/src/database/entities/field-classes.ts",
    "entities": {
     "PortraitEventRow": {
      "table": "portrait_events",
@@ -533,7 +533,7 @@
    "fields": 227
   },
   "comms/messaging": {
-   "file": "services/comms/messaging/field-classes.ts",
+   "file": "services/comms/messaging/src/database/entities/field-classes.ts",
    "entities": {
     "EditRow": {
      "table": "message_edits",
@@ -1008,7 +1008,7 @@
    "unknownEntities": []
   },
   "vision/video-analysis": {
-   "file": "services/vision/video-analysis/field-classes.ts",
+   "file": "services/vision/video-analysis/src/database/entities/field-classes.ts",
    "entities": {
     "VideoEventRow": {
      "table": "video_events",

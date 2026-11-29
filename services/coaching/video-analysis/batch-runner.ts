@@ -14,7 +14,7 @@ import { cloudRunExecutions } from "./cloudrun-config";
 import { workerNonces } from "./cache";
 import { VideoBlurRow } from "./blur-entities";
 import { BLUR_UNAVAILABLE, gpuBlurRefusal } from "./blur-rules";
-import type { VideoConsentSnapshot } from "./consent-snapshot";
+import { consentReadTime, type VideoConsentSnapshot } from "./consent-snapshot";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "./entities";
 import { consentAtStart, inTenant, ingestResult } from "./pipeline";
 import {
@@ -67,7 +67,8 @@ import {
  *             links asks again instead of holding a long-lived URL.
  *   consent   a match's `start` reads its athletes' video consent again (V3, consent-snapshot.ts): the
  *             job's snapshot only narrows (a withdrawal since it was created leaves), is recorded
- *             with the time it was read, and the spec answered carries only the shirt numbers of
+ *             with the time it was read (milliseconds, taken once the read answered, never before
+ *             the job's earlier read), and the spec answered carries only the shirt numbers of
  *             those still consented (none without a snapshot); a failed read answers 503 (retry).
  *   switches  every call that moves a job on (`start`, `input`, `outputs`, a succeeded `complete`)
  *             reads the kill switches again (kill-switch-rules.ts): the academy's switch for the
@@ -622,9 +623,15 @@ async function dispatchWorkerCall(
       const attempt = seen.attempt;
       // V3: a match's consent is read again before the attempt is taken (a failed read is retried).
       let consent: VideoConsentSnapshot | null = null;
+      // When it was read: the millisecond clock once the read has answered, never the
+      // whole-second `nowS` of the signature check (a stamp up to 999 ms early could sit before
+      // the creation read or before a withdrawal this read saw), and never before the job's
+      // earlier read (consent-snapshot.ts `consentReadTime`).
+      let consentReadAt: Date | null = null;
       if (job.kind === "match")
         try {
           consent = await consentAtStart(starterCaller(tenantId, job), job);
+          consentReadAt = consentReadTime(job.consentReadAt, Date.now());
         } catch {
           return reply(503, { error: "not ready" });
         }
@@ -654,7 +661,7 @@ async function dispatchWorkerCall(
             { id: jobId },
             {
               workerSpec: spec,
-              ...(consent ? { consentRecord: consent, consentReadAt: new Date(nowS * 1000) } : {}),
+              ...(consent && consentReadAt ? { consentRecord: consent, consentReadAt } : {}),
             },
           ),
         );

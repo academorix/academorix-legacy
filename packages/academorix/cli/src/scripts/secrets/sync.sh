@@ -10,7 +10,7 @@
 #   infisical error      the CLI / API error text (never a value)
 #   optional, unset      an optional row not in Infisical: the destination is left as it is (--apply too)
 # --apply copies through the per-target scripts in this folder (sync-to-encore.sh, sync-to-worker.sh,
-# sync-to-eas.sh, sync-to-github.sh, infra/platform/scripts/sync-secrets.sh): each reads the value
+# sync-to-eas.sh, sync-to-github.sh, infra/stacks/academorix/platform/scripts/sync-secrets.sh): each reads the value
 # from Infisical into a variable and hands it to the target CLI on stdin (eas-cli: as an argument to
 # the local process, it has no stdin), never printing it. For staging and prod --apply asks you to
 # type the environment's name; SECRETS_SYNC_CONFIRM=<env> answers it in a script (then it runs unattended: only
@@ -77,7 +77,7 @@ while IFS='|' read -r -u 3 target at inf_env path region min items optional; do
     worker)
       MIN_LENGTH="$min" bash "$here/sync-to-worker.sh" "$inf_env" --worker "$at" --path "$path" "${list[@]}" || failed=1 ;;
     aws)
-      INFISICAL_ENV="$inf_env" INFISICAL_PATH="$path" bash "$root/infra/platform/scripts/sync-secrets.sh" "${list[@]}" || failed=1 ;;
+      INFISICAL_ENV="$inf_env" INFISICAL_PATH="$path" bash "$root/infra/stacks/academorix/platform/scripts/sync-secrets.sh" "${list[@]}" || failed=1 ;;
     eas)
       INFISICAL_PATH="$path" EAS_ENV_MAP="$at:$inf_env" bash "$here/sync-to-eas.sh" "${list[@]}" || failed=1 ;;
     github)

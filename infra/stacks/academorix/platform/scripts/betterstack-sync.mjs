@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Make the Better Stack uptime monitors match infra/platform/config/betterstack.json (ACA-8): the
+// Make the Better Stack uptime monitors match infra/stacks/academorix/platform/config/betterstack.json (ACA-8): the
 // production checks, their staging twins and the alert policy (2 regions confirm; production by
 // phone call + email, staging by email + push). A HUMAN runs it with a Better Stack Uptime API token
 // in the environment for this one command; the token is never written anywhere.
 //
-//   BETTERSTACK_API_TOKEN=… node infra/platform/scripts/betterstack-sync.mjs            # plan only
-//   BETTERSTACK_API_TOKEN=… node infra/platform/scripts/betterstack-sync.mjs --apply    # create + update
+//   BETTERSTACK_API_TOKEN=… node infra/stacks/academorix/platform/scripts/betterstack-sync.mjs            # plan only
+//   BETTERSTACK_API_TOKEN=… node infra/stacks/academorix/platform/scripts/betterstack-sync.mjs --apply    # create + update
 //   … --env staging                                                                     # one environment
 //
 // Never deletes or pauses a monitor: one the config doesn't name is listed as "unmanaged" for a person

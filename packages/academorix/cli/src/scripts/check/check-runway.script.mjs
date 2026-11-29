@@ -340,8 +340,11 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
   const deployable = new Set();
   for (const f of files) {
     const seg = f.split("/");
-    if (seg.length >= 3 && ["apps", "workers", "infra"].includes(seg[0]))
+    if (seg.length >= 3 && ["apps", "workers"].includes(seg[0]))
       deployable.add(`${seg[0]}/${seg[1]}`);
+    // infra: a stack (infra/stacks/<product>/<name>) is deployable; modules, bootstrap and policies are not
+    if (seg.length >= 5 && seg[0] === "infra" && seg[1] === "stacks")
+      deployable.add(`infra/stacks/${seg[2]}/${seg[3]}`);
     if (seg.length >= 4 && seg[0] === "apps" && seg[2] === "src-tauri")
       deployable.add(`apps/${seg[1]}/src-tauri`);
   }

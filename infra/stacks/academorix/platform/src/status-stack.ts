@@ -23,7 +23,7 @@ import { IMAGES } from "./constructs/images.ts";
  *
  * One Fargate task (ARM64, public subnet, public IP for outbound only, a security group with no
  * inbound rule):
- *   config-writer (busybox)  writes infra/platform/config/gatus.yaml from the task definition
+ *   config-writer (busybox)  writes infra/stacks/academorix/platform/config/gatus.yaml from the task definition
  *   gatus                    the checks + the status page on localhost:8080; history in SQLite on EFS
  *   cloudflared              publishes status.academorix.com through a Cloudflare Tunnel
  * No load balancer, no inbound port. Alerts by email (Resend SMTP) and optionally Slack.

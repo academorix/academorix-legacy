@@ -1,6 +1,6 @@
 # Vision engine on Google Cloud: video store and CPU job in Doha, GPU job in the EU (ACA-847, ACA-841, ACA-2269)
 
-Status: **code only, nothing applied, every switch off.** The Terraform root `infra/gcp-vision` describes
+Status: **code only, nothing applied, every switch off.** The Terraform root `infra/stacks/academorix/vision` describes
 the match video store and the CPU analysis job for phase 2 of the vision engine (CTO ruling, 27 Nov; the
 phase-1 report's gaps G-1, G-2 and G-12). Nothing exists in any project until the owner has run the
 bootstrap (section 3), set the switch `GCP_VISION_APPLY` (section 5) and, for production, signed the video
@@ -8,7 +8,7 @@ DPIA and answered `/approve`. The GPU job in the EU (section 10, owner decision 
 gate and needs, in production, the owner's signed EU / US processing addendum as well.
 
 Binding rules this root keeps (and `packages/academorix/cli/__tests__/ci/infra-gcp-vision.test.mjs` plus
-`infra/gcp-vision/tests/vision.tftest.hcl` check):
+`infra/stacks/academorix/vision/tests/vision.tftest.hcl` check):
 
 - **Stored in Doha only.** Children's footage, job outputs, weights and keys are stored in GCP `me-central1`,
   nowhere else. The root refuses any other storage region in every environment, staging included, and the
@@ -152,7 +152,7 @@ signed read path.
   latest commit, and the `ready-to-merge` label when its risk class is high (`AGENTS.md` rule 9,
   `CONTRIBUTING.md`).
   An approval by `github-actions[bot]` never counts, and nobody merges the pin pull request on it.
-- **Who owns `infra/gcp-vision/**`:** nothing on GitHub enforces it today. The repository has no
+- **Who owns `infra/stacks/academorix/vision/**`:** nothing on GitHub enforces it today. The repository has no
   `CODEOWNERS` (the root file was removed in `4b596e2` on the owner's word; spec 034 moves approver authority
   to an Approval Policy file, not CODEOWNERS), and the `main` ruleset is not enforced on the GitHub Free plan
   (`docs/runbooks/ci.md`). No CODEOWNERS line is added here, since there is no file or pattern to match and
@@ -169,14 +169,14 @@ Prerequisite: the gcp-app bootstrap has run for the project (it made the state b
 `github`). Read the dry run first; it prints every command and changes nothing:
 
 ```bash
-cd ~/Projects/figentra/products/academorix-legacy && infra/gcp-vision/scripts/bootstrap.sh --env staging --dry-run
+cd ~/Projects/figentra/products/academorix-legacy && infra/stacks/academorix/vision/scripts/bootstrap.sh --env staging --dry-run
 ```
 
 Then, signed in with the owner's account:
 
 ```bash
-cd ~/Projects/figentra/products/academorix-legacy && infra/gcp-vision/scripts/bootstrap.sh --env staging
-cd ~/Projects/figentra/products/academorix-legacy && infra/gcp-vision/scripts/bootstrap.sh --env production
+cd ~/Projects/figentra/products/academorix-legacy && infra/stacks/academorix/vision/scripts/bootstrap.sh --env staging
+cd ~/Projects/figentra/products/academorix-legacy && infra/stacks/academorix/vision/scripts/bootstrap.sh --env production
 ```
 
 It enables the APIs, makes the WIF provider, the four service accounts (`tf-vision-plan`,

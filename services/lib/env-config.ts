@@ -315,14 +315,14 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
 // --- Values the owner fills in (empty = off) -----------------------------------------------
 
 /**
- * The vision GPU Cloud Run jobs (ADR 0073 addendum; `infra/gcp-vision/gpu.tf`), per Encore environment
+ * The vision GPU Cloud Run jobs (ADR 0073 addendum; `infra/stacks/academorix/vision/gpu.tf`), per Encore environment
  * NAME: public ids only (the GCP project id, its project number and the job name, the same name in the
  * EU and the US region). The regions are fixed by the video service (europe-west4, and us-central1 for
  * the declared fallback), never set here. An environment without an entry refuses the "cloudrun-gpu"
  * runner, whatever its flags say.
  *
  * `staging-gcp` (ACA-2506), the Encore environment that runs in academorix-staging: from the Terraform
- * config, not from an apply: `project` in `infra/gcp-vision/envs/staging.tfvars`, `local.gpu_job_name` in
+ * config, not from an apply: `project` in `infra/stacks/academorix/vision/envs/staging.tfvars`, `local.gpu_job_name` in
  * `gpu.tf` (the job exists once stage 2 of docs/runbooks/gcp-vision.md section 5 is applied). The project
  * number is academorix-staging's, confirmed in GCP 28 Nov (CTO, `gcloud projects describe`); it is also the
  * numeric prefix of its OAuth client ids below (Google names a client `<project number>-…`). Production

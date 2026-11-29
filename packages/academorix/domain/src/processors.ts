@@ -158,7 +158,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Behind the video.analysis flag. The CPU job runs in Doha (GCP me-central1) on the raw footage. The GPU job (europe-west4, the Netherlands) reads only the copy whose faces were blurred in Doha first, and stays off (the production GPU switch is off) until that blur pass and the GPU transfer assessment are in; a declared US fallback (us-central1) runs only while video.gpu.usFallback is on. Only consented athletes are identified; no face recognition.",
     evidence:
-      "docs/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/batch-config.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
+      "docs/adr/0073-video-analysis-cpu-doha.md, infra/stacks/academorix/vision, services/vision/video-analysis/batch-config.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
   }),
   // --- payments ---------------------------------------------------------------------------------------------
   E({
@@ -446,7 +446,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Runs inside the region.",
-    evidence: "services/platform/files/scan.ts, infra/platform/src/upload-scan-stack.ts",
+    evidence:
+      "services/platform/files/scan.ts, infra/stacks/academorix/platform/src/upload-scan-stack.ts",
     regionKey: "fileScan",
   }),
   E({
@@ -537,7 +538,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "when_configured",
     turnedOnBy: "operator",
     note: "Becomes the crash-report server once the owner swaps the DSNs; no personal data by rule.",
-    evidence: "infra/platform/src/ops-apps-stack.ts, docs/runbooks/glitchtip-errors.md",
+    evidence:
+      "infra/stacks/academorix/platform/src/ops-apps-stack.ts, docs/runbooks/glitchtip-errors.md",
   }),
   E({
     key: "gatus",
@@ -551,7 +553,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "What is really deployed. It holds no personal data and has no subscriber list; Better Stack is not used.",
-    evidence: "infra/platform/src/status-stack.ts",
+    evidence: "infra/stacks/academorix/platform/src/status-stack.ts",
   }),
   E({
     key: "slackOps",

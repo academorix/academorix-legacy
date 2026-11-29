@@ -1,6 +1,6 @@
 # Gatus (status.academorix.com) — the public status page and outside-in monitor (ADR 0044 §7).
 # Runs in eu-west-1, outside the UAE, so it still reports when me-central-1 is down. It stores only
-# check results (no personal data). Deployed by infra/platform (AcademorixStatus); the stack writes
+# check results (no personal data). Deployed by infra/stacks/academorix/platform (AcademorixStatus); the stack writes
 # this file into the task at start. $NAME values come from the task's environment / Secrets Manager.
 #
 # Every endpoint alerts by email. When the Slack webhook secret has a value, the stack adds Slack:

@@ -3,7 +3,7 @@
 The owner's complete, first-time setup of Academorix's AWS infrastructure in the KS account
 **393764321955**, UAE region **me-central-1**, and the first deploy of production there:
 
-- the CDK stacks in `infra/platform`: CI roles, security, upload scan, budgets, status page, registry, CI cache,
+- the CDK stacks in `infra/stacks/academorix/platform`: CI roles, security, upload scan, budgets, status page, registry, CI cache,
   and the ops tools (Chatwoot, Twenty, GlitchTip);
 - the Encore environment **`prod-aws`**: production runs only in AWS, and it never pauses.
 
@@ -22,7 +22,7 @@ This page is a checklist. It reuses the commands of the existing runbooks and ad
 - `docs/runbooks/ops-integrations-uae.md`, `docs/runbooks/glitchtip-errors.md`: what the apps use the tools for;
 - `docs/runbooks/integrations-and-secrets.md`: Encore secrets;
 - `docs/runbooks/ci.md` "Production approval": how `/approve` works;
-- code: `infra/platform/src/*.ts`, `infra/platform/scripts/*.sh`, `.github/workflows/infra-platform.yml`,
+- code: `infra/stacks/academorix/platform/src/*.ts`, `infra/stacks/academorix/platform/scripts/*.sh`, `.github/workflows/infra-platform.yml`,
   `.github/workflows/backend.yml`.
 
 > **Rules**
@@ -106,7 +106,7 @@ Service codes used: `AmazonECS` (Fargate), `AmazonRDS`, `AmazonElastiCache` (fil
 `ME-Requests-Tier2-HTTPS`). Each row's unit price is the `pricePerUnit.USD` of the matching usage type (for
 example `MEC1-Fargate-ARM-vCPU-Hours:perCPU`).
 
-### (a) The infrastructure (`infra/platform`)
+### (a) The infrastructure (`infra/stacks/academorix/platform`)
 
 The lean profile (`src/config.ts`, the default), with the production ops tools on (`INFRA_OPS_PRODUCTION=true`),
 the status page and CI cache running, staging ops tools off (`OPS_APPS_STAGING` unset) and
@@ -312,7 +312,7 @@ Time: 15 minutes · Profile: `ks-admin` · Region: me-central-1
 ```bash
 git status --short --untracked-files=no
 git switch main && git pull --ff-only
-git ls-tree --name-only HEAD infra/platform/scripts/bootstrap.sh .github/workflows/infra-platform.yml
+git ls-tree --name-only HEAD infra/stacks/academorix/platform/scripts/bootstrap.sh .github/workflows/infra-platform.yml
 node --version; jq --version; aws --version; pnpm --version; gh auth status; infisical --version; encore version; session-manager-plugin --version
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws sts get-caller-identity --query Account --output text
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws account get-region-opt-status --region-name me-central-1 --query RegionOptStatus --output text
@@ -375,12 +375,12 @@ real address before running (it is not a secret).
 ```bash
 pnpm install
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy AWS_REGION=me-central-1 \
-  ALERT_EMAIL=<the address for infra alerts> bash infra/platform/scripts/bootstrap.sh
+  ALERT_EMAIL=<the address for infra alerts> bash infra/stacks/academorix/platform/scripts/bootstrap.sh
 ```
 
-`infra/platform/scripts/bootstrap.sh` checks the account and region, creates the IAM policies
-`academorix-cdk-boundary` (`infra/platform/bootstrap/permissions-boundary.json`) and `academorix-cdk-execution`
-(`infra/platform/bootstrap/cdk-execution-policy.json`), runs `cdk bootstrap` in the three regions with the
+`infra/stacks/academorix/platform/scripts/bootstrap.sh` checks the account and region, creates the IAM policies
+`academorix-cdk-boundary` (`infra/bootstrap/aws/permissions-boundary.json`) and `academorix-cdk-execution`
+(`infra/bootstrap/aws/cdk-execution-policy.json`), runs `cdk bootstrap` in the three regions with the
 second one instead of AdministratorAccess, writes the alert email to SSM `/academorix/infra/alert-email`,
 records account-wide services that already exist, and finally deploys `AcademorixInfraCi` (the CI roles,
 step 3). It is safe to run again and prints no secret.
@@ -447,14 +447,14 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws iam list-roles --quer
 
 - `use_default: false` and the keys `repo`, `context`, `job_workflow_ref`. If a subject prefix is shown, it is
   exactly `repo:academorix@298895523/academorix-legacy@1394036842`, the `DEFAULT_GITHUB_SUB_PREFIX` the roles
-  trust (`infra/platform/src/config.ts`).
+  trust (`infra/stacks/academorix/platform/src/config.ts`).
 - The environments include `staging` and `production` (the infra workflow deploys in them).
 - `PRODUCTION_APPROVERS` holds your GitHub login. Without it production never deploys.
 - `academorix-infra-plan`, `academorix-infra-deploy-staging`, `academorix-infra-deploy-production`.
 
 Deploy jobs then sign in with a subject like
 `repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`.
-`infra/platform/scripts/oidc-subject.sh` runs inside CI only: every AWS job prints its claims in the step
+`infra/stacks/academorix/platform/scripts/oidc-subject.sh` runs inside CI only: every AWS job prints its claims in the step
 "OIDC subject", so a mismatch shows at once. You don't run it.
 
 **If it fails**
@@ -477,7 +477,7 @@ Nobody deploys stacks by hand: this step starts the `infra-platform` workflow, w
 stack. Before it runs, tell upload-scan discovery that `prod-aws` has no buckets yet, or every job fails
 (`scripts/discover-encore-buckets.sh` refuses an unscanned production bucket; Gaps, G8).
 
-The CI role fix (`infra/platform/src/ci-stack.ts`: the statement `DockerHubCredentialMetadata`, in its last
+The CI role fix (`infra/stacks/academorix/platform/src/ci-stack.ts`: the statement `DockerHubCredentialMetadata`, in its last
 form from the commit "allow the docker hub credential read before the secret exists") must be on `main` and
 deployed by step 2. Without it every job stops in `ci-context.sh` (Gaps, G22).
 
@@ -581,7 +581,7 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws budgets describe-budg
   --account-id 393764321955 --query 'Budgets[].[BudgetName,BudgetLimit.Amount]' --output text
 ```
 
-**What you should see** (the defaults in `infra/platform/src/config.ts`, US$ a month):
+**What you should see** (the defaults in `infra/stacks/academorix/platform/src/config.ts`, US$ a month):
 `academorix-account 1500`, `academorix-ops-apps 600`, `academorix-security 60`, `academorix-upload-scan 40`,
 `academorix-status 40`, `academorix-ci-cache 40`, `academorix-bedrock 200`.
 Each emails the alert address at 50, 80 and 100% of actual spend and at 100% of the forecast. Summary line (i)
@@ -601,7 +601,7 @@ extra cost raises the 100% alerts.
 Time: 10 minutes · Profile: `ks-admin` · Region: **eu-west-1** (on purpose: it must report when the UAE
 region is down; it stores check results only, no personal data)
 
-`AcademorixStatus` was created in step 4: one Fargate task with Gatus (`infra/platform/config/gatus.yaml`),
+`AcademorixStatus` was created in step 4: one Fargate task with Gatus (`infra/stacks/academorix/platform/config/gatus.yaml`),
 its config writer and `cloudflared`, check history on EFS. It runs only once `STATUS_TUNNEL_TOKEN` and
 `STATUS_SMTP_PASSWORD` are filled (steps 9 and 10). Run this check now, and again after step 10.
 
@@ -767,11 +767,11 @@ a service only when it sees a second version (it reads metadata, never a value).
 3. From the root of your main checkout (it holds `.infisical.json`; run `infisical login` first if asked):
 
 ```bash
-AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/platform/scripts/sync-secrets.sh \
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/stacks/academorix/platform/scripts/sync-secrets.sh \
   OPS_SMTP_PASSWORD STATUS_SMTP_PASSWORD STATUS_SLACK_WEBHOOK_URL DOCKERHUB_PULL_CREDENTIALS
-AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/platform/scripts/secrets-ready.sh me-central-1 \
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/stacks/academorix/platform/scripts/secrets-ready.sh me-central-1 \
   academorix/ops/production/smtp-password ecr-pullthroughcache/docker-hub
-AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/platform/scripts/secrets-ready.sh eu-west-1 \
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/stacks/academorix/platform/scripts/secrets-ready.sh eu-west-1 \
   academorix/status/smtp-password
 ```
 
@@ -861,7 +861,7 @@ internet; so those two checks show only that Access is up (Gaps, G27).
 **A. Start**
 
 ```bash
-AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/platform/scripts/sync-secrets.sh \
+AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy bash infra/stacks/academorix/platform/scripts/sync-secrets.sh \
   OPS_TUNNEL_TOKEN STATUS_TUNNEL_TOKEN CI_CACHE_TUNNEL_TOKEN
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ssm put-parameter --region me-central-1 \
   --name /academorix/infra/production/access-ready --type String --value true --overwrite
@@ -1412,7 +1412,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   production failure stops all of them. `infra-platform.md` §6 describes it as a production-only failure and §1
   doesn't ask for the `none` pin before the first deploy; step 4 here sets it. Discovery also skips names
   starting with `academorix-` and needs the environment in the name or tags.
-- **G9. The status page doesn't watch `prod-aws`.** `infra/platform/config/gatus.yaml` checks the Encore Cloud
+- **G9. The status page doesn't watch `prod-aws`.** `infra/stacks/academorix/platform/config/gatus.yaml` checks the Encore Cloud
   hosts (`api.academorix.com`, `staging.api.academorix.com`, the apps), not `prod-aws`'s own URL.
 - **G10. `docs/runbooks/ci.md` is out of date for infra.** "What is gated" says `infra-platform.yml` is on
   branch `feat/infra-platform` and gated "once adopted"; the workflow already calls `approve-production`.
@@ -1424,7 +1424,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
 - **G13. Secrets Manager count in `prod-aws` is unknown.** 86 declared secrets would be 86 entries (US$34 a
   month) if Encore keeps one entry per secret; Encore's docs don't say.
 - **G14. Two stacks are outside me-central-1 by design.** The status page is in eu-west-1 and the budgets in
-  us-east-1. Neither holds personal data (tested in `infra/platform/test`).
+  us-east-1. Neither holds personal data (tested in `infra/stacks/academorix/platform/test`).
 - **G15. Runway is not on `main` or the launch branch.** `tools/runway`, `packages/academorix/cli/src/scripts/ci/last-deployed-sha.script.mjs`,
   `.github/workflows/deploy-plan.yml` and the `runway.yaml` files exist only on
   `backup/feat--deploy-units-2026-11-16`. Runway is report-only (shadow): it plans and explains, it deploys

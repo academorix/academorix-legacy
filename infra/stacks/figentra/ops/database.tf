@@ -1,5 +1,5 @@
 # One Cloud SQL for PostgreSQL instance shared by the ops apps (CTO ruling 2): a database and a database
-# user per app, created in each app's module (./app-base). Private address only, TLS required, backups and
+# user per app, created in each app's module (../../../modules/gcp/app-base). Private address only, TLS required, backups and
 # point-in-time recovery kept in the data region, deletion protection at both levels.
 #
 # No passwords: cloudsql.iam_authentication is on and every app connects as its own service account

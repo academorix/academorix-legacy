@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* ACA-2506: the image job's pull request pins the staging worker images by digest
-   (packages/academorix/cli/src/scripts/ci/vision-image-pin.script.mjs). It changes the two image lines of infra/gcp-vision/envs/staging.tfvars
+   (packages/academorix/cli/src/scripts/ci/vision-image-pin.script.mjs). It changes the two image lines of infra/stacks/academorix/vision/envs/staging.tfvars
    and nothing else; it refuses a tag, another project, region or repository, the production tfvars, and a
    tfvars whose image line is missing, commented out or doubled. Runs on the real tfvars and on a throwaway
    copy of the root (the CLI, then `ci.sh ready staging` on the result). */
@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { pinImages } from "../../src/scripts/ci/vision-image-pin.script.mjs";
 
 const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
-const root = join(repo, "infra", "gcp-vision");
+const root = join(repo, "infra", "stacks", "academorix", "vision");
 const script = fileURLToPath(
   new URL("../../src/scripts/ci/vision-image-pin.script.mjs", import.meta.url),
 );

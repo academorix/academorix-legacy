@@ -1,10 +1,10 @@
 # runway.yaml (version 2): what the platform infrastructure needs, as it is TODAY (design docs/plans/runway-standard-design-2026-11-17.md, section 5).
 # Purpose: the AWS CDK app for account-wide and ops stacks (upload scan, security, budgets, registry, status, CI cache, ops apps; ADR 0044),
 #          described as components, each with its own region, data class, image pin, needs, backup and secret names.
-# Scope: infra/platform. (infra/video-analysis, the AWS GPU video stack, was retired on 27 Nov 2026; Vision runs on GCP.)
+# Scope: infra/stacks/academorix/platform. (infra/video-analysis, the AWS GPU video stack, was retired on 27 Nov 2026; Vision runs on GCP.)
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value. Account ids live in the root runway.yaml.
-# yaml-language-server: $schema=../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+# yaml-language-server: $schema=../../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
 version: 2
 unit: infra-platform
 kind: cdk-app
@@ -12,7 +12,7 @@ owner:
   lane: build-lane
 
 paths:
-  own: [infra/platform]
+  own: [infra/stacks/academorix/platform]
   extra:
     - services/**/bucket.ts
     - services/platform/files/scan.ts
@@ -41,7 +41,7 @@ environments:
     account: ks
 
 # No GitHub secrets: AWS access is GitHub OIDC only. The Infisical names below are filled by the owner, then a human
-# runs infra/platform/scripts/sync-secrets.sh (sink aws-secretsmanager); each component lists its own.
+# runs infra/stacks/academorix/platform/scripts/sync-secrets.sh (sink aws-secretsmanager); each component lists its own.
 secrets:
   folder: /infra
   manual:
@@ -466,7 +466,7 @@ components:
 legacy:
   build:
     command: pnpm --filter @academorix/infra-platform exec cdk synth --quiet
-    note: CI runs this with placeholder context values (alertEmail and the upload buckets); deploy-stacks.sh runs cdk diff and deploy per stack with the real context from infra/platform/scripts/ci-context.sh.
+    note: CI runs this with placeholder context values (alertEmail and the upload buckets); deploy-stacks.sh runs cdk diff and deploy per stack with the real context from infra/stacks/academorix/platform/scripts/ci-context.sh.
   checks:
     - pnpm --filter @academorix/infra-platform typecheck
     - pnpm --filter @academorix/infra-platform lint
@@ -475,9 +475,9 @@ legacy:
   deploy:
     by: workflow
     workflows: [infra-platform.yml]
-    script: infra/platform/scripts/deploy-stacks.sh
+    script: infra/stacks/academorix/platform/scripts/deploy-stacks.sh
   triggers:
-    - infra/platform/**
+    - infra/stacks/academorix/platform/**
     - services/**/bucket.ts
     - services/platform/files/scan.ts
     - pnpm-lock.yaml

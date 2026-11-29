@@ -8,6 +8,6 @@ terraform {
   }
   # Production only (owner decision 27 Nov: no staging ops infra): a versioned bucket in the ops project,
   # figentra-ops-tfstate (never academorix-prod's).
-  #   terraform init -backend-config=envs/production.gcs.tfbackend
+  #   terraform init -backend-config=envs/production.tfbackend
   backend "gcs" {}
 }

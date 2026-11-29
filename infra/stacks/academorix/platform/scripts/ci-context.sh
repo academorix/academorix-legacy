@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The CDK context for a real diff / deploy, one argument per line (ADR 0044 §10):
 #
-#   mapfile -t CTX < <(infra/platform/scripts/ci-context.sh)
+#   mapfile -t CTX < <(infra/stacks/academorix/platform/scripts/ci-context.sh)
 #   cdk deploy <stacks> "${CTX[@]}"
 #
 # Everything comes from the account itself with read-only calls (the CI roles allow exactly these):

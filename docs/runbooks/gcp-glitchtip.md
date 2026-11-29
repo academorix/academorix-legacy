@@ -8,10 +8,10 @@ builds take the staging project's DSN, production builds the production project'
 (`docs/runbooks/glitchtip-errors.md`). The owner creates the organization and projects in the UI after the
 first serve; DSNs are public configuration, never secrets.
 
-Status: **built, not applied.** The code is `infra/figentra-ops/glitchtip/`, one of the three app modules of the ops
-root `infra/figentra-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra).
+Status: **built, not applied.** The code is `infra/modules/gcp/glitchtip/`, one of the three app modules of the ops
+root `infra/stacks/figentra/ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra).
 CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Today GlitchTip runs on AWS
-(`infra/platform`, `docs/runbooks/glitchtip-errors.md`); this plan is its Google Cloud home. Production
+(`infra/stacks/academorix/platform`, `docs/runbooks/glitchtip-errors.md`); this plan is its Google Cloud home. Production
 lives in the ops tools' **own project, `figentra-ops`, in Doha (`me-central1`)**, apart from
 `academorix-prod` and its children's data (no shared IAM, no shared network; CTO ruling 1, 27 Nov).
 There is **no staging GlitchTip** (owner decision 27 Nov: the ops tools run in production only). One instance
@@ -30,14 +30,14 @@ Shared by the ops apps (the root):
 | Memorystore Redis `figentra-ops` | only while Chatwoot or Twenty serves (cost lever 2, CTO 27 Nov): GlitchTip alone creates none. Chatwoot (index 1) and Twenty (index 2) only; private services access, `noeviction`; `STANDARD_HA`. CTO ruling 3 (27 Nov): AUTH off (an AUTH string would land in Terraform state; the private network is the boundary); in-transit TLS on (`SERVER_AUTHENTICATION`, port 6378, apps on `rediss://` with the instance's CA). Details: `docs/runbooks/gcp-infra.md` §13.5 |
 | Secret `ops-resend-smtp-key` | the Resend SMTP key, name only (Chatwoot and Twenty read it) |
 
-GlitchTip's own (`infra/figentra-ops/glitchtip`, on the shared `app-base` and `cloud-run-service` modules):
+GlitchTip's own (`infra/modules/gcp/glitchtip`, on the shared `app-base` and `cloud-run-service` modules):
 
 | Resource | Notes |
 | --- | --- |
 | Database `glitchtip` and IAM user `figentra-glitchtip@<project>.iam` | no password: the runtime account signs in through the Cloud SQL Auth Proxy sidecar (`--auto-iam-authn`, private IP) |
 | Bucket `<project>-glitchtip-attachments` | private (public access prevention enforced), versioned, in the data region; objects deleted after 90 days |
 | Secret `glitchtip-secret-key` | Secret Manager, **name only**, replicated in the data region only, read by the runtime account only; the value is set in Infisical by the owner |
-| Cloud Run `figentra-glitchtip` (only when `serve = { glitchtip = true }`) | the image pinned by digest from this project's `figentra-glitchtip` registry (`infra/figentra-ops/images.json`), web and worker in one process (`SERVER_ROLE=all_in_one`), exactly one instance, CPU always allocated, 1 vCPU / 1 GiB plus the proxy sidecar, registration and organization creation off |
+| Cloud Run `figentra-glitchtip` (only when `serve = { glitchtip = true }`) | the image pinned by digest from this project's `figentra-glitchtip` registry (`infra/stacks/figentra/ops/images.json`), web and worker in one process (`SERVER_ROLE=all_in_one`), exactly one instance, CPU always allocated, 1 vCPU / 1 GiB plus the proxy sidecar, registration and organization creation off |
 | `roles/run.invoker` for `allUsers` | only when `public_ingestion = true` (section 2) |
 
 Variable validation accepts `environment = "production"`, `figentra-ops` and `me-central1` only. The runtime
@@ -48,13 +48,13 @@ No secret value and no password is in Terraform or its state: there is no secret
 password, and the database sign-in is IAM. The state bucket still stays private and versioned, and only
 the CI deploy and plan identities of that project and the owner may read it. Rotating the secret key is
 a new value in Infisical and a new revision (the service reads `latest`).
-`infra/figentra-ops/.terraform.lock.hcl` is committed (linux and macOS, amd64 and arm64) so the provider
+`infra/stacks/figentra/ops/.terraform.lock.hcl` is committed (linux and macOS, amd64 and arm64) so the provider
 versions are the ones validated here; update it only in a pull request.
 
 ## 2. Access (CTO ruling 1, 27 Nov): public ingestion, the web UI behind Cloudflare Access
 
 **Decided.** `public_ingestion = true` in `envs/production.tfvars`: the field apps (browsers and phones, with no
-Google identity) must post errors. `infra/gcp-modules/cloud-run-service` never takes `allUsers` in its
+Google identity) must post errors. `infra/modules/gcp/cloud-run-service` never takes `allUsers` in its
 invoker list; public calls are its separate `public_invoker` switch, which GlitchTip sets from
 `public_ingestion` (no default in `variables.tf`, so a tfvars without it does not plan).
 
@@ -99,7 +99,7 @@ section 5); the steps below are the same in the dashboard.
 **The `run.app` address is closed** (CTO, 27 Nov). The service's ingress is
 `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`: the only way in is `errors.figentra.com` through Cloudflare and the
 external HTTPS load balancer, whose Cloud Armor policy admits Cloudflare's ranges only
-(`infra/figentra-ops/lb.tf`, `figentra-ops-cloudflare-access.md` §5). The `allUsers` invoker grant stays: the
+(`infra/stacks/figentra/ops/lb.tf`, `figentra-ops-cloudflare-access.md` §5). The `allUsers` invoker grant stays: the
 load balancer forwards requests without a Google identity, and Access plus GlitchTip's own sign-in are the
 gates.
 
@@ -111,7 +111,7 @@ Also kept: Cloudflare rate limiting on the ingest paths (as for the AWS stack), 
 1. Does GlitchTip 6.2.6 run with no Valkey? The AWS stack gives it one (`VALKEY_URL`). This plan
    leaves it out (it is optional in the current GlitchTip docs, to be verified on the first serve); if it is
    needed, GlitchTip gets its own database index on the shared Memorystore (`local.redis_db` in
-   `infra/figentra-ops/main.tf`), a one-line change.
+   `infra/stacks/figentra/ops/main.tf`), a one-line change.
 2. Attachments use `GS_BUCKET_NAME` (GlitchTip's Google Cloud Storage setting). Verify the variable
    name against the 6.2.6 image's settings on the first serve; the fallback is the S3-compatible HMAC keys.
 3. Email: no SMTP is configured (GlitchTip then prints mails to its log). Alerts by email need an
@@ -134,17 +134,17 @@ Also kept: Cloudflare rate limiting on the ingest paths (as for the AWS stack), 
    section 8).
 9. Decided (CTO, 27 Nov): the load-balancer path. Ingress LB-only (`*.run.app` closed), a serverless NEG
    behind a global external HTTPS load balancer, Cloud Armor allowing Cloudflare's ranges only, a
-   Google-managed certificate for `errors.figentra.com` (`infra/figentra-ops/lb.tf`).
+   Google-managed certificate for `errors.figentra.com` (`infra/stacks/figentra/ops/lb.tf`).
 
 ## 4. What the apply needs first (none of it exists yet)
 
-- The owner's bootstrap (`infra/gcp-bootstrap.sh --root figentra-ops`) creates the project `figentra-ops`
+- The owner's bootstrap (`infra/bootstrap/gcp/bootstrap.sh --root figentra-ops`) creates the project `figentra-ops`
   (owner step), the runtime accounts `figentra-{glitchtip,chatwoot,twenty}@<project>` with
   `roles/cloudsql.client` and `roles/cloudsql.instanceUser`, the Artifact Registry repositories named
-  in `infra/figentra-ops/images.json`, the `figentra-ops-tfstate` bucket and the deploy identity's
+  in `infra/stacks/figentra/ops/images.json`, the `figentra-ops-tfstate` bucket and the deploy identity's
   roles for Cloud SQL, Memorystore, Compute networking, Secret Manager, the buckets and Cloud Run.
   In production those roles are granted in `figentra-ops` only, never in `academorix-prod`.
-- The digest-pinned copies of the images in `infra/figentra-ops/images.json` (GlitchTip 6.2.6 and the
+- The digest-pinned copies of the images in `infra/stacks/figentra/ops/images.json` (GlitchTip 6.2.6 and the
   Cloud SQL Auth Proxy) pushed by CI, unchanged, into the environment's registry.
 - The value of `glitchtip-secret-key` set in Infisical by the owner (synced to Secret Manager), and
   then `serve = { glitchtip = true }` in the environment's tfvars, after the owner's cost yes.

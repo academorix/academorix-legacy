@@ -1,8 +1,8 @@
 # Chatwoot (ACA-2119) on the shared ops platform, CTO ruling 3 (27 Nov):
 #
-#   web        Cloud Run service figentra-chatwoot (infra/gcp-modules/cloud-run-service): Rails + Action Cable,
+#   web        Cloud Run service figentra-chatwoot (infra/modules/gcp/cloud-run-service): Rails + Action Cable,
 #              runs db:chatwoot_prepare before it serves, at least one instance;
-#   worker     Cloud Run worker pool figentra-chatwoot-worker (infra/gcp-modules/cloud-run-worker-pool):
+#   worker     Cloud Run worker pool figentra-chatwoot-worker (infra/modules/gcp/cloud-run-worker-pool):
 #              Sidekiq, always one instance (min instances 1), no URL, nobody can call it;
 #   retention  Cloud Run job figentra-chatwoot-retention, started daily by Cloud Scheduler: deletes what
 #              privacy policy v1.0 section 11 says we no longer keep (see local.retention_script).
@@ -186,7 +186,7 @@ locals {
 # --- web ----------------------------------------------------------------------------------------------
 
 module "web" {
-  source = "../../gcp-modules/cloud-run-service"
+  source = "../cloud-run-service"
   count  = var.serve ? 1 : 0
 
   project               = var.project
@@ -234,7 +234,7 @@ module "web" {
 # --- worker (Sidekiq) -----------------------------------------------------------------------------------
 
 module "worker" {
-  source = "../../gcp-modules/cloud-run-worker-pool"
+  source = "../cloud-run-worker-pool"
   count  = var.serve ? 1 : 0
 
   project               = var.project

@@ -55,7 +55,7 @@ twenty_setup_window  = false
 # counsel confirm it (docs/runbooks/gcp-chatwoot.md section 5).
 chatwoot_retention_days = 730
 
-# The load-balancer path (CTO 27 Nov, infra/figentra-ops/lb.tf): Cloud Armor admits these ranges ONLY.
+# The load-balancer path (CTO 27 Nov, infra/stacks/figentra/ops/lb.tf): Cloud Armor admits these ranges ONLY.
 # Copied by hand from https://www.cloudflare.com/ips/ (https://www.cloudflare.com/ips-v4 and
 # https://www.cloudflare.com/ips-v6), read 27 Nov 2026; never fetched at plan time. When Cloudflare publishes
 # a change, a pull request updates this list (docs/runbooks/figentra-ops-cloudflare-access.md section 5).

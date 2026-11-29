@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* ACA-847 / ACA-841: the shape rules of the vision engine's Doha infrastructure (infra/gcp-vision) and its
+/* ACA-847 / ACA-841: the shape rules of the vision engine's Doha infrastructure (infra/stacks/academorix/vision) and its
    workflow (.github/workflows/infra-gcp-vision.yml). No cloud: the workflow is parsed, ci.sh and the
    bootstrap run in a temporary copy (the bootstrap with --dry-run, which prints commands only, and a gcloud
    stub that records any call), and the Terraform files are read as text. The plan-level shape (job size,
    lifecycle ages, bindings) is pinned again by `terraform test` with a mocked provider
-   (infra/gcp-vision/tests/vision.tftest.hcl).
+   (infra/stacks/academorix/vision/tests/vision.tftest.hcl).
 
    Pinned here:
    - the gate: apply jobs only while vars.GCP_VISION_APPLY == 'true'; otherwise apply-off plans read-only
@@ -45,7 +45,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
-const root = join(repo, "infra", "gcp-vision");
+const root = join(repo, "infra", "stacks", "academorix", "vision");
 const wfText = readFileSync(join(repo, ".github", "workflows", "infra-gcp-vision.yml"), "utf8");
 const wf = parse(wfText);
 const steps = (job) => job.steps ?? [];
@@ -223,10 +223,10 @@ test("the test job checks fmt, validate, terraform test (mocked), shellcheck and
     .map((s) => s.run ?? "")
     .join("\n");
   for (const re of [
-    /terraform fmt -check -recursive infra\/gcp-vision/,
+    /terraform fmt -check -recursive infra\/stacks\/academorix\/vision/,
     /terraform init -backend=false -input=false && terraform validate/,
     /^terraform test$/m,
-    /shellcheck infra\/gcp-vision\/scripts\/ci\.sh infra\/gcp-vision\/scripts\/bootstrap\.sh/,
+    /shellcheck infra\/stacks\/academorix\/vision\/scripts\/ci\.sh infra\/stacks\/academorix\/vision\/scripts\/bootstrap\.sh/,
     /bootstrap\.sh --env staging --dry-run/,
     /bootstrap\.sh --env production --dry-run/,
   ])
@@ -370,7 +370,7 @@ test("images-pr: GITHUB_TOKEN only (contents + pull-requests write), no Google, 
   assert.deepEqual(job.env, {
     WORKER_IMAGE: "${{ needs.images-staging.outputs.worker_image }}",
     GPU_WORKER_IMAGE: "${{ needs.images-staging.outputs.gpu_worker_image }}",
-    TFVARS: "infra/gcp-vision/envs/staging.tfvars",
+    TFVARS: "infra/stacks/academorix/vision/envs/staging.tfvars",
     PIN_BRANCH: "bot/vision-images-staging",
   });
   const step = steps(job).find((s) => /gh pr create/.test(s.run ?? ""));
@@ -382,7 +382,7 @@ test("images-pr: GITHUB_TOKEN only (contents + pull-requests write), no Google, 
   );
   // the diff is exactly the staging tfvars, ready to plan, and the only path committed
   assert.ok(run.includes('[ "$changed" = "$TFVARS" ]'));
-  assert.match(run, /infra\/gcp-vision\/scripts\/ci\.sh ready staging/);
+  assert.match(run, /infra\/stacks\/academorix\/vision\/scripts\/ci\.sh ready staging/);
   assert.deepEqual(run.match(/git add .*/g), ['git add -- "$TFVARS"']);
   assert.ok(run.indexOf("ci.sh ready staging") < run.indexOf("git push"));
   // an open pull request gets a new commit on its branch; nothing is force-pushed; production never touched

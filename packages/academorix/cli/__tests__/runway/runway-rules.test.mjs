@@ -159,7 +159,7 @@ const model = () => ({
     unit: "ops",
     kind: "cdk-app",
     owner: { lane: "build" },
-    paths: { own: ["infra/platform"] },
+    paths: { own: ["infra/stacks/academorix/platform"] },
     ci: { stages: ["build"] },
     environments: {
       staging: {
@@ -250,12 +250,12 @@ const fixture = (edit, files = {}) => {
     "apps/app/package.json": JSON.stringify({ name: "@x/app", scripts: { lint: "x", build: "x" } }),
     "apps/app/wrangler.jsonc": "{}\n",
     "apps/api/package.json": JSON.stringify({ name: "@x/api" }),
-    "infra/platform/package.json": JSON.stringify({ name: "@x/ops" }),
-    "infra/platform/src/constructs/images.ts": imagesTs(),
-    "infra/platform/src/config.ts": `export const DEFAULT_ACCOUNT = "${KS}";\n`,
+    "infra/stacks/academorix/platform/package.json": JSON.stringify({ name: "@x/ops" }),
+    "infra/stacks/academorix/platform/src/constructs/images.ts": imagesTs(),
+    "infra/stacks/academorix/platform/src/config.ts": `export const DEFAULT_ACCOUNT = "${KS}";\n`,
     "apps/app/runway.yaml": stringify(m.app),
     "apps/api/runway.yaml": stringify(m.api),
-    "infra/platform/runway.yaml": stringify(m.ops),
+    "infra/stacks/academorix/platform/runway.yaml": stringify(m.ops),
   };
   if (m.root !== null) out["runway.yaml"] = typeof m.root === "string" ? m.root : stringify(m.root);
   for (const [k, v] of Object.entries(files)) {
@@ -315,7 +315,7 @@ test("R0: version 1 units with no root file are fine (no requirement)", () => {
   const r = check((m) => (m.root = null), {
     "apps/app/runway.yaml": v1,
     "apps/api/runway.yaml": null,
-    "infra/platform/runway.yaml": null,
+    "infra/stacks/academorix/platform/runway.yaml": null,
   });
   assert.ok(!r.errors.some((f) => f.id === "R0"), JSON.stringify(r.errors));
   assert.ok(!r.warnings.some((f) => f.id === "R1"));
@@ -433,11 +433,16 @@ test("A3: an account id written in a unit file is a warning; a root account list
 
 test("A3: the copies of the ks id in the infra configs and the workflow must equal the root's", () => {
   let r = check(null, {
-    "infra/platform/src/config.ts": 'export const DEFAULT_ACCOUNT = "999999999999";\n',
+    "infra/stacks/academorix/platform/src/config.ts":
+      'export const DEFAULT_ACCOUNT = "999999999999";\n',
     ".github/workflows/infra-platform.yml": `env:\n  AWS_ACCOUNT_ID: \${{ vars.AWS_ACCOUNT_ID || '${KS}' }}\n`,
   });
   assert.ok(
-    has(r.errors, "A3", /infra\/platform\/src\/config\.ts: holds an account id that differs/),
+    has(
+      r.errors,
+      "A3",
+      /infra\/stacks\/academorix\/platform\/src\/config\.ts: holds an account id that differs/,
+    ),
   );
   assert.ok(!r.errors.some((f) => f.file === ".github/workflows/infra-platform.yml"));
   r = check(null, {
@@ -524,7 +529,7 @@ test("A6: an AWS environment with no account", () => {
     has(
       r.errors,
       "A6",
-      /infra\/platform\/runway\.yaml: environments\.production runs on AWS but names no account/,
+      /infra\/stacks\/academorix\/platform\/runway\.yaml: environments\.production runs on AWS but names no account/,
     ),
   );
 });
@@ -638,7 +643,9 @@ test("D3: needs and uses that resolve to nothing, encore outside an Encore unit,
 });
 
 test("D4: the tag or the digest differs from images.ts; an absent images.ts or image is skipped", () => {
-  let r = check(null, { "infra/platform/src/constructs/images.ts": imagesTs("v4.20.0") });
+  let r = check(null, {
+    "infra/stacks/academorix/platform/src/constructs/images.ts": imagesTs("v4.20.0"),
+  });
   assert.ok(
     has(
       r.errors,
@@ -646,18 +653,22 @@ test("D4: the tag or the digest differs from images.ts; an absent images.ts or i
       /components\.chatwoot\.image chatwoot\/chatwoot has tag v4\.19\.1, but .* pins v4\.20\.0/,
     ),
   );
-  r = check(null, { "infra/platform/src/constructs/images.ts": imagesTs("v4.19.1", OTHER_DIGEST) });
+  r = check(null, {
+    "infra/stacks/academorix/platform/src/constructs/images.ts": imagesTs("v4.19.1", OTHER_DIGEST),
+  });
   assert.ok(
     has(
       r.errors,
       "D4",
-      /digest that differs from the one in infra\/platform\/src\/constructs\/images\.ts/,
+      /digest that differs from the one in infra\/stacks\/academorix\/platform\/src\/constructs\/images\.ts/,
     ),
   );
   assert.ok(!has(r.errors, "D4", /tag/));
-  r = check(null, { "infra/platform/src/constructs/images.ts": null });
+  r = check(null, { "infra/stacks/academorix/platform/src/constructs/images.ts": null });
   assert.deepEqual(r.errors, []);
-  r = check(null, { "infra/platform/src/constructs/images.ts": "export const IMAGES = {};\n" });
+  r = check(null, {
+    "infra/stacks/academorix/platform/src/constructs/images.ts": "export const IMAGES = {};\n",
+  });
   assert.deepEqual(r.errors, []);
   r = check((m) => (m.ops.components.chatwoot.image.digest = "sha256:abc"));
   assert.ok(has(r.errors, "R1", /image\.digest/), "a short digest is the schema's (R1) to refuse");

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# infra/gcp-vision/scripts/bootstrap.sh: the owner's ONE-TIME set-up of one app project for the vision root
+# infra/stacks/academorix/vision/scripts/bootstrap.sh: the owner's ONE-TIME set-up of one app project for the vision root
 # (ACA-847, ACA-841). Agents never run it; CI runs it only with --dry-run, which prints the commands and
 # changes nothing. Runbook: docs/runbooks/gcp-vision.md section 3.
 #
-#   infra/gcp-vision/scripts/bootstrap.sh --env staging    [--dry-run]
-#   infra/gcp-vision/scripts/bootstrap.sh --env production [--dry-run]
+#   infra/stacks/academorix/vision/scripts/bootstrap.sh --env staging    [--dry-run]
+#   infra/stacks/academorix/vision/scripts/bootstrap.sh --env production [--dry-run]
 #
 # Projects: staging academorix-staging, production academorix-prod. Region: me-central1 (Doha) in both,
 # fixed: there is no option to change it. The GPU job's repository is in europe-west4 (owner decision
 # 27 Nov: GPU processing in the EU; storage stays in Doha), also fixed.
-# Needs first: infra/gcp-bootstrap.sh --env <env> (gcp-app), which made the state bucket and the
+# Needs first: infra/bootstrap/gcp/bootstrap.sh --env <env> (gcp-app), which made the state bucket and the
 # Workload Identity pool "github" this script reuses.
 #
 # What it makes, idempotently (an existing item is left as it is):
@@ -90,11 +90,11 @@ if [ "$DRY_RUN" -eq 0 ]; then
     exit 1
   }
   gcloud storage buckets describe "gs://${STATE_BUCKET}" --project "$PROJECT" >/dev/null 2>&1 || {
-    echo "gs://${STATE_BUCKET} is missing: run infra/gcp-bootstrap.sh --env ${ENV_NAME} first" >&2
+    echo "gs://${STATE_BUCKET} is missing: run infra/bootstrap/gcp/bootstrap.sh --env ${ENV_NAME} first" >&2
     exit 1
   }
   gcloud iam workload-identity-pools describe "$POOL" --location=global --project "$PROJECT" >/dev/null 2>&1 || {
-    echo "the Workload Identity pool \"${POOL}\" is missing: run infra/gcp-bootstrap.sh --env ${ENV_NAME} first" >&2
+    echo "the Workload Identity pool \"${POOL}\" is missing: run infra/bootstrap/gcp/bootstrap.sh --env ${ENV_NAME} first" >&2
     exit 1
   }
 else

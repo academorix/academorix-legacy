@@ -8,7 +8,7 @@
  * (objectViewer on that bucket only) and streams it to clamd INSTREAM on 127.0.0.1; nothing is
  * written anywhere. Node built-ins only (no npm dependencies). Rules and mapping: lib.mjs.
  *
- * Environment (set by Terraform, infra/gcp-app/scan):
+ * Environment (set by Terraform, infra/stacks/academorix/app/scan):
  *   BUCKET                   the care-files bucket (required)
  *   MAX_OBJECT_BYTES         size cap, default 209715200 (200 MB)
  *   MAX_SIGNATURE_AGE_HOURS  default 24

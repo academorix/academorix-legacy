@@ -132,7 +132,7 @@ test("a clean tree passes, and names include lists, derived Encore names and man
 
 test("names of a component are included", () => {
   const files = clean();
-  files["infra/platform/runway.yaml"] =
+  files["infra/stacks/academorix/platform/runway.yaml"] =
     "version: 2\nunit: infra-platform\nkind: cdk-app\nsecrets:\n  folder: /infra\n  manual: [OPS_TUNNEL_TOKEN]\ncomponents:\n  chatwoot:\n    kind: third-party-container\n    environments: {}\n    secrets:\n      folder: aws-secretsmanager\n      manual: [CHATWOOT_ADMIN]\n      sinks:\n        aws-secretsmanager: [academorix/ops/<stage>/chatwoot/db-password]\n";
   const r = checkSecretsOffline(load(tree(files)));
   assert.deepEqual(r.errors, []);
@@ -291,7 +291,7 @@ const fakeApi =
 
 const onlineFixture = () => {
   const files = clean();
-  files["infra/platform/runway.yaml"] =
+  files["infra/stacks/academorix/platform/runway.yaml"] =
     "version: 2\nunit: infra-platform\nkind: cdk-app\nsecrets:\n  folder: /infra\n  manual: [OPS_TUNNEL_TOKEN, OPS_SMTP_PASSWORD]\n";
   return load(tree(files));
 };

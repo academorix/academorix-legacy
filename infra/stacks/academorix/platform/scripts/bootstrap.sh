@@ -2,7 +2,7 @@
 # The ONE manual infra step (ADR 0044 §10, runbook §2). The owner runs it once, from a laptop, with
 # admin credentials for the KS account; afterwards only CI deploys (GitHub OIDC, no keys).
 #
-#   ALERT_EMAIL=you@example.com bash infra/platform/scripts/bootstrap.sh
+#   ALERT_EMAIL=you@example.com bash infra/stacks/academorix/platform/scripts/bootstrap.sh
 #
 # It:
 #   1. checks the account and that the UAE region is enabled;
@@ -60,9 +60,9 @@ upsert_policy() { # name file description
     aws iam create-policy --policy-name "$name" --policy-document "$doc" --description "$description" >/dev/null
   fi
 }
-upsert_policy "$BOUNDARY_NAME" bootstrap/permissions-boundary.json \
+upsert_policy "$BOUNDARY_NAME" ../../../bootstrap/aws/permissions-boundary.json \
   "Academorix: permissions boundary on every role and user the CDK stacks create"
-upsert_policy "$POLICY_NAME" bootstrap/cdk-execution-policy.json \
+upsert_policy "$POLICY_NAME" ../../../bootstrap/aws/cdk-execution-policy.json \
   "Academorix CDK CloudFormation execution: no credentials, boundary on every new role, our roles only"
 
 for region in "$UAE" eu-west-1 us-east-1; do

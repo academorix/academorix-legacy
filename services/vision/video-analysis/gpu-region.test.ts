@@ -1,8 +1,8 @@
 // Academorix file contract:
-// Purpose: ties the GPU regions in code to the infrastructure's, so they cannot drift: GPU_REGIONS (the GPU Cloud Run jobs' regions, which VIDEO_GPU_REGION follows) equal infra/gcp-vision's gpu_region and gpu_fallback_region in both tfvars and the only values variables.tf allows; storage stays in me-central1.
-// Boundary: reads repository files only (infra/gcp-vision); no Encore, no database, no network, no cloud call.
+// Purpose: ties the GPU regions in code to the infrastructure's, so they cannot drift: GPU_REGIONS (the GPU Cloud Run jobs' regions, which VIDEO_GPU_REGION follows) equal infra/stacks/academorix/vision's gpu_region and gpu_fallback_region in both tfvars and the only values variables.tf allows; storage stays in me-central1.
+// Boundary: reads repository files only (infra/stacks/academorix/vision); no Encore, no database, no network, no cloud call.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (addendum), infra/gcp-vision/README
+// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (addendum), infra/stacks/academorix/vision/README
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,7 +12,10 @@ import { describe, expect, it } from "vitest";
 
 import { CLOUD_RUN_REGION, GPU_REGIONS } from "./cloudrun-client";
 
-const infra = join(dirname(fileURLToPath(import.meta.url)), "../../../infra/gcp-vision");
+const infra = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../infra/stacks/academorix/vision",
+);
 const read = (rel: string) => readFileSync(join(infra, rel), "utf8");
 
 /** The one value a tfvars file gives this variable (null when it gives none). */

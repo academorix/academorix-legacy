@@ -247,7 +247,7 @@ whole host stays behind `Figentra Desk (agents)`. When the CTO says yes to the i
 (`docs/runbooks/ops-integrations-uae.md` section 1), Idris adds the application below **before** the setting
 changes.
 
-**The paths, read from the pinned source.** `infra/figentra-ops/images.json` pins `docker.io/chatwoot/chatwoot`
+**The paths, read from the pinned source.** `infra/stacks/figentra/ops/images.json` pins `docker.io/chatwoot/chatwoot`
 tag `v4.19.1`, digest `sha256:a0d571a3a2f78f4fa4b1d7c21a53309c0184068d6021b3664ab37788faef04c1` (on 27 Nov
 `docker buildx imagetools inspect docker.io/chatwoot/chatwoot:v4.19.1` answered that same index digest; image
 created 2026-10-24). The source is the `v4.19.1` tag of github.com/chatwoot/chatwoot, commit
@@ -314,7 +314,7 @@ source, in the same pull request.
 ## 5. DNS records (FIGENTRA account, zone `figentra.com`, all **Proxied**)
 
 **The load-balancer path (CTO, 27 Nov).** Every request comes in through Cloudflare (proxied DNS and Access) to
-a global external HTTPS load balancer (`infra/figentra-ops/lb.tf`), whose Cloud Armor policy admits
+a global external HTTPS load balancer (`infra/stacks/figentra/ops/lb.tf`), whose Cloud Armor policy admits
 **Cloudflare's published ranges only**; a serverless NEG per app hands the request to Cloud Run, whose ingress is
 `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`, so the `*.run.app` addresses are **closed** to the internet. Variable
 validation refuses any serving or public app without that whole path (LB-only ingress, the load balancer on, a
@@ -338,7 +338,7 @@ non-empty Cloudflare list), and `terraform_data.lb_guard` repeats the check agai
 - **Cloudflare SSL/TLS mode: Full (strict)** for the three hosts (a Configuration Rule on `errors.`, `desk.` and
   `crm.figentra.com` if the zone default is lower): the load balancer presents its valid Google-managed
   certificate. **Always Use HTTPS** on: the load balancer listens on 443 only.
-- **Cloud Armor's list** is `cloudflare_ip_ranges` in `infra/figentra-ops/envs/production.tfvars`, copied by hand
+- **Cloud Armor's list** is `cloudflare_ip_ranges` in `infra/stacks/figentra/ops/envs/production.tfvars`, copied by hand
   from <https://www.cloudflare.com/ips/> (`https://www.cloudflare.com/ips-v4` and `/ips-v6`; 15 IPv4 and 7 IPv6
   ranges, read 27 Nov 2026), never fetched at plan time. When Cloudflare announces a change, a pull request
   updates the tfvars and the list in `packages/academorix/cli/__tests__/ci/figentra-ops-root.test.mjs` together; CI plans it, the

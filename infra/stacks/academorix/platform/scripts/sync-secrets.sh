@@ -6,8 +6,8 @@
 # written to a file or put on a command line. Infisical is the source of truth: change a value
 # there, run this again, then run the infra-platform workflow with `restart` ticked.
 #
-#   bash infra/platform/scripts/sync-secrets.sh            # every entry whose Infisical value exists
-#   bash infra/platform/scripts/sync-secrets.sh OPS_SMTP_PASSWORD STATUS_SLACK_WEBHOOK_URL
+#   bash infra/stacks/academorix/platform/scripts/sync-secrets.sh            # every entry whose Infisical value exists
+#   bash infra/stacks/academorix/platform/scripts/sync-secrets.sh OPS_SMTP_PASSWORD STATUS_SLACK_WEBHOOK_URL
 #
 # Infisical: environment `prod`, path /infra (override with INFISICAL_ENV / INFISICAL_PATH).
 set -euo pipefail
@@ -17,7 +17,7 @@ command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1;
 command -v aws >/dev/null || { echo "aws CLI not found" >&2; exit 1; }
 # Every Infisical call names the project (a worktree has no .infisical.yaml of its own).
 # shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
-. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/packages/academorix/cli/src/scripts/secrets/lib.sh"  # no git needed (a release copy)
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)/packages/academorix/cli/src/scripts/secrets/lib.sh"  # no git needed (a release copy)
 infisical_project_id
 
 # Infisical name | AWS region | Secrets Manager name

@@ -1,6 +1,6 @@
-# infra-platform — Academorix's non-Encore AWS infrastructure (infra/platform, ADR 0044).
+# infra-platform — Academorix's non-Encore AWS infrastructure (infra/stacks/academorix/platform, ADR 0044).
 # Runbook: docs/runbooks/infra-platform.md. Nobody deploys by hand; the owner's only manual infra
-# step is the one-time `infra/platform/scripts/bootstrap.sh`, and the only human click per release is
+# step is the one-time `infra/stacks/academorix/platform/scripts/bootstrap.sh`, and the only human click per release is
 # the production approval (`approve-production`).
 #
 # PAUSED (ACA-2133, CTO ruling 23 Nov): paused until ACA-96 (AWS UAE): the OIDC bootstrap and the
@@ -34,7 +34,7 @@
 # `issues: write` (the infra-drift issue) and `actions: write` (`gh workflow run` to queue a deploy).
 # AWS / deploy jobs run on GitHub-hosted runners only and use actions pinned to commit SHAs.
 #
-# Context comes from the account itself (infra/platform/scripts/ci-context.sh): the alert email and
+# Context comes from the account itself (infra/stacks/academorix/platform/scripts/ci-context.sh): the alert email and
 # owner flags in SSM, the Encore upload buckets discovered by name/tag, and whether the owner has
 # filled each secret (metadata only). Repository variables: OPS_APPS_STAGING=true also runs the
 # staging ops apps; INFRA_PROFILE=enterprise switches off the lean cost profile; INFRA_OPS_PRODUCTION=true
@@ -47,7 +47,7 @@ on:
   pull_request:
     branches: [main, "integrate/**"]
     paths:
-      - infra/platform/**
+      - infra/stacks/academorix/platform/**
       - services/**/bucket.ts
       - services/platform/files/scan.ts
       - .github/workflows/infra-platform.yml
@@ -55,7 +55,7 @@ on:
   # push:
   #   branches: [main]
   #   paths:
-  #     - infra/platform/**
+  #     - infra/stacks/academorix/platform/**
   #     - services/platform/files/scan.ts
   #     - .github/workflows/infra-platform.yml
   # schedule:
@@ -143,7 +143,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter "$PKG..."
       - name: OIDC subject (diagnostic; the claims only, never the token)
-        run: infra/platform/scripts/oidc-subject.sh
+        run: infra/stacks/academorix/platform/scripts/oidc-subject.sh
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/academorix-infra-plan
@@ -152,7 +152,7 @@ jobs:
       - name: cdk diff (every stack)
         run: |
           set -euo pipefail
-          infra/platform/scripts/ci-context.sh > ctx.txt # fails the job on any AWS error
+          infra/stacks/academorix/platform/scripts/ci-context.sh > ctx.txt # fails the job on any AWS error
           mapfile -t CTX < ctx.txt
           pnpm --filter "$PKG" exec cdk diff --all --no-change-set "${CTX[@]}" > diff.txt 2>&1
           tail -c 60000 diff.txt > diff-tail.txt
@@ -212,7 +212,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter "$PKG..."
       - name: OIDC subject (diagnostic; the claims only, never the token)
-        run: infra/platform/scripts/oidc-subject.sh
+        run: infra/stacks/academorix/platform/scripts/oidc-subject.sh
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/academorix-infra-deploy-staging
@@ -221,11 +221,11 @@ jobs:
       - name: cdk deploy (staging stacks)
         run: |
           set -euo pipefail
-          infra/platform/scripts/ci-context.sh > ctx.txt
+          infra/stacks/academorix/platform/scripts/ci-context.sh > ctx.txt
           mapfile -t CTX < ctx.txt
           stacks=(AcademorixUploadScan-staging)
           if [ "$OPS_APPS_STAGING" = "true" ]; then stacks+=(AcademorixOpsData-staging AcademorixOpsApps-staging); fi
-          infra/platform/scripts/deploy-stacks.sh "${stacks[@]}" -- "${CTX[@]}"
+          infra/stacks/academorix/platform/scripts/deploy-stacks.sh "${stacks[@]}" -- "${CTX[@]}"
       - name: Restart services (rotated secrets)
         if: inputs.restart && env.OPS_APPS_STAGING == 'true'
         run: |
@@ -268,7 +268,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter "$PKG..."
       - name: OIDC subject (diagnostic; the claims only, never the token)
-        run: infra/platform/scripts/oidc-subject.sh
+        run: infra/stacks/academorix/platform/scripts/oidc-subject.sh
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/academorix-infra-deploy-production
@@ -282,7 +282,7 @@ jobs:
           WITH_BEDROCK: ${{ (inputs.bedrock == true || vars.INFRA_BEDROCK == 'true') && 'true' || 'false' }}
         run: |
           set -euo pipefail
-          infra/platform/scripts/ci-context.sh > ctx.txt
+          infra/stacks/academorix/platform/scripts/ci-context.sh > ctx.txt
           mapfile -t CTX < ctx.txt
           # Security first: it owns the alerts topic every other stack in the UAE region points at.
           # Registry before the apps: they pull through it once the owner has verified it (runbook §4).
@@ -292,7 +292,7 @@ jobs:
           if [ "$WITH_OPS" = true ]; then STACKS+=(AcademorixOpsData-production AcademorixOpsApps-production); fi
           STACKS+=(AcademorixStatus AcademorixCiCache)
           echo "deploying: ${STACKS[*]}"
-          infra/platform/scripts/deploy-stacks.sh "${STACKS[@]}" -- "${CTX[@]}"
+          infra/stacks/academorix/platform/scripts/deploy-stacks.sh "${STACKS[@]}" -- "${CTX[@]}"
       - name: Restart services (rotated secrets)
         if: inputs.restart
         run: |
@@ -323,7 +323,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter "$PKG..."
       - name: OIDC subject (diagnostic; the claims only, never the token)
-        run: infra/platform/scripts/oidc-subject.sh
+        run: infra/stacks/academorix/platform/scripts/oidc-subject.sh
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/academorix-infra-plan
@@ -375,7 +375,7 @@ jobs:
           title="infra-platform: CloudFormation drift detected"
           {
             echo "Nightly drift detection found resources changed outside CloudFormation (run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
-            echo "Fix: revert the manual change, or encode it in infra/platform and let CI deploy it (runbook §11)."
+            echo "Fix: revert the manual change, or encode it in infra/stacks/academorix/platform and let CI deploy it (runbook §11)."
             echo
             cat drift.md
           } > issue.md
@@ -391,7 +391,7 @@ jobs:
           WITH_BEDROCK: ${{ vars.INFRA_BEDROCK == 'true' && 'true' || 'false' }}
         run: |
           set -euo pipefail
-          infra/platform/scripts/ci-context.sh > ctx.txt
+          infra/stacks/academorix/platform/scripts/ci-context.sh > ctx.txt
           mapfile -t CTX < ctx.txt
           stacks=(AcademorixInfraCi AcademorixSecurity AcademorixBudgets AcademorixRegistry
                   AcademorixUploadScan-staging AcademorixUploadScan-production AcademorixStatus AcademorixCiCache)

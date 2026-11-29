@@ -1,5 +1,5 @@
 // The pure part of the Better Stack monitoring config (ACA-8): load and check
-// infra/platform/config/betterstack.json, turn a monitor into Better Stack Uptime API attributes,
+// infra/stacks/academorix/platform/config/betterstack.json, turn a monitor into Better Stack Uptime API attributes,
 // plan a sync against what the account holds, and judge one probe the way the monitor would.
 // No network, no token: betterstack-sync.mjs and post-deploy-smoke.mjs do the I/O.
 import { readFileSync } from "node:fs";

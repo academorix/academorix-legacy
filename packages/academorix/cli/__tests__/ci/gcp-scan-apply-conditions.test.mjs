@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ACA-2149: the hard conditions of a GCP scanner APPLY (infra/gcp-app/scripts/ci.sh ready-apply) and that
+/* ACA-2149: the hard conditions of a GCP scanner APPLY (infra/stacks/academorix/app/scripts/ci.sh ready-apply) and that
    the production apply job uses them. Runs the real script against throwaway copies of the env files. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -35,15 +35,27 @@ care_files_bucket = "academorix-staging-care-files-cd34"
 function run(cmd, env, tfvars, vars = {}) {
   const dir = mkdtempSync(join(tmpdir(), "gcp-ready-"));
   try {
-    cpSync(join(repo, "infra/gcp-app/scripts"), join(dir, "infra/gcp-app/scripts"), {
-      recursive: true,
-    });
-    cpSync(join(repo, "infra/gcp-app/envs"), join(dir, "infra/gcp-app/envs"), { recursive: true });
-    writeFileSync(join(dir, "infra/gcp-app/envs", `${env}.tfvars`), tfvars);
-    const r = spawnSync("bash", [join(dir, "infra/gcp-app/scripts/ci.sh"), cmd, env], {
-      encoding: "utf8",
-      env: { PATH: process.env.PATH, ...vars },
-    });
+    cpSync(
+      join(repo, "infra/stacks/academorix/app/scripts"),
+      join(dir, "infra/stacks/academorix/app/scripts"),
+      {
+        recursive: true,
+      },
+    );
+    cpSync(
+      join(repo, "infra/stacks/academorix/app/envs"),
+      join(dir, "infra/stacks/academorix/app/envs"),
+      { recursive: true },
+    );
+    writeFileSync(join(dir, "infra/stacks/academorix/app/envs", `${env}.tfvars`), tfvars);
+    const r = spawnSync(
+      "bash",
+      [join(dir, "infra/stacks/academorix/app/scripts/ci.sh"), cmd, env],
+      {
+        encoding: "utf8",
+        env: { PATH: process.env.PATH, ...vars },
+      },
+    );
     return { status: r.status, out: `${r.stdout}${r.stderr}` };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -147,7 +159,10 @@ test("staging keeps the shape checks but not the production-only ones (no hold, 
 });
 
 test("the committed production file is not applyable yet (bucket unset) and the plain check says why", () => {
-  const tfvars = readFileSync(join(repo, "infra/gcp-app/envs/production.tfvars"), "utf8");
+  const tfvars = readFileSync(
+    join(repo, "infra/stacks/academorix/app/envs/production.tfvars"),
+    "utf8",
+  );
   const r = run("ready-apply", "production", tfvars, OK);
   assert.equal(r.status, 1);
   assert.match(r.out, /care_files_bucket/);

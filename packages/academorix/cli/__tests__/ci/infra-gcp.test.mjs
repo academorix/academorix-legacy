@@ -4,7 +4,7 @@
    production applied only after approve-production inside Environment `production`.
    figentra-ops (ACA-2121, ACA-2119, ACA-2122): PRODUCTION ONLY (owner decision 27 Nov, no staging ops path
    anywhere); the root in the plan / apply / drift jobs with its own identities, its own approval, the
-   digest-preserving image mirror, infra/figentra-ops/scripts/ci.sh and the bootstrap's --root figentra-ops (run with
+   digest-preserving image mirror, infra/stacks/figentra/ops/scripts/ci.sh and the bootstrap's --root figentra-ops (run with
    --dry-run only: it prints the commands, changes nothing). ACA-2121 apply switch: the figentra-ops apply jobs run
    only while vars.FIGENTRA_OPS_APPLY == 'true' (the owner's step after the cost yes) and the production approval;
    otherwise ops-apply-off plans read-only and says why in the job summary. */
@@ -102,13 +102,16 @@ test("no staging ops path anywhere: no staging ops job, variable, tfvars or boot
   assert.equal(wf.jobs["apply-ops-staging"], undefined);
   assert.doesNotMatch(
     text,
-    /FIGENTRA_OPS_STAGING_|--root figentra-ops --env staging|figentra-ops\/scripts\/ci\.sh \S+ "?staging/,
+    /FIGENTRA_OPS_STAGING_|--root figentra-ops --env staging|figentra\/ops\/scripts\/ci\.sh \S+ "?staging/,
   );
   for (const [id, job] of Object.entries(wf.jobs))
     if (/ops/.test(id)) assert.doesNotMatch(JSON.stringify(job), /staging/, id);
-  assert.throws(() => readFileSync(join(repo, "infra/figentra-ops/envs/staging.tfvars")), /ENOENT/);
   assert.throws(
-    () => readFileSync(join(repo, "infra/figentra-ops/envs/staging.gcs.tfbackend")),
+    () => readFileSync(join(repo, "infra/stacks/figentra/ops/envs/staging.tfvars")),
+    /ENOENT/,
+  );
+  assert.throws(
+    () => readFileSync(join(repo, "infra/stacks/figentra/ops/envs/staging.tfbackend")),
     /ENOENT/,
   );
 });
@@ -129,7 +132,7 @@ test("plan and drift take each root's own read-only identity (FIGENTRA_OPS_* for
       );
     }
     const ready = steps(wf.jobs[id]).find((s) => s.id === "ready").run;
-    assert.match(ready, /infra\/\$\{\{ matrix\.root \}\}\/scripts\/ci\.sh ready/);
+    assert.match(ready, /\$\{\{ matrix\.dir \}\}\/scripts\/ci\.sh ready/);
   }
 });
 
@@ -156,7 +159,7 @@ test("figentra-ops applies production only after its own approval, in Environmen
   );
   assert.match(
     steps(prod).find((s) => s.id === "ready").run,
-    /figentra-ops\/scripts\/ci\.sh ready-apply production/,
+    /figentra\/ops\/scripts\/ci\.sh ready-apply production/,
   );
   // the old second hold is folded into the one switch
   assert.doesNotMatch(text, /FIGENTRA_OPS_PRODUCTION_APPLY_OK/);
@@ -166,7 +169,7 @@ test("the two roots never use each other's deploy identity", () => {
   for (const id of ["apply-staging", "apply-production"])
     assert.doesNotMatch(JSON.stringify(wf.jobs[id]), /FIGENTRA_OPS_|figentra-ops/, id);
   const job = JSON.stringify(wf.jobs["apply-ops-production"]);
-  assert.doesNotMatch(job, /vars\.GCP_(STAGING|PRODUCTION)_|infra\/gcp-app/);
+  assert.doesNotMatch(job, /vars\.GCP_(STAGING|PRODUCTION)_|infra\/stacks\/academorix\/app/);
 });
 
 test("the image mirror runs in the ops apply job only, after Google auth and before terraform apply", () => {
@@ -223,7 +226,7 @@ test("every figentra-ops apply job runs only while vars.FIGENTRA_OPS_APPLY == 't
   // whatever job applies or mirrors figentra-ops, or takes its deploy identity, is one of them
   for (const [id, job] of Object.entries(wf.jobs)) {
     const s = JSON.stringify(job);
-    if (/figentra-ops\/scripts\/ci\.sh (apply|mirror)|FIGENTRA_OPS_PRODUCTION_DEPLOY_SA/.test(s))
+    if (/figentra\/ops\/scripts\/ci\.sh (apply|mirror)|FIGENTRA_OPS_PRODUCTION_DEPLOY_SA/.test(s))
       assert.ok(OPS_APPLY_JOBS.includes(id), `${id} applies figentra-ops outside the switch`);
   }
 });
@@ -295,26 +298,30 @@ test("the no-cloud test job shellchecks the ops script and dry-runs the ops boot
   const t = steps(wf.jobs.test);
   assert.match(
     t.find((s) => (s.run ?? "").startsWith("shellcheck")).run,
-    /infra\/figentra-ops\/scripts\/ci\.sh/,
+    /infra\/stacks\/figentra\/ops\/scripts\/ci\.sh/,
   );
   const dry = t.find((s) => /bootstrap/.test(s.name ?? "")).run;
   assert.match(dry, /--root figentra-ops --env production --dry-run/);
   assert.doesNotMatch(dry, /--root figentra-ops --env staging/);
 });
 
-// --- infra/figentra-ops/scripts/ci.sh, run for real against copies of the env files ---------------------
+// --- infra/stacks/figentra/ops/scripts/ci.sh, run for real against copies of the env files ---------------------
 
 /** Run the ops `ci.sh <cmd> <env>` in a copy whose env file is `tfvars` (default: the committed one). */
 function ops(cmd, env, tfvars, vars = {}) {
   const dir = mkdtempSync(join(tmpdir(), "figentra-ops-ci-"));
   try {
     for (const p of ["scripts", "envs", "images.json"])
-      cpSync(join(repo, "infra/figentra-ops", p), join(dir, "infra/figentra-ops", p), {
-        recursive: true,
-      });
+      cpSync(
+        join(repo, "infra/stacks/figentra/ops", p),
+        join(dir, "infra/stacks/figentra/ops", p),
+        {
+          recursive: true,
+        },
+      );
     if (tfvars !== undefined)
-      writeFileSync(join(dir, "infra/figentra-ops/envs", `${env}.tfvars`), tfvars);
-    const r = spawnSync("bash", [join(dir, "infra/figentra-ops/scripts/ci.sh"), cmd, env], {
+      writeFileSync(join(dir, "infra/stacks/figentra/ops/envs", `${env}.tfvars`), tfvars);
+    const r = spawnSync("bash", [join(dir, "infra/stacks/figentra/ops/scripts/ci.sh"), cmd, env], {
       encoding: "utf8",
       env: { PATH: process.env.PATH, ...vars },
     });
@@ -324,7 +331,7 @@ function ops(cmd, env, tfvars, vars = {}) {
   }
 }
 const committed = (env) =>
-  readFileSync(join(repo, "infra/figentra-ops/envs", `${env}.tfvars`), "utf8");
+  readFileSync(join(repo, "infra/stacks/figentra/ops/envs", `${env}.tfvars`), "utf8");
 // The committed file carries the CTO's access rulings (27 Nov); `undecided` drops GlitchTip's decision again.
 const decided = (env) => committed(env);
 const undecided = (env) => committed(env).replace(/^public_ingestion\s*=.*$/m, "");
@@ -408,7 +415,7 @@ test("ops ci.sh ready-apply: refused unless the owner's switch FIGENTRA_OPS_APPL
 
 test("ops ci.sh images: every images.json pin goes to the ops registry with the SAME digest", () => {
   const pins = JSON.parse(
-    readFileSync(join(repo, "infra/figentra-ops/images.json"), "utf8"),
+    readFileSync(join(repo, "infra/stacks/figentra/ops/images.json"), "utf8"),
   ).images;
   const reg = "me-central1-docker.pkg.dev/figentra-ops";
   const r = ops("images", "production");
@@ -423,15 +430,15 @@ test("ops ci.sh images: every images.json pin goes to the ops registry with the 
       p.source,
     );
   assert.equal(ops("registry", "production").out.trim(), reg.split("/")[0]);
-  const script = readFileSync(join(repo, "infra/figentra-ops/scripts/ci.sh"), "utf8");
+  const script = readFileSync(join(repo, "infra/stacks/figentra/ops/scripts/ci.sh"), "utf8");
   assert.match(script, /skopeo copy --all --preserve-digests/);
   assert.match(script, /\[ "\$got" = "\$digest" \]/);
 });
 
-// --- infra/gcp-bootstrap.sh --root figentra-ops (dry run only) --------------------------------------------
+// --- infra/bootstrap/gcp/bootstrap.sh --root figentra-ops (dry run only) --------------------------------------------
 
 const bootstrap = (...args) => {
-  const r = spawnSync("bash", [join(repo, "infra/gcp-bootstrap.sh"), ...args], {
+  const r = spawnSync("bash", [join(repo, "infra/bootstrap/gcp/bootstrap.sh"), ...args], {
     encoding: "utf8",
     env: { PATH: process.env.PATH },
   });
@@ -519,7 +526,7 @@ test("the no-cloud test job runs the figentra-ops terraform test (mocked provide
   assert.ok(i > t.findIndex((s) => /terraform validate/.test(s.run ?? "")), "after validate");
   assert.equal(t[i].if, "matrix.root == 'figentra-ops'");
   assert.equal(t[i].run, "terraform test -var-file=envs/production.tfvars");
-  assert.equal(t[i]["working-directory"], "infra/${{ matrix.root }}");
+  assert.equal(t[i]["working-directory"], "${{ matrix.dir }}");
 });
 
 test("bootstrap figentra-ops: WIF pool github for this repository only; its own plan / deploy pair", () => {
@@ -619,7 +626,7 @@ test("bootstrap figentra-ops: runtime accounts, Cloud SQL on the ops instance on
   const c = cmds(bootstrap("--root", "figentra-ops", "--env", "production", "--dry-run").out);
   const repos = new Set(
     Object.values(
-      JSON.parse(readFileSync(join(repo, "infra/figentra-ops/images.json"), "utf8")).images,
+      JSON.parse(readFileSync(join(repo, "infra/stacks/figentra/ops/images.json"), "utf8")).images,
     ).map((i) => i.repository),
   );
   for (const r of repos) {
@@ -670,7 +677,7 @@ test("bootstrap figentra-ops: runtime accounts, Cloud SQL on the ops instance on
 });
 
 test("bootstrap figentra-ops: the project guard is EXACTLY figentra-ops, made in the Figentra organization", () => {
-  const boot = readFileSync(join(repo, "infra/gcp-bootstrap.sh"), "utf8");
+  const boot = readFileSync(join(repo, "infra/bootstrap/gcp/bootstrap.sh"), "utf8");
   assert.match(
     boot,
     /figentra-ops\) STAGING_PROJECT=""; STAGING_REGION=""; PROD_PROJECT="figentra-ops" ;;/,
@@ -689,7 +696,7 @@ test("bootstrap figentra-ops: the project guard is EXACTLY figentra-ops, made in
   );
   // the old root name is gone
   assert.equal(bootstrap("--root", "gcp-ops", "--env", "production", "--dry-run").status, 2);
-  const vars = readFileSync(join(repo, "infra/figentra-ops/variables.tf"), "utf8");
+  const vars = readFileSync(join(repo, "infra/stacks/figentra/ops/variables.tf"), "utf8");
   assert.match(vars, /condition\s*=\s*var\.project == "figentra-ops"/);
 });
 
@@ -805,7 +812,7 @@ test("bootstrap gcp-app: its pair, the scanner's Cloud Run grants on the service
   assert.doesNotMatch(r.out, /tf-ops-|figentra-ops|FIGENTRA_OPS_/);
   assert.match(r.out, /gh variable set GCP_PRODUCTION_DEPLOY_SA /);
   // Terraform adopts the owner's service instead of creating it (tf-deploy cannot create one)
-  const main = readFileSync(join(repo, "infra/gcp-app/main.tf"), "utf8");
+  const main = readFileSync(join(repo, "infra/stacks/academorix/app/main.tf"), "utf8");
   assert.match(
     main,
     /import \{\s*to = module\.scan\.module\.service\.google_cloud_run_v2_service\.this\s*id = "projects\/\$\{var\.project\}\/locations\/\$\{var\.region\}\/services\/academorix-scan"\s*\}/,
@@ -864,7 +871,7 @@ test("bootstrap: conditions only on Cloud SQL, Secret Manager and Storage names;
       args.join(" "),
     );
   }
-  const script = readFileSync(join(repo, "infra/gcp-bootstrap.sh"), "utf8");
+  const script = readFileSync(join(repo, "infra/bootstrap/gcp/bootstrap.sh"), "utf8");
   assert.doesNotMatch(script, /run_names|RUN_BY_|SCAN_ONLY/);
 });
 
@@ -913,7 +920,7 @@ test("bootstrap: every new service account is waited for, every binding retried 
       /Every add-iam-policy-binding below is retried once after 10 s when Google answers "does not exist"/,
     );
   }
-  const script = readFileSync(join(repo, "infra/gcp-bootstrap.sh"), "utf8");
+  const script = readFileSync(join(repo, "infra/bootstrap/gcp/bootstrap.sh"), "utf8");
   assert.doesNotMatch(
     script,
     /\brun gcloud [^\n]*add-iam-policy-binding/,
@@ -934,7 +941,7 @@ test("bootstrap --dry-run runs no gcloud and never sleeps", () => {
         mode: 0o755,
       });
     for (const args of BOOT_RUNS) {
-      const r = spawnSync("bash", [join(repo, "infra/gcp-bootstrap.sh"), ...args], {
+      const r = spawnSync("bash", [join(repo, "infra/bootstrap/gcp/bootstrap.sh"), ...args], {
         encoding: "utf8",
         env: { PATH: `${stub}:${process.env.PATH}` },
       });
@@ -982,7 +989,7 @@ const stubRun = (
     { mode: 0o755 },
   );
   writeFileSync(join(dir, "sleep"), `#!/bin/sh\necho "$1" >> "${sleeps}"\n`, { mode: 0o755 });
-  const r = spawnSync("bash", [join(repo, "infra/gcp-bootstrap.sh"), ...args], {
+  const r = spawnSync("bash", [join(repo, "infra/bootstrap/gcp/bootstrap.sh"), ...args], {
     encoding: "utf8",
     input: "y\n",
     env: { PATH: `${dir}:${process.env.PATH}` },

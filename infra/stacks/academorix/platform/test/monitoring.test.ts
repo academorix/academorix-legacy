@@ -180,7 +180,7 @@ describe("post-deploy smoke", () => {
       const text = readFileSync(join(repo, ".github", "workflows", wf), "utf8");
       expect(text, wf).toMatch(/name: Post-deploy smoke/);
       expect(text, wf).toMatch(
-        /node infra\/platform\/scripts\/post-deploy-smoke\.mjs "\$SMOKE_ENV"/,
+        /node infra\/stacks\/academorix\/platform\/scripts\/post-deploy-smoke\.mjs "\$SMOKE_ENV"/,
       );
       expect(text, wf).toMatch(/SMOKE_ENV: prod|DEPLOY_TARGET == 'prod'/);
     }

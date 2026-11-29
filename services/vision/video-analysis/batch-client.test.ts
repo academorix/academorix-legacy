@@ -194,8 +194,11 @@ describe("timeouts", () => {
 });
 
 describe("VIDEO_GPU_REGION is the infrastructure's GPU region (ACA-2506)", () => {
-  it("equals gpu_region in infra/gcp-vision (both tfvars, the only value allowed) and GPU_REGIONS.eu", () => {
-    const infra = join(dirname(fileURLToPath(import.meta.url)), "../../../infra/gcp-vision");
+  it("equals gpu_region in infra/stacks/academorix/vision (both tfvars, the only value allowed) and GPU_REGIONS.eu", () => {
+    const infra = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../../infra/stacks/academorix/vision",
+    );
     const value = (rel: string, re: RegExp) => re.exec(readFileSync(join(infra, rel), "utf8"))?.[1];
     for (const env of ["staging", "production"])
       expect([env, value(`envs/${env}.tfvars`, /^gpu_region\s*=\s*"([^"]*)"\s*$/m)]).toEqual([

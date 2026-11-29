@@ -256,7 +256,7 @@ for (const env of ["production"]) {
 test("the widget path table cites the Chatwoot v4.19.1 source for every bypassed path", () => {
   const widget = section(runbook, "## 4. Chatwoot's widget Bypass");
   assert.match(widget, /tag\s+`v4\.19\.1`/);
-  const pin = JSON.parse(read("infra/figentra-ops/images.json")).images.chatwoot;
+  const pin = JSON.parse(read("infra/stacks/figentra/ops/images.json")).images.chatwoot;
   assert.equal(pin.tag, "v4.19.1");
   assert.ok(widget.includes(pin.digest), "the runbook names the pinned digest");
   const rows = [...widget.matchAll(/^\| `([^`]+)` \| [^|]+ \| ([^\n]+) \|$/gm)];
@@ -294,11 +294,11 @@ test("DNS: every host proxied to the load balancer; the certificate CNAMEs DNS o
   assert.match(dns, /Full \(strict\)/);
   assert.match(dns, /https:\/\/www\.cloudflare\.com\/ips\//);
   assert.match(dns, /`INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`/);
-  const outputs = read("infra/figentra-ops/outputs.tf");
+  const outputs = read("infra/stacks/figentra/ops/outputs.tf");
   for (const o of ["load_balancer_ip", "certificate_dns_records"])
     assert.match(outputs, new RegExp(`output "${o}"`), o);
   // the root builds the load balancer (no Cloud Run domain mapping: not offered in me-central1)
-  const lb = read("infra/figentra-ops/lb.tf");
+  const lb = read("infra/stacks/figentra/ops/lb.tf");
   for (const r of [
     "google_compute_url_map",
     "google_compute_region_network_endpoint_group",

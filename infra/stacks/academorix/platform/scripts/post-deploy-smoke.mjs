@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Post-deploy smoke (ACA-8): after a deploy, probe every Better Stack monitor of that environment
-// once, exactly as the monitor checks it (infra/platform/config/betterstack.json), so a deploy that
+// once, exactly as the monitor checks it (infra/stacks/academorix/platform/config/betterstack.json), so a deploy that
 // would turn the monitors red fails its own workflow run instead of paging the on-call later.
 //
-//   node infra/platform/scripts/post-deploy-smoke.mjs prod                     # every prod monitor
-//   node infra/platform/scripts/post-deploy-smoke.mjs prod --surface api       # the backend's only
-//   node infra/platform/scripts/post-deploy-smoke.mjs staging --surface web,console --attempts 3
+//   node infra/stacks/academorix/platform/scripts/post-deploy-smoke.mjs prod                     # every prod monitor
+//   node infra/stacks/academorix/platform/scripts/post-deploy-smoke.mjs prod --surface api       # the backend's only
+//   node infra/stacks/academorix/platform/scripts/post-deploy-smoke.mjs staging --surface web,console --attempts 3
 //
 // GET requests only, no credentials, no writes; each failing check is retried (a new Worker version
 // or Encore revision can take a minute to reach every edge). Exit 1 when any check still fails.

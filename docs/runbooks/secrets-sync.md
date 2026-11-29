@@ -49,7 +49,7 @@ change the row in the data file and run the check with `--write-doc`.
 
 3. **Apply.** The same command with `--apply`. For staging and prod it asks you to type the environment's
    name (`SECRETS_SYNC_CONFIRM=<env>` answers it, which makes the run unattended: set it only yourself). Works with
-   macOS's own bash 3.2. It runs the per-target scripts in `tools/scripts/secrets/` (and `infra/platform/scripts/sync-secrets.sh`):
+   macOS's own bash 3.2. It runs the per-target scripts in `tools/scripts/secrets/` (and `infra/stacks/academorix/platform/scripts/sync-secrets.sh`):
    each reads the value into memory and hands it to the target's CLI on stdin (eas-cli has no stdin, so
    the value is an argument to the local `eas` process for the moment it runs). An optional row that is not in
    Infisical (or is empty there) is left as it is and does not fail the run; any other name that could not be

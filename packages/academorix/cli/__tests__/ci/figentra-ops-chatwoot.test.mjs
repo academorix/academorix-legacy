@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ACA-2119: Chatwoot in the ops Terraform root (infra/figentra-ops/chatwoot), CTO ruling 3 (27 Nov), read from the
+/* ACA-2119: Chatwoot in the ops Terraform root (infra/modules/gcp/chatwoot), CTO ruling 3 (27 Nov), read from the
    files: Cloud Run web + a Sidekiq worker pool with min instances 1, telemetry and hub push off, Resend SMTP
    only, sign-up closed, two-step sign-in (MFA encryption keys as secret names), Arabic and English, retention
    per privacy policy v1.0, nothing public or serving by accident, and support.chat.provider still `none`.
@@ -32,12 +32,12 @@ const block = (text, start) => {
   throw new Error(`unclosed ${start}`);
 };
 
-const main = stripComments(read("infra/figentra-ops/chatwoot/main.tf"));
-const cvars = read("infra/figentra-ops/chatwoot/variables.tf");
-const rootMain = stripComments(read("infra/figentra-ops/main.tf"));
-const rootVars = read("infra/figentra-ops/variables.tf");
-const pool = stripComments(read("infra/gcp-modules/cloud-run-worker-pool/main.tf"));
-const poolVars = read("infra/gcp-modules/cloud-run-worker-pool/variables.tf");
+const main = stripComments(read("infra/modules/gcp/chatwoot/main.tf"));
+const cvars = read("infra/modules/gcp/chatwoot/variables.tf");
+const rootMain = stripComments(read("infra/stacks/figentra/ops/main.tf"));
+const rootVars = read("infra/stacks/figentra/ops/variables.tf");
+const pool = stripComments(read("infra/modules/gcp/cloud-run-worker-pool/main.tf"));
+const poolVars = read("infra/modules/gcp/cloud-run-worker-pool/variables.tf");
 const web = block(main, 'module "web"');
 const worker = block(main, 'module "worker"');
 const env = block(main, "\n  env = {");
@@ -46,8 +46,8 @@ const job = block(main, 'resource "google_cloud_run_v2_job" "retention"');
 const scheduler = block(main, 'resource "google_cloud_scheduler_job" "retention"');
 
 test("web is the shared cloud-run-service module, the worker the shared worker-pool module, both only when serving", () => {
-  assert.match(web, /source\s*=\s*"\.\.\/\.\.\/gcp-modules\/cloud-run-service"/);
-  assert.match(worker, /source\s*=\s*"\.\.\/\.\.\/gcp-modules\/cloud-run-worker-pool"/);
+  assert.match(web, /source\s*=\s*"\.\.\/cloud-run-service"/);
+  assert.match(worker, /source\s*=\s*"\.\.\/cloud-run-worker-pool"/);
   for (const [name, b] of [
     ["web", web],
     ["worker", worker],
@@ -57,7 +57,7 @@ test("web is the shared cloud-run-service module, the worker the shared worker-p
     assert.match(b, /count\s*=\s*var\.serve \? 1 : 0/, name);
   assert.match(rootMain, /serve\s*=\s*lookup\(var\.serve, "chatwoot", false\)/);
   assert.doesNotMatch(main, /resource "google_cloud_run_v2_(service|worker_pool)"/);
-  assert.match(read("infra/figentra-ops/envs/production.tfvars"), /^serve\s*=\s*\{\}$/m);
+  assert.match(read("infra/stacks/figentra/ops/envs/production.tfvars"), /^serve\s*=\s*\{\}$/m);
 });
 
 test("the Sidekiq worker: min instances 1, a fixed count that never reaches zero, nobody can call it", () => {
@@ -104,12 +104,12 @@ test("private until behind Cloudflare Access (CTO 27 Nov), never serving without
     /condition\s*=\s*var\.chatwoot_behind_cloudflare_access \|\| var\.chatwoot_public_access != true/,
   );
   for (const f of ["production"]) {
-    const t = stripComments(read(`infra/figentra-ops/envs/${f}.tfvars`));
+    const t = stripComments(read(`infra/stacks/figentra/ops/envs/${f}.tfvars`));
     assert.match(t, /^chatwoot_public_access\s*=\s*false$/m, f);
     assert.match(t, /^chatwoot_behind_cloudflare_access\s*=\s*false$/m, f);
   }
   // the daily two-step count stays as a second signal behind Access
-  assert.match(read("infra/figentra-ops/chatwoot/main.tf"), /job: "chatwoot-access-check"/);
+  assert.match(read("infra/modules/gcp/chatwoot/main.tf"), /job: "chatwoot-access-check"/);
   assert.match(read("docs/runbooks/gcp-chatwoot.md"), /Two-step stays a second signal/);
 });
 
@@ -193,7 +193,7 @@ test("no proxy path: a public Chatwoot needs Access, and the super admin is made
   assert.doesNotMatch(rootVars, /chatwoot_super_admin_made/);
   for (const f of ["production"])
     assert.doesNotMatch(
-      stripComments(read(`infra/figentra-ops/envs/${f}.tfvars`)),
+      stripComments(read(`infra/stacks/figentra/ops/envs/${f}.tfvars`)),
       /chatwoot_super_admin_made/,
       f,
     );
@@ -209,7 +209,7 @@ test("no proxy path: a public Chatwoot needs Access, and the super admin is made
 });
 
 test("two-step for every agent: policy plus a daily count of who has not (no names in logs)", () => {
-  const script = read("infra/figentra-ops/chatwoot/main.tf").match(
+  const script = read("infra/modules/gcp/chatwoot/main.tf").match(
     /<<-RUBY\n([\s\S]*?)\n\s*RUBY/,
   )?.[1];
   assert.match(script, /job: "chatwoot-access-check"/);
@@ -261,7 +261,7 @@ test("telemetry and hub push off, sign-up closed, Rack::Attack on", () => {
   assert.match(env, /FORCE_SSL\s*=\s*"true"/);
   assert.match(env, /FRONTEND_URL\s*=\s*var\.public_url/);
   assert.match(
-    read("infra/figentra-ops/envs/production.tfvars"),
+    read("infra/stacks/figentra/ops/envs/production.tfvars"),
     /^chatwoot_public_url\s*=\s*"https:\/\/desk\.figentra\.com"$/m,
   );
 });
@@ -319,12 +319,12 @@ test("retention per privacy policy v1.0.1: at most 24 months after the last cont
   assert.doesNotMatch(setting, /default\s*=/);
   assert.match(setting, /var\.chatwoot_retention_days <= 730/);
   assert.match(
-    read("infra/figentra-ops/envs/production.tfvars"),
+    read("infra/stacks/figentra/ops/envs/production.tfvars"),
     /^chatwoot_retention_days\s*=\s*730$/m,
   );
   assert.doesNotMatch(block(cvars, 'variable "retention_days"'), /730/);
   assert.match(rootMain, /retention_days\s*=\s*var\.chatwoot_retention_days/);
-  const script = read("infra/figentra-ops/chatwoot/main.tf").match(
+  const script = read("infra/modules/gcp/chatwoot/main.tf").match(
     /<<-RUBY\n([\s\S]*?)\n\s*RUBY/,
   )?.[1];
   assert.ok(script, "retention script");
@@ -357,7 +357,7 @@ test("the owner's bootstrap makes the chatwoot runtime account and its repositor
   const r = spawnSync(
     "bash",
     [
-      join(repo, "infra/gcp-bootstrap.sh"),
+      join(repo, "infra/bootstrap/gcp/bootstrap.sh"),
       "--root",
       "figentra-ops",
       "--env",
@@ -395,7 +395,7 @@ test("the owner's bootstrap makes the chatwoot runtime account and its repositor
   );
   assert.match(run, /^\+ gcloud projects add-iam-policy-binding figentra-ops /);
   assert.match(run, /--condition=None --quiet$/);
-  for (const m of read("infra/figentra-ops/chatwoot/main.tf").matchAll(
+  for (const m of read("infra/modules/gcp/chatwoot/main.tf").matchAll(
     /^\s*name\s*=\s*"(figentra-chatwoot[^"]*)"/gm,
   ))
     assert.ok(m[1].startsWith("figentra-chatwoot"), m[1]);

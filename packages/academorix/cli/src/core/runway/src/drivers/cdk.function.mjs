@@ -1,8 +1,8 @@
 // Driver `cdk` (AWS CDK apps and the container that has one): the dry-run of what deploys the stacks, never running anything.
 // Imported by packages/academorix/cli/src/core/runway/src/explain.function.mjs (`node packages/academorix/cli/bin/academorix.mjs runway explain infra-platform --env production`).
 //
-//   infra-platform  .github/workflows/infra-platform.yml: infra/platform/scripts/ci-context.sh, then
-//                   infra/platform/scripts/deploy-stacks.sh <stacks> -- "${CTX[@]}" (which runs cdk diff and cdk deploy per stack)
+//   infra-platform  .github/workflows/infra-platform.yml: infra/stacks/academorix/platform/scripts/ci-context.sh, then
+//                   infra/stacks/academorix/platform/scripts/deploy-stacks.sh <stacks> -- "${CTX[@]}" (which runs cdk diff and cdk deploy per stack)
 // (The video-analysis unit's AWS GPU stack, infra/video-analysis, was retired on 27 Nov 2026; Vision runs on GCP.)
 // The stack names come from the unit's environment `target`; each command is asserted to be written in the workflow (and the
 // stack names in it), and the AWS account in the workflow's default is compared with the root file's account.
@@ -23,9 +23,12 @@ import {
 } from "./common.function.mjs";
 
 const INFRA = ".github/workflows/infra-platform.yml";
-const STACKS_SCRIPT = "infra/platform/scripts/deploy-stacks.sh";
+const STACKS_SCRIPT = "infra/stacks/academorix/platform/scripts/deploy-stacks.sh";
 
-const CTX_LINES = ["infra/platform/scripts/ci-context.sh > ctx.txt", "mapfile -t CTX < ctx.txt"];
+const CTX_LINES = [
+  "infra/stacks/academorix/platform/scripts/ci-context.sh > ctx.txt",
+  "mapfile -t CTX < ctx.txt",
+];
 
 /** The `cdk diff` / `cdk deploy` lines deploy-stacks.sh runs for each stack, read from its text. */
 function scriptCdkLines(root) {
@@ -67,24 +70,27 @@ function planInfra({ doc, env, root, rootDoc }) {
     env === "staging"
       ? {
           template: "stacks=(" + stacks.join(" ") + ")",
-          call: 'infra/platform/scripts/deploy-stacks.sh "${stacks[@]}" -- "${CTX[@]}"',
+          call: 'infra/stacks/academorix/platform/scripts/deploy-stacks.sh "${stacks[@]}" -- "${CTX[@]}"',
         }
       : {
           template: null,
-          call: `infra/platform/scripts/deploy-stacks.sh ${stacks.join(" ")} -- "\${CTX[@]}"`,
+          call: `infra/stacks/academorix/platform/scripts/deploy-stacks.sh ${stacks.join(" ")} -- "\${CTX[@]}"`,
         };
   steps.push(
-    literal("infra/platform/scripts/ci-context.sh > ctx.txt", [
+    literal("infra/stacks/academorix/platform/scripts/ci-context.sh > ctx.txt", [
       proof(INFRA, CTX_LINES[0], "the CDK context step"),
     ]),
     literal("mapfile -t CTX < ctx.txt", [proof(INFRA, CTX_LINES[1], "the context array")]),
   );
   if (env === "staging") {
     steps.push(
-      literal(`infra/platform/scripts/deploy-stacks.sh ${stacks.join(" ")} -- "\${CTX[@]}"`, [
-        proof(INFRA, list.template, "the staging stack list"),
-        proof(INFRA, list.call, "the deploy-stacks.sh call"),
-      ]),
+      literal(
+        `infra/stacks/academorix/platform/scripts/deploy-stacks.sh ${stacks.join(" ")} -- "\${CTX[@]}"`,
+        [
+          proof(INFRA, list.template, "the staging stack list"),
+          proof(INFRA, list.call, "the deploy-stacks.sh call"),
+        ],
+      ),
     );
     notes.push(
       "when the repository variable OPS_APPS_STAGING is true the workflow adds AcademorixOpsData-staging and AcademorixOpsApps-staging to that list",

@@ -1,11 +1,11 @@
 # infra-gcp — Terraform for Academorix on Google Cloud (ACA-2103). Runbook: docs/runbooks/gcp-infra.md.
-# Roots: infra/gcp-app (the app projects academorix-staging / academorix-prod) and infra/figentra-ops (the ops
+# Roots: infra/stacks/academorix/app (the app projects academorix-staging / academorix-prod) and infra/stacks/figentra/ops (the ops
 # tools as Figentra company-wide services: Figentra Errors (GlitchTip), Figentra Desk (Chatwoot) and Figentra
 # CRM (Twenty) in their OWN project figentra-ops, organization 289941899649, me-central1; PRODUCTION ONLY,
 # owner decision 27 Nov: no staging ops infra; the project is the IAM boundary, CTO ruling 27 Nov; ACA-2121,
 # ACA-2119, ACA-2122). Each root is one `root` in the test, plan and drift matrices (figentra-ops: production
-# only) and has its own apply jobs. Shared modules: infra/gcp-modules. Nobody applies by hand; the owner's
-# only manual step is the one-time infra/gcp-bootstrap.sh per project and root (plus, for figentra-ops, the
+# only) and has its own apply jobs. Shared modules: infra/modules/gcp. Nobody applies by hand; the owner's
+# only manual step is the one-time infra/bootstrap/gcp/bootstrap.sh per project and root (plus, for figentra-ops, the
 # FIGENTRA_OPS_APPLY switch after the cost yes), and the only human click per release is the production approval
 # (`approve-production` for gcp-app, `approve-ops-production` for figentra-ops).
 #
@@ -52,14 +52,14 @@ on:
     paths:
       - infra/gcp-*
       - infra/gcp-*/**
-      - infra/figentra-ops/**
+      - infra/stacks/figentra/ops/**
       - .github/workflows/infra-gcp.yml
   push:
     branches: [main]
     paths:
       - infra/gcp-*
       - infra/gcp-*/**
-      - infra/figentra-ops/**
+      - infra/stacks/figentra/ops/**
       - .github/workflows/infra-gcp.yml
   schedule:
     - cron: "47 1 * * *" # 05:47 UAE
@@ -93,6 +93,11 @@ jobs:
     strategy:
       matrix:
         root: [gcp-app, figentra-ops]
+        include: # the folder of each root (the labels stay: variables and comment markers use them)
+          - root: gcp-app
+            dir: infra/stacks/academorix/app
+          - root: figentra-ops
+            dir: infra/stacks/figentra/ops
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,29 +110,29 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
       - name: terraform fmt
-        run: terraform fmt -check -recursive infra/gcp-modules "infra/${{ matrix.root }}"
+        run: terraform fmt -check -recursive infra/modules/gcp "${{ matrix.dir }}"
       - name: terraform validate (no backend, no cloud)
-        working-directory: infra/${{ matrix.root }}
+        working-directory: ${{ matrix.dir }}
         run: terraform init -backend=false -input=false && terraform validate
       - name: terraform test (mocked provider, no cloud)
         if: matrix.root == 'figentra-ops'
-        working-directory: infra/${{ matrix.root }}
+        working-directory: ${{ matrix.dir }}
         run: terraform test -var-file=envs/production.tfvars
       - name: shellcheck
-        run: shellcheck infra/gcp-bootstrap.sh infra/gcp-app/scripts/ci.sh infra/figentra-ops/scripts/ci.sh infra/gcp-app/scan/image/entrypoint.sh
+        run: shellcheck infra/bootstrap/gcp/bootstrap.sh infra/stacks/academorix/app/scripts/ci.sh infra/stacks/figentra/ops/scripts/ci.sh infra/modules/gcp/upload-scan/image/entrypoint.sh
       - name: bootstrap dry run (prints the commands only)
         run: |
-          infra/gcp-bootstrap.sh --env staging --dry-run > /dev/null
-          infra/gcp-bootstrap.sh --env production --care-files-bucket example-bucket --dry-run > /dev/null
-          infra/gcp-bootstrap.sh --root figentra-ops --env production --dry-run > /dev/null
+          infra/bootstrap/gcp/bootstrap.sh --env staging --dry-run > /dev/null
+          infra/bootstrap/gcp/bootstrap.sh --env production --care-files-bucket example-bucket --dry-run > /dev/null
+          infra/bootstrap/gcp/bootstrap.sh --root figentra-ops --env production --dry-run > /dev/null
       - name: scanner unit tests (GCS and clamd stubbed)
         if: matrix.root == 'gcp-app'
-        run: node --test infra/gcp-app/scan/image/test/lib.test.mjs
+        run: node --test infra/modules/gcp/upload-scan/image/test/lib.test.mjs
       - name: scanner image build + smoke (real clamd, fake bucket; EICAR → infected)
         if: matrix.root == 'gcp-app'
         run: |
-          docker build --pull -t academorix-scan:ci infra/gcp-app/scan/image
-          node infra/gcp-app/scan/image/test/smoke.mjs academorix-scan:ci
+          docker build --pull -t academorix-scan:ci infra/modules/gcp/upload-scan/image
+          node infra/modules/gcp/upload-scan/image/test/smoke.mjs academorix-scan:ci
 
   plan:
     name: plan (${{ matrix.root }}, ${{ matrix.env }})
@@ -139,6 +144,11 @@ jobs:
       fail-fast: false
       matrix:
         root: [gcp-app, figentra-ops]
+        include: # the folder of each root (the labels stay: variables and comment markers use them)
+          - root: gcp-app
+            dir: infra/stacks/academorix/app
+          - root: figentra-ops
+            dir: infra/stacks/figentra/ops
         env: [staging, production]
         exclude: # figentra-ops is production only (owner decision 27 Nov): no staging ops infra
           - root: figentra-ops
@@ -162,7 +172,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
             echo "why=not bootstrapped (repository variables for ${{ matrix.root }} / ${{ matrix.env }} unset: WIF_PROVIDER / PLAN_SA)" >> "$GITHUB_OUTPUT"
             echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif ! why="$(infra/${{ matrix.root }}/scripts/ci.sh ready "${{ matrix.env }}")"; then
+          elif ! why="$(${{ matrix.dir }}/scripts/ci.sh ready "${{ matrix.env }}")"; then
             echo "why=$why" >> "$GITHUB_OUTPUT"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
@@ -182,7 +192,7 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          s="infra/${{ matrix.root }}/scripts/ci.sh"
+          s="${{ matrix.dir }}/scripts/ci.sh"
           "$s" init "${{ matrix.env }}" > /dev/null
           set +e
           "$s" plan "${{ matrix.env }}" -lock=false > plan.txt 2>&1
@@ -257,7 +267,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
             echo "::notice::staging not bootstrapped (GCP_STAGING_* variables unset); nothing applied"
             echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif ! why="$(infra/gcp-app/scripts/ci.sh ready staging)"; then
+          elif ! why="$(infra/stacks/academorix/app/scripts/ci.sh ready staging)"; then
             echo "::notice::staging skipped: $why"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
@@ -285,17 +295,17 @@ jobs:
           TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          registry="$(infra/gcp-app/scripts/ci.sh image staging | cut -d/ -f1)"
+          registry="$(infra/stacks/academorix/app/scripts/ci.sh image staging | cut -d/ -f1)"
           printf '%s' "$TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://${registry}"
-          infra/gcp-app/scripts/ci.sh push-image staging
+          infra/stacks/academorix/app/scripts/ci.sh push-image staging
       - name: terraform apply (staging)
         id: apply
         if: steps.ready.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          infra/gcp-app/scripts/ci.sh init staging
-          infra/gcp-app/scripts/ci.sh apply staging
-          url="$(cd infra/gcp-app && terraform output -raw scan_url)"
+          infra/stacks/academorix/app/scripts/ci.sh init staging
+          infra/stacks/academorix/app/scripts/ci.sh apply staging
+          url="$(cd infra/stacks/academorix/app && terraform output -raw scan_url)"
           echo "staging scan_url: $url (goes into GCP_SCANNER_BY_ENV_NAME; runbook §6)" >> "$GITHUB_STEP_SUMMARY"
           echo "applied=true" >> "$GITHUB_OUTPUT"
 
@@ -339,7 +349,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
             echo "::error::production not bootstrapped (GCP_PRODUCTION_* variables unset)"; exit 1
           fi
-          if ! why="$(infra/gcp-app/scripts/ci.sh ready-apply production)"; then
+          if ! why="$(infra/stacks/academorix/app/scripts/ci.sh ready-apply production)"; then
             echo "::error::production apply refused:"; echo "$why"; exit 1
           fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -360,15 +370,15 @@ jobs:
           TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          registry="$(infra/gcp-app/scripts/ci.sh image production | cut -d/ -f1)"
+          registry="$(infra/stacks/academorix/app/scripts/ci.sh image production | cut -d/ -f1)"
           printf '%s' "$TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://${registry}"
-          infra/gcp-app/scripts/ci.sh push-image production
+          infra/stacks/academorix/app/scripts/ci.sh push-image production
       - name: terraform apply (production)
         run: |
           set -euo pipefail
-          infra/gcp-app/scripts/ci.sh init production
-          infra/gcp-app/scripts/ci.sh apply production
-          url="$(cd infra/gcp-app && terraform output -raw scan_url)"
+          infra/stacks/academorix/app/scripts/ci.sh init production
+          infra/stacks/academorix/app/scripts/ci.sh apply production
+          url="$(cd infra/stacks/academorix/app && terraform output -raw scan_url)"
           echo "production scan_url: $url (goes into GCP_SCANNER_BY_ENV_NAME; runbook §6)" >> "$GITHUB_STEP_SUMMARY"
 
   # --- figentra-ops (ACA-2121, ACA-2119, ACA-2122): the ops tools, side by side with gcp-app ------------------
@@ -423,7 +433,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
             echo "::error::figentra-ops production not bootstrapped (FIGENTRA_OPS_PRODUCTION_* variables unset)"; exit 1
           fi
-          if ! why="$(infra/figentra-ops/scripts/ci.sh ready-apply production)"; then
+          if ! why="$(infra/stacks/figentra/ops/scripts/ci.sh ready-apply production)"; then
             echo "::error::figentra-ops production apply refused:"; echo "$why"; exit 1
           fi
       - id: auth
@@ -441,14 +451,14 @@ jobs:
           TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          registry="$(infra/figentra-ops/scripts/ci.sh registry production)"
+          registry="$(infra/stacks/figentra/ops/scripts/ci.sh registry production)"
           printf '%s' "$TOKEN" | skopeo login -u oauth2accesstoken --password-stdin "$registry"
-          infra/figentra-ops/scripts/ci.sh mirror production
+          infra/stacks/figentra/ops/scripts/ci.sh mirror production
       - name: terraform apply (production)
         run: |
           set -euo pipefail
-          infra/figentra-ops/scripts/ci.sh init production
-          infra/figentra-ops/scripts/ci.sh apply production
+          infra/stacks/figentra/ops/scripts/ci.sh init production
+          infra/stacks/figentra/ops/scripts/ci.sh apply production
 
   # The other side of the switch: where the ops apply jobs would run but FIGENTRA_OPS_APPLY is not 'true', a
   # read-only plan of figentra-ops production (tf-ops-plan, no Environment, no lock) and the reason in the
@@ -485,7 +495,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
             echo "::notice::figentra-ops production not bootstrapped (FIGENTRA_OPS_PRODUCTION_* variables unset); no plan"
             echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif ! why="$(infra/figentra-ops/scripts/ci.sh ready production)"; then
+          elif ! why="$(infra/stacks/figentra/ops/scripts/ci.sh ready production)"; then
             echo "::notice::figentra-ops production: $why; no plan"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
@@ -505,7 +515,7 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          s="infra/figentra-ops/scripts/ci.sh"
+          s="infra/stacks/figentra/ops/scripts/ci.sh"
           "$s" init production > /dev/null
           set +e
           "$s" plan production -lock=false > plan.txt 2>&1
@@ -523,6 +533,11 @@ jobs:
       fail-fast: false
       matrix:
         root: [gcp-app, figentra-ops]
+        include: # the folder of each root (the labels stay: variables and comment markers use them)
+          - root: gcp-app
+            dir: infra/stacks/academorix/app
+          - root: figentra-ops
+            dir: infra/stacks/figentra/ops
         env: [staging, production]
         exclude: # figentra-ops is production only (owner decision 27 Nov): no staging ops infra
           - root: figentra-ops
@@ -545,7 +560,7 @@ jobs:
           set -euo pipefail
           if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
             echo "::notice::${{ matrix.env }} not bootstrapped; no drift check"; echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif ! why="$(infra/${{ matrix.root }}/scripts/ci.sh ready "${{ matrix.env }}")"; then
+          elif ! why="$(${{ matrix.dir }}/scripts/ci.sh ready "${{ matrix.env }}")"; then
             echo "::notice::${{ matrix.env }}: $why; no drift check"; echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -565,7 +580,7 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          s="infra/${{ matrix.root }}/scripts/ci.sh"
+          s="${{ matrix.dir }}/scripts/ci.sh"
           "$s" init "${{ matrix.env }}" > /dev/null
           set +e
           "$s" plan "${{ matrix.env }}" -lock=false -detailed-exitcode > plan.txt 2>&1

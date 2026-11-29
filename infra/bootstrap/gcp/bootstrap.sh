@@ -4,9 +4,9 @@
 # Agents never run it; CI runs it only with --dry-run. Runbook: docs/runbooks/gcp-infra.md §3 (gcp-app)
 # and §13 (figentra-ops).
 #
-#   infra/gcp-bootstrap.sh --env staging    [--care-files-bucket <bucket>] [--dry-run]
-#   infra/gcp-bootstrap.sh --env production [--care-files-bucket <bucket>] [--dry-run]
-#   infra/gcp-bootstrap.sh --root figentra-ops --env production [--dry-run]   (figentra-ops has no staging)
+#   infra/bootstrap/gcp/bootstrap.sh --env staging    [--care-files-bucket <bucket>] [--dry-run]
+#   infra/bootstrap/gcp/bootstrap.sh --env production [--care-files-bucket <bucket>] [--dry-run]
+#   infra/bootstrap/gcp/bootstrap.sh --root figentra-ops --env production [--dry-run]   (figentra-ops has no staging)
 #   (--project / --region override the environment's defaults; --root gcp-app is the default.)
 #
 # Projects: gcp-app    staging academorix-staging (europe-west1), production academorix-prod (me-central1)
@@ -24,7 +24,7 @@
 #   1. APIs of the root (gcp-app: run, artifactregistry, iam, iamcredentials, sts, storage,
 #      cloudresourcemanager; figentra-ops adds sqladmin, redis, secretmanager, compute, servicenetworking,
 #      cloudscheduler and certificatemanager. Cloud Run reaches the private network by Direct VPC egress: no
-#      vpcaccess connector; the public way in is the external HTTPS load balancer, infra/figentra-ops/lb.tf).
+#      vpcaccess connector; the public way in is the external HTTPS load balancer, infra/stacks/figentra/ops/lb.tf).
 #   2. Terraform state bucket <project>-tfstate in the project's region: versioned, uniform
 #      access, public access prevention enforced (figentra-ops keeps its state under the figentra-ops/ prefix).
 #   3. Workload Identity Federation: pool "github", provider "academorix-legacy" (GitHub OIDC),
@@ -45,7 +45,7 @@
 # gcp-app grants (all as narrow as the APIs allow; docs/runbooks/gcp-infra.md §3 explains each):
 #   academorix-scan: the service is created ONCE here (a placeholder, ingress all, no invoker) so that
 #              the deploy identity's Cloud Run grant can be on that one service: Terraform adopts it on
-#              its first apply (the import block in infra/gcp-app/main.tf) and deploys the scanner image.
+#              its first apply (the import block in infra/stacks/academorix/app/main.tf) and deploys the scanner image.
 #   tf-deploy: roles/run.admin on the academorix-scan SERVICE only (a resource-level binding; run.admin,
 #              not run.developer, because Terraform also sets the service's run.invoker IAM);
 #              custom role academorixRunOperations (run.operations.get only: Terraform waits on the
@@ -330,7 +330,7 @@ app_root() {
   # The service itself, created ONCE here by the owner (CTO ruling 27 Nov): Cloud Run takes no resource-name
   # IAM condition, and creating a service needs a project-level permission, so the deploy identity never
   # creates it. A placeholder (Google's sample image, ingress all, NO invoker: nobody can call it) that
-  # Terraform adopts on its first apply (the import block in infra/gcp-app/main.tf) and replaces with the
+  # Terraform adopts on its first apply (the import block in infra/stacks/academorix/app/main.tf) and replaces with the
   # scanner image. Idempotent: an existing service is left alone (the real one after the first apply).
   if ! exists gcloud run services describe "$SCAN_SERVICE" --region="$REGION" "${G[@]}"; then
     run gcloud run deploy "$SCAN_SERVICE" --image="$SCAN_PLACEHOLDER_IMAGE" --region="$REGION" \
@@ -365,7 +365,7 @@ app_root() {
 }
 
 ops_root() {
-  # Names the Terraform root uses (infra/figentra-ops): keep in step with it (tools/ci/figentra-ops-*.test.mjs).
+  # Names the Terraform root uses (infra/stacks/figentra/ops): keep in step with it (tools/ci/figentra-ops-*.test.mjs).
   local APPS=(glitchtip chatwoot twenty)
   local AR_REPOS=(figentra-glitchtip figentra-chatwoot figentra-twenty figentra-ops-shared)
   local SQL="projects/${PROJECT}/instances/figentra-ops"
@@ -392,12 +392,12 @@ ops_root() {
       --member="serviceAccount:${PLAN_SA}" --role=roles/iam.serviceAccountViewer "${G[@]}"
   done
 
-  # The mirror's targets (infra/figentra-ops/images.json): immutable tags and NO cleanup policy, so every
+  # The mirror's targets (infra/stacks/figentra/ops/images.json): immutable tags and NO cleanup policy, so every
   # pinned digest stays deployable for a rollback. Only tf-ops-deploy writes (the CI mirror step).
   for repo in "${AR_REPOS[@]}"; do
     if ! exists gcloud artifacts repositories describe "$repo" --location="$REGION" "${G[@]}"; then
       run gcloud artifacts repositories create "$repo" --repository-format=docker --location="$REGION" \
-        --immutable-tags --description="${repo}: upstream images mirrored by digest (infra/figentra-ops/images.json)" "${G[@]}"
+        --immutable-tags --description="${repo}: upstream images mirrored by digest (infra/stacks/figentra/ops/images.json)" "${G[@]}"
     fi
     bind gcloud artifacts repositories add-iam-policy-binding "$repo" --location="$REGION" \
       --member="serviceAccount:${DEPLOY_SA}" --role=roles/artifactregistry.writer "${G[@]}"
@@ -437,7 +437,7 @@ ops_root() {
   project_grant "$P" roles/compute.networkViewer None
   project_grant "$D" roles/servicenetworking.networksAdmin None
   project_grant "$P" "projects/${PROJECT}/roles/figentraOpsNetworkView" None
-  # The load-balancer path (CTO 27 Nov, infra/figentra-ops/lb.tf): serverless NEGs, backend services, the URL
+  # The load-balancer path (CTO 27 Nov, infra/stacks/figentra/ops/lb.tf): serverless NEGs, backend services, the URL
   # map, the HTTPS proxy, the SSL policy, the forwarding rule and its address; Cloud Armor; Google-managed
   # certificates in Certificate Manager. None takes a resource-name condition: project-wide, in the ops-only
   # project. The plan identity reads them through compute.networkViewer (above) and certificatemanager.viewer.

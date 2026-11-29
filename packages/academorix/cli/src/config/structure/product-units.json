@@ -471,7 +471,7 @@
       "product": "vision",
       "labels": ["os:unknown"]
     },
-    "infra/platform": {
+    "infra/stacks/academorix/platform": {
       "product": "platform",
       "labels": ["os:unknown"]
     },
@@ -480,15 +480,15 @@
       "labels": ["os:unknown"],
       "note": "the edge Worker that hands each academorix.com host to its app Worker (ACA-2088); landed on the base after the first placement"
     },
-    "infra/gcp-app": {
+    "infra/stacks/academorix/app": {
       "product": "platform",
       "labels": ["os:unknown"]
     },
-    "infra/gcp-modules": {
+    "infra/modules/gcp": {
       "product": "platform",
       "labels": ["os:unknown"]
     },
-    "infra/figentra-ops": {
+    "infra/stacks/figentra/ops": {
       "product": "platform",
       "labels": ["os:unknown"]
     },
@@ -2435,7 +2435,7 @@
     "apps/oversight/runway.yaml": "oversight",
     "apps/pitch/runway.yaml": "",
     "apps/sites/runway.yaml": "sites",
-    "infra/platform/runway.yaml": "",
+    "infra/stacks/academorix/platform/runway.yaml": "",
     "services/runway.yaml": "",
     "workers/video-analysis/runway.yaml": "vision"
   }

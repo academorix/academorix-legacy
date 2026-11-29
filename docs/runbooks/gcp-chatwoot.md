@@ -7,11 +7,11 @@ account "Academorix" with the website inbox **"Academorix Support"** (production
 for staging (its own website token, set in the staging backend's `support.chatwoot.websiteToken`). The apps'
 base URL is `https://desk.figentra.com` (`CHATWOOT_PRODUCTION_ORIGIN` in `@academorix/api`).
 
-Status: **built, not applied.** The code is `infra/figentra-ops/chatwoot/`, one of the three app modules of the ops root
-`infra/figentra-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `figentra-ops` in Doha
+Status: **built, not applied.** The code is `infra/modules/gcp/chatwoot/`, one of the three app modules of the ops root
+`infra/stacks/figentra/ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `figentra-ops` in Doha
 (`me-central1`); there is no staging ops infra (owner decision 27 Nov). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
-Today Chatwoot runs on AWS (`infra/platform`, `docs/runbooks/ops-integrations-uae.md`).
+Today Chatwoot runs on AWS (`infra/stacks/academorix/platform`, `docs/runbooks/ops-integrations-uae.md`).
 
 `support.chat.provider` stays `none` (ADR 0055, CTO ruling 3): its default in
 `services/platform/support/src/modules/support_chat/support_chat.settings.ts` is `"none"`, it is an operator-only platform setting, and nothing in the
@@ -40,8 +40,8 @@ the staging backend's `support.chatwoot.websiteToken`; section 2), never the pro
 
 | Resource | Notes |
 | --- | --- |
-| Cloud Run service `figentra-chatwoot` (web) | `infra/gcp-modules/cloud-run-service`; Rails and Action Cable; runs `db:chatwoot_prepare` before it serves; 1 to 2 instances, 1 vCPU / 2 GiB plus the proxy sidecar; request timeout 3600 s for websockets; probes on `/api` |
-| Cloud Run worker pool `figentra-chatwoot-worker` | `infra/gcp-modules/cloud-run-worker-pool`; Sidekiq, exactly one instance at all times (min instances 1, never zero), 1 vCPU / 2 GiB plus the proxy sidecar; no URL, no invoker: nothing can call it |
+| Cloud Run service `figentra-chatwoot` (web) | `infra/modules/gcp/cloud-run-service`; Rails and Action Cable; runs `db:chatwoot_prepare` before it serves; 1 to 2 instances, 1 vCPU / 2 GiB plus the proxy sidecar; request timeout 3600 s for websockets; probes on `/api` |
+| Cloud Run worker pool `figentra-chatwoot-worker` | `infra/modules/gcp/cloud-run-worker-pool`; Sidekiq, exactly one instance at all times (min instances 1, never zero), 1 vCPU / 2 GiB plus the proxy sidecar; no URL, no invoker: nothing can call it |
 | Cloud Run job `figentra-chatwoot-retention` and Cloud Scheduler job of the same name | daily at 03:30 Asia/Dubai; section 5 |
 | `roles/run.invoker` for `allUsers` on the web service | only when `chatwoot_public_access = true`, which needs `chatwoot_behind_cloudflare_access = true` (section 2) |
 
@@ -110,7 +110,7 @@ cannot pass Access; agents use the web dashboard (mobile push relay is off anywa
 
 The generated `*.run.app` address is **closed** (CTO, 27 Nov): ingress is `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`,
 so `desk.figentra.com` through Cloudflare, Access and the load balancer (Cloud Armor: Cloudflare's ranges only)
-is the only way in (`infra/figentra-ops/lb.tf`).
+is the only way in (`infra/stacks/figentra/ops/lb.tf`).
 
 ## 3. Settings (CTO ruling 3)
 
@@ -229,7 +229,7 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
 
 ## 7. What the apply needs first
 
-- The owner's bootstrap (`infra/gcp-bootstrap.sh --root figentra-ops`): the runtime account
+- The owner's bootstrap (`infra/bootstrap/gcp/bootstrap.sh --root figentra-ops`): the runtime account
   `figentra-chatwoot@<project>` with `roles/cloudsql.client` and `roles/cloudsql.instanceUser`, the
   `figentra-chatwoot` Artifact Registry repository, and for the deploy identity Cloud Run (services,
   worker pools, jobs), Cloud Scheduler (`cloudscheduler.googleapis.com`) and acting as the runtime account.
@@ -242,7 +242,7 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
 ## 8. Backup, restore, token rotation, upgrade
 
 **Backup.** The shared Cloud SQL instance keeps 14 daily backups and 7 days of point-in-time recovery, in
-the region (`infra/figentra-ops/database.tf`). The bucket `<project>-chatwoot-storage` is versioned: a deleted
+the region (`infra/stacks/figentra/ops/database.tf`). The bucket `<project>-chatwoot-storage` is versioned: a deleted
 or replaced file's old version is kept 7 days. Redis (index 1) holds Sidekiq queues, Action Cable and
 caches only: losing it loses queued mails and notifications, never a conversation. Before a production
 upgrade or a restore, the owner takes an on-demand Cloud SQL backup.
@@ -281,8 +281,8 @@ of the web service and the worker pool through CI.
 | `ops-resend-smtp-key` (shared with GlitchTip and Twenty) | mail stops until every app has the new key | new key in Resend, the value in Infisical, new revisions of all three apps, then revoke the old key in Resend |
 | an agent's API access token (inside Chatwoot, not in Secret Manager) | integrations using it stop | Profile settings → Access token → reset; at offboarding the owner deactivates the agent and resets the token |
 
-**Upgrade.** Change Chatwoot's tag and digest in `infra/figentra-ops/images.json` in a pull request (the same pin
-as the AWS stack, `infra/platform/src/constructs/images.ts`); the mirror copies it unchanged; the apply rolls
+**Upgrade.** Change Chatwoot's tag and digest in `infra/stacks/figentra/ops/images.json` in a pull request (the same pin
+as the AWS stack, `infra/stacks/academorix/platform/src/constructs/images.ts`); the mirror copies it unchanged; the apply rolls
 a new web revision first, which runs `db:chatwoot_prepare` (the migrations) before it serves, then the
 worker pool (it `depends_on` the web module). Before the pull request:
 

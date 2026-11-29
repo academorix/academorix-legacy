@@ -1,8 +1,8 @@
-# infra/gcp-vision: the video store and the CPU analysis job in Doha (me-central1), phase 2 of the vision
+# infra/stacks/academorix/vision: the video store and the CPU analysis job in Doha (me-central1), phase 2 of the vision
 # engine (CTO ruling, 27 Nov; phase-1 report gaps G-1, G-2, G-12; ACA-841, ACA-847), and the GPU analysis
 # job in the EU (gpu.tf; owner decision 27 Nov, FIG-88; ACA-2269).
 #
-# One state per environment (envs/<env>.gcs.tfbackend + envs/<env>.tfvars), applied by CI only
+# One state per environment (envs/<env>.tfbackend + envs/<env>.tfvars), applied by CI only
 # (.github/workflows/infra-gcp-vision.yml) and only while the repository variable GCP_VISION_APPLY is
 # 'true'. Runbook: docs/runbooks/gcp-vision.md.
 #
@@ -20,7 +20,7 @@
 #     added by hand is removed on the next apply and shows as drift in the plan).
 #   - No project-wide role anywhere (no google_project_iam_*): every grant is on one bucket, one prefix,
 #     one key or one job. The custom roles referred to here are made by the owner's bootstrap
-#     (infra/gcp-vision/scripts/bootstrap.sh), with exact permission lists.
+#     (infra/stacks/academorix/vision/scripts/bootstrap.sh), with exact permission lists.
 #   - No secret value: the worker's only secret is the per-job enrol token the API passes when it starts
 #     an execution (ADR 0045 section 3). The callback secret is referred to by its NAME only
 #     (local.callback_secret_name): an Encore secret the owner sets per environment; no value, no Secret

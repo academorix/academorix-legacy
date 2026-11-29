@@ -2,7 +2,7 @@
 
 Status: **costed plan, nothing applied. Production only** (owner decision 27 Nov: no staging ops infra; staging
 apps use the production instances, a GlitchTip project per environment and a separate Chatwoot test inbox, at
-no extra infrastructure cost). This is the bill of materials for the ops root `infra/figentra-ops` (CTO rulings
+no extra infrastructure cost). This is the bill of materials for the ops root `infra/stacks/figentra/ops` (CTO rulings
 1–2 and 7, 27 Nov; the later access, Redis and database rulings of 27 Nov change no figure, see the note before
 section 3), sized from the code on `feat/infra-figentra-ops-apps-2026-11-27`: GlitchTip (d569a2f4f7), Chatwoot
 (0ec89d7be1), Twenty (c80354b073), bootstrap and CI (936c82b276). It covers the shared platform (network, one
@@ -80,7 +80,7 @@ Notes on the sources:
 
 ## 2. Assumptions
 
-- **Sizes come from the code**, not from guesses: `infra/figentra-ops/envs/production.tfvars` for the platform, each
+- **Sizes come from the code**, not from guesses: `infra/stacks/figentra/ops/envs/production.tfvars` for the platform, each
   app's `main.tf` for its services. The Cloud SQL Auth Proxy sidecar on every service, worker pool and job
   takes `cloud_sql_proxy_cpu` / `cloud_sql_proxy_memory` from the tfvars: **1 vCPU / 256 MiB**.
 - **Memorystore exists only while Chatwoot or Twenty serves** (lever 2): never for GlitchTip alone; once one of
@@ -129,7 +129,7 @@ Cloud SQL is 97 % of the platform without Redis, 79 % with it. One HA instance c
 
 ## 3a. The load-balancer path (CTO, 27 Nov): estimates, **unverified**
 
-`infra/figentra-ops/lb.tf`: one global external HTTPS load balancer for all three hosts, Cloud Armor allowing
+`infra/stacks/figentra/ops/lb.tf`: one global external HTTPS load balancer for all three hosts, Cloud Armor allowing
 Cloudflare's ranges only, a Google-managed certificate per host. The rows below are **estimates from list
 prices as remembered, not read from the pricing pages on 27 Nov**; the apply request re-reads them (section 9)
 from [Cloud Load Balancing pricing][lbp], [Cloud Armor pricing][armor] and [Certificate Manager pricing][cm].
@@ -154,7 +154,7 @@ Google Cloud line.
 ## 4. GlitchTip (ACA-2121)
 
 One Cloud Run service, instance-based (`cpu_idle = false`: its worker runs inside the web process), exactly
-one instance, 1 vCPU / 1 GiB plus the sidecar (`infra/figentra-ops/glitchtip/main.tf`). One instance serves every
+one instance, 1 vCPU / 1 GiB plus the sidecar (`infra/modules/gcp/glitchtip/main.tf`). One instance serves every
 environment: a GlitchTip project per Academorix app and environment.
 
 | # | Resource | Production (Doha) | USD |
@@ -172,7 +172,7 @@ creates none (lever 2).
 ## 5. Chatwoot (ACA-2119)
 
 Web service request-based with one warm instance (1 to 2), Sidekiq worker pool with exactly one instance
-(ruling 3: minimum 1), a daily retention job and its scheduler (`infra/figentra-ops/chatwoot/main.tf`).
+(ruling 3: minimum 1), a daily retention job and its scheduler (`infra/modules/gcp/chatwoot/main.tf`).
 Redis index 1 on P4 (which exists only while Chatwoot or Twenty serves); its database on P1.
 
 | # | Resource | Production (Doha): ceiling / working month |
@@ -205,7 +205,7 @@ scheduled jobs, so it never scales to zero.
 ## 6. Twenty (ACA-2122)
 
 Server request-based with exactly one instance, worker pool with exactly one instance, free self-hosted
-edition (no licence line), sign-up closed (`infra/figentra-ops/twenty/main.tf`). Redis on P4 (only while Chatwoot
+edition (no licence line), sign-up closed (`infra/modules/gcp/twenty/main.tf`). Redis on P4 (only while Chatwoot
 or Twenty serves); its database on P1. No scheduler: the server registers Twenty's cron jobs and the worker
 runs them.
 

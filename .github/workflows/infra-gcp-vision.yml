@@ -1,5 +1,5 @@
 # infra-gcp-vision: Terraform for the vision engine's video store and CPU job in Doha, and its GPU job in the
-# EU (ACA-847, ACA-841, ACA-2269). Root: infra/gcp-vision (academorix-staging / academorix-prod; storage in
+# EU (ACA-847, ACA-841, ACA-2269). Root: infra/stacks/academorix/vision (academorix-staging / academorix-prod; storage in
 # me-central1 in both, the GPU job in europe-west4 with an optional us-central1 fallback). Runbook:
 # docs/runbooks/gcp-vision.md. Kept apart from infra-gcp.yml (gcp-app, gcp-ops): its own identities, its own
 # switch and its own approval track.
@@ -28,7 +28,7 @@
 # workload_identity_provider + service_account; no JSON keys). The pool's provider academorix-vision maps
 # attribute.gate = vision-apply-<environment> only for a job of THIS file on main in that GitHub
 # Environment, else vision-plan; tf-vision-deploy accepts only the first, tf-vision-plan only the second.
-# Repository VARIABLES (not secrets), printed by infra/gcp-vision/scripts/bootstrap.sh:
+# Repository VARIABLES (not secrets), printed by infra/stacks/academorix/vision/scripts/bootstrap.sh:
 #   GCP_VISION_STAGING_WIF_PROVIDER, GCP_VISION_STAGING_DEPLOY_SA, GCP_VISION_STAGING_PLAN_SA
 #   GCP_VISION_PRODUCTION_WIF_PROVIDER, GCP_VISION_PRODUCTION_DEPLOY_SA, GCP_VISION_PRODUCTION_PLAN_SA
 #   GCP_VISION_APPLY (the owner's switch; agents never set it)
@@ -49,12 +49,12 @@ on:
   pull_request:
     branches: [main, "integrate/**"]
     paths:
-      - infra/gcp-vision/**
+      - infra/stacks/academorix/vision/**
       - .github/workflows/infra-gcp-vision.yml
   push:
     branches: [main]
     paths:
-      - infra/gcp-vision/**
+      - infra/stacks/academorix/vision/**
       - .github/workflows/infra-gcp-vision.yml
   workflow_dispatch:
     inputs:
@@ -94,19 +94,19 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
       - name: terraform fmt
-        run: terraform fmt -check -recursive infra/gcp-vision
+        run: terraform fmt -check -recursive infra/stacks/academorix/vision
       - name: terraform validate (no backend, no cloud)
-        working-directory: infra/gcp-vision
+        working-directory: infra/stacks/academorix/vision
         run: terraform init -backend=false -input=false && terraform validate
       - name: terraform test (mocked provider; plans only, no credentials, no API call)
-        working-directory: infra/gcp-vision
+        working-directory: infra/stacks/academorix/vision
         run: terraform test
       - name: shellcheck
-        run: shellcheck infra/gcp-vision/scripts/ci.sh infra/gcp-vision/scripts/bootstrap.sh
+        run: shellcheck infra/stacks/academorix/vision/scripts/ci.sh infra/stacks/academorix/vision/scripts/bootstrap.sh
       - name: bootstrap dry run (prints the commands only)
         run: |
-          infra/gcp-vision/scripts/bootstrap.sh --env staging --dry-run > /dev/null
-          infra/gcp-vision/scripts/bootstrap.sh --env production --dry-run > /dev/null
+          infra/stacks/academorix/vision/scripts/bootstrap.sh --env staging --dry-run > /dev/null
+          infra/stacks/academorix/vision/scripts/bootstrap.sh --env production --dry-run > /dev/null
       # The shape tests (packages/academorix/cli/__tests__/ci/infra-gcp-vision.test.mjs: gate, region lock, CMEK, public access, job
       # shape, bindings) run with every tools/ci test in the main CI (`pnpm academorix test ci`).
 
@@ -139,7 +139,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
             echo "why=not bootstrapped (repository variables GCP_VISION_* for ${ENV_NAME} unset)" >> "$GITHUB_OUTPUT"
             echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif ! why="$(infra/gcp-vision/scripts/ci.sh ready "$ENV_NAME")"; then
+          elif ! why="$(infra/stacks/academorix/vision/scripts/ci.sh ready "$ENV_NAME")"; then
             echo "why=$why" >> "$GITHUB_OUTPUT"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
@@ -159,7 +159,7 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          s="infra/gcp-vision/scripts/ci.sh"
+          s="infra/stacks/academorix/vision/scripts/ci.sh"
           "$s" init "$ENV_NAME" > /dev/null
           set +e
           "$s" plan "$ENV_NAME" -lock=false > plan.txt 2>&1
@@ -238,7 +238,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
             echo "::notice::gcp-vision staging not bootstrapped (GCP_VISION_STAGING_* variables unset); nothing applied"
             echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif ! why="$(infra/gcp-vision/scripts/ci.sh ready-apply staging)"; then
+          elif ! why="$(infra/stacks/academorix/vision/scripts/ci.sh ready-apply staging)"; then
             echo "::notice::gcp-vision staging skipped: $why"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
@@ -259,8 +259,8 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          infra/gcp-vision/scripts/ci.sh init staging
-          infra/gcp-vision/scripts/ci.sh apply staging
+          infra/stacks/academorix/vision/scripts/ci.sh init staging
+          infra/stacks/academorix/vision/scripts/ci.sh apply staging
           echo "applied=true" >> "$GITHUB_OUTPUT"
 
   # The owner's explicit yes for production, its own approval history (track gcp-vision).
@@ -304,7 +304,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
             echo "::error::gcp-vision production not bootstrapped (GCP_VISION_PRODUCTION_* variables unset)"; exit 1
           fi
-          if ! why="$(infra/gcp-vision/scripts/ci.sh ready-apply production)"; then
+          if ! why="$(infra/stacks/academorix/vision/scripts/ci.sh ready-apply production)"; then
             echo "::error::gcp-vision production apply refused:"; echo "$why"; exit 1
           fi
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
@@ -318,8 +318,8 @@ jobs:
       - name: terraform apply (production)
         run: |
           set -euo pipefail
-          infra/gcp-vision/scripts/ci.sh init production
-          infra/gcp-vision/scripts/ci.sh apply production
+          infra/stacks/academorix/vision/scripts/ci.sh init production
+          infra/stacks/academorix/vision/scripts/ci.sh apply production
 
   # The other side of the switch: where the apply jobs would run but GCP_VISION_APPLY is not 'true', a
   # read-only plan per environment (tf-vision-plan, no Environment, no lock) and the reason in the summary.
@@ -361,7 +361,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
             echo "::notice::gcp-vision ${ENV_NAME} not bootstrapped (GCP_VISION_* variables unset); no plan"
             echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif ! why="$(infra/gcp-vision/scripts/ci.sh ready "$ENV_NAME")"; then
+          elif ! why="$(infra/stacks/academorix/vision/scripts/ci.sh ready "$ENV_NAME")"; then
             echo "::notice::gcp-vision ${ENV_NAME}: $why; no plan"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
@@ -381,7 +381,7 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          s="infra/gcp-vision/scripts/ci.sh"
+          s="infra/stacks/academorix/vision/scripts/ci.sh"
           "$s" init "$ENV_NAME" > /dev/null
           set +e
           "$s" plan "$ENV_NAME" -lock=false > plan.txt 2>&1
@@ -428,7 +428,7 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
             echo "::error::gcp-vision staging not bootstrapped (GCP_VISION_STAGING_* variables unset)"; exit 1
           fi
-          tfvars=infra/gcp-vision/envs/staging.tfvars
+          tfvars=infra/stacks/academorix/vision/envs/staging.tfvars
           for s in enable_registry enable_gpu_registry; do
             grep -Eq "^${s}[[:space:]]*=[[:space:]]*true[[:space:]]*$" "$tfvars" ||
               { echo "::error::${tfvars}: ${s} is not true (stage 1 makes the registries first)"; exit 1; }
@@ -527,7 +527,7 @@ jobs:
     env:
       WORKER_IMAGE: ${{ needs.images-staging.outputs.worker_image }}
       GPU_WORKER_IMAGE: ${{ needs.images-staging.outputs.gpu_worker_image }}
-      TFVARS: infra/gcp-vision/envs/staging.tfvars
+      TFVARS: infra/stacks/academorix/vision/envs/staging.tfvars
       PIN_BRANCH: bot/vision-images-staging
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -560,7 +560,7 @@ jobs:
             echo "::notice::${TFVARS} already pins these digests; nothing to open"; exit 0
           fi
           [ "$changed" = "$TFVARS" ] || { echo "::error::the pin changed more than ${TFVARS}: ${changed}"; exit 1; }
-          infra/gcp-vision/scripts/ci.sh ready staging
+          infra/stacks/academorix/vision/scripts/ci.sh ready staging
           git add -- "$TFVARS"
           git commit -q -m "chore(gcp-vision): pin the staging worker images by digest" \
             -m "From ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} (commit ${GITHUB_SHA::12})." \

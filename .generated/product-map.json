@@ -240,7 +240,7 @@
    "tables": []
   },
   {
-   "id": "infra/figentra-ops",
+   "id": "infra/stacks/figentra/ops",
    "kind": "infra",
    "name": null,
    "product": "platform",
@@ -256,7 +256,7 @@
    "tables": []
   },
   {
-   "id": "infra/gcp-app",
+   "id": "infra/stacks/academorix/app",
    "kind": "infra",
    "name": null,
    "product": "platform",
@@ -272,7 +272,7 @@
    "tables": []
   },
   {
-   "id": "infra/gcp-modules",
+   "id": "infra/modules/gcp",
    "kind": "infra",
    "name": null,
    "product": "platform",
@@ -288,7 +288,7 @@
    "tables": []
   },
   {
-   "id": "infra/gcp-vision",
+   "id": "infra/stacks/academorix/vision",
    "kind": "infra",
    "name": null,
    "product": null,
@@ -302,7 +302,7 @@
    "tables": []
   },
   {
-   "id": "infra/platform",
+   "id": "infra/stacks/academorix/platform",
    "kind": "infra",
    "name": "@academorix/infra-platform",
    "product": "platform",
@@ -38672,7 +38672,7 @@
   "apps/oversight-mobile",
   "apps/shopify-app",
   "apps/wordpress-plugin",
-  "infra/gcp-vision",
+  "infra/stacks/academorix/vision",
   "packages/academorix/iam",
   "packages/academorix/ui",
   "packages/academorix/web-ui",

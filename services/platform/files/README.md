@@ -69,7 +69,7 @@ with `useFileDownloadUrl(fileId, "256")` (`@academorix/api/react`); avatars and 
 
 Owner setup: the scan-staging buckets `academorix-scan-staging-aws` / `academorix-scan-prod-aws`, GuardDuty
 Malware Protection for S3 (tagging on) on them and on Encore's `care-files` bucket, threat alerts and the scan IAM
-users are code now (`infra/platform`, stack `AcademorixUploadScan-<stage>`, ADR 0044), deployed by CI. The owner
+users are code now (`infra/stacks/academorix/platform`, stack `AcademorixUploadScan-<stage>`, ADR 0044), deployed by CI. The owner
 only creates each scan user's access key and syncs `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` from Infisical
 to the environment itself (`--env staging-aws` / `--env prod-aws`, never `--type production`):
 `docs/runbooks/infra-platform.md` §7. The Ireland environments (`staging` / `prod`) keep the manual steps of

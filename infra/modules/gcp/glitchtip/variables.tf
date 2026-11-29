@@ -10,7 +10,7 @@ variable "serve" {
 variable "public_url" { type = string }
 
 variable "image" {
-  description = "GlitchTip from this project's figentra-glitchtip registry, pinned by digest (../images.json)."
+  description = "GlitchTip from this project's figentra-glitchtip registry, pinned by digest (../../../stacks/figentra/ops/images.json)."
   type        = string
   validation {
     condition     = can(regex("^[a-z0-9-]+-docker\\.pkg\\.dev/[a-z0-9-]+/figentra-glitchtip/glitchtip:[^@]+@sha256:[0-9a-f]{64}$", var.image))
@@ -41,7 +41,7 @@ variable "vpc_egress" {
 }
 
 variable "ingress" {
-  description = "Cloud Run ingress of the public service, from the root's run_ingress. CTO (27 Nov): INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER, so the *.run.app address is closed and the only way in is the external HTTPS load balancer behind Cloudflare (../lb.tf); the root refuses any other value while an app serves or is public."
+  description = "Cloud Run ingress of the public service, from the root's run_ingress. CTO (27 Nov): INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER, so the *.run.app address is closed and the only way in is the external HTTPS load balancer behind Cloudflare (../../../stacks/figentra/ops/lb.tf); the root refuses any other value while an app serves or is public."
   type        = string
   validation {
     condition     = contains(["INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER", "INGRESS_TRAFFIC_INTERNAL_ONLY", "INGRESS_TRAFFIC_ALL"], var.ingress)

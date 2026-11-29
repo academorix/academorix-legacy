@@ -2197,7 +2197,7 @@ importers:
 
   apps/wordpress-plugin: {}
 
-  infra/platform:
+  infra/stacks/academorix/platform:
     dependencies:
       aws-cdk-lib:
         specifier: 'catalog:'

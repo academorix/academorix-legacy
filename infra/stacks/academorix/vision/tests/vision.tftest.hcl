@@ -1,4 +1,4 @@
-# `terraform test` for infra/gcp-vision with a MOCKED google provider: no credentials, no API call, no
+# `terraform test` for infra/stacks/academorix/vision with a MOCKED google provider: no credentials, no API call, no
 # project touched. Plans only. Run: terraform init -backend=false && terraform test (infra-gcp-vision.yml).
 
 mock_provider "google" {

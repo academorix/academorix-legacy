@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# infra/gcp-vision/scripts/ci.sh: the shell behind .github/workflows/infra-gcp-vision.yml (ACA-847, ACA-841).
+# infra/stacks/academorix/vision/scripts/ci.sh: the shell behind .github/workflows/infra-gcp-vision.yml (ACA-847, ACA-841).
 # Same commands as the other GCP roots' ci.sh; testable without a cloud (packages/academorix/cli/__tests__/ci/infra-gcp-vision.test.mjs).
 #
 #   ci.sh ready <env>          exit 0 if envs/<env>.tfvars can plan: the environment's own project, storage
@@ -10,7 +10,7 @@
 #                              digest, never a tag); else print why (CI then skips the plan with a notice)
 #   ci.sh ready-apply <env>    `ready`, plus the owner's switch: GCP_VISION_APPLY must be "true" in the
 #                              environment (the workflow passes the repository variable). Unset refuses.
-#   ci.sh init <env>           terraform init against <env>'s state (envs/<env>.gcs.tfbackend)
+#   ci.sh init <env>           terraform init against <env>'s state (envs/<env>.tfbackend)
 #   ci.sh plan <env> [args]    terraform plan (extra args passed through)
 #   ci.sh apply <env>          terraform apply (refused unless ready-apply passes)
 set -euo pipefail
@@ -111,7 +111,7 @@ case "$cmd" in
     ;;
   init)
     cd "$ROOT_DIR"
-    terraform init -input=false -backend-config="envs/${env_name}.gcs.tfbackend"
+    terraform init -input=false -backend-config="envs/${env_name}.tfbackend"
     ;;
   plan)
     cd "$ROOT_DIR"

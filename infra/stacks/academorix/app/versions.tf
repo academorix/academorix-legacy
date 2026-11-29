@@ -7,6 +7,6 @@ terraform {
     }
   }
   # Per environment, a versioned bucket in that environment's own project:
-  #   terraform init -backend-config=envs/<env>.gcs.tfbackend
+  #   terraform init -backend-config=envs/<env>.tfbackend
   backend "gcs" {}
 }

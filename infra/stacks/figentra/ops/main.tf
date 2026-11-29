@@ -1,4 +1,4 @@
-# infra/figentra-ops: Figentra's company-wide operations tools on Google Cloud (owner decision 27 Nov), one
+# infra/stacks/figentra/ops: Figentra's company-wide operations tools on Google Cloud (owner decision 27 Nov), one
 # module per app (CTO rulings 1-2, 27 Nov): Figentra Errors = GlitchTip (ACA-2121, errors.figentra.com),
 # Figentra Desk = Chatwoot (ACA-2119, desk.figentra.com) and Figentra CRM = Twenty (ACA-2122,
 # crm.figentra.com). Each product lives inside them: Academorix has the Desk inbox "Academorix Support", the
@@ -8,7 +8,7 @@
 # figentra-ops (Figentra organization 289941899649, beside figentra-tools), in Doha (me-central1): apart
 # from academorix-prod, which holds children's data, with no
 # shared IAM and no shared network (CTO ruling 27 Nov: the project is the IAM boundary, so it holds the ops
-# tools only). One state (envs/production.gcs.tfbackend + envs/production.tfvars); no workspaces. Staging
+# tools only). One state (envs/production.tfbackend + envs/production.tfvars); no workspaces. Staging
 # apps use the same instances: GlitchTip has a project per environment, Chatwoot a separate test inbox.
 #
 # Shared by the apps: the network (network.tf), one Cloud SQL instance with a database and an IAM database
@@ -101,7 +101,7 @@ resource "google_secret_manager_secret" "smtp" {
 }
 
 module "glitchtip" {
-  source = "./glitchtip"
+  source = "../../../modules/gcp/glitchtip"
 
   project               = var.project
   region                = var.region
@@ -118,7 +118,7 @@ module "glitchtip" {
 }
 
 module "chatwoot" {
-  source = "./chatwoot"
+  source = "../../../modules/gcp/chatwoot"
 
   project               = var.project
   region                = var.region
@@ -138,7 +138,7 @@ module "chatwoot" {
 }
 
 module "twenty" {
-  source = "./twenty"
+  source = "../../../modules/gcp/twenty"
 
   project               = var.project
   region                = var.region

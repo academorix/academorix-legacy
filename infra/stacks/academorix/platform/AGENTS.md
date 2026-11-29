@@ -1,4 +1,4 @@
-# infra/platform — agent notes
+# infra/stacks/academorix/platform — agent notes
 
 Read ADR 0044 and `docs/runbooks/infra-platform.md` first.
 

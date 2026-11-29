@@ -9,6 +9,6 @@ terraform {
   # Per environment, the environment's own state bucket (made by the gcp-app bootstrap), prefix gcp-vision:
   #   staging:    academorix-staging-tfstate
   #   production: academorix-prod-tfstate
-  #   terraform init -backend-config=envs/<env>.gcs.tfbackend
+  #   terraform init -backend-config=envs/<env>.tfbackend
   backend "gcs" {}
 }

@@ -1,9 +1,9 @@
 # Twenty (ACA-2122) on the shared ops platform, CTO ruling 4 (27 Nov):
 #
-#   server  Cloud Run service figentra-twenty (infra/gcp-modules/cloud-run-service): the API and the web
+#   server  Cloud Run service figentra-twenty (infra/modules/gcp/cloud-run-service): the API and the web
 #           app; its entrypoint runs the database migrations, Twenty's upgrade command and the cron job
 #           registration before it serves; exactly one instance (min 1, max 1).
-#   worker  Cloud Run worker pool figentra-twenty-worker (infra/gcp-modules/cloud-run-worker-pool):
+#   worker  Cloud Run worker pool figentra-twenty-worker (infra/modules/gcp/cloud-run-worker-pool):
 #           BullMQ jobs (mail, workflows, logic functions, cron jobs); always one instance, no URL, nobody
 #           can call it. It never migrates and never registers cron jobs (the server does both).
 #
@@ -142,7 +142,7 @@ locals {
 # --- server -------------------------------------------------------------------------------------------
 
 module "server" {
-  source = "../../gcp-modules/cloud-run-service"
+  source = "../cloud-run-service"
   count  = var.serve ? 1 : 0
 
   project               = var.project
@@ -189,7 +189,7 @@ module "server" {
 # --- worker -------------------------------------------------------------------------------------------
 
 module "worker" {
-  source = "../../gcp-modules/cloud-run-worker-pool"
+  source = "../cloud-run-worker-pool"
   count  = var.serve ? 1 : 0
 
   project               = var.project

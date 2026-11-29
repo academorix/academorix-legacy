@@ -1143,7 +1143,16 @@ describe("review fixes (#887)", () => {
   it("H2: the CloudFormation execution policy denies keys, unnamed users and secret values; its users are ours", () => {
     const policy = JSON.parse(
       readFileSync(
-        join(import.meta.dirname, "..", "bootstrap", "cdk-execution-policy.json"),
+        join(
+          import.meta.dirname,
+          "..",
+          "..",
+          "..",
+          "..",
+          "bootstrap",
+          "aws",
+          "cdk-execution-policy.json",
+        ),
         "utf8",
       ),
     );
@@ -1194,7 +1203,12 @@ describe("review fixes (#887)", () => {
 describe("permissions boundary and the CloudFormation execution policy (#887 re-review)", () => {
   const BOUNDARY = "academorix-cdk-boundary";
   const load = (f: string) =>
-    JSON.parse(readFileSync(join(import.meta.dirname, "..", "bootstrap", f), "utf8")) as {
+    JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, "..", "..", "..", "..", "bootstrap", "aws", f),
+        "utf8",
+      ),
+    ) as {
       Statement: any[];
     };
   const exec = load("cdk-execution-policy.json");

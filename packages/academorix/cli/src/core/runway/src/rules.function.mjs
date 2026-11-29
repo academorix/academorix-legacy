@@ -16,7 +16,7 @@
 //   D1  E  personal / special data only in the root's regions (or a named exception); edge / none only for data none; W region unknown
 //   D2  E  data other than none needs a backup (on the unit, or on the component)
 //   D3  E  `needs[].provided-by`, `uses[]` and the root's `shared:` entries all resolve
-//   D4  E  an image's tag and digest equal the ones in infra/platform/src/constructs/images.ts (skipped when absent)
+//   D4  E  an image's tag and digest equal the ones in infra/stacks/academorix/platform/src/constructs/images.ts (skipped when absent)
 //   M1  E  a `managed:` entry with data other than none has a backup; W an unknown region on personal data
 //   T1  W  derived triggers differ from `legacy.triggers` (needs ./derive.function.mjs; skipped when it is missing)
 //   T2  E  dependency closure: a unit with a package.json reads (relative import, `new URL(.., import.meta.url)`, a `../` path in a
@@ -42,9 +42,12 @@ try {
 }
 
 const ROOT_FILE = "runway.yaml";
-const IMAGES_TS = "infra/platform/src/constructs/images.ts";
+const IMAGES_TS = "infra/stacks/academorix/platform/src/constructs/images.ts";
 // Files that carry a copy of the KS account id (A3).
-const ID_COPIES = ["infra/platform/src/config.ts", ".github/workflows/infra-platform.yml"];
+const ID_COPIES = [
+  "infra/stacks/academorix/platform/src/config.ts",
+  ".github/workflows/infra-platform.yml",
+];
 const STRICT = ["staging", "production"]; // logical environments that only the KS account may serve
 const IMAGE_DIGEST = /sha256:[0-9a-f]{64}/g;
 const TWELVE_DIGITS = /(?<!\d)\d{12}(?!\d)/g;

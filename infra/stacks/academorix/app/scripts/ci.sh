@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# infra/gcp-app/scripts/ci.sh: the shell behind .github/workflows/infra-gcp.yml (ACA-2103).
+# infra/stacks/academorix/app/scripts/ci.sh: the shell behind .github/workflows/infra-gcp.yml (ACA-2103).
 # Kept in one file so the workflow stays readable and the steps are testable without a cloud.
 #
 #   ci.sh ready <env>          exit 0 if envs/<env>.tfvars has every required value; else print why
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPO_DIR="$(cd "$ROOT_DIR/../.." && pwd)"
+REPO_DIR="$(cd "$ROOT_DIR/../../../.." && pwd)"
 cmd="${1:-}"
 env_name="${2:-}"
 case "$env_name" in staging | production) ;; *) echo "usage: ci.sh <cmd> staging|production" >&2; exit 2 ;; esac
@@ -32,8 +32,8 @@ image() {
   project="$(tfvar project)"
   region="$(tfvar region)"
   # The tag is a hash of the image source: the same source always means the same tag, so a plan
-  # shows an image change only when infra/gcp-app/scan/image changed (tags are immutable).
-  tag="src-$(cd "$REPO_DIR" && git ls-files -s infra/gcp-app/scan/image | sha256sum | cut -c1-20)"
+  # shows an image change only when infra/modules/gcp/upload-scan/image changed (tags are immutable).
+  tag="src-$(cd "$REPO_DIR" && git ls-files -s infra/modules/gcp/upload-scan/image | sha256sum | cut -c1-20)"
   echo "${region}-docker.pkg.dev/${project}/academorix-scan/scanner:${tag}"
 }
 
@@ -90,7 +90,7 @@ case "$cmd" in
   image) image ;;
   init)
     cd "$ROOT_DIR"
-    terraform init -input=false -backend-config="envs/${env_name}.gcs.tfbackend"
+    terraform init -input=false -backend-config="envs/${env_name}.tfbackend"
     ;;
   plan)
     cd "$ROOT_DIR"
@@ -105,8 +105,8 @@ case "$cmd" in
     if docker manifest inspect "$ref" >/dev/null 2>&1; then
       echo "image already in the registry: $ref"
     else
-      docker build --pull -t "$ref" "$REPO_DIR/infra/gcp-app/scan/image"
-      node "$REPO_DIR/infra/gcp-app/scan/image/test/smoke.mjs" "$ref"
+      docker build --pull -t "$ref" "$REPO_DIR/infra/modules/gcp/upload-scan/image"
+      node "$REPO_DIR/infra/modules/gcp/upload-scan/image/test/smoke.mjs" "$ref"
       docker push "$ref"
     fi
     ;;

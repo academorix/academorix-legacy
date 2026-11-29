@@ -5,8 +5,8 @@
 **"Academorix"** (made by the owner in the setup window, section 2); other Figentra products get their own
 workspaces later. Mail goes out as `Figentra CRM <crm@figentra.com>`.
 
-Status: **built, not applied.** The code is `infra/figentra-ops/twenty/`, one of the three app modules of the ops root
-`infra/figentra-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `figentra-ops` in Doha
+Status: **built, not applied.** The code is `infra/modules/gcp/twenty/`, one of the three app modules of the ops root
+`infra/stacks/figentra/ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `figentra-ops` in Doha
 (`me-central1`); there is no staging ops infra (owner decision 27 Nov). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 
@@ -34,8 +34,8 @@ not serve yet (cost lever 2: no Redis while neither serves); the secret values s
 
 | Resource | Notes |
 | --- | --- |
-| Cloud Run service `figentra-twenty` (server) | `infra/gcp-modules/cloud-run-service`; API and web app; its entrypoint runs the migrations, `upgrade` and the cron job registration before it serves; exactly one instance (min 1, max 1: those steps must never run twice at once), 1 vCPU / 2 GiB plus the proxy sidecar; probes on `/healthz` |
-| Cloud Run worker pool `figentra-twenty-worker` | `infra/gcp-modules/cloud-run-worker-pool`; `yarn worker:prod`, exactly one instance at all times, 1 vCPU / 2 GiB plus the proxy sidecar; never migrates or registers cron jobs; no URL, no invoker |
+| Cloud Run service `figentra-twenty` (server) | `infra/modules/gcp/cloud-run-service`; API and web app; its entrypoint runs the migrations, `upgrade` and the cron job registration before it serves; exactly one instance (min 1, max 1: those steps must never run twice at once), 1 vCPU / 2 GiB plus the proxy sidecar; probes on `/healthz` |
+| Cloud Run worker pool `figentra-twenty-worker` | `infra/modules/gcp/cloud-run-worker-pool`; `yarn worker:prod`, exactly one instance at all times, 1 vCPU / 2 GiB plus the proxy sidecar; never migrates or registers cron jobs; no URL, no invoker |
 | `roles/run.invoker` for `allUsers` on the server | only when `twenty_public_access = true` (section 2) |
 
 ## 2. Access (CTO rulings, 27 Nov): public only behind Cloudflare Access; the first run through the same load balancer
@@ -85,7 +85,7 @@ The order (each step a tfvars pull request applied by CI; no hand applies):
 
 The generated `*.run.app` address is **closed** (CTO, 27 Nov): ingress is `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`,
 so `crm.figentra.com` through Cloudflare, Access and the load balancer (Cloud Armor: Cloudflare's ranges only)
-is the only way in (`infra/figentra-ops/lb.tf`).
+is the only way in (`infra/stacks/figentra/ops/lb.tf`).
 
 ## 3. Settings (CTO ruling 4)
 
@@ -166,8 +166,8 @@ Infisical (synced to Secret Manager) and then a new revision of the server and t
   `twenty-encryption-key`, apply; once Twenty has re-encrypted, remove the fallback in a second pull request.
 - The Resend key: rotate `ops-resend-smtp-key` (shared with Chatwoot), then new revisions of both apps.
 
-**Upgrade.** Change Twenty's tag and digest in `infra/figentra-ops/images.json` (the same pin as the AWS stack,
-`infra/platform/src/constructs/images.ts`) in a pull request; the mirror copies it; the apply rolls a new
+**Upgrade.** Change Twenty's tag and digest in `infra/stacks/figentra/ops/images.json` (the same pin as the AWS stack,
+`infra/stacks/academorix/platform/src/constructs/images.ts`) in a pull request; the mirror copies it; the apply rolls a new
 server revision, which runs the migrations and `upgrade` once (one instance), and the worker after it. Read
 Twenty's upgrade notes first: some versions must be passed through one at a time. Take an on-demand
 Cloud SQL backup before a production upgrade.

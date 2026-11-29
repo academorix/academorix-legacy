@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ACA-2506: the image job of .github/workflows/infra-gcp-vision.yml (workflow_dispatch with `images` on main)
 // builds the CPU and GPU worker images, pushes them to staging's vision registries and hands their DIGEST
-// references to this script, which pins them in infra/gcp-vision/envs/staging.tfvars for the pull request the
+// references to this script, which pins them in infra/stacks/academorix/vision/envs/staging.tfvars for the pull request the
 // job opens. It changes the values of the two lines `worker_image = "..."` and `gpu_worker_image = "..."` and
 // nothing else, and refuses:
 //   - any file but envs/staging.tfvars, or a tfvars whose project is not academorix-staging (production images

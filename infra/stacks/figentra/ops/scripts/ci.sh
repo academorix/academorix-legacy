@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# infra/figentra-ops/scripts/ci.sh: the shell behind the figentra-ops jobs of .github/workflows/infra-gcp.yml
-# (ACA-2121, ACA-2119, ACA-2122). Same commands as infra/gcp-app/scripts/ci.sh, so the plan and drift
+# infra/stacks/figentra/ops/scripts/ci.sh: the shell behind the figentra-ops jobs of .github/workflows/infra-gcp.yml
+# (ACA-2121, ACA-2119, ACA-2122). Same commands as infra/stacks/academorix/app/scripts/ci.sh, so the plan and drift
 # matrices call either root the same way; testable without a cloud (packages/academorix/cli/__tests__/ci/infra-gcp.test.mjs).
 #
 # PRODUCTION ONLY (owner decision 27 Nov): <env> must be production; staging is refused (exit 2).
@@ -14,7 +14,7 @@
 #   ci.sh images <env>         print "<source>@<digest> <copy>:<tag> <digest>" per image of images.json
 #   ci.sh mirror <env>         copy each pinned upstream image unchanged (same digest) into the environment's
 #                              registry, if not there yet; a tag already holding another digest fails
-#   ci.sh init <env>           terraform init against <env>'s state (envs/<env>.gcs.tfbackend)
+#   ci.sh init <env>           terraform init against <env>'s state (envs/<env>.tfbackend)
 #   ci.sh plan <env> [args]    terraform plan (extra args passed through)
 #   ci.sh apply <env>          terraform apply
 set -euo pipefail
@@ -99,7 +99,7 @@ case "$cmd" in
     ;;
   init)
     cd "$ROOT_DIR"
-    terraform init -input=false -backend-config="envs/${env_name}.gcs.tfbackend"
+    terraform init -input=false -backend-config="envs/${env_name}.tfbackend"
     ;;
   plan)
     cd "$ROOT_DIR"

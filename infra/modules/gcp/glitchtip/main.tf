@@ -4,7 +4,7 @@
 # glitchtip-secret-key (the value is set in Infisical by the owner). No Redis: GlitchTip runs without
 # Valkey (docs/runbooks/gcp-glitchtip.md section 3).
 #
-# The service is the shared infra/gcp-modules/cloud-run-service. Public calls (browsers and phones send
+# The service is the shared infra/modules/gcp/cloud-run-service. Public calls (browsers and phones send
 # events with no Google identity) only through public_invoker = var.public_ingestion, a CTO decision with
 # no default.
 
@@ -23,7 +23,7 @@ module "base" {
 }
 
 module "service" {
-  source = "../../gcp-modules/cloud-run-service"
+  source = "../cloud-run-service"
   count  = var.serve ? 1 : 0
 
   project               = var.project

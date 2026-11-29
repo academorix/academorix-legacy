@@ -3,7 +3,7 @@
 # One stack's failure doesn't stop the others (a broken status page must not hold back a security
 # fix); the script exits non-zero at the end if any failed.
 #
-#   infra/platform/scripts/deploy-stacks.sh StackA StackB -- <cdk context args>
+#   infra/stacks/academorix/platform/scripts/deploy-stacks.sh StackA StackB -- <cdk context args>
 set -uo pipefail
 stacks=()
 while [ $# -gt 0 ] && [ "$1" != "--" ]; do stacks+=("$1"); shift; done

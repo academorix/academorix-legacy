@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ACA-2122: Twenty in the ops Terraform root (infra/figentra-ops/twenty), CTO ruling 4 (27 Nov), read from the
+/* ACA-2122: Twenty in the ops Terraform root (infra/modules/gcp/twenty), CTO ruling 4 (27 Nov), read from the
    files: Cloud Run server + a worker pool, the free self-hosted edition only (never a paid key, nothing
    settable from the admin panel), sign-up closed (open only in a setup window behind Access), LOGIC_FUNCTION_TYPE
    on as the 17 Nov demo findings need (LOCAL, never LAMBDA), telemetry off, Resend SMTP only, nothing public
@@ -31,16 +31,16 @@ const block = (text, start) => {
   throw new Error(`unclosed ${start}`);
 };
 
-const main = stripComments(read("infra/figentra-ops/twenty/main.tf"));
-const tvars = read("infra/figentra-ops/twenty/variables.tf");
-const rootMain = stripComments(read("infra/figentra-ops/main.tf"));
-const rootVars = read("infra/figentra-ops/variables.tf");
+const main = stripComments(read("infra/modules/gcp/twenty/main.tf"));
+const tvars = read("infra/modules/gcp/twenty/variables.tf");
+const rootMain = stripComments(read("infra/stacks/figentra/ops/main.tf"));
+const rootVars = read("infra/stacks/figentra/ops/variables.tf");
 const server = block(main, 'module "server"');
 const worker = block(main, 'module "worker"');
 const env = block(main, "\n  env = {");
 const secretEnv = block(main, "\n  secret_env = {");
 const twentyModule = block(rootMain, 'module "twenty"');
-const tfvars = ["production"].map((f) => [f, read(`infra/figentra-ops/envs/${f}.tfvars`)]);
+const tfvars = ["production"].map((f) => [f, read(`infra/stacks/figentra/ops/envs/${f}.tfvars`)]);
 const everything = [
   ["twenty/main.tf", main],
   ["twenty/variables.tf", stripComments(tvars)],
@@ -50,8 +50,8 @@ const everything = [
 ];
 
 test("server is the shared cloud-run-service module, the worker the shared worker-pool module, both only when serving", () => {
-  assert.match(server, /source\s*=\s*"\.\.\/\.\.\/gcp-modules\/cloud-run-service"/);
-  assert.match(worker, /source\s*=\s*"\.\.\/\.\.\/gcp-modules\/cloud-run-worker-pool"/);
+  assert.match(server, /source\s*=\s*"\.\.\/cloud-run-service"/);
+  assert.match(worker, /source\s*=\s*"\.\.\/cloud-run-worker-pool"/);
   for (const [name, b] of [
     ["server", server],
     ["worker", worker],
@@ -170,7 +170,7 @@ test("telemetry off, no AI provider and no outside processor configured", () => 
     );
   assert.match(env, /SERVER_URL/);
   assert.match(
-    read("infra/figentra-ops/envs/production.tfvars"),
+    read("infra/stacks/figentra/ops/envs/production.tfvars"),
     /^twenty_public_url\s*=\s*"https:\/\/crm\.figentra\.com"$/m,
   );
 });
@@ -200,7 +200,7 @@ test("secrets come from names, never values; the database URL carries no passwor
   assert.doesNotMatch(env, /APP_SECRET|ENCRYPTION_KEY|PASSWORD/);
   assert.match(env, /PG_DATABASE_URL\s*=\s*module\.base\.database_url/);
   assert.match(
-    read("infra/figentra-ops/app-base/outputs.tf"),
+    read("infra/modules/gcp/app-base/outputs.tf"),
     /"postgres:\/\/\$\{urlencode\(google_sql_user\.this\.name\)\}@127\.0\.0\.1:5432\//,
   );
   assert.match(env, /REDIS_URL\s*=\s*var\.redis_url/);
@@ -255,7 +255,7 @@ test("the owner's bootstrap makes the twenty runtime account and its repository;
   const r = spawnSync(
     "bash",
     [
-      join(repo, "infra/gcp-bootstrap.sh"),
+      join(repo, "infra/bootstrap/gcp/bootstrap.sh"),
       "--root",
       "figentra-ops",
       "--env",
@@ -293,7 +293,7 @@ test("the owner's bootstrap makes the twenty runtime account and its repository;
   );
   assert.match(run, /^\+ gcloud projects add-iam-policy-binding figentra-ops /);
   assert.match(run, /--condition=None --quiet$/);
-  for (const m of read("infra/figentra-ops/twenty/main.tf").matchAll(
+  for (const m of read("infra/modules/gcp/twenty/main.tf").matchAll(
     /^\s*name\s*=\s*"(figentra-twenty[^"]*)"/gm,
   ))
     assert.ok(m[1].startsWith("figentra-twenty"), m[1]);

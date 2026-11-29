@@ -6,13 +6,13 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 
 | Piece | What | Who |
 | --- | --- | --- |
-| Uptime monitors + staging twins | `infra/platform/config/betterstack.json` is the list: website, console, API `/health` (expect 200 with `{"ok":true}`; a database failure answers 5xx), API `/health/deep`, sign-in `/auth/ok`, ops console, help centre and academy websites, each with a `staging.` (or `academorix.online`) twin. `node infra/platform/scripts/betterstack-sync.mjs` plans the changes (dry run); `--apply` creates the missing monitors and aligns the rest. It never deletes or pauses one | Engineering keeps the file; a person runs the sync with the token for that one command |
+| Uptime monitors + staging twins | `infra/stacks/academorix/platform/config/betterstack.json` is the list: website, console, API `/health` (expect 200 with `{"ok":true}`; a database failure answers 5xx), API `/health/deep`, sign-in `/auth/ok`, ops console, help centre and academy websites, each with a `staging.` (or `academorix.online`) twin. `node infra/stacks/academorix/platform/scripts/betterstack-sync.mjs` plans the changes (dry run); `--apply` creates the missing monitors and aligns the rest. It never deletes or pauses one | Engineering keeps the file; a person runs the sync with the token for that one command |
 | Heartbeats | Notifications sender (5 min, grace 5 min), emergency alerts sender (5 min, grace 2 min), scheduled jobs (1 h, grace 10 min); production only, URLs in the Encore secrets `BetterStackHeartbeat*` (`services/README.md`). The sync reports a missing or changed one and never creates it | Done 25 Nov |
 | Status page | Better Stack status page, custom domain `status.academorix.com` (CNAME in Cloudflare DNS, DNS only); the landing already links to `STATUS_URL` in `apps/landing/lib/marketing/site.ts` | Done |
 | Alert policy | A failure must be seen from at least 2 regions (eu, us, as, au; confirmation period 60 s) before an incident opens. **Production** pages the on-call by **phone call and email**; **staging** alerts by **email and push** only. Set per monitor by the sync from `alertPolicy` in the file | CTO decision, 26 Nov |
 | On-call | The owner (interim) until the senior engineer hire (FIG-83). No separate alert mailbox | CTO decision, 26 Nov |
 | AWS alarms | The infra alerts topic `academorix-infra-alerts` (me-central-1: CloudTrail, GuardDuty, Config, ops data and upload-scan alarms) sends to Better Stack's **Amazon CloudWatch** integration over HTTPS, so no personal inbox subscription has to be confirmed. The owner puts the integration's endpoint in `BETTERSTACK_CLOUDWATCH_URL` (`docs/runbooks/infra-platform.md` §4); the next infra deploy swaps the alert-email subscription for it | Code done; endpoint: owner |
-| Post-deploy smoke | `node infra/platform/scripts/post-deploy-smoke.mjs <prod\|staging> [--surface api,web,…]` probes the same checks once, the way the monitors do, with retries. `backend.yml` runs it (surface `api`) and `frontends.yml` runs it (the apps deployed) after every production deploy and every classic-staging deploy; a red check fails the run | Automatic |
+| Post-deploy smoke | `node infra/stacks/academorix/platform/scripts/post-deploy-smoke.mjs <prod\|staging> [--surface api,web,…]` probes the same checks once, the way the monitors do, with retries. `backend.yml` runs it (surface `api`) and `frontends.yml` runs it (the apps deployed) after every production deploy and every classic-staging deploy; a red check fails the run | Automatic |
 | Backend signals | Encore Cloud tracing, metrics, logs (Encore MCP `trace_list`, `metrics_query`) | Claude (read-only) |
 | Business-type gate fails open | When an academy's business type can't be read (no academy row, or tenancy unreachable), the type gate (`makeTypeGate`: medical, medical records, front desk) and config's `moduleFlag` let the module in: the type decides what an academy shows, not who may see it, and every endpoint's permission checks still apply (FIG-88, 28 Nov). Each such decision writes one warn line with code `module_type_unknown` (fields `module`, `reason` = `no_row` or `tenancy_error`, `tenantId`; never a name): watch it in the Encore Cloud logs (Encore MCP `telemetry_logs_aggregate`, grouped by `module` and `reason`); a run of `tenancy_error` means tenancy is down or slow | Automatic; the on-call watches |
 
@@ -30,7 +30,7 @@ When the monitors confirm a failure (section 1: 2 failed checks from 2 regions),
 
 Why: a cause, an impact on data or an all-clear is a statement the company makes. A monitor can say a check failed; it cannot know why, who is affected, or that it is over. A suspected data exposure never goes on the status page automatically (section 2 step 4, and `docs/policies/legal/`).
 
-Setup (**You**, in the Better Stack status-page settings): switch on the automatic incident from a confirmed monitor with the fixed "Investigating" text above, and switch off automatic updates and automatic resolve. The self-hosted Gatus page (`infra/platform/config/gatus.yaml`) shows check results only and posts no incident text at all.
+Setup (**You**, in the Better Stack status-page settings): switch on the automatic incident from a confirmed monitor with the fixed "Investigating" text above, and switch off automatic updates and automatic resolve. The self-hosted Gatus page (`infra/stacks/academorix/platform/config/gatus.yaml`) shows check results only and posts no incident text at all.
 
 ## 2. Incident steps
 
@@ -59,9 +59,9 @@ only; never production. Each step is a workflow run, so nothing deploys from a l
 1. **Note the targets.** The SHA staging serves now (`curl -s https://staging.api.academorix.com/health`, or
    the Encore MCP `rollout_list`) is `GOOD`; the commit before it on main is `PREV`. Note the console and
    landing Worker versions (`wrangler deployments list` per app).
-2. **Green before.** `node infra/platform/scripts/post-deploy-smoke.mjs staging`: every check passes.
+2. **Green before.** `node infra/stacks/academorix/platform/scripts/post-deploy-smoke.mjs staging`: every check passes.
 3. **Roll the frontends back.** `pnpm academorix deploy rollback-frontends staging all`, then
-   `node infra/platform/scripts/post-deploy-smoke.mjs staging --surface web,console,help,ops`.
+   `node infra/stacks/academorix/platform/scripts/post-deploy-smoke.mjs staging --surface web,console,help,ops`.
 4. **Roll the backend back.** `pnpm academorix deploy rollback-backend staging <PREV>`; the run waits until
    `/health` reports `PREV` and runs the post-deploy smoke itself. Time it from the command to a green smoke.
 5. **Roll forward.** `pnpm academorix deploy rollback-backend staging <GOOD>` and run `frontends` on main

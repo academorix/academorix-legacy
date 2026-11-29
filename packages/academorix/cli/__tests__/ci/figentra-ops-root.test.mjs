@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ACA-2121 / ACA-2119 / ACA-2122: the shared rules of the ops Terraform root (infra/figentra-ops), read from the
+/* ACA-2121 / ACA-2119 / ACA-2122: the shared rules of the ops Terraform root (infra/stacks/figentra/ops), read from the
    files (CTO rulings 1-2 and the project-boundary ruling, 27 Nov): production only (owner decision 27 Nov:
    no staging ops infra) in the ops tools' own project in Doha (figentra-ops), one module per app, one shared private Cloud
    SQL with a database and IAM user per app, one shared private Redis for Chatwoot and Twenty on separate
@@ -14,8 +14,13 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
-const root = join(repo, "infra/figentra-ops");
-const read = (p) => readFileSync(join(root, p), "utf8");
+const root = join(repo, "infra/stacks/figentra/ops");
+const MODULE_DIRS = ["app-base", "glitchtip", "twenty", "chatwoot"];
+const read = (p) =>
+  readFileSync(
+    MODULE_DIRS.includes(p.split("/")[0]) ? join(repo, "infra/modules/gcp", p) : join(root, p),
+    "utf8",
+  );
 const stripComments = (t) =>
   t
     .split("\n")
@@ -40,7 +45,10 @@ const block = (text, start) => {
   throw new Error(`unclosed ${start}`);
 };
 const apps = ["glitchtip", "chatwoot", "twenty"];
-const all = tfFiles().map((f) => [f, stripComments(read(f))]);
+const all = [
+  ...tfFiles(),
+  ...MODULE_DIRS.flatMap((m) => tfFiles(join(repo, "infra/modules/gcp", m), m)),
+].map((f) => [f, stripComments(read(f))]);
 const vars = read("variables.tf");
 
 test("production only, in the ops tools' own project in me-central1: figentra-ops", () => {
@@ -56,11 +64,11 @@ test("production only, in the ops tools' own project in me-central1: figentra-op
   assert.match(prod, /^project\s*=\s*"figentra-ops"$/m);
   assert.match(prod, /^region\s*=\s*"me-central1"$/m);
   assert.deepEqual(readdirSync(join(root, "envs")).sort(), [
-    "production.gcs.tfbackend",
+    "production.tfbackend",
     "production.tfvars",
   ]);
   assert.equal(
-    read("envs/production.gcs.tfbackend"),
+    read("envs/production.tfbackend"),
     'bucket = "figentra-ops-tfstate"\nprefix = "figentra-ops"\n',
   );
   // neither app project (academorix-prod: children's data; academorix-staging: Encore and the scanner)
@@ -72,7 +80,11 @@ test("production only, in the ops tools' own project in me-central1: figentra-op
 test("one module per app, each on ../app-base, called from the root", () => {
   const main = stripComments(read("main.tf"));
   for (const app of apps) {
-    assert.match(main, new RegExp(`module "${app}" \\{\\s*source\\s*=\\s*"\\./${app}"`), app);
+    assert.match(
+      main,
+      new RegExp(`module "${app}" \\{\\s*source\\s*=\\s*"\\.\\./\\.\\./\\.\\./modules/gcp/${app}"`),
+      app,
+    );
     const m = block(stripComments(read(`${app}/main.tf`)), 'module "base"');
     assert.match(m, /source\s*=\s*"\.\.\/app-base"/, app);
     assert.match(m, new RegExp(`app\\s*=\\s*"${app}"`), app);
@@ -272,7 +284,10 @@ test("images: pinned by digest, mirrored into this project's registry, the same 
     assert.match(v.repository, /^figentra-[a-z-]+$/, k);
   }
   for (const app of apps) assert.equal(images[app].repository, `figentra-${app}`, app);
-  const aws = readFileSync(join(repo, "infra/platform/src/constructs/images.ts"), "utf8");
+  const aws = readFileSync(
+    join(repo, "infra/stacks/academorix/platform/src/constructs/images.ts"),
+    "utf8",
+  );
   for (const app of apps) {
     const pin = aws.match(new RegExp(`${app}:\\s*"([^"]+)"`))?.[1];
     const [repoTag, digest] = pin.split("@");
@@ -311,10 +326,10 @@ test("nothing serves by accident: serve defaults to none and the committed tfvar
 
 test("the shared Cloud Run module: allUsers only through public_invoker; the proxy signs in with IAM over the private address", () => {
   const mod = stripComments(
-    readFileSync(join(repo, "infra/gcp-modules/cloud-run-service/main.tf"), "utf8"),
+    readFileSync(join(repo, "infra/modules/gcp/cloud-run-service/main.tf"), "utf8"),
   );
   const mvars = readFileSync(
-    join(repo, "infra/gcp-modules/cloud-run-service/variables.tf"),
+    join(repo, "infra/modules/gcp/cloud-run-service/variables.tf"),
     "utf8",
   );
   assert.equal((mod.match(/allUsers/g) ?? []).length, 1);
@@ -333,7 +348,7 @@ test("the shared Cloud Run module: allUsers only through public_invoker; the pro
   );
   // the scanner (gcp-app) still never sets the public switch
   assert.doesNotMatch(
-    readFileSync(join(repo, "infra/gcp-app/scan/main.tf"), "utf8"),
+    readFileSync(join(repo, "infra/modules/gcp/upload-scan/main.tf"), "utf8"),
     /public_invoker/,
   );
 });

@@ -146,7 +146,7 @@ export interface GcpScanDeps {
   generation: (objectKey: string) => Promise<string | null>;
 }
 
-/** A GCS generation as the scanner accepts it: a positive decimal int64 (infra/gcp-app/scan/image/lib.mjs). */
+/** A GCS generation as the scanner accepts it: a positive decimal int64 (infra/modules/gcp/upload-scan/image/lib.mjs). */
 export const GCS_GENERATION = /^[1-9][0-9]{0,19}$/;
 
 /**

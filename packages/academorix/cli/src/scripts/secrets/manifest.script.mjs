@@ -9,7 +9,7 @@
 //                                                      one |-separated line per sync call (sync.sh)
 //
 // Coverage: every secret("…") under services/, every Worker secret binding read by an app's runtime
-// code, every `secrets.X` in .github/ and every entry of infra/platform/scripts/sync-secrets.sh has
+// code, every `secrets.X` in .github/ and every entry of infra/stacks/academorix/platform/scripts/sync-secrets.sh has
 // a row (manifest.test.mjs runs the same check).
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -191,9 +191,12 @@ export function workflowSecrets(root) {
   return found;
 }
 
-/** The MAP table of infra/platform/scripts/sync-secrets.sh: name|region|secret id. */
+/** The MAP table of infra/stacks/academorix/platform/scripts/sync-secrets.sh: name|region|secret id. */
 export function awsMap(root) {
-  const text = readFileSync(join(root, "infra/platform/scripts/sync-secrets.sh"), "utf8");
+  const text = readFileSync(
+    join(root, "infra/stacks/academorix/platform/scripts/sync-secrets.sh"),
+    "utf8",
+  );
   const block = text.match(/^MAP="\n([\s\S]*?)\n"$/m)?.[1] ?? "";
   return block
     .split("\n")
@@ -280,7 +283,9 @@ export function coverage(m, { declared, bindings, workflow, aws }) {
     if (!have.has(k)) problems.push(`sync-secrets.sh entry ${k} has no aws row`);
   for (const k of have)
     if (!want.has(k))
-      problems.push(`aws row ${k} is not in infra/platform/scripts/sync-secrets.sh MAP`);
+      problems.push(
+        `aws row ${k} is not in infra/stacks/academorix/platform/scripts/sync-secrets.sh MAP`,
+      );
   return problems;
 }
 

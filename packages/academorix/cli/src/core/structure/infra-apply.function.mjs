@@ -42,7 +42,8 @@ export function applyInfraMoves(root, plan, { only } = {}) {
 
 /** `infra/gcp-app/scan/image` (a file, a folder, a prefix of either) -> its new text; unchanged when no rule applies. */
 export function mapTextPath(p) {
-  const direct = mapFile(p);
+  // a bare folder (no trailing file) is read as a folder first: `infra/figentra-ops/app-base` is a module
+  const direct = mapDir(p) ?? mapFile(p);
   if (direct) return direct;
   const parts = p.split("/");
   for (let n = parts.length; n >= 2; n--) {
@@ -104,6 +105,28 @@ export function rewriteInfraReferences(root, plan, { dry = false } = {}) {
     // 1. the old paths named in text
     text = text.replace(OLD_PATH, (p) => mapTextPath(p));
     text = text.replaceAll(".gcs.tfbackend", ".tfbackend");
+    // a path built from separate string parts: join(root, "infra", "gcp-vision", "envs")
+    if (CODE.test(file))
+      text = text.replace(/(["'])infra\1((?:\s*,\s*(["'])[^"'/\\\n]+\3)+)/g, (m, q1, rest) => {
+        const parts = ["infra", ...[...rest.matchAll(/["']([^"']+)["']/g)].map((x) => x[1])];
+        const mapped = mapTextPath(parts.join("/"));
+        return mapped === parts.join("/")
+          ? m
+          : mapped
+              .split("/")
+              .map((x) => `${q1}${x}${q1}`)
+              .join(", ");
+      });
+    // the same inside a regex source: infra\/figentra-ops\/scripts\/ci\.sh
+    if (CODE.test(file))
+      text = text.replace(
+        /infra\\\/(?:gcp-modules|figentra-ops|gcp-app|gcp-vision|platform|gcp-bootstrap\\\.sh)(?:\\\/[\w.\\\-/*]*[\w])?/g,
+        (m) => {
+          const plain = m.replace(/\\/g, "");
+          const mapped = mapTextPath(plain);
+          return mapped === plain ? m : mapped.replace(/[./]/g, "\\$&");
+        },
+      );
 
     // 2. relative paths and `source = "../x"` lines of a file that moved, or that point at something that moved
     const fix = (s) => {

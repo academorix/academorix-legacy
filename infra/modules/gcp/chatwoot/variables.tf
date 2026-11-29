@@ -32,7 +32,7 @@ variable "retention_days" {
 }
 
 variable "image" {
-  description = "Chatwoot from this project's figentra-chatwoot registry, pinned by digest (../images.json)."
+  description = "Chatwoot from this project's figentra-chatwoot registry, pinned by digest (../../../stacks/figentra/ops/images.json)."
   type        = string
   validation {
     condition     = can(regex("^[a-z0-9-]+-docker\\.pkg\\.dev/[a-z0-9-]+/figentra-chatwoot/chatwoot:[^@]+@sha256:[0-9a-f]{64}$", var.image))
@@ -85,7 +85,7 @@ variable "smtp_secret_id" {
 }
 
 variable "ingress" {
-  description = "Cloud Run ingress of the public service, from the root's run_ingress. CTO (27 Nov): INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER, so the *.run.app address is closed and the only way in is the external HTTPS load balancer behind Cloudflare (../lb.tf); the root refuses any other value while an app serves or is public."
+  description = "Cloud Run ingress of the public service, from the root's run_ingress. CTO (27 Nov): INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER, so the *.run.app address is closed and the only way in is the external HTTPS load balancer behind Cloudflare (../../../stacks/figentra/ops/lb.tf); the root refuses any other value while an app serves or is public."
   type        = string
   validation {
     condition     = contains(["INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER", "INGRESS_TRAFFIC_INTERNAL_ONLY", "INGRESS_TRAFFIC_ALL"], var.ingress)

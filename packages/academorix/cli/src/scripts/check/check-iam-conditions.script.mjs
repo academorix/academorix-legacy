@@ -3,7 +3,7 @@
 // resource.type / resource.service / request.time, comparisons, &&, || and !. A function outside that set
 // (`resource.name.contains("/jobs/x/")`) is refused by Google when the binding is written ("undeclared reference
 // to 'contains'"), so a bootstrap stops half-way on the owner's machine and Terraform fails at apply, never at
-// validate or plan. The staging run of infra/gcp-vision/scripts/bootstrap.sh stopped that way on 28 Nov (ACA-2506).
+// validate or plan. The staging run of infra/stacks/academorix/vision/scripts/bootstrap.sh stopped that way on 28 Nov (ACA-2506).
 //
 // This check lists every IAM condition under infra/ and fails on a function IAM Conditions reject:
 //   - *.sh: every `expression=...` (the value of `--condition=` or a variable that holds one), every YAML

@@ -21,9 +21,9 @@ infra/
   gcp-app/                      root: resources in the app projects
     versions.tf                 Terraform 1.17.1 (mise.toml), google provider ~> 8.10.0 (.terraform.lock.hcl)
     envs/staging.tfvars         academorix-staging, europe-west1
-    envs/staging.gcs.tfbackend  state: gs://academorix-staging-tfstate/gcp-app (versioned, own project)
+    envs/staging.tfbackend  state: gs://academorix-staging-tfstate/gcp-app (versioned, own project)
     envs/production.tfvars      academorix-prod, me-central1
-    envs/production.gcs.tfbackend  state: gs://academorix-prod-tfstate/gcp-app
+    envs/production.tfbackend  state: gs://academorix-prod-tfstate/gcp-app
     scripts/ci.sh               the workflow's shell (ready, image, init, plan, apply, push-image)
     scan/                       module: the scanner (bucket read grant + Cloud Run service)
       image/                    the container: Dockerfile, clamd.conf, freshclam.conf, server.mjs, tests
@@ -48,7 +48,7 @@ an image from any other project's registry.
 
 Image: `clamav/clamav:1.5.5` pinned by digest (Alpine 3.24, signatures bundled), plus the `node`
 binary from `node:24.22.0-alpine3.24` pinned by digest. Node built-ins only, no npm packages. Tags in
-the registry are `src-<hash of infra/gcp-app/scan/image>` and immutable, so a plan shows an image
+the registry are `src-<hash of infra/modules/gcp/upload-scan/image>` and immutable, so a plan shows an image
 change only when the image source changed. Cloud Run pulls only from the project's own registry.
 
 ## 3. Bootstrap (owner, once per project, about 15 minutes)
@@ -71,15 +71,15 @@ change only when the image source changed. Cloud Run pulls only from the project
 Prerequisites: `gcloud` signed in as an owner of the project. Read the printed commands first:
 
 ```bash
-infra/gcp-bootstrap.sh --env staging --dry-run
-infra/gcp-bootstrap.sh --env production --dry-run
+infra/bootstrap/gcp/bootstrap.sh --env staging --dry-run
+infra/bootstrap/gcp/bootstrap.sh --env production --dry-run
 ```
 
 Then, for each project (staging first):
 
 ```bash
-infra/gcp-bootstrap.sh --env staging    --care-files-bucket <staging care-files bucket>
-infra/gcp-bootstrap.sh --env production --care-files-bucket <production care-files bucket>
+infra/bootstrap/gcp/bootstrap.sh --env staging    --care-files-bucket <staging care-files bucket>
+infra/bootstrap/gcp/bootstrap.sh --env production --care-files-bucket <production care-files bucket>
 ```
 
 (If the bucket name isn't known yet, run without `--care-files-bucket`, then again with it; the script
@@ -123,7 +123,7 @@ gcloud run deploy academorix-scan --image=us-docker.pkg.dev/cloudrun/container/h
 ```
 
 It is Google's public sample image with **no invoker** (nobody can call it) and no access to any bucket. The
-first CI apply adopts it (the `import` block in `infra/gcp-app/main.tf`), sets the scanner image, settings,
+first CI apply adopts it (the `import` block in `infra/stacks/academorix/app/main.tf`), sets the scanner image, settings,
 deletion protection and Encore's `run.invoker`, all as in-place updates. Once the service is in state the
 import block does nothing. A future change that would **replace** the service (its name or region) cannot
 apply: deletion protection refuses it and `tf-deploy` cannot create a service; such a change starts with a
@@ -185,7 +185,7 @@ Set in `envs/<env>.tfvars` by a one-line PR each (CI skips an environment with a
 
 ## 5a. Hard conditions of an apply (ACA-2149)
 
-`infra/gcp-app/scripts/ci.sh ready-apply <env>` runs before the production apply (the `ready` step of
+`infra/stacks/academorix/app/scripts/ci.sh ready-apply <env>` runs before the production apply (the `ready` step of
 `apply-production`) and refuses with every reason at once. Staging applies, plans and drift checks keep
 the plain `ready` check, so a pull request still shows its plan while a production apply is held; the
 two "Both" rows are repeated for staging by Terraform's variable validation, not by the shell.
@@ -227,7 +227,7 @@ accept PDF and images only; a `.txt` is refused before any scan) through the sta
 minute or two it must end `infected` ("Failed the virus scan and was removed"), never downloadable.
 Upload a normal PDF: it must become `clean` ("Ready") and open. A password-protected PDF:
 `unscannable` ("Couldn't be checked for viruses (password-protected?) and was removed").
-The container smoke test (`infra/gcp-app/scan/image/test/smoke.mjs`) runs the same checks against
+The container smoke test (`infra/modules/gcp/upload-scan/image/test/smoke.mjs`) runs the same checks against
 a fake bucket in every CI run.
 
 ## 8. Signatures and rate limits
@@ -283,8 +283,8 @@ What the repository says (config and docs read, nothing changed, no cloud comman
 
 | Service | Request timeout | Where |
 | --- | --- | --- |
-| Scanner (`academorix-scan`, Cloud Run) | 100 s (the backend waits 90 s) | `infra/gcp-app/scan/main.tf` `timeout_seconds = 100` |
-| Any other service built with the module | 60 s default | `infra/gcp-modules/cloud-run-service/variables.tf` `timeout_seconds` |
+| Scanner (`academorix-scan`, Cloud Run) | 100 s (the backend waits 90 s) | `infra/modules/gcp/upload-scan/main.tf` `timeout_seconds = 100` |
+| Any other service built with the module | 60 s default | `infra/modules/gcp/cloud-run-service/variables.tf` `timeout_seconds` |
 | **The Encore API service on `production-gcp`** (project `academorix-prod`, region `me-central1`) | **not set in this repository** | the Cloud Run service is created by Encore Cloud's GCP deploy; no Terraform, workflow or runbook here states its `timeoutSeconds` |
 
 So the gateway timeout of `production-gcp` is **not recorded anywhere in config or docs**. Cloud
@@ -312,8 +312,8 @@ ruling (27 Nov) and the owner's **production-only** and **Figentra-wide** decisi
 | **Figentra Desk** | Chatwoot v4.19.1 | `desk.figentra.com` (widget and API paths Bypass per the v4.19.1 list, later) | the inbox "Academorix Support" (and a staging test inbox) |
 | **Figentra CRM** | Twenty v2.57.1 | `crm.figentra.com` | the workspace "Academorix" |
 
-The root moved from `infra/gcp-ops` (`academorix-ops`) to `infra/figentra-ops` (`figentra-ops`) on 27 Nov with
-`git mv`, before anything was applied, so no state, project or resource is renamed in the cloud. The code is `infra/figentra-ops/`, one module
+The root moved from `infra/gcp-ops` (`academorix-ops`) to `infra/stacks/figentra/ops` (`figentra-ops`) on 27 Nov with
+`git mv`, before anything was applied, so no state, project or resource is renamed in the cloud. The code is `infra/stacks/figentra/ops/`, one module
 per app on a shared platform (network, one Cloud SQL instance, one Memorystore, the Resend key's secret). Each
 app has its own runbook: `gcp-glitchtip.md`, `gcp-chatwoot.md`, `gcp-twenty.md`. Costs: `figentra-ops-cost.md`.
 
@@ -340,7 +340,7 @@ ops apps' names inside a shared project. The ops project therefore holds the ops
 (children's data), never `academorix-staging` (Encore and the scanner), never the old `academorix-ops`. The owner's first run (27 Nov) targeted
 `academorix-staging` (`europe-west1`); what it left there is removed by §13.4.
 
-### 13.1 What `infra/gcp-bootstrap.sh --root figentra-ops --env production` makes
+### 13.1 What `infra/bootstrap/gcp/bootstrap.sh --root figentra-ops --env production` makes
 
 Idempotent; `--dry-run` prints every command and changes nothing (CI runs it that way on every PR). For this
 root the script accepts exactly `figentra-ops` in `me-central1`, refuses `--env staging`, and never creates a
@@ -391,21 +391,21 @@ the plan makes; the load-balancer roles cover `lb.tf` (with Cloud Run's `run.adm
 first apply runs with `serve = {}` (platform, data layer and the three certificates only), so a refusal there
 touches no running app.
 
-**The way in: the load-balancer path** (CTO, 27 Nov; `infra/figentra-ops/lb.tf`). Every ops service runs with
+**The way in: the load-balancer path** (CTO, 27 Nov; `infra/stacks/figentra/ops/lb.tf`). Every ops service runs with
 ingress `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`, so its `*.run.app` address is closed; the only way in is
 Cloudflare (proxied DNS on `figentra.com`, Access) → a global external HTTPS load balancer whose Cloud Armor
 policy admits Cloudflare's published ranges only (`cloudflare_ip_ranges` in the tfvars, copied from
 <https://www.cloudflare.com/ips/>, never fetched at plan time) → a serverless NEG per serving app. Each host has a
 Google-managed certificate (Certificate Manager, DNS authorization). Variable validation refuses any serving or
 public app unless the ingress is LB-only, the load balancer is on and the Cloudflare list is not empty, and
-`terraform test` (`infra/figentra-ops/tests/lb.tftest.hcl`, mocked provider, run in CI's `test` job) proves both
+`terraform test` (`infra/stacks/figentra/ops/tests/lb.tftest.hcl`, mocked provider, run in CI's `test` job) proves both
 the refusals and the happy path. DNS and certificate records: `figentra-ops-cloudflare-access.md` §5.
 
 ### 13.2 CI (`infra-gcp.yml`)
 
 | Job | figentra-ops (production only) |
 | --- | --- |
-| `test` | matrix root `figentra-ops`: fmt, `validate -backend=false`, shellcheck of `infra/figentra-ops/scripts/ci.sh`, the production bootstrap dry run |
+| `test` | matrix root `figentra-ops`: fmt, `validate -backend=false`, shellcheck of `infra/stacks/figentra/ops/scripts/ci.sh`, the production bootstrap dry run |
 | `plan` (PR) | matrix `figentra-ops` × production (the staging leg is excluded) with `FIGENTRA_OPS_PRODUCTION_PLAN_SA`, `-lock=false`, one sticky comment |
 | `approve-ops-production` (main) | Only while `FIGENTRA_OPS_APPLY` is `true` (the switch below). `approve-production.yml`, its own `track: figentra-ops`: the owner's `/approve` |
 | `apply-ops-production` | Only while `FIGENTRA_OPS_APPLY` is `true`, after the approval. Environment `production`, `tf-ops-deploy`; `ci.sh ready-apply production` repeats the switch inside the job; then the mirror of the `images.json` pins into `figentra-ops`'s registry (skopeo, `--all --preserve-digests`, digest re-checked) and `terraform apply` |
@@ -424,7 +424,7 @@ look at it.
 
 - **On:** GitHub → the repository → Settings → Secrets and variables → Actions → Variables → New repository
   variable, name `FIGENTRA_OPS_APPLY`, value `true` (or `gh variable set FIGENTRA_OPS_APPLY --body true`). The next push
-  to `main` that touches `infra/figentra-ops`, or `workflow_dispatch` action=apply, opens the approval and, after
+  to `main` that touches `infra/stacks/figentra/ops`, or `workflow_dispatch` action=apply, opens the approval and, after
   `/approve`, applies production.
 - **Off again:** delete the variable on the same page (or `gh variable delete FIGENTRA_OPS_APPLY`), or set it to
   anything but `true`. The next run plans only. An apply already running is not cancelled (never cut a
@@ -433,28 +433,28 @@ look at it.
 
 Until production is bootstrapped (its `FIGENTRA_OPS_PRODUCTION_*` variables unset) or its tfvars lack a decision
 (GlitchTip's `public_ingestion`), its plan, apply and drift steps are skipped with a notice.
-`infra/figentra-ops/scripts/ci.sh ready production` prints why. Since the CTO's access rulings (27 Nov) the committed
+`infra/stacks/figentra/ops/scripts/ci.sh ready production` prints why. Since the CTO's access rulings (27 Nov) the committed
 tfvars carry every decision (`public_ingestion = true`, `chatwoot_public_access = false` with
 `chatwoot_behind_cloudflare_access = false`, `twenty_public_access = false` with `twenty_setup_window = false`),
 so a bootstrapped production plans and applies its data layer; nothing serves until `serve` names an app.
 
 ### 13.3 Owner checklist (about 15 minutes; production only)
 
-1. **Read the dry run** (1 min): `infra/gcp-bootstrap.sh --root figentra-ops --env production --dry-run`. Nothing is
+1. **Read the dry run** (1 min): `infra/bootstrap/gcp/bootstrap.sh --root figentra-ops --env production --dry-run`. Nothing is
    changed.
 2. **Create `figentra-ops` and bootstrap it** (7 min; OWNER steps): create the project in the Figentra
    organization and link the billing account, the two lines from step 0 (`gcloud projects create figentra-ops
    --name='Figentra ops' --organization=289941899649`, `gcloud billing projects link figentra-ops
    --billing-account=<BILLING_ACCOUNT_ID>`; the billing account is the owner's choice), then
-   `infra/gcp-bootstrap.sh --root figentra-ops --env production`, answer `y`, set the three
+   `infra/bootstrap/gcp/bootstrap.sh --root figentra-ops --env production`, answer `y`, set the three
    `gh variable set FIGENTRA_OPS_PRODUCTION_*` lines it prints and record them in Infisical. If a step fails part
    way (for example a new account not visible yet), rerun the same command: it is idempotent and resumes. From
-   now on a merge that touches `infra/figentra-ops` plans production (`ops-apply-off`) but applies nothing until
+   now on a merge that touches `infra/stacks/figentra/ops` plans production (`ops-apply-off`) but applies nothing until
    step 3.
 3. **Cost yes, then the apply switch** (1 min): give the cost yes (`figentra-ops-cost.md` §3 and §7; the first
    apply bills the platform whatever serves). Right after it, set the repository variable
    `FIGENTRA_OPS_APPLY=true`: GitHub → Settings → Secrets and variables → Actions → Variables → New repository
-   variable (or `gh variable set FIGENTRA_OPS_APPLY --body true`). The next merge that touches `infra/figentra-ops` (or
+   variable (or `gh variable set FIGENTRA_OPS_APPLY --body true`). The next merge that touches `infra/stacks/figentra/ops` (or
    `workflow_dispatch` action=apply) opens the production approval; `/approve` applies. To turn it off again:
    delete the variable there (or `gh variable delete FIGENTRA_OPS_APPLY`) or set any other value; the next run plans
    only, an apply already running finishes, and nothing is deleted (§13.2, "The apply switch").

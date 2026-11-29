@@ -88,7 +88,7 @@ unset ACADEMORIX_OPS_TOKEN
 
 The script prints one line per model and exits 0 when the run passes, 1 when it does not, 2 on a
 request error. A `fail` with `not_callable` and HTTP 403 (`AccessDeniedException`) means the IAM user
-behind `BedrockApiKey` lacks that model or the `bedrock-mantle` actions (`infra/platform`
+behind `BedrockApiKey` lacks that model or the `bedrock-mantle` actions (`infra/stacks/academorix/platform`
 `bedrock-access-stack.ts`, deployed through `infra-platform.yml`); 404 means the model is not served on
 Mantle in that Region.
 

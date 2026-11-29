@@ -66,7 +66,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   machine; `BatchRunner` (`batch-runner.ts`, ADR 0045; superseded by ADR 0073, history: video is
   processed on the Cloud Run jobs in Doha or, with the owner's assessments, the EU, never on AWS): AWS
   Batch in AWS `SUPERSEDED_BATCH_REGION` (`infra/video-analysis`, never deployed); `VIDEO_GPU_REGION` is
-  the EU GPU job's region (europe-west4), tied to `infra/gcp-vision` `gpu_region` by tests. **"batch" is refused at selection whatever
+  the EU GPU job's region (europe-west4), tied to `infra/stacks/academorix/vision` `gpu_region` by tests. **"batch" is refused at selection whatever
   is wired** (`runner.ts`, the Doha blur rule); a batch row from before is refused at its signed start
   (it has no Doha blur) and still settles through the poll and the cancel path (`batch.test.ts`). The
   shared protocol below is proven on the Doha CPU job (`worker-protocol.test.ts`). The worker gets

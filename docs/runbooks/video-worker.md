@@ -3,7 +3,7 @@
 > **RETIRED 27 Nov 2026 (Vision runs on GCP).** The AWS GPU stack this runbook sets up is gone from the
 > repository: `infra/video-analysis` was removed and `.github/workflows/video-worker.yml` now only runs the
 > worker's pytest job (workflow name `video-worker-tests`). `workers/video-analysis` stays. Vision's worker
-> runs on Google Cloud (`infra/gcp-vision`). The steps below are history; do not run them.
+> runs on Google Cloud (`infra/stacks/academorix/vision`). The steps below are history; do not run them.
 >
 > **Pre-removal commit:** `18f4e7162d508ce687de79767ec025afab94588a` (the last tree with `infra/video-analysis`).
 >
@@ -15,7 +15,7 @@
 > - If a GitHub Environment or Infisical `/ci` still holds `VIDEO_CI_ROLE_ARN` or `VIDEO_ENCORE_ROLE_ARN`,
 >   delete the entry (a leftover setting, not a resource).
 > - The platform's `academorix-video-worker` budget (US$150) is removed from `AcademorixBudgets`
->   (`infra/platform/src/config.ts` has no `video-worker` component). If the platform stack was deployed
+>   (`infra/stacks/academorix/platform/src/config.ts` has no `video-worker` component). If the platform stack was deployed
 >   earlier with it, the next `infra-platform` deploy (after `/approve`) deletes that budget.
 
 > **Superseded (27 Nov 2026).** The AWS Batch path in sections 1 to 13 and "Costs" is history: ADR 0073
@@ -61,7 +61,7 @@ No `encore secret set` by hand and no `.env` file: values live in Infisical and 
 | 7 | Put the callback secret in Infisical `/services/backend` and sync to Encore | Infisical + your Mac | 10 min |
 | 8 | First deploy (staging) | GitHub Actions | 30–60 min (image build) |
 | 9 | Upload the model weights | your Mac | 5 min |
-| 10 | The platform budgets the `video-worker` component | infra/platform (a PR) | 5 min |
+| 10 | The platform budgets the `video-worker` component | infra/stacks/academorix/platform (a PR) | 5 min |
 | 11 | Check the budget | AWS Budgets | 2 min |
 | 12 | Turn the runner to `batch` (staging), smoke test | Operator console | 15 min |
 | 13 | Production | GitHub Actions + Operator console | 30 min |
@@ -72,7 +72,7 @@ No `encore secret set` by hand and no `.env` file: values live in Infisical and 
   for production). The Encore service assumes the GPU stack's submit role without any key, and that
   only works inside one account (ADR 0045 §5). If staging and production share one account, both
   stacks go there. Today that is account **393764321955**, which the platform infrastructure
-  (`infra/platform`, PR #887, `docs/runbooks/infra-platform.md`) also uses: its bootstrap sets the
+  (`infra/stacks/academorix/platform`, PR #887, `docs/runbooks/infra-platform.md`) also uses: its bootstrap sets the
   account rules every CDK app here follows (steps 4 and 5).
 - **Region: Middle East (UAE) `me-central-1`.** It offers the GPU types the stack uses (`g6.xlarge`:
   1× NVIDIA L4; `g5.xlarge`: 1× A10G). Sources in ADR 0045 §1.
@@ -113,7 +113,7 @@ If Encore later recreates that role (a new ARN), re-run the deploy (step 8) afte
 ## 4. CDK bootstrap: the platform's (once per account, GPU region)
 
 This app does **not** run its own `cdk bootstrap`. The platform bootstrap
-(`infra/platform/scripts/bootstrap.sh`, `docs/runbooks/infra-platform.md` §2) bootstraps the account
+(`infra/stacks/academorix/platform/scripts/bootstrap.sh`, `docs/runbooks/infra-platform.md` §2) bootstraps the account
 with a bounded CloudFormation execution policy and the permissions boundary
 **`academorix-cdk-boundary`**. After it, the account refuses any role created without that boundary,
 any role passed, re-trusted or assumed that isn't named `Academorix*` / `academorix-*` (or the CDK
@@ -264,7 +264,7 @@ us-east-1, ADR 0044 §8 / ADR 0045 §8): one budget per `component` tag, alerts 
 the forecast to the platform's alert email, and the platform already activates the `component`, `env`
 and `app` cost allocation tags. Every resource here is tagged `component=video-worker`.
 
-The platform's `infra/platform/src/config.ts` lists `video-worker` in `COMPONENTS` with a default of
+The platform's `infra/stacks/academorix/platform/src/config.ts` lists `video-worker` in `COMPONENTS` with a default of
 US$150 a month (`DEFAULT_COMPONENT_BUDGET_USD`; `-c budget.video-worker=<amount>` changes it). The
 platform app's next deploy (after `/approve`) creates the budget `academorix-video-worker`. Until it
 is deployed the account budget covers the video worker. The Video Analytics allowance is wired
@@ -411,7 +411,7 @@ For x86 numbers instead, copy the clip and its `LICENCE.txt` into the build box 
 gitignored `workers/video-analysis/.bench/samples/` and ask the lane to run the same command there.
 
 **Not built or applied yet (later steps, owner or CI):** the Artifact Registry repository and the
-Cloud Run job in me-central1 (Terraform in `infra/gcp-app`), the job's own service account and the
+Cloud Run job in me-central1 (Terraform in `infra/stacks/academorix/app`), the job's own service account and the
 `run.jobs.runWithOverrides` / execution read and cancel grant for the Encore service account on that
 job only, the models bucket in me-central1 with the weights uploaded, the CI workflow that builds and
 pushes `Dockerfile.cpu`, the PaddleOCR recogniser in the cloud job (the GPU image lacks it too), the
@@ -421,7 +421,7 @@ priced until the me-central1 rate is read, ACA-907).
 ## The EU GPU job (Cloud Run, europe-west4; ADR 0073 addendum)
 
 Owner decision 27 Nov 2026 (FIG-88): GPU processing in the EU, a US fallback, always disclosed; stored
-data stays in Doha. Infrastructure: `infra/gcp-vision/gpu.tf` and `docs/runbooks/gcp-vision.md` section 10
+data stays in Doha. Infrastructure: `infra/stacks/academorix/vision/gpu.tf` and `docs/runbooks/gcp-vision.md` section 10
 (branch `feat/vision-gcp-infra-2026-11-27`). Everything below is code and docs only: nothing is applied,
 no job exists, every runner flag stays `"fake"` and both new switches stay off.
 
@@ -437,7 +437,7 @@ no job exists, every runner flag stays `"fake"` and both new switches stay off.
 | Disclosure | `processing-place.ts` (`processedIn`), `processed-in-reads.ts`, `ProcessedInNotice` (console, mobile) | "Analysed on secure servers in the EU" (or "in the US") beside every video analysis output: match review (only with results), the phone's results, who is who and family summary, highlight reels, skills scores and boards, trial-day sessions, trialists and clips; only from the succeeded run whose result is shown; nothing for Doha, the demo engine or a run that has not succeeded. The second line says the video stays stored in Qatar (Doha) |
 | Build-context guard | `workers/video-analysis/.dockerignore`, `tests/test_build_context.py` | No footage, weights, data or `.env*` file can reach any worker image; Dockerfiles copy code only |
 
-**An unused grant to remove later.** `infra/gcp-vision/storage.tf` (branch `feat/vision-gcp-infra-2026-11-27`)
+**An unused grant to remove later.** `infra/stacks/academorix/vision/storage.tf` (branch `feat/vision-gcp-infra-2026-11-27`)
 gives the GPU job's account `roles/storage.objectCreator` on the Doha video bucket's `derived/` prefix ("gpu job
 writes job outputs only"), and `gpu.tf`'s header says it writes `result.json` there. The worker never uses it: in
 signed-url mode everything it uploads goes through the API's signed PUT URLs to the job's outputs, and its own
@@ -561,7 +561,7 @@ signs the assessment.
 - **Training and evaluation:** none on academy footage until that use has its own consent purpose and
   its own DPIA row (ADR 0073).
 - **Access:** the API's runtime service account may run the jobs with overrides and read or cancel
-  their executions, nothing else, and nobody else may (authoritative job policies, `infra/gcp-vision`).
+  their executions, nothing else, and nobody else may (authoritative job policies, `infra/stacks/academorix/vision`).
   CI deploys keylessly (workload identity federation).
 - **Sub-processor:** Google Cloud (Cloud Run, Cloud Storage, Artifact Registry, Cloud Logging):
   storage in `me-central1`; processing in `me-central1` or `europe-west4`, and `us-central1` only as the

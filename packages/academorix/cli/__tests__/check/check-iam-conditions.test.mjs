@@ -49,17 +49,19 @@ test("the repository: no IAM condition under infra/ uses a function IAM Conditio
   // The check reads what it should: the vision bootstrap's grants, the bucket policy and its prefix local.
   const files = new Set(sites.map((s) => s.file));
   for (const f of [
-    "gcp-vision/scripts/bootstrap.sh",
-    "gcp-vision/storage.tf",
-    "gcp-vision/main.tf",
-    "gcp-bootstrap.sh",
+    "stacks/academorix/vision/scripts/bootstrap.sh",
+    "stacks/academorix/vision/storage.tf",
+    "stacks/academorix/vision/main.tf",
+    "bootstrap/gcp/bootstrap.sh",
   ])
     assert.ok(files.has(f), `${f} has IAM condition sites`);
   // 14 since ACA-2506 (28 Nov): the worker's and the GPU account's derived/ create bindings went (every
   // derived/ write is an API-signed URL), two terraform condition sites fewer.
   assert.ok(sites.length >= 14, `${sites.length} sites found`);
   const run = sites.find(
-    (s) => s.file === "gcp-vision/scripts/bootstrap.sh" && /\/jobs\/\{job\}\//.test(s.expression),
+    (s) =>
+      s.file === "stacks/academorix/vision/scripts/bootstrap.sh" &&
+      /\/jobs\/\{job\}\//.test(s.expression),
   );
   assert.ok(run, "the vision jobs condition is read");
   assert.equal(

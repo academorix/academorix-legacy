@@ -48,7 +48,7 @@
  * the `${ACTIONS_ID_TOKEN_REQUEST_URL:-}` presence probe) is excused. Any other token request (no
  * audience, a variable one, another one, getIDToken) or any other credential in it still fails.
  * The AWS roles trust only their own workflow file (job_workflow_ref; ACA-2148 pins
- * academorix-infra-plan). The GCP tf-plan account does NOT yet: infra/gcp-bootstrap.sh binds it to
+ * academorix-infra-plan). The GCP tf-plan account does NOT yet: infra/bootstrap/gcp/bootstrap.sh binds it to
  * attribute.repository (any workflow, any ref), so verify's token could also reach that read-only
  * account until ACA-2440 pins the WIF pool to job_workflow_ref (an owner-run bootstrap step).
  *

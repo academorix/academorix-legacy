@@ -1,8 +1,8 @@
-# Platform infrastructure (infra/platform) — owner runbook
+# Platform infrastructure (infra/stacks/academorix/platform) — owner runbook
 
 Everything Academorix runs on AWS outside Encore: the support inbox (Chatwoot), the CRM (Twenty), error
 tracking (GlitchTip), the security baseline, upload malware scanning, budgets, the Bedrock user, the
-status page (Gatus), the Docker Hub pull-through cache and the CI build cache. Code: `infra/platform`
+status page (Gatus), the Docker Hub pull-through cache and the CI build cache. Code: `infra/stacks/academorix/platform`
 (AWS CDK). Pipeline: `.github/workflows/infra-platform.yml`. Decision record and costs:
 `docs/adr/0044-platform-infrastructure-self-hosted-ops.md`.
 
@@ -61,7 +61,7 @@ From the repository root, on `main` after this work has merged:
 
 ```bash
 pnpm install
-ALERT_EMAIL=<the address for infra alerts> bash infra/platform/scripts/bootstrap.sh
+ALERT_EMAIL=<the address for infra alerts> bash infra/stacks/academorix/platform/scripts/bootstrap.sh
 ```
 
 What it does:
@@ -69,7 +69,7 @@ What it does:
 1. Checks the account and region.
 2. Creates two IAM policies and runs `cdk bootstrap` in me-central-1, eu-west-1 and us-east-1 with the first
    **instead of AdministratorAccess**:
-   - **`academorix-cdk-execution`** (`infra/platform/bootstrap/cdk-execution-policy.json`), what CloudFormation
+   - **`academorix-cdk-execution`** (`infra/bootstrap/aws/cdk-execution-policy.json`), what CloudFormation
      may do. It may do what the stacks describe, except:
      - create or change access keys, console passwords, service-specific credentials, SSH keys or signing
        certificates;
@@ -86,7 +86,7 @@ What it does:
        (the one policy the stacks own), so it can't widen a policy attached to someone else's role;
      - edit, re-trust or delete the CDK bootstrap roles (`cdk-hnb659fds-*`);
      - change Organizations, account or billing settings (reads are allowed).
-   - **`academorix-cdk-boundary`** (`infra/platform/bootstrap/permissions-boundary.json`), the permissions boundary
+   - **`academorix-cdk-boundary`** (`infra/bootstrap/aws/permissions-boundary.json`), the permissions boundary
      on **every role and user the stacks create**, including the custom-resource Lambdas (`cdk.json`
      `@aws-cdk/core:permissionsBoundary`; a test checks every role and user in every template). It carries the
      same denies; its secret reads are limited to `academorix/*` (task execution roles need theirs).
@@ -215,7 +215,7 @@ the cache token, the CI cache tokens). These hold a random placeholder until you
 **Copy to AWS** (after the first production deploy created the entries):
 
 ```bash
-bash infra/platform/scripts/sync-secrets.sh          # every name above that exists in Infisical
+bash infra/stacks/academorix/platform/scripts/sync-secrets.sh          # every name above that exists in Infisical
 ```
 
 Values go Infisical → stdin → AWS; nothing is printed or written. Console alternative: AWS console → the
@@ -380,7 +380,7 @@ token it carries. The `ci/affected-tests` branch wires these into `ci.yml`. Arti
 
 ## 11. Every day after
 
-- **Releases:** every merge touching `infra/platform` deploys staging, then opens an approval issue; `/approve` deploys production.
+- **Releases:** every merge touching `infra/stacks/academorix/platform` deploys staging, then opens an approval issue; `/approve` deploys production.
 - **Nightly** (05:23 UAE): drift detection on every stack. Drift opens (or comments on) an issue labelled
   `infra-drift`: someone changed a resource by hand. Undo it in the console, or ask for the change in code and
   approve the deploy. If `main` differs from what is deployed, the job queues a deploy for your approval; if
@@ -389,7 +389,7 @@ token it carries. The `ci/affected-tests` branch wires these into `ci.yml`. Arti
   deploy run). The plan role can't deploy, read objects, read secret values or describe Encore's task definitions.
 - **Rotating a secret:** change it in Infisical → `sync-secrets.sh <NAME>` → **Run workflow** → `deploy`, tick
   **restart** → approve. Tasks read secrets only when they start; `restart` rolls them.
-- **Upgrading an app:** a PR changes the version and digest in `infra/platform/src/constructs/images.ts`; read
+- **Upgrading an app:** a PR changes the version and digest in `infra/stacks/academorix/platform/src/constructs/images.ts`; read
   the app's release notes for migrations first. A failing new version rolls back by itself (circuit breaker).
 - **Cost profile:** repository variable `INFRA_PROFILE=enterprise` adds Multi-AZ, a Valkey replica, a separate
   GlitchTip worker, larger workers, two tunnel connectors and Container Insights; single items are flags too

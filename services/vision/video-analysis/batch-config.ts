@@ -35,7 +35,7 @@ const callbackSecret = secret("VideoWorkerCallbackSecret");
 /**
  * The GPU region: the GPU Cloud Run job (ADR 0073 addendum, owner decision 27 Nov 2026) runs in the
  * EU, europe-west4, and stores nothing there. The same value as `gpu_region` in
- * infra/gcp-vision (variables.tf allows only it; both tfvars set it) and `GPU_REGIONS.eu`
+ * infra/stacks/academorix/vision (variables.tf allows only it; both tfvars set it) and `GPU_REGIONS.eu`
  * (cloudrun-client.ts); batch-client.test.ts ties all three, so they cannot drift.
  */
 export const VIDEO_GPU_REGION = GPU_REGIONS.eu;

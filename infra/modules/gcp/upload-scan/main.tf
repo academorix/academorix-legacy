@@ -1,7 +1,7 @@
 # academorix-scan: clamd on Cloud Run in the environment's own project and region (ACA-2103).
 #
 # - The scanner runs as its own service account, academorix-scan@<project>, created by the owner's
-#   bootstrap (infra/gcp-bootstrap.sh) so the deploy identity never needs to create service accounts.
+#   bootstrap (infra/bootstrap/gcp/bootstrap.sh) so the deploy identity never needs to create service accounts.
 # - The service is first created by that bootstrap too (a placeholder; the root's import block adopts it), so
 #   the deploy identity's Cloud Run grant is on this one service, never the project (CTO ruling 27 Nov).
 # - It may read objects in the care-files bucket only (roles/storage.objectViewer, a bucket-level
@@ -21,7 +21,7 @@ resource "google_storage_bucket_iam_member" "scanner_reads_care_files" {
 }
 
 module "service" {
-  source = "../../gcp-modules/cloud-run-service"
+  source = "../cloud-run-service"
 
   project               = var.project
   region                = var.region

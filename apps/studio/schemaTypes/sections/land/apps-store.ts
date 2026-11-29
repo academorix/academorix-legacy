@@ -13,6 +13,7 @@ import {
   obj,
   objList,
   str,
+  strList,
   text,
   typed,
   typedList,
@@ -39,6 +40,11 @@ const PLANS = ["starter", "pro", "business", "enterprise"].map((value) => ({
 }));
 const SAMPLE_STATES = ["on", "connected", "added"].map((value) => ({ title: value, value }));
 const FRAGMENT_KINDS = ["address", "sender"].map((value) => ({ title: value, value }));
+const RULE_ICONS = ["shield", "lock", "log", "eye", "key"].map((value) => ({
+  title: value,
+  value,
+}));
+const MESSAGE_KINDS = ["email", "text", "chat"].map((value) => ({ title: value, value }));
 
 const shelf = (extra: ReturnType<typeof str>[] = []) => [
   str("title", { required: true }),
@@ -121,6 +127,10 @@ export const appsStoreHome = defineSection(
       [
         str("label", { required: true, description: "The field's name for a screen reader." }),
         str("placeholder", { required: true, description: "Inside the empty field." }),
+        str("placeholderShort", {
+          required: true,
+          description: "Inside the header's narrower field on the other store pages.",
+        }),
         str("key", { required: true, description: "The key that focuses the field: /." }),
         str("try", { required: true, description: "Before the partners offered under the field." }),
         line("results", '"Results for {query}"'),
@@ -158,11 +168,124 @@ export const appsStoreHome = defineSection(
             str("category", { required: true, list: CATEGORIES }),
             str("name", { required: true }),
             str("lede", { required: true, description: "One line under the name." }),
+            str("alsoTitle", {
+              required: true,
+              description: 'The category page\'s "Also useful for reaching families".',
+            }),
+            strList("also", {
+              required: true,
+              max: 4,
+              description:
+                "Catalogue ids of apps filed in other categories that also serve this one (own-domain).",
+            }),
+            str("rulesTitle", {
+              required: true,
+              description: 'The rules panel\'s title: "How these apps treat families".',
+            }),
+            objList(
+              "rules",
+              "appsStoreCategoryRule",
+              [
+                str("icon", { required: true, list: RULE_ICONS }),
+                str("title", { required: true }),
+                str("body", { required: true }),
+              ],
+              {
+                required: true,
+                max: 3,
+                description:
+                  "Facts the product enforces for these apps (the catalogue's disclosures), never a promise.",
+                preview: { select: { title: "title", subtitle: "body" } },
+              },
+            ),
+            objList(
+              "stages",
+              "appsStoreCardStage",
+              [
+                str("app", { required: true, description: "The app's catalogue id (resend)." }),
+                obj(
+                  "fragment",
+                  [
+                    str("kind", { required: true, list: MESSAGE_KINDS }),
+                    str("from", { required: true, description: "The sender." }),
+                    str("via", {
+                      required: true,
+                      description: '"via Academorix", "Text message".',
+                    }),
+                    str("time", { required: true, description: '"16:05".' }),
+                    str("subject", { description: "An email's subject." }),
+                    str("body", { required: true }),
+                    str("badge", { description: 'Under an email: "Delivered".' }),
+                  ],
+                  { required: true },
+                ),
+              ],
+              {
+                description: "Sample messages on the cards' stages; a card with none has no stage.",
+                preview: { select: { title: "app", subtitle: "fragment.body" } },
+              },
+            ),
           ],
           { required: true, min: 7, max: 7, preview: { select: { title: "name" } } },
         ),
       ],
       { required: true },
+    ),
+    obj(
+      "categoryPage",
+      [
+        str("eyebrow", { required: true, description: 'Over the category\'s name: "Category".' }),
+        str("crumbs", {
+          required: true,
+          description: "The breadcrumb's name for a screen reader.",
+        }),
+        str("menu", { required: true, description: 'The header\'s menu: "Categories".' }),
+        obj(
+          "facts",
+          [
+            str("apps", { required: true, description: '"{count} apps". Keep the {tokens}.' }),
+            str("services", { required: true, description: '"Works with {count} services".' }),
+            str("service", { required: true, description: 'One partner: "Works with {name}".' }),
+            str("free", { required: true }),
+            str("paid", { required: true }),
+            str("mixed", { required: true, description: '"Free and paid".' }),
+          ],
+          { required: true },
+        ),
+        obj(
+          "filter",
+          [
+            str("label", {
+              required: true,
+              description: "The filter row's name for a screen reader.",
+            }),
+            str("worksWith", { required: true }),
+            str("all", { required: true }),
+            str("ours", { required: true, description: '"Academorix\'s account".' }),
+            str("price", { required: true }),
+            str("any", { required: true }),
+            str("free", { required: true }),
+            str("paid", { required: true }),
+            str("sort", { required: true, description: 'Before the sort choice: "Sorted".' }),
+            obj("sorts", [str("az", { required: true }), str("free", { required: true })], {
+              required: true,
+            }),
+            str("shown", { required: true, description: '"{count} apps shown" (screen readers).' }),
+            obj(
+              "empty",
+              [
+                str("title", { required: true }),
+                text("body", { required: true, rows: 2 }),
+                str("reset", { required: true }),
+              ],
+              { required: true },
+            ),
+          ],
+          { required: true },
+        ),
+        str("alsoNote", { required: true, description: 'Under "Also useful".' }),
+      ],
+      { required: true, description: "The category page's words (ACA-2604)." },
     ),
     obj(
       "cards",

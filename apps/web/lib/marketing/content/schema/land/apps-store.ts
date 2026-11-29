@@ -44,6 +44,56 @@ export type AppsStorePriceLine =
   | "check"
   | "athlete";
 
+/**
+ * The icon of a category page's rule (board AppsStoreCategory, "How these apps treat families"):
+ * `shield` a consent or protection, `lock` something never carried, `log` a record kept, `eye` what
+ * is read and nothing more, `key` access a person grants.
+ */
+export type AppsStoreRuleIcon = "shield" | "lock" | "log" | "eye" | "key";
+
+/**
+ * One rule of a category page: a fact the product enforces for the apps of the category (from the
+ * catalogue's disclosures and the PII rules of AGENTS.md), never a promise the code does not keep.
+ */
+export interface AppsStoreCategoryRule {
+  _key?: string;
+  icon: AppsStoreRuleIcon;
+  /** The bold line: "Promotions only to adults who said yes". */
+  title: string;
+  /** The muted line under it. */
+  body: string;
+}
+
+/**
+ * The sample message on a card's stage (board AppsStoreCategory): sample words drawn as a small
+ * piece of what a family receives, hidden from assistive technology.
+ *
+ *   email  the sample academy's email: sender, "via Academorix", time, subject, preview, "Delivered"
+ *   text   a text message: the sender name, "Text message", time, the message
+ *   chat   a chat message: the sample academy, "Business account", time, the message
+ */
+export interface AppsStoreMessageFragment {
+  kind: "email" | "text" | "chat";
+  /** The sender: the sample academy, or a text's sender name ("ELITESPORT"). */
+  from: string;
+  /** Under the sender: "via Academorix", "Text message", "Business account". */
+  via: string;
+  /** "16:05". */
+  time: string;
+  /** The subject (`email`). */
+  subject?: string;
+  body: string;
+  /** Under an email: "Delivered". */
+  badge?: string;
+}
+
+/** A card's stage on a category page: the catalogue id of the app and its sample message. */
+export interface AppsStoreCardStage {
+  _key?: string;
+  app: string;
+  fragment: AppsStoreMessageFragment;
+}
+
 export interface AppsStoreCategoryWords {
   _key?: string;
   category: AppsStoreCategoryKey;
@@ -51,6 +101,65 @@ export interface AppsStoreCategoryWords {
   name: string;
   /** One line under the name: "Messages, email and reminders that reach families where they read." */
   lede: string;
+  /** The category page's "Also useful" title: "Also useful for reaching families". */
+  alsoTitle: string;
+  /**
+   * The catalogue ids of apps filed in other categories that also serve this one, in order. An id
+   * the catalogue does not list, or an app of this category, is left out.
+   */
+  also: string[];
+  /** The rules panel's title: "How these apps treat families". */
+  rulesTitle: string;
+  rules: AppsStoreCategoryRule[];
+  /** Sample messages for the cards' stages; a card with none is drawn without a stage. */
+  stages?: AppsStoreCardStage[];
+}
+
+/**
+ * The category page's words (ACA-2604; boards AppsStoreCategory, Dark, Phone P1-P2). `{count}` is
+ * a number of apps or services and `{name}` a partner's product name; the page fills them.
+ */
+export interface AppsStoreCategoryPageWords {
+  /** Over the category's name: "Category". */
+  eyebrow: string;
+  /** The breadcrumb's name for a screen reader: "Breadcrumb". */
+  crumbs: string;
+  /** The header's menu of the categories: "Categories". */
+  menu: string;
+  facts: {
+    /** "{count} apps". */
+    apps: string;
+    /** "Works with {count} services". */
+    services: string;
+    /** One partner: "Works with {name}". */
+    service: string;
+    /** The price mix on the chosen plan. */
+    free: string;
+    paid: string;
+    mixed: string;
+  };
+  filter: {
+    /** The filter row's name for a screen reader: "Filter the apps". */
+    label: string;
+    /** Before the chips: "Works with". */
+    worksWith: string;
+    all: string;
+    /** Our own option: "Academorix's account". */
+    ours: string;
+    /** Before the segment: "Price". */
+    price: string;
+    any: string;
+    free: string;
+    paid: string;
+    /** The sort picker's name and the words before the choice: "Sorted". */
+    sort: string;
+    sorts: { az: string; free: string };
+    /** Read out after a change (screen readers only): "{count} apps shown". */
+    shown: string;
+    empty: { title: string; body: string; reset: string };
+  };
+  /** Under "Also useful": "From other categories." */
+  alsoNote: string;
 }
 
 /**
@@ -66,6 +175,8 @@ export interface AppsStoreSearchWords {
   label: string;
   /** Inside the empty field: "Search apps or services, like Odoo or Meta". */
   placeholder: string;
+  /** Inside the header's narrower field on the other store pages: "Search apps or services". */
+  placeholderShort: string;
   /** The key that focuses the field from anywhere on the page, shown as a key cap: "/". */
   key: string;
   /** Before the partners offered under the field: "Try". */
@@ -234,6 +345,8 @@ export interface AppsStoreHomeSection extends SectionBase {
     all: string;
     items: AppsStoreCategoryWords[];
   };
+  /** The category page's words (ACA-2604); each category's own words are in `categories.items`. */
+  categoryPage: AppsStoreCategoryPageWords;
   /** The words every app card shares (docs/standards/ui.md "Store app card and spotlight"). */
   cards: {
     /** Under one of our own apps' names: "By Academorix". */

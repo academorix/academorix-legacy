@@ -4911,6 +4911,7 @@ export type AppsStoreHomeHero = {
 export type Search = {
   label: string;
   placeholder: string;
+  placeholderShort: string;
   key: string;
   try: string;
   results: string;
@@ -4929,9 +4930,34 @@ export type Categories = {
     category: "grow" | "money" | "brand" | "reach" | "pitch" | "developers" | "room";
     name: string;
     lede: string;
+    alsoTitle: string;
+    also: Array<string>;
+    rulesTitle: string;
+    rules: Array<{
+      icon: "shield" | "lock" | "log" | "eye" | "key";
+      title: string;
+      body: string;
+      _type: "appsStoreCategoryRule";
+      _key: string;
+    }>;
+    stages?: Array<{
+      app: string;
+      fragment: Fragment;
+      _type: "appsStoreCardStage";
+      _key: string;
+    }>;
     _type: "appsStoreCategory";
     _key: string;
   }>;
+};
+
+export type CategoryPage = {
+  eyebrow: string;
+  crumbs: string;
+  menu: string;
+  facts: CategoryPageFacts;
+  filter: Filter;
+  alsoNote: string;
 };
 
 export type Cards = {
@@ -4958,7 +4984,7 @@ export type Spotlight = {
     photo: string;
     title: string;
     body: string;
-    fragment: Fragment;
+    fragment: AppsStoreSpotlightFragment;
     _type: "appsStoreSpotlight";
     _key: string;
   }>;
@@ -7442,6 +7468,51 @@ export type SearchEmpty = {
   seeAll: string;
 };
 
+export type Fragment = {
+  kind: "email" | "text" | "chat";
+  from: string;
+  via: string;
+  time: string;
+  subject?: string;
+  body: string;
+  badge?: string;
+};
+
+export type CategoryPageFacts = {
+  apps: string;
+  services: string;
+  service: string;
+  free: string;
+  paid: string;
+  mixed: string;
+};
+
+export type Filter = {
+  label: string;
+  worksWith: string;
+  all: string;
+  ours: string;
+  price: string;
+  any: string;
+  free: string;
+  paid: string;
+  sort: string;
+  sorts: Sorts;
+  shown: string;
+  empty: FilterEmpty;
+};
+
+export type Sorts = {
+  az: string;
+  free: string;
+};
+
+export type FilterEmpty = {
+  title: string;
+  body: string;
+  reset: string;
+};
+
 export type Free = {
   title: string;
   note: string;
@@ -7459,7 +7530,7 @@ export type Coming = {
   note: string;
 };
 
-export type Fragment = {
+export type AppsStoreSpotlightFragment = {
   kind: "address" | "sender";
   head: string;
   badge: string;
@@ -7515,6 +7586,7 @@ export type AppsStoreHome = {
   hero: AppsStoreHomeHero;
   search: Search;
   categories: Categories;
+  categoryPage: CategoryPage;
   cards: Cards;
   shelves: Shelves;
   spotlight: Spotlight;
@@ -26052,6 +26124,7 @@ export type AllSanitySchemaTypes =
   | AppsStoreHomeHero
   | Search
   | Categories
+  | CategoryPage
   | Cards
   | Shelves
   | Spotlight
@@ -26300,10 +26373,15 @@ export type AllSanitySchemaTypes =
   | PanelStates
   | HeroToast
   | SearchEmpty
+  | Fragment
+  | CategoryPageFacts
+  | Filter
+  | Sorts
+  | FilterEmpty
   | Free
   | ShelvesAddOns
   | Coming
-  | Fragment
+  | AppsStoreSpotlightFragment
   | FragmentField
   | Feature
   | Module

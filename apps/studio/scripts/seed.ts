@@ -343,6 +343,12 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // columns; "On the pitch" is "Sessions and events". Deploy the Studio schema first, then import this
   // file with `--replace` (it carries the Arabic and Russian twins).
   "change-apps-store-a5.ndjson": ["page-apps-store"],
+  // ACA-2604: the store's category pages (board AppsStoreCategory, v94): each category's "Also useful"
+  // title and apps, its rules panel and its cards' sample messages; the category page's words (eyebrow,
+  // menu, fact chips, filter row, empty line) and the header search's short placeholder. Deploy the
+  // Studio schema first, then import this file with `--replace` (it carries the Arabic and Russian
+  // twins); it supersedes change-apps-store-a5.ndjson.
+  "change-apps-store-a5-category.ndjson": ["page-apps-store"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

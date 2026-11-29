@@ -25,17 +25,28 @@
 // RELEASE being rolled out, so the same commit decides for CI, the box and the hand deploy alike; flipping it is a
 // reviewed change (docs/runbooks/ci.md 8a). No file in the release: advisory. A file it cannot read: blocking.
 //   - advisory (the default until the endpoint is live on staging and production): every problem is printed as a
-//     warning (a GitHub annotation in Actions) and the roll goes on, exit 0;
-//   - blocking: every problem REFUSES the roll, exit 1. It fails closed: no token, an unreadable /health or
-//     endpoint, a wrong token (404), a deployed revision git does not have, a database the endpoint could not read,
-//     a dirty schema_migrations, a migration folder it cannot map: each refuses; it never skips. The one exception
-//     is a database the deployed revision does not declare at all: it is new, and Encore runs every file.
+//     warning (a GitHub annotation in Actions) and the roll goes on, exit 0. That includes the deploy environment's
+//     own settings: a DEPLOY_GUARD_BASE_URL that is not an https origin, no token;
+//   - blocking: every problem REFUSES the roll, exit 1. It fails closed: a bad DEPLOY_GUARD_BASE_URL, no token, an
+//     unreadable /health or endpoint, a wrong token (404), a deployed revision git does not have, a database the
+//     endpoint could not read, a dirty schema_migrations, a migration folder it cannot map: each refuses; it never
+//     skips. The one exception is a database the deployed revision does not declare at all: it is new, and Encore
+//     runs every file.
+// The mode is read before anything else the deploy environment supplies, so only the command line itself can stop an
+// advisory roll:
+//   - a wrong argument (--env, --release, --app, --dry-run inputs): exit 2;
+//   - --release naming a commit git does not have: exit 1 whatever the mode, the ONE exception to "advisory only
+//     warns". The mode lives in that commit, so the guard cannot know it, and it never guesses one. None of the three
+//     callers can hit it: backend.yml checks the release out (full history), deploy-backend.sh resolves it with
+//     git rev-parse in the checkout it runs from, and academorix-deploy (which passes its hub as --git-dir) reads the
+//     mode itself and treats any non-zero exit as a warning in advisory mode.
 //
 // --dry-run (local use): the same reads and the same verdicts; it may also take the deployed revision
 // (--deployed-sha) and the applied versions (--applied, JSON {"<database>": <version> | null}) by hand. Both are
 // refused without --dry-run, so a deploy can never be fed them.
 //
-// Exit: 0 the roll may go (advisory: possibly with warnings), 1 REFUSE the roll (blocking), 2 a wrong command line.
+// Exit: 0 the roll may go (advisory: possibly with warnings), 1 REFUSE the roll (blocking, or a release commit git
+// does not have), 2 a wrong command line.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -283,24 +294,18 @@ export async function main(argv, deps = {}) {
     );
     return { code: 2, lines, mode: null };
   }
-  let base;
-  try {
-    base = baseUrlOf(envName, app, env.DEPLOY_GUARD_BASE_URL);
-  } catch (e) {
-    say(e instanceof Error ? e.message : String(e));
-    return { code: 2, lines, mode: null };
-  }
   const token = (env.DEPLOY_GUARD_TOKEN ?? "").trim();
   const tag = dry ? "DRY-RUN " : "";
   const git = deps.git ?? makeGit({ gitDir: values["git-dir"] });
   const actions = env.GITHUB_ACTIONS === "true";
 
-  // The release decides the mode; a release git does not have cannot say, so that one refuses (blocking).
+  // The release decides the mode; a release git does not have cannot say, so that one refuses whatever the mode
+  // (the one documented exception; none of the three callers can hit it, see the header).
   if (resolveCommit(git, release) !== release) {
     say(
-      `${tag}REFUSE the roll of ${release.slice(0, 10)} to ${envName}: git does not have the release commit`,
+      `${tag}REFUSE the roll of ${release.slice(0, 10)} to ${envName}: git does not have the release commit, so its mode (${MODE_FILE}) cannot be read (the one case that stops even an advisory roll: --release must name a commit of this checkout or --git-dir)`,
     );
-    return { code: 1, lines, mode: "blocking" };
+    return { code: 1, lines, mode: null };
   }
   const { mode, source } = releaseMode(git, release);
   say(`${tag}mode ${mode.toUpperCase()} (${source})`);
@@ -330,6 +335,17 @@ export async function main(argv, deps = {}) {
     );
     return { code: 1, lines, mode };
   };
+
+  // 0. Where to ask: a deploy-environment setting, so it is judged by the mode (advisory warns, blocking refuses).
+  let base;
+  try {
+    base = baseUrlOf(envName, app, env.DEPLOY_GUARD_BASE_URL);
+  } catch (e) {
+    problems.push(
+      `${scrub(e instanceof Error ? e.message : String(e), [token])}: the environment cannot be asked (fix the deploy environment's DEPLOY_GUARD_BASE_URL or unset it)`,
+    );
+    return finish("");
+  }
 
   // 1. The release: its databases and their migration files.
   let rel;

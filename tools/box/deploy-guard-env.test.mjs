@@ -3,7 +3,15 @@
 // Encore login do not; failures say why without a value.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
@@ -134,8 +142,51 @@ test("refuses without an identity file or with a wrong environment", () => {
   assert.match(r.stderr, /usage: deploy-guard-env <staging\|prod>/);
 });
 
+test("the identity file is read, never sourced: export, quotes and comments work; nothing in it runs or leaks", () => {
+  const marker = join(dir, `ran-${Math.random().toString(36).slice(2)}`);
+  const path = join(dir, `identity-shell-${Math.random().toString(36).slice(2)}.env`);
+  writeFileSync(
+    path,
+    [
+      "# box deploy identity (fake)",
+      "",
+      "export INFISICAL_UNIVERSAL_AUTH_CLIENT_ID='fake-identity-id'",
+      `  INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET="${FAKE.identitySecret}"  `,
+      "INFISICAL_PROJECT_ID=fake-project\r",
+      `touch ${marker}`,
+      `$(touch ${marker})`,
+      "ENCORE_CLIENT_ID=from-identity-file",
+      "PATH=/nowhere",
+    ].join("\n"),
+  );
+  const r = run("staging", { identityPath: path });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(
+    r.stdout.trim(),
+    `guard=${FAKE.guardToken} token=none uaid=none uasecret=none cid=none csecret=none`,
+  );
+  assert.match(r.args, /--projectId=fake-project --env=staging/);
+  assert.equal(existsSync(marker), false, "a line of the identity file ran");
+});
+
+test("an identity file without one of the three names refuses with the name and no value", () => {
+  const path = join(dir, `identity-partial-${Math.random().toString(36).slice(2)}.env`);
+  writeFileSync(
+    path,
+    `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=${FAKE.identitySecret}\nINFISICAL_PROJECT_ID=fake-project\n`,
+  );
+  const r = run("staging", { identityPath: path });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /has no INFISICAL_UNIVERSAL_AUTH_CLIENT_ID/);
+  assert.equal(r.stdout, "");
+  assert.equal(r.args, "", "Infisical is never called");
+  assert.equal(r.stderr.includes(FAKE.identitySecret), false);
+});
+
 test("reads one name only and never a database credential", () => {
   const src = readFileSync(TOOL, "utf8");
+  assert.doesNotMatch(src, /^\s*(\.|source)\s/m, "the identity file is never sourced");
+  assert.doesNotMatch(src, /shellcheck disable/, "no lint directive");
   const gets = [...src.matchAll(/secrets get (\S+)/g)].map((m) => m[1]);
   assert.deepEqual(gets, ["DEPLOY_GUARD_TOKEN"]);
   for (const banned of ["ENCORE_AUTH_KEY", "conn-uri", "psql", "PGPASSWORD"])

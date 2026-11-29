@@ -446,7 +446,7 @@ test("the token never appears in output, even when the transport error quotes it
   assert.equal(scrub(`x ${FAKE_TOKEN} y`, [FAKE_TOKEN]), "x <redacted> y");
 });
 
-test("DEPLOY_GUARD_BASE_URL: an https origin replaces Encore's URL for both calls; anything else is exit 2", async () => {
+test("DEPLOY_GUARD_BASE_URL: an https origin replaces Encore's URL for both calls; anything else refuses in blocking mode", async () => {
   assert.equal(baseUrlOf(ENV, APP, undefined), BASE);
   assert.equal(baseUrlOf(ENV, APP, "  "), BASE);
   assert.equal(
@@ -475,9 +475,64 @@ test("DEPLOY_GUARD_BASE_URL: an https origin replaces Encore's URL for both call
     const b = await guard(fx, {
       env: { DEPLOY_GUARD_TOKEN: FAKE_TOKEN, DEPLOY_GUARD_BASE_URL: bad },
     });
-    assert.equal(b.code, 2, bad);
+    assert.equal(b.code, 1, bad);
+    assert.match(b.text, /mode BLOCKING/);
+    assert.match(b.text, /REFUSED DEPLOY_GUARD_BASE_URL (is not a URL|must be an https origin)/);
+    assert.match(b.text, /REFUSE the roll of [0-9a-f]{10} to staging-gcp: 1 problem\(s\) above/);
     assert.deepEqual(b.fetchCalls, []);
+    assert.equal(b.text.includes(FAKE_TOKEN), false);
   }
+});
+
+test("advisory: a bad DEPLOY_GUARD_BASE_URL only warns and the roll goes on (exit 0), asking nothing", async () => {
+  const fx = fixture(() => {}, { mode: "advisory" });
+  for (const bad of [
+    "https://staging.api.academorix.com/health",
+    "http://staging.api.example.com",
+    "not a url",
+  ]) {
+    const r = await guard(fx, {
+      env: { DEPLOY_GUARD_TOKEN: FAKE_TOKEN, DEPLOY_GUARD_BASE_URL: bad },
+    });
+    assert.equal(r.code, 0, `${bad}: ${r.text}`);
+    assert.match(r.text, /mode ADVISORY/);
+    assert.match(
+      r.text,
+      /WARNING \(advisory; blocking mode would refuse\): DEPLOY_GUARD_BASE_URL (is not a URL|must be an https origin)/,
+    );
+    assert.match(
+      r.text,
+      /ADVISORY: 1 problem\(s\) above; the roll of [0-9a-f]{10} to staging-gcp goes on/,
+    );
+    assert.doesNotMatch(r.text, /REFUSE/);
+    assert.deepEqual(r.fetchCalls, [], "nothing is asked of a host it cannot trust");
+    const inActions = await guard(fx, {
+      env: { DEPLOY_GUARD_TOKEN: FAKE_TOKEN, DEPLOY_GUARD_BASE_URL: bad, GITHUB_ACTIONS: "true" },
+    });
+    assert.equal(inActions.code, 0);
+    assert.match(
+      inActions.text,
+      /^::warning title=Migration-order guard \(advisory\)::DEPLOY_GUARD_BASE_URL/m,
+    );
+  }
+});
+
+test("the one exception: a release commit git does not have stops the roll (exit 1) whatever the mode, asking nothing", async () => {
+  const fx = fixture(() => {}, { mode: "advisory" });
+  const missing = "e".repeat(40);
+  const r = await main(["--env", ENV, "--release", missing], {
+    env: { DEPLOY_GUARD_TOKEN: FAKE_TOKEN },
+    fetch: async () => {
+      throw new Error("nothing may be fetched");
+    },
+    git: fx.gitReader,
+  });
+  assert.equal(r.code, 1);
+  assert.equal(r.mode, null, "the mode is unknown: it lives in the missing commit");
+  assert.match(
+    r.lines.join("\n"),
+    /REFUSE the roll of e{10} to staging-gcp: git does not have the release commit, so its mode \(ci\/migration-guard\.json\) cannot be read/,
+  );
 });
 
 test("a deploy can never be fed the answers: --applied and --deployed-sha need --dry-run; bad arguments are exit 2", async () => {

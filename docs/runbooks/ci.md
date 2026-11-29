@@ -375,13 +375,21 @@ RELEASE being rolled out decides, for CI, the box and the hand deploy alike. A r
 file the guard cannot read is blocking.
 
 - **advisory** (the default, and the setting today): every problem, including anything the guard cannot read (no
-  token, a `404`, an unreadable `/health`), is printed as `WARNING (advisory; blocking mode would refuse)` (a GitHub
-  annotation in Actions) and the roll goes on (exit 0). On the box, a guard or token reader that is not installed, or
-  a token that cannot be read, is logged as `MIGRATION GUARD WARNING (advisory)` and the roll goes on.
-- **blocking**: every problem REFUSES the roll (exit 1) and it fails closed: no token, a `404` (token unset on the
-  environment or not matching), an unreadable `/health` or endpoint, a database the endpoint could not read, a dirty
-  `schema_migrations`, a deployed revision git does not have, a migration folder it cannot map. On the box a guard
-  that is not installed refuses too.
+  token, a `404`, an unreadable `/health`) and a `DEPLOY_GUARD_BASE_URL` that is not an https origin (for example
+  one with a path, such as `…/health`, or plain `http`), is printed as `WARNING (advisory; blocking mode would
+  refuse)` (a GitHub annotation in Actions) and the roll goes on (exit 0). On the box, a guard or token reader that
+  is not installed, or a token that cannot be read, is logged as `MIGRATION GUARD WARNING (advisory)` and the roll
+  goes on.
+- **blocking**: every problem REFUSES the roll (exit 1) and it fails closed: a bad `DEPLOY_GUARD_BASE_URL`, no token,
+  a `404` (token unset on the environment or not matching), an unreadable `/health` or endpoint, a database the
+  endpoint could not read, a dirty `schema_migrations`, a deployed revision git does not have, a migration folder it
+  cannot map. On the box a guard that is not installed refuses too.
+- **What stops even an advisory roll**: only the command line. The guard reads the mode before anything the deploy
+  environment supplies; a wrong argument is exit 2, and `--release` naming a commit git does not have is exit 1
+  whatever the mode (the mode lives in that commit, so it cannot be read; the guard never guesses one). None of the
+  three callers can hit either: `backend.yml` checks the release out with full history, `deploy-backend.sh` resolves
+  it with `git rev-parse` in the checkout it runs from, and `academorix-deploy` reads the mode itself and treats any
+  non-zero exit as a warning in advisory mode.
 
 **The flip to blocking** (one reviewed commit, after all of the below):
 

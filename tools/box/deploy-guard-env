@@ -31,11 +31,31 @@ vault_path="${DEPLOY_INFISICAL_PATH:-/box/deploy}"
 [ -r "$identity" ] || { echo "deploy-guard-env: $identity missing or unreadable (the owner places it)" >&2; exit 1; }
 command -v infisical >/dev/null || { echo "deploy-guard-env: infisical CLI not found" >&2; exit 1; }
 
-# The identity file sets plain shell variables; nothing is exported from it.
+# The identity file is READ, never sourced: one KEY=VALUE per line (an optional leading `export `, a value optionally
+# in matching single or double quotes; blank lines and # comments are skipped). Only the four names below are taken,
+# as plain shell variables (nothing is exported from it); any other line is ignored and nothing in it ever runs.
 INFISICAL_UNIVERSAL_AUTH_CLIENT_ID="" INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET="" INFISICAL_PROJECT_ID=""
 INFISICAL_API_URL="${INFISICAL_API_URL:-}"
-# shellcheck disable=SC1090
-. "$identity"
+while IFS= read -r line || [ -n "$line" ]; do
+  line="${line%$'\r'}"
+  line="${line#"${line%%[![:space:]]*}"}"
+  line="${line%"${line##*[![:space:]]}"}"
+  case "$line" in "" | "#"*) continue ;; esac
+  line="${line#export }"
+  key="${line%%=*}"
+  [ "$key" != "$line" ] || continue
+  value="${line#*=}"
+  case "$value" in
+    \"*\" | \'*\') value="${value:1:${#value}-2}" ;;
+  esac
+  case "$key" in
+    INFISICAL_UNIVERSAL_AUTH_CLIENT_ID) INFISICAL_UNIVERSAL_AUTH_CLIENT_ID="$value" ;;
+    INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET) INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET="$value" ;;
+    INFISICAL_PROJECT_ID) INFISICAL_PROJECT_ID="$value" ;;
+    INFISICAL_API_URL) INFISICAL_API_URL="$value" ;;
+  esac
+done <"$identity"
+unset line key value
 for v in INFISICAL_UNIVERSAL_AUTH_CLIENT_ID INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET INFISICAL_PROJECT_ID; do
   [ -n "${!v}" ] || { echo "deploy-guard-env: $identity has no $v" >&2; exit 1; }
 done

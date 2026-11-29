@@ -15,6 +15,11 @@ test("outputs: used roles, hand-authored Claude agents, skills as links, setting
     ".claude/settings.json",
     ".claude/skills/zeta",
   ]);
+  assert.equal(
+    ".claude/skills/eta" in out,
+    false,
+    "a skill that is not in the curated list is not linked",
+  );
   assert.equal(out[".claude/skills/zeta"].kind, "symlink");
   assert.equal(out[".claude/skills/zeta"].target, "../../.agents/skills/zeta");
   assert.match(
@@ -56,6 +61,13 @@ test("two scripts on one event and matcher share one entry", () => {
   });
   assert.equal(hooks.PreToolUse.length, 1);
   assert.equal(hooks.PreToolUse[0].hooks.length, 2);
+});
+
+test("a curated skill with no SKILL.md is an error output", () => {
+  const out = buildOutputs(
+    tempRepo(agentsTree({ ".agents/claude/skills.yaml": "link:\n  - nope\n" })),
+  );
+  assert.match(out.find((o) => o.path === ".claude/skills/nope").error, /SKILL.md does not exist/);
 });
 
 test("a Claude agent without a description is an error output, not a crash", () => {

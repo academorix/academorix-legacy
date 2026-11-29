@@ -17,6 +17,7 @@ import {
 export const CLAUDE_AGENTS_SRC = ".agents/claude/agents";
 export const ROLES_SRC = ".agents/agents";
 export const SKILLS_SRC = ".agents/skills";
+export const SKILLS_LIST_SRC = ".agents/claude/skills.yaml";
 export const SETTINGS_SRC = ".agents/claude/settings.yaml";
 export const HOOKS_SRC = ".agents/hooks/hooks.yaml";
 export const LAUNCH_SRC = ".agents/claude/launch.yaml";
@@ -121,9 +122,19 @@ export function buildOutputs(root) {
   }
 
   const skillsDir = join(root, SKILLS_SRC);
-  if (existsSync(skillsDir)) {
-    for (const name of readdirSync(skillsDir).sort()) {
-      if (!existsSync(join(skillsDir, name, "SKILL.md"))) continue;
+  if (existsSync(join(root, SKILLS_LIST_SRC))) {
+    // Only the skills in the curated list are linked; a name with no SKILL.md is an error output.
+    const linked = [...new Set(readYaml(root, SKILLS_LIST_SRC).link ?? [])].sort();
+    for (const name of linked) {
+      if (!existsSync(join(skillsDir, name, "SKILL.md"))) {
+        outputs.push({
+          path: `.claude/skills/${name}`,
+          kind: "symlink",
+          source: SKILLS_LIST_SRC,
+          error: `${SKILLS_SRC}/${name}/SKILL.md does not exist`,
+        });
+        continue;
+      }
       outputs.push({
         path: `.claude/skills/${name}`,
         kind: "symlink",

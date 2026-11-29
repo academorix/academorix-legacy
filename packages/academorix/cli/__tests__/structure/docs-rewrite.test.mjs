@@ -294,3 +294,11 @@ test("apply: the ADRs stay in place, their links to moved files follow, and a fi
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("a relative-looking token that names nothing in the old tree is left alone (a package's export subpaths in a table)", () => {
+  const table = "| @academorix/identity | . ./better-auth ./web ./native/live ./server |\n";
+  assert.equal(
+    run(table, "docs/plans/p.md", { newFile: "apps/docs/src/internal/standards/p.md" }),
+    table,
+  );
+});

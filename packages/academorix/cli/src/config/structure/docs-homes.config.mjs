@@ -226,6 +226,16 @@ export const KEEP_OLD_PATHS = [
     why: "the docs move: it names the old folders on purpose",
   },
   {
+    path: "apps/docs/__tests__/public-pages.test.mjs",
+    keep: "none",
+    why: "the docs move: it names the old docs paths the map is keyed by",
+  },
+  {
+    path: "apps/docs/__tests__/internal-collection.test.mjs",
+    keep: "none",
+    why: "the docs move: it names the root docs folder that now holds only the ADRs",
+  },
+  {
     path: "packages/academorix/cli/src/config/structure/docs-fixups.config.mjs",
     keep: "none",
     why: "the fixups of this move, matched by their exact text",

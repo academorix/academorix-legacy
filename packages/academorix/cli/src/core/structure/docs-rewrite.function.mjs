@@ -138,13 +138,18 @@ export function rewriteReferences({ text, file, newFile = file, exists, mapper, 
     return to + rest;
   };
 
-  /** A path written relative to this file, rewritten for the file's new folder and the target's new home. */
-  const relink = (target, { dotted }) => {
+  /**
+   * A path written relative to this file, rewritten for the file's new folder and the target's new home. `exact`: the
+   * whole path must name something in the old tree (a relative-looking token in prose or a table, such as the export
+   * subpath `./web` of a package, names nothing there and is not a reference to the file's own folder).
+   */
+  const relink = (target, { dotted, exact = false }) => {
     const resolved = normalize(join(oldDir, target));
     if (resolved === "." || resolved.startsWith("..")) return undefined;
     const hit = longestPrefix(resolved, exists);
     if (!hit) return undefined;
     const [prefix, rest] = hit;
+    if (exact && rest && !/^[.,;:/]+$/.test(rest)) return undefined;
     let to = map(prefix);
     if (to === null) return null;
     if (to === undefined) {
@@ -230,7 +235,7 @@ export function rewriteReferences({ text, file, newFile = file, exists, mapper, 
     const token = m[0];
     const start = m.index;
     if (taken(start, start + token.length)) continue;
-    const r = relink(token, { dotted: true });
+    const r = relink(token, { dotted: true, exact: true });
     if (r === null) {
       note(start, token, "climb to a folder whose files went to different homes");
       continue;

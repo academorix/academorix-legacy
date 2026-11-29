@@ -451,8 +451,11 @@ export interface AssistantFeatures {
   /** Video match analysis. */
   video: boolean;
   /**
-   * "Ask about this match" (staff only, US-region academies): the chat agent can answer from a
-   * match's event list and stats with the matching clips' time ranges.
+   * "Ask about this match" (staff only): the chat agent can answer from a match's event list and
+   * stats with the matching clips' time ranges. The server's region rule is folded in: a US
+   * academy by the flag alone; any other data region only while the academy's own setting
+   * `ai.video.ask.outsideUs` is on (ACA-1422); an unknown region never. Screens follow this
+   * answer and never read a region themselves.
    */
   videoAsk: boolean;
   /**

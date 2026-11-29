@@ -1550,9 +1550,10 @@ export const CAPABILITY_FLAGS = {
   "video.studioMoment": onInStagingOnly("Video: open a match moment in Coach Studio", true),
   /**
    * "Ask about this match": a Sidekick read tool over a match's event list and stats (never
-   * frames) that answers with the matching clips' time ranges. US-region academies only, through
-   * the platform/ai gate, per-child AI consent and the minors rule. Off: the tool is not offered
-   * and its read endpoint answers not_found.
+   * frames) that answers with the matching clips' time ranges. A US academy by this flag alone; an
+   * academy in any other data region only while its own setting `ai.video.ask.outsideUs` is on
+   * (ACA-1422); an unknown region never. Always through the platform/ai gate, per-child AI consent
+   * and the minors rule. Off: the tool is not offered and its read endpoint answers not_found.
    */
   "ai.video.ask": onInStagingOnly("Academorix AI: ask about a match video", true),
   /**

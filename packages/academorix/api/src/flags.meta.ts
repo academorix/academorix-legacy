@@ -872,4 +872,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "on in staging (K1, ACA-703); production per academy until an operator turns it on (unheld ideas, 28 Nov)",
     removal: "ACA-703, then onFromLaunch",
   },
+  "desktop.launcher": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "on in staging (K2, ACA-1201); production per academy until an operator turns it on (unheld ideas, 28 Nov)",
+    removal: "ACA-1201, then onFromLaunch with the Electron cutover",
+  },
 };

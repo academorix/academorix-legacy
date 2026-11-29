@@ -112,6 +112,7 @@ const STAGING_ONLY = new Set([
   "ai.studio.liveParticipant",
   // Unheld ideas (owner 28 Nov late): every new feature is off by default per academy in production.
   "palette.actions",
+  "desktop.launcher",
 ]);
 /**
  * The modules off by default in production. The owner's ruling of 28 Nov 2026 ("all on now",
@@ -527,6 +528,8 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "video.trialDay": "tenant",
     // K1 (ACA-703): an operator turns it on per academy.
     "palette.actions": "tenant",
+    // K2 (ACA-1201): the desktop launcher, per academy.
+    "desktop.launcher": "tenant",
   };
   const ENVS = ["development", "staging", "production"] as const;
   const catalogue = FLAG_CATALOGUE as Record<

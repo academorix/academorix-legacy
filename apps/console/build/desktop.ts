@@ -50,6 +50,8 @@ export const DESKTOP_ONLY_SOURCES: readonly string[] = [
   "src/lib/desktop-session-end.ts",
   "src/lib/electron-shell.ts",
   "src/lib/electron-session.ts",
+  "src/lib/electron-launcher-model.ts",
+  "src/components/dashboard/electron-launcher.tsx",
 ];
 
 /**
@@ -66,6 +68,7 @@ export const DESKTOP_MARKERS: readonly string[] = [
   "console.desktop.menu.",
   "academorixDesktop",
   "auth.sign_out",
+  "launcher.set_today",
 ];
 
 export interface DistFile {

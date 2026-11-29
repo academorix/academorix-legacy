@@ -136,5 +136,14 @@
   "console.desktop.signOut.expired": "تم تسجيل خروجك. كانت صلاحية جلستك الأخيرة على هذا الكمبيوتر قد انتهت.",
   "console.desktop.signOut.revoked": "تم تسجيل خروجك. كانت جلستك الأخيرة على هذا الكمبيوتر قد أُنهيت من جهاز آخر أو من أكاديميتك.",
   "console.desktop.signOut.forgotOffline": "تم تسجيل خروجك على هذا الكمبيوتر. تعذّر الوصول إلى Academorix لإنهاء الجلسة هناك، لذا ستنتهي من تلقاء نفسها عند انتهاء صلاحيتها.",
-  "console.desktop.signOut.forgotServer": "تم تسجيل خروجك على هذا الكمبيوتر. واجه Academorix مشكلة في إنهاء الجلسة، لذا ستنتهي من تلقاء نفسها عند انتهاء صلاحيتها."
+  "console.desktop.signOut.forgotServer": "تم تسجيل خروجك على هذا الكمبيوتر. واجه Academorix مشكلة في إنهاء الجلسة، لذا ستنتهي من تلقاء نفسها عند انتهاء صلاحيتها.",
+  "console.desktop.launcher.tooltip": "مشغّل Academorix",
+  "console.desktop.launcher.open": "فتح المشغّل",
+  "console.desktop.launcher.show": "إظهار Academorix",
+  "console.desktop.launcher.sessions": "حصص اليوم",
+  "console.desktop.launcher.noSessions": "لا حصص اليوم",
+  "console.desktop.launcher.session": "{time} · {team}",
+  "console.desktop.launcher.waiting": "بانتظارك",
+  "console.desktop.launcher.nothingWaiting": "لا شيء بانتظارك",
+  "console.desktop.launcher.waitingCount": "{count, plural, one {أمر واحد بانتظارك} two {أمران بانتظارك} few {# أمور بانتظارك} many {# أمرًا بانتظارك} other {# أمر بانتظارك}}"
 }

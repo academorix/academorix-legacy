@@ -1785,6 +1785,14 @@ export const CAPABILITY_FLAGS = {
    * academy (unheld ideas, owner 28 Nov late: every new feature off by default per academy).
    */
   "palette.actions": onInStagingOnly("Command center: start a form from what was typed", true),
+  /**
+   * K2 (ACA-1201): the desktop app's launcher. A global shortcut (⌥ Space, Ctrl+Alt+Space) brings
+   * the Electron app forward on the K1 palette and the menu bar lists today's sessions (time and
+   * team, never a child's name) and what waits for the person. Desktop only; the web console reads
+   * nothing of it. On in staging, off in development and production until a Platform Operator
+   * turns it on for an academy.
+   */
+  "desktop.launcher": onInStagingOnly("Desktop app: launcher shortcut and menu bar", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

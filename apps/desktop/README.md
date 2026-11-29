@@ -162,6 +162,11 @@ sign-out whose end could not be confirmed) cannot happen here (`functions/end-se
 - **Switch:** the `desktop.launcher` flag (per academy; on in staging, off in development and
   production until an operator turns it on for an academy). Off, or signed out: no icon and no shortcut.
 - **Privacy:** the model lives in main's memory only and is dropped at sign-out and quit.
+- **Console half:** `apps/console/src/components/dashboard/electron-launcher.tsx` (lazy, desktop-only, mounted
+  by `DesktopMenuSync` in both console shells) turns `desktop:palette` into the console's `OPEN_PALETTE_EVENT`, so
+  the shortcut opens the same K1 command center as ⌘K (ACA-703 ruling: one palette), follows `desktop:navigate`
+  (read by `navigatePath`: console paths only), and sends the model built by `lib/electron-launcher-model.ts`
+  from `useCoachToday` (only when the person may open the schedule) and `useNotificationCounts().needsYou`.
 
 ## Tests
 

@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
-import { maskAdAccountId } from "@academorix/domain";
+import { boostAudienceChoices, maskAdAccountId } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
@@ -106,6 +106,7 @@ async function wireOf(a: Caller, c: MetaConnectionRow | null): Promise<MetaAdsWi
     connectedAt: iso(c?.connectedAt ?? null),
     accessEndsAt: connected ? iso(c?.tokenExpiresAt ?? null) : null,
     boostApproval,
+    boostAudiences: boostAudienceChoices(),
     version: c?.version ?? 0,
   };
 }

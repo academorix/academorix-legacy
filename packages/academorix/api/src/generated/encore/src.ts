@@ -242,6 +242,19 @@ export namespace src {
     }
 
     /**
+     * Who sees an advert (CTO ruling 29 Nov, ACA-1521 round 2): one of the server's two audiences, both
+     * Meta's OWN targeting inside the circle around the venue, both from `META_AGE_MIN`:
+     *
+     *   guardians_nearby  parents within the area (Meta's own "Parents (All)" family status)
+     *   adults_18_plus    every adult within the area
+     *
+     * There is no third choice and no age choice, and an audience is never made from the academy's
+     * members: no member list, no custom or lookalike audience is ever uploaded to Meta. Spelled out
+     * (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type BoostAudience = "guardians_nearby" | "adults_18_plus"
+
+    /**
      * Meta's review of the advert, from the ad's `effective_status` (null: Meta has not said).
      */
     export type BoostMetaReview = "in_review" | "approved" | "not_approved"

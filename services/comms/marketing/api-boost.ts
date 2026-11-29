@@ -3,9 +3,11 @@ import {
   boostMaxSpendMinor,
   boostPictureCheck,
   boostShownStatus,
+  isBoostAudience,
   isBoostPromote,
   judgeBoostApproval,
   isMarketingChannel,
+  META_AGE_MIN,
   validateBoostDraft,
   validateBoostMeta,
   validateContent,
@@ -94,6 +96,12 @@ import type {
  * default), and for the Meta part `marketing.metaAds` (Ops, off by default), the Ads connector
  * add-on and a ready connection (account + page). Pause, end and cancel are never gated: an academy
  * can always stop spending. Every write carries an Idempotency-Key and leaves an audit event.
+ *
+ * Who sees an advert is one of the server's two audiences (round 2, domain `BoostAudience`):
+ * `guardians_nearby` (parents in the area) or `adults_18_plus` (adults in the area), both Meta's own
+ * targeting inside the circle around the venue and both from 18. Any other value is refused with
+ * `marketing_boost_invalid_input`; no age is ever taken from a request, and no member list or
+ * audience made from the academy's data is ever sent to Meta.
  *
  * The advert's picture is a picture of the academy's media: every athlete tagged in it needs photo
  * consent that covers advertising. A draft may hold any picture of the media; sending it for
@@ -276,6 +284,8 @@ async function detail(a: Caller, b: BoostRecord): Promise<BoostDetailWire> {
     meta: b.meta
       ? {
           promote: b.meta.promote ?? null,
+          audience: isBoostAudience(b.meta.audience) ? b.meta.audience : null,
+          ageMin: META_AGE_MIN,
           imageKey: b.meta.imageKey ?? null,
           headline: b.meta.headline,
           primaryText: b.meta.primaryText,
@@ -318,6 +328,11 @@ async function mustLoad(a: Caller, id: string): Promise<BoostRecord> {
 interface BoostMetaInput {
   /** trial · event · open_day · post */
   promote?: string;
+  /**
+   * Who sees the advert: guardians_nearby · adults_18_plus (the server's two audiences; anything
+   * else is refused). There is no age field: every audience starts at 18.
+   */
+  audience?: string;
   /** A picture of the academy's media (`img_…`), or null / absent for none. */
   imageKey?: string | null;
   headline: string;
@@ -357,6 +372,10 @@ async function checkInput(a: Caller, req: BoostInputWire): Promise<BoostWrite> {
     const promote = req.meta.promote;
     if (promote !== undefined && !isBoostPromote(promote))
       throw coded.invalidArgument("marketing_boost_invalid_input", "Pick what the advert promotes");
+    // One of the server's two audiences, or refused: a forged or unknown value never gets stored.
+    const audience = req.meta.audience;
+    if (!isBoostAudience(audience))
+      throw coded.invalidArgument("marketing_boost_invalid_input", "Pick who sees the advert");
     const imageKey =
       typeof req.meta.imageKey === "string" && req.meta.imageKey ? req.meta.imageKey : null;
     // A draft may hold any picture of the media (the check is shown, and enforced at send); a key
@@ -365,6 +384,7 @@ async function checkInput(a: Caller, req: BoostInputWire): Promise<BoostWrite> {
       throw pictureRefused(true);
     meta = {
       ...(promote !== undefined ? { promote } : {}),
+      audience,
       imageKey,
       headline: String(req.meta.headline ?? "").trim(),
       primaryText: String(req.meta.primaryText ?? "").trim(),
@@ -499,6 +519,7 @@ export const createBoost = api(
               target: { type: "boost", id: made, label: w.name },
               changes: [
                 { field: "onMeta", after: w.meta !== null, class: "public" },
+                { field: "audience", after: w.meta?.audience ?? null, class: "public" },
                 { field: "ownChannels", after: w.ownChannels, class: "public" },
                 {
                   field: "dailyBudgetMinor",
@@ -557,6 +578,12 @@ export const updateBoost = api(
                   field: "onMeta",
                   before: b.meta !== null,
                   after: w.meta !== null,
+                  class: "public",
+                },
+                {
+                  field: "audience",
+                  before: b.meta?.audience ?? null,
+                  after: w.meta?.audience ?? null,
                   class: "public",
                 },
                 {
@@ -933,7 +960,9 @@ export const approveBoost = api(
                 ? "Meta access ended: connect the ad account again"
                 : launched.reason === "picture"
                   ? "The picture's photo consent no longer covers advertising, or the picture was removed: choose another picture"
-                  : "Meta refused the advert: check the ad account in Meta and try again";
+                  : launched.reason === "audience"
+                    ? "Pick who sees the advert, then send the boost again"
+                    : "Meta refused the advert: check the ad account in Meta and try again";
             await inTenant(a, (em) =>
               moveBoost(em, b.id, ["launching"], "failed", null, { failure_reason: why }),
             );

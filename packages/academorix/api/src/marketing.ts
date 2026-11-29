@@ -17,6 +17,7 @@ import type {
   AudienceFilters,
   AutomationStatus,
   BoostArea,
+  BoostAudience,
   BoostMetaReview,
   BoostPauseReason,
   BoostPromote,
@@ -919,6 +920,17 @@ export interface BoostApproval {
   canSelfApprove: boolean;
 }
 
+/**
+ * One audience the New boost flow may offer (ACA-1521 round 2): the server's enum, Meta's own targeting
+ * inside the area around the venue, from 18. The console lists exactly these and invents no other.
+ */
+export interface BoostAudienceChoice {
+  /** `guardians_nearby`: parents in the area · `adults_18_plus`: adults in the area. */
+  id: BoostAudience;
+  /** The audience's youngest age: 18 for every audience, never a choice. */
+  ageMin: number;
+}
+
 /** `GET /marketing/meta-ads` — the academy's Meta connection with the server's answers. Never a token. */
 export interface MetaAdsView {
   /** Ops switched the connector on for this academy (`marketing.metaAds`). */
@@ -945,6 +957,8 @@ export interface MetaAdsView {
   accessEndsAt: Iso | null;
   /** How a boost sent from here is approved (the New boost drawer words its last step from it). */
   boostApproval: BoostApproval;
+  /** The audiences a boost may pick (the server's enum; the New boost drawer lists exactly these). */
+  boostAudiences: readonly BoostAudienceChoice[];
   version: number;
 }
 
@@ -963,6 +977,10 @@ export interface MetaAdsChooseInput extends Idempotent {
 /** The paid Meta part of a boost as the server returns it (money: integer minor units of `currency`). */
 export interface BoostMetaView {
   promote: BoostPromote | null;
+  /** Who sees the advert (the server's enum); null on a boost made before the flow asked. */
+  audience: BoostAudience | null;
+  /** The advert's youngest age: 18, for every audience. */
+  ageMin: number;
   imageKey: string | null;
   headline: string;
   primaryText: string;
@@ -1060,6 +1078,8 @@ export interface BoostList {
 /** The paid Meta part a member writes; the server sets the currency from the connected ad account. */
 export interface BoostMetaInput {
   promote: BoostPromote;
+  /** One of the server's audiences (`MetaAdsView.boostAudiences`); there is no age field. */
+  audience: BoostAudience;
   imageKey: string | null;
   headline: string;
   primaryText: string;

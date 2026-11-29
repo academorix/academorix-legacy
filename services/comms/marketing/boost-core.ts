@@ -2,6 +2,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import {
   boostMaySpend,
   boostPictureCheck,
+  isBoostAudience,
   sendTimes,
   type AudienceFilters,
   type BoostMetaPart,
@@ -32,6 +33,7 @@ import {
   metaAdReview,
   metaCampaignResults,
   MetaLaunchStopped,
+  MetaTargetingRefused,
   MetaTokenInvalid,
   setMetaCampaignStatus,
   type MetaBoostIds,
@@ -537,7 +539,7 @@ export type LaunchOutcome =
        */
       stop: () => Promise<void>;
     }
-  | { ok: false; reason: "reconnect" | "meta_refused" | "stopped" | "picture" };
+  | { ok: false; reason: "reconnect" | "meta_refused" | "stopped" | "picture" | "audience" };
 
 /**
  * Make the boost's advert in the academy's ad account (the boost is `launching`). The start is
@@ -545,6 +547,10 @@ export type LaunchOutcome =
  */
 export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<LaunchOutcome> {
   if (!b.meta) return { ok: true, meta: null, stop: async () => undefined };
+  // Who sees the advert: one of the server's two audiences (checked at send and approval too). A
+  // boost without one, or with a value that is not one of them, never reaches Meta.
+  const audience = b.meta.audience;
+  if (!isBoostAudience(audience)) return { ok: false, reason: "audience" };
   const use = await metaTokenFor(tenantId).catch((e: unknown) => {
     if (e instanceof MetaReconnectRequired) return null;
     throw e;
@@ -579,6 +585,7 @@ export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<La
         primaryText: b.meta.primaryText,
         link: b.meta.link,
         area: b.meta.area,
+        audience,
         dailyBudgetMinor: b.meta.dailyBudgetMinor,
         startsAt,
         endsAt: b.endsAt,
@@ -595,6 +602,7 @@ export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<La
     };
   } catch (e) {
     if (e instanceof MetaLaunchStopped) return { ok: false, reason: "stopped" };
+    if (e instanceof MetaTargetingRefused) return { ok: false, reason: "audience" };
     if (e instanceof MetaTokenInvalid) {
       await flagMetaReconnect(tenantId, "Meta refused the access: connect the ad account again");
       return { ok: false, reason: "reconnect" };

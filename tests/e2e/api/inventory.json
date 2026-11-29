@@ -153099,7 +153099,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/comms/marketing/api-meta-ads.ts:198"
+   "source": "services/comms/marketing/api-meta-ads.ts:199"
   },
   {
    "service": "marketing",
@@ -153131,7 +153131,7 @@
      "statesSwept"
     ]
    },
-   "source": "services/comms/marketing/api-boost.ts:1167"
+   "source": "services/comms/marketing/api-boost.ts:1216"
   },
   {
    "service": "marketing",
@@ -161133,7 +161133,7 @@
     ],
     "name": "BoostPicturesWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:460"
+   "source": "services/comms/marketing/api-boost.ts:480"
   },
   {
    "service": "marketing",
@@ -161196,6 +161196,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -161241,6 +161252,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -162414,7 +162427,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:812"
+   "source": "services/comms/marketing/api-boost.ts:871"
   },
   {
    "service": "marketing",
@@ -162477,6 +162490,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -162522,6 +162546,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -163695,7 +163721,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:718"
+   "source": "services/comms/marketing/api-boost.ts:745"
   },
   {
    "service": "marketing",
@@ -163758,6 +163784,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -163803,6 +163840,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -164976,7 +165015,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:1117"
+   "source": "services/comms/marketing/api-boost.ts:1166"
   },
   {
    "service": "marketing",
@@ -165039,1286 +165078,16 @@
         ],
         "nullable": true
        },
-       "imageKey": {
-        "type": "string",
-        "nullable": true
-       },
-       "headline": {
-        "type": "string"
-       },
-       "primaryText": {
-        "type": "string"
-       },
-       "link": {
-        "type": "string"
-       },
-       "area": {
-        "type": "object",
-        "properties": {
-         "latitude": {
-          "type": "number"
-         },
-         "longitude": {
-          "type": "number"
-         },
-         "radiusKm": {
-          "type": "number"
-         }
-        },
-        "required": [
-         "latitude",
-         "longitude",
-         "radiusKm"
-        ],
-        "name": "BoostArea"
-       },
-       "dailyBudgetMinor": {
-        "type": "number"
-       },
-       "currency": {
-        "type": "string"
-       },
-       "maxSpendMinor": {
-        "type": "number"
-       }
-      },
-      "required": [
-       "promote",
-       "imageKey",
-       "headline",
-       "primaryText",
-       "link",
-       "area",
-       "dailyBudgetMinor",
-       "currency",
-       "maxSpendMinor"
-      ],
-      "name": "BoostMetaWire",
-      "nullable": true
-     },
-     "ownContent": {
-      "type": "object",
-      "properties": {
-       "default": {
-        "type": "object",
-        "properties": {
-         "ar": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "en": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "ru": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         }
-        }
-       },
-       "email": {
-        "type": "object",
-        "properties": {
-         "ar": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "en": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "ru": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         }
-        }
-       },
-       "in_app": {
-        "type": "object",
-        "properties": {
-         "ar": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "en": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "ru": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         }
-        }
-       },
-       "push": {
-        "type": "object",
-        "properties": {
-         "ar": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "en": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "ru": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         }
-        }
-       },
-       "sms": {
-        "type": "object",
-        "properties": {
-         "ar": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "en": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         },
-         "ru": {
-          "type": "object",
-          "properties": {
-           "subject": {
-            "type": "string",
-            "nullable": true
-           },
-           "title": {
-            "type": "string",
-            "nullable": true
-           },
-           "body": {
-            "type": "string"
-           },
-           "blocks": {
-            "type": "array",
-            "items": {
-             "anyOf": [
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              },
-              {
-               "type": "object",
-               "ref": "__type",
-               "truncated": true
-              }
-             ]
-            }
-           }
-          },
-          "required": [
-           "body"
-          ],
-          "name": "MarketingCopy"
-         }
-        }
-       }
-      },
-      "required": [
-       "default"
-      ],
-      "nullable": true
-     },
-     "ownAudience": {
-      "type": "object",
-      "properties": {
-       "scopeIds": {
-        "type": "array",
-        "items": {
-         "type": "string"
-        }
-       },
-       "teamIds": {
-        "type": "array",
-        "items": {
-         "type": "string"
-        }
-       },
-       "sportKeys": {
-        "type": "array",
-        "items": {
-         "type": "string"
-        }
-       },
-       "personas": {
-        "type": "array",
-        "items": {
-         "type": "string",
-         "enum": [
-          "adult_athlete",
-          "guardian"
-         ]
-        }
-       },
-       "languages": {
-        "type": "array",
-        "items": {
-         "type": "string",
-         "enum": [
-          "ar",
-          "en",
-          "ru"
-         ]
-        }
-       },
-       "consentChannels": {
-        "type": "array",
-        "items": {
-         "type": "string",
-         "enum": [
-          "email",
-          "in_app",
-          "push",
-          "sms"
-         ]
-        }
-       },
-       "userIds": {
-        "type": "array",
-        "items": {
-         "type": "string"
-        }
-       }
-      },
-      "required": [
-       "scopeIds",
-       "teamIds",
-       "sportKeys",
-       "personas",
-       "languages",
-       "consentChannels"
-      ],
-      "name": "AudienceFilters",
-      "nullable": true
-     },
-     "campaignId": {
-      "type": "string",
-      "nullable": true
-     },
-     "failureReason": {
-      "type": "string",
-      "nullable": true
-     },
-     "pauseReason": {
-      "type": "string",
-      "enum": [
-       "add_on_ended",
-       "consent_withdrawn",
-       "disconnected",
-       "member",
-       "switched_off"
-      ],
-      "nullable": true
-     },
-     "createdByName": {
-      "type": "string"
-     },
-     "submittedByName": {
-      "type": "string"
-     },
-     "approvedByName": {
-      "type": "string"
-     },
-     "submittedAt": {
-      "type": "string",
-      "nullable": true
-     },
-     "approvedAt": {
-      "type": "string",
-      "nullable": true
-     },
-     "launchedAt": {
-      "type": "string",
-      "nullable": true
-     },
-     "pausedAt": {
-      "type": "string",
-      "nullable": true
-     },
-     "endedAt": {
-      "type": "string",
-      "nullable": true
-     },
-     "picture": {
-      "type": "object",
-      "properties": {
-       "key": {
-        "type": "string"
-       },
-       "people": {
+       "audience": {
         "type": "string",
         "enum": [
-         "athletes",
-         "none",
-         "staff"
-        ]
-       },
-       "ok": {
-        "type": "boolean"
-       },
-       "athletes": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "properties": {
-          "id": {
-           "type": "string"
-          },
-          "name": {
-           "type": "string"
-          },
-          "covered": {
-           "type": "boolean"
-          }
-         },
-         "required": [
-          "id",
-          "name",
-          "covered"
-         ],
-         "name": "BoostPictureAthleteWire"
-        }
-       },
-       "url": {
-        "type": "string",
-        "nullable": true
-       },
-       "gone": {
-        "type": "boolean"
-       }
-      },
-      "required": [
-       "key",
-       "people",
-       "ok",
-       "athletes",
-       "url",
-       "gone"
-      ],
-      "name": "BoostPictureWire",
-      "nullable": true
-     },
-     "canManage": {
-      "type": "boolean"
-     },
-     "canApprove": {
-      "type": "boolean"
-     },
-     "approveNeedsStepUp": {
-      "type": "boolean"
-     },
-     "secondApproverRequired": {
-      "type": "boolean"
-     },
-     "id": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "state": {
-      "type": "string",
-      "enum": [
-       "active",
-       "cancelled",
-       "draft",
-       "ended",
-       "failed",
-       "launching",
-       "paused",
-       "submitted"
-      ]
-     },
-     "shownStatus": {
-      "type": "string",
-      "enum": [
-       "cancelled",
-       "draft",
-       "finished",
-       "in_review",
-       "not_approved",
-       "paused",
-       "running",
-       "sending",
-       "stopped",
-       "waiting_approval"
-      ]
-     },
-     "metaReview": {
-      "type": "string",
-      "enum": [
-       "approved",
-       "in_review",
-       "not_approved"
-      ],
-      "nullable": true
-     },
-     "promote": {
-      "type": "string",
-      "enum": [
-       "event",
-       "open_day",
-       "post",
-       "trial"
-      ],
-      "nullable": true
-     },
-     "startsAt": {
-      "type": "string"
-     },
-     "endsAt": {
-      "type": "string"
-     },
-     "onMeta": {
-      "type": "boolean"
-     },
-     "ownChannels": {
-      "type": "array",
-      "items": {
-       "type": "string",
-       "enum": [
-        "email",
-        "in_app",
-        "push",
-        "sms"
-       ]
-      }
-     },
-     "results": {
-      "type": "object",
-      "properties": {
-       "spendMinor": {
-        "type": "number"
-       },
-       "currency": {
-        "type": "string"
-       },
-       "impressions": {
-        "type": "number"
-       },
-       "clicks": {
-        "type": "number"
-       },
-       "reach": {
-        "type": "number"
-       },
-       "signUps": {
-        "type": "number",
-        "nullable": true
-       },
-       "updatedAt": {
-        "type": "string",
-        "nullable": true
-       }
-      },
-      "required": [
-       "spendMinor",
-       "currency",
-       "impressions",
-       "clicks",
-       "reach",
-       "signUps",
-       "updatedAt"
-      ],
-      "name": "BoostResultsWire",
-      "nullable": true
-     },
-     "createdAt": {
-      "type": "string"
-     },
-     "version": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "meta",
-     "ownContent",
-     "ownAudience",
-     "campaignId",
-     "failureReason",
-     "pauseReason",
-     "createdByName",
-     "submittedByName",
-     "approvedByName",
-     "submittedAt",
-     "approvedAt",
-     "launchedAt",
-     "pausedAt",
-     "endedAt",
-     "picture",
-     "canManage",
-     "canApprove",
-     "approveNeedsStepUp",
-     "secondApproverRequired",
-     "id",
-     "name",
-     "state",
-     "shownStatus",
-     "metaReview",
-     "promote",
-     "startsAt",
-     "endsAt",
-     "onMeta",
-     "ownChannels",
-     "results",
-     "createdAt",
-     "version"
-    ],
-    "name": "BoostDetailWire"
-   },
-   "source": "services/comms/marketing/api-boost.ts:1008"
-  },
-  {
-   "service": "marketing",
-   "endpoint": "resumeBoost",
-   "kind": "typed",
-   "methods": [
-    "PUT"
-   ],
-   "path": "/marketing/boosts/:boostId/resume",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [
-    "boostId"
-   ],
-   "idempotencyKey": true,
-   "fields": [
-    {
-     "name": "boostId",
-     "wireName": "boostId",
-     "in": "path",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "version",
-     "wireName": "version",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "number"
-     }
-    },
-    {
-     "name": "idempotencyKey",
-     "wireName": "Idempotency-Key",
-     "in": "header",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "response": {
-    "type": "object",
-    "properties": {
-     "meta": {
-      "type": "object",
-      "properties": {
-       "promote": {
-        "type": "string",
-        "enum": [
-         "event",
-         "open_day",
-         "post",
-         "trial"
+         "adults_18_plus",
+         "guardians_nearby"
         ],
         "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
        },
        "imageKey": {
         "type": "string",
@@ -166365,6 +165134,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -167542,12 +166313,12 @@
   },
   {
    "service": "marketing",
-   "endpoint": "returnBoost",
+   "endpoint": "resumeBoost",
    "kind": "typed",
    "methods": [
     "PUT"
    ],
-   "path": "/marketing/boosts/:boostId/return",
+   "path": "/marketing/boosts/:boostId/resume",
    "auth": true,
    "expose": true,
    "raw": false,
@@ -167601,6 +166372,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -167646,6 +166428,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -168819,7 +167603,1301 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:672"
+   "source": "services/comms/marketing/api-boost.ts:1106"
+  },
+  {
+   "service": "marketing",
+   "endpoint": "returnBoost",
+   "kind": "typed",
+   "methods": [
+    "PUT"
+   ],
+   "path": "/marketing/boosts/:boostId/return",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "boostId"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "boostId",
+     "wireName": "boostId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "version",
+     "wireName": "version",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "meta": {
+      "type": "object",
+      "properties": {
+       "promote": {
+        "type": "string",
+        "enum": [
+         "event",
+         "open_day",
+         "post",
+         "trial"
+        ],
+        "nullable": true
+       },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
+       "imageKey": {
+        "type": "string",
+        "nullable": true
+       },
+       "headline": {
+        "type": "string"
+       },
+       "primaryText": {
+        "type": "string"
+       },
+       "link": {
+        "type": "string"
+       },
+       "area": {
+        "type": "object",
+        "properties": {
+         "latitude": {
+          "type": "number"
+         },
+         "longitude": {
+          "type": "number"
+         },
+         "radiusKm": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "latitude",
+         "longitude",
+         "radiusKm"
+        ],
+        "name": "BoostArea"
+       },
+       "dailyBudgetMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "maxSpendMinor": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "promote",
+       "audience",
+       "ageMin",
+       "imageKey",
+       "headline",
+       "primaryText",
+       "link",
+       "area",
+       "dailyBudgetMinor",
+       "currency",
+       "maxSpendMinor"
+      ],
+      "name": "BoostMetaWire",
+      "nullable": true
+     },
+     "ownContent": {
+      "type": "object",
+      "properties": {
+       "default": {
+        "type": "object",
+        "properties": {
+         "ar": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "en": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "ru": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         }
+        }
+       },
+       "email": {
+        "type": "object",
+        "properties": {
+         "ar": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "en": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "ru": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         }
+        }
+       },
+       "in_app": {
+        "type": "object",
+        "properties": {
+         "ar": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "en": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "ru": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         }
+        }
+       },
+       "push": {
+        "type": "object",
+        "properties": {
+         "ar": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "en": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "ru": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         }
+        }
+       },
+       "sms": {
+        "type": "object",
+        "properties": {
+         "ar": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "en": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         },
+         "ru": {
+          "type": "object",
+          "properties": {
+           "subject": {
+            "type": "string",
+            "nullable": true
+           },
+           "title": {
+            "type": "string",
+            "nullable": true
+           },
+           "body": {
+            "type": "string"
+           },
+           "blocks": {
+            "type": "array",
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              },
+              {
+               "type": "object",
+               "ref": "__type",
+               "truncated": true
+              }
+             ]
+            }
+           }
+          },
+          "required": [
+           "body"
+          ],
+          "name": "MarketingCopy"
+         }
+        }
+       }
+      },
+      "required": [
+       "default"
+      ],
+      "nullable": true
+     },
+     "ownAudience": {
+      "type": "object",
+      "properties": {
+       "scopeIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "teamIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sportKeys": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "personas": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "adult_athlete",
+          "guardian"
+         ]
+        }
+       },
+       "languages": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "ar",
+          "en",
+          "ru"
+         ]
+        }
+       },
+       "consentChannels": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "email",
+          "in_app",
+          "push",
+          "sms"
+         ]
+        }
+       },
+       "userIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "scopeIds",
+       "teamIds",
+       "sportKeys",
+       "personas",
+       "languages",
+       "consentChannels"
+      ],
+      "name": "AudienceFilters",
+      "nullable": true
+     },
+     "campaignId": {
+      "type": "string",
+      "nullable": true
+     },
+     "failureReason": {
+      "type": "string",
+      "nullable": true
+     },
+     "pauseReason": {
+      "type": "string",
+      "enum": [
+       "add_on_ended",
+       "consent_withdrawn",
+       "disconnected",
+       "member",
+       "switched_off"
+      ],
+      "nullable": true
+     },
+     "createdByName": {
+      "type": "string"
+     },
+     "submittedByName": {
+      "type": "string"
+     },
+     "approvedByName": {
+      "type": "string"
+     },
+     "submittedAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "approvedAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "launchedAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "pausedAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "endedAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "picture": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "people": {
+        "type": "string",
+        "enum": [
+         "athletes",
+         "none",
+         "staff"
+        ]
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "athletes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "covered": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "name",
+          "covered"
+         ],
+         "name": "BoostPictureAthleteWire"
+        }
+       },
+       "url": {
+        "type": "string",
+        "nullable": true
+       },
+       "gone": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "key",
+       "people",
+       "ok",
+       "athletes",
+       "url",
+       "gone"
+      ],
+      "name": "BoostPictureWire",
+      "nullable": true
+     },
+     "canManage": {
+      "type": "boolean"
+     },
+     "canApprove": {
+      "type": "boolean"
+     },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "active",
+       "cancelled",
+       "draft",
+       "ended",
+       "failed",
+       "launching",
+       "paused",
+       "submitted"
+      ]
+     },
+     "shownStatus": {
+      "type": "string",
+      "enum": [
+       "cancelled",
+       "draft",
+       "finished",
+       "in_review",
+       "not_approved",
+       "paused",
+       "running",
+       "sending",
+       "stopped",
+       "waiting_approval"
+      ]
+     },
+     "metaReview": {
+      "type": "string",
+      "enum": [
+       "approved",
+       "in_review",
+       "not_approved"
+      ],
+      "nullable": true
+     },
+     "promote": {
+      "type": "string",
+      "enum": [
+       "event",
+       "open_day",
+       "post",
+       "trial"
+      ],
+      "nullable": true
+     },
+     "startsAt": {
+      "type": "string"
+     },
+     "endsAt": {
+      "type": "string"
+     },
+     "onMeta": {
+      "type": "boolean"
+     },
+     "ownChannels": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "email",
+        "in_app",
+        "push",
+        "sms"
+       ]
+      }
+     },
+     "results": {
+      "type": "object",
+      "properties": {
+       "spendMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "impressions": {
+        "type": "number"
+       },
+       "clicks": {
+        "type": "number"
+       },
+       "reach": {
+        "type": "number"
+       },
+       "signUps": {
+        "type": "number",
+        "nullable": true
+       },
+       "updatedAt": {
+        "type": "string",
+        "nullable": true
+       }
+      },
+      "required": [
+       "spendMinor",
+       "currency",
+       "impressions",
+       "clicks",
+       "reach",
+       "signUps",
+       "updatedAt"
+      ],
+      "name": "BoostResultsWire",
+      "nullable": true
+     },
+     "createdAt": {
+      "type": "string"
+     },
+     "version": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "meta",
+     "ownContent",
+     "ownAudience",
+     "campaignId",
+     "failureReason",
+     "pauseReason",
+     "createdByName",
+     "submittedByName",
+     "approvedByName",
+     "submittedAt",
+     "approvedAt",
+     "launchedAt",
+     "pausedAt",
+     "endedAt",
+     "picture",
+     "canManage",
+     "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
+     "id",
+     "name",
+     "state",
+     "shownStatus",
+     "metaReview",
+     "promote",
+     "startsAt",
+     "endsAt",
+     "onMeta",
+     "ownChannels",
+     "results",
+     "createdAt",
+     "version"
+    ],
+    "name": "BoostDetailWire"
+   },
+   "source": "services/comms/marketing/api-boost.ts:699"
   },
   {
    "service": "marketing",
@@ -168882,6 +168960,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -168927,6 +169016,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -170100,7 +170191,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:594"
+   "source": "services/comms/marketing/api-boost.ts:621"
   },
   {
    "service": "marketing",
@@ -170145,6 +170236,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -170190,6 +170292,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -171363,7 +171467,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:441"
+   "source": "services/comms/marketing/api-boost.ts:461"
   },
   {
    "service": "marketing",
@@ -171436,6 +171540,9 @@
       "type": "object",
       "properties": {
        "promote": {
+        "type": "string"
+       },
+       "audience": {
         "type": "string"
        },
        "imageKey": {
@@ -172422,6 +172529,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -172467,6 +172585,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -173640,7 +173760,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:524"
+   "source": "services/comms/marketing/api-boost.ts:545"
   },
   {
    "service": "marketing",
@@ -173844,7 +173964,7 @@
     ],
     "name": "BoostListWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:419"
+   "source": "services/comms/marketing/api-boost.ts:439"
   },
   {
    "service": "marketing",
@@ -173897,6 +174017,9 @@
       "type": "object",
       "properties": {
        "promote": {
+        "type": "string"
+       },
+       "audience": {
         "type": "string"
        },
        "imageKey": {
@@ -174883,6 +175006,17 @@
         ],
         "nullable": true
        },
+       "audience": {
+        "type": "string",
+        "enum": [
+         "adults_18_plus",
+         "guardians_nearby"
+        ],
+        "nullable": true
+       },
+       "ageMin": {
+        "type": "number"
+       },
        "imageKey": {
         "type": "string",
         "nullable": true
@@ -174928,6 +175062,8 @@
       },
       "required": [
        "promote",
+       "audience",
+       "ageMin",
        "imageKey",
        "headline",
        "primaryText",
@@ -176101,7 +176237,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:476"
+   "source": "services/comms/marketing/api-boost.ts:496"
   },
   {
    "service": "marketing",
@@ -190917,6 +191053,29 @@
       ],
       "name": "BoostApprovalWire"
      },
+     "boostAudiences": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "enum": [
+          "adults_18_plus",
+          "guardians_nearby"
+         ]
+        },
+        "ageMin": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "ageMin"
+       ],
+       "name": "BoostAudienceChoiceWire"
+      }
+     },
      "version": {
       "type": "number"
      }
@@ -190937,11 +191096,12 @@
      "connectedAt",
      "accessEndsAt",
      "boostApproval",
+     "boostAudiences",
      "version"
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:218"
+   "source": "services/comms/marketing/api-meta-ads.ts:219"
   },
   {
    "service": "marketing",
@@ -190983,7 +191143,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:145"
+   "source": "services/comms/marketing/api-meta-ads.ts:146"
   },
   {
    "service": "marketing",
@@ -191167,6 +191327,29 @@
       ],
       "name": "BoostApprovalWire"
      },
+     "boostAudiences": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "enum": [
+          "adults_18_plus",
+          "guardians_nearby"
+         ]
+        },
+        "ageMin": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "ageMin"
+       ],
+       "name": "BoostAudienceChoiceWire"
+      }
+     },
      "version": {
       "type": "number"
      }
@@ -191187,11 +191370,12 @@
      "connectedAt",
      "accessEndsAt",
      "boostApproval",
+     "boostAudiences",
      "version"
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:291"
+   "source": "services/comms/marketing/api-meta-ads.ts:292"
   },
   {
    "service": "marketing",
@@ -191365,6 +191549,29 @@
       ],
       "name": "BoostApprovalWire"
      },
+     "boostAudiences": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "enum": [
+          "adults_18_plus",
+          "guardians_nearby"
+         ]
+        },
+        "ageMin": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "ageMin"
+       ],
+       "name": "BoostAudienceChoiceWire"
+      }
+     },
      "version": {
       "type": "number"
      }
@@ -191385,11 +191592,12 @@
      "connectedAt",
      "accessEndsAt",
      "boostApproval",
+     "boostAudiences",
      "version"
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:114"
+   "source": "services/comms/marketing/api-meta-ads.ts:115"
   },
   {
    "service": "marketing",

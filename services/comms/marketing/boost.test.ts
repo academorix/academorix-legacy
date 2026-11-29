@@ -1,5 +1,11 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { emptyAudience, META_AGE_MIN, type MarketingContent } from "@academorix/domain";
+import {
+  emptyAudience,
+  META_AGE_MIN,
+  META_PARENTS_FAMILY_STATUS,
+  metaTargetingSafe,
+  type MarketingContent,
+} from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, marketing, people, settings, tenancy } from "~encore/clients";
 
@@ -31,6 +37,10 @@ import { tid } from "./tenant-sql";
  *                 it once (a replay with another key is refused, Meta is asked once)
  *   adults only   the advert's targeting is the circle and age 18+, nothing else; no member's name,
  *                 address or id reaches Meta; the budget is the integer minor units the academy set
+ *   audience      round 2 (at the end): the server's enum guardians_nearby | adults_18_plus, each
+ *                 Meta's own targeting inside the venue radius, never below 18; a forged, unknown or
+ *                 missing audience is refused; an age in a request changes nothing; no Graph call in
+ *                 this whole file uploads a member list or makes a custom, lookalike or saved audience
  *   consent       the own-channel part is a campaign requested by the sender and approved by the
  *                 approver, sent by the dispatcher under the campaign consent rules
  *   stopping      the hourly check pauses a running advert when a switch goes off and ends a boost
@@ -85,6 +95,8 @@ interface MetaIn {
   imageKey?: string;
   /** What the advert promotes (b1). */
   promote?: string;
+  /** Who sees the advert (round 2): guardians_nearby · adults_18_plus; anything else is refused. */
+  audience?: string;
 }
 
 interface InputOver {
@@ -96,6 +108,7 @@ interface InputOver {
 }
 
 const baseMeta = (): MetaIn => ({
+  audience: "adults_18_plus",
   headline: "Free trial session",
   primaryText: "Bring your family to a free trial this month.",
   link: "https://mtc.academorix.com/trial",
@@ -333,6 +346,7 @@ describe("approval: once, by another member or after a step-up", () => {
       },
       age_min: META_AGE_MIN,
       age_max: 65,
+      targeting_automation: { advantage_audience: 0 },
     });
     expect(META_AGE_MIN).toBeGreaterThanOrEqual(18);
     expect(adset.params.daily_budget).toBe("5000");
@@ -1398,5 +1412,223 @@ describe("approval round 2: 'Require a second approver for boosts'", () => {
       secondApproverRequired: false,
       canSelfApprove: true,
     });
+  });
+});
+
+// --- round 2: the audience, a server enum of Meta's own targeting (ACA-1521 s2) ----------------------
+
+/** The ad set the last launch made, with the targeting Meta received. */
+function lastTargeting(): unknown {
+  const adset = madeOnMeta("adset").at(-1);
+  if (!adset) throw new Error("an ad set was made");
+  return JSON.parse(adset.params.targeting ?? "{}");
+}
+
+/** A Meta-only boost with `meta`, made and sent by A's owner. */
+async function sentWith(meta: MetaIn) {
+  const d = await marketing.createBoost(input({ meta, ownChannels: [] }), { authData: A.owner });
+  return marketing.submitBoost(
+    { idempotencyKey: idem(), boostId: d.id, version: d.version },
+    { authData: A.owner },
+  );
+}
+
+const approvedByAdmin = (b: { id: string; version: number }) =>
+  marketing.approveBoost(
+    { idempotencyKey: idem(), boostId: b.id, version: b.version },
+    { authData: A.admin },
+  );
+
+describe("audience round 2: guardians_nearby | adults_18_plus, never below 18", () => {
+  beforeAll(async () => {
+    await setFlag(A.tenantId, "marketing.boost", true);
+    await setFlag(A.tenantId, "marketing.metaAds", true);
+    const c = await marketing.metaAdsConnection({ authData: A.owner });
+    if (c.status !== "connected" || !c.adAccount) await connectMeta(A);
+  });
+
+  it("lists exactly the server's two audiences, both from 18 (the console invents none)", async () => {
+    const c = await marketing.metaAdsConnection({ authData: A.owner });
+    expect(c.boostAudiences).toEqual([
+      { id: "guardians_nearby", ageMin: 18 },
+      { id: "adults_18_plus", ageMin: 18 },
+    ]);
+    // A member who only reads sees the same list (the server's answer, not a client's).
+    const viewer = await marketing.metaAdsConnection({ authData: A.admin });
+    expect(viewer.boostAudiences).toEqual(c.boostAudiences);
+  });
+
+  it("guardians_nearby: Meta's own parents status inside the venue radius, from 18", async () => {
+    const w = await sentWith({
+      ...baseMeta(),
+      audience: "guardians_nearby",
+      area: { ...area, radiusKm: 15 },
+    });
+    expect(w.meta).toMatchObject({ audience: "guardians_nearby", ageMin: 18 });
+    const live = await approvedByAdmin(w);
+    expect(live.state).toBe("active");
+    const t = lastTargeting();
+    expect(t).toEqual({
+      geo_locations: {
+        custom_locations: [
+          { latitude: 25.2, longitude: 55.27, radius: 15, distance_unit: "kilometer" },
+        ],
+      },
+      age_min: 18,
+      age_max: 65,
+      flexible_spec: [{ family_statuses: [{ ...META_PARENTS_FAMILY_STATUS }] }],
+      targeting_automation: { advantage_audience: 0 },
+    });
+    expect(metaTargetingSafe(t)).toBe(true);
+  });
+
+  it("adults_18_plus: every adult inside the venue radius, from 18, nothing else", async () => {
+    const w = await sentWith({
+      ...baseMeta(),
+      audience: "adults_18_plus",
+      area: { ...area, radiusKm: 4 },
+    });
+    expect(w.meta).toMatchObject({ audience: "adults_18_plus", ageMin: 18 });
+    expect((await approvedByAdmin(w)).state).toBe("active");
+    const t = lastTargeting();
+    expect(t).toEqual({
+      geo_locations: {
+        custom_locations: [
+          { latitude: 25.2, longitude: 55.27, radius: 4, distance_unit: "kilometer" },
+        ],
+      },
+      age_min: 18,
+      age_max: 65,
+      targeting_automation: { advantage_audience: 0 },
+    });
+    expect(metaTargetingSafe(t)).toBe(true);
+  });
+
+  it("refuses a forged, unknown or missing audience on create and edit; nothing reaches Meta", async () => {
+    const callsBefore = fake.calls.length;
+    const forged = [
+      "everyone",
+      "under_18",
+      "minors",
+      "teens_13_17",
+      "custom_audience",
+      "members",
+      "ADULTS_18_PLUS",
+      "adults_18_plus ",
+      "",
+    ];
+    for (const audience of forged)
+      expect(
+        await outcomeOf(
+          marketing.createBoost(input({ meta: { ...baseMeta(), audience } }), {
+            authData: A.owner,
+          }),
+        ),
+      ).toBe("marketing_boost_invalid_input");
+    const missing = baseMeta();
+    delete missing.audience;
+    expect(
+      await outcomeOf(marketing.createBoost(input({ meta: missing }), { authData: A.owner })),
+    ).toBe("marketing_boost_invalid_input");
+    const d = await marketing.createBoost(input(), { authData: A.owner });
+    expect(
+      await outcomeOf(
+        marketing.updateBoost(
+          {
+            ...input({ meta: { ...baseMeta(), audience: "under_18" } }),
+            boostId: d.id,
+            version: d.version,
+          },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("marketing_boost_invalid_input");
+    expect((await marketing.boost({ boostId: d.id }, { authData: A.owner })).meta?.audience).toBe(
+      "adults_18_plus",
+    );
+    expect(fake.calls.slice(callsBefore).filter((x) => x.path.includes("/adsets"))).toEqual([]);
+  });
+
+  it("an age or a targeting in the request changes nothing: the advert starts at 18", async () => {
+    const forged = Object.assign(baseMeta(), {
+      audience: "guardians_nearby",
+      ageMin: 13,
+      age_min: 13,
+      targeting: { age_min: 13, custom_audiences: [{ id: "23850000000000000" }] },
+      customAudiences: ["23850000000000000"],
+    });
+    const w = await sentWith(forged);
+    expect(w.meta?.ageMin).toBe(18);
+    expect((await approvedByAdmin(w)).state).toBe("active");
+    const t = lastTargeting();
+    expect(t).toMatchObject({ age_min: 18, age_max: 65 });
+    expect(JSON.stringify(t)).not.toContain("custom_audiences");
+    expect(JSON.stringify(t)).not.toContain("23850000000000000");
+    expect(metaTargetingSafe(t)).toBe(true);
+  });
+
+  it("a boost stored without an audience (before round 2) is refused at send and at approval", async () => {
+    const dropAudience = async (boostId: string) =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute(
+          `UPDATE boosts SET meta = meta - 'audience', version = version + 1
+            WHERE tenant_id = ?::uuid AND id = ?::uuid`,
+          [tid(em), fromPublicId("boost", boostId)],
+        ),
+      );
+    const before = madeOnMeta("campaign").length;
+    const draftOne = await marketing.createBoost(input({ ownChannels: [] }), { authData: A.owner });
+    await dropAudience(draftOne.id);
+    const older = await marketing.boost({ boostId: draftOne.id }, { authData: A.owner });
+    expect(older.meta?.audience).toBeNull();
+    expect(
+      await outcomeOf(
+        marketing.submitBoost(
+          { idempotencyKey: idem(), boostId: older.id, version: older.version },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("marketing_boost_invalid_input");
+    const sent = await sentWith(baseMeta());
+    await dropAudience(sent.id);
+    const stale = await marketing.boost({ boostId: sent.id }, { authData: A.admin });
+    expect(await outcomeOf(approvedByAdmin(stale))).toBe("marketing_boost_invalid_input");
+    expect((await marketing.boost({ boostId: sent.id }, { authData: A.admin })).state).toBe(
+      "submitted",
+    );
+    expect(madeOnMeta("campaign")).toHaveLength(before);
+  });
+});
+
+describe("no member data ever goes to Meta (every Graph call this file made)", () => {
+  it("no Graph call uploads a member list or makes a custom, lookalike or saved audience", () => {
+    expect(fake.calls.length).toBeGreaterThan(0);
+    for (const call of fake.calls) {
+      expect(call.path).not.toMatch(
+        /customaudiences|custom_audiences|saved_audiences|lookalike|\/users$|usersofanyaudience|offline_conversion|\/events$/i,
+      );
+      for (const key of Object.keys(call.params))
+        expect([
+          "custom_audiences",
+          "excluded_custom_audiences",
+          "payload",
+          "schema",
+          "users",
+          "lookalike_spec",
+          "customer_file_source",
+        ]).not.toContain(key);
+      expect(call.secretInUrl).toBe(false);
+    }
+  });
+
+  it("every ad set ever made targets 18 or older with Meta's own targeting only", () => {
+    const adsets = madeOnMeta("adset");
+    expect(adsets.length).toBeGreaterThan(0);
+    for (const adset of adsets) {
+      const t: unknown = JSON.parse(adset.params.targeting ?? "null");
+      expect(metaTargetingSafe(t)).toBe(true);
+      expect(t).toMatchObject({ age_min: META_AGE_MIN });
+      expect(META_AGE_MIN).toBeGreaterThanOrEqual(18);
+    }
   });
 });

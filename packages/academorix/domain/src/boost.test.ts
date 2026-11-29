@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BOOST_AUDIENCES,
+  BOOST_LIMITS,
   BOOST_PROMOTES,
   BOOST_STATES,
   boostBudgetBounds,
@@ -13,10 +15,14 @@ import {
   boostMaxSpendMinor,
   boostMaySpend,
   canTransitionBoost,
+  isBoostAudience,
   maskAdAccountId,
+  META_AGE_MAX,
   META_AGE_MIN,
+  META_PARENTS_FAMILY_STATUS,
   metaAmountToMinor,
   metaTargeting,
+  metaTargetingSafe,
   validateBoostDraft,
   validateBoostMeta,
   type BoostDraft,
@@ -26,6 +32,7 @@ import {
 const NOW = new Date("2026-12-01T08:00:00Z");
 
 const meta = (over: Partial<BoostMetaPart> = {}): BoostMetaPart => ({
+  audience: "adults_18_plus",
   headline: "Free trial session",
   primaryText: "Bring your family to a free trial at our academy this month.",
   link: "https://demo.academorix.com/trial",
@@ -162,17 +169,195 @@ describe("validateBoostMeta", () => {
   });
 });
 
-describe("metaTargeting", () => {
-  it("aims an advert at adults in the circle only", () => {
-    const t = metaTargeting({ latitude: 25.2, longitude: 55.27, radiusKm: 10.4 });
-    expect(t.age_min).toBe(META_AGE_MIN);
-    expect(t.age_min).toBeGreaterThanOrEqual(18);
-    expect(t.geo_locations.custom_locations).toEqual([
-      { latitude: 25.2, longitude: 55.27, radius: 10, distance_unit: "kilometer" },
-    ]);
-    expect(Object.keys(t).sort()).toEqual(["age_max", "age_min", "geo_locations"]);
+const AREA = { latitude: 25.2, longitude: 55.27, radiusKm: 10.4 };
+const CIRCLE = {
+  custom_locations: [{ latitude: 25.2, longitude: 55.27, radius: 10, distance_unit: "kilometer" }],
+};
+
+/** Forged or unknown audience values a client could send instead of the server's two. */
+const FORGED = [
+  "",
+  "everyone",
+  "under_18",
+  "minors",
+  "teens_13_17",
+  "custom_audience",
+  "lookalike",
+  "members",
+  "ADULTS_18_PLUS",
+  "adults_18_plus ",
+  " guardians_nearby",
+  "guardians",
+  "adults_13_plus",
+];
+
+describe("the boost audience (round 2): a server enum", () => {
+  it("has exactly the two audiences of the CTO ruling", () => {
+    expect([...BOOST_AUDIENCES].sort()).toEqual(["adults_18_plus", "guardians_nearby"]);
+    for (const a of BOOST_AUDIENCES) expect(isBoostAudience(a)).toBe(true);
+  });
+
+  it("refuses a forged or unknown audience everywhere", () => {
+    for (const v of [...FORGED, null, undefined, 18, 0, {}, [], true]) {
+      expect(isBoostAudience(v)).toBe(false);
+    }
+    for (const v of FORGED) {
+      expect(() => metaTargeting(AREA, v)).toThrow("Unknown boost audience");
+    }
+  });
+
+  it("needs an audience before a boost is sent, and refuses a forged one", () => {
+    // A boost made before the flow asked has no audience: it is picked before it is sent.
+    const older = meta();
+    delete older.audience;
+    expect(validateBoostMeta(older)).toContain("Pick who sees the advert");
+    for (const a of BOOST_AUDIENCES) expect(validateBoostMeta(meta({ audience: a }))).toEqual([]);
   });
 });
+
+describe("metaTargeting: Meta's own targeting inside the venue radius", () => {
+  it("adults_18_plus: every adult in the circle, nothing else", () => {
+    expect(metaTargeting(AREA, "adults_18_plus")).toEqual({
+      geo_locations: CIRCLE,
+      age_min: 18,
+      age_max: 65,
+      targeting_automation: { advantage_audience: 0 },
+    });
+  });
+
+  it("guardians_nearby: parents in the circle (Meta's own parents status), from 18", () => {
+    expect(metaTargeting(AREA, "guardians_nearby")).toEqual({
+      geo_locations: CIRCLE,
+      age_min: 18,
+      age_max: 65,
+      flexible_spec: [{ family_statuses: [{ id: "6002714398372", name: "Parents (All)" }] }],
+      targeting_automation: { advantage_audience: 0 },
+    });
+    expect(META_PARENTS_FAMILY_STATUS.id).toBe("6002714398372");
+  });
+
+  it("uses the venue radius the boost picked", () => {
+    for (const radiusKm of [1, 8, 25.4, 80])
+      for (const a of BOOST_AUDIENCES)
+        expect(metaTargeting({ ...AREA, radiusKm }, a).geo_locations.custom_locations).toEqual([
+          {
+            latitude: 25.2,
+            longitude: 55.27,
+            radius: Math.round(radiusKm),
+            distance_unit: "kilometer",
+          },
+        ]);
+  });
+
+  it("never goes below 18 for any area or audience, and never widens the targeting", () => {
+    expect(META_AGE_MIN).toBe(18);
+    const lats = [-89.9, -33.86, 0, 25.2, 51.5, 89.9];
+    const lngs = [-179.9, -0.12, 0, 55.27, 151.2, 179.9];
+    for (const latitude of lats)
+      for (const longitude of lngs)
+        for (
+          let radiusKm = BOOST_LIMITS.radiusKmMin;
+          radiusKm <= BOOST_LIMITS.radiusKmMax;
+          radiusKm += 7
+        )
+          for (const a of BOOST_AUDIENCES) {
+            const t = metaTargeting({ latitude, longitude, radiusKm }, a);
+            expect(t.age_min).toBeGreaterThanOrEqual(18);
+            expect(t.age_min).toBe(META_AGE_MIN);
+            expect(t.age_max).toBe(META_AGE_MAX);
+            expect(t.targeting_automation).toEqual({ advantage_audience: 0 });
+            expect(metaTargetingSafe(t)).toBe(true);
+          }
+  });
+
+  it("carries no list, no custom or lookalike audience, no interest and no person", () => {
+    for (const a of BOOST_AUDIENCES) {
+      const t = metaTargeting(AREA, a);
+      expect(
+        Object.keys(t).every((k) =>
+          ["geo_locations", "age_min", "age_max", "flexible_spec", "targeting_automation"].includes(
+            k,
+          ),
+        ),
+      ).toBe(true);
+      const text = JSON.stringify(t);
+      for (const word of [
+        "custom_audiences",
+        "excluded_custom_audiences",
+        "lookalike",
+        "saved_audience",
+        "interests",
+        "behaviors",
+        "user_ids",
+        "email",
+        "phone",
+      ])
+        expect(text).not.toContain(word);
+    }
+  });
+});
+
+describe("metaTargetingSafe: the last check before an ad set is made", () => {
+  const good = () => metaTargeting(AREA, "guardians_nearby");
+
+  it("refuses anything younger than 18 or older than Meta's top age", () => {
+    for (const age_min of [0, 13, 16, 17, 17.5])
+      expect(metaTargetingSafe({ ...good(), age_min })).toBe(false);
+    expect(metaTargetingSafe({ ...good(), age_max: 66 })).toBe(false);
+    expect(metaTargetingSafe({ ...good(), age_min: 30, age_max: 20 })).toBe(false);
+    expect(metaTargetingSafe({ ...good(), age_min: "18" })).toBe(false);
+  });
+
+  it("refuses a custom, lookalike or saved audience, an interest or any other key", () => {
+    for (const extra of [
+      { custom_audiences: [{ id: "1" }] },
+      { excluded_custom_audiences: [{ id: "1" }] },
+      { lookalike_spec: { origin: [{ id: "1" }] } },
+      { saved_audience_id: "1" },
+      { interests: [{ id: "1" }] },
+      { user_age_unknown: true },
+      { genders: [1] },
+    ])
+      expect(metaTargetingSafe({ ...good(), ...extra })).toBe(false);
+    expect(
+      metaTargetingSafe({
+        ...good(),
+        flexible_spec: [{ family_statuses: [{ id: "1", name: "x" }] }],
+      }),
+    ).toBe(false);
+    expect(
+      metaTargetingSafe({
+        ...good(),
+        flexible_spec: [{ ...parentsOnly(), custom_audiences: [{ id: "1" }] }],
+      }),
+    ).toBe(false);
+  });
+
+  it("refuses Advantage+ audience, a second place or a place outside the area limits", () => {
+    expect(metaTargetingSafe({ ...good(), targeting_automation: { advantage_audience: 1 } })).toBe(
+      false,
+    );
+    const withoutAuto: Record<string, unknown> = { ...good() };
+    delete withoutAuto.targeting_automation;
+    expect(metaTargetingSafe(withoutAuto)).toBe(false);
+    const place = { latitude: 1, longitude: 1, radius: 5, distance_unit: "kilometer" };
+    expect(
+      metaTargetingSafe({ ...good(), geo_locations: { custom_locations: [place, place] } }),
+    ).toBe(false);
+    expect(metaTargetingSafe({ ...good(), geo_locations: { countries: ["AE"] } })).toBe(false);
+    expect(
+      metaTargetingSafe({
+        ...good(),
+        geo_locations: { custom_locations: [{ ...place, radius: 500 }] },
+      }),
+    ).toBe(false);
+    for (const t of [null, undefined, "{}", [], 18]) expect(metaTargetingSafe(t)).toBe(false);
+  });
+});
+
+function parentsOnly() {
+  return { family_statuses: [{ ...META_PARENTS_FAMILY_STATUS }] };
+}
 
 describe("money helpers", () => {
   it("turns Meta's major-unit text into integer minor units without floats", () => {

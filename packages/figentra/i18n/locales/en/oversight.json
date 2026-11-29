@@ -9598,6 +9598,7 @@
   "oversight.audit.text.handshake_refused_provisional": "Recorded the academy's refusal of the visitor, provisional until the authority confirms who the visitor was",
   "oversight.audit.text.handshake_refusal_settled": "{outcome, select, obstruction {Confirmed the academy's refusal of the visitor as obstruction} other {Cleared the academy's refusal of the visitor}}",
   "oversight.audit.text.answer_media_settings_changed": "Set video answers {video, select, on {on} other {off}} and voice notes {voice, select, on {on} other {off}}, kept {months, plural, one {# month} other {# months}}",
+  "oversight.audit.text.answer_media_settings_before": "Before: video answers {video, select, on {on} other {off}}, voice notes {voice, select, on {on} other {off}}, kept {months, plural, one {# month} other {# months}}",
   "oversight.audit.text.answer_media_permitted": "{purpose, select, visit_video {Showed the recording notice and started a video answer} other {Showed the recording notice and started a voice-note answer}}",
   "oversight.audit.text.answer_media_purged": "{count, plural, one {Deleted # recorded answer at the end of its retention} other {Deleted # recorded answers at the end of their retention}}",
   "oversight.answerMedia.notice.video": "This answer is recorded on video, for up to 30 seconds. Tell the people present before you start. The authority keeps the clip privately for {months, plural, one {# month} other {# months}}, then deletes it.",

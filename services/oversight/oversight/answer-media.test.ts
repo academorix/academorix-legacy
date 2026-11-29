@@ -158,13 +158,43 @@ describe("answer media: limits and audit lines", () => {
   it("write valid audit lines that name no person and hold no free text", () => {
     const by = { userId: "usr_0001", role: "head_of_licensing" };
     const lines = [
-      settingsAudit(by, on),
-      permitAudit({ userId: "usr_0002", role: "inspector" }, "visit_voice_note", "A-1"),
+      settingsAudit(by, DEFAULT_ANSWER_MEDIA_SETTINGS, on),
+      permitAudit(
+        { userId: "usr_0002", role: "inspector" },
+        "visit_voice_note",
+        "A-1",
+        "0193a1b2-c3d4-7e5f-a6b7-c8d9e0f1a2b3",
+      ),
       purgeAudit(3),
     ];
     for (const l of lines) expect(auditDraftProblem(l)).toBeNull();
-    expect(lines[0]!.what.params).toEqual({ video: "on", voice: "on", months: 12 });
-    expect(lines[1]!.academy).toEqual({ kind: "one", academyRef: "A-1" });
-    expect(lines[2]!.actor).toEqual({ kind: "system" });
+    expect(lines[0]?.what.params).toEqual({ video: "on", voice: "on", months: 12 });
+    expect(lines[1]?.academy).toEqual({ kind: "one", academyRef: "A-1" });
+    expect(lines[2]?.actor).toEqual({ kind: "system" });
+  });
+
+  it("the settings line keeps who, the before and the after (ACA-878)", () => {
+    const by = { userId: "usr_0001", role: "inspector" };
+    const was = { videoAnswers: true, voiceAnswers: false, retentionMonths: 6 };
+    const next = { videoAnswers: false, voiceAnswers: false, retentionMonths: 3 };
+    const line = settingsAudit(by, was, next);
+    expect(line.actor).toEqual({ kind: "official", userId: "usr_0001", role: "inspector" });
+    expect(line.what).toEqual({
+      key: "oversight.audit.text.answer_media_settings_changed",
+      params: { video: "off", voice: "off", months: 3 },
+    });
+    expect(line.detail).toEqual({
+      key: "oversight.audit.text.answer_media_settings_before",
+      params: { video: "on", voice: "off", months: 6 },
+    });
+    expect(auditDraftProblem(line)).toBeNull();
+  });
+
+  it("the permit line names the recording by id, never a person", () => {
+    const id = "0193a1b2-c3d4-7e5f-a6b7-c8d9e0f1a2b3";
+    const line = permitAudit({ userId: "usr_0002", role: "inspector" }, "visit_video", "A-1", id);
+    expect(line.what.params).toEqual({ purpose: "visit_video", recording: id });
+    expect(Object.keys(line.what.params)).not.toContain("name");
+    expect(auditDraftProblem(line)).toBeNull();
   });
 });

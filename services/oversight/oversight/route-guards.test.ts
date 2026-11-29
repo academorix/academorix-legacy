@@ -2,10 +2,18 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { ACADEMORIX_PERMISSIONS, isAuthorityOnlyPermission } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
+import { authAs, grant } from "../../lib/testing";
 import { OFFICIAL_ROLES } from "./audit";
-import { OVERSIGHT_ROUTE_ROLES, routeRefusal } from "./route-guards";
+import {
+  OVERSIGHT_ROUTE_PERMISSIONS,
+  OVERSIGHT_ROUTE_ROLES,
+  routePermissionRefusal,
+  routeRefusal,
+} from "./route-guards";
+import { newAuthorityId, officialAs } from "./testing";
 
 /* Default-deny principal guards (ACA-883, CTO decision of 26 Nov). */
 
@@ -39,12 +47,22 @@ describe("default-deny principal guards", () => {
       if (!/auth:\s*true/.test(e.options)) problems.push(`${e.name}: not auth: true`);
       if (!/tags:\s*\[[^\]]*"authority"/.test(e.options))
         problems.push(`${e.name}: no authority tag`);
-      if (!(e.name in OVERSIGHT_ROUTE_ROLES))
-        problems.push(`${e.name}: not in OVERSIGHT_ROUTE_ROLES`);
-      if (
-        !new RegExp(`officialFor\\("${e.name}"\\)`).test(readFileSync(join(here, e.file), "utf8"))
-      )
+      const byRole = Object.hasOwn(OVERSIGHT_ROUTE_ROLES, e.name);
+      const permission = Object.entries(OVERSIGHT_ROUTE_PERMISSIONS).find(
+        ([r]) => r === e.name,
+      )?.[1];
+      if (byRole === (permission !== undefined))
+        problems.push(`${e.name}: must be in exactly one of OVERSIGHT_ROUTE_ROLES / _PERMISSIONS`);
+      const src = readFileSync(join(here, e.file), "utf8");
+      if (byRole && !new RegExp(`officialFor\\("${e.name}"\\)`).test(src))
         problems.push(`${e.name}: does not call officialFor("${e.name}")`);
+      if (
+        permission &&
+        !new RegExp(
+          `officialHolding\\("${e.name}",\\s*"${permission.replace(/\./g, "\\.")}"\\)`,
+        ).test(src)
+      )
+        problems.push(`${e.name}: does not call officialHolding("${e.name}", "${permission}")`);
     }
     expect(problems).toEqual([]);
   });
@@ -58,6 +76,19 @@ describe("default-deny principal guards", () => {
     for (const [route, roles] of Object.entries(OVERSIGHT_ROUTE_ROLES)) {
       expect(exposed.has(route), route).toBe(true);
       for (const role of roles) expect(OFFICIAL_ROLES as readonly string[]).toContain(role);
+    }
+  });
+
+  it("the permission table names exposed endpoints and authority-only catalogue keys", () => {
+    const exposed = new Set(
+      endpoints()
+        .filter((e) => /expose:\s*true/.test(e.options))
+        .map((e) => e.name),
+    );
+    for (const [route, permission] of Object.entries(OVERSIGHT_ROUTE_PERMISSIONS)) {
+      expect(exposed.has(route), route).toBe(true);
+      expect(ACADEMORIX_PERMISSIONS.keys).toContain(permission);
+      expect(isAuthorityOnlyPermission(permission), permission).toBe(true);
     }
   });
 
@@ -118,5 +149,41 @@ describe("default-deny principal guards", () => {
     expect(routeRefusal("listAuditEntries", official("chairman"))).toBeNull();
     for (const role of OFFICIAL_ROLES.filter((r) => r !== "chairman"))
       expect(routeRefusal("listAuditEntries", official(role))).toBe("missing_permission");
+  });
+
+  it("gates answer recording and the media setting on oversight.answers.manage, never a role name (ACA-878)", () => {
+    const A = newAuthorityId();
+    for (const route of ["setAnswerMediaSettings", "permitAnswerRecording"]) {
+      expect(OVERSIGHT_ROUTE_PERMISSIONS).toHaveProperty(route, "oversight.answers.manage");
+      expect(Object.hasOwn(OVERSIGHT_ROUTE_ROLES, route), route).toBe(false);
+      for (const role of ["head_of_licensing", "inspector"])
+        expect(
+          routePermissionRefusal(route, officialAs({ authorityID: A, role })),
+          role,
+        ).toBeNull();
+      for (const role of OFFICIAL_ROLES.filter(
+        (r) => r !== "head_of_licensing" && r !== "inspector",
+      ))
+        expect(routePermissionRefusal(route, officialAs({ authorityID: A, role })), role).toBe(
+          "missing_permission",
+        );
+      expect(routePermissionRefusal(route, officialAs({ authorityID: A, role: "mayor" }))).toBe(
+        "missing_permission",
+      );
+    }
+  });
+
+  it("an academy owner or admin is never served a permission-gated route", () => {
+    for (const role of ["owner", "admin"]) {
+      const member = authAs({ tenantID: "ten_x", grants: [grant(role, "root")] });
+      for (const route of Object.keys(OVERSIGHT_ROUTE_PERMISSIONS))
+        expect(routePermissionRefusal(route, member), `${role} ${route}`).toBe("not_found");
+    }
+    expect(
+      routePermissionRefusal(
+        "issuePresenceChallenge",
+        officialAs({ authorityID: newAuthorityId() }),
+      ),
+    ).toBe("not_found");
   });
 });

@@ -9,16 +9,16 @@
    "declared": 38,
    "dynamic": 3,
    "flag": 6,
-   "helper": 371,
+   "helper": 373,
    "literal": 243,
-   "none": 300,
+   "none": 298,
    "org": 10
   },
-  "exposedWritesWithPermission": 662,
+  "exposedWritesWithPermission": 664,
   "exposedWritesWithGuardOnly": 167,
   "exposedWritesWithAudit": 494,
   "exposedWritesIdempotent": 838,
-  "withRisk": 1110,
+  "withRisk": 1112,
   "withResource": 331,
   "withApp": 20,
   "live": 241,
@@ -63881,12 +63881,14 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "oversight.answers.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": null,
+   "risk": "L4",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -64053,12 +64055,14 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "oversight.answers.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": null,
+   "risk": "L4",
    "idempotency": "none",
    "audit": [],
    "resource": null,

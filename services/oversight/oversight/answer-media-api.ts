@@ -29,13 +29,14 @@ import {
 } from "./answer-media-store";
 import { cellInReach } from "./figures";
 import { getOrm } from "./orm";
-import { officialFor } from "./route-guards";
+import { officialFor, officialHolding } from "./route-guards";
 
 /*
  * Video and voice-note answers on the wire (ACA-878, row IN-14; CTO decision of 26 Nov). The authority,
  * the role and the reach come from the session, never from the request. Off by default until counsel
  * replies; a recording is permitted only after its notice; never on a mystery visit; kept 12 months by
- * default and never longer.
+ * default and never longer. Changing the setting and asking for a permit need the catalogue permission
+ * `oversight.answers.manage` (ACA-878, CTO ruling 29 Nov), held only through an authority role's bundle.
  */
 
 export interface AnswerMediaSettingsResponse {
@@ -86,8 +87,9 @@ export interface SetAnswerMediaSettingsRequest {
 }
 
 /**
- * `PUT /oversight/answer-media/settings` — the head of licensing turns video or voice answers on or off and sets
- * how long they are kept (1 to 12 months). Audited; a shorter retention shortens what is already kept.
+ * `PUT /oversight/answer-media/settings` — an official holding `oversight.answers.manage` turns video or voice
+ * answers on or off and sets how long they are kept (1 to 12 months). Audited (who, when, before and after,
+ * ids and codes only); a shorter retention shortens what is already kept.
  */
 export const setAnswerMediaSettings = api(
   {
@@ -99,7 +101,7 @@ export const setAnswerMediaSettings = api(
   },
   async (req: SetAnswerMediaSettingsRequest): Promise<AnswerMediaSettingsResponse> =>
     guard(async () => {
-      const a = officialFor("setAnswerMediaSettings");
+      const a = officialHolding("setAnswerMediaSettings", "oversight.answers.manage");
       const { authority } = a;
       const next = {
         videoAnswers: req.videoAnswers,
@@ -122,7 +124,7 @@ export const setAnswerMediaSettings = api(
         await appendAuditLine(
           em,
           authority.authorityID,
-          settingsAudit({ userId: a.userID, role: authority.role }, next),
+          settingsAudit({ userId: a.userID, role: authority.role }, was, next),
           now,
         );
         return readAnswerMediaSettings(em);
@@ -157,8 +159,8 @@ export interface PermitAnswerRecordingResponse {
 }
 
 /**
- * `POST /oversight/answer-media/permits` — an inspector asks to record a video or voice-note answer
- * after showing the notice. Refused while the authority's setting is off (`unsupported_type`), on a
+ * `POST /oversight/answer-media/permits` — an official holding `oversight.answers.manage` asks to record a
+ * video or voice-note answer after showing the notice. Refused while the authority's setting is off (`unsupported_type`), on a
  * mystery visit (`wrong_kind`), without this version of the notice shown in the last 15 minutes and
  * the people present told (`precondition_failed`), or for an academy outside reach (`not_found`).
  */
@@ -172,7 +174,7 @@ export const permitAnswerRecording = api(
   },
   async (req: PermitAnswerRecordingRequest): Promise<PermitAnswerRecordingResponse> =>
     guard(async () => {
-      const a = officialFor("permitAnswerRecording");
+      const a = officialHolding("permitAnswerRecording", "oversight.answers.manage");
       const { authority } = a;
       // An academy the caller may not name answers not_found, like one that does not exist.
       if (typeof req.academyRef !== "string" || !ACADEMY_REF.test(req.academyRef))
@@ -232,7 +234,12 @@ export const permitAnswerRecording = api(
         await appendAuditLine(
           em,
           authority.authorityID,
-          permitAudit({ userId: a.userID, role: authority.role }, purpose, req.academyRef),
+          permitAudit(
+            { userId: a.userID, role: authority.role },
+            purpose,
+            req.academyRef,
+            permit.recordingId,
+          ),
           now,
         );
         return {

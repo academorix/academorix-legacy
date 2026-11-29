@@ -174,33 +174,54 @@ type Official = { userId: string; role: string };
 
 const onOff = (v: boolean) => (v ? "on" : "off");
 
-/** The head of licensing changed the setting: what it is now, never who it was asked for. */
-export function settingsAudit(by: Official, s: AnswerMediaSettings): AuditDraft {
+const settingsParams = (s: AnswerMediaSettings) => ({
+  video: onOff(s.videoAnswers),
+  voice: onOff(s.voiceAnswers),
+  months: s.retentionMonths,
+});
+
+/**
+ * An official holding `oversight.answers.manage` changed the setting (ACA-878): who (the line's actor),
+ * when (the line's time), what it is now (`what`) and what it was before (`detail`). Codes and counts
+ * only: never a name, a typed reason or a recording.
+ */
+export function settingsAudit(
+  by: Official,
+  was: AnswerMediaSettings,
+  next: AnswerMediaSettings,
+): AuditDraft {
   return {
     actor: { kind: "official", userId: by.userId, role: by.role },
     kind: "settings",
     what: {
       key: "oversight.audit.text.answer_media_settings_changed",
-      params: {
-        video: onOff(s.videoAnswers),
-        voice: onOff(s.voiceAnswers),
-        months: s.retentionMonths,
-      },
+      params: settingsParams(next),
+    },
+    detail: {
+      key: "oversight.audit.text.answer_media_settings_before",
+      params: settingsParams(was),
     },
     academy: null,
   };
 }
 
-/** A recording was permitted after its notice: the purpose and the academy, never a person. */
+/**
+ * A recording was permitted after its notice: the purpose, the academy and the new recording's id (its
+ * after; there is no before), never a person, a face or a voice.
+ */
 export function permitAudit(
   by: Official,
   purpose: AnswerMediaPurpose,
   academyRef: string,
+  recordingId: string,
 ): AuditDraft {
   return {
     actor: { kind: "official", userId: by.userId, role: by.role },
     kind: "answer",
-    what: { key: "oversight.audit.text.answer_media_permitted", params: { purpose } },
+    what: {
+      key: "oversight.audit.text.answer_media_permitted",
+      params: { purpose, recording: recordingId },
+    },
     academy: { kind: "one", academyRef },
   };
 }

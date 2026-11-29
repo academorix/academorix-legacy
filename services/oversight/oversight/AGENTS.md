@@ -22,7 +22,11 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
    code-like parameters, ids and masked references only. Each new key gets en, ar and ru.
 7. Default deny (ACA-883): every exposed endpoint is tagged `authority`, listed in `OVERSIGHT_ROUTE_ROLES`
    with the roles it serves (the contract's sections) and starts with `officialFor("<name>")`
-   (route-guards.ts). An unlisted route refuses everyone; route-guards.test.ts fails on a gap.
+   (route-guards.ts). An unlisted route refuses everyone; route-guards.test.ts fails on a gap. A route
+   that changes what is recorded about people is instead listed in `OVERSIGHT_ROUTE_PERMISSIONS` with a
+   catalogue key and starts with `officialHolding("<name>", "<key>")` (`requirePermission`, the standard
+   helper): no role name in its handler. Which authority roles hold a key is @academorix/iam's
+   `AUTHORITY_ROLE_PERMISSIONS`; an `oversight.*` key is never held by an academy role (ACA-878).
 8. The inspection spine follows presence-rules.ts (CTO decision of 26 Nov, ACA-883): a bound device is read
    or acted on only inside the caller's reach (never wider, never one's own rebind); a visit pack holds at
    most five single-use challenges per offline purpose and is never cached; coordinates are kept 12
@@ -30,8 +34,11 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
    provisional until the authority settles it; `silent` is false unless the server's visit is a mystery
    visit, and a silent stamp is audited; a public handshake token is 256 random bits stored only as
    HMAC-SHA256 under a server key.
-9. Video and voice-note answers (ACA-878, CTO decision of 26 Nov) stay OFF per authority until its head of
-   licensing turns them on; never default them on. A recording needs a permit (`permitAnswerRecording`)
+9. Video and voice-note answers (ACA-878, CTO decision of 26 Nov) stay OFF per authority until an official
+   holding `oversight.answers.manage` turns them on; never default them on. Changing the setting and asking
+   for a permit need that key (CTO ruling 29 Nov: the head of licensing and the inspector hold it, no
+   academy role can); each write is an audit line with who, when, the before (`detail`) and the after,
+   ids and codes only. A recording needs a permit (`permitAnswerRecording`)
    issued after the notice was shown and the people present told; never on a mystery visit (a client
    hint may only refuse); kept 12 months by default and never longer; deleted by the retention job. A
    change of the notice's words bumps `ANSWER_MEDIA_NOTICE_VERSION`. The limits equal the files service's
@@ -49,6 +56,6 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
 | --- | --- | --- |
 | None. Register references, office and area ids, sport keys, licence words, dates and counts of academies (level A and B facts about academies) | `academy_register`, `authority_figure_cells`, `authority_figure_runs` | the authority's officials inside their reach; never a person, a child or a name |
 | Audit lines: an official's user id and role, catalogue keys, code-like parameters, register references, masked references | `authority_audit_lines` (append-only, hash-chained) | the authority's chairman (the auditor inside a granted window, not built yet); lines about academies outside the reader's reach are left out; never a name, a child or a typed reason |
-| Video and voice answer setting: on / off per kind, retention months, the head of licensing's user id | `authority_answer_media_settings` | the authority's officials who read it (chairman, head of licensing, inspector, technical director) |
+| Video and voice answer setting: on / off per kind, retention months, the changing official's user id | `authority_answer_media_settings` | the authority's officials who read it (chairman, head of licensing, inspector, technical director) |
 | Recording permits: the inspector's user id and role, the academy's register reference, the visit's and the item's references, the notice version and when it was shown, limits, `retain_until` | `visit_answer_recordings` (deleted at `retain_until`, at most 12 months) | the authority's officials through the service only; no endpoint lists them yet; never a name, a face or a voice (the clip is a `visit_video` / `visit_voice_note` file, private, signed per opening) |
 | Call desk caller (telephony port, ACA-890): the caller's number masked at the edge (`+971 50 ••• 0047`) and the vendor's opaque call id | in memory only until the call desk is built; never the number as received | the authority's call-centre officials once the desk exists; never logged, never sent to a client unmasked |

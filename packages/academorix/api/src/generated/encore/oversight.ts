@@ -374,8 +374,8 @@ export namespace oversight {
         }
 
         /**
-         * `POST /oversight/answer-media/permits` — an inspector asks to record a video or voice-note answer
-         * after showing the notice. Refused while the authority's setting is off (`unsupported_type`), on a
+         * `POST /oversight/answer-media/permits` — an official holding `oversight.answers.manage` asks to record a
+         * video or voice-note answer after showing the notice. Refused while the authority's setting is off (`unsupported_type`), on a
          * mystery visit (`wrong_kind`), without this version of the notice shown in the last 15 minutes and
          * the people present told (`precondition_failed`), or for an academy outside reach (`not_found`).
          */
@@ -386,8 +386,9 @@ export namespace oversight {
         }
 
         /**
-         * `PUT /oversight/answer-media/settings` — the head of licensing turns video or voice answers on or off and sets
-         * how long they are kept (1 to 12 months). Audited; a shorter retention shortens what is already kept.
+         * `PUT /oversight/answer-media/settings` — an official holding `oversight.answers.manage` turns video or voice
+         * answers on or off and sets how long they are kept (1 to 12 months). Audited (who, when, before and after,
+         * ids and codes only); a shorter retention shortens what is already kept.
          */
         public async setAnswerMediaSettings(params: SetAnswerMediaSettingsRequest): Promise<AnswerMediaSettingsResponse> {
             // Now make the actual call to the API

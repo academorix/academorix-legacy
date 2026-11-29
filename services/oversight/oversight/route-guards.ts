@@ -1,4 +1,6 @@
-import { authorityCaller } from "../../lib/authz";
+import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
+
+import { authorityCaller, requirePermission, toIamGrants } from "../../lib/authz";
 import type { AuthData, AuthorityPrincipal } from "../../lib/auth-data";
 import { coded } from "../../lib/errors";
 import { AUDIT_READER_ROLES, OFFICIAL_ROLES } from "./audit";
@@ -16,6 +18,12 @@ import { AUDIT_READER_ROLES, OFFICIAL_ROLES } from "./audit";
  *      A route missing from the table refuses everyone (`not_found`); a role missing from a route is
  *      `missing_permission`. route-guards.test.ts fails when an exposed endpoint here is untagged or
  *      unlisted.
+ *
+ * A route that changes what is recorded about people (ACA-878, CTO ruling 29 Nov) is gated on a
+ * catalogue permission instead of a role list: it is listed in `OVERSIGHT_ROUTE_PERMISSIONS` (never in
+ * both tables) and starts with `officialHolding("<name>", "<key>")`, which asks the key through the
+ * standard helper (`requirePermission`, lib/authz.ts). Which roles hold the key is the catalogue's
+ * answer (@academorix/iam oversight.ts), never a role name here.
  */
 
 /** Officials with the `overview` or `wall` section (the call centre and the auditor have neither). */
@@ -29,9 +37,8 @@ const FIGURES_ROLES = [
 ] as const satisfies readonly (typeof OFFICIAL_ROLES)[number][];
 
 /**
- * Video and voice answers (ACA-878): the roles that plan, record or review a visit read the setting;
- * only the head of licensing changes it (`manageSettings` in the contract's role table); only an
- * inspector (`conductInspections`) records.
+ * Video and voice answers (ACA-878): the roles that plan, record or review a visit read the setting.
+ * Changing it and recording are gated on `oversight.answers.manage` (OVERSIGHT_ROUTE_PERMISSIONS).
  */
 const ANSWER_MEDIA_READER_ROLES = [
   "chairman",
@@ -57,14 +64,23 @@ export const OVERSIGHT_ROUTE_ROLES: Readonly<Record<string, readonly string[]>> 
   getOversightFigures: FIGURES_ROLES,
   listAuditEntries: AUDIT_READER_ROLES,
   getAnswerMediaSettings: ANSWER_MEDIA_READER_ROLES,
-  setAnswerMediaSettings: ["head_of_licensing"],
-  permitAnswerRecording: ["inspector"],
   getOversightMapTiles: MAP_ROLES,
   getOversightMapTileStyle: MAP_ROLES,
   getOversightMapTile: MAP_ROLES,
   getOversightMapTileSprite: MAP_ROLES,
   getOversightMapTileGlyphs: MAP_ROLES,
 };
+
+/**
+ * Every exposed endpoint gated on a catalogue permission, and the key (ACA-878). An official holds the
+ * key only through their authority role's bundle; an academy role never does.
+ */
+export const OVERSIGHT_ROUTE_PERMISSIONS = {
+  setAnswerMediaSettings: "oversight.answers.manage",
+  permitAnswerRecording: "oversight.answers.manage",
+} as const satisfies Readonly<Record<string, AcademorixPermission>>;
+
+export type PermissionRoute = keyof typeof OVERSIGHT_ROUTE_PERMISSIONS;
 
 export type RouteRefusal = "not_found" | "missing_permission";
 
@@ -88,5 +104,35 @@ export function officialFor(route: string): AuthData & { authority: AuthorityPri
   if (refused === "not_found") throw coded.notFound("oversight_not_found", "not found");
   if (refused === "missing_permission")
     throw coded.permissionDenied("missing_permission", "your role cannot use this");
+  return a;
+}
+
+/**
+ * Pure rule, for tests: why a call to a permission-gated `route` is refused, or null when it is served.
+ * The answer is what `requirePermission` asks (the caller's grants through `toIamGrants`): an official's
+ * come from their role's bundle; anyone who is not an authority principal is `not_found`.
+ */
+export function routePermissionRefusal(
+  route: string,
+  a: Pick<AuthData, "userID" | "grants" | "principal" | "authority">,
+): RouteRefusal | null {
+  if (a.principal !== "authority" || !a.authority) return "not_found";
+  const permission = Object.entries(OVERSIGHT_ROUTE_PERMISSIONS).find(([r]) => r === route)?.[1];
+  if (!permission) return "not_found";
+  return resolvePermissions(toIamGrants(a), null).has(permission) ? null : "missing_permission";
+}
+
+/**
+ * The calling official for a permission-gated `route`, or the refusal: `not_found` for anyone who is not
+ * an official (or a route and key that do not match the table), `missing_permission` without the key.
+ */
+export function officialHolding(
+  route: PermissionRoute,
+  permission: AcademorixPermission,
+): AuthData & { authority: AuthorityPrincipal } {
+  const a = authorityCaller();
+  if (OVERSIGHT_ROUTE_PERMISSIONS[route] !== permission)
+    throw coded.notFound("oversight_not_found", "not found");
+  requirePermission(a, permission, null);
   return a;
 }

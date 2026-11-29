@@ -1,4 +1,9 @@
-import { academorixIam, grantStatus, type AcademorixGrant } from "@academorix/iam";
+import {
+  academorixIam,
+  grantStatus,
+  isAuthorityOnlyPermission,
+  type AcademorixGrant,
+} from "@academorix/iam";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
@@ -105,6 +110,28 @@ export function validateGrant(g: GrantWire): string[] {
       : [];
   }
   return academorixIam.validateGrant(asIamGrant(g));
+}
+
+/**
+ * Authority-only keys (Oversight, ACA-878) a grant would confer: an academy grant may never carry one,
+ * neither as its permission nor through a role, whatever the giver holds. Pure.
+ */
+export function authorityOnlyIn(
+  g: Pick<
+    GrantWire,
+    | "id"
+    | "subjectUserId"
+    | "role"
+    | "permission"
+    | "scopePath"
+    | "conditions"
+    | "startsAt"
+    | "expiresAt"
+  >,
+): string[] {
+  if (g.permission && isAuthorityOnlyPermission(g.permission)) return [g.permission];
+  if (!g.role || isCustomRole(g.role)) return []; // a custom role can't hold one (custom-roles-core)
+  return [...academorixIam.permissionsOf(asIamGrant(g)).keys()].filter(isAuthorityOnlyPermission);
 }
 
 /** Restricted permissions a grant would confer unconditionally (the giver must hold them there). */

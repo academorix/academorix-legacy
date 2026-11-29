@@ -122,4 +122,26 @@ describe("access grants", () => {
         ),
       ).rejects.toMatchObject({ code: "not_found", message: "user not found" });
   });
+
+  it("never gives an authority-only key inside an academy, not even the owner (ACA-878)", async () => {
+    const subjectUserId = await member(A.tenantId);
+    const admin = authAs({ tenantID: A.tenantId, grants: [grant("admin", A.rootPath)] });
+    for (const authData of [A.owner, admin])
+      await expect(
+        iam.createGrant(
+          {
+            idempotencyKey: idem(),
+            subjectUserId,
+            permission: "oversight.answers.manage",
+            scopeId: A.rootScopeId,
+          },
+          { authData },
+        ),
+      ).rejects.toMatchObject({
+        code: "invalid_argument",
+        message: "this permission is not available in an academy",
+      });
+    const held = await iam.listGrants({ subjectUserId }, { authData: A.owner });
+    expect(held.items.some((g) => g.permission === "oversight.answers.manage")).toBe(false);
+  });
 });

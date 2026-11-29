@@ -5,6 +5,11 @@ import { Chip, Tabs } from "@heroui/react";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import {
+  DictationJobsSection,
+  useDictationJobs,
+  useDictationJobsRunning,
+} from "@/components/dashboard/assistant/dictation-jobs";
 import { JobRow } from "@/components/dashboard/notifications/jobs-centre";
 import { groupJobs } from "@/components/dashboard/notifications/jobs-centre-model";
 import { RowsSkeleton } from "@/components/dashboard/ui";
@@ -48,7 +53,10 @@ export function ActivityPanel() {
   const counts = useNotificationCounts();
   const jobs = useBackgroundJobs();
   const needs = counts.data?.needsYou ?? 0;
-  const running = jobs.data?.items.filter((j) => j.status === "running").length ?? 0;
+  // The dictation pack download is client-only work: it counts with the member's server jobs.
+  const localRunning = useDictationJobsRunning();
+  const running =
+    (jobs.data?.items.filter((j) => j.status === "running").length ?? 0) + localRunning;
   const names: Record<ActivityTab, string> = {
     "needs-you": t("console.activityPanel.tab.needsYou"),
     jobs: t("console.activityPanel.tab.jobs"),
@@ -235,6 +243,7 @@ function JobsTab() {
   const { t } = useI18n();
   const slot = usePanelSlot();
   const q = useBackgroundJobs();
+  const local = useDictationJobs().length;
   const groups = useMemo(() => groupJobs(q.data?.items ?? []), [q.data]);
   const sections = [
     {
@@ -248,13 +257,15 @@ function JobsTab() {
     <TabBody
       emptyTitle={t("console.jobs.emptyTitle")}
       emptyWhy={t("console.jobs.emptyWhy")}
-      empty={sections.length === 0}
+      empty={sections.length === 0 && local === 0}
       error={q.error}
-      hasData={q.data !== undefined}
-      pending={q.isPending}
+      // The device's own work (dictation) shows while the server's list loads or fails.
+      hasData={q.data !== undefined || local > 0}
+      pending={q.isPending && local === 0}
       onRetry={() => void q.refetch()}
     >
       <div className="space-y-5 px-4 py-3">
+        <DictationJobsSection />
         {sections.map((s) => (
           <section key={s.id} aria-label={s.title}>
             <h3 className="mb-2 type-caption font-semibold tracking-wide text-muted uppercase">
@@ -283,6 +294,11 @@ function JobsTab() {
             </div>
           </section>
         ))}
+        {q.isPending ? (
+          <RowsSkeleton label={t("console.activityPanel.loading")} rows={2} />
+        ) : q.isError && !q.data ? (
+          <ErrorState compact error={q.error} onRetry={() => void q.refetch()} />
+        ) : null}
         <p className="type-caption text-muted">{t("console.jobs.keptNote")}</p>
       </div>
     </TabBody>

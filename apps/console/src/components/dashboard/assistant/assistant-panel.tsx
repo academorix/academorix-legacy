@@ -20,6 +20,7 @@ import {
   useAiSettings,
   useApi,
   useAssistantAvailability,
+  useLoadedMemberConfig,
   useSidekickSettings,
   useMyAiCredits,
   useAssistantChat,
@@ -59,6 +60,7 @@ import { Button, Chip, TextArea } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -102,7 +104,7 @@ import { StepProgress } from "./step-progress";
 import { ConversationsMenu, ThreadTitle } from "./thread-menu";
 import { WebToggle } from "./web-toggle";
 import { MentionMenu, useMention } from "./composer-mentions";
-import { DictationButton, dictationSupported } from "./composer-voice";
+import { DictationButton, dictationSupported, useSpeechPacks } from "./composer-voice";
 
 /*
  * The Academorix Assistant panel — the console's one AI surface (no AI pages, no sidebar
@@ -294,6 +296,20 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   const threadRef = useRef(threadId);
   threadRef.current = threadId;
   const panelRef = useRef<HTMLDivElement>(null);
+  // Dictation's on-device language packs, got ready on open: the member's language and the
+  // academy's primary one (Member Config `locale.default`), first interaction for a gesture.
+  const member = useLoadedMemberConfig();
+  const academyLocale = member?.academy ? member.locale.default : null;
+  const assistantRoot = useCallback(
+    () => panelRef.current?.closest('[role="dialog"], [data-assistant-root]') ?? panelRef.current,
+    [],
+  );
+  const speech = useSpeechPacks({
+    enabled: isOpen && dictation,
+    locale,
+    academyLocale,
+    root: assistantRoot,
+  });
 
   const busy = turns.some(turnIsOpen) || opening !== null;
   const handoffTurn = handoff ? turns.find((x) => x.id === handoff.turnId) : undefined;
@@ -897,8 +913,10 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
                 <PromptInput.ToolbarEnd>
                   {dictation ? (
                     <DictationButton
+                      academyLocale={academyLocale}
                       isDisabled={busy}
-                      lang={aiLocale}
+                      locale={locale}
+                      packs={speech}
                       onText={(said) =>
                         setDraft((d) => (d.trim() ? `${d.trimEnd()} ${said}` : said))
                       }

@@ -43,7 +43,8 @@ import { UsageTab } from "./usage-tab";
  * tabs are the server's answer (`GET /assistant/sidekick`), never a client role check:
  *
  *   Me       tone, length, reply language (`ai.preferences`), "Suggest AI on tasks" + Reset
- *            (`ai.hints`), scheduled briefs (the workflows the server says are available)
+ *            (`ai.hints`), scheduled briefs (the workflows the server says are available), and
+ *            while dictation is on (`ai.dictation`) which browsers it needs
  *   Permissions  what Academorix AI may do for me (`ai.permissions`, permissions-tab.tsx)
  *   Academy  owners / admins: AI on, the academy's AI features ceiling (with `ai.permissions`),
  *            credits and per-member limits (Change limits), a link to Settings → AI for the
@@ -291,9 +292,23 @@ function MeTab({ settings, memory }: { settings: SidekickSettings; memory: boole
 
       <Briefs />
 
+      {/* Dictation is on for the member: say which browsers can do it (the mic hides elsewhere). */}
+      {settings.dictation === true ? (
+        <section
+          aria-labelledby="sidekick-dictation"
+          className="space-y-2"
+          data-testid="sidekick-dictation-help"
+        >
+          <h3 className="type-small m-0 font-semibold" id="sidekick-dictation">
+            {t("setting.ai.dictation")}
+          </h3>
+          <p className="type-small text-muted">{t("console.assistant.dictation.help")}</p>
+        </section>
+      ) : null}
+
       {memory ? <MemoryCard /> : null}
 
-      {!p && settings.suggestHints === null ? (
+      {!p && settings.suggestHints === null && settings.dictation !== true ? (
         <p className="type-small text-muted">{t("console.assistant.settings.nothingYet")}</p>
       ) : null}
     </div>

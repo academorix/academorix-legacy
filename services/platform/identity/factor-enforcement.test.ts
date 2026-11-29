@@ -52,13 +52,24 @@ async function member(academy: Academy, role: string) {
     { idempotencyKey: idem(), subjectUserId: u.userId, role, scopeId: academy.rootScopeId },
     { authData: academy.owner },
   );
-  const { token } = await getAuth().api.signInEmail({ body: { email, password } });
-  const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
-  await identity.switchTenant(
+  const signedInToken = (await getAuth().api.signInEmail({ body: { email, password } })).token;
+  const signedIn = await resolveAuth({ authorization: `Bearer ${signedInToken}` });
+  const switched = await identity.switchTenant(
     { idempotencyKey: idem(), tenantId: academy.tenantId },
     { authData: signedIn },
   );
-  return { userId: u.userId, token, auth: () => resolveAuth({ authorization: `Bearer ${token}` }) };
+  // A switch replaces the session's token (ACA-2769): `adopt` keeps the newest one.
+  const held = { token: switched.sessionToken ?? signedInToken };
+  return {
+    userId: u.userId,
+    get token() {
+      return held.token;
+    },
+    adopt(answer: { sessionToken?: string }) {
+      held.token = answer.sessionToken ?? held.token;
+    },
+    auth: () => resolveAuth({ authorization: `Bearer ${held.token}` }),
+  };
 }
 
 // The default (owner decisions 2026-10-18 and P-10) is a floor: a tenant value may only add roles.
@@ -199,9 +210,11 @@ describe("identity: second-factor enforcement (BL 3.1)", () => {
       { authData: B.owner },
     );
     expect((await both.auth()).factorEnrolmentDue).toBe(true);
-    await identity.switchTenant(
-      { idempotencyKey: idem(), tenantId: B.tenantId },
-      { authData: await both.auth() },
+    both.adopt(
+      await identity.switchTenant(
+        { idempotencyKey: idem(), tenantId: B.tenantId },
+        { authData: await both.auth() },
+      ),
     );
     const inBoth = await both.auth();
     expect(inBoth.tenantID).toBe(B.tenantId);

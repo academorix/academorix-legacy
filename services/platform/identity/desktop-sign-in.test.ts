@@ -93,17 +93,20 @@ async function person(tag: string, tenantId?: string, userAgent: string | null =
   });
   if (tenantId)
     await identity.addMembership({ userId: user.userId, tenantId, personas: ["family"] });
-  const token = (
+  let token = (
     await getAuth().api.signInEmail({
       body: { email, password },
       ...(userAgent ? { headers: new Headers({ "user-agent": userAgent }) } : {}),
     })
   ).token;
-  if (tenantId)
-    await identity.switchTenant(
+  if (tenantId) {
+    const switched = await identity.switchTenant(
       { idempotencyKey: idem(), tenantId },
       { authData: await resolveAuth({ authorization: `Bearer ${token}` }) },
     );
+    // The switch replaced the session's token (ACA-2769).
+    token = switched.sessionToken ?? token;
+  }
   return { token, email, userId: user.userId, uuid: fromPublicId("user", user.userId) };
 }
 

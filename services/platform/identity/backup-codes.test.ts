@@ -174,8 +174,9 @@ describe("step-up with a backup code (POST /identity/me/step-up)", () => {
     const s = await plainSession(who.uuid);
     const a = await resolveAuth({ authorization: `Bearer ${s.token}` });
     expect(a.secondFactor ?? null).toBeNull();
-    await identity.stepUp({ idempotencyKey: idem(), code }, { authData: a });
-    const after = await resolveAuth({ authorization: `Bearer ${s.token}` });
+    const r = await identity.stepUp({ idempotencyKey: idem(), code }, { authData: a });
+    // The step-up replaced the session's token (ACA-2769).
+    const after = await resolveAuth({ authorization: `Bearer ${r.sessionToken ?? s.token}` });
     expect(after.secondFactor).toBe("backup_code");
     const again = await refusal(identity.stepUp({ idempotencyKey: idem(), code }, { authData: a }));
     expect(again).toEqual({ code: "permission_denied", stable: "identity_step_up_bad_code" });
@@ -218,8 +219,16 @@ describe("Better Auth's backup-code routes answer with identity's codes", () => 
     expect(await errorCode(refused)).toBe("SECOND_FACTOR_REQUIRED");
     // Prove a factor on the session (a backup code), then ask again.
     const a = await resolveAuth({ authorization: `Bearer ${s.token}` });
-    await identity.stepUp({ idempotencyKey: idem(), code: old[0] ?? "" }, { authData: a });
-    const made = await call("generateBackupCodes", {}, s.headers);
+    const r = await identity.stepUp(
+      { idempotencyKey: idem(), code: old[0] ?? "" },
+      { authData: a },
+    );
+    // The step-up replaced the session's token (ACA-2769): the old one is no session any more.
+    const made = await call(
+      "generateBackupCodes",
+      {},
+      new Headers({ authorization: `Bearer ${r.sessionToken ?? s.token}` }),
+    );
     expect(made.status).toBe(200);
     const fresh = stringsOf(fieldOf(await made.json(), "backupCodes"));
     expect(fresh).toHaveLength(10);
@@ -571,8 +580,13 @@ describe("step-up with each factor", () => {
     const counted = await db.queryRow<{ n: number | null }>`
       SELECT "failedVerificationCount" AS n FROM "twoFactor" WHERE "userId" = ${who.uuid}`;
     expect(counted?.n).toBe(1);
-    await identity.stepUp({ idempotencyKey: idem(), code: totpNow(secret) }, { authData: a });
-    expect((await resolveAuth({ authorization: `Bearer ${token}` })).secondFactor).toBe("totp");
+    const r = await identity.stepUp(
+      { idempotencyKey: idem(), code: totpNow(secret) },
+      { authData: a },
+    );
+    expect(
+      (await resolveAuth({ authorization: `Bearer ${r.sessionToken ?? token}` })).secondFactor,
+    ).toBe("totp");
     // A right code clears the count.
     const cleared = await db.queryRow<{ n: number | null }>`
       SELECT "failedVerificationCount" AS n FROM "twoFactor" WHERE "userId" = ${who.uuid}`;

@@ -70,12 +70,14 @@ async function member(academy: Academy, role: string, label = "sfr"): Promise<Me
     { idempotencyKey: idem(), subjectUserId: u.userId, role, scopeId: academy.rootScopeId },
     { authData: academy.owner },
   );
-  const { token } = await getAuth().api.signInEmail({ body: { email, password } });
-  const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
-  await identity.switchTenant(
+  const signedInToken = (await getAuth().api.signInEmail({ body: { email, password } })).token;
+  const signedIn = await resolveAuth({ authorization: `Bearer ${signedInToken}` });
+  const switched = await identity.switchTenant(
     { idempotencyKey: idem(), tenantId: academy.tenantId },
     { authData: signedIn },
   );
+  // The switch replaced the session's token (ACA-2769).
+  const token = switched.sessionToken ?? signedInToken;
   return {
     userId: u.userId,
     uuid: fromPublicId("user", u.userId),
@@ -458,11 +460,12 @@ describe("identity: an owner or admin resets a staff member's second step (ACA-2
 async function signInAgain(who: Member, academy: Academy) {
   const { token } = await getAuth().api.signInEmail({ body: { email: who.email, password } });
   const signedIn = await resolveAuth({ authorization: `Bearer ${token}` });
-  await identity.switchTenant(
+  const switched = await identity.switchTenant(
     { idempotencyKey: idem(), tenantId: academy.tenantId },
     { authData: signedIn },
   );
-  return () => resolveAuth({ authorization: `Bearer ${token}` });
+  const next = switched.sessionToken ?? token;
+  return () => resolveAuth({ authorization: `Bearer ${next}` });
 }
 
 describe("identity: the server sends a reset member to set-up in every app (ACA-2767)", () => {

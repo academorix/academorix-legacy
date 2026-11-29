@@ -9,7 +9,7 @@ import {
 
 import { fromPublicId } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { identity, support } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
@@ -18,6 +18,13 @@ import { resolveAuth } from "./auth";
 import { issueBackupCodes } from "./backup-codes";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { sessionRotationGate } from "./session-rotation";
+
+// ACA-2769: these tests run with session rotation on (`identity.sessionRotation`), whatever the
+// environment's default for the flag.
+beforeAll(() => {
+  sessionRotationGate.flag = async () => true;
+});
 
 /*
  * ACA-2707 wave 0: an operator's "Confirm it's you" (step-up) with EACH enrolled factor, "Use another
@@ -182,21 +189,28 @@ describe("step-up with each factor (ACA-2707 wave 0)", () => {
     );
     const key = await softwarePasskey(op.uuid);
 
-    // 1. The authenticator app's code.
+    const since = new Date().toISOString();
+    // 1. The authenticator app's code. Each success replaces the session's token (ACA-2769).
     const a = await linkSession(op.uuid);
-    await identity.stepUp(
+    const ra = await identity.stepUp(
       { idempotencyKey: idem(), code: totpNow(secret) },
       { authData: a.authData },
     );
-    expect((await resolveAuth({ authorization: `Bearer ${a.token}` })).secondFactor).toBe("totp");
+    expect(ra.sessionToken).toBeDefined();
+    await expect(resolveAuth({ authorization: `Bearer ${a.token}` })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+    expect((await resolveAuth({ authorization: `Bearer ${ra.sessionToken}` })).secondFactor).toBe(
+      "totp",
+    );
 
     // 2. A backup code (another way, on another session).
     const b = await linkSession(op.uuid);
-    await identity.stepUp(
+    const rb = await identity.stepUp(
       { idempotencyKey: idem(), code: codes[0] ?? "" },
       { authData: b.authData },
     );
-    expect((await resolveAuth({ authorization: `Bearer ${b.token}` })).secondFactor).toBe(
+    expect((await resolveAuth({ authorization: `Bearer ${rb.sessionToken}` })).secondFactor).toBe(
       "backup_code",
     );
 
@@ -204,13 +218,25 @@ describe("step-up with each factor (ACA-2707 wave 0)", () => {
     const c = await linkSession(op.uuid);
     const { options } = await identity.passkeyStepUpOptions({ authData: c.authData });
     expect((options.allowCredentials ?? []).map((k) => k.id)).toContain(key.id);
-    await identity.passkeyStepUpVerify(
+    const rc = await identity.passkeyStepUpVerify(
       { idempotencyKey: idem(), response: assertion(options.challenge, key) },
       { authData: c.authData },
     );
-    const proved = await resolveAuth({ authorization: `Bearer ${c.token}` });
+    await expect(resolveAuth({ authorization: `Bearer ${c.token}` })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+    const proved = await resolveAuth({ authorization: `Bearer ${rc.sessionToken}` });
     expect(proved.secondFactor).toBe("passkey");
     expect((await support.supportSession({ authData: proved })).operatorFactor).toBe(true);
+    // ACA-2769: an operator's step-up (an Ops session has no academy) is in the operator trail.
+    expect(
+      (
+        await support.operatorActionCount(
+          { action: "operator.step_up", since },
+          { authData: proved },
+        )
+      ).count,
+    ).toBe(3);
 
     const ok = await eventsOf(op.userId, "step_up.succeeded");
     expect(ok.map((e) => fieldOf(e.details, "factor"))).toEqual(["totp", "backup_code", "passkey"]);
@@ -309,12 +335,12 @@ describe("Use another way (the wave 0 exit)", () => {
     ).toBe("permission_denied");
     expect((await support.supportSession({ authData: s.authData })).operatorFactor).toBe(false);
 
-    // Another way: a backup code on the same session.
-    await identity.stepUp(
+    // Another way: a backup code on the same session (its token is replaced, ACA-2769).
+    const r = await identity.stepUp(
       { idempotencyKey: idem(), code: codes[0] ?? "" },
       { authData: s.authData },
     );
-    const proved = await resolveAuth({ authorization: `Bearer ${s.token}` });
+    const proved = await resolveAuth({ authorization: `Bearer ${r.sessionToken}` });
     expect(proved.secondFactor).toBe("backup_code");
     expect((await support.supportSession({ authData: proved })).operatorFactor).toBe(true);
     // Every failure on the way left an event.

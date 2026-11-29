@@ -426,13 +426,15 @@ describe("operator recovery", () => {
     expect((await callWith("enableTwoFactor", {}, later.headers)).status).toBe(403);
 
     // The codes from the set-up are the account's codes now, and count as a real factor.
-    await identity.stepUp(
+    const r = await identity.stepUp(
       { idempotencyKey: idem(), code: codes[1] ?? "" },
       { authData: later.authData },
     );
-    expect((await resolveAuth({ authorization: `Bearer ${later.token}` })).secondFactor).toBe(
-      "backup_code",
-    );
+    // The step-up replaced the session's token (ACA-2769).
+    expect(
+      (await resolveAuth({ authorization: `Bearer ${r.sessionToken ?? later.token}` }))
+        .secondFactor,
+    ).toBe("backup_code");
   });
 
   it("spending is keyed by the account, once, and leaves a lapsed approval to read as lapsed", async () => {
@@ -539,13 +541,14 @@ describe("operator recovery", () => {
 
     // The codes in that answer are the account's codes.
     const later = await linkSession(who.uuid);
-    await identity.stepUp(
+    const r = await identity.stepUp(
       { idempotencyKey: idem(), code: codes[0] ?? "" },
       { authData: later.authData },
     );
-    expect((await resolveAuth({ authorization: `Bearer ${later.token}` })).secondFactor).toBe(
-      "backup_code",
-    );
+    expect(
+      (await resolveAuth({ authorization: `Bearer ${r.sessionToken ?? later.token}` }))
+        .secondFactor,
+    ).toBe("backup_code");
   });
 
   it("D4: the next sign-in after an approval drops a set-up left unconfirmed, so it can't be turned on without codes", async () => {
@@ -737,11 +740,11 @@ describe("operator recovery: wave 0 gap fill (ACA-2707)", () => {
     // Ops opens only on a session that proved the new factor (here a backup code from the set-up).
     const later = await linkSession(who.uuid);
     expect((await support.supportSession({ authData: later.authData })).operatorFactor).toBe(false);
-    await identity.stepUp(
+    const r = await identity.stepUp(
       { idempotencyKey: idem(), code: codes[0] ?? "" },
       { authData: later.authData },
     );
-    const proved = await resolveAuth({ authorization: `Bearer ${later.token}` });
+    const proved = await resolveAuth({ authorization: `Bearer ${r.sessionToken ?? later.token}` });
     expect(proved.secondFactor).toBe("backup_code");
     expect((await support.supportSession({ authData: proved })).operatorFactor).toBe(true);
     // The passkey that never worked is gone, and the enrolment window closed with Ops opening.

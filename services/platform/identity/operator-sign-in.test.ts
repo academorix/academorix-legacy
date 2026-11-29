@@ -1096,15 +1096,17 @@ describe("passwordless Ops sign-in", () => {
       }
       // After a fresh backup code on that session: ten new codes (the old ones stop working).
       const a = await resolveAuth({ authorization: `Bearer ${trusted.token}` });
-      await identity.stepUp(
+      const r = await identity.stepUp(
         { idempotencyKey: idem(), code: backupCodes[0] ?? "" },
         { authData: a },
       );
-      const made = await call("generateBackupCodes", { password }, trusted.headers);
+      // The step-up replaced the session's token (ACA-2769): the calls after it carry the new one.
+      const proved = new Headers({ authorization: `Bearer ${r.sessionToken ?? trusted.token}` });
+      const made = await call("generateBackupCodes", { password }, proved);
       expect(made.status).toBe(200);
       expect(stringsOf(fieldOf(await made.json(), "backupCodes"))).toHaveLength(10);
       // Turning two-step off keeps Better Auth's password check, unchanged.
-      expect((await call("disableTwoFactor", { password }, trusted.headers)).status).toBe(200);
+      expect((await call("disableTwoFactor", { password }, proved)).status).toBe(200);
       const off = await db.queryRow<{ on: boolean | null }>`
         SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${uuid}`;
       expect(off?.on).not.toBe(true);

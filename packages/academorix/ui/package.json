@@ -17,6 +17,11 @@
       "types": "./dist/names.d.mts",
       "default": "./dist/names.mjs"
     },
+    "./opening": {
+      "academorix-source": "./src/opening.ts",
+      "types": "./dist/opening.d.mts",
+      "default": "./dist/opening.mjs"
+    },
     "./person": {
       "academorix-source": "./src/person.ts",
       "types": "./dist/person.d.mts",

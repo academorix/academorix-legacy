@@ -12,100 +12,27 @@
  * The ticks are synthesised here (a short filtered noise burst with a pitched click; no file);
  * the landing is the approved recording, trimmed so its strong strike is the first sample.
  *
- * Everything that decides timing is pure and unit-tested (`scripts/opening-audio.test.mjs`).
+ * Everything that decides timing is pure and unit-tested (`scripts/opening-audio.test.mjs`; the
+ * shared timeline also in `packages/academorix/ui/src/opening.test.ts`).
  */
 
-/** Seconds from the opening's start. */
-export interface OpeningSchedule {
-  /** When each pictogram is cut to; a tick sounds at exactly these times. */
-  cuts: number[];
-  /** When the pictograms start gathering into the mark. */
-  gather: number;
-  /** When the mark has landed; the recording's strike sounds at exactly this time. */
-  landing: number;
-  /** When the opening hands over to the first page. */
-  end: number;
-}
-
-export interface OpeningPace {
-  /** The gap after the first cut and after the last one: the run speeds up between them. */
-  firstCutMs: number;
-  lastCutMs: number;
-  gatherMs: number;
-  holdMs: number;
-}
-
-export const OPENING_PACE: OpeningPace = {
-  firstCutMs: 230,
-  lastCutMs: 130,
-  gatherMs: 620,
-  holdMs: 1700,
-};
-
-/** The timeline for `count` pictograms: cuts that quicken, the gather, the landing, the rest. */
-export function openingSchedule(count: number, pace: OpeningPace = OPENING_PACE): OpeningSchedule {
-  const cuts: number[] = [];
-  let at = 0;
-  for (let i = 0; i < count; i++) {
-    cuts.push(at / 1000);
-    const t = count > 1 ? i / (count - 1) : 1;
-    at += pace.firstCutMs + (pace.lastCutMs - pace.firstCutMs) * t;
-  }
-  const gather = at / 1000;
-  const landing = gather + pace.gatherMs / 1000;
-  return { cuts, gather, landing, end: landing + pace.holdMs / 1000 };
-}
-
-/** What the picture shows at `t`: which pictogram, or the gather, or that it is over. */
-export type OpeningFrame =
-  | { phase: "cut"; index: number }
-  | { phase: "gather" }
-  | { phase: "done" };
-
-export function openingFrame(schedule: OpeningSchedule, t: number): OpeningFrame {
-  if (t >= schedule.end) return { phase: "done" };
-  if (t >= schedule.gather) return { phase: "gather" };
-  let index = 0;
-  for (let i = 0; i < schedule.cuts.length; i++) if (t >= schedule.cuts[i]!) index = i;
-  return { phase: "cut", index };
-}
-
-/** How long the mark takes to settle; it has settled exactly at the landing. */
-export const MARK_S = 0.26;
-
-/**
- * Everything the picture needs at `t` (seconds since the start; negative before it): during the
- * cuts which pictogram; during the gather how far the ring has closed (`ring`, 0 → 1, eased)
- * and how far the mark has come in (`mark`, 0 → 1); then the mark at rest; then done. A pure
- * function of time: no animation is started separately from the clock.
+/*
+ * The timeline itself (the schedule, the frames, the eased state, MARK_S) is shared with the web
+ * console's first open and the phone's (ACA-2835): one copy in `@academorix/ui/opening`.
  */
-export type OpeningState =
-  | { phase: "cut"; index: number }
-  | { phase: "gather"; ring: number; mark: number }
-  | { phase: "rest" }
-  | { phase: "done" };
+import type { OpeningSchedule } from "@academorix/ui/opening";
 
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-/** Slow, fast, slow: the ring closing. */
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-/** Fast then settling: the mark arriving. */
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
-
-export function openingState(schedule: OpeningSchedule, t: number): OpeningState {
-  if (t >= schedule.end) return { phase: "done" };
-  if (t >= schedule.landing) return { phase: "rest" };
-  if (t >= schedule.gather) {
-    const length = schedule.landing - schedule.gather;
-    const into = t - schedule.gather;
-    return {
-      phase: "gather",
-      ring: easeInOut(clamp01(into / length)),
-      mark: easeOut(clamp01((into - (length - MARK_S)) / MARK_S)),
-    };
-  }
-  const frame = openingFrame(schedule, t);
-  return frame.phase === "cut" ? frame : { phase: "cut", index: 0 };
-}
+export {
+  MARK_S,
+  OPENING_PACE,
+  openingFrame,
+  openingSchedule,
+  openingState,
+  type OpeningFrame,
+  type OpeningPace,
+  type OpeningSchedule,
+  type OpeningState,
+} from "@academorix/ui/opening";
 
 // --- starting it: the picture waits for the audio clock ---------------------------------------
 

@@ -3,7 +3,7 @@
  "version": 1,
  "totals": {
   "topics": 130,
-  "subscriptions": 287,
+  "subscriptions": 288,
   "cronJobs": 120,
   "services": 48
  },
@@ -826,6 +826,11 @@
      "name": "video-skills-consent",
      "service": "video-analysis",
      "source": "services/coaching/video-analysis/skills-internal.ts"
+    },
+    {
+     "name": "wearables-family-consent",
+     "service": "wearables",
+     "source": "services/coaching/wearables/subscriptions.ts"
     }
    ]
   },

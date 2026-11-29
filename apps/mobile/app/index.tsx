@@ -1,8 +1,13 @@
-import { useMySecurity, useOnboardingSummary } from "@academorix/api/react";
+import { useFamilyConsentStatus, useMySecurity, useOnboardingSummary } from "@academorix/api/react";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 
 import { HomeRedirect } from "@/lib/deep-link-runtime";
+import {
+  FAMILY_CONSENT_ROUTE,
+  familyConsentReadOnlySeen,
+  needsFamilyConsentStep,
+} from "@/lib/family-consent";
 import { useFirstRunFlag } from "@/lib/first-run-store";
 import { PERSONAS } from "@/lib/persona";
 import { useSession } from "@/lib/session";
@@ -14,7 +19,8 @@ import { hasSeenWelcome } from "@/lib/welcome-store";
  * to it first, then the arrival journey (spec 057 §6.3); a member of two or more academies picks
  * one first, and one whose academy now requires a passkey or two-step verification enrols before
  * anything else. A member with several personas picks one once per academy on this device (spec 054
- * OD-2). Finishing or putting a journey off returns here, and the summary then says home. If
+ * OD-2). A parent or guardian then gives the first-use family consent when the server says it
+ * blocks (owner decision 27 Nov 2026). Finishing or putting a journey off returns here, and the summary then says home. If
  * the summary can't be read, home opens as usual.
  */
 export default function Index() {
@@ -22,6 +28,7 @@ export default function Index() {
   const signedIn = status === "signedIn" && Boolean(persona);
   const summary = useOnboardingSummary(signedIn);
   const security = useMySecurity(signedIn);
+  const familyConsent = useFamilyConsentStatus(signedIn);
   const academyPicked = useFirstRunFlag("academyPicked", signedIn ? me?.user.id : undefined);
   const [seen, setSeen] = useState<boolean | null>(null);
   useEffect(() => {
@@ -37,7 +44,12 @@ export default function Index() {
   // First run (spec 057 §6.3): academy pick → personal journey → arrival → home. Wait for the
   // summary and the device flag so nothing flashes before home.
   const multi = (me?.memberships.length ?? 0) >= 2;
-  if (summary.isLoading || security.isLoading || (multi && academyPicked === undefined))
+  if (
+    summary.isLoading ||
+    security.isLoading ||
+    familyConsent.isLoading ||
+    (multi && academyPicked === undefined)
+  )
     return null;
   if (multi && academyPicked === null)
     return <Redirect href={{ pathname: "/switch-academy", params: { firstRun: "1" } }} />;
@@ -47,6 +59,10 @@ export default function Index() {
   // Several personas and none remembered for this academy on this device: ask once (spec 054 OD-2).
   if (!personaPicked)
     return <Redirect href={{ pathname: "/switch-profile", params: { firstRun: "1" } }} />;
+  // First-use family consent (owner decision 27 Nov 2026): a parent or guardian answers it before
+  // the journeys and home, and again when its version changes. The server says when (`blocking`).
+  if (needsFamilyConsentStep(familyConsent.data, "/", familyConsentReadOnlySeen()))
+    return <Redirect href={FAMILY_CONSENT_ROUTE} />;
   if (summary.data?.personal.autoOpen) return <Redirect href="/onboarding" />;
   if (summary.data?.arrival?.autoOpen)
     return <Redirect href={{ pathname: "/onboarding", params: { journey: "arrival" } }} />;

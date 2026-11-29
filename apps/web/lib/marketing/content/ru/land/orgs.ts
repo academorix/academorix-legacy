@@ -6,8 +6,8 @@
 export const STRINGS: Record<string, string> = {
   // Hero
   "Academorix for academy groups and authorities": "Academorix для групп академий и ведомств",
-  "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in our hosting region.":
-    "Одна организация над каждой академией и филиалом. Цифры складываются по всем, каждая академия хранит свои записи, и каждая запись остаётся в нашем регионе размещения.",
+  "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in Qatar (Doha).":
+    "Одна организация над каждой академией и филиалом. Цифры складываются по всем, каждая академия хранит свои записи, и каждая запись остаётся в Катаре (Доха).",
   "Academorix for Enterprise": "Academorix для тарифа Enterprise",
   "Groups, federations and authorities": "Группы, федерации и ведомства",
   "Security and residency": "Безопасность и место хранения данных",
@@ -133,8 +133,8 @@ export const STRINGS: Record<string, string> = {
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "Участники организации: Халид Аль-Мансури, владелец всех академий; Мариам Салех, администратор всех академий, в том числе новых; Омар Хаддад, наблюдатель академии в Абу-Даби",
   "Data in Doha, Qatar": "Данные в Дохе (Катар)",
-  "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice.":
-    "Размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенос в Amazon Web Services в ОАЭ (регион me-central-1) {{opensOn:uae}} с письменным уведомлением не менее чем за 14 дней.",
+  "Hosted on Google Cloud in Doha, Qatar (region me-central1). A move to the UAE is planned, with at least 14 days' written notice.":
+    "Размещены в Google Cloud в Дохе (Катар), регион me-central1. Планируется перенос в ОАЭ, с письменным уведомлением не менее чем за 14 дней.",
   "Where your data is kept, checked today: records, files and video, backups and website form entries in Qatar; the Assistant, when on, in the US or EU":
     "Где хранятся ваши данные, проверено сегодня: записи, файлы, видео, резервные копии и заявки с форм сайта в Катаре; Ассистент, если включён, в США или ЕС",
   Audit: "Аудит",
@@ -151,8 +151,7 @@ export const STRINGS: Record<string, string> = {
     "Строки аудита записываются, а раскрытие требует причины и тоже записывается. Единый вход предлагается ведомствам в бете.",
 
   // Security
-  "Kept in one hosting region, opened on the record":
-    "Хранятся в одном регионе размещения, открываются под запись",
+  "Kept in Qatar (Doha), opened on the record": "Хранятся в Катаре (Доха), открываются под запись",
   "Academies trust you with children's records, and you trust us with them. Here is where they live and who can open them.":
     "Академии доверяют вам записи о детях, а вы доверяете их нам. Вот где они хранятся и кто может их открыть.",
   "Each academy isolated in the application, and again by the database":
@@ -175,8 +174,8 @@ export const STRINGS: Record<string, string> = {
     "Только факты, нужные для запроса, без контактных данных. Выключите его, и эта обработка прекратится, а всё остальное продолжит работать.",
   "Processed in the US or EU": "Обрабатываются в США или ЕС",
   "Website forms": "Формы сайта",
-  "Entries pass through the edge on the way and are stored only in our hosting region.":
-    "По пути заявки проходят через периферийную сеть, а хранятся только в нашем регионе размещения.",
+  "Entries pass through the edge on the way and are stored only in Qatar (Doha).":
+    "По пути заявки проходят через периферийную сеть, а хранятся только в Катаре (Доха).",
   "Passes through the edge": "Проходят через периферийную сеть",
   "Academorix support": "Поддержка Academorix",
   "Sees an academy only after the academy allows it, for a set time, and every request is recorded.":

@@ -1,4 +1,5 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
+import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error as logError } from "encore.dev/log";
@@ -66,11 +67,14 @@ export const videoMatchStats = api(
 /**
  * `safety.consent-changed`: a `video_analysis` (or, for a child, `video`) withdrawal unlinks the
  * athlete's tracks in every match, deletes the linked tracks' derived metrics, and has
- * development forget their video readings. Idempotent: a redelivery unlinks nothing new.
+ * development forget their video readings. Idempotent: a redelivery unlinks nothing new. A
+ * withdrawal of the first-use family consent (`data_processing`, owner decision of 27 Nov 2026)
+ * does the same.
  */
 export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ unlinked: number }> {
   if (msg.version !== 1 || msg.granted) return { unlinked: 0 };
-  if (msg.kind !== "video_analysis" && msg.kind !== "video") return { unlinked: 0 };
+  if (msg.kind !== "video_analysis" && msg.kind !== "video" && msg.kind !== FAMILY_CONSENT_KIND)
+    return { unlinked: 0 };
   const unlinked = await inTenant(msg.tenantId, (em) => unlinkAthlete(em, msg.athleteId));
   await development.forgetVideoMeasurements({ tenantId: msg.tenantId, athleteId: msg.athleteId });
   if (unlinked)

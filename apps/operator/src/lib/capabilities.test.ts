@@ -11,6 +11,7 @@ const BILLING: OpsAction[] = [
   "foundingOffer",
   "stackingException",
   "countryReview",
+  "addOns",
 ];
 const CONFIG: OpsAction[] = ["flags", "platformSettings", "announcement"];
 const SUPPORT: OpsAction[] = [

@@ -561,6 +561,40 @@ export interface OperatorTenantPayments {
   fetchedAt: Iso;
 }
 
+/** How an add-on stands on an academy's plan (`ADD_ONS[…].perPlan` in `@academorix/domain`). */
+export type OperatorAddOnOnPlan = "included" | "price" | "contract" | "not_sold";
+
+/** Who started a running add-on: the academy's purchase, an Ops grant, a contract or a trial. */
+export type OperatorAddOnSource = "purchase" | "operator" | "contract" | "trial";
+
+/**
+ * One catalogue add-on on an academy's Ops page (ACA-2501). The server decides `grantable` and
+ * `endable` (roster `billing` still checked on every write).
+ */
+export interface OperatorAddOn {
+  id: string;
+  /** The catalogue name in English. */
+  name: string;
+  active: boolean;
+  since: Iso | null;
+  source: OperatorAddOnSource | null;
+  /** Not running: when its last stretch ended. */
+  endedAt: Iso | null;
+  /** Running with an end already set: it runs until then. */
+  endsAt: Iso | null;
+  /** Null when the academy has no known plan. */
+  onPlan: OperatorAddOnOnPlan | null;
+  grantable: boolean;
+  endable: boolean;
+}
+
+/** `GET /support/operator/tenants/:id/add-ons` (ACA-2501). */
+export interface OperatorTenantAddOns {
+  tenantId: string;
+  plan: string | null;
+  addOns: readonly OperatorAddOn[];
+}
+
 export interface OperatorGrant {
   id: string;
   scope: SupportGrantScope;
@@ -1429,6 +1463,29 @@ export interface SupportApi {
   setAcademyStackingException(
     input: OperatorTenantActionInput & { days: number | null },
   ): Promise<{ exception: OperatorStackingException | null; changed: boolean }>;
+  /**
+   * `GET /support/operator/tenants/:id/add-ons` (ACA-2501) — every catalogue add-on of the academy:
+   * running or not, since, source, end, how its plan has it and whether Ops may grant or end it.
+   */
+  operatorTenantAddOns(id: string): Promise<OperatorTenantAddOns>;
+  /**
+   * `POST /support/operator/tenants/:id/add-ons/:addOn/grant` (ACA-2501) — start an add-on as an
+   * Ops grant (`operator`, the default) or a `contract`. Roster `billing`, a fresh second factor, a
+   * reason, audited. Refused while it runs, when the plan includes it, or for an add-on Ops does
+   * not grant (the own domain today). `changed: false` when the academy's own purchase or trial
+   * started it in between.
+   */
+  grantAcademyAddOn(
+    input: OperatorTenantActionInput & { addOn: string; source?: "operator" | "contract" },
+  ): Promise<{ addOn: OperatorAddOn; changed: boolean }>;
+  /**
+   * `POST /support/operator/tenants/:id/add-ons/:addOn/end` (ACA-2501) — end an add-on Ops granted,
+   * now (`at` null) or on a date up to a year ahead. Roster `billing`, a fresh second factor, a
+   * reason, audited. A purchase or a trial is never ended from Ops.
+   */
+  endAcademyAddOn(
+    input: OperatorTenantActionInput & { addOn: string; at: Iso | null },
+  ): Promise<{ addOn: OperatorAddOn; ended: boolean }>;
   /** A customer-balance credit in the academy's billing currency (minor units). */
   applyAcademyCredit(
     input: OperatorTenantActionInput & { amountMinor: number },

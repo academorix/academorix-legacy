@@ -311,3 +311,65 @@ describe("an add-on that is off sale (Coming: the Ads connector, CTO 28 Nov)", (
     ).toEqual(REFUSED);
   });
 });
+
+describe("an end limited to some sources (ACA-2501: Ops ends only its own grants)", () => {
+  const OPERATOR = newPublicId("user");
+
+  it("a purchase is refused when the end is limited to Ops grants, and nothing is written", async () => {
+    const A = await addOnAcademy("aosrcbuy");
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", source: "purchase" });
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      await expect(
+        tenancy.endAddOn({
+          tenantId: A.tenantId,
+          addOn: "own_domain",
+          sources: ["operator", "contract"],
+        }),
+      ).rejects.toMatchObject({ code: "failed_precondition" });
+      const rows = await A.rows("own_domain");
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.ended_at).toBeNull();
+      expect(auditOf(spy, A.tenantId, "add_on.ended")).toHaveLength(0);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("an Ops grant ends when its source is one of them, now or on a date", async () => {
+    const A = await addOnAcademy("aosrcops");
+    await tenancy.startAddOn({
+      tenantId: A.tenantId,
+      addOn: "own_domain",
+      source: "operator",
+      by: OPERATOR,
+    });
+    const scheduled = iso(30 * DAY);
+    const r = await tenancy.endAddOn({
+      tenantId: A.tenantId,
+      addOn: "own_domain",
+      at: scheduled,
+      sources: ["operator", "contract"],
+    });
+    expect(r).toEqual({ ended: true });
+    expect((await A.rows("own_domain"))[0]?.ended_at?.toISOString()).toBe(scheduled);
+    await tenancy.endAddOn({
+      tenantId: A.tenantId,
+      addOn: "own_domain",
+      sources: ["operator"],
+    });
+    const { addOns } = await tenancy.academyAddOnsInternal({ tenantId: A.tenantId });
+    expect(addOns.find((x) => x.id === "own_domain")).toMatchObject({ active: false });
+  });
+
+  it("nothing running is still a no-op, and an unknown or empty source list is refused", async () => {
+    const A = await addOnAcademy("aosrcnone");
+    expect(
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", sources: ["operator"] }),
+    ).toEqual({ ended: false });
+    for (const sources of [[], ["someone"]])
+      await expect(
+        tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", sources }),
+      ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});

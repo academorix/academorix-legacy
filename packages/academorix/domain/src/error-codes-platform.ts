@@ -954,6 +954,14 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_unknown_video_pack",
   // the add-ons an academy has (tenancy/add-ons.ts, P21)
   "tenancy_unknown_add_on",
+  // ACA-2501: an end limited to some sources found a stretch of another source (Ops ends only its grants).
+  "tenancy_add_on_source_mismatch",
+  // ACA-2501: an operator's grant or end of an academy's add-on (support/ops-add-ons.ts).
+  "support_unknown_add_on",
+  "support_add_on_source_is_operator_or_contract",
+  "support_add_on_end_date_invalid",
+  "support_add_on_not_grantable",
+  "support_add_on_not_an_ops_grant",
   "tenancy_hub_not_saved",
   "tenancy_video_packs_arent_sold_in_your_currency",
   "tenancy_video_packs_off",

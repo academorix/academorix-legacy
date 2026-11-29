@@ -1304,6 +1304,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // the add-ons an academy has (Apps marketplace; tenancy add-ons.ts, ACA-764): the add-on id and source only
   "add_on.started": a("Add-on started", "settings", "settings", "create"),
   "add_on.ended": a("Add-on ended", "settings", "settings", "transition"),
+  // An operator's grant of an add-on from Ops and its end (ACA-2501): the operator, the source and
+  // the reason; tenancy's add_on.started / add_on.ended lines record the same stretch as a system.
+  "add_on.granted": a("Add-on granted by Academorix", "settings", "settings", "create"),
+  "add_on.grant_ended": a("Add-on grant ended", "settings", "settings", "transition"),
   // A subscription checkout was opened (L13 review): plan, interval and the amount Stripe will
   // charge, with the founding offer that priced it. The webhook's plan.changed follows on payment.
   "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),

@@ -195,6 +195,12 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       // the session is read with caller(), which does not need an active academy
       { export: "exitSession", file: "./operator" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
+      { export: "operatorTenantAddOns", file: "./ops-add-ons" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith(); operator add-on grant with step-up, added on ACA-2501 after the conversion
+      { export: "grantTenantAddOn", file: "./ops-add-ons" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith(); operator add-on end with step-up, added on ACA-2501 after the conversion
+      { export: "endTenantAddOn", file: "./ops-add-ons" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "operatorAssistant", file: "./ops-assistant" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "opsBootstrap", file: "./ops-bootstrap" },

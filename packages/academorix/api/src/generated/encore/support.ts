@@ -309,9 +309,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -319,10 +320,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -538,6 +538,55 @@ export namespace support {
          * Newest first, 1–200 (default 50).
          */
         limit?: number
+    }
+
+    /**
+     * One catalogue add-on on an academy's Ops page (ACA-2501): whether it runs, since when, who
+     * started it (a purchase, an Ops grant, a contract, a trial) and until when, how the academy's
+     * plan has it, and what Ops may do with it. The server decides `grantable` and `endable`.
+     */
+    export interface OperatorAddOnWire {
+        /**
+         * The catalogue id (`own_domain`, …).
+         */
+        id: string
+
+        /**
+         * The catalogue name in English (the Ops page shows its own words where it has them).
+         */
+        name: string
+
+        active: boolean
+        /**
+         * Start of the running stretch (ISO); null when not running.
+         */
+        since: string | null
+
+        source: "purchase" | "operator" | "contract" | "trial" | null
+        /**
+         * Not running: when its last stretch ended (ISO), or null.
+         */
+        endedAt: string | null
+
+        /**
+         * Running with an end already set (ISO): it runs until then.
+         */
+        endsAt: string | null
+
+        /**
+         * How the academy's plan has it; null when the academy has no known plan.
+         */
+        onPlan: "included" | "price" | "contract" | "not_sold" | null
+
+        /**
+         * Ops may grant it now (roster `billing`).
+         */
+        grantable: boolean
+
+        /**
+         * Ops may end it now: it runs as an Ops grant or a contract.
+         */
+        endable: boolean
     }
 
     /**
@@ -1420,6 +1469,19 @@ export namespace support {
         billingStartedAt?: string | null
     }
 
+    export interface OperatorTenantAddOnsWire {
+        tenantId: string
+        /**
+         * The academy's plan id, or null when it has none on record.
+         */
+        plan: string | null
+
+        /**
+         * Every catalogue add-on, catalogue order.
+         */
+        addOns: OperatorAddOnWire[]
+    }
+
     /**
      * The ops console's academy page (feedback #62). Counts, plan, billing state; no member data.
      */
@@ -2293,11 +2355,13 @@ export namespace support {
             this.devAddOperator = this.devAddOperator.bind(this)
             this.discardOperatorNotificationCopyDraft = this.discardOperatorNotificationCopyDraft.bind(this)
             this.discardOperatorStarterDraft = this.discardOperatorStarterDraft.bind(this)
+            this.endTenantAddOn = this.endTenantAddOn.bind(this)
             this.enterGrant = this.enterGrant.bind(this)
             this.exitSession = this.exitSession.bind(this)
             this.extendTrial = this.extendTrial.bind(this)
             this.getTicket = this.getTicket.bind(this)
             this.grantActivity = this.grantActivity.bind(this)
+            this.grantTenantAddOn = this.grantTenantAddOn.bind(this)
             this.help = this.help.bind(this)
             this.holdDunning = this.holdDunning.bind(this)
             this.intercomIdentity = this.intercomIdentity.bind(this)
@@ -2347,6 +2411,7 @@ export namespace support {
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
+            this.operatorTenantAddOns = this.operatorTenantAddOns.bind(this)
             this.operatorTenantPayments = this.operatorTenantPayments.bind(this)
             this.operatorTenantRequests = this.operatorTenantRequests.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
@@ -2820,6 +2885,39 @@ export namespace support {
 }
         }
 
+        /**
+         * `POST /support/operator/tenants/:id/add-ons/:addOn/end` — end an add-on Ops granted: now (`at`
+         * null or omitted) or on a date up to a year ahead (it runs until then). Refused for a purchase or
+         * a trial, and when it is not running. Tenancy re-checks the source under its row lock, so a
+         * purchase that replaced the grant in between is never ended from here.
+         */
+        public async endTenantAddOn(id: string, addOn: string, params: {
+    idempotencyKey: string
+    reason: string
+    at?: string | null
+}): Promise<{
+    addOn: OperatorAddOnWire
+    ended: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                at:     params.at,
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/add-ons/${encodeURIComponent(addOn)}/end`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    addOn: OperatorAddOnWire
+    ended: boolean
+}
+        }
+
         public async enterGrant(id: string, params: EnterRequest): Promise<EnteredSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2878,6 +2976,39 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/grants/${encodeURIComponent(id)}/activity`)
             return await resp.json() as SupportActivityWire
+        }
+
+        /**
+         * `POST /support/operator/tenants/:id/add-ons/:addOn/grant` — start an add-on for the academy as
+         * an Ops grant (`operator`, the default) or a contract (`contract`). Refused while it runs, when
+         * the plan includes it, or for an add-on Ops does not grant. `changed: false` when the academy's
+         * own purchase or trial started it in between (that stretch keeps its source; nothing is audited).
+         */
+        public async grantTenantAddOn(id: string, addOn: string, params: {
+    idempotencyKey: string
+    reason: string
+    source?: string
+}): Promise<{
+    addOn: OperatorAddOnWire
+    changed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+                source: params.source,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/add-ons/${encodeURIComponent(addOn)}/grant`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    addOn: OperatorAddOnWire
+    changed: boolean
+}
         }
 
         public async help(params: {
@@ -3599,6 +3730,15 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}`)
             return await resp.json() as OperatorTenantDetailWire
+        }
+
+        /**
+         * `GET /support/operator/tenants/:id/add-ons` — the academy's add-ons on its Ops page.
+         */
+        public async operatorTenantAddOns(id: string): Promise<OperatorTenantAddOnsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/add-ons`)
+            return await resp.json() as OperatorTenantAddOnsWire
         }
 
         /**

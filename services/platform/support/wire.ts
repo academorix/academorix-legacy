@@ -311,6 +311,40 @@ export interface OperatorTenantPaymentsWire {
   fetchedAt: string;
 }
 
+/**
+ * One catalogue add-on on an academy's Ops page (ACA-2501): whether it runs, since when, who
+ * started it (a purchase, an Ops grant, a contract, a trial) and until when, how the academy's
+ * plan has it, and what Ops may do with it. The server decides `grantable` and `endable`.
+ */
+export interface OperatorAddOnWire {
+  /** The catalogue id (`own_domain`, …). */
+  id: string;
+  /** The catalogue name in English (the Ops page shows its own words where it has them). */
+  name: string;
+  active: boolean;
+  /** Start of the running stretch (ISO); null when not running. */
+  since: string | null;
+  source: "purchase" | "operator" | "contract" | "trial" | null;
+  /** Not running: when its last stretch ended (ISO), or null. */
+  endedAt: string | null;
+  /** Running with an end already set (ISO): it runs until then. */
+  endsAt: string | null;
+  /** How the academy's plan has it; null when the academy has no known plan. */
+  onPlan: "included" | "price" | "contract" | "not_sold" | null;
+  /** Ops may grant it now (roster `billing`). */
+  grantable: boolean;
+  /** Ops may end it now: it runs as an Ops grant or a contract. */
+  endable: boolean;
+}
+
+export interface OperatorTenantAddOnsWire {
+  tenantId: string;
+  /** The academy's plan id, or null when it has none on record. */
+  plan: string | null;
+  /** Every catalogue add-on, catalogue order. */
+  addOns: OperatorAddOnWire[];
+}
+
 export interface EnteredSessionWire {
   sessionId: string;
   /**

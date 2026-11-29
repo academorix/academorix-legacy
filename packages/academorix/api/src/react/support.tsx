@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { withIdempotencyKey } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
 import type {
   CountryReviewAction,
@@ -36,6 +37,7 @@ export const supportKeys = {
   operatorGrants: ["support", "operator", "grants"] as const,
   operatorTenant: (id: string) => ["support", "operator", "tenant", id] as const,
   operatorTenantPayments: (id: string) => ["support", "operator", "tenant-payments", id] as const,
+  operatorTenantAddOns: (id: string) => ["support", "operator", "tenant-add-ons", id] as const,
   operatorLeads: ["support", "operator", "leads"] as const,
   operatorFlags: ["support", "operator", "flags"] as const,
   operatorAnnouncement: ["support", "operator", "announcement"] as const,
@@ -253,7 +255,7 @@ export const useSupportChatIdentity = (locale?: string, opts: { enabled?: boolea
 /** The operator trail's list (`useOperatorTrail`, ops-console.tsx): its key starts with this. */
 const OPS_TRAIL = ["opsTrail"] as const;
 
-export type OpsWrite = "tenantAction" | "suspend" | "globalFlag" | "announcement";
+export type OpsWrite = "tenantAction" | "suspend" | "globalFlag" | "announcement" | "addOn";
 
 /**
  * What an ops write makes stale (the hooks below refetch exactly these). Every one of them lands
@@ -275,6 +277,13 @@ export function opsWriteRefreshes(write: OpsWrite, tenantId = ""): readonly (rea
       ];
     case "suspend":
       return [supportKeys.operatorTenants, supportKeys.operatorTenant(tenantId), ...history];
+    // ACA-2501: an add-on granted or ended from Ops: the academy's add-ons and its page (trail).
+    case "addOn":
+      return [
+        supportKeys.operatorTenantAddOns(tenantId),
+        supportKeys.operatorTenant(tenantId),
+        ...history,
+      ];
     case "globalFlag":
       return [supportKeys.operatorFlags, ...history];
     case "announcement":
@@ -399,6 +408,47 @@ export const useOperatorTenantPayments = (id: string | null, opts: { enabled?: b
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     refetchOnMount: false,
+  });
+};
+
+/** One academy's add-ons on its Ops page (ACA-2501): running state and what Ops may do. */
+export const useOperatorTenantAddOns = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorTenantAddOns(id ?? ""),
+    queryFn: () => api.operatorTenantAddOns(id ?? ""),
+    enabled: !!id,
+    staleTime: 0,
+  });
+};
+
+/**
+ * Grant or end an academy's add-on from Ops (ACA-2501): a fresh idempotency key per intent, then
+ * the academy's add-ons, its page and the trail refetch. The server checks the roster's `billing`
+ * capability and the second factor on every call.
+ */
+export type OperatorAddOnAction =
+  | { kind: "grant"; id: string; addOn: string; reason: string; source: "operator" | "contract" }
+  | { kind: "end"; id: string; addOn: string; reason: string; at: string | null };
+
+export const useOperatorAddOnAction = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    // The answer carries the intent's kind, so a screen reads `changed` or `ended` without a guess.
+    mutationFn: async (a: OperatorAddOnAction) => {
+      if (a.kind === "grant") {
+        const r = await api.grantAcademyAddOn(
+          withIdempotencyKey({ id: a.id, addOn: a.addOn, reason: a.reason, source: a.source }),
+        );
+        return { kind: "grant" as const, ...r };
+      }
+      const r = await api.endAcademyAddOn(
+        withIdempotencyKey({ id: a.id, addOn: a.addOn, reason: a.reason, at: a.at }),
+      );
+      return { kind: "end" as const, ...r };
+    },
+    onSuccess: (_r, a) => refresh(qc, opsWriteRefreshes("addOn", a.id)),
   });
 };
 

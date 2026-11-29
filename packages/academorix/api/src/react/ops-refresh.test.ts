@@ -44,6 +44,15 @@ describe("opsWriteRefreshes", () => {
     ]);
   });
 
+  it("an add-on grant or end refreshes the academy's add-ons, its page and the trail (ACA-2501)", () => {
+    expect(opsWriteRefreshes("addOn", "ten_1")).toEqual([
+      supportKeys.operatorTenantAddOns("ten_1"),
+      supportKeys.operatorTenant("ten_1"),
+      trail,
+      history,
+    ]);
+  });
+
   it("a platform-wide flag or banner refreshes its screen, health and the trail", () => {
     expect(opsWriteRefreshes("globalFlag")).toEqual([supportKeys.operatorFlags, trail, history]);
     expect(opsWriteRefreshes("announcement")).toEqual([
@@ -55,7 +64,7 @@ describe("opsWriteRefreshes", () => {
   });
 
   it("every ops write refreshes the trail and the change history", () => {
-    for (const w of ["tenantAction", "suspend", "globalFlag", "announcement"] as const) {
+    for (const w of ["tenantAction", "suspend", "globalFlag", "announcement", "addOn"] as const) {
       expect(opsWriteRefreshes(w, "ten_1")).toContainEqual(trail);
       expect(opsWriteRefreshes(w, "ten_1")).toContainEqual(history);
     }

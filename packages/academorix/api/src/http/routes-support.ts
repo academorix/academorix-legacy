@@ -172,6 +172,35 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorTenantAddOns: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/add-ons",
+    impl: (c) => (id) => wire(c.enc.support.operatorTenantAddOns(id)),
+  },
+  grantAcademyAddOn: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/add-ons/:addOn/grant",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.grantTenantAddOn(i.id, i.addOn, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          ...(i.source !== undefined ? { source: i.source } : {}),
+        }),
+      ),
+  },
+  endAcademyAddOn: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/add-ons/:addOn/end",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.endTenantAddOn(i.id, i.addOn, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          at: i.at,
+        }),
+      ),
+  },
   applyAcademyCredit: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/credit",

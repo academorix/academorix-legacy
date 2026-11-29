@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   apiCallLines,
   buildMeasures,
+  duplicateKindOf,
   duplicationOf,
   matchingClose,
   percentile,
@@ -165,6 +166,28 @@ test("duplication is reported per kind, including kinds with no files", () => {
   });
   const keys = Object.keys(doc.duplication);
   assert.deepEqual(keys, [...keys].sort());
+});
+
+test("the layout's database declaration counts as the db.ts kind", () => {
+  assert.equal(duplicateKindOf("services/g/s/db.ts"), "db.ts");
+  assert.equal(duplicateKindOf("services/g/s/src/database/database.ts"), "db.ts");
+  assert.equal(duplicateKindOf("services/g/s/src/infra/database.ts"), null);
+  assert.equal(duplicateKindOf("services/g/s/src/infra/cache.ts"), "cache.ts");
+  assert.equal(duplicateKindOf("services/g/s/src/modules/m/listeners/erasure.ts"), "erasure.ts");
+  const layout = buildMeasures({
+    files: [
+      { path: "services/g/s/encore.service.ts", text: `export default new Service("alpha");\n` },
+      { path: "services/g/s/src/database/database.ts", text: `const x = 1;\nconst y = 2;\n` },
+      { path: "services/g/t/encore.service.ts", text: `export default new Service("beta");\n` },
+      { path: "services/g/t/src/database/database.ts", text: `const x = 1;\nconst z = 3;\n` },
+    ],
+  });
+  assert.deepEqual(layout.duplication["db.ts"], {
+    files: 2,
+    lines: 4,
+    sharedLines: 4,
+    sharedShare: 100,
+  });
 });
 
 test("output is deterministic whatever the input order", () => {

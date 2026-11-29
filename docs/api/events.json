@@ -129,7 +129,7 @@
     {
      "name": "reports-account-erased",
      "service": "reports",
-     "source": "services/insights/reports/member-erasure.ts"
+     "source": "services/insights/reports/src/modules/reports/listeners/member-erasure.ts"
     },
     {
      "name": "safety-account-erased",
@@ -256,12 +256,12 @@
     {
      "name": "competition-athletes",
      "service": "competition",
-     "source": "services/academy/competition/subscriptions.ts"
+     "source": "services/academy/competition/src/modules/competition/listeners/subscriptions.ts"
     },
     {
      "name": "development-athletes",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     },
     {
      "name": "marketing-conversion-signup",
@@ -276,7 +276,7 @@
     {
      "name": "reports-athletes",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     },
     {
      "name": "safety-athletes",
@@ -296,7 +296,7 @@
     {
      "name": "webhooks-athlete-registered",
      "service": "webhooks",
-     "source": "services/platform/webhooks/dispatch.ts"
+     "source": "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.ts"
     }
    ]
   },
@@ -320,7 +320,7 @@
     {
      "name": "development-athlete-facts",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     },
     {
      "name": "marketing-site-image-athletes",
@@ -344,7 +344,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
+   "source": "services/academy/attendance/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "commerce-attendance-conflicts",
@@ -363,7 +363,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
+   "source": "services/academy/attendance/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "commerce-correct-attendance",
@@ -382,12 +382,12 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
+   "source": "services/academy/attendance/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "reports-attendance-history",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     }
    ]
   },
@@ -401,7 +401,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
+   "source": "services/academy/attendance/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "commerce-consume-attendance",
@@ -420,7 +420,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
+   "source": "services/academy/attendance/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-register-rejected",
@@ -441,7 +441,7 @@
    "webhookEvents": [
     "attendance.submitted"
    ],
-   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
+   "source": "services/academy/attendance/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "commerce-attendance-marks",
@@ -451,7 +451,7 @@
     {
      "name": "development-attendance",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     },
     {
      "name": "finance-registers",
@@ -471,12 +471,12 @@
     {
      "name": "reports-attendance",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     },
     {
      "name": "webhooks-attendance-submitted",
      "service": "webhooks",
-     "source": "services/platform/webhooks/dispatch.ts"
+     "source": "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.ts"
     }
    ]
   },
@@ -514,7 +514,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/development/events.ts",
+   "source": "services/coaching/development/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "assistant-stories-awards",
@@ -568,7 +568,7 @@
     {
      "name": "reports-job-resume",
      "service": "reports",
-     "source": "services/insights/reports/endpoints.ts"
+     "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
     },
     {
      "name": "tenancy-job-resume",
@@ -587,7 +587,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/venue/facilities/events.ts",
+   "source": "services/venue/facilities/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "commerce-void-booking-order",
@@ -606,7 +606,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/venue/facilities/events.ts",
+   "source": "services/venue/facilities/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "commerce-booking-order",
@@ -676,7 +676,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/development/events.ts",
+   "source": "services/coaching/development/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-assessments",
@@ -700,7 +700,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/development/events.ts",
+   "source": "services/coaching/development/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-coach-notes",
@@ -776,7 +776,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
+   "source": "services/academy/attendance/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-absence-streaks",
@@ -830,7 +830,7 @@
     {
      "name": "wearables-family-consent",
      "service": "wearables",
-     "source": "services/coaching/wearables/subscriptions.ts"
+     "source": "services/coaching/wearables/src/modules/wearables/listeners/subscriptions.ts"
     }
    ]
   },
@@ -911,7 +911,7 @@
     {
      "name": "frontdesk-approvals-documents",
      "service": "frontdesk",
-     "source": "services/academy/front-desk/approvals.ts"
+     "source": "services/academy/front-desk/src/modules/approvals/actions/approvals.ts"
     }
    ]
   },
@@ -1016,17 +1016,17 @@
     {
      "name": "competition-squads",
      "service": "competition",
-     "source": "services/academy/competition/subscriptions.ts"
+     "source": "services/academy/competition/src/modules/competition/listeners/subscriptions.ts"
     },
     {
      "name": "development-enrollments",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     },
     {
      "name": "reports-enrollments",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     },
     {
      "name": "safety-enrollments",
@@ -1046,7 +1046,7 @@
     {
      "name": "wearables-placements",
      "service": "wearables",
-     "source": "services/coaching/wearables/subscriptions.ts"
+     "source": "services/coaching/wearables/src/modules/wearables/listeners/subscriptions.ts"
     }
    ]
   },
@@ -1084,7 +1084,7 @@
     {
      "name": "wearables-epts-job",
      "service": "wearables",
-     "source": "services/coaching/wearables/subscriptions.ts"
+     "source": "services/coaching/wearables/src/modules/wearables/listeners/subscriptions.ts"
     }
    ]
   },
@@ -1122,7 +1122,7 @@
     {
      "name": "frontdesk-approvals-extra-sessions",
      "service": "frontdesk",
-     "source": "services/academy/front-desk/approvals.ts"
+     "source": "services/academy/front-desk/src/modules/approvals/actions/approvals.ts"
     }
    ]
   },
@@ -1136,7 +1136,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/venue/facilities/events.ts",
+   "source": "services/venue/facilities/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "scheduling-facility-occupancy",
@@ -1231,7 +1231,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/competition/events.ts",
+   "source": "services/academy/competition/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "marketing-site-results-fixture-changed",
@@ -1284,7 +1284,7 @@
     {
      "name": "wearables-webhook-worker",
      "service": "wearables",
-     "source": "services/coaching/wearables/subscriptions.ts"
+     "source": "services/coaching/wearables/src/modules/wearables/listeners/subscriptions.ts"
     }
    ]
   },
@@ -1298,12 +1298,12 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/development/events.ts",
+   "source": "services/coaching/development/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "development-goal-awards",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     },
     {
      "name": "notifications-goal-achieved",
@@ -1322,7 +1322,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/development/events.ts",
+   "source": "services/coaching/development/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-goal-cheered",
@@ -1341,7 +1341,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/development/events.ts",
+   "source": "services/coaching/development/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-goal-due-soon",
@@ -1360,7 +1360,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/development/events.ts",
+   "source": "services/coaching/development/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-goal-nudged",
@@ -1379,7 +1379,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/development/events.ts",
+   "source": "services/coaching/development/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-goal-proposed",
@@ -1398,7 +1398,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/development/events.ts",
+   "source": "services/coaching/development/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-goal-status",
@@ -1456,12 +1456,12 @@
     {
      "name": "competition-guardians",
      "service": "competition",
-     "source": "services/academy/competition/subscriptions.ts"
+     "source": "services/academy/competition/src/modules/competition/listeners/subscriptions.ts"
     },
     {
      "name": "development-guardians",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     },
     {
      "name": "iam-guardian-role",
@@ -1560,7 +1560,7 @@
     {
      "name": "frontdesk-invoices",
      "service": "frontdesk",
-     "source": "services/academy/front-desk/approvals.ts"
+     "source": "services/academy/front-desk/src/modules/approvals/actions/approvals.ts"
     },
     {
      "name": "marketing-conversion-payment",
@@ -1580,7 +1580,7 @@
     {
      "name": "reports-invoices",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     },
     {
      "name": "tenancy-rollup-invoices",
@@ -1590,7 +1590,7 @@
     {
      "name": "webhooks-invoice-changed",
      "service": "webhooks",
-     "source": "services/platform/webhooks/dispatch.ts"
+     "source": "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.ts"
     }
    ]
   },
@@ -1628,7 +1628,7 @@
     {
      "name": "reports-leads",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     }
    ]
   },
@@ -1693,7 +1693,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/competition/events.ts",
+   "source": "services/academy/competition/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "assistant-stories-match-events",
@@ -1703,7 +1703,7 @@
     {
      "name": "development-match-events",
      "service": "development",
-     "source": "services/coaching/development/match-stats.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/match-stats.ts"
     },
     {
      "name": "notifications-match-events",
@@ -1761,7 +1761,7 @@
     {
      "name": "studio-medical-status",
      "service": "studio",
-     "source": "services/coaching/studio/sessions.ts"
+     "source": "services/coaching/studio/src/modules/planning/actions/sessions.ts"
     }
    ]
   },
@@ -1775,7 +1775,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
+   "source": "services/academy/attendance/src/infra/topics.ts",
    "subscriptions": []
   },
   {
@@ -1958,7 +1958,7 @@
     {
      "name": "reports-payment-attempts",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     }
    ]
   },
@@ -2091,7 +2091,7 @@
     {
      "name": "frontdesk-approvals-refunds",
      "service": "frontdesk",
-     "source": "services/academy/front-desk/approvals.ts"
+     "source": "services/academy/front-desk/src/modules/approvals/actions/approvals.ts"
     },
     {
      "name": "notifications-refunds",
@@ -2101,7 +2101,7 @@
     {
      "name": "reports-refunds",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     }
    ]
   },
@@ -2134,7 +2134,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/insights/reports/events.ts",
+   "source": "services/insights/reports/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-report-digests",
@@ -2153,12 +2153,12 @@
    "internalJob": true,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/insights/reports/events.ts",
+   "source": "services/insights/reports/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "reports-jobs",
      "service": "reports",
-     "source": "services/insights/reports/endpoints.ts"
+     "source": "services/insights/reports/src/modules/digests/actions/endpoints.ts"
     }
    ]
   },
@@ -2215,7 +2215,7 @@
     {
      "name": "onboarding-sample-load",
      "service": "onboarding",
-     "source": "services/platform/onboarding/sample.ts"
+     "source": "services/platform/onboarding/src/modules/onboarding/actions/sample.ts"
     }
    ]
   },
@@ -2234,12 +2234,12 @@
     {
      "name": "competition-follow-scopes",
      "service": "competition",
-     "source": "services/academy/competition/subscriptions.ts"
+     "source": "services/academy/competition/src/modules/competition/listeners/subscriptions.ts"
     },
     {
      "name": "development-follow-scopes",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     },
     {
      "name": "iam-rewrite-scope-paths",
@@ -2254,7 +2254,7 @@
     {
      "name": "reports-follow-scopes",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     },
     {
      "name": "scheduling-rewrite-scope-paths",
@@ -2264,7 +2264,7 @@
     {
      "name": "wearables-rewrite-scope-paths",
      "service": "wearables",
-     "source": "services/coaching/wearables/subscriptions.ts"
+     "source": "services/coaching/wearables/src/modules/wearables/listeners/subscriptions.ts"
     }
    ]
   },
@@ -2283,7 +2283,7 @@
     {
      "name": "development-seasons",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     },
     {
      "name": "people-seasons",
@@ -2370,7 +2370,7 @@
     {
      "name": "reports-sessions",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     }
    ]
   },
@@ -2389,7 +2389,7 @@
     {
      "name": "reports-session-history",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     }
    ]
   },
@@ -2457,7 +2457,7 @@
     {
      "name": "frontdesk-settings-cache",
      "service": "frontdesk",
-     "source": "services/academy/front-desk/settings-read.ts"
+     "source": "services/academy/front-desk/src/modules/reception/listeners/settings-read.ts"
     },
     {
      "name": "marketing-site-coach-answer",
@@ -2550,7 +2550,7 @@
     {
      "name": "reports-staff",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     },
     {
      "name": "safety-staff",
@@ -2606,7 +2606,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/coaching/studio/events.ts",
+   "source": "services/coaching/studio/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "presence-record-changed",
@@ -2649,12 +2649,12 @@
     {
      "name": "competition-teams",
      "service": "competition",
-     "source": "services/academy/competition/subscriptions.ts"
+     "source": "services/academy/competition/src/modules/competition/listeners/subscriptions.ts"
     },
     {
      "name": "development-teams",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     },
     {
      "name": "iam-team-coaches",
@@ -2674,7 +2674,7 @@
     {
      "name": "reports-teams",
      "service": "reports",
-     "source": "services/insights/reports/subscriptions.ts"
+     "source": "services/insights/reports/src/modules/read_models/listeners/subscriptions.ts"
     },
     {
      "name": "safety-teams",
@@ -2698,7 +2698,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/competition/events.ts",
+   "source": "services/academy/competition/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "marketing-site-results-team-site-changed",
@@ -2794,7 +2794,7 @@
     {
      "name": "attendance-tenant-erasure",
      "service": "attendance",
-     "source": "services/academy/attendance/erasure.ts"
+     "source": "services/academy/attendance/src/modules/attendance/listeners/erasure.ts"
     },
     {
      "name": "audit-tenant-erasure",
@@ -2819,7 +2819,7 @@
     {
      "name": "competition-tenant-erasure",
      "service": "competition",
-     "source": "services/academy/competition/erasure.ts"
+     "source": "services/academy/competition/src/modules/competition/listeners/erasure.ts"
     },
     {
      "name": "config-tenant-erasure",
@@ -2829,17 +2829,17 @@
     {
      "name": "development-tenant-erasure",
      "service": "development",
-     "source": "services/coaching/development/erasure.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/erasure.ts"
     },
     {
      "name": "documents-tenant-erasure",
      "service": "documents",
-     "source": "services/care/documents/erasure.ts"
+     "source": "services/care/documents/src/modules/documents/listeners/erasure.ts"
     },
     {
      "name": "facilities-tenant-erasure",
      "service": "facilities",
-     "source": "services/venue/facilities/erasure.ts"
+     "source": "services/venue/facilities/src/modules/facilities/listeners/erasure.ts"
     },
     {
      "name": "files-tenant-erasure",
@@ -2854,12 +2854,12 @@
     {
      "name": "forms-tenant-erasure",
      "service": "forms",
-     "source": "services/platform/forms/erasure.ts"
+     "source": "services/platform/forms/src/modules/forms/listeners/erasure.ts"
     },
     {
      "name": "front-desk-tenant-erasure",
      "service": "frontdesk",
-     "source": "services/academy/front-desk/erasure.ts"
+     "source": "services/academy/front-desk/src/modules/front_desk/listeners/erasure.ts"
     },
     {
      "name": "iam-tenant-erasure",
@@ -2904,12 +2904,12 @@
     {
      "name": "ocr-tenant-erasure",
      "service": "ocr",
-     "source": "services/platform/ocr/erasure.ts"
+     "source": "services/platform/ocr/src/modules/ocr/listeners/erasure.ts"
     },
     {
      "name": "onboarding-tenant-erasure",
      "service": "onboarding",
-     "source": "services/platform/onboarding/erasure.ts"
+     "source": "services/platform/onboarding/src/modules/onboarding/listeners/erasure.ts"
     },
     {
      "name": "people-tenant-erasure",
@@ -2919,7 +2919,7 @@
     {
      "name": "person-registry-tenant-erasure",
      "service": "person-registry",
-     "source": "services/platform/person-registry/erasure.ts"
+     "source": "services/platform/person-registry/src/modules/person_registry/listeners/erasure.ts"
     },
     {
      "name": "planner-tenant-erasure",
@@ -2929,7 +2929,7 @@
     {
      "name": "reports-tenant-erasure",
      "service": "reports",
-     "source": "services/insights/reports/erasure.ts"
+     "source": "services/insights/reports/src/modules/reports/listeners/erasure.ts"
     },
     {
      "name": "safety-tenant-erasure",
@@ -2949,17 +2949,17 @@
     {
      "name": "structure-tenant-erasure",
      "service": "structure",
-     "source": "services/academy/structure/erasure.ts"
+     "source": "services/academy/structure/src/modules/structure/listeners/erasure.ts"
     },
     {
      "name": "studio-tenant-erasure",
      "service": "studio",
-     "source": "services/coaching/studio/erasure.ts"
+     "source": "services/coaching/studio/src/modules/studio/listeners/erasure.ts"
     },
     {
      "name": "support-tenant-erasure",
      "service": "support",
-     "source": "services/platform/support/erasure.ts"
+     "source": "services/platform/support/src/modules/support/listeners/erasure.ts"
     },
     {
      "name": "tenancy-tenant-erasure",
@@ -2969,7 +2969,7 @@
     {
      "name": "verification-tenant-erasure",
      "service": "verification",
-     "source": "services/platform/verification/erasure.ts"
+     "source": "services/platform/verification/src/modules/verification/listeners/erasure.ts"
     },
     {
      "name": "video-analysis-tenant-erasure",
@@ -2979,17 +2979,17 @@
     {
      "name": "wallet-tenant-erasure",
      "service": "wallet",
-     "source": "services/platform/wallet/erasure.ts"
+     "source": "services/platform/wallet/src/modules/wallet/listeners/erasure.ts"
     },
     {
      "name": "wearables-tenant-erasure",
      "service": "wearables",
-     "source": "services/coaching/wearables/erasure.ts"
+     "source": "services/coaching/wearables/src/modules/wearables/listeners/erasure.ts"
     },
     {
      "name": "webhooks-tenant-erasure",
      "service": "webhooks",
-     "source": "services/platform/webhooks/erasure.ts"
+     "source": "services/platform/webhooks/src/modules/webhooks/listeners/erasure.ts"
     },
     {
      "name": "workforce-tenant-erasure",
@@ -3032,7 +3032,7 @@
     {
      "name": "frontdesk-approvals-transfers",
      "service": "frontdesk",
-     "source": "services/academy/front-desk/approvals.ts"
+     "source": "services/academy/front-desk/src/modules/approvals/actions/approvals.ts"
     },
     {
      "name": "notifications-transfers",
@@ -3188,7 +3188,7 @@
     {
      "name": "development-wearable-suggestions",
      "service": "development",
-     "source": "services/coaching/development/subscriptions.ts"
+     "source": "services/coaching/development/src/modules/development/listeners/subscriptions.ts"
     }
    ]
   },
@@ -3207,7 +3207,7 @@
     {
      "name": "webhook-delivery-worker",
      "service": "webhooks",
-     "source": "services/platform/webhooks/dispatch.ts"
+     "source": "services/platform/webhooks/src/modules/webhooks/listeners/dispatch.ts"
     }
    ]
   },
@@ -3221,7 +3221,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/insights/reports/events.ts",
+   "source": "services/insights/reports/src/infra/topics.ts",
    "subscriptions": [
     {
      "name": "notifications-weekly-digests",
@@ -3353,7 +3353,7 @@
    "service": "attendance",
    "schedule": null,
    "every": "1m",
-   "source": "services/academy/attendance/outbox.ts"
+   "source": "services/academy/attendance/src/infra/cron.ts"
   },
   {
    "name": "audit-retention-sweep",
@@ -3486,21 +3486,21 @@
    "service": "development",
    "schedule": "30 3 * * *",
    "every": null,
-   "source": "services/coaching/development/jobs.ts"
+   "source": "services/coaching/development/src/infra/cron.ts"
   },
   {
    "name": "development-outbox-relay",
    "service": "development",
    "schedule": null,
    "every": "1m",
-   "source": "services/coaching/development/jobs.ts"
+   "source": "services/coaching/development/src/infra/cron.ts"
   },
   {
    "name": "documents-expiry-reminders",
    "service": "documents",
    "schedule": "0 6 * * *",
    "every": null,
-   "source": "services/care/documents/cron.ts"
+   "source": "services/care/documents/src/infra/cron.ts"
   },
   {
    "name": "files-export-purge",
@@ -3549,7 +3549,7 @@
    "service": "frontdesk",
    "schedule": "30 2 * * *",
    "every": null,
-   "source": "services/academy/front-desk/cron.ts"
+   "source": "services/academy/front-desk/src/infra/cron.ts"
   },
   {
    "name": "iam-invite-reminder-sweep",
@@ -3780,14 +3780,14 @@
    "service": "ocr",
    "schedule": "45 3 * * *",
    "every": null,
-   "source": "services/platform/ocr/src/modules/ocr/listeners/ocr-sweep.listener.ts"
+   "source": "services/platform/ocr/src/infra/cron.ts"
   },
   {
    "name": "ops-bootstrap",
    "service": "support",
    "schedule": null,
    "every": "10m",
-   "source": "services/platform/support/src/modules/support_access/listeners/support-grant-expiry.listener.ts"
+   "source": "services/platform/support/src/infra/cron.ts"
   },
   {
    "name": "people-enrollment-sweep",
@@ -3822,28 +3822,28 @@
    "service": "person-registry",
    "schedule": "15 3 * * *",
    "every": null,
-   "source": "services/platform/person-registry/cron.ts"
+   "source": "services/platform/person-registry/src/infra/cron.ts"
   },
   {
    "name": "reports-digests",
    "service": "reports",
    "schedule": null,
    "every": "15m",
-   "source": "services/insights/reports/cron.ts"
+   "source": "services/insights/reports/src/infra/cron.ts"
   },
   {
    "name": "reports-job-inputs-sweep",
    "service": "reports",
    "schedule": null,
    "every": "1h",
-   "source": "services/insights/reports/job-inputs.ts"
+   "source": "services/insights/reports/src/infra/cron.ts"
   },
   {
    "name": "reports-weekly-digests",
    "service": "reports",
    "schedule": null,
    "every": "1h",
-   "source": "services/insights/reports/weekly-digest.ts"
+   "source": "services/insights/reports/src/infra/cron.ts"
   },
   {
    "name": "safety-credential-expiry",
@@ -3920,28 +3920,28 @@
    "service": "studio",
    "schedule": "20 3 * * *",
    "every": null,
-   "source": "services/coaching/studio/jobs.ts"
+   "source": "services/coaching/studio/src/infra/cron.ts"
   },
   {
    "name": "support-api-request-log-retention",
    "service": "support",
    "schedule": "35 3 * * *",
    "every": null,
-   "source": "services/platform/support/src/modules/support_access/listeners/support-grant-expiry.listener.ts"
+   "source": "services/platform/support/src/infra/cron.ts"
   },
   {
    "name": "support-grant-expiry",
    "service": "support",
    "schedule": null,
    "every": "5m",
-   "source": "services/platform/support/src/modules/support_access/listeners/support-grant-expiry.listener.ts"
+   "source": "services/platform/support/src/infra/cron.ts"
   },
   {
    "name": "support-health-sample",
    "service": "support",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/support/health-history.ts"
+   "source": "services/platform/support/src/infra/cron.ts"
   },
   {
    "name": "tenancy-custom-domain-health",
@@ -4067,7 +4067,7 @@
    "service": "verification",
    "schedule": "30 3 * * *",
    "every": null,
-   "source": "services/platform/verification/cron.ts"
+   "source": "services/platform/verification/src/infra/cron.ts"
   },
   {
    "name": "video-batch-poll",
@@ -4102,7 +4102,7 @@
    "service": "webhooks",
    "schedule": "45 3 * * *",
    "every": null,
-   "source": "services/platform/webhooks/src/modules/webhooks/listeners/purge-deliveries.listener.ts"
+   "source": "services/platform/webhooks/src/infra/cron.ts"
   },
   {
    "name": "website-content-counts-retention",

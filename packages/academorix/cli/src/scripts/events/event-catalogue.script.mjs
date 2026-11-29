@@ -203,13 +203,17 @@ export function buildCatalogue({ files }) {
     const m = /new Service\(\s*["']([^"']+)["']/.exec(f.text);
     if (m) serviceDirs.set(posix.dirname(f.path), m[1]);
   }
-  const serviceOf = (path) => {
+  const serviceDirOf = (path) => {
     let d = posix.dirname(path);
     while (d.startsWith("services/") && d !== "services") {
-      if (serviceDirs.has(d)) return serviceDirs.get(d);
+      if (serviceDirs.has(d)) return d;
       d = posix.dirname(d);
     }
-    return path.split("/")[1] ?? "";
+    return null;
+  };
+  const serviceOf = (path) => {
+    const dir = serviceDirOf(path);
+    return dir === null ? (path.split("/")[1] ?? "") : serviceDirs.get(dir);
   };
 
   // Topics, per file and by name.
@@ -310,11 +314,37 @@ export function buildCatalogue({ files }) {
   }
 
   // Webhook event types: subscription handlers of the webhooks service call a `fromXxx` mapper.
+  // The mappers live in a `domain.ts` that names WEBHOOK_EVENTS: next to the subscription file in
+  // the flat form, or in the service's module `functions/` folder in the layout
+  // (docs/standards/repo-layout.md). The nearest such file to the subscription wins.
+  const domainFileFor = (file) => {
+    const flat = `${posix.dirname(file)}/domain.ts`;
+    if (textOf.has(flat)) return flat;
+    const svcDir = serviceDirOf(file);
+    if (svcDir === null) return null;
+    const near = (path) => {
+      const a = path.split("/");
+      const b = file.split("/");
+      let n = 0;
+      while (n < a.length && n < b.length && a[n] === b[n]) n += 1;
+      return n;
+    };
+    const candidates = sorted
+      .filter(
+        (f) =>
+          f.path.startsWith(`${svcDir}/`) &&
+          posix.basename(f.path) === "domain.ts" &&
+          f.text.includes("WEBHOOK_EVENTS"),
+      )
+      .map((f) => f.path)
+      .sort((a, b) => near(b) - near(a) || byCodePoint(a, b));
+    return candidates[0] ?? null;
+  };
   const mappers = new Map();
   for (const rec of subRecords) {
     if (serviceOf(rec.file) !== "webhooks") continue;
-    const domainPath = `${posix.dirname(rec.file)}/domain.ts`;
-    if (!textOf.has(domainPath)) continue;
+    const domainPath = domainFileFor(rec.file);
+    if (domainPath === null) continue;
     if (!mappers.has(domainPath)) mappers.set(domainPath, mapperEvents(textOf.get(domainPath)));
     const events = mappers.get(domainPath);
     for (const m of rec.args.matchAll(/\b(from\w+)\(/g)) {

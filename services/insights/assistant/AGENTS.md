@@ -116,10 +116,24 @@
   file name, link or content in the system text, a tool result, a log or the audit. Saved
   conversations keep the ids on the question (`attachment_ids`); a regenerate re-sends and
   re-checks them.
-- Outside assistants (`connectors.ts`, `ai.connectors.consent`, on from launch): with the flag on the billing
-  MCP server needs the connector token of a live, unexpired, unrevoked grant
-  (`assistant_connector_grants`) whose scopes cover the tool. Paying is never a scope. The token is
-  shown once and stored only as its SHA-256; never log, audit or return it again.
+- Outside assistants (`connectors.ts`, `ai.connectors.consent`, on from launch): with the flag on the session
+  MCP endpoint (`mcp/legacy.ts`, `POST /assistant/mcp`, retired by ACA-2726) needs the connector token of a
+  live, unexpired, unrevoked grant (`assistant_connector_grants`) whose scopes cover the tool. Paying is
+  never a scope. The token is shown once and stored only as its SHA-256; never log, audit or return it again.
+- The MCP server (`mcp/`, ACA-2725, `ai.mcp.server`, off in production and in code there: `MCP_SERVER_ON`):
+  `mcp.<apex>/mcp` and `<api>/mcp`, streamable HTTP (2025-06-18, and 2025-11-25 when a client asks), OAuth
+  bearer tokens only. `mcp/endpoint.ts` publishes RFC 9728 metadata and the `WWW-Authenticate` challenge,
+  asks identity's `oauthIntrospect` for exactly the resource the request arrived at, and builds the session
+  from the grant alone: never read an academy, scope or person from a header (no `X-Tenant-Hint`), an
+  argument or a parameter, and never send the client's token anywhere but the introspection. Tools are the
+  hand-written billing tools (`mcp/billing-tools.ts`) and the chat agent's own tools (`mcp/agent-tools.ts`
+  adapts `toolsFor`; never copy a chat tool), listed by four layers (`mcp/catalogue.ts`: the grant's scope,
+  the person's grants, their AI permissions, the academy's `ai.academy.tools`); a chat tool needs a connector
+  scope in `MCP_AGENT_TOOL_SCOPE` and must not be in `MCP_NEVER_TOOLS` (message sends, in-app-only tools).
+  Writes park in the shared confirmations and run only after the person's press, as the billing writes do.
+  Record ids never reach the client: records go out as sealed handles (`mcp/handles.ts`). Prompts and
+  instructions are `mcp/prompts.ts`. Every call is audited (`assistant.mcp_tool_called` /
+  `assistant.mcp_tool_refused`: tool and grant only).
 
 ## PII
 
@@ -136,6 +150,8 @@
 | Operator feedback review (`operator-feedback.ts`: internal `assistant.operatorFeedback`, served to the operator app by support as `GET /support/operator/ai/feedback`; `GET /assistant/operator/feedback` inside a support session): thumbs and reasons per capability / model / price version; inside a spec-046 support session also the academy's rated-down drafts (text + the asker's note) | read from `ai_drafts` / `ai_feedback` per request, never copied | personal | operators (roster + second factor) see counts only across academies, never text, a note, an academy or a person; draft text and notes only inside an active support session for that academy, each read audited (`ai_feedback.reviewed`, counts only) |
 | Chat agent paused question (protocol v2): the conversation the model saw (question, allow-listed tool results by handle, the model's text), handle → record id map, the pending ask's options or approval card's token + resolved write | cache `assistant/turn/:tenant/:user/:turn` (`chat-agent.ts`) | personal | the caller's own key; 15 minutes; deleted when the question ends, is stopped or the AI switch is off; never special-category (questions with health / safeguarding words are answered locally and never kept; free-text answers pass `specialTerms`) |
 | Chat agent answers (protocol v2) | `ai_drafts` (`capability = 'assistant.chat'`) | personal | as drafts above: the asker only, empty when held, 90 days; the page's record kind + id as subject |
+| MCP sealed handles (ACA-2725): record kind, id, label (a consented child's first name, a team or session title, an invoice number) and the chat's server-only facts behind each `h_…` handle an outside assistant was shown | cache `assistant/mcp-handle/:tenant/:grant/:handle` (`mcp/handles.ts`) | personal | resolvable only by the same OAuth grant in the same academy; one hour, then gone; never returned (the client sees the handle only); never special-category (only what an allow-listed chat tool already returned) |
+| MCP tool audit (ACA-2725) | audit log `assistant.mcp_tool_called` / `assistant.mcp_tool_refused` | internal | the tool name, its kind or the refusal code, the grant id and client id; never an argument, a result or a token |
 | Pending write confirmations (MCP billing tools, spec 058 E.42; the chat agent's approval card): channel, tool, canonical arguments, the resolved write (record ids), chat question + tool call ids, token | cache `assistant/confirm` (`confirmations.ts`) | internal | the caller's own, single-use (taken atomically), 15 minutes; reads reuse the `billingFacts` allow-list; writes run through scheduling's endpoints as the person only with a `ConfirmedWrite`, re-checked inside the write (`assertConfirmed`); MCP writes need the booking's child's AI consent on every call and answer only id / status / cancel time; audited `assistant.tool_executed` with tool, channel and record ids only |
 | Match facts (Match Day: score, goal minutes, consented children's first names and minutes, fair-minutes counts) | memory only (`match-context.ts`) | personal | allow-list `matchReportFacts` / `halftimeFacts`: never an injury, card, coach's note or the opponent; children without AI consent are counts; under-18 athletes and medical / safeguarding staff get no AI; never stored |
 | Match reports (coach, guardian, athlete 18+, owner; may name the subject child by first name) | `match_report_drafts` (RLS ENABLE + FORCE) + `ai_drafts` | personal | the team's coaches see and approve drafts; a family sees a report only once approved (guardian: own child; athlete: self, 18+ only); "report ready" push carries no child name; audit records role + edited yes/no, never the text; drafts / discarded purged after 90 days, an approved report on its `retain_until` (7 years from approval when it concerns an under-18, else 2; decided in `decide` from people's `anyUnder18`, fixed at approval) |

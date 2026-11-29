@@ -86,10 +86,10 @@ write their own copy.
     page, a forwarded message, an email body or any third-party text is offered no write tool.
 - **Tests:** `security/tool-output.test.ts`, `security/turn-sources.test.ts`, `security/red-team.test.ts`,
   `evals/cases/red-team.json`.
-- **Applied today:** `agent/turn.ts` (every read and write result), `mcp.ts` (every result), `chat-agent.ts`
-  (attachments).
+- **Applied today:** `agent/turn.ts` (every read and write result), the MCP server (`mcp/billing-tools.ts` and
+  `mcp/agent-tools.ts`: every result, ACA-2725), `chat-agent.ts` (attachments).
 - **Must apply:** ACA-2717 channel adapter (forwarded messages); ACA-2738 email (bodies); ACA-2721 generated tools;
-  ACA-2725 MCP module; ACA-2735 WhatsApp.
+  ACA-2735 WhatsApp.
 
 ### EX. Exfiltration
 
@@ -112,9 +112,11 @@ write their own copy.
   - `toolRowRefusal` refuses every export row.
 - **Tests:** `security/exfiltration-rules.test.ts`, `security/tool-output.test.ts`, `security/safety-lines.test.ts`,
   `security/red-team.test.ts`.
-- **Applied today:** `agent/turn.ts` and `mcp.ts` (page cap and allow-lists).
-- **Must apply:** ACA-2746 (counts per grant and link, with `rateVerdict`); ACA-2721; ACA-2725; ACA-2731 (channel
-  fallback text through `contactDetailsIn`); ACA-2736 morning brief (`minimiseChildren`).
+- **Applied today:** `agent/turn.ts` and the MCP server (`mcp/billing-tools.ts`, `mcp/agent-tools.ts`: page cap and
+  allow-lists; the chat tools it serves keep their own allow-lists, and record ids stay on the server behind sealed
+  handles, `mcp/handles.ts`).
+- **Must apply:** ACA-2746 (counts per grant and link, with `rateVerdict`); ACA-2721; ACA-2731 (channel fallback text
+  through `contactDetailsIn`); ACA-2736 morning brief (`minimiseChildren`).
 
 ### CD. Confused deputy
 
@@ -137,10 +139,16 @@ write their own copy.
 - **Applied today:** the OAuth authorization server (ACA-2714, `services/platform/identity/oauth/`):
   `redirectUriAllowed` and `canonicalResource` in its rules (exact redirects, the audience a token is issued for),
   `audienceMatches` at introspection, the grant's academy from the session at consent and on every use. Its tests:
-  `services/platform/identity/oauth/rules.test.ts` and `oauth.test.ts`. The pasted connector token (F-AI-06) stays until
-  ACA-2725 and ACA-2726 move the MCP server onto these tokens.
+  `services/platform/identity/oauth/rules.test.ts` and `oauth.test.ts`. The MCP server (ACA-2725,
+  `services/insights/assistant/mcp/`) is the protected resource: `mcp/resource.ts` publishes RFC 9728 metadata and the
+  `WWW-Authenticate` challenge and picks the resource a request arrived at from our own list only (`canonicalResource`);
+  `mcp/endpoint.ts` accepts a bearer token in the Authorization header only, asks identity's introspection for exactly
+  that resource (`audienceMatches` there), refuses an introspection whose member isn't the grant's person in the grant's
+  academy (`grantAcademyMatches`), and sends the token nowhere else: tools call the owning services with the member's
+  AuthData. Its tests: `mcp/resource.test.ts` and `mcp/server.test.ts` (a token for academy A never reads academy B).
+  The pasted connector token (F-AI-06) stays on the session endpoint `/assistant/mcp` until ACA-2726 retires it.
 - **Must apply:** ACA-2714 (authorization server: redirects, audience); ACA-2715 (SSO and step-up); ACA-2716 (grants
-  v2: one academy); ACA-2725 (MCP resource metadata and audience check); ACA-2726 (retire the pasted token).
+  v2: one academy); ACA-2726 (retire the pasted token).
 
 ### SA. Self-approval
 
@@ -203,10 +211,12 @@ write their own copy.
     (`tenant_id`, `tenantSlug`, `organisationId`, `orgSlug`, `scope`, `scopeId`, `activeScopeId`, `scopePath` …).
   - `undeclaredArguments`: a tool's `additionalProperties: false` is enforced, not only advertised.
   - `grantAcademyMatches`.
-- **Tests:** `security/deputy-rules.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`.
-- **Applied today:** `mcp.ts`. The chat agent's tool inputs are strict zod schemas of handles, so a tenant key is
-  refused there already (`evals/cases/red-team.json`, the TI case).
-- **Must apply:** ACA-2716, ACA-2717, ACA-2721, ACA-2725.
+- **Tests:** `security/deputy-rules.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`, `mcp/server.test.ts`.
+- **Applied today:** the MCP server (`mcp/server.ts` for OAuth connections, `mcp/legacy.ts` for the session endpoint):
+  every tool call, whatever the tool; the academy is the OAuth grant's (`mcp/endpoint.ts`), never a header, argument or
+  parameter. The chat agent's tool inputs are strict zod schemas of handles, so a tenant key is refused there already
+  (`evals/cases/red-team.json`, the TI case).
+- **Must apply:** ACA-2716, ACA-2717, ACA-2721.
 
 ### SL. Safety lines
 
@@ -234,7 +244,8 @@ write their own copy.
   - `minimiseChildren`.
   - The chat agent's closed tool list (`agent/tools.test.ts`).
 - **Tests:** `security/safety-lines.test.ts` (over the whole catalogue: every row switched on must pass),
-  `security/red-team.test.ts`, `agent/tools.test.ts`.
+  `security/red-team.test.ts`, `agent/tools.test.ts`, `mcp/catalogue.test.ts` (the MCP server never lists a message
+  send or an in-app-only tool, `MCP_NEVER_TOOLS`, and a chat tool without a connector scope is never an outside tool).
 - **Applied today:** the catalogue denylist test runs on every CI run. No generated tool is on (`ai.tools.generated`
   off).
 - **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2721, ACA-2722, ACA-2731, ACA-2736.
@@ -264,10 +275,10 @@ The read covered:
 | --- | --- | --- | --- | --- | --- |
 | F-AI-01 | SA | MCP writes were approved by the token the model itself received. `askToConfirm` handed `confirmationToken` to the client, and the next `tools/call` with it in tool input ran the booking or cancel. "The person said yes" was only the model's claim. | Yes | HIGH | **Fixed.** See below. |
 | F-AI-02 | PI | A chat question with attachments (any file, so a forwarded PDF or a screenshot of someone else's message) was offered write tools in the same turn. | Yes | MEDIUM | **Fixed.** `chat-agent.ts` offers no write when the question carries attachments. Both the tool list (`toolsForSources`) and the instructions (`writesAllowedWith`) say so. |
-| F-AI-03 | TI | The MCP tools advertised `additionalProperties: false` but did not enforce it. A `tenantId` or `academyId` argument was silently ignored, not refused. | Yes | MEDIUM | **Fixed.** `mcp.ts` refuses any undeclared argument, and any tenant, academy or scope key, with `ARGUMENT_REFUSED`. |
-| F-AI-04 | PI, EX | Tool facts had no last gate. Each tool relied on its own allow-list only, so hidden characters passed through and lists had no page cap. | Yes | LOW | **Fixed.** `guardModelFacts` on every chat tool result (`agent/turn.ts`) and every MCP result (`mcp.ts`). |
+| F-AI-03 | TI | The MCP tools advertised `additionalProperties: false` but did not enforce it. A `tenantId` or `academyId` argument was silently ignored, not refused. | Yes | MEDIUM | **Fixed.** `mcp.ts` (now `mcp/server.ts` and `mcp/legacy.ts`) refuses any undeclared argument, and any tenant, academy or scope key, with `ARGUMENT_REFUSED`. |
+| F-AI-04 | PI, EX | Tool facts had no last gate. Each tool relied on its own allow-list only, so hidden characters passed through and lists had no page cap. | Yes | LOW | **Fixed.** `guardModelFacts` on every chat tool result (`agent/turn.ts`) and every MCP result (`mcp.ts`, now `mcp/billing-tools.ts` and `mcp/agent-tools.ts`). |
 | F-AI-05 | PI | Staff-written labels reach the model: session titles, team, venue and plan names, invoice line descriptions. | Yes | — | **Accepted by the model** (section 3). They are short catalogue labels written by the academy's own staff, the controller, not by a third party. Hidden characters are stripped. Runbook note R-3. |
-| F-AI-06 | CD | Today's MCP sign-in is the person's session plus a pasted connector token (`X-Academorix-Connector`). It is a bearer value, not audience-bound. | Yes | MEDIUM | **Scheduled, not open-ended.** It is stored only as SHA-256, lives 90 days, is revocable, scoped and audited (`connectors.ts`). ACA-2714, ACA-2725 and ACA-2726 replace it with audience-bound OAuth tokens, using `audienceMatches` and `redirectUriAllowed`. The register (`threats.ts`, CD) holds those issues to it. |
+| F-AI-06 | CD | Today's MCP sign-in is the person's session plus a pasted connector token (`X-Academorix-Connector`). It is a bearer value, not audience-bound. | Yes | MEDIUM | **Partly fixed.** The OAuth MCP server (ACA-2725, `mcp/endpoint.ts` at `mcp.<apex>/mcp`) takes audience-bound OAuth tokens only (ACA-2714 issues them). The session endpoint `/assistant/mcp` keeps the pasted token, stored only as SHA-256, 90 days, revocable, scoped and audited (`connectors.ts`), until ACA-2726 retires it. The register (`threats.ts`, CD) holds ACA-2726 to it. |
 | F-AI-07 | EX | No per-grant rate limit on MCP today, only the body cap and the per-request tool cap. | Yes | MEDIUM | **Scheduled.** ACA-2746 (W2) counts per grant and link, with `rateVerdict` and `effectiveRateLimits`. Until then MCP is guardian-only, five billing tools, behind the AI switches. |
 | F-AI-08 | CS | The existing WhatsApp inbound relay routes a reply to "the person we last messaged on this number" (plan §6). | Yes | HIGH for the assistant | **Never used by the assistant.** Channels require `linkedSender` (ACA-2717, ACA-2733, ACA-2735). The relay stays in messaging for academy threads only. |
 

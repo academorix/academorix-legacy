@@ -72,10 +72,10 @@ These hold for every surface. The rows name only what is specific to them.
 | Control | Where (built today unless marked) |
 | --- | --- |
 | **Safety lines.** `toolRowRefusal` refuses, for every catalogue row, any L3 or L4 risk, any `sensitive` row, the services `care/medical`, `care/safety`, `care/documents`, `comms/messaging`, `comms/marketing`, `platform/audit`, `platform/identity`, `platform/support`, and payroll, bank, identity documents, signatures, consents, message sends, exports, video frames, secrets, deletes and pickup wherever they live. A test runs it over all 2,480 rows on every CI run. | `services/insights/assistant/security/safety-lines.ts`, `security/safety-lines.test.ts`, `docs/privacy/field-classes.json` |
-| **No free text written by others reaches a model.** `guardModelFacts` is the last gate on every tool result: it drops note, comment, body, message, transcript and similar fields at any depth, strips hidden characters, and cuts a list to one page of 50 rows. | `security/tool-output.ts`; applied in `agent/turn.ts` and `mcp.ts` |
+| **No free text written by others reaches a model.** `guardModelFacts` is the last gate on every tool result: it drops note, comment, body, message, transcript and similar fields at any depth, strips hidden characters, and cuts a list to one page of 50 rows. | `security/tool-output.ts`; applied in `agent/turn.ts`, `mcp/billing-tools.ts` and `mcp/agent-tools.ts` |
 | **Untrusted content gets no write.** A turn that holds an attachment, a web page, a forwarded message or an email body is offered no write tool (`toolsForSources`). | `security/turn-sources.ts` |
 | **The model never approves.** `approvalSourceAccepted` accepts only an in-app press, an MCP elicitation, a channel button or an out-of-band push. Tool input, chat text and typed channel text never approve. `consumeConfirmation` runs a write only with a recorded press, once, within 15 minutes, for the same person and the same arguments. | `security/approval-source.ts`, `confirm-rule.ts`, `confirmations.ts` |
-| **Tenant and scope come from the session, grant or channel link, never from input.** A tool argument that names a tenant, academy, organisation or scope is refused. An undeclared argument is refused. | `security/deputy-rules.ts` (`tenantArgumentPaths`, `undeclaredArguments`, `grantAcademyMatches`); `mcp.ts` |
+| **Tenant and scope come from the session, grant or channel link, never from input.** A tool argument that names a tenant, academy, organisation or scope is refused. An undeclared argument is refused. | `security/deputy-rules.ts` (`tenantArgumentPaths`, `undeclaredArguments`, `grantAcademyMatches`); `mcp/server.ts`, `mcp/endpoint.ts` |
 | **Children.** A child without a current per-child AI "yes" is only counted. With a yes, the first name only: no date of birth, no contact details. An athlete under 18 gets no AI of their own. Medical and safeguarding staff get no AI when those are their only roles. | `security/exfiltration-rules.ts` (`minimiseChildren`), `ai-consent-rule.ts`, `minors-rule.ts`, `role-rule.ts` |
 | **No contact details in a channel.** `contactDetailsIn` finds an email address or phone number in text bound for a channel. | `security/exfiltration-rules.ts` |
 | **Audit holds ids and counts, never text.** Every grant, tool call, refusal and revoke is audited (`assistant.connector_used`, `assistant.tool_executed`, `assistant.connector_revoked`). | `audit-publish.ts`, `connectors.ts`, `confirmations.ts` |
@@ -147,16 +147,17 @@ Today only a guardian can connect, for five billing tools. The build adds staff 
   once. Audit rows keep ids and counts, for the academy's audit retention. No tool result is stored by us. The
   outside assistant keeps what it keeps under its own terms. Runbook note R-1 of the threat model.
 - **Control in code, built today:** `connectors.ts` (grants, scopes, hashed token, 90 days, revoke, audit; the
-  billing MCP server refuses a call without a live grant covering the tool); `mcp.ts` (refuses undeclared and tenant
-  arguments; `guardModelFacts` on every result; a write needs a recorded press, ACA-2754 F-AI-01);
+  session MCP endpoint refuses a call without a live grant covering the tool); the MCP server, `mcp/` (ACA-2725:
+  OAuth bearer tokens for its own resource only, checked by identity's introspection on every request; RFC 9728
+  metadata; the academy from the grant, never from input; refuses undeclared and tenant arguments; `guardModelFacts`
+  on every result; record ids stay on our side behind sealed handles kept one hour per grant, `mcp/handles.ts`; a
+  write needs a recorded press, ACA-2754 F-AI-01; every call audited with the tool and grant only);
   `security/deputy-rules.ts`; `security/approval-source.ts`; `security/exfiltration-rules.ts`;
   `security/safety-lines.ts`.
 - **Control in code, built by the issue named:** ACA-2716 (area scopes; a grant bound to one academy chosen on the
   consent screen; staff grants need the academy switch, owner-only and off by default; effective access is the
   overlap of the academy ceiling, the person's role and grants, their own AI permissions, and the grant's scopes;
-  existing guardian grants migrate unchanged; a tenant-isolation test). ACA-2725 (the MCP module, protected
-  resource metadata, audience check, a cross-tenant test with a token for academy A calling for academy B).
-  ACA-2726 (retires the pasted token). ACA-2723 (the press controls: elicitation, the in-app approval list,
+  existing guardian grants migrate unchanged; a tenant-isolation test). ACA-2726 (retires the pasted token). ACA-2723 (the press controls: elicitation, the in-app approval list,
   out-of-band push). ACA-2746 (counts per grant, kill switches, an operator block list per client). ACA-2727
   (MCP Apps cards: they render the same allow-listed facts, no new data).
 - **Flag:** `ai.connectors.staff` (academy ceiling, owner-only), `ai.mcp.server`, `ai.mcp.apps`: OFF in

@@ -171,3 +171,14 @@ encore test ./assistant/...
   `ping`, lists only the tools the scopes cover and refuses the rest; each grant, use and revoke is
   audited. Grants are deleted 30 days after expiry or revocation (cron
   `assistant-connector-expiry`), with the member (`identity.account-erased`) and with the academy.
+- `ai.mcp.server` (off everywhere; production also dark in code, `mcp/resource.ts` `MCP_SERVER_ON`): the
+  MCP server for outside assistants (ACA-2725, `mcp/`), at `https://mcp.<apex>/mcp` and `<api>/mcp`.
+  Streamable HTTP, one JSON answer per POST (GET and DELETE answer 405), protocol 2025-06-18 and
+  2025-11-25. OAuth only: `GET /.well-known/oauth-protected-resource/mcp` is the RFC 9728 metadata
+  (authorization server `auth.<apex>`), a request without a token gets 401 with
+  `WWW-Authenticate: Bearer resource_metadata=…, scope=…`, and a token must be identity's, for exactly
+  this resource, live for its own academy (introspection). `tools/list` is the caller's tools by the
+  grant's scopes, their grants, their AI permissions and the academy's `ai.academy.tools` switch; a call
+  outside the grant's scopes answers 403 `insufficient_scope` (step-up). `prompts/list` / `prompts/get`
+  serve the playbooks the caller can run. The session endpoint `POST /assistant/mcp` (`mcp/legacy.ts`)
+  stays on the billing tools until ACA-2726 retires the pasted token.

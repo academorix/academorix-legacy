@@ -33568,6 +33568,7 @@
   "error.code.assistant_family_consent_required": "Academorix AI متوقف لهذا الطفل حتى تمنح عائلته الموافقة في التطبيق.",
   "error.code.safety_family_consent_unknown_channel": "لا يمكن لهذا الإصدار من التطبيق تسجيل الموافقة. حدِّث التطبيق وحاول مرة أخرى.",
   "error.code.safety_family_consent_version_changed": "تغيّرت الموافقة. أعد التحميل واقرأها مرة أخرى، ثم أجب.",
+  "error.code.safety_consent_not_in_support_session": "غير مسموح به في جلسة دعم: الموافقة قرار وليّ الأمر وحده.",
   "error.code.wearables_family_consent_required": "بيانات الأجهزة القابلة للارتداء متوقفة لهذا الطفل حتى تمنح عائلته الموافقة في التطبيق.",
   "error.code.development_family_consent_required": "لا يمكن إنشاء صورة رمزية للاعب لهذا الطفل حتى تمنح عائلته الموافقة في التطبيق.",
   "console.video.events.summary": "{found, plural, one {# حدث مرصود} two {# حدثان مرصودان} few {# أحداث مرصودة} many {# حدثًا مرصودًا} other {# حدث مرصود}} · {changed, plural, =0 {لم تغيّر شيئًا} one {# غيّرته أنت} two {# غيّرتهما أنت} few {# غيّرتها أنت} many {# غيّرتها أنت} other {# غيّرتها أنت}}",

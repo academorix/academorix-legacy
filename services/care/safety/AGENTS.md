@@ -45,6 +45,9 @@
   (`console.access`, scoped by the child's node) and lists the same children the gate counts (every
   child under 18 not archived, pending ones included). Give and withdraw are not `safety-always`: while
   the academy is read-only they get the read-only answer and the status says `canRecord: false`.
+  Consent is the guardian's own act (CTO ruling 28 Nov 2026): inside a support session
+  (`actingFor`) give and withdraw are refused (`safety_consent_not_in_support_session`) before
+  anything is read or written; reading the state in a session stays allowed.
   - `sendEmergencyBroadcast` sends the alert (intents + `safety-alert`) BEFORE any session is
     cancelled, in every state. Cancelling is best effort per session (a refusal is listed in
     `notCancelled` with `cancel_failed`, never thrown), and while read-only no session is cancelled

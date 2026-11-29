@@ -1331,7 +1331,8 @@ export namespace safety {
          * academy. `version` is the version the app showed: when the consent has moved on, the answer is
          * refused (`safety_family_consent_version_changed`) and nothing is recorded, so the app reloads and
          * shows the new words. The same yes to the same version is not recorded again (a retry, a second
-         * device). Idempotent per Idempotency-Key.
+         * device). Refused in a support session (`safety_consent_not_in_support_session`): consent is the
+         * guardian's own act. Idempotent per Idempotency-Key.
          */
         public async giveFamilyConsent(params: {
     idempotencyKey: string
@@ -1864,7 +1865,8 @@ export namespace safety {
          * stands for a child (as for every consent kind), so the gated features stop for those children,
          * and the caller's own app asks again. Announced as `consent-changed` (kind `data_processing`,
          * granted false), which fires the existing withdrawal purges: Academorix AI forgets its drafts
-         * about the child, video analysis unlinks the child's tracks and drops skills attempts.
+         * about the child, video analysis unlinks the child's tracks and drops skills attempts. Refused in
+         * a support session (`safety_consent_not_in_support_session`), like giving it.
          */
         public async withdrawFamilyConsent(params: {
     idempotencyKey: string

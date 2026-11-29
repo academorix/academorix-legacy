@@ -5,7 +5,13 @@
  * the page shows.
  */
 
-export type RecoveryStatusLike = "pending" | "approved" | "declined" | "used" | "lapsed";
+export type RecoveryStatusLike =
+  | "pending"
+  | "approved"
+  | "declined"
+  | "cancelled"
+  | "used"
+  | "lapsed";
 
 export interface MyRecoveryLike {
   request: { status: RecoveryStatusLike } | null;
@@ -19,6 +25,7 @@ export interface MyRecoveryLike {
  *   signInAgain approved, but this session started before the approval: sign in again to enrol
  *   enrol      approved, and this session may enrol a new passkey or authenticator app now
  *   declined / lapsed   the last request ended without a usable approval: ask again
+ *   (a request the operator withdrew, or one whose approval was used, reads as "none": ask again)
  */
 export type RecoveryView = "none" | "pending" | "signInAgain" | "enrol" | "declined" | "lapsed";
 
@@ -35,6 +42,7 @@ export function recoveryView(my: MyRecoveryLike | null | undefined): RecoveryVie
     case "lapsed":
       return "lapsed";
     default:
+      // used (the approval did its job) and cancelled (the operator withdrew it): ask again.
       return "none";
   }
 }

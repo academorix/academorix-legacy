@@ -55,3 +55,10 @@ test("the approvers see open requests first, newest first", () => {
     ["c", "b", "d", "a"],
   );
 });
+
+test("withdrawn (ACA-2707 wave 0): back to asking, nothing under way", () => {
+  const v = recoveryView({ request: { status: "cancelled" }, canEnrolNow: false });
+  assert.equal(v, "none");
+  assert.ok(canAsk(v));
+  assert.ok(!recoveryUnderWay(v));
+});

@@ -4,12 +4,17 @@ import {
   RECOVERY_CONFIRM_PATH,
   RECOVERY_ENROL_PATHS,
   RECOVERY_USABLE_MS,
+  RECOVERY_WAIT_HOURS_MAX,
+  RECOVERY_WAIT_HOURS_MIN,
   RECOVERY_WAIT_MS,
+  RECOVERY_WAIT_SETTING,
+  recoveryCancellable,
   recoveryCovers,
   recoveryDecisionVerdict,
   recoveryLetsSessionEnrol,
   recoveryStatusNow,
   recoveryStatusOf,
+  recoveryWaitHours,
 } from "./operator-recovery-rule";
 
 /* ACA-2707: operator recovery, as pure rules. */
@@ -27,9 +32,20 @@ const base = {
 };
 
 describe("the waiting period and the window", () => {
-  it("waits 24 hours (a constant: no setting can shorten it) and lets an approval be used for 24 hours", () => {
+  it("waits 24 hours by default and lets an approval be used for 24 hours", () => {
     expect(RECOVERY_WAIT_MS).toBe(24 * 3_600_000);
     expect(RECOVERY_USABLE_MS).toBe(24 * 3_600_000);
+    expect(RECOVERY_WAIT_SETTING).toBe("identity.operatorRecovery.waitHours");
+  });
+
+  it("the wait setting can lengthen the wait up to a week, never shorten it below 24 hours", () => {
+    expect(RECOVERY_WAIT_HOURS_MIN).toBe(24);
+    expect(RECOVERY_WAIT_HOURS_MAX).toBe(168);
+    expect(recoveryWaitHours(48)).toBe(48);
+    expect(recoveryWaitHours(168)).toBe(168);
+    // Shorter, longer, fractional, unreadable: the 24-hour floor.
+    for (const v of [0, 1, 23, 169, 36.5, -24, Number.NaN, "48", null, undefined])
+      expect(recoveryWaitHours(v)).toBe(24);
   });
 
   it("an approval stops counting 24 hours after it was given (ACA-2707 D4)", () => {
@@ -90,7 +106,7 @@ describe("who may decide", () => {
   });
 
   it("refuses a request that is no longer pending", () => {
-    for (const status of ["approved", "declined", "used", "lapsed"] as const)
+    for (const status of ["approved", "declined", "cancelled", "used", "lapsed"] as const)
       expect(recoveryDecisionVerdict({ ...base, status })).toEqual({
         ok: false,
         refusal: "not_pending",
@@ -129,8 +145,8 @@ describe("what an approval allows", () => {
     );
   });
 
-  it("allows nothing when pending, declined, used, lapsed, or past its window", () => {
-    for (const status of ["pending", "declined", "used", "lapsed"] as const)
+  it("allows nothing when pending, declined, cancelled, used, lapsed, or past its window", () => {
+    for (const status of ["pending", "declined", "cancelled", "used", "lapsed"] as const)
       expect(recoveryLetsSessionEnrol({ ...ok, status })).toBe(false);
     expect(recoveryLetsSessionEnrol({ ...ok, usableUntil: new Date(now - 1) })).toBe(false);
     expect(recoveryLetsSessionEnrol({ ...ok, decidedAt: null })).toBe(false);
@@ -198,5 +214,18 @@ describe("which routes an approval opens (ACA-2707 D4: deny by default)", () => 
     expect(recoveryCovers(RECOVERY_CONFIRM_PATH, { twoStepOn: false })).toBe(true);
     expect(recoveryCovers(RECOVERY_CONFIRM_PATH, { twoStepOn: true })).toBe(false);
     expect(recoveryCovers(RECOVERY_CONFIRM_PATH)).toBe(false);
+  });
+});
+
+describe("withdrawing a request (ACA-2707 wave 0)", () => {
+  it("the requester may withdraw only a pending request: nothing ran yet", () => {
+    expect(recoveryCancellable("pending")).toBe(true);
+    for (const status of ["approved", "declined", "cancelled", "used", "lapsed"] as const)
+      expect(recoveryCancellable(status)).toBe(false);
+  });
+
+  it("reads a stored cancelled request back as cancelled", () => {
+    expect(recoveryStatusOf("cancelled")).toBe("cancelled");
+    expect(recoveryStatusNow({ status: "cancelled", usableUntil: null, now })).toBe("cancelled");
   });
 });

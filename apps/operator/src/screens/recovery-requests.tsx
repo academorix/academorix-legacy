@@ -26,6 +26,7 @@ const TONE = {
   pending: "warning",
   approved: "success",
   declined: "default",
+  cancelled: "default",
   used: "default",
   lapsed: "default",
 } as const;

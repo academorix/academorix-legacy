@@ -10,7 +10,12 @@ import { authAs, idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
-import { RECOVERY_USABLE_MS, RECOVERY_WAIT_MS } from "./operator-recovery-rule";
+import { issueBackupCodes } from "./backup-codes";
+import {
+  RECOVERY_USABLE_MS,
+  RECOVERY_WAIT_HOURS_MIN,
+  RECOVERY_WAIT_MS,
+} from "./operator-recovery-rule";
 import {
   noteTotpTurningOn,
   settleFactorOn,
@@ -290,8 +295,9 @@ describe("operator recovery", () => {
     expect((await identity.myOperatorRecovery({ authData: before.authData })).canEnrolNow).toBe(
       false,
     );
+    // The approval ended every session of the account (wave 0): the one from before is gone.
     const refused = await call("generatePasskeyRegistrationOptions", before.headers);
-    expect(refused.status).toBe(403);
+    expect(refused.status).not.toBe(200);
     const next = await linkSession(requester.uuid);
     expect((await identity.myOperatorRecovery({ authData: next.authData })).canEnrolNow).toBe(true);
     const allowed = await call("generatePasskeyRegistrationOptions", next.headers);
@@ -480,7 +486,7 @@ describe("operator recovery", () => {
     expect(RECOVERY_USABLE_MS).toBe(24 * 3_600_000);
   });
 
-  it("D4: get-totp-uri is refused (403) for an approved-recovery session on an account whose authenticator is on", async () => {
+  it("D4 + wave 0: an approval removes the authenticator they could not use; the next sign-in may only enrol", async () => {
     const who = await operatorAccount("rectotpon", ["support"], "Uri Existing");
     await totpOn(who.uuid);
     const asking = await linkSession(who.uuid);
@@ -490,21 +496,20 @@ describe("operator recovery", () => {
     );
     await endWait(req.id);
     expect(await decide(req.id, "approve", operatorAuth(approver))).toEqual({ status: "approved" });
+    // The old secret is gone with the approval: nothing is left to read back.
+    expect(await setUpOf(who.uuid)).toBeNull();
     const next = await linkSession(who.uuid);
     expect((await identity.myOperatorRecovery({ authData: next.authData })).canEnrolNow).toBe(true);
-
-    // The existing secret is never read back through a recovery.
     const uri = await callWith("getTOTPURI", {}, next.headers);
-    expect(uri.status).toBe(403);
+    expect(uri.status).not.toBe(200);
     expect(JSON.stringify(await uri.json())).not.toContain("otpauth");
-    // Nor re-keyed: Better Auth refuses a new set-up while an authenticator is on.
-    expect((await callWith("enableTwoFactor", {}, next.headers)).status).toBe(400);
-    // The backup codes, turning two-step off and the account stay closed too.
-    expect((await callWith("generateBackupCodes", {}, next.headers)).status).toBe(403);
-    expect((await callWith("disableTwoFactor", {}, next.headers)).status).toBe(403);
+    // The backup codes, turning two-step off and the account stay closed until a new factor.
+    expect((await callWith("generateBackupCodes", {}, next.headers)).status).not.toBe(200);
+    expect((await callWith("disableTwoFactor", {}, next.headers)).status).not.toBe(200);
     expect((await call("revokeOtherSessions", next.headers)).status).toBe(403);
-    // What a recovery does open: a passkey registration.
+    // What a recovery does open: a passkey registration, and a NEW authenticator set-up.
     expect((await call("generatePasskeyRegistrationOptions", next.headers)).status).toBe(200);
+    expect((await callWith("enableTwoFactor", {}, next.headers)).status).toBe(200);
     // Nothing above spent the approval.
     expect(await statusOf(req.id)).toBe("approved");
   });
@@ -616,5 +621,217 @@ describe("operator recovery", () => {
     expect(await statusOf(req.id)).toBe("used");
     // A later code for the authenticator (now on) settles nothing.
     expect(await settleFactorOn(who.uuid, "totp")).toBeNull();
+  });
+});
+
+describe("operator recovery: wave 0 gap fill (ACA-2707)", () => {
+  let approver: Awaited<ReturnType<typeof operatorAccount>>;
+
+  beforeAll(async () => {
+    approver = await operatorAccount("w0app", ["platform_config"], "Ana Approver");
+  });
+
+  const backupCodesOf = async (uuid: string) =>
+    (
+      await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM backup_codes WHERE user_id = ${uuid}`
+    )?.n ?? 0;
+
+  const passkeysOf = async (uuid: string) =>
+    (
+      await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM passkey WHERE "userId" = ${uuid}`
+    )?.n ?? 0;
+
+  const sessionsOf = async (uuid: string) =>
+    (
+      await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM session WHERE "userId" = ${uuid}`
+    )?.n ?? 0;
+
+  it("an approval clears the factors they could not use, ends their sessions and reopens enrolment until its usable time", async () => {
+    const who = await operatorAccount("w0clear", ["support"], "Cal Cleared");
+    await addPasskey(who.uuid);
+    await issueBackupCodes(who.uuid);
+    const asking = await linkSession(who.uuid);
+    const req = await identity.requestOperatorRecovery(
+      { idempotencyKey: idem() },
+      { authData: asking.authData },
+    );
+    await endWait(req.id);
+    expect(await decide(req.id, "approve", operatorAuth(approver))).toEqual({ status: "approved" });
+
+    expect(await passkeysOf(who.uuid)).toBe(0);
+    expect(await backupCodesOf(who.uuid)).toBe(0);
+    expect(await sessionsOf(who.uuid)).toBe(0);
+    const row = await db.queryRow<{ usable_until: Date }>`
+      SELECT usable_until FROM operator_recovery_requests WHERE id = ${req.id}::uuid`;
+    const roster = await support.isOperator({ userId: who.userId });
+    expect(roster.enrolUntil).not.toBeNull();
+    expect(
+      Math.abs(Date.parse(roster.enrolUntil ?? "") - (row?.usable_until.getTime() ?? 0)),
+    ).toBeLessThan(5_000);
+
+    // Recorded with what was cleared (counts, never a code or key), in the Ops realm.
+    const approved = await db.queryRow<{ details: unknown; realm_kind: string | null }>`
+      SELECT details, realm_kind FROM security_events
+      WHERE action = 'operator_recovery.approved' AND details->>'request' = ${req.id}`;
+    expect(approved?.realm_kind).toBe("ops");
+    expect(fieldOf(approved?.details, "passkeys")).toBe(1);
+    expect(fieldOf(approved?.details, "backupCodes")).toBe(10);
+    // And in the operator trail, with the approver as the actor and no address.
+    const trailReader = await operatorAccount("w0trail", ["roster"], "Tom Trail");
+    const { entries } = await support.operatorChangeHistory(
+      { source: "trail", actorId: approver.userId },
+      { authData: operatorAuth(trailReader) },
+    );
+    const line = entries.find((e) => e.action === "operator.recovery_approved");
+    expect(line?.reason).toContain("Cal Cleared");
+    expect(line?.reason).toContain("cleared");
+    expect(line?.reason).not.toContain("@");
+  });
+
+  it("the enrolment deadlock: a passkey-only operator who never proved the passkey recovers, and Ops opens only after the new factor is proved", async () => {
+    // Invited (devAddOperator: inside the enrolment window), a passkey registered, never proved:
+    // the passkey fails in the browser and there is no code to use.
+    const who = await operatorAccount("w0dead", ["support"], "Dee Deadlock");
+    await addPasskey(who.uuid);
+    const stuck = await linkSession(who.uuid);
+    // Before recovery: no new factor can be added (the account has one) and no code works.
+    expect((await call("generatePasskeyRegistrationOptions", stuck.headers)).status).toBe(403);
+    expect((await callWith("enableTwoFactor", {}, stuck.headers)).status).toBe(403);
+    expect(
+      (
+        await refusal(
+          identity.stepUp({ idempotencyKey: idem(), code: "123456" }, { authData: stuck.authData }),
+        )
+      ).code,
+    ).toBe("failed_precondition");
+    expect((await support.supportSession({ authData: stuck.authData })).operatorFactor).toBe(false);
+
+    // The way out: the recovery request, the wait, another operator's approval.
+    const req = await identity.requestOperatorRecovery(
+      { idempotencyKey: idem() },
+      { authData: stuck.authData },
+    );
+    await endWait(req.id);
+    expect(await decide(req.id, "approve", operatorAuth(approver))).toEqual({ status: "approved" });
+
+    // The next sign-in sets up an authenticator app; its first code turns it on and spends the
+    // approval; its codes become the account's codes.
+    const next = await linkSession(who.uuid);
+    expect((await identity.myOperatorRecovery({ authData: next.authData })).canEnrolNow).toBe(true);
+    const enable = await callWith("enableTwoFactor", {}, next.headers);
+    expect(enable.status).toBe(200);
+    const enabled: unknown = await enable.json();
+    const codes = stringsOf(fieldOf(enabled, "backupCodes"));
+    expect(codes).toHaveLength(10);
+    const secret = new URL(String(fieldOf(enabled, "totpURI"))).searchParams.get("secret") ?? "";
+    expect((await callWith("verifyTOTP", { code: totpNow(secret) }, next.headers)).status).toBe(
+      200,
+    );
+    const used = await db.queryRow<{ status: string }>`
+      SELECT status FROM operator_recovery_requests WHERE id = ${req.id}::uuid`;
+    expect(used?.status).toBe("used");
+
+    // Ops opens only on a session that proved the new factor (here a backup code from the set-up).
+    const later = await linkSession(who.uuid);
+    expect((await support.supportSession({ authData: later.authData })).operatorFactor).toBe(false);
+    await identity.stepUp(
+      { idempotencyKey: idem(), code: codes[0] ?? "" },
+      { authData: later.authData },
+    );
+    const proved = await resolveAuth({ authorization: `Bearer ${later.token}` });
+    expect(proved.secondFactor).toBe("backup_code");
+    expect((await support.supportSession({ authData: proved })).operatorFactor).toBe(true);
+    // The passkey that never worked is gone, and the enrolment window closed with Ops opening.
+    expect(await passkeysOf(who.uuid)).toBe(0);
+    expect((await support.isOperator({ userId: who.userId })).enrolUntil).toBeNull();
+  });
+
+  it("the requester may withdraw a pending request: recorded, no longer approvable, and they may ask again", async () => {
+    const who = await operatorAccount("w0cancel", ["support"], "Cy Cancel");
+    await addPasskey(who.uuid);
+    const s = await linkSession(who.uuid);
+    const req = await identity.requestOperatorRecovery(
+      { idempotencyKey: idem() },
+      { authData: s.authData },
+    );
+    const cancelled = await identity.cancelMyOperatorRecovery(
+      { idempotencyKey: idem() },
+      { authData: s.authData },
+    );
+    expect(cancelled).toMatchObject({ id: req.id, status: "cancelled" });
+    // Nothing ran: the passkey is still there.
+    expect(await passkeysOf(who.uuid)).toBe(1);
+    await endWait(req.id);
+    expect((await refusal(decide(req.id, "approve", operatorAuth(approver)))).stable).toBe(
+      "identity_operator_recovery_not_pending",
+    );
+    // A second withdrawal has nothing to withdraw.
+    expect(
+      (
+        await refusal(
+          identity.cancelMyOperatorRecovery({ idempotencyKey: idem() }, { authData: s.authData }),
+        )
+      ).stable,
+    ).toBe("identity_operator_recovery_not_pending");
+    const events = await db.queryAll<{ action: string }>`
+      SELECT action FROM security_events WHERE details->>'request' = ${req.id}`;
+    expect(events.map((e) => e.action)).toEqual(
+      expect.arrayContaining(["operator_recovery.requested", "operator_recovery.cancelled"]),
+    );
+    const again = await identity.requestOperatorRecovery(
+      { idempotencyKey: idem() },
+      { authData: s.authData },
+    );
+    expect(again.id).not.toBe(req.id);
+    expect(again.status).toBe("pending");
+  });
+
+  it("an approved request can't be withdrawn; nor can anyone off the roster withdraw anything", async () => {
+    const who = await operatorAccount("w0cancel2", ["support"], "Al Approved");
+    await addPasskey(who.uuid);
+    const s = await linkSession(who.uuid);
+    const req = await identity.requestOperatorRecovery(
+      { idempotencyKey: idem() },
+      { authData: s.authData },
+    );
+    await endWait(req.id);
+    await decide(req.id, "approve", operatorAuth(approver));
+    const next = await linkSession(who.uuid);
+    expect(
+      (
+        await refusal(
+          identity.cancelMyOperatorRecovery(
+            { idempotencyKey: idem() },
+            { authData: next.authData },
+          ),
+        )
+      ).stable,
+    ).toBe("identity_operator_recovery_not_pending");
+    const member = await identity.createUser({
+      email: `${testSlug("w0mem")}@example.test`,
+      name: "Mia Member",
+      password: null,
+      givenName: "Mia",
+      familyName: "Member",
+    });
+    const m = await linkSession(fromPublicId("user", member.userId));
+    expect(
+      (
+        await refusal(
+          identity.cancelMyOperatorRecovery({ idempotencyKey: idem() }, { authData: m.authData }),
+        )
+      ).code,
+    ).toBe("not_found");
+  });
+
+  it("the wait is the platform setting's: 24 hours by default", async () => {
+    const who = await operatorAccount("w0wait", ["support"], "Wes Wait");
+    const s = await linkSession(who.uuid);
+    expect((await identity.myOperatorRecovery({ authData: s.authData })).waitHours).toBe(
+      RECOVERY_WAIT_HOURS_MIN,
+    );
   });
 });

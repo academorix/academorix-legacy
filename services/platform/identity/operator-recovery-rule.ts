@@ -5,25 +5,46 @@
  * An operator who can use none of their second factors (a lost phone, a passkey on a device they no
  * longer have) asks for recovery from the Ops sign-in after the email link. Asking restores nothing:
  *
- *   1. the request waits RECOVERY_WAIT_MS (24 hours, a constant: no setting, so no operator can
- *      shorten it), shown to the requester;
+ *   1. the request waits (the platform setting `identity.operatorRecovery.waitHours`: 24 hours by
+ *      default and never fewer, so a setting can lengthen the wait but no operator can shorten it),
+ *      shown to the requester;
  *   2. after it, ANOTHER operator holding `platform_config` approves, with a second factor proved in
  *      the last few minutes on their own session; the requester can never approve their own request,
  *      and an operator without `platform_config` or without a fresh factor is refused;
- *   3. the approval lets the requester's NEXT sign-in (a session made after the approval) enrol a
- *      new passkey or authenticator app, once, within RECOVERY_USABLE_MS (24 hours from the
- *      approval); that enrolment issues new backup codes in the same transaction that spends the
- *      approval. The approval opens only RECOVERY_ENROL_PATHS (deny by default): nothing that reads
- *      back, re-keys, turns off or removes a factor. It stamps no factor on any session and grants
- *      no operator authority: Ops opens only after the new factor is really proved.
+ *   3. the approval clears every factor of the requester in the same transaction (the factors they
+ *      can no longer use: operator-factor-reset.ts; their sessions end too) and the Support Service
+ *      reopens their roster enrolment window until `usable_until`. So the requester's NEXT sign-in
+ *      (a session made after the approval) can enrol a new passkey or authenticator app, once,
+ *      within RECOVERY_USABLE_MS (24 hours from the approval), even though the account had a factor
+ *      (ACA-2707 wave 0: the enrolment deadlock of a passkey-only operator who never proved it);
+ *      that enrolment issues new backup codes in the same transaction that spends the approval. The
+ *      approval itself opens only RECOVERY_ENROL_PATHS (deny by default), stamps no factor on any
+ *      session and grants no operator authority: Ops opens only after the new factor is proved.
  *
  * A request never ends by itself without a trace: a pending one waits until an operator decides it
- * (approve or decline, both recorded), and an approval that was not used lapses at `usable_until`,
- * which the requester sees and which is recorded the first time it is read.
+ * (approve or decline, both recorded) or the requester withdraws it (cancelled, recorded), and an
+ * approval that was not used lapses at `usable_until`, which the requester sees and which is
+ * recorded the first time it is read.
  */
 
-/** No approval before the request is this old. */
+/** No approval before the request is this old: the default and the floor of the wait. */
 export const RECOVERY_WAIT_MS = 24 * 60 * 60_000;
+
+/** The platform setting that may lengthen the wait (whole hours). */
+export const RECOVERY_WAIT_SETTING = "identity.operatorRecovery.waitHours";
+/** The wait in hours: never under the 24-hour floor, at most a week. */
+export const RECOVERY_WAIT_HOURS_MIN = RECOVERY_WAIT_MS / 3_600_000;
+export const RECOVERY_WAIT_HOURS_MAX = 7 * 24;
+
+/** Pure: the wait for a setting value, bounded (anything unreadable or out of range is the floor). */
+export function recoveryWaitHours(value: unknown): number {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= RECOVERY_WAIT_HOURS_MIN &&
+    value <= RECOVERY_WAIT_HOURS_MAX
+    ? value
+    : RECOVERY_WAIT_HOURS_MIN;
+}
 /**
  * An approval may be used (one enrolment) for this long after it was given: 24 hours (ACA-2707 D4),
  * a constant like the wait, so no setting can lengthen it.
@@ -63,14 +84,18 @@ export function recoveryCovers(
 }
 
 /** Spelled out (Encore's API parser reads this type in the request views). */
-export type RecoveryStatus = "pending" | "approved" | "declined" | "used" | "lapsed";
+export type RecoveryStatus = "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed";
 export const RECOVERY_STATUSES: readonly RecoveryStatus[] = [
   "pending",
   "approved",
   "declined",
+  "cancelled",
   "used",
   "lapsed",
 ];
+
+/** Pure: may the requester withdraw this request? Only while it is pending (nothing ran yet). */
+export const recoveryCancellable = (status: RecoveryStatus): boolean => status === "pending";
 
 export const recoveryStatusOf = (v: unknown): RecoveryStatus =>
   RECOVERY_STATUSES.find((s) => s === v) ?? "lapsed";
@@ -82,7 +107,7 @@ export type RecoveryRefusal =
   | "stale_factor"
   /** The requester tried to decide their own request. */
   | "self"
-  /** Already decided, used or lapsed. */
+  /** Already decided, withdrawn, used or lapsed. */
   | "not_pending"
   /** The waiting period has not passed (approvals only; a decline may come at any time). */
   | "waiting";

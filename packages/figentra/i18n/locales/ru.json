@@ -34662,5 +34662,8 @@
   "ops.recoveryRequests.status.approved": "Одобрено",
   "ops.recoveryRequests.status.declined": "Отклонено",
   "ops.recoveryRequests.status.used": "Использовано",
-  "ops.recoveryRequests.status.lapsed": "Истекло"
+  "ops.recoveryRequests.status.lapsed": "Истекло",
+  "ops.recoveryRequests.status.cancelled": "Отозвано",
+  "setting.identity.operatorRecovery.waitHours": "Восстановление оператора: часов до одобрения",
+  "setting.identity.operatorRecovery.waitHours.description": "Сколько ждёт запрос оператора на восстановление второго фактора, прежде чем другой оператор сможет его одобрить. От 24 до 168 часов; никогда не меньше 24."
 }

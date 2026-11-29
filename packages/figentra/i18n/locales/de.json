@@ -25009,5 +25009,8 @@
   "ops.recoveryRequests.status.approved": "Genehmigt",
   "ops.recoveryRequests.status.declined": "Abgelehnt",
   "ops.recoveryRequests.status.used": "Verwendet",
-  "ops.recoveryRequests.status.lapsed": "Abgelaufen"
+  "ops.recoveryRequests.status.lapsed": "Abgelaufen",
+  "ops.recoveryRequests.status.cancelled": "Zurückgezogen",
+  "setting.identity.operatorRecovery.waitHours": "Operator-Wiederherstellung: Stunden bis zur Genehmigung",
+  "setting.identity.operatorRecovery.waitHours.description": "Wie lange die Anfrage eines Operators zur Wiederherstellung des zweiten Faktors wartet, bevor ein anderer Operator sie genehmigen kann. 24 bis 168 Stunden; nie weniger als 24."
 }

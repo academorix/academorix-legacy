@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1c7p5dx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "didnt7";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -148,6 +148,7 @@ export type SettingKey =
   | "frontDesk.sharedDesk.unlock"
   | "frontDesk.till.varianceReviewMinor"
   | "funding.parentOverride"
+  | "identity.operatorRecovery.waitHours"
   | "identity.stepUp.codeMinutes"
   | "identity.stepUp.resendSeconds"
   | "identity.stepUp.sendLimit"
@@ -565,6 +566,7 @@ export interface SettingValues {
   "frontDesk.sharedDesk.unlock": "biometricOrPasscode" | "biometricOnly";
   "frontDesk.till.varianceReviewMinor": number;
   "funding.parentOverride": boolean;
+  "identity.operatorRecovery.waitHours": number;
   "identity.stepUp.codeMinutes": number;
   "identity.stepUp.resendSeconds": number;
   "identity.stepUp.sendLimit": number;
@@ -4150,6 +4152,29 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "credits",
     "order": 2
+  }),
+  "identity.operatorRecovery.waitHours": /* @__PURE__ */ formMeta("identity.operatorRecovery.waitHours", {
+    "module": "identity",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "operator",
+      "recovery",
+      "second factor",
+      "wait",
+      "lockout",
+      "security"
+    ],
+    "page": "platform",
+    "group": "security",
+    "order": 4,
+    "min": 24,
+    "max": 168,
+    "unit": "setting.unit.hours",
+    "operatorOnly": true
   }),
   "identity.stepUp.codeMinutes": /* @__PURE__ */ formMeta("identity.stepUp.codeMinutes", {
     "module": "identity",
@@ -10495,6 +10520,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.till.varianceReviewMinor.description",
   "setting.funding.parentOverride",
   "setting.funding.parentOverride.description",
+  "setting.identity.operatorRecovery.waitHours",
+  "setting.identity.operatorRecovery.waitHours.description",
   "setting.identity.stepUp.codeMinutes",
   "setting.identity.stepUp.codeMinutes.description",
   "setting.identity.stepUp.resendSeconds",

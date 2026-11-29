@@ -7,6 +7,7 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  *   useMyOperatorRecovery(enabled)    the caller's own latest request and whether this session may
  *                                     enrol a new factor now
  *   useRequestOperatorRecovery()      ask for recovery (asking again returns the open request)
+ *   useCancelOperatorRecovery()       withdraw one's own pending request (ACA-2707 wave 0)
  *   useOperatorRecoveryRequests()     Ops: open and recent requests (`platform_config`)
  *   useDecideOperatorRecovery()       Ops: approve or decline one, with a reason
  */
@@ -27,6 +28,18 @@ const ask: EndpointSpec = {
 export const useRequestOperatorRecovery = () =>
   useEndpointMutation(ask, (api, input: Parameters<typeof api.requestOperatorRecovery>[0]) =>
     api.requestOperatorRecovery(input),
+  );
+
+const withdraw: EndpointSpec = {
+  resource: "operator-recovery",
+  op: "action",
+  method: "POST",
+  invalidates: ["operator-recovery"],
+};
+
+export const useCancelOperatorRecovery = () =>
+  useEndpointMutation(withdraw, (api, input: Parameters<typeof api.cancelMyOperatorRecovery>[0]) =>
+    api.cancelMyOperatorRecovery(input),
   );
 
 const list: EndpointSpec = { resource: "operator-recovery-requests", op: "list", method: "GET" };

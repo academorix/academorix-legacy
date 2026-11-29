@@ -34504,5 +34504,8 @@
   "ops.recoveryRequests.status.approved": "Aprovado",
   "ops.recoveryRequests.status.declined": "Recusado",
   "ops.recoveryRequests.status.used": "Usado",
-  "ops.recoveryRequests.status.lapsed": "Expirado"
+  "ops.recoveryRequests.status.lapsed": "Expirado",
+  "ops.recoveryRequests.status.cancelled": "Retirada",
+  "setting.identity.operatorRecovery.waitHours": "Recuperação de operador: horas antes da aprovação",
+  "setting.identity.operatorRecovery.waitHours.description": "Quanto tempo o pedido de recuperação do segundo fator de um operador espera antes que outro operador possa aprová-lo. De 24 a 168 horas; nunca menos de 24."
 }

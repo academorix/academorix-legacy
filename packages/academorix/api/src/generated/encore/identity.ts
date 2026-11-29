@@ -805,7 +805,7 @@ export namespace identity {
     /**
      * Spelled out (Encore's API parser reads this type in the request views).
      */
-    export type RecoveryStatus = "pending" | "approved" | "declined" | "used" | "lapsed"
+    export type RecoveryStatus = "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed"
 
     export interface RegisterAccountRequest {
         email: string
@@ -1160,6 +1160,7 @@ export namespace identity {
             this.authorizeDesktop = this.authorizeDesktop.bind(this)
             this.authorizeRealmHostCode = this.authorizeRealmHostCode.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
+            this.cancelMyOperatorRecovery = this.cancelMyOperatorRecovery.bind(this)
             this.changeAuthorityMember = this.changeAuthorityMember.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
@@ -1397,6 +1398,24 @@ export namespace identity {
          */
         public async betterAuth(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", path: string[], body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/auth/${path.map(encodeURIComponent).join("/")}`, body, options)
+        }
+
+        /**
+         * `POST /identity/me/operator-recovery/cancel` — withdraw one's own request while it is pending
+         * (found the device again, or asked by mistake). Recorded (`operator_recovery.cancelled`); the
+         * requester may ask again later. A request that was already decided can't be withdrawn.
+         */
+        public async cancelMyOperatorRecovery(params: {
+    idempotencyKey: string
+}): Promise<OperatorRecoveryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/operator-recovery/cancel`, undefined, {headers})
+            return await resp.json() as OperatorRecoveryWire
         }
 
         /**

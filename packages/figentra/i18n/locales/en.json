@@ -34662,5 +34662,8 @@
   "ops.recoveryRequests.status.approved": "Approved",
   "ops.recoveryRequests.status.declined": "Declined",
   "ops.recoveryRequests.status.used": "Used",
-  "ops.recoveryRequests.status.lapsed": "Expired"
+  "ops.recoveryRequests.status.lapsed": "Expired",
+  "ops.recoveryRequests.status.cancelled": "Withdrawn",
+  "setting.identity.operatorRecovery.waitHours": "Operator recovery: hours before approval",
+  "setting.identity.operatorRecovery.waitHours.description": "How long an operator's second-factor recovery request waits before another operator can approve it. 24 to 168 hours; never less than 24."
 }

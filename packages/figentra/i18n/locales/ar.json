@@ -34662,5 +34662,8 @@
   "ops.recoveryRequests.status.approved": "تمت الموافقة",
   "ops.recoveryRequests.status.declined": "مرفوض",
   "ops.recoveryRequests.status.used": "مُستخدَم",
-  "ops.recoveryRequests.status.lapsed": "منتهي الصلاحية"
+  "ops.recoveryRequests.status.lapsed": "منتهي الصلاحية",
+  "ops.recoveryRequests.status.cancelled": "مسحوب",
+  "setting.identity.operatorRecovery.waitHours": "استعادة المشغّل: الساعات قبل الموافقة",
+  "setting.identity.operatorRecovery.waitHours.description": "المدة التي ينتظرها طلب مشغّل لاستعادة عامل التحقق الثاني قبل أن يتمكن مشغّل آخر من الموافقة عليه. من 24 إلى 168 ساعة، ولا تقل أبدًا عن 24."
 }

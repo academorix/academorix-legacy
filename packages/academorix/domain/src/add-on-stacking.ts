@@ -180,3 +180,24 @@ export function minimumPlanFindings(addOns: AddOnCatalogue = ADD_ONS): MinimumPl
   }
   return findings;
 }
+
+/*
+ * Ops exceptions per academy (ACA-2492): Ops can excuse one academy from the comparison for a
+ * while (a sales conversation, a contract price being agreed). While it runs, the academy's own
+ * read answers no comparison (Settings › Plan and checkout show no line); Ops still sees the full
+ * comparison and the exception. Display only, like the rest of this file: nothing is charged,
+ * refused or discounted by it. It always lapses: at most a year, then Ops sets it again or not.
+ */
+
+/** The longest an Ops stacking exception runs, in days. */
+export const STACKING_EXCEPTION_MAX_DAYS = 365;
+
+/** Whether `days` is a length an Ops stacking exception may run: a whole number of 1 to 365 days. */
+export function stackingExceptionDaysOk(days: unknown): days is number {
+  return (
+    typeof days === "number" &&
+    Number.isInteger(days) &&
+    days >= 1 &&
+    days <= STACKING_EXCEPTION_MAX_DAYS
+  );
+}

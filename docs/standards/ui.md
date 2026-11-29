@@ -1688,7 +1688,8 @@ catalogue's. An add-on no plan prices (a contract on every plan) has no page, as
    `h1`, the maker ("By Academorix" for our own apps) and the works-with line (or, with no partner, the app's own
    line: "Works with the domain provider you already use"), the lede, and three fact chips: where it works and what
    renews (the app's words) and its category (the shared list's name). Phones stack the tile over the words.
-3. **Price card** at the inline end (sticky from 1024 px; on phones right after the head), one surface: the amount
+3. **Price card** at the inline end of the head (below 1024 px right after the head, with the "Prices for"
+   picker above it, since the header leaves the plan out there), one surface: the amount
    in the display face (the price book's `addon.<id>.<plan>` through the landing's one money function, AED with two
    decimals) and "a month, on <plan>" (the price-line pattern without its amount), drawn once per plan and shown for
    the chosen plan (`data-plan`). Then **Add to your academy** (lime, block, external mark), the hand-off of
@@ -1725,7 +1726,8 @@ catalogue's. An add-on no plan prices (a contract on every plan) has no page, as
     account to connect."), **Who processes its data** (each outside service of the catalogue's `processing` and where
     it processes, `ProcessorWhere` said in words; "Not confirmed yet" stays so), and **Before you add it** (the app's
     requirements with icons, then who may add it from the catalogue's permission and, when priced, the invoice line).
-    On phones the side column follows the questions, the reviews row follows it, and the related apps close the page.
+    Below 1024 px the side column follows the main column (after the reviews row), and the related apps close the
+    page. Nothing on the page is sticky: the side column is often taller than the screen.
 12. The lime **request slab** and the store's **footer**.
 
 ### App install hand-off (Apps store, ACA-2606)

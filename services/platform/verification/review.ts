@@ -51,7 +51,7 @@ import { publishChanges, reaggregateParents } from "./webhook";
  */
 
 /** The reviewer gate; the requirement register (requirements.ts) uses the same one. */
-export async function reviewer(): Promise<AuthData> {
+export async function requireReviewOperator(): Promise<AuthData> {
   const a = caller();
   if (a.operator !== true || a.actingFor)
     throw coded.notFound("verification_not_found", "not found");
@@ -130,7 +130,7 @@ export const reviewQueue = api(
   { expose: true, auth: true, method: "GET", path: "/verification/review/queue" },
   async (req: QueueRequest): Promise<{ items: ReviewQueueItem[]; nextCursor: string | null }> =>
     guard(async () => {
-      await reviewer();
+      await requireReviewOperator();
       const limit = Math.min(Math.max(req.limit ?? 50, 1), 100);
       if (req.cursor) caseId(req.cursor);
       if (req.country !== undefined && !/^[A-Z]{2}$/.test(req.country))
@@ -185,7 +185,7 @@ export const reviewUsage = api(
   { expose: true, auth: true, method: "GET", path: "/verification/review/usage" },
   async (): Promise<{ items: UsageRow[] }> =>
     guard(async () => {
-      await reviewer();
+      await requireReviewOperator();
       return withPrivileged(async (em) => {
         const rows = await em.execute<
           { month: string; provider: string; kind: string; sessions: number }[]
@@ -291,7 +291,7 @@ export const reviewCase = api(
   { expose: true, auth: true, method: "GET", path: "/verification/review/cases/:id" },
   async (req: { id: string }): Promise<ReviewCaseWire> =>
     guard(async () => {
-      const a = await reviewer();
+      const a = await requireReviewOperator();
       const out = await withPrivileged((em) => loadReviewCase(em, caseId(req.id)));
       // Logged access to a sensitive result (plan §4.3), in the academy's own audit log.
       await recordAudit(a, out.wire.tenantId, {
@@ -316,7 +316,7 @@ export const decideCase = api(
   { expose: true, auth: true, method: "POST", path: "/verification/review/cases/:id/decision" },
   async (req: DecisionRequest): Promise<ReviewCaseWire> =>
     guard(async () => {
-      const a = await reviewer();
+      const a = await requireReviewOperator();
       // A decision changes someone's verified status: a second factor proved in the last few
       // minutes (`operator_step_up_required`; the Ops app confirms and sends the same request
       // again with the same Idempotency-Key). Asked after the capability, before anything is read.

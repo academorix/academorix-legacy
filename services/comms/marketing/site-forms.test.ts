@@ -788,7 +788,8 @@ describe("site forms: the Worker's bearer and the body cap on every public write
         `SELECT count(*)::int AS n FROM site_form_requests WHERE tenant_id = ?::uuid`,
         [fromPublicId("tenant", A.tenantId)],
       );
-      return r!.n;
+      if (!r) throw new Error("the count query returned no row");
+      return r.n;
     });
   const handle = "a".repeat(32);
 

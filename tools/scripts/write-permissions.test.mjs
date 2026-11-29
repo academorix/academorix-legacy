@@ -386,6 +386,14 @@ test("pending only grows by failing: a key the base ledger did not have in pendi
   assert.match(f[0].message, /a\.fresh joined pending/);
   assert.deepEqual(pendingGrowth(ledger, { ...ledger, pending: ["a.old"] }), []);
   assert.deepEqual(pendingGrowth(ledger, ledger), []);
+  // Restoring an entry the base still holds is not growth: the base is the ledger the pull
+  // request merges into (CI: HEAD^1), not the branch's previous commit, so an entry a branch
+  // pruned and then put back passes (competition.archiveLadder on batch 22). Against the
+  // pruned commit itself the same restore reads as growth.
+  const pruned = { ...ledger, pending: ["a.old", "a.declared"] };
+  const restored = { ...pruned, pending: [...pruned.pending, "a.gone"] };
+  assert.deepEqual(pendingGrowth(ledger, restored), []);
+  assert.deepEqual(errors(pendingGrowth(pruned, restored)), ["pending-grew"]);
 });
 
 test("the repository ledger: byDesign entries carry a reason and a ruling; pending matches HEAD's or shrinks", () => {

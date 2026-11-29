@@ -324,7 +324,7 @@ export const STRINGS: Record<string, string> = {
     "الاستفسارات تضيع في الرسائل الخاصة، والتسجيل نموذج ورقي. يمنح Academorix كل استفسار بطاقة ومسؤولاً وخطوة تالية، ثم يرافق العائلة من التجربة إلى رياضي مسجَّل، مع أولياء أمره ومستنداته وتواقيعه.",
   "See how registration works": "شاهد كيف يعمل التسجيل",
   "The Leads board in the console: seven stages from New to Lost, each lead with its child, source, next step, owner and due date, beside a completed registration and a lead that went from enquiry to trial to registered":
-    "لوحة العملاء المحتملين في وحدة التحكم: سبع مراحل من جديد إلى مفقود، ولكل عميل طفله ومصدره وخطوته التالية ومسؤوله وموعد استحقاقه، بجانب تسجيل مكتمل وعميل انتقل من استفسار إلى تجربة إلى مسجَّل",
+    "لوحة العملاء المحتملين في لوحة التحكم: سبع مراحل من جديد إلى مفقود، ولكل عميل طفله ومصدره وخطوته التالية ومسؤوله وموعد استحقاقه، بجانب تسجيل مكتمل وعميل انتقل من استفسار إلى تجربة إلى مسجَّل",
   "A lead moving from enquiry to trial to registered, with the registration form complete and signed":
     "عميل ينتقل من استفسار إلى تجربة إلى مسجَّل، ونموذج التسجيل مكتمل وموقَّع",
   "One board for everyone who asked": "لوحة واحدة لكل من سأل",
@@ -469,7 +469,7 @@ export const STRINGS: Record<string, string> = {
     "لا ينبغي أن يصل إسعاف أولي منتهٍ إلى حوض السباحة. يحتفظ Academorix بكل سجل موظف ودور ومؤهل وصورة رسمية في مكان واحد، ولن يُسنِد مدرّباً انتهت شهادته. والمهام وقوائم التحقق وجدول المناوبات ضمن إضافة فريق العمل، والمخزون متاح في كل الخطط.",
   "See credentials and photos": "شاهد المؤهلات والصور",
   "The credentials list in the console: each staff member with background check, coaching licence, first aid and safeguarding training, an official photo with the verified mark, and a Can't be assigned status where one has expired; beside it Omar Haddad's card, cleared today, and the opening checklist for Downtown Sports Park":
-    "قائمة المؤهلات في وحدة التحكم: كل موظف مع فحص الخلفية ورخصة التدريب والإسعافات الأولية والتدريب على الحماية، وصورة رسمية بعلامة التوثيق، وحالة «لا يمكن إسناده» حيث انتهى مؤهل؛ وبجانبها بطاقة عمر حداد، مؤهَّل اليوم، وقائمة الافتتاح لداون تاون سبورتس بارك",
+    "قائمة المؤهلات في لوحة التحكم: كل موظف مع فحص الخلفية ورخصة التدريب والإسعافات الأولية والتدريب على الحماية، وصورة رسمية بعلامة التوثيق، وحالة «لا يمكن إسناده» حيث انتهى مؤهل؛ وبجانبها بطاقة عمر حداد، مؤهَّل اليوم، وقائمة الافتتاح لداون تاون سبورتس بارك",
   "Omar Haddad, head coach: official photo with the verified mark, cleared today, with his credentials, and today's opening checklist":
     "عمر حداد، المدرّب الرئيسي: صورة رسمية بعلامة التوثيق، مؤهَّل اليوم، مع مؤهلاته وقائمة الافتتاح لليوم",
   "Everyone who works with your children, on one record": "كل من يعمل مع أطفالك، على سجل واحد",

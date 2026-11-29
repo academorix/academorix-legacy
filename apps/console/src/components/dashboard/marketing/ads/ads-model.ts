@@ -1,5 +1,6 @@
 import type {
   BoostApproval,
+  BoostAudienceChoice,
   BoostDetail,
   BoostInput,
   BoostPicture,
@@ -15,7 +16,9 @@ import {
   boostDays,
   canTransitionBoost,
   dailyFromTotal,
+  isBoostAudience,
   isBoostPromote,
+  type BoostAudience,
   type BoostShownStatus,
   type BoostState,
 } from "@academorix/domain";
@@ -276,15 +279,39 @@ export function pictureGate(picture: BoostPicture | null | undefined): PictureGa
 /** The audience's age floor: fixed for every advert, never an option (domain `META_AGE_MIN`). */
 export const AUDIENCE_AGE_FLOOR = META_AGE_MIN;
 
-/** The audience step's rows: the area is chosen; the under-18 row is locked and has no control. */
+/**
+ * The audience step's rows: who sees it (one of the server's audiences) and the area are chosen; the
+ * under-18 row is locked and has no control.
+ */
 export interface AudienceRow {
-  id: "area" | "under_18";
+  id: "who" | "area" | "under_18";
   locked: boolean;
 }
 export const AUDIENCE_ROWS: readonly AudienceRow[] = [
+  { id: "who", locked: false },
   { id: "area", locked: false },
   { id: "under_18", locked: true },
 ];
+
+/**
+ * The audiences the step offers: exactly the server's list (`MetaAdsView.boostAudiences`, round 2),
+ * in its order. The console adds none, renames none and drops one only when the server sent a value
+ * this build does not know (it can't word it, so it can't offer it).
+ */
+export function audienceChoices(
+  fromServer: readonly BoostAudienceChoice[] | null | undefined,
+): readonly BoostAudienceChoice[] {
+  return (fromServer ?? []).filter((c) => isBoostAudience(c.id));
+}
+
+/** The chosen audience when it is one of the server's choices, or null. */
+export function chosenAudience(
+  value: string,
+  choices: readonly BoostAudienceChoice[],
+): BoostAudience | null {
+  const hit = choices.find((c) => c.id === value);
+  return hit ? hit.id : null;
+}
 
 export const DEFAULT_RADIUS_KM = 8;
 
@@ -298,6 +325,8 @@ export type BoostFlowValues = {
   link: string;
   /** A media picture key, or "" for an advert without one. */
   imageKey: string;
+  /** Who sees the advert: one of the server's audiences, or "" until the member picks one. */
+  audience: string;
   /** The venue (a branch scope id) the advert is shown around. */
   venue: string;
   radiusKm: number | null;
@@ -315,6 +344,7 @@ export const emptyBoostFlow = (link: string): BoostFlowValues => ({
   primaryText: "",
   link,
   imageKey: "",
+  audience: "",
   venue: "",
   radiusKm: DEFAULT_RADIUS_KM,
   totalMinor: null,
@@ -391,13 +421,16 @@ export function promoteProblems(v: BoostFlowValues): readonly PromoteField[] {
   return out;
 }
 
-export type AudienceProblem = "venue" | "radius";
+export type AudienceProblem = "audience" | "venue" | "radius";
 
+/** Step 3's problems: an audience the server offers, a venue with a place, and 1 to 80 km. */
 export function audienceProblems(
-  v: Pick<BoostFlowValues, "venue" | "radiusKm">,
+  v: Pick<BoostFlowValues, "audience" | "venue" | "radiusKm">,
   venueHasPlace: (venue: string) => boolean,
+  choices: readonly BoostAudienceChoice[],
 ): readonly AudienceProblem[] {
   const out: AudienceProblem[] = [];
+  if (!chosenAudience(v.audience, choices)) out.push("audience");
   if (!v.venue || !venueHasPlace(v.venue)) out.push("venue");
   const r = v.radiusKm;
   if (
@@ -476,16 +509,16 @@ export interface BoostInputContext {
 }
 
 /**
- * The create input the drawer sends: what the advert promotes and says, its picture, the area around
- * the venue and the daily budget. There is no age field: the audience starts at 18 on the server
- * (`metaTargeting`), for every boost, and nothing here can change it.
+ * The create input the drawer sends: what the advert promotes and says, its picture, who sees it
+ * (one of the server's audiences), the area around the venue and the daily budget. There is no age
+ * field: every audience starts at 18 on the server (`metaTargeting`), and nothing here can change it.
  */
 export function toBoostInput(v: BoostFlowValues, ctx: BoostInputContext): BoostInput | null {
   const startsAt = ctx.toInstant(`${v.startsOn}T00:00`);
   const endsAt = ctx.toInstant(`${v.endsOn}T23:59`);
   if (!startsAt || !endsAt || !ctx.place || v.totalMinor === null || v.radiusKm === null)
     return null;
-  if (!isBoostPromote(v.promote)) return null;
+  if (!isBoostPromote(v.promote) || !isBoostAudience(v.audience)) return null;
   return {
     idempotencyKey: ctx.idempotencyKey,
     name: v.name.trim(),
@@ -493,6 +526,7 @@ export function toBoostInput(v: BoostFlowValues, ctx: BoostInputContext): BoostI
     endsAt,
     meta: {
       promote: v.promote,
+      audience: v.audience,
       imageKey: v.imageKey ? v.imageKey : null,
       headline: v.headline.trim(),
       primaryText: v.primaryText.trim(),

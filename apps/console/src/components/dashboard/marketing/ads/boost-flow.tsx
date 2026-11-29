@@ -31,7 +31,9 @@ import {
   AUDIENCE_AGE_FLOOR,
   PROMOTE_OPTIONS,
   approvalWording,
+  audienceChoices,
   audienceProblems,
+  chosenAudience,
   budgetProblems,
   emptyBoostFlow,
   flowDays,
@@ -48,8 +50,9 @@ import { BoostPreview } from "./boost-preview";
 /*
  * New boost (boards BoostFlowP1, BoostFlowP2): the 760 px drawer over Ads, its own chunk. Four
  * steps and the review: what to promote and its words, the picture (the photo-consent gate: a
- * picture any tagged athlete's consent doesn't cover can't go on), the audience (an area around a
- * venue, and the locked under-18 row: the audience starts at 18 for every boost, never an option),
+ * picture any tagged athlete's consent doesn't cover can't go on), the audience (who sees it: exactly
+ * the server's audiences, `boostAudiences`, parents or adults nearby, never one the console makes up;
+ * an area around a venue; and the locked under-18 row: every audience starts at 18, never an option),
  * then the total budget and the dates. The live preview beside the drawer draws the advert as it
  * is typed (`boost-preview.tsx`; a Preview segment on narrow screens). The last step follows the
  * server's `boostApproval` for this member (round 2): when they may approve what they send, it says
@@ -309,10 +312,52 @@ function PictureStep({ values: v, data, set, errors, showErrors }: Step) {
 function AudienceStep({ values: v, data, set, errors, showErrors }: Step) {
   const t = useT();
   const placed = data.venues.filter((x) => x.place);
+  // Exactly the server's audiences (round 2): the step words them and offers no other.
+  const choices = audienceChoices(data.meta.boostAudiences);
   const err = (k: string) => (showErrors ? errors[k] : undefined);
   return (
     <div className="space-y-4">
       <p className="type-small font-semibold">{t("marketing.ads.flow.audienceQuestion")}</p>
+      {choices.length === 0 ? (
+        <Notice kind="warning">{t("marketing.ads.flow.noAudience")}</Notice>
+      ) : (
+        <RadioGroup
+          aria-label={t("marketing.ads.flow.audienceWho")}
+          className="grid gap-2 sm:grid-cols-2"
+          value={chosenAudience(v.audience, choices)}
+          onChange={(next) => {
+            const hit = chosenAudience(next, choices);
+            if (hit) set("audience", hit);
+          }}
+        >
+          <Label className="type-small font-semibold sm:col-span-2">
+            {t("marketing.ads.flow.audienceWho")}
+          </Label>
+          {choices.map((c) => (
+            <Radio className="mt-0! min-w-0" key={c.id} value={c.id}>
+              <Radio.Content className="flex w-full cursor-pointer items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft">
+                <Radio.Control className="mt-0.5">
+                  <Radio.Indicator />
+                </Radio.Control>
+                <span className="min-w-0">
+                  <Label className="type-small font-semibold">
+                    {t(`marketing.ads.audience.${c.id}`)}
+                  </Label>
+                  <Description className="type-caption text-muted">
+                    {t(`marketing.ads.flow.audienceHint.${c.id}`, { age: c.ageMin })}
+                  </Description>
+                </span>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
+      )}
+      {err("audience") ? (
+        <p className="type-small text-danger" role="alert">
+          {err("audience")}
+        </p>
+      ) : null}
+      <p className="type-caption text-muted">{t("marketing.ads.flow.audienceNoList")}</p>
       {placed.length === 0 ? (
         <Notice kind="warning">{t("marketing.ads.flow.noVenue")}</Notice>
       ) : null}
@@ -542,8 +587,10 @@ function boostFlow(t: Translate, wording: ApprovalWording) {
         validate: (v, d) => {
           const e: Record<string, string> = {};
           const placed = (id: string) => d.venues.some((x) => x.id === id && x.place);
-          for (const f of audienceProblems(v, placed)) {
-            if (f === "venue") e.venue = t("marketing.ads.flow.error.venue");
+          const choices = audienceChoices(d.meta.boostAudiences);
+          for (const f of audienceProblems(v, placed, choices)) {
+            if (f === "audience") e.audience = t("marketing.ads.flow.error.audience");
+            else if (f === "venue") e.venue = t("marketing.ads.flow.error.venue");
             else
               e.radiusKm = t("marketing.ads.flow.error.radius", {
                 min: BOOST_LIMITS.radiusKmMin,
@@ -552,16 +599,25 @@ function boostFlow(t: Translate, wording: ApprovalWording) {
           }
           return e;
         },
-        summarize: (v, d) => [
-          {
-            label: t("marketing.ads.detail.audience"),
-            value: t("marketing.ads.flow.audienceSummary", {
-              venue: d.venues.find((x) => x.id === v.venue)?.name ?? "",
-              km: formatNumber(v.radiusKm ?? 0),
-              age: AUDIENCE_AGE_FLOOR,
-            }),
-          },
-        ],
+        summarize: (v, d) => {
+          const who = chosenAudience(v.audience, audienceChoices(d.meta.boostAudiences));
+          return [
+            {
+              label: t("marketing.ads.flow.audienceWho"),
+              value: who
+                ? t(`marketing.ads.audience.${who}`)
+                : t("marketing.ads.detail.audienceNotChosen"),
+            },
+            {
+              label: t("marketing.ads.detail.audience"),
+              value: t("marketing.ads.flow.audienceSummary", {
+                venue: d.venues.find((x) => x.id === v.venue)?.name ?? "",
+                km: formatNumber(v.radiusKm ?? 0),
+                age: AUDIENCE_AGE_FLOOR,
+              }),
+            },
+          ];
+        },
       },
       {
         id: "budget",

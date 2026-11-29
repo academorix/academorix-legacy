@@ -11,18 +11,19 @@ import { useT } from "@/lib/i18n";
 import { ConfirmDialog, ResourceDetail, type DetailSection } from "../../crud";
 import { formatDate, formatNumber } from "../../format";
 import { DetailSkeleton, ErrorNote } from "../../ui";
-import { AUDIENCE_AGE_FLOOR, detailApprovalNote, mayDecide, pictureGate } from "./ads-model";
+import { detailApprovalNote, mayDecide, pictureGate } from "./ads-model";
 import { useOwnApproval } from "./approve-own";
 import { BoostStatusChip } from "./status-chip";
 
 /*
- * One boost (760 px drawer): what it promotes, its picture's consent check now, the area and the
- * fixed adults-only floor, the budget and who pays, and Meta's figures as Meta reports them. A
- * boost waiting for approval offers Approve and Send back only when the server's `canApprove`
- * says this member may; approving names the amount. Round 2: when the server says this member
- * made or sent it (`approveNeedsStepUp`), approving asks "Confirm it's you" after the question
- * ("You submit it, so you approve it"); while the academy requires a second approver the server
- * answers `canApprove: false` for them and the note says another member approves.
+ * One boost (760 px drawer): what it promotes, its picture's consent check now, who sees it (the
+ * server's audience), the area and the fixed floor of 18 the server answers, the budget and who
+ * pays, and Meta's figures as Meta reports them. A boost waiting for approval offers Approve and
+ * Send back only when the server's `canApprove` says this member may; approving names the amount.
+ * Round 2: when the server says this member made or sent it (`approveNeedsStepUp`), approving asks
+ * "Confirm it's you" after the question ("You submit it, so you approve it"); while the academy
+ * requires a second approver the server answers `canApprove: false` for them and the note says
+ * another member approves.
  */
 
 /** The approval note's words, by the server's answers (ads-model `detailApprovalNote`). */
@@ -83,10 +84,17 @@ function sectionsOf(t: Translate, b: BoostDetail): DetailSection[] {
       title: t("marketing.ads.detail.audienceBudget"),
       fields: [
         {
+          label: t("marketing.ads.flow.audienceWho"),
+          value: b.meta.audience
+            ? t(`marketing.ads.audience.${b.meta.audience}`)
+            : t("marketing.ads.detail.audienceNotChosen"),
+        },
+        {
           label: t("marketing.ads.detail.audience"),
           value: t("marketing.ads.detail.audienceValue", {
             km: formatNumber(b.meta.area.radiusKm),
-            age: AUDIENCE_AGE_FLOOR,
+            // The server's floor for this advert (18 for every audience), never worked out here.
+            age: b.meta.ageMin,
           }),
         },
         {

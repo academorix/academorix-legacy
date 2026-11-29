@@ -12,7 +12,9 @@ import {
   BOOST_STATUS_LOOK,
   META_RETURN_KIND,
   approvalWording,
+  audienceChoices,
   audienceProblems,
+  chosenAudience,
   boostPreview,
   boostRowActions,
   boostTotals,
@@ -33,6 +35,12 @@ import {
   type BoostFlowValues,
 } from "./ads-model";
 
+/** The server's audiences as `GET /marketing/meta-ads` lists them (round 2). */
+const SERVER_AUDIENCES: MetaAdsView["boostAudiences"] = [
+  { id: "guardians_nearby", ageMin: 18 },
+  { id: "adults_18_plus", ageMin: 18 },
+];
+
 const meta = (over: Partial<MetaAdsView> = {}): MetaAdsView => ({
   available: true,
   boostAvailable: true,
@@ -49,6 +57,7 @@ const meta = (over: Partial<MetaAdsView> = {}): MetaAdsView => ({
   connectedAt: "2026-11-18T08:00:00.000Z",
   accessEndsAt: "2027-01-17T08:00:00.000Z",
   boostApproval: { secondApproverRequired: false, canSelfApprove: true },
+  boostAudiences: SERVER_AUDIENCES,
   version: 3,
   ...over,
 });
@@ -72,6 +81,7 @@ const filled = (over: Partial<BoostFlowValues> = {}): BoostFlowValues => ({
   name: "Open day, Sat 13 Dec",
   headline: "Open day at Marina, Sat 13 Dec",
   primaryText: "Meet our coaches and try every programme. Free, 09:00 to 13:00.",
+  audience: "guardians_nearby",
   venue: "scp_marina",
   radiusKm: 8,
   totalMinor: 60_000,
@@ -325,6 +335,7 @@ describe("the under-18 lock (audience step)", () => {
     assert.ok(input?.meta);
     assert.deepEqual(Object.keys(input.meta).sort(), [
       "area",
+      "audience",
       "dailyBudgetMinor",
       "headline",
       "imageKey",
@@ -339,10 +350,69 @@ describe("the under-18 lock (audience step)", () => {
 
   it("asks for a venue with a place and 1 to 80 km", () => {
     const placed = (v: string) => v === "scp_marina";
-    assert.deepEqual(audienceProblems({ venue: "scp_marina", radiusKm: 8 }, placed), []);
-    assert.deepEqual(audienceProblems({ venue: "scp_home", radiusKm: 8 }, placed), ["venue"]);
-    assert.deepEqual(audienceProblems({ venue: "scp_marina", radiusKm: 0 }, placed), ["radius"]);
-    assert.deepEqual(audienceProblems({ venue: "", radiusKm: null }, placed), ["venue", "radius"]);
+    const who = { audience: "adults_18_plus" };
+    const c = SERVER_AUDIENCES;
+    assert.deepEqual(audienceProblems({ ...who, venue: "scp_marina", radiusKm: 8 }, placed, c), []);
+    assert.deepEqual(audienceProblems({ ...who, venue: "scp_home", radiusKm: 8 }, placed, c), [
+      "venue",
+    ]);
+    assert.deepEqual(audienceProblems({ ...who, venue: "scp_marina", radiusKm: 0 }, placed, c), [
+      "radius",
+    ]);
+    assert.deepEqual(audienceProblems({ ...who, venue: "", radiusKm: null }, placed, c), [
+      "venue",
+      "radius",
+    ]);
+  });
+});
+
+describe("who sees the advert (round 2): only the server's audiences", () => {
+  const placed = (v: string) => v === "scp_marina";
+
+  it("offers exactly the server's list, in its order, and starts with none chosen", () => {
+    assert.deepEqual(
+      audienceChoices(SERVER_AUDIENCES).map((c) => c.id),
+      ["guardians_nearby", "adults_18_plus"],
+    );
+    assert.deepEqual(audienceChoices(null), []);
+    // A server that offers one audience: the step offers that one only.
+    const one: MetaAdsView["boostAudiences"] = [{ id: "adults_18_plus", ageMin: 18 }];
+    assert.deepEqual(
+      audienceChoices(one).map((c) => c.id),
+      ["adults_18_plus"],
+    );
+    assert.equal(emptyBoostFlow("https://x.example/").audience, "");
+    for (const c of audienceChoices(SERVER_AUDIENCES)) assert.equal(c.ageMin, 18);
+  });
+
+  it("asks for an audience the server offers; a made-up one is never accepted", () => {
+    const v = { venue: "scp_marina", radiusKm: 8 };
+    const one: MetaAdsView["boostAudiences"] = [{ id: "adults_18_plus", ageMin: 18 }];
+    for (const audience of ["", "everyone", "under_18", "ADULTS_18_PLUS"])
+      assert.deepEqual(audienceProblems({ ...v, audience }, placed, SERVER_AUDIENCES), [
+        "audience",
+      ]);
+    // Known to the domain but not offered by this server: not accepted either.
+    assert.deepEqual(audienceProblems({ ...v, audience: "guardians_nearby" }, placed, one), [
+      "audience",
+    ]);
+    assert.equal(chosenAudience("guardians_nearby", SERVER_AUDIENCES), "guardians_nearby");
+    assert.equal(chosenAudience("everyone", SERVER_AUDIENCES), null);
+  });
+
+  it("sends the chosen audience and nothing without one", () => {
+    const ctx = {
+      idempotencyKey: "k",
+      toInstant: (w: string) => `${w}:00.000Z`,
+      place: { lat: 25.08, lng: 55.14 },
+    };
+    assert.equal(toBoostInput(filled(), ctx)?.meta?.audience, "guardians_nearby");
+    assert.equal(
+      toBoostInput(filled({ audience: "adults_18_plus" }), ctx)?.meta?.audience,
+      "adults_18_plus",
+    );
+    assert.equal(toBoostInput(filled({ audience: "" }), ctx), null);
+    assert.equal(toBoostInput(filled({ audience: "under_18" }), ctx), null);
   });
 });
 

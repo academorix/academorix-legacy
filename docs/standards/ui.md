@@ -117,6 +117,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A record drawer from a list steps through it with `RecordPager` (J / K) | [Record drawers](#record-drawers-previous-and-next) |
 | MUST | One command menu (Recent, Navigation, Create, Commands, Help, `?` shortcuts) | [5g.3](#5g3-navigation) |
 | MUST | Every page, tab, view, filter, drawer, step and layer has an address; addresses carry ids only, never names or values | [5g.3](#5g3-navigation) |
+| MUST | The Apps store installs nothing: Install links to the console's app drawer with the app id only; price, plan and permission are the server's | [App install hand-off](#app-install-hand-off-apps-store-aca-2606) |
 | MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
 | MUST | Console navigation never opens a new tab by itself (only the person's Open in a new tab or ⌘ click does); leaving carries the new-tab mark and "(opens in a new tab)" | [Action links](#action-links-and-the-new-tab-mark), [5g.3](#5g3-navigation) |
 | MUST | Language shown in its own script, never a flag | [§4](#4-visual-rules) |
@@ -1553,6 +1554,46 @@ finish pages read the same function. The named steps are `StepProgress` (HeroUI 
 the words under the name. The journey frame wears the theme runtime's colours (Academorix's
 until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
 (the installed HeroUI Pro has none), never a browser `<input type="time">`.
+
+### App install hand-off (Apps store, ACA-2606)
+
+The Apps store (apps.academorix.com) never installs anything itself. Its **Install** is a plain link to
+the console, `<console>/apps/<appId>`, and the console opens that app's **install drawer** (boards
+AppsStoreInstall, AppsStoreInstallPhone, light and dark):
+
+- **The link carries the app id only.** No tenant, price, plan, permission, query string or fragment;
+  `storeInstallHref` refuses anything else. Signed out, the console signs the person in first and comes
+  back to the same address. An Install shows only on a Live or Beta app priced on the chosen plan
+  (`storeShowsInstall`); a Coming app has neither an Install nor a price.
+- **A route drawer, 560 wide** (`RouteDrawer size="md"`) over the dimmed Apps page; a full-height sheet
+  on phones. Header: the app's tile, "Add <app>", the category under it, Close. One `Notice` (info):
+  "Opened from apps.academorix.com. The price and what it reads are the same as in the store."
+- **Three steps, Academy, Access, On** (`ProgressTabs`): Academy is the academy from the session (its
+  mark, name, "You are an owner · Pro plan · active now") with **Switch academy**, which opens THE
+  academy switcher (`switchTenant`: the id is a hint the server checks against memberships); Access
+  repeats that academy as **Installs into** (the same row and Switch academy), then shows "What it
+  reads and changes" as three rows, Reads / Changes / Never, each a soft chip with its
+  icon and the store's own words, then **Price**: the amount in the display face (`formatMoney`, AED
+  with two decimals) with "a month, on <plan>", and one muted line: the invoice of the 1st, the first
+  partial month the server computed, and the plans that include it. On is the last step's
+  `SuccessState`.
+- **Every figure is the server's.** The drawer reads one quote (`GET /tenancy/add-ons/:addOn/install`):
+  status, price, first partial month, plan, academy, and whether the person may install (`canManage`)
+  or only ask. It never computes a price or a permission. A refused app (Coming, included, not sold,
+  unpriced, already on, or a paid app while add-on billing is not ready) shows the reason in the
+  notice slot, stays on Academy and has no primary: Access and the price line are never reached, so
+  the drawer never promises an invoice nothing would charge. The step is in the address (`?step=`,
+  `useDrawerStep`); an address can't jump to On before this drawer added or asked for the app.
+- **Foot**: Back (secondary, from step 2), Cancel, and one primary: **Continue** on Academy; on Access
+  **Add for <price> a month** for whoever may manage billing, **Send request** for staff who may not
+  (the request carries the price and lands in the owners' Requests tab). The board's sample shows
+  Continue on Access; the console names the charge on the button that makes it, because that press
+  adds a paid line to the invoice. Writes go through the `use*`
+  hooks with an idempotency key; an `ApiError` is a toast.
+- **After install**: the On step says what happens next: **Ask for consent** for every app (the line
+  says why when its data is about families' children), and a link to where it is set up.
+- **Production**: the drawer's route, the Requests tab and the install endpoints follow the store's
+  one switch (`APPS_STORE_IN_PRODUCTION`): closed in production until the owner opens the store.
 
 ### Assistant answers (blocks, questions, approvals)
 
@@ -4160,6 +4201,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 29 Nov 2026 | App install hand-off (ACA-2606, boards AppsStoreInstall and AppsStoreInstallPhone): the store's Install links to `<console>/apps/<appId>` with the id only; the 560 install drawer with Academy, Access, On, the server's quote, Add or Send request, and the next step after install (5 "App install hand-off") |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
 | 28 Nov 2026 | One rich text editor in every product app: the platform `RichTextEditor`, no other editor library (TipTap, ProseMirror, HeroUI Pro's TipTap-based `rich-text-editor`); website news posts moved onto it (CTO ruling on FIG-88, ACA-2643; 5g.6, rules index) |

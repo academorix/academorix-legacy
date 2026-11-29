@@ -6,7 +6,7 @@ fifteen `.po` files). It is a thin wrapper round the script tag the widget set-u
 [`apps/sites/embed/loader.src.js`](../sites/embed/loader.src.js) is the loader, unchanged.
 
 ```bash
-node --test apps/wordpress-plugin/tests     # checks (escaping rule, block.json, strings, PHP smoke run)
+node --test apps/wordpress-plugin/__tests__     # checks (escaping rule, block.json, strings, PHP smoke run)
 apps/wordpress-plugin/build.sh              # dist/academorix-widgets-<version>.zip (+ .sha256), gitignored
 ```
 
@@ -84,5 +84,5 @@ WordPress.org translations, when they exist, win.
 ## Tests that do not run here
 
 No WordPress runner (wp-env, WordPress Playground) is installed and none may be installed globally, so there is
-no browser test of the real plugin; `tests/harness` runs the plugin's PHP against a stand-in WordPress under
+no browser test of the real plugin; `__tests__/harness` runs the plugin's PHP against a stand-in WordPress under
 `php`. A first run in a real WordPress is an owner step.

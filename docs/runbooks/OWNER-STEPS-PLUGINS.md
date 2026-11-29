@@ -39,7 +39,7 @@ The build lane runs, on the box:
 
 ```bash
 bash apps/wordpress-plugin/build.sh          # writes apps/wordpress-plugin/dist/academorix-widgets-<version>.zip
-node --test apps/wordpress-plugin/tests/     # header, readme.txt and the zip's version agree
+node --test apps/wordpress-plugin/__tests__/     # header, readme.txt and the zip's version agree
 ```
 
 and the **Plugin Check** plugin (WordPress.org's own checker) over the zip in a test WordPress, with no error left.

@@ -8,8 +8,8 @@ import { dirname, join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { contentSecurityPolicy, escapeHtml, renderPage } from "../src/page.ts";
-import { LANGS, RTL, TEXTS, pickLang } from "../src/texts.ts";
+import { contentSecurityPolicy, escapeHtml, renderPage } from "../src/functions/page.ts";
+import { LANGS, RTL, TEXTS, pickLang } from "../src/functions/texts.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const project = join(here, "..");
@@ -239,7 +239,7 @@ test("no scopes, embedded, a placeholder client id, the two privacy topics, no s
     /(shpss_|shpat_|shpca_|shppa_|sk_(live|test)_|-----BEGIN|AKIA[0-9A-Z]{12}|client_secret\s*[:=]\s*["'][^"']{8,})/i;
   const wholeKey = /pk_(live|test)_[a-z]{2}\d_[A-Za-z0-9_-]{32}/;
   for (const abs of walk(project)) {
-    if (abs.endsWith(".woff2") || abs.includes("/tests/")) continue;
+    if (abs.endsWith(".woff2") || abs.includes("/__tests__/")) continue;
     const text = readFileSync(abs, "utf8");
     const name = relative(project, abs);
     assert.ok(!secret.test(text), `${name}: a secret-looking value`);
@@ -276,6 +276,6 @@ test("the theme extension reads the app's metafield first and keeps the manual s
   );
   assert.ok(at("app.metafields.academorix.connection.value") < at("if site != blank"));
   // The same names the Worker writes.
-  const shopify = read("src/shopify.ts");
+  const shopify = read("src/functions/shopify.ts");
   assert.ok(shopify.includes('namespace: "academorix"') && shopify.includes('key: "connection"'));
 });

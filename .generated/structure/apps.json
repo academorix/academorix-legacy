@@ -21,9 +21,704 @@
         }
       ],
       "notes": []
+    },
+    "pitch": {
+      "moves": [],
+      "notes": []
+    },
+    "wordpress-plugin": {
+      "moves": [
+        {
+          "from": "tests/harness/smoke.php",
+          "to": "__tests__/harness/smoke.php"
+        },
+        {
+          "from": "tests/harness/stubs.php",
+          "to": "__tests__/harness/stubs.php"
+        },
+        {
+          "from": "tests/plugin.test.mjs",
+          "to": "__tests__/plugin.test.mjs"
+        }
+      ],
+      "notes": []
+    },
+    "shopify-app": {
+      "moves": [
+        {
+          "from": "academorix-app/src/bytes.ts",
+          "to": "academorix-app/src/functions/bytes.ts"
+        },
+        {
+          "from": "academorix-app/src/connect.ts",
+          "to": "academorix-app/src/functions/connect.ts"
+        },
+        {
+          "from": "academorix-app/src/env.ts",
+          "to": "academorix-app/src/functions/env.ts"
+        },
+        {
+          "from": "academorix-app/src/jwt.ts",
+          "to": "academorix-app/src/functions/jwt.ts"
+        },
+        {
+          "from": "academorix-app/src/page.ts",
+          "to": "academorix-app/src/functions/page.ts"
+        },
+        {
+          "from": "academorix-app/src/shopify.ts",
+          "to": "academorix-app/src/functions/shopify.ts"
+        },
+        {
+          "from": "academorix-app/src/texts.ts",
+          "to": "academorix-app/src/functions/texts.ts"
+        },
+        {
+          "from": "academorix-app/src/webhooks.ts",
+          "to": "academorix-app/src/functions/webhooks.ts"
+        },
+        {
+          "from": "academorix-app/tests/helpers.mjs",
+          "to": "academorix-app/__tests__/helpers.mjs"
+        },
+        {
+          "from": "academorix-app/tests/jwt.test.mjs",
+          "to": "academorix-app/__tests__/jwt.test.mjs"
+        },
+        {
+          "from": "academorix-app/tests/screen.test.mjs",
+          "to": "academorix-app/__tests__/screen.test.mjs"
+        },
+        {
+          "from": "academorix-app/tests/webhooks.test.mjs",
+          "to": "academorix-app/__tests__/webhooks.test.mjs"
+        },
+        {
+          "from": "academorix-app/tests/worker.test.mjs",
+          "to": "academorix-app/__tests__/worker.test.mjs"
+        },
+        {
+          "from": "academorix-widgets/tests/extension.test.mjs",
+          "to": "academorix-widgets/__tests__/extension.test.mjs"
+        }
+      ],
+      "notes": []
+    },
+    "cms": {
+      "moves": [
+        {
+          "from": "env.ts",
+          "to": "src/constants/env.ts"
+        },
+        {
+          "from": "presentation/resolve.ts",
+          "to": "src/functions/presentation/resolve.ts"
+        },
+        {
+          "from": "schemaTypes/documents/help.ts",
+          "to": "src/constants/schema-types/documents/help.ts"
+        },
+        {
+          "from": "schemaTypes/documents/index.ts",
+          "to": "src/constants/schema-types/documents/index.ts"
+        },
+        {
+          "from": "schemaTypes/documents/library.ts",
+          "to": "src/constants/schema-types/documents/library.ts"
+        },
+        {
+          "from": "schemaTypes/documents/repo-pinned.ts",
+          "to": "src/constants/schema-types/documents/repo-pinned.ts"
+        },
+        {
+          "from": "schemaTypes/documents/shared.ts",
+          "to": "src/constants/schema-types/documents/shared.ts"
+        },
+        {
+          "from": "schemaTypes/documents/site-settings.ts",
+          "to": "src/constants/schema-types/documents/site-settings.ts"
+        },
+        {
+          "from": "schemaTypes/helpers.ts",
+          "to": "src/constants/schema-types/helpers.ts"
+        },
+        {
+          "from": "schemaTypes/index.ts",
+          "to": "src/constants/schema-types/index.ts"
+        },
+        {
+          "from": "schemaTypes/lists.ts",
+          "to": "src/constants/schema-types/lists.ts"
+        },
+        {
+          "from": "schemaTypes/objects/index.ts",
+          "to": "src/constants/schema-types/objects/index.ts"
+        },
+        {
+          "from": "schemaTypes/sections/about.ts",
+          "to": "src/constants/schema-types/sections/about.ts"
+        },
+        {
+          "from": "schemaTypes/sections/ai.ts",
+          "to": "src/constants/schema-types/sections/ai.ts"
+        },
+        {
+          "from": "schemaTypes/sections/core.ts",
+          "to": "src/constants/schema-types/sections/core.ts"
+        },
+        {
+          "from": "schemaTypes/sections/home.ts",
+          "to": "src/constants/schema-types/sections/home.ts"
+        },
+        {
+          "from": "schemaTypes/sections/index.ts",
+          "to": "src/constants/schema-types/sections/index.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land.ts",
+          "to": "src/constants/schema-types/sections/land.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/addons-b.ts",
+          "to": "src/constants/schema-types/sections/land/addons-b.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/addons-brand.ts",
+          "to": "src/constants/schema-types/sections/land/addons-brand.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/addons-studio.ts",
+          "to": "src/constants/schema-types/sections/land/addons-studio.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/addons.ts",
+          "to": "src/constants/schema-types/sections/land/addons.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/ai.ts",
+          "to": "src/constants/schema-types/sections/land/ai.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/apps.ts",
+          "to": "src/constants/schema-types/sections/land/apps.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/coach-studio.ts",
+          "to": "src/constants/schema-types/sections/land/coach-studio.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/company.ts",
+          "to": "src/constants/schema-types/sections/land/company.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/demo.ts",
+          "to": "src/constants/schema-types/sections/land/demo.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/flows.ts",
+          "to": "src/constants/schema-types/sections/land/flows.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/founding.ts",
+          "to": "src/constants/schema-types/sections/land/founding.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/home-ai-sidekick.ts",
+          "to": "src/constants/schema-types/sections/land/home-ai-sidekick.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/home.ts",
+          "to": "src/constants/schema-types/sections/land/home.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/index.ts",
+          "to": "src/constants/schema-types/sections/land/index.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/integrations.ts",
+          "to": "src/constants/schema-types/sections/land/integrations.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/library.ts",
+          "to": "src/constants/schema-types/sections/land/library.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/modules.ts",
+          "to": "src/constants/schema-types/sections/land/modules.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/orgs.ts",
+          "to": "src/constants/schema-types/sections/land/orgs.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/oversight.ts",
+          "to": "src/constants/schema-types/sections/land/oversight.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/platform.ts",
+          "to": "src/constants/schema-types/sections/land/platform.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/pricing.ts",
+          "to": "src/constants/schema-types/sections/land/pricing.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/roles.ts",
+          "to": "src/constants/schema-types/sections/land/roles.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/safety.ts",
+          "to": "src/constants/schema-types/sections/land/safety.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/sports.ts",
+          "to": "src/constants/schema-types/sections/land/sports.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/tours-grow.ts",
+          "to": "src/constants/schema-types/sections/land/tours-grow.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/tours-run.ts",
+          "to": "src/constants/schema-types/sections/land/tours-run.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/trust.ts",
+          "to": "src/constants/schema-types/sections/land/trust.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/verification.ts",
+          "to": "src/constants/schema-types/sections/land/verification.ts"
+        },
+        {
+          "from": "schemaTypes/sections/land/white-label.ts",
+          "to": "src/constants/schema-types/sections/land/white-label.ts"
+        },
+        {
+          "from": "schemaTypes/sections/library.ts",
+          "to": "src/constants/schema-types/sections/library.ts"
+        },
+        {
+          "from": "schemaTypes/sections/pricing.ts",
+          "to": "src/constants/schema-types/sections/pricing.ts"
+        },
+        {
+          "from": "schemaTypes/sections/safety.ts",
+          "to": "src/constants/schema-types/sections/safety.ts"
+        },
+        {
+          "from": "schemaTypes/sections/solutions.ts",
+          "to": "src/constants/schema-types/sections/solutions.ts"
+        },
+        {
+          "from": "schemaTypes/sections/sports.ts",
+          "to": "src/constants/schema-types/sections/sports.ts"
+        },
+        {
+          "from": "scripts/legal-republish.test.ts",
+          "to": "scripts/__tests__/legal-republish.test.ts"
+        },
+        {
+          "from": "structure.ts",
+          "to": "src/functions/structure.ts"
+        }
+      ],
+      "notes": []
+    },
+    "oversight-mobile": {
+      "moves": [
+        {
+          "from": "components/empty-state.tsx",
+          "to": "src/components/empty-state/empty-state.tsx"
+        },
+        {
+          "from": "components/icons.tsx",
+          "to": "src/components/icons/icons.tsx"
+        },
+        {
+          "from": "components/oversight-map.tsx",
+          "to": "src/components/oversight-map/oversight-map.tsx"
+        },
+        {
+          "from": "components/person-avatar.tsx",
+          "to": "src/components/person-avatar/person-avatar.tsx"
+        },
+        {
+          "from": "components/records.tsx",
+          "to": "src/components/records/records.tsx"
+        },
+        {
+          "from": "components/screen.tsx",
+          "to": "src/components/screen/screen.tsx"
+        },
+        {
+          "from": "components/split-view.tsx",
+          "to": "src/components/split-view/split-view.tsx"
+        },
+        {
+          "from": "components/status-chips.tsx",
+          "to": "src/components/status-chips/status-chips.tsx"
+        },
+        {
+          "from": "components/tab-stack.tsx",
+          "to": "src/components/tab-stack/tab-stack.tsx"
+        },
+        {
+          "from": "lib/__tests__/academies.test.ts",
+          "to": "src/functions/__tests__/academies.test.ts"
+        },
+        {
+          "from": "lib/__tests__/layout.test.ts",
+          "to": "src/functions/__tests__/layout.test.ts"
+        },
+        {
+          "from": "lib/__tests__/locales.test.ts",
+          "to": "src/functions/__tests__/locales.test.ts"
+        },
+        {
+          "from": "lib/__tests__/map-view.test.ts",
+          "to": "src/functions/__tests__/map-view.test.ts"
+        },
+        {
+          "from": "lib/__tests__/terms.test.ts",
+          "to": "src/functions/__tests__/terms.test.ts"
+        },
+        {
+          "from": "lib/__tests__/visits.test.ts",
+          "to": "src/functions/__tests__/visits.test.ts"
+        },
+        {
+          "from": "lib/academies.ts",
+          "to": "src/functions/academies.ts"
+        },
+        {
+          "from": "lib/api.ts",
+          "to": "src/functions/api.ts"
+        },
+        {
+          "from": "lib/boards.ts",
+          "to": "src/functions/boards.ts"
+        },
+        {
+          "from": "lib/catalogue-keys.test.ts",
+          "to": "src/functions/__tests__/catalogue-keys.test.ts"
+        },
+        {
+          "from": "lib/data/__tests__/layer.test.ts",
+          "to": "src/functions/data/__tests__/layer.test.ts"
+        },
+        {
+          "from": "lib/data/__tests__/store.test.ts",
+          "to": "src/stores/data/__tests__/store.test.ts"
+        },
+        {
+          "from": "lib/data/cipher-driver.ts",
+          "to": "src/functions/data/cipher-driver.ts"
+        },
+        {
+          "from": "lib/data/file-store.ts",
+          "to": "src/stores/data/file-store.ts"
+        },
+        {
+          "from": "lib/data/key-vault.ts",
+          "to": "src/functions/data/key-vault.ts"
+        },
+        {
+          "from": "lib/data/layer.ts",
+          "to": "src/functions/data/layer.ts"
+        },
+        {
+          "from": "lib/data/migrations.ts",
+          "to": "src/functions/data/migrations.ts"
+        },
+        {
+          "from": "lib/data/native.ts",
+          "to": "src/functions/data/native.ts"
+        },
+        {
+          "from": "lib/data/provider.tsx",
+          "to": "src/components/data/provider.tsx"
+        },
+        {
+          "from": "lib/data/services.ts",
+          "to": "src/functions/data/services.ts"
+        },
+        {
+          "from": "lib/data/sql.ts",
+          "to": "src/functions/data/sql.ts"
+        },
+        {
+          "from": "lib/data/store.ts",
+          "to": "src/stores/data/store.ts"
+        },
+        {
+          "from": "lib/data/sync.ts",
+          "to": "src/functions/data/sync.ts"
+        },
+        {
+          "from": "lib/data/testing/node-sqlite-host.ts",
+          "to": "src/functions/data/testing/node-sqlite-host.ts"
+        },
+        {
+          "from": "lib/device/files.ts",
+          "to": "src/functions/device/files.ts"
+        },
+        {
+          "from": "lib/device/location.ts",
+          "to": "src/functions/device/location.ts"
+        },
+        {
+          "from": "lib/device/native.ts",
+          "to": "src/functions/device/native.ts"
+        },
+        {
+          "from": "lib/device/network.ts",
+          "to": "src/functions/device/network.ts"
+        },
+        {
+          "from": "lib/device/push.ts",
+          "to": "src/functions/device/push.ts"
+        },
+        {
+          "from": "lib/device/realtime.ts",
+          "to": "src/functions/device/realtime.ts"
+        },
+        {
+          "from": "lib/i18n.tsx",
+          "to": "src/components/i18n/i18n.tsx"
+        },
+        {
+          "from": "lib/layout.ts",
+          "to": "src/functions/layout.ts"
+        },
+        {
+          "from": "lib/locales.ts",
+          "to": "src/functions/locales.ts"
+        },
+        {
+          "from": "lib/map-view.ts",
+          "to": "src/functions/map-view.ts"
+        },
+        {
+          "from": "lib/outbox/__tests__/outbox.property.test.ts",
+          "to": "src/functions/outbox/__tests__/outbox.property.test.ts"
+        },
+        {
+          "from": "lib/outbox/__tests__/outbox.test.ts",
+          "to": "src/functions/outbox/__tests__/outbox.test.ts"
+        },
+        {
+          "from": "lib/outbox/outbox.ts",
+          "to": "src/functions/outbox/outbox.ts"
+        },
+        {
+          "from": "lib/outbox/outcome.ts",
+          "to": "src/functions/outbox/outcome.ts"
+        },
+        {
+          "from": "lib/outbox/repo.ts",
+          "to": "src/functions/outbox/repo.ts"
+        },
+        {
+          "from": "lib/outbox/runner.ts",
+          "to": "src/functions/outbox/runner.ts"
+        },
+        {
+          "from": "lib/outbox/send.ts",
+          "to": "src/functions/outbox/send.ts"
+        },
+        {
+          "from": "lib/outbox/testing/kit.ts",
+          "to": "src/functions/outbox/testing/kit.ts"
+        },
+        {
+          "from": "lib/outbox/types.ts",
+          "to": "src/types/outbox/types.ts"
+        },
+        {
+          "from": "lib/people-art.ts",
+          "to": "src/functions/people-art.ts"
+        },
+        {
+          "from": "lib/query.ts",
+          "to": "src/functions/query.ts"
+        },
+        {
+          "from": "lib/terms.ts",
+          "to": "src/functions/terms.ts"
+        },
+        {
+          "from": "lib/typography.ts",
+          "to": "src/functions/typography.ts"
+        },
+        {
+          "from": "lib/visits.ts",
+          "to": "src/functions/visits.ts"
+        },
+        {
+          "from": "types/env.d.ts",
+          "to": "src/types/env.d.ts"
+        }
+      ],
+      "notes": []
+    },
+    "docs": {
+      "moves": [
+        {
+          "from": "components/brand-illustration.tsx",
+          "to": "src/components/brand-illustration/brand-illustration.tsx"
+        },
+        {
+          "from": "components/guide-cards.tsx",
+          "to": "src/components/guide-cards/guide-cards.tsx"
+        },
+        {
+          "from": "components/guide-frame.tsx",
+          "to": "src/components/guide-frame/guide-frame.tsx"
+        },
+        {
+          "from": "components/help-home.tsx",
+          "to": "src/components/help-home/help-home.tsx"
+        },
+        {
+          "from": "components/hero-search.tsx",
+          "to": "src/components/hero-search/hero-search.tsx"
+        },
+        {
+          "from": "components/icons.tsx",
+          "to": "src/components/icons/icons.tsx"
+        },
+        {
+          "from": "components/language-select.tsx",
+          "to": "src/components/language-select/language-select.tsx"
+        },
+        {
+          "from": "components/logo.tsx",
+          "to": "src/components/logo/logo.tsx"
+        },
+        {
+          "from": "components/mdx.tsx",
+          "to": "src/components/mdx/mdx.tsx"
+        },
+        {
+          "from": "components/parts.tsx",
+          "to": "src/components/parts/parts.tsx"
+        },
+        {
+          "from": "components/pictogram.tsx",
+          "to": "src/components/pictogram/pictogram.tsx"
+        },
+        {
+          "from": "components/preferences.tsx",
+          "to": "src/components/preferences/preferences.tsx"
+        },
+        {
+          "from": "components/search-dialog.tsx",
+          "to": "src/components/search-dialog/search-dialog.tsx"
+        },
+        {
+          "from": "components/search-page.tsx",
+          "to": "src/components/search-page/search-page.tsx"
+        },
+        {
+          "from": "components/section-cards.tsx",
+          "to": "src/components/section-cards/section-cards.tsx"
+        },
+        {
+          "from": "components/switcher-style.ts",
+          "to": "src/components/switcher-style/switcher-style.ts"
+        },
+        {
+          "from": "components/theme-switch.tsx",
+          "to": "src/components/theme-switch/theme-switch.tsx"
+        },
+        {
+          "from": "lib/article-ids.mjs",
+          "to": "src/functions/article-ids.mjs"
+        },
+        {
+          "from": "lib/catalog.ts",
+          "to": "src/constants/catalog.ts"
+        },
+        {
+          "from": "lib/copy.ts",
+          "to": "src/constants/copy.ts"
+        },
+        {
+          "from": "lib/edge.mjs",
+          "to": "src/functions/edge.mjs"
+        },
+        {
+          "from": "lib/guides.ts",
+          "to": "src/functions/guides.ts"
+        },
+        {
+          "from": "lib/i18n.ts",
+          "to": "src/functions/i18n.ts"
+        },
+        {
+          "from": "lib/nav-icons.ts",
+          "to": "src/functions/nav-icons.ts"
+        },
+        {
+          "from": "lib/seo.ts",
+          "to": "src/functions/seo.ts"
+        },
+        {
+          "from": "lib/shots.catalogue.json",
+          "to": "src/constants/shots.catalogue.json"
+        },
+        {
+          "from": "lib/shots.generated.json",
+          "to": "src/constants/shots.generated.json"
+        },
+        {
+          "from": "lib/shots.ts",
+          "to": "src/functions/shots.ts"
+        },
+        {
+          "from": "lib/site.ts",
+          "to": "src/functions/site.ts"
+        },
+        {
+          "from": "lib/source.ts",
+          "to": "src/functions/source.ts"
+        },
+        {
+          "from": "lib/theme.ts",
+          "to": "src/functions/theme.ts"
+        },
+        {
+          "from": "scripts/content.test.mjs",
+          "to": "scripts/__tests__/content.test.mjs"
+        },
+        {
+          "from": "scripts/edge.test.mjs",
+          "to": "scripts/__tests__/edge.test.mjs"
+        },
+        {
+          "from": "scripts/og-cards.test.mjs",
+          "to": "scripts/__tests__/og-cards.test.mjs"
+        },
+        {
+          "from": "styles/fonts.css",
+          "to": "src/styles/fonts.css"
+        },
+        {
+          "from": "styles/globals.css",
+          "to": "src/styles/globals.css"
+        }
+      ],
+      "notes": []
     }
   },
   "summary": {
-    "edge": 4
+    "edge": 4,
+    "pitch": 0,
+    "wordpress-plugin": 3,
+    "shopify-app": 14,
+    "cms": 54,
+    "oversight-mobile": 58,
+    "docs": 36
   }
 }

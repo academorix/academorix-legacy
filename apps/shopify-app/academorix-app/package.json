@@ -9,7 +9,7 @@
   },
   "scripts": {
     "typecheck": "node ../../../apps/sites/node_modules/typescript/bin/tsc --noEmit -p .",
-    "test": "node --no-warnings=ExperimentalWarning --test \"tests/*.test.mjs\"",
+    "test": "node --no-warnings=ExperimentalWarning --test \"__tests__/*.test.mjs\"",
     "config:link": "npx --yes @shopify/cli@latest app config link",
     "dev": "npx --yes @shopify/cli@latest app dev",
     "worker:dev": "npx --yes wrangler@4.151.0 dev",

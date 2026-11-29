@@ -2,13 +2,13 @@
  * Session-token verification: the HS256 JWT App Bridge gives the page. Signed here with a secret
  * made locally for the run (helpers.mjs), never a real one.
  *
- *   node --test tests/        (from apps/shopify-app/academorix-app)
+ *   node --test __tests__/    (from apps/shopify-app/academorix-app)
  */
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 
-import { bearerToken, verifySessionToken } from "../src/jwt.ts";
+import { bearerToken, verifySessionToken } from "../src/functions/jwt.ts";
 import { API_KEY, NOW, SECRET, SHOP, claims, sign } from "./helpers.mjs";
 
 const verify = (token, over = {}) =>

@@ -1,5 +1,5 @@
 /*
- * The WordPress plugin's checks. Run: node --test apps/wordpress-plugin/tests
+ * The WordPress plugin's checks. Run: node --test apps/wordpress-plugin/__tests__
  * Needs only node. The PHP parts (lint and the stand-in WordPress run in harness/smoke.php) run when
  * `php` is installed and are skipped, with the reason, when it is not.
  */

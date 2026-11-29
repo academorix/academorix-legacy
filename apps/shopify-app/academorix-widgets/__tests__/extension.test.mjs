@@ -3,7 +3,7 @@
  * script, and the rules that keep the extension a pure publishable-key embed (no secret, no external
  * address but the academy's own loader origin placeholder, no scope).
  *
- *   node --test tests/        (from apps/shopify-app/academorix-widgets, no install needed)
+ *   node --test __tests__/    (from apps/shopify-app/academorix-widgets, no install needed)
  */
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";

@@ -1,7 +1,12 @@
 {
   "apps": {
     "edge": {
-      "rules": [{ "from": "src/", "kind": "loose" }],
+      "rules": [
+        {
+          "from": "src/",
+          "kind": "loose"
+        }
+      ],
       "entries": ["src/index.ts"],
       "fixups": [
         {
@@ -10,6 +15,168 @@
           "to": "src/__tests__/*.test.ts"
         }
       ]
+    },
+    "pitch": {
+      "rules": []
+    },
+    "wordpress-plugin": {
+      "rules": [
+        {
+          "from": "tests/",
+          "kind": "assets",
+          "to": "__tests__"
+        }
+      ],
+      "fixups": [
+        {
+          "file": "apps/wordpress-plugin/README.md",
+          "from": "`tests/harness`",
+          "to": "`__tests__/harness`"
+        }
+      ]
+    },
+    "shopify-app": {
+      "rules": [
+        {
+          "from": "academorix-app/src/",
+          "kind": "loose",
+          "src": "academorix-app/src"
+        },
+        {
+          "from": "academorix-app/tests/",
+          "kind": "assets",
+          "to": "academorix-app/__tests__"
+        },
+        {
+          "from": "academorix-widgets/tests/",
+          "kind": "assets",
+          "to": "academorix-widgets/__tests__"
+        }
+      ],
+      "entries": ["academorix-app/src/index.ts"],
+      "fixups": [
+        {
+          "file": "apps/shopify-app/academorix-app/package.json",
+          "from": "tests/*.test.mjs",
+          "to": "__tests__/*.test.mjs"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/screen.test.mjs",
+          "from": "read(\"src/shopify.ts\")",
+          "to": "read(\"src/functions/shopify.ts\")"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/package.json",
+          "from": "node --test tests/",
+          "to": "node --test __tests__/"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/screen.test.mjs",
+          "from": "abs.includes(\"/tests/\")",
+          "to": "abs.includes(\"/__tests__/\")"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/README.md",
+          "from": "  tests/                    node --test",
+          "to": "  __tests__/                node --test"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/README.md",
+          "from": "# node --test tests/ (Node",
+          "to": "# node --test __tests__/ (Node"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/jwt.test.mjs",
+          "from": " *   node --test tests/        (from",
+          "to": " *   node --test __tests__/    (from"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/__tests__/extension.test.mjs",
+          "from": " *   node --test tests/        (from",
+          "to": " *   node --test __tests__/    (from"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/README.md",
+          "from": "  tests/extension.test.mjs          node",
+          "to": "  __tests__/extension.test.mjs      node"
+        },
+        {
+          "file": "apps/shopify-app/academorix-widgets/README.md",
+          "from": "node --test tests/               # schemas",
+          "to": "node --test __tests__/           # schemas"
+        }
+      ]
+    },
+    "cms": {
+      "rules": [
+        {
+          "from": "structure.ts",
+          "kind": "file",
+          "to": "src/functions/structure.ts"
+        },
+        {
+          "from": "env.ts",
+          "kind": "file",
+          "to": "src/constants/env.ts"
+        },
+        {
+          "from": "presentation/",
+          "kind": "module",
+          "name": "presentation"
+        },
+        {
+          "from": "schemaTypes/",
+          "kind": "constants",
+          "name": "schema-types"
+        }
+      ],
+      "testsInto": ["scripts/"]
+    },
+    "oversight-mobile": {
+      "rules": [
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "types/",
+          "kind": "types"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "testsInto": ["scripts/"]
+    },
+    "docs": {
+      "rules": [
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "styles/",
+          "kind": "styles"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "testsInto": ["scripts/"]
     }
   }
 }

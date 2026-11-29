@@ -14,7 +14,7 @@ stores is the academy's public key (`pk_live_…`, safe in page source) and the 
 apps/shopify-app/academorix-widgets/
   package.json                      scripts (Shopify CLI through npx, never installed globally)
   scripts/generate-blocks.mjs       the one table the nine blocks are written from
-  tests/extension.test.mjs          node --test: schemas, fifteen languages, no secret, loader script
+  __tests__/extension.test.mjs      node --test: schemas, fifteen languages, no secret, loader script
   extensions/academorix-widgets/    the theme app extension
     shopify.extension.toml
     blocks/                         8 app blocks (one per widget) + open-day-banner (app embed)
@@ -91,7 +91,7 @@ about the extension changed: still no server of its own, no scopes, no secret.
 
 ```bash
 cd apps/shopify-app/academorix-widgets
-node --test tests/               # schemas, fifteen locale sets, no secret, the loader script
+node --test __tests__/           # schemas, fifteen locale sets, no secret, the loader script
 node scripts/generate-blocks.mjs --check
 ```
 

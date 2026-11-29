@@ -10,7 +10,7 @@
   "scripts": {
     "generate": "node scripts/generate-blocks.mjs",
     "check": "node scripts/generate-blocks.mjs --check",
-    "test": "node --test tests/",
+    "test": "node --test __tests__/",
     "cli": "npx --yes @shopify/cli@latest",
     "theme:check": "npx --yes @shopify/cli@latest theme check --path extensions/academorix-widgets"
   }

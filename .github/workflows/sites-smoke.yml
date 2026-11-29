@@ -15,7 +15,7 @@
 #                           wrong shape are ignored), framing only for the key's allowed sites, language and
 #                           direction. apps/e2e/sites, project `sites`, E2E_ONLY=sites.
 #   wordpress-php     SI7   php -l of every plugin file and the plugin's own stand-in-WordPress harness
-#                           (apps/wordpress-plugin/tests/harness/smoke.php, which applies the registered
+#                           (apps/wordpress-plugin/__tests__/harness/smoke.php, which applies the registered
 #                           sanitizer on update_option), on PHP 7.4 (the plugin's minimum) and 8.3.
 #   wordpress-real    SI7   a REAL WordPress (official image) with a REAL MariaDB, the plugin activated, and
 #                           WP-CLI running the plugin's own admin handlers (save connection, browser check
@@ -162,7 +162,7 @@ jobs:
           set -euo pipefail
           for f in apps/wordpress-plugin/academorix-widgets/academorix-widgets.php \
             apps/wordpress-plugin/academorix-widgets/includes/settings.php \
-            apps/wordpress-plugin/tests/harness/smoke.php apps/wordpress-plugin/tests/harness/stubs.php; do
+            apps/wordpress-plugin/__tests__/harness/smoke.php apps/wordpress-plugin/__tests__/harness/stubs.php; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the WordPress plugin (SI7)"; exit 1; }
           done
       - name: php -l on every plugin file
@@ -199,7 +199,7 @@ jobs:
         run: |
           {
             echo "## SI7: plugin PHP ${{ matrix.php }}"
-            echo "php -l on every plugin file, then apps/wordpress-plugin/tests/harness/smoke.php against the stand-in WordPress."
+            echo "php -l on every plugin file, then apps/wordpress-plugin/__tests__/harness/smoke.php against the stand-in WordPress."
             echo "A stray PHP warning or notice fails the job. See the job \`wordpress-real\` for the real WordPress."
           } >> "$GITHUB_STEP_SUMMARY"
 

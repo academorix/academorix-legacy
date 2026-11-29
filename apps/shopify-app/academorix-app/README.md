@@ -17,7 +17,7 @@ apps/shopify-app/academorix-app/
   src/connect.ts            Academorix' public connect endpoints, the stored shape
   src/page.ts, texts.ts     the one screen (server-rendered), its CSP; words in en, ar, ru
   public/assets/            app.js, app.css (brand tokens), bundled fonts with their licences
-  tests/                    node --test: JWT, webhooks, routes, screen, tokens, no secret
+  __tests__/                node --test: JWT, webhooks, routes, screen, tokens, no secret
 ```
 
 ## The screen
@@ -97,7 +97,7 @@ Both live in Infisical `/apps/shopify-app` and reach the Worker with `pnpm acade
 ```bash
 cd apps/shopify-app/academorix-app
 pnpm run typecheck          # tsc over src/ with the repo's TypeScript
-pnpm test                   # node --test tests/ (Node 24 reads the TypeScript source directly)
+pnpm test                   # node --test __tests__/ (Node 24 reads the TypeScript source directly)
 ```
 
 This folder is not a pnpm workspace member (like `../academorix-widgets` and the WordPress plugin), so it adds nothing

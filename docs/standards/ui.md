@@ -1656,7 +1656,9 @@ list in `@academorix/domain`) is the same parts in the same order for every cate
    "Academorix's account" when an app of ours is listed, then each partner of the listed apps with its own mark
    (`ProviderTile`, the works-with rules) in the catalogue's order. "Price" is a segmented control (Any, Free, Paid)
    read for the chosen plan; "Sorted" is the shared picker (A to Z, Free first), never by popularity or installs.
-   Filtering only hides cards, so the first paint is the whole list (no layout shift without script); a screen reader
+   Below the wide layout (under 1024 px), where the header leaves the plan out, the row's trailing group opens with
+   the same "Prices for" picker, as the home's add-ons head does, so the prices can be read for any plan on tablets
+   and phones. Filtering only hides cards, so the first paint is the whole list (no layout shift without script); a screen reader
    hears "<n> apps shown" after a change, and no match shows the empty line with "Show every app".
 5. **Grid** of store app cards (the store app card above; three columns from 900 px, one on phones, 20 px gaps). A
    card may carry a **stage** on top: a soft panel (the banner's colour) with one product fragment of sample words

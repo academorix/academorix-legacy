@@ -29,19 +29,27 @@ beforeAll(async () => {
 const keyOf = (fileId: string) =>
   `${fromPublicId("tenant", w.tenantId)}/${fromPublicId("file", fileId)}`;
 
-async function upload(by: AuthData, o: { scan?: boolean; claimedSha?: string } = {}) {
+/** A small valid PDF whose bytes (so whose hash) differ per `tag`. */
+const pdfOf = (tag: string) => Buffer.from(`%PDF-1.7\n% ${tag}\n%%EOF\n`);
+
+async function upload(
+  by: AuthData,
+  o: { scan?: boolean; claimedSha?: string; bytes?: Buffer; purpose?: string } = {},
+) {
+  const bytes = o.bytes ?? PDF;
+  const purpose = o.purpose ?? "assistant_attachment";
   const up = await files.requestUpload(
     {
       idempotencyKey: idem(),
-      purpose: "assistant_attachment",
+      purpose,
       name: "plan.pdf",
       mime: "application/pdf",
-      sizeBytes: PDF.length,
+      sizeBytes: bytes.length,
       ...(o.claimedSha ? { sha256: o.claimedSha } : {}),
     },
     { authData: by },
   );
-  await careFiles.upload(keyOf(up.file.id), PDF, { contentType: "application/pdf" });
+  await careFiles.upload(keyOf(up.file.id), bytes, { contentType: "application/pdf" });
   const done = await files.completeUpload(
     { idempotencyKey: idem(), fileId: up.file.id },
     { authData: by },
@@ -52,10 +60,10 @@ async function upload(by: AuthData, o: { scan?: boolean; claimedSha?: string } =
       dedupeKey: up.file.id,
       tenantId: w.tenantId,
       fileId: up.file.id,
-      purpose: "assistant_attachment",
+      purpose,
       ownerId: null,
       mime: "application/pdf",
-      sizeBytes: PDF.length,
+      sizeBytes: bytes.length,
       occurredAt: new Date().toISOString(),
     });
   return { id: up.file.id, completed: done };
@@ -89,6 +97,51 @@ describe("assistant attachments in the files service", () => {
     expect(links.files[0]!.url).toMatch(/^https?:\/\//);
     await expect(
       files.assistantAttachmentUrls({ fileIds: [mine.id, scanning.id] }, { authData: w.coach }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("checks several files in one call: every id and every restricted hash is bound as an array", async () => {
+    // Two academy files of a restricted purpose, each with its own bytes (so its own hash).
+    const medicalBytes = pdfOf("several-hashes medical copy 6e21");
+    const careBytes = pdfOf("several-hashes care document 91c4");
+    await upload(w.owner, { purpose: "medical_media", bytes: medicalBytes });
+    const careDoc = await upload(w.coach, { purpose: "document", bytes: careBytes });
+    // The caller's attachments: the same bytes as each restricted file, and two clean ones.
+    const medicalCopy = await upload(w.coach, { bytes: medicalBytes });
+    const cleanBytes = pdfOf("several-hashes clean one 3a07");
+    const clean = await upload(w.coach, { bytes: cleanBytes });
+    const careCopy = await upload(w.coach, { bytes: careBytes });
+    const cleanToo = await upload(w.coach, { bytes: pdfOf("several-hashes clean two b85d") });
+
+    const check = await files.assistantAttachmentCheck(
+      { fileIds: [medicalCopy.id, clean.id, careCopy.id, careDoc.id, "fil_not_an_id"] },
+      { authData: w.coach },
+    );
+    expect(check.files.map((f) => [f.id, f.refusal])).toEqual([
+      [medicalCopy.id, "assistant_attachment_restricted"],
+      [clean.id, null],
+      [careCopy.id, "assistant_attachment_restricted"],
+      [careDoc.id, "assistant_attachment_restricted"],
+      ["fil_not_an_id", "assistant_attachment_not_found"],
+    ]);
+    expect(check.files[1]).toMatchObject({ mime: "application/pdf", sizeBytes: cleanBytes.length });
+
+    // Several clean files get one link each, in the order named.
+    const links = await files.assistantAttachmentUrls(
+      { fileIds: [clean.id, cleanToo.id] },
+      { authData: w.coach },
+    );
+    const urls = links.files.map((f) => f.url);
+    expect(urls).toHaveLength(2);
+    expect(urls.every((u) => /^https?:\/\//.test(u))).toBe(true);
+    expect(new Set(urls).size).toBe(2);
+
+    // One copy of a restricted file refuses the whole step: no link is signed.
+    await expect(
+      files.assistantAttachmentUrls(
+        { fileIds: [clean.id, medicalCopy.id, cleanToo.id] },
+        { authData: w.coach },
+      ),
     ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 

@@ -4,7 +4,7 @@ import { frontdesk, people } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { buildTestWorld, draft } from "../people/testing";
 import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
-import { recordChanged, type RecordChangedV1 } from "../../platform/live/events";
+import { recordChanged, type RecordChangedV1 } from "../../platform/live/src/infra/topics";
 
 /* Live publish tests: each write publishes a record-changed v1 message (ids only). */
 

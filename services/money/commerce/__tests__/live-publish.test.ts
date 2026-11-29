@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { flushOutbox, stage } from "../outbox";
 import { getOrm } from "../orm";
-import { recordChanged, type RecordChangedV1 } from "../../../platform/live/events";
+import { recordChanged, type RecordChangedV1 } from "../../../platform/live/src/infra/topics";
 import { makeWorld, type World } from "../test-world";
 import type { InvoiceChangedV1 } from "../events";
 

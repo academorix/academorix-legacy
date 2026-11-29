@@ -87,7 +87,7 @@ import {
 } from "./model";
 import { outbox } from "./outbox";
 import { getOrm } from "./orm";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import type {
   AthleteGoalsWire,
   GoalDetailWire,

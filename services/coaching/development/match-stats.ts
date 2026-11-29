@@ -17,7 +17,7 @@ import { competition, config } from "~encore/clients";
 import { matchEvents, type MatchEventsV1 } from "../../academy/competition/events";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { grantMilestoneAward } from "./api-awards";
 import {
   AthleteMatchStatRow,

@@ -3,7 +3,7 @@ import { attendance, people } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
 import { auditRecorded } from "../../../../platform/audit/events";
-import { recordChanged } from "../../../../platform/live/events";
+import { recordChanged } from "../../../../platform/live/src/infra/topics";
 import { draft } from "../../../people/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/test-world";
 import {

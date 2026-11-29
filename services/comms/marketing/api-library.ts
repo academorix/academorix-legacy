@@ -38,7 +38,7 @@ import { idempotencyStore } from "./cache";
 import { jobInputs } from "./job-inputs";
 import { marketingJobRequested } from "./events";
 import { readSettings, validatePatch, writeSettings, type MarketingSettings } from "./settings";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";
 import type {

@@ -19,7 +19,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import type { AuthData } from "../../lib/auth-data";
 import { consoleRoleOf } from "../../lib/audit";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../live/events";
+import { recordChanged } from "../live/src/infra/topics";
 import {
   AccountRow,
   ScopeConfigRow,

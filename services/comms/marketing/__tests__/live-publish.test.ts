@@ -3,7 +3,7 @@ import { marketing, people } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
 import { emptyAudience, type MarketingContent } from "@academorix/domain";
-import { recordChanged } from "../../../platform/live/events";
+import { recordChanged } from "../../../platform/live/src/infra/topics";
 import { buildTestWorld, draft, type TestWorld } from "../../../academy/people/testing";
 
 /*

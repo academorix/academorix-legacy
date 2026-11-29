@@ -17,7 +17,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { resultsFor } from "./campaigns";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { gate } from "./gate";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";

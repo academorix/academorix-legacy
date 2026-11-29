@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { RoomRelay, type RelayMessage } from "../../../lib/realtime/relay";
-import { relayLog, relaySeq } from "../cache";
-import type { RecordChangedV1 } from "../events";
-import { recordChanged } from "../events";
-import { forwardRecordChanged, hub } from "../fanout";
-import type { LiveFrame } from "../filter";
-import { ChangeHub } from "../hub";
+import { RoomRelay, type RelayMessage } from "../../../../../../lib/realtime/relay";
+import { relayLog, relaySeq } from "../../../infra/cache";
+import type { RecordChangedV1 } from "../../../infra/topics";
+import { recordChanged } from "../../../infra/topics";
+import { forwardRecordChanged, hub } from "../listeners/fanout";
+import type { LiveFrame } from "../functions/filter";
+import { ChangeHub } from "../functions/hub";
 
 /*
  * live against the real cache (and, where the runtime delivers it, the real topic): the

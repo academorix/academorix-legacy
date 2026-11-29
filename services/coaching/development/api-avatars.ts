@@ -17,7 +17,7 @@ import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { access } from "./api-player-card";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";

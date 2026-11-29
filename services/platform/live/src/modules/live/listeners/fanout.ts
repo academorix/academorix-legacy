@@ -1,9 +1,9 @@
 import { Subscription } from "encore.dev/pubsub";
 
-import { RoomRelay, type RelayMessage } from "../../lib/realtime/relay";
-import { relayLog, relaySeq } from "./cache";
-import { recordChanged, type RecordChangedV1 } from "./events";
-import { ChangeHub } from "./hub";
+import { RoomRelay, type RelayMessage } from "../../../../../../lib/realtime/relay";
+import { relayLog, relaySeq } from "../../../infra/cache";
+import { recordChanged, type RecordChangedV1 } from "../../../infra/topics";
+import { ChangeHub } from "../functions/hub";
 
 /*
  * This instance's hub and relay, and the one subscription live runs (presence's fan-out

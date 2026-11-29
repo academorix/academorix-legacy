@@ -10,7 +10,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { auditRecorded } from "../../platform/audit/events";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import {
   AwardRow,
   AwardTemplateRow,

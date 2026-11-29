@@ -60,7 +60,7 @@ import { gate } from "./gate";
 import { sendConfirmations } from "./imports";
 import { campaignReadiness, type ReadinessWire } from "./readiness";
 import { campaignStateChanged } from "./events";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { readSettings, type MarketingSettings } from "./settings";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";

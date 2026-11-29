@@ -3,7 +3,7 @@ import { competition } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { draftFor, past, world, type World } from "./test-world";
-import * as events from "../../platform/live/events";
+import * as events from "../../platform/live/src/infra/topics";
 
 /*
  * Live table invalidation: every committed write publishes a `record-changed` v1 notice

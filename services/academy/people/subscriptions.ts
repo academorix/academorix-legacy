@@ -15,7 +15,7 @@ import { trialSessionChanged, type TrialSessionChangedV1 } from "../scheduling/e
 import { scopeChanged, type ScopeChangedV1 } from "../../platform/tenancy/events";
 import { afterGuardianLinked, liveAthlete, publishAthleteUpdated, rememberRoot } from "./core";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import {
   AthleteRow,
   EnrollmentRow,

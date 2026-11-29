@@ -17,7 +17,7 @@ import { runExportJob } from "../../../platform/files/export-testing";
 const mockPublish = vi.fn().mockResolvedValue("msg");
 
 // Mock the platform/live/events module
-vi.mock("../../../platform/live/events", () => ({
+vi.mock("../../../platform/live/src/infra/topics", () => ({
   recordChanged: {
     publish: mockPublish,
   },

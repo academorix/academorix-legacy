@@ -4,9 +4,9 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
-import { tenantCaller } from "../../lib/authz";
-import { hub } from "./fanout";
-import { hasFamilyGrant, medicalOnly, staffPaths, type LiveFrame } from "./filter";
+import { tenantCaller } from "../../../../../../lib/authz";
+import { hub } from "../listeners/fanout";
+import { hasFamilyGrant, medicalOnly, staffPaths, type LiveFrame } from "../functions/filter";
 
 /** Keep-alive; a failed send is also how a dropped client is noticed (no inbound half). */
 const PING_MS = 25_000;

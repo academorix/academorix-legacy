@@ -12,7 +12,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { isOwnerOrAdmin, isOwnerOrAdminOn } from "../../lib/relations";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { EventRow, TeamRow, type Team } from "./entities";

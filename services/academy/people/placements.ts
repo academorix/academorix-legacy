@@ -24,7 +24,7 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { loadViewer, visibleAthlete, type Caller, type Viewer } from "./access";
 import { teamOr404 } from "./athletes";
 import { recordAudit, recordSystemAudit } from "./audit-publish";

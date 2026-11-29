@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { CommerceNoticeV1 } from "../../../money/commerce/events";
 import type { PrivateBookingChangedV1 } from "../../../academy/scheduling/events";
 import { makeWorld, type World } from "../../../money/commerce/test-world";
-import { recordChanged } from "../../live/events";
+import { recordChanged } from "../../live/src/infra/topics";
 import type { AccountNoticeV1, TenantErasureRequestedV1 } from "../../tenancy/events";
 import { accountNoticeIntents, closureIntents } from "../account-notices";
 import { eventNoticeOf, deliverIntent } from "../core";

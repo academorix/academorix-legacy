@@ -22,7 +22,7 @@ import { guard, coded } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { allowedOn } from "../../lib/relations";
 import { authAs } from "../../lib/synthetic-auth";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { advanceKnockout } from "./endpoints";
 import { recordAudit } from "./audit-publish";
 import {

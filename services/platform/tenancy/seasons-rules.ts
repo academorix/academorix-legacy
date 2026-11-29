@@ -20,7 +20,7 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../live/events";
+import { recordChanged } from "../live/src/infra/topics";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {

@@ -7,7 +7,7 @@ import { tenancy } from "~encore/clients";
 import { can, requirePermission } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { CategoryRow, RecurringRow, VendorRow, type Recurring } from "./entities";
 import { expensesCaller } from "./gate";
 import { DERIVED_KEY, writeOp, type Caller, type Tx } from "./op";

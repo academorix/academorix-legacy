@@ -86,7 +86,7 @@ import {
 } from "./entities";
 import { announce, memberChange } from "../../lib/realtime/changes";
 import { batchScope, mapLimit } from "./batch-reads";
-import { recordChanged } from "../live/events";
+import { recordChanged } from "../live/src/infra/topics";
 import { getOrm, ORM_POOL_MAX } from "./orm";
 import {
   DISPATCH_CONCURRENCY_KEY,

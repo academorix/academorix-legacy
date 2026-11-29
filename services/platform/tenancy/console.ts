@@ -37,7 +37,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { holdsStaffRole } from "../../lib/staff-role";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../live/events";
+import { recordChanged } from "../live/src/infra/topics";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { ScopeConfigRow, ScopeRow, TenantRow, type Scope } from "./entities";

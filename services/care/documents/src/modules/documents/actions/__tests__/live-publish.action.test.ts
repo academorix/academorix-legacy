@@ -8,7 +8,7 @@ import { careFiles } from "../../../../../../../platform/files/bucket";
 import { onFileUploaded } from "../../../../../../../platform/files/scan";
 import { buildTestWorld, draft, type TestWorld } from "../../../../../../../academy/people/testing";
 import { onDocumentChanged } from "../../listeners/records.listener";
-import * as events from "../../../../../../../platform/live/events";
+import * as events from "../../../../../../../platform/live/src/infra/topics";
 
 /**
  * Spec: documents announces record-changed v1 after each committed write.

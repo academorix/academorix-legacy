@@ -50,7 +50,7 @@ import {
 import { getOrm } from "./orm";
 import { tellReviewers } from "./suggestion-hand-off";
 import type { NewSuggestion } from "./suggestion-notices";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import type { WearableSessionImportedV1 } from "../wearables/src/modules/wearables/events/wearable-events.event";
 import { applyWearableSession, storeResults, supersedePending } from "./results";
 import type {

@@ -44,7 +44,7 @@ export type AuditDraft = Omit<AuditInput, "action" | "idempotencyKey">;
 /**
  * One changed record a write announces to live tables once it has committed (`meta.live` on the
  * declaration; the wrapper publishes `record-changed` for each entry). `op` copies the literals of
- * `RecordChangedV1["op"]` (services/platform/live/events.ts) so the kit imports nothing from a service.
+ * `RecordChangedV1["op"]` (services/platform/live/src/infra/topics.ts) so the kit imports nothing from a service.
  */
 export interface LiveChange {
   /** The record's ltree path from the stored row (the tenant root for tenant-wide records). */

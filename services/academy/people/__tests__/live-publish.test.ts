@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 import { idem } from "../../../lib/testing";
-import { recordChanged, type RecordChangedV1 } from "../../../platform/live/events";
+import { recordChanged, type RecordChangedV1 } from "../../../platform/live/src/infra/topics";
 import { people } from "~encore/clients";
 
 import { onMedicalStatus } from "../subscriptions";

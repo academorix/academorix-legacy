@@ -25,7 +25,7 @@ import { idempotencyStore } from "./cache";
 import { ArrivalRow, InvoiceRefRow, VisitorRow } from "./entities";
 import { getOrm } from "./orm";
 import { canCheckInAt, canSeeSession, deskDay, deskOrHeadCoach } from "./shared";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import type {
   ArrivalCountsWire,
   ArrivalRowWire,

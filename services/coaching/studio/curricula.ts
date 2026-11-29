@@ -20,7 +20,7 @@ import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged as liveChanged } from "../../platform/live/events";
+import { recordChanged as liveChanged } from "../../platform/live/src/infra/topics";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { CurriculumRow, DrillRow, PlanRow, type CurriculumEntity } from "./entities";

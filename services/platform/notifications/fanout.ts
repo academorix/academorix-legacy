@@ -11,7 +11,7 @@ import { identity, people, settings } from "~encore/clients";
 
 import { announce, memberChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
-import { recordChanged } from "../live/events";
+import { recordChanged } from "../live/src/infra/topics";
 import { batchScope, mapLimit, withBatchScope } from "./batch-reads";
 import {
   academySwitches,

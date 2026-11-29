@@ -12,7 +12,7 @@ import { coded, guard } from "../../../../../../lib/errors";
 import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
 import type { ActionContext } from "../../../../../../lib/kit/action";
 import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { recordChanged } from "../../../../../../platform/live/events";
+import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { recordAudit } from "../../../../audit-publish";
 import { idempotencyStore } from "../../../../cache";
 import { RequestRow, TemplateRow, VersionRow, type Template } from "../../../../entities";

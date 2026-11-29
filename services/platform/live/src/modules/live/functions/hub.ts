@@ -1,4 +1,4 @@
-import type { RecordChangedV1 } from "./events";
+import type { RecordChangedV1 } from "../../../infra/topics";
 import { changeFrame, isRecordChange, visibleTo, type LiveFrame, type Viewer } from "./filter";
 
 /*

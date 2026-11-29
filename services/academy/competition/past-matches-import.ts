@@ -13,7 +13,7 @@ import { allowedOn } from "../../lib/relations";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { CompetitionRow, CompTeamRow, EntryRow, FixtureRow, type Entry } from "./entities";

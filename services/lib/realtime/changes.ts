@@ -1,6 +1,6 @@
 import { warn } from "encore.dev/log";
 
-import type { RecordChangedV1 } from "../../platform/live/events";
+import type { RecordChangedV1 } from "../../platform/live/src/infra/topics";
 
 /*
  * Joining live tables from an owner's write path — one line after the write commits:

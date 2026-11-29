@@ -1,7 +1,7 @@
 import { withTenant } from "@academorix/db";
 
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { ResourceRow, TeamRow, type Event } from "./entities";
 import { sessionChanged, trialSessionChanged, type SessionChangedV1 } from "./events";
 import { getOrm } from "./orm";

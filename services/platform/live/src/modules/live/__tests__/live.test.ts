@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { RecordChangedV1 } from "../events";
+import type { RecordChangedV1 } from "../../../infra/topics";
 import {
   changeFrame,
   FAMILY_RESOURCES,
@@ -11,8 +11,8 @@ import {
   visibleTo,
   type LiveFrame,
   type Viewer,
-} from "../filter";
-import { ChangeHub, type ChangeRelay } from "../hub";
+} from "../functions/filter";
+import { ChangeHub, type ChangeRelay } from "../functions/hub";
 
 /*
  * The grant filter and the hub, without Encore: no cache, no topic. The relay is a fake that

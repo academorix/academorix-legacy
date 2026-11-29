@@ -24,7 +24,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { accountErased, type AccountErasedV1 } from "../identity/events";
 import { grantChanged, type GrantChangedV1 } from "../iam/events";
-import { recordChanged } from "../live/events";
+import { recordChanged } from "../live/src/infra/topics";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {

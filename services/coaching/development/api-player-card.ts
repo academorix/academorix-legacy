@@ -41,7 +41,7 @@ import {
 } from "./model";
 import { seasonStatsOf } from "./match-stats";
 import { getOrm } from "./orm";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import type {
   CardSettingsViewWire,
   CardSettingsWire,

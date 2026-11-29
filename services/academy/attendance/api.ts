@@ -30,7 +30,7 @@ import {
   attendanceDefaultStatus,
   closeAfterHours,
 } from "./src/modules/attendance/listeners/settings-read.listener";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 
 /*
  * Registers. Rules (ported from the fixture adapter):

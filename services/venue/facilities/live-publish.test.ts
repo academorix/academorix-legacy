@@ -3,7 +3,7 @@ import { facilities } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { at, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 
 /*
  * Live publish tests for facilities: each write publishes a record-changed v1 notice

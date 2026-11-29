@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { recordChanged, type RecordChangedV1 } from "../../live/events";
+import { recordChanged, type RecordChangedV1 } from "../../live/src/infra/topics";
 
 /*
  * Row 15.26: tenancy publishes `record-changed` v1 (ids only) after sport, season-rule, branch

@@ -33,7 +33,7 @@ import {
   type WorkflowRunDetailWire,
   type WorkflowRunsWire,
 } from "../../lib/workflow-runs";
-import { recordChanged } from "../live/events";
+import { recordChanged } from "../live/src/infra/topics";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { deliverIntent } from "./core";

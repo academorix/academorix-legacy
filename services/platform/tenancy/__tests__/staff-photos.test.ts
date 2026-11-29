@@ -10,7 +10,7 @@ import { auditRecorded } from "../../audit/events";
 import { FileRow } from "../../files/entities";
 import { getOrm as filesOrm } from "../../files/orm";
 import { getOrm as iamOrm } from "../../iam/orm";
-import { recordChanged } from "../../live/events";
+import { recordChanged } from "../../live/src/infra/topics";
 import { getOrm } from "../orm";
 import {
   MAX_LINK_USER_IDS,

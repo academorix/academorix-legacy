@@ -36,7 +36,7 @@ import {
   type Em,
 } from "./model";
 import { getOrm } from "./orm";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import type {
   ProspectViewWire,
   ScoutingNoteViewWire,

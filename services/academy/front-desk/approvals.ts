@@ -55,7 +55,7 @@ import {
   type DecidedApproval,
 } from "./approval-notices";
 import { recordAudit } from "./audit-publish";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { idempotencyStore } from "./cache";
 import { ApprovalRow, InvoiceRefRow, type Approval } from "./entities";
 import { getOrm } from "./orm";

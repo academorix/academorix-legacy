@@ -3,7 +3,7 @@ import { attendance } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/test-world";
-import { recordChanged } from "../../../../platform/live/events";
+import { recordChanged } from "../../../../platform/live/src/infra/topics";
 
 /*
  * Live table invalidation: every committed write publishes a record-changed v1 notice

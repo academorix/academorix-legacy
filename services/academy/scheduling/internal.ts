@@ -19,7 +19,7 @@ import { facilityOccupancyChanged } from "../../venue/facilities/events";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { scopeChanged } from "../../platform/tenancy/events";
 import {
   BusyRow,

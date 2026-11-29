@@ -98,7 +98,7 @@ import { writeSettings } from "./settings";
 import { raiseRecurring } from "./recurring";
 import { createExpense } from "./records";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import type {
   BulkResultWire,
   ExpenseCategoryWire,

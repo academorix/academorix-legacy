@@ -28,7 +28,7 @@ import { publishSessionChanges } from "./publish";
 import { addEvent, followTeamCoaches } from "./sessions";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 
 /*
  * scheduling follows its owners' events (every handler an idempotent upsert):

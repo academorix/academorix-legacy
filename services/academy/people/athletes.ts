@@ -46,7 +46,7 @@ import {
 import { legalGate } from "./legal-gate";
 import { jobs } from "./job-ports";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import {
   athleteReach,
   coachesOneOf,

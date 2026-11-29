@@ -4,7 +4,7 @@ import { people, scheduling } from "~encore/clients";
 
 import { clearStaff } from "../../../care/safety/testing";
 import { idem } from "../../../lib/testing";
-import { recordChanged, type RecordChangedV1 } from "../../../platform/live/events";
+import { recordChanged, type RecordChangedV1 } from "../../../platform/live/src/infra/topics";
 import { buildTestWorld, letters, type TestWorld } from "../../people/testing";
 import { at } from "../test-world";
 

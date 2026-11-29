@@ -7,7 +7,7 @@ import { warn } from "encore.dev/log";
 
 import { announce, memberChange, recordChange } from "../../lib/realtime/changes";
 import { auditRecorded, type AuditRecordedV1 } from "../../platform/audit/events";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import {
   commerceNotice,
   entitlementNotice,

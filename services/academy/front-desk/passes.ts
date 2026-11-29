@@ -15,7 +15,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import { idempotencyStore } from "./cache";
 import { PassRow, SettingsRow, VenueRow, type Pass, type Venue } from "./entities";
 import { getOrm } from "./orm";

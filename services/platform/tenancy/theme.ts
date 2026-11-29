@@ -30,7 +30,7 @@ import { TenantRow } from "./entities";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { tenantUpdated } from "./events";
-import { recordChanged } from "../live/events";
+import { recordChanged } from "../live/src/infra/topics";
 import { rootPathOf } from "./org-access";
 import { getOrm } from "./orm";
 import { planOf } from "./plans";

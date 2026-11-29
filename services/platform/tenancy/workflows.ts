@@ -10,7 +10,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
 import { announce } from "../../lib/realtime/changes";
-import { recordChanged, type RecordChangedV1 } from "../live/events";
+import { recordChanged, type RecordChangedV1 } from "../live/src/infra/topics";
 import { ScopeRow } from "./entities";
 import { scopeChanged, workflowTick, type ScopeChangedV1 } from "./events";
 import { getOrm } from "./orm";

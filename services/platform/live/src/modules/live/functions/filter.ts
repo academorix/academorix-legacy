@@ -1,7 +1,7 @@
 import { isWithin } from "@academorix/domain";
 import { STAFF_ROLE_KEYS } from "@academorix/iam";
 
-import type { RecordChangedV1 } from "./events";
+import type { RecordChangedV1 } from "../../../infra/topics";
 
 /*
  * The one access rule live applies, kept pure so it is tested without Encore: a change notice

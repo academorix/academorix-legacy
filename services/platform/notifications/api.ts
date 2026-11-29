@@ -70,7 +70,7 @@ import {
 import { deliverIntents } from "./fanout";
 import { getOrm } from "./orm";
 import { announce, memberChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../live/events";
+import { recordChanged } from "../live/src/infra/topics";
 import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "./templates";
 import { templateStatus, type TemplateReadiness } from "./whatsapp-templates";
 import { isWebPushToken, parseWebPushToken } from "./web-push";

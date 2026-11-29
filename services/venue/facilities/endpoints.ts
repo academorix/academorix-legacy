@@ -64,7 +64,7 @@ import { bookingCancelled, bookingCreated, facilityOccupancyChanged } from "./ev
 import { getOrm } from "./orm";
 import { readFacilitySettings, writeFacilitySettings } from "./settings";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
 

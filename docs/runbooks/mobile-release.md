@@ -625,6 +625,15 @@ tool and folder, that the installed eas-cli is exactly 27.11.0 and matches the l
 `tools/box/eas-cli/` (whose sha256 the tool pins), and that `EXPO_TOKEN` is present and non-empty in
 Infisical (the value is held in memory for the check and dropped; it is never printed).
 
+**npm audit of eas-cli 27.11.0 (accepted, CTO 29 Nov).** An online `npm audit` of the committed lockfile reports
+0 critical, 0 high, 14 moderate and 1 low, all transitive under eas-cli: glob 9.0.0-14.0.1 (GHSA-3g3m-2fjr-6pw4),
+minimatch 7.0.0-11.0.0 (GHSA-g3hv-75wg-m249), ts-deepmerge <8.0.0 (GHSA-87mf-gv2c-c62c), uuid <11.1.1
+(GHSA-w5hq-g745-h8pq), diff 6.0.0-8.0.2 (low, GHSA-73rr-hh4g-fpgx), plus range-only flags on @expo/bunyan,
+@expo/config, @expo/config-plugins, @expo/prebuild-config, @expo/rudder-sdk-node, @oclif/core,
+@oclif/plugin-autocomplete, sucrase and xcode. The only fix npm offers is a major downgrade to eas-cli 13.4.2, which
+is not taken. They are accepted because eas-cli here is an owner-installed CLI that only reads the hub commit the
+tool exports and its own arguments (trusted input), with scripts off. Re-audit on the next eas-cli bump.
+
 **Owner steps (once).**
 
 1. In expo.dev, account `academorix`: create a robot user named `box1-eas` with the Developer role,

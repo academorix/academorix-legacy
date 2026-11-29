@@ -793,6 +793,11 @@ The version moved again from `.4` to `2026-11-28.1`, so every guardian is asked 
 Ireland for the AI features on Amazon Bedrock, and Bedrock runs in Sweden (eu-north-1), as the legal
 text in force says. Only that place changed, in all fifteen languages.
 
+Changelog:
+
+- 29 Nov 2026: de/tr/fa/fil show the English text for these points until a native review; machine drafts removed (CTO ruling, FIG-88)
+- 29 Nov 2026: the consent version moves to `1.0.1+2026-11-29.1` (`FAMILY_CONSENT_VERSION`), so a guardian who agreed to a machine draft is asked again on their next open; the ledger records no language, so every guardian is asked again.
+
 Storage point (`familyConsent.point.storage.body`):
 
 - en: Your data is stored in Qatar (Doha).
@@ -801,14 +806,14 @@ Storage point (`familyConsent.point.storage.body`):
 - fr: Vos données sont stockées au Qatar (Doha).
 - es: Tus datos se guardan en Catar (Doha).
 - pt-BR: Seus dados ficam armazenados no Catar (Doha).
-- de: Ihre Daten werden in Katar (Doha) gespeichert.
-- tr: Verileriniz Katar’da (Doha) saklanır.
+- de: Your data is stored in Qatar (Doha).
+- tr: Your data is stored in Qatar (Doha).
 - hi: आपका डेटा क़तर (दोहा) में संग्रहीत होता है।
 - ur: آپ کا ڈیٹا قطر (دوحہ) میں محفوظ کیا جاتا ہے۔
 - bn: আপনার ডেটা কাতারে (দোহা) সংরক্ষিত থাকে।
 - ml: നിങ്ങളുടെ ഡാറ്റ ഖത്തറിൽ (ദോഹ) സംഭരിക്കുന്നു.
-- fil: Naka-store ang iyong data sa Qatar (Doha).
-- fa: داده‌های شما در قطر (دوحه) ذخیره می‌شود.
+- fil: Your data is stored in Qatar (Doha).
+- fa: Your data is stored in Qatar (Doha).
 - zh-Hans: 您的数据存储在卡塔尔（多哈）。
 
 Processing point (`familyConsent.point.processing.body`):
@@ -819,14 +824,14 @@ Processing point (`familyConsent.point.processing.body`):
 - fr: Certaines fonctionnalités traitent des données hors du Qatar : les fonctionnalités d’IA en Suède (Amazon Bedrock) et aux États-Unis (Anthropic), et l’analyse vidéo aux Pays-Bas (Google Cloud). Seuls les résultats sont conservés, et ils sont stockés au Qatar.
 - es: Algunas funciones procesan datos fuera de Catar: las funciones de IA en Suecia (Amazon Bedrock) y en Estados Unidos (Anthropic), y el análisis de vídeo en los Países Bajos (Google Cloud). Solo se conservan los resultados, y se guardan en Catar.
 - pt-BR: Alguns recursos processam dados fora do Catar: os recursos de IA na Suécia (Amazon Bedrock) e nos Estados Unidos (Anthropic), e a análise de vídeo nos Países Baixos (Google Cloud). Apenas os resultados são mantidos, e eles ficam armazenados no Catar.
-- de: Einige Funktionen verarbeiten Daten außerhalb von Katar: KI-Funktionen in Schweden (Amazon Bedrock) und den USA (Anthropic) sowie die Videoanalyse in den Niederlanden (Google Cloud). Nur die Ergebnisse werden aufbewahrt, und sie werden in Katar gespeichert.
-- tr: Bazı özellikler verileri Katar dışında işler: yapay zekâ özellikleri İsveç’te (Amazon Bedrock) ve ABD’de (Anthropic), video analizi ise Hollanda’da (Google Cloud). Yalnızca sonuçlar saklanır ve bunlar Katar’da depolanır.
+- de: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- tr: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
 - hi: कुछ सुविधाएँ क़तर के बाहर डेटा प्रोसेस करती हैं: AI सुविधाएँ स्वीडन (Amazon Bedrock) और अमेरिका (Anthropic) में, और वीडियो विश्लेषण नीदरलैंड्स (Google Cloud) में। केवल परिणाम रखे जाते हैं, और वे क़तर में संग्रहीत होते हैं।
 - ur: کچھ فیچرز قطر سے باہر ڈیٹا پروسیس کرتے ہیں: AI فیچرز سویڈن (Amazon Bedrock) اور امریکہ (Anthropic) میں، اور ویڈیو تجزیہ نیدرلینڈز (Google Cloud) میں۔ صرف نتائج رکھے جاتے ہیں، اور وہ قطر میں محفوظ کیے جاتے ہیں۔
 - bn: কিছু ফিচার কাতারের বাইরে ডেটা প্রসেস করে: AI ফিচার সুইডেনে (Amazon Bedrock) ও মার্কিন যুক্তরাষ্ট্রে (Anthropic), আর ভিডিও বিশ্লেষণ নেদারল্যান্ডসে (Google Cloud)। শুধু ফলাফল রাখা হয়, এবং সেগুলো কাতারে সংরক্ষিত থাকে।
 - ml: ചില ഫീച്ചറുകൾ ഖത്തറിന് പുറത്ത് ഡാറ്റ പ്രോസസ് ചെയ്യുന്നു: AI ഫീച്ചറുകൾ സ്വീഡനിലും (Amazon Bedrock) അമേരിക്കയിലും (Anthropic), വീഡിയോ വിശകലനം നെതർലൻഡ്സിലും (Google Cloud). ഫലങ്ങൾ മാത്രമേ സൂക്ഷിക്കൂ, അവ ഖത്തറിൽ സംഭരിക്കുന്നു.
-- fil: May ilang feature na nagpoproseso ng data sa labas ng Qatar: ang mga AI feature sa Sweden (Amazon Bedrock) at sa United States (Anthropic), at ang video analysis sa Netherlands (Google Cloud). Ang mga resulta lang ang itinatago, at naka-store ang mga ito sa Qatar.
-- fa: برخی قابلیت‌ها داده‌ها را خارج از قطر پردازش می‌کنند: قابلیت‌های هوش مصنوعی در سوئد (Amazon Bedrock) و ایالات متحده (Anthropic)، و تحلیل ویدیو در هلند (Google Cloud). فقط نتایج نگه داشته می‌شوند و در قطر ذخیره می‌شوند.
+- fil: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- fa: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
 - zh-Hans: 部分功能会在卡塔尔境外处理数据：AI 功能在瑞典（Amazon Bedrock）和美国（Anthropic），视频分析在荷兰（Google Cloud）。仅保留处理结果，并存储在卡塔尔。
 
 ### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)

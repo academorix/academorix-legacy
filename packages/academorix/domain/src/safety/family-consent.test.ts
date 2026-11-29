@@ -42,15 +42,15 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
     expect([...FAMILY_CONSENT_FEATURES].sort()).toEqual(["ai", "video_analysis", "wearables"]);
   });
 
-  it("CTO ruling of 28 Nov 2026: version 2026-11-28.1, stored in Qatar, AI in Sweden + US, video in the Netherlands", () => {
-    expect(FAMILY_CONSENT_VERSION).toBe(`${LEGAL_VERSION}+2026-11-28.1`);
+  it("CTO ruling of 28 Nov 2026: stored in Qatar, AI in Sweden + US, video in the Netherlands", () => {
     expect(FAMILY_CONSENT_LOCATIONS).toEqual({
       storage: { provider: "google_cloud", region: "me-central1", place: "qa" },
       ai: ["se", "us"],
       video: ["nl"],
     });
-    // A yes to the earlier words (.3, and .4 that named Ireland for Amazon Bedrock) is asked again.
-    for (const version of ["2026-11-27.3", "2026-11-27.4"]) {
+    // A yes to the earlier words (.3, .4 that named Ireland for Amazon Bedrock, and 2026-11-28.1
+    // with machine drafts in most languages) is asked again.
+    for (const version of ["2026-11-27.3", "2026-11-27.4", "2026-11-28.1"]) {
       const prior = row(
         "ath_1",
         "usr_g",
@@ -61,6 +61,36 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
       expect(familyConsentGrantCurrent(prior)).toBe(false);
       expect(guardianFamilyConsent([prior], "usr_g", ["ath_1"]).state).toBe("ask_again");
     }
+  });
+
+  it("CTO ruling of 29 Nov 2026: version 2026-11-29.1; a German yes to the machine-translated points asks again", () => {
+    expect(FAMILY_CONSENT_VERSION).toBe(`${LEGAL_VERSION}+2026-11-29.1`);
+    // A German guardian agreed on 28 Nov to the machine-translated points (version 2026-11-28.1).
+    // Since 29 Nov a German catalogue shows them in English, so that yes no longer counts: the step
+    // shows again on their next open and the gated features pause for the child until they answer.
+    const german = row(
+      "ath_de",
+      "usr_de",
+      "2026-11-28T18:00:00Z",
+      true,
+      `${LEGAL_VERSION}+2026-11-28.1`,
+    );
+    expect(familyConsentGrantCurrent(german)).toBe(false);
+    expect(familyConsentUnlocked([german], "ath_de")).toBe(false);
+    const state = guardianFamilyConsent([german], "usr_de", ["ath_de"]);
+    expect(state).toMatchObject({ state: "ask_again", pending: ["ath_de"], given: null });
+    expect(familyConsentBlocks(state.state)).toBe(true);
+    expect(familyConsentStepMode({ state: state.state, blocking: true, canRecord: true })).toBe(
+      "again",
+    );
+    // An app still carrying the 28 Nov words may not offer Agree: it asks to update.
+    expect(familyConsentAnswerMode(FAMILY_CONSENT_VERSION, `${LEGAL_VERSION}+2026-11-28.1`)).toBe(
+      "update",
+    );
+    // Their answer to the current words counts again.
+    const again = row("ath_de", "usr_de", "2026-11-29T09:00:00Z");
+    expect(guardianFamilyConsent([german, again], "usr_de", ["ath_de"]).state).toBe("given");
+    expect(familyConsentUnlocked([german, again], "ath_de")).toBe(true);
   });
 
   it("is its own ledger kind, never a Consent Centre toggle", () => {

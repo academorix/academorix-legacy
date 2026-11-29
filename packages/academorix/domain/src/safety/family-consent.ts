@@ -41,8 +41,14 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * Sweden (eu-north-1), as the legal text in force says (DPA v1.0 Annex C: "Processed in the EU
  * (Sweden)"), so the processing point names Sweden for the AI features on Amazon Bedrock, not
  * Ireland, in all 15 app languages; the other places stay. A yes to .4 asks again.
+ * 2026-11-29.1 (CTO ruling of 29 Nov 2026, FIG-88; replaces 2026-11-28.1): no machine-translated
+ * legal or consent text. A language with no native review recorded shows both points in the
+ * approved English (`legalTextWords` in @academorix/i18n): German, Turkish, Persian and Filipino
+ * first, then every other language but English and Arabic, whose machine drafts are gone. The
+ * places stay. The ledger records no language, so it cannot tell which guardians agreed to a
+ * machine draft: every yes to 2026-11-28.1 asks again.
  */
-export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-28.1`;
+export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-29.1`;
 
 /**
  * What the consent step offers, comparing the version the server asks for with the version of the
@@ -90,7 +96,7 @@ export const FAMILY_CONSENT_DOCUMENTS: readonly FamilyConsentDocument[] = [
 /**
  * Where the data is stored and processed, as ISO 3166-1 country codes (the apps turn them into
  * words through `FAMILY_CONSENT_WORDING_KEYS`). CTO rulings of 27 and 28 Nov 2026 (version
- * 2026-11-28.1): stored in Qatar (`qa`, Google Cloud me-central1 in Doha); AI features in Sweden
+ * 2026-11-28.1, unchanged in 2026-11-29.1): stored in Qatar (`qa`, Google Cloud me-central1 in Doha); AI features in Sweden
  * (`se`, Amazon Bedrock, eu-north-1) and the United States (`us`, Anthropic); video analysis in the
  * Netherlands (`nl`, Google Cloud).
  * Change a value only together with the words and a version bump: the wording drift test fails

@@ -447,6 +447,67 @@ roll, and the guard reads those records as the applied set.
   the server-side binding (this environment, this revision, one record per deploy) and the git check are what limit a
   token holder. No new secret.
 
+**The retire list: recovering from a bad ledger record (round 4, CTO Idris 29 Nov 2026, FIG-88).** The ledger is
+append-only even for its owner, so a bad record (a forged file list, a writer fault, a row a later, stricter reader
+cannot parse) can never be edited or deleted. Once the guard blocks, one such record would refuse every deploy for
+ever. Instead, two people RETIRE it: a retire is its own append-only record, and from then on the guard ignores the
+retired record and says so.
+
+- *Threat model (stated first; the tests verify only against it).* One person cannot retire a record: a retire names a
+  proposer and a SECOND approver, two different people on the approver list with two different keys, and carries both
+  people's SSH signatures over its exact text; self-approval (one name twice, or one key under two names) is refused by
+  the endpoint and again by the table. A retire never makes an UNAPPLIED file pass: the guard uses nothing the retired
+  record says, and no range recorded before it proves a file ran any more (those ranges keep their refusals), so the
+  guard only becomes stricter or equal, except for the refusals the retired record itself caused (proved over
+  generated ledgers in `ci/scripts/migration-retire.test.mjs`). No route changes or removes a retire or a record; the
+  table (`deploy_roll_retires`, config migration 5) refuses UPDATE, DELETE and TRUNCATE for everyone, its owner
+  included, and has RLS ENABLE + FORCE. The token is never in an answer, an output line or an audit line.
+- *The route.* `POST <base>/internal/deploy/retires` (config service, `deploy-retire.ts`): `{ env, record,
+  recordDigest, reason, issued, proposer: { name, signature }, approver: { name, signature } }`. The same
+  `DeployGuardToken` as the ledger (constant time; unset, short, missing, repeated or wrong: the identical `404` before
+  the body is read or the database is touched), 5 calls a minute per address (`429`), `sensitive`. Then, in order: this
+  environment (`409`), `issued` at most 72 hours old and not in the future (`400`), two different names (`403`, before
+  any signature is read), both on this release's approver list with two different keys (`403`), both signatures over
+  this exact retire (`403`), and the store appends it only when this environment's ledger holds that record id with
+  that digest (`409` otherwise). One retire per record: a second one appends nothing and answers the first one's id.
+  One audit line per call (`audit deploy.retires.record`: outcome, reason, record id, retire id, revision; the two
+  people's names only once both signatures verified; never a token or a signature).
+- *Who approves, and how the approver is authenticated (the decision).* The deploy token names nobody, so it cannot
+  show who approved. Each person signs the retire's text with their OWN SSH key (`ssh-keygen -Y sign -n
+  deploy-retire@academorix.com`; Ed25519, or a hardware-backed `sk-ssh-ed25519` key, which must be touched); the private
+  key never leaves their machine or hardware key. The server checks both signatures against the public keys in
+  `services/platform/config/deploy-retire-approvers.ts`, a file of the release: adding or removing an approver is a
+  reviewed commit the CTO approves, and it takes effect only with the release that carries it, so a token holder alone
+  can neither sign nor add a name. No shared secret is in a file and no new secret is introduced. While the list holds
+  fewer than two people every retire is refused. The approvers are the owner and the CTO, plus whoever they add.
+- *How to retire a record.*
+  1. Find it. The guard names an unreadable record (`the deployed build cannot read ledger record #<id> (digest
+     <sha256>)`); for any other record, read its digest:
+     `DEPLOY_GUARD_TOKEN=… node ci/scripts/migration-retire.mjs show --env <env> --record <id>`.
+  2. The proposer writes the text (one line of reason, 10-500 printable ASCII characters; name the issue):
+     `node ci/scripts/migration-retire.mjs text --env <env> --record <id> --record-digest <sha256> --reason "<why>"
+     --proposer <name> --approver <name> > retire.txt`.
+  3. The proposer signs it (`ssh-keygen -Y sign -f ~/.ssh/<key> -n deploy-retire@academorix.com retire.txt`, then renames
+     `retire.txt.sig` to `proposer.sig`) and sends both files to the approver. The approver reads the text, checks the
+     record against the guard's output, and signs the SAME file with their own key (`approver.sig`). Both signatures
+     must be made within 72 hours of the `issued` line, or the text is written again.
+  4. Either person submits it: `DEPLOY_GUARD_TOKEN=… node ci/scripts/migration-retire.mjs submit --env <env> --text
+     retire.txt --proposer-signature proposer.sig --approver-signature approver.sig`. It prints `RETIRED record #<id>
+     of <env> (retire #<n>, proposed by <a>, approved by <b>)`, or the refusal.
+- *How to verify afterwards.* `migration-retire.mjs show --env <env> --record <id>` prints `already RETIRED (retire #<n>,
+  <time>, proposed by <a>, approved by <b>)`; the next guard run (or `pnpm migrations:guard --dry-run --env <env>
+  --release <sha>`) prints `ledger: record #<id> RETIRED (retire #<n>, <time>, proposed by <a>, approved by <b>:
+  <reason>); ignored: …` and no longer names that record; the config service's log holds `audit deploy.retires.record`
+  with outcome `retired`. Record the retire (record id, retire id, both names, reason) in the decision log (FIG-88).
+- *What the guard does with it.* The ledger answer carries a retired record as `retired` (never as a record) and a
+  record the deployed build cannot read as `unreadable` (its id and digest; the guard treats it as an unreadable
+  ledger: advisory warns, blocking refuses, until it is retired or the reader is fixed). A retired record reads like a
+  record that could not read any database: the range the next record moved is judged from git, every range recorded
+  before the retire keeps its refusals and proves no file ran any more, and the hash rule keeps every other record's
+  files. Retiring every record is the round 2 rules again (`no record left that is not retired`).
+
+Old migrations never change: a formatting-only edit to an applied migration warns now and refuses after the blocking flip.
+
 **Rollback** (rolling an older release, then rolling forward again):
 
 - rolling back to a release whose migrations are all at or below the applied version passes, with the warning
@@ -527,6 +588,9 @@ guard can read anything and before the flip:
   Encore refuses to deploy a release that declares a secret with no value, so `DeployGuardToken` must exist in every
   Encore environment before this release rolls out (a throw-away value shorter than 32 characters keeps the endpoint
   closed: it answers `404`);
+- the first two retire approvers (owner and CTO): each adds their SSH PUBLIC key line (`~/.ssh/<key>.pub`, Ed25519 or
+  `sk-ssh-ed25519`) to `services/platform/config/deploy-retire-approvers.ts` in one reviewed commit (round 4). A public
+  key is not a secret; never a private key;
 - box 1 (an OWNER step: the folder is root-owned): install `ci/scripts/migration-deploy-guard.mjs`,
   `ci/scripts/migration-order-lib.mjs`, `ci/scripts/migration-roll-ledger.mjs` (round 3) and
   `tools/box/deploy-guard-env` (executable) into `/usr/local/lib/academorix-deploy/`, with `node` and `jq` on

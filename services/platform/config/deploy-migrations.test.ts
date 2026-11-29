@@ -370,10 +370,10 @@ describe("wiring", () => {
     expect(guardSrc.match(/secret\("DeployGuardToken"\)/g)).toHaveLength(1);
     expect(guardSrc.match(/\bdeployGuardToken\b/g)).toHaveLength(2);
     expect(guardSrc).toMatch(/return readAppSecret\(deployGuardToken\);/);
-    // The configured value goes to the constant-time comparison and nowhere else (r2's route and the two ledger
-    // routes of r3, deploy-ledger.ts).
-    expect(guardSrc.match(/configuredToken\(\)/g)).toHaveLength(4);
-    expect(guardSrc.match(/configured: configuredToken\(\),/g)).toHaveLength(3);
+    // The configured value goes to the constant-time comparison and nowhere else (r2's route, the two ledger
+    // routes of r3, deploy-ledger.ts, and the retire route of r4, deploy-retire.ts).
+    expect(guardSrc.match(/configuredToken\(\)/g)).toHaveLength(5);
+    expect(guardSrc.match(/configured: configuredToken\(\),/g)).toHaveLength(4);
   });
 
   it("the endpoint: exposed GET, no session, sensitive (headers out of traces), one path", () => {
@@ -383,8 +383,9 @@ describe("wiring", () => {
     expect(decl).toMatch(/sensitive: true/);
     expect(decl).toMatch(/method: "GET"/);
     expect(decl).toMatch(/path: "\/internal\/deploy\/migrations"/);
-    // r2's route plus the roll ledger's two (POST and GET /internal/deploy/rolls, r3; deploy-ledger.test.ts).
-    expect(guardSrc.match(/api(\.raw)?\(/g)).toHaveLength(3);
+    // r2's route plus the roll ledger's two (POST and GET /internal/deploy/rolls, r3; deploy-ledger.test.ts) and the
+    // retire route (POST /internal/deploy/retires, r4; deploy-retire.test.ts).
+    expect(guardSrc.match(/api(\.raw)?\(/g)).toHaveLength(4);
   });
 
   it("the only SQL is two constant SELECTs over schema_migrations, no parameters, nothing interpolated", () => {

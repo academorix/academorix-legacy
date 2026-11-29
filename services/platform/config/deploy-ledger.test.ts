@@ -440,7 +440,14 @@ describe("GET: one page of this environment's records", () => {
       running: { env: "staging-gcp", revision: SHA, deployId: "deploy-9" },
       page: async () => {
         pages++;
-        return { records: [record(1), record(2), record(3, "production-gcp")], trees, more: true };
+        return {
+          records: [record(1), record(2), record(3, "production-gcp")],
+          trees,
+          retired: [],
+          unreadable: [],
+          more: true,
+          lastId: 3,
+        };
       },
       audit: (l) => audits.push(l),
       ...over,
@@ -464,7 +471,7 @@ describe("GET: one page of this environment's records", () => {
     }
   });
 
-  it("served: this environment's records only, the trees they name, next = last id while more follow", async () => {
+  it("served: this environment's records only, the trees they name, next = the page's last row while more follow", async () => {
     const r = readDeps({ after: "0", limit: "2" });
     const answer = await serveReadRolls(r.d);
     expect(answer.status).toBe(200);
@@ -472,7 +479,10 @@ describe("GET: one page of this environment's records", () => {
     expect(answer.body.env).toBe("staging-gcp");
     expect(answer.body.records.map((x) => x.id)).toEqual([1, 2]);
     expect(answer.body.trees).toEqual({ [H("1")]: [["17_paper.up.sql", H("b")]] });
-    expect(answer.body.next).toBe(2);
+    // The page's last ROW (r4: it may be a retired or unreadable one, or another environment's), so nothing is re-read.
+    expect(answer.body.next).toBe(3);
+    // No retired or unreadable row on this page: the answer has r3's exact shape.
+    expect(Object.keys(answer.body).sort()).toEqual(["env", "next", "records", "trees"]);
     expect(r.audits).toEqual([
       {
         audit: LEDGER_READ_EVENT,
@@ -483,6 +493,38 @@ describe("GET: one page of this environment's records", () => {
         revision: SHA,
       },
     ]);
+    expect(JSON.stringify(answer.body)).not.toContain(TOKEN);
+  });
+
+  it("r4: retired and unreadable rows are served as such (keys present only when the page has any), never as records", async () => {
+    const r = readDeps({
+      page: async () => ({
+        records: [record(1)],
+        trees: new Map([[H("1"), [{ file: "17_paper.up.sql", sha256: H("b") }]]]),
+        retired: [
+          {
+            id: 2,
+            retire: 1,
+            reason: "forged file list on staging",
+            proposer: "ana",
+            approver: "ben",
+            at: "2026-11-30T11:00:00Z",
+          },
+        ],
+        unreadable: [{ id: 3, digest: H("d") }],
+        more: false,
+        lastId: 3,
+      }),
+    });
+    const answer = await serveReadRolls(r.d);
+    expect(answer.status).toBe(200);
+    if (answer.status !== 200) return;
+    expect(answer.body.records.map((x) => x.id)).toEqual([1]);
+    expect(answer.body.retired?.map((x) => [x.id, x.retire, x.proposer, x.approver])).toEqual([
+      [2, 1, "ana", "ben"],
+    ]);
+    expect(answer.body.unreadable).toEqual([{ id: 3, digest: H("d") }]);
+    expect(answer.body.next).toBeNull();
     expect(JSON.stringify(answer.body)).not.toContain(TOKEN);
   });
 
@@ -600,7 +642,8 @@ describe("wiring", () => {
 
   it("the store holds the only ledger SQL: INSERTs and SELECTs, never a change or a removal; it alone sets app.deploy_ledger", () => {
     expect(storeSrc).not.toMatch(/\bUPDATE\b|\bDELETE\b|\bTRUNCATE\b|\bDROP\b|\bALTER\b/);
-    expect(storeSrc.match(/INSERT INTO/g)).toHaveLength(2);
+    // A record, its trees (r3) and a retire (r4).
+    expect(storeSrc.match(/INSERT INTO/g)).toHaveLength(3);
     const setters = sourceFiles
       .filter((f) => readFileSync(f, "utf8").includes("app.deploy_ledger"))
       .map(rel);

@@ -36,6 +36,14 @@
   set only by the store, inside its own transaction; the tables are RLS ENABLE + FORCE and append-only for everyone.
   `deploy-ledger.test.ts` holds this; the guard side is `ci/scripts/migration-order-lib.mjs` (`ledgerView`,
   `ledgerJudge`).
+- The retire list (ACA-2851 r4, CTO 29 Nov 2026, FIG-88): `POST /internal/deploy/retires` in `deploy-guard.ts` (rules
+  in `deploy-retire.ts`, SSH signature checks in `deploy-retire-signature.ts`, approvers' PUBLIC keys in
+  `deploy-retire-approvers.ts`, SQL only in `deploy-ledger-store.ts`, table `deploy_roll_retires` from migration 5).
+  Two different people sign every retire; never accept one name or one key twice, never add a route that changes or
+  removes a retire, never put a private key, token or shared secret in the approver file (a change to it is a reviewed
+  commit the CTO approves). A retire only takes proofs away on the guard side (`ledgerView`); keep it that way
+  (`ci/scripts/migration-retire.test.mjs`). Migrations 4 and 5 never change once applied. `deploy-retire.test.ts` holds
+  the rules; runbook `docs/runbooks/ci.md` 8a holds the recovery path.
 
 ## PII
 
@@ -45,6 +53,7 @@
 | Operator user ids, change reasons     | `*.updated_by`, `override_history`      | internal | reasons are operator-entered free text; may name an academy            |
 | Academy name, slug, logo, brand colour | none (composed from tenancy per request) | public   | public by design (Requirement 3.6); no members, plan or contact details |
 | Deploy roll ledger: commit shas, Encore deploy ids, migration file names, SHA-256 hashes, applied versions | `deploy_rolls`, `deploy_roll_trees` | internal | platform data, no person or academy; written / read only with DeployGuardToken; append-only |
+| Ledger retires: record id + digest, a staff-typed reason, the two approvers' handles, SSH key fingerprints and signatures | `deploy_roll_retires` | internal | staff handles only (no email, no academy); written / read only with DeployGuardToken; append-only; signatures and fingerprints are public by design |
 
 No person data is stored or served beyond ids; the bootstrap rate-limit counters (every request,
 and hinted requests) keep only a salted hash of the caller's address for two minutes.

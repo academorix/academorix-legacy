@@ -467,7 +467,7 @@ export function deployVerdict({
     });
     const view = ledger
       ? ledgerView({
-          records: ledger.records,
+          records: ledgerTimeline(ledger),
           trees: ledger.trees,
           name: db.name,
           confirm: (record) => confirmRecord(record, db.name),
@@ -624,7 +624,21 @@ function numberOf(file) {
 }
 
 /**
- * The ledger's view of ONE database, from its records in ledger order:
+ * The records and the retired ones (ACA-2851 r4) in ledger order: a retired record is a `{ id, retired, databases }`
+ * entry with no database, which `ledgerView` reads as a record that read nothing and that takes every earlier proof
+ * away (never a refusal).
+ */
+export function ledgerTimeline(ledger) {
+  const retired = (ledger.retired ?? []).map((r) => ({
+    id: r.id,
+    retired: r,
+    databases: new Map(),
+  }));
+  return [...ledger.records, ...retired].sort((a, b) => a.id - b.id);
+}
+
+/**
+ * The ledger's view of ONE database, from its records in ledger order (retired ones included, see `ledgerTimeline`):
  *   - `boundary`: the applied version of the first record that read it (a database with no migration yet counts 0).
  *     At or below it, history is older than the ledger (git inference decides); above it, the ledger;
  *   - `intervals`: every version the database moved past after the boundary, as (from, to] ranges, each owned by the
@@ -633,7 +647,8 @@ function numberOf(file) {
  *     went above the record's highest file, or a record in between could not read the database): something the
  *     ledger did not record (a failed roll that migrated, a path that writes no record) moved it, and git decides;
  *   - `entries`: number → every distinct (file, sha256) any record carried for this database (the hash rule);
- *   - `last`: the applied version of the last record that read it.
+ *   - `last`: the applied version of the last record that read it;
+ *   - `restarted`: the id of the record at which the view last started again (a rebuilt database), else null.
  * An applied version that goes DOWN between two records (the database was rebuilt) starts the view again there.
  *
  * A record's env, sha, deploy id and applied versions are the server's own (it records only the build it serves);
@@ -655,6 +670,7 @@ export function ledgerView({
   let intervals = [];
   let entries = new Map();
   let mismatches = [];
+  let restarted = null;
   const notes = [];
   const add = (record, files) => {
     for (const f of files) {
@@ -667,6 +683,20 @@ export function ledgerView({
     }
   };
   for (const record of records) {
+    if (record.retired) {
+      // ACA-2851 r4: a retired record takes proofs away and never adds one. Nothing it says is used (no files, no
+      // applied version, no mismatch): it reads like a record that could not read the database, so the next record's
+      // movement is "unrecorded" (git decides that range). No proof that a file ran survives it: every range recorded
+      // before it keeps its power to REFUSE (a roll that moved past a number without a file for it) but loses its power
+      // to prove a file ran (`confirmed: false`: git decides those files). What the other records hold for the hash
+      // rule, and their mismatches, stay. So after a retire every file that passes is one git history alone passes or
+      // one a remaining, git-confirmed record later than every retire proves, exactly as before the retire; and every
+      // refusal a range before the first retire made stays (ci/scripts/migration-retire.test.mjs proves both over
+      // generated ledgers).
+      intervals = intervals.map((iv) => ({ ...iv, confirmed: false, beforeRetire: true }));
+      pending = true;
+      continue;
+    }
     const d = record.databases.get(name);
     if (!d) continue;
     const files = trees.get(d.tree) ?? [];
@@ -683,6 +713,7 @@ export function ledgerView({
       intervals = [];
       entries = new Map();
       mismatches = [];
+      restarted = record.id;
     }
     add(record, files);
     if (a === null) {
@@ -715,7 +746,7 @@ export function ledgerView({
     }
     pending = false;
   }
-  return { boundary, first, last: h, pending, intervals, entries, mismatches, notes };
+  return { boundary, first, last: h, pending, intervals, entries, mismatches, notes, restarted };
 }
 
 /**
@@ -783,7 +814,13 @@ export function ledgerJudge({ db, entries, highest: top, inferred, view, hashOf 
       continue;
     }
     if (iv.confirmed) applied.push(e);
-    else byInference(e, "the ledger record is not confirmed by git");
+    else
+      byInference(
+        e,
+        iv.beforeRetire
+          ? "a later ledger record is retired, so this range proves no file ran"
+          : "the ledger record is not confirmed by git",
+      );
   }
   let summary = null;
   if (stale)

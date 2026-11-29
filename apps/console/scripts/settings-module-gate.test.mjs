@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 
 import {
+  FLAG_GATED_SETTING_KEYS,
   PREPARE_FIRST_KEYS,
   permissionOffered,
   settingOffered,
@@ -44,7 +45,42 @@ test("external sharing and the Buffer key are never offered while off", () => {
 });
 
 test("every community key is offered once the community is on", () => {
-  for (const k of keys) assert.equal(settingOffered(k, on), true, k);
+  for (const k of keys.filter((x) => !FLAG_GATED_SETTING_KEYS.has(x)))
+    assert.equal(settingOffered(k, on), true, k);
+});
+
+/* Academy quick reactions (ACA-1839): behind `comms.quickReactions`, off everywhere. */
+test("a flag-gated key is offered only with its flag on, whatever the module", () => {
+  for (const k of ["community.quickReactions", "messaging.quickReactions"]) {
+    assert.equal(FLAG_GATED_SETTING_KEYS.get(k), "comms.quickReactions");
+    assert.equal(settingOffered(k, on), false, `${k} without a flag answer`);
+    assert.equal(
+      settingOffered(k, on, () => false),
+      false,
+      `${k} with the flag off`,
+    );
+  }
+  assert.equal(
+    settingOffered("messaging.quickReactions", off, () => true),
+    true,
+  );
+  assert.equal(
+    settingOffered("community.quickReactions", on, () => true),
+    true,
+  );
+  assert.equal(
+    settingOffered("community.quickReactions", off, () => true),
+    false,
+  );
+});
+
+test("the flag-gated keys are the ones the services register", () => {
+  const messaging = readFileSync(
+    resolve(import.meta.dirname, "../../../services/comms/messaging/settings-definitions.ts"),
+    "utf8",
+  );
+  assert.match(definitions, /QUICK_REACTIONS_KEY = "community\.quickReactions"/);
+  assert.match(messaging, /QUICK_REACTIONS_KEY = "messaging\.quickReactions"/);
 });
 
 test("other modules' keys are untouched", () => {

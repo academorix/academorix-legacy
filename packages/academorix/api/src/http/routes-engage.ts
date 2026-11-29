@@ -161,6 +161,22 @@ export const ENGAGE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  messagingQuickReactions: {
+    service: "messaging",
+    endpoint: "GET /messages/quick-reactions",
+    impl: (c) => () => wire(c.enc.messaging.messagingQuickReactions()),
+  },
+  updateMessagingQuickReactions: {
+    service: "messaging",
+    endpoint: "PUT /messages/quick-reactions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.updateMessagingQuickReactions({
+          idempotencyKey: i.idempotencyKey,
+          reactions: [...i.reactions],
+        }),
+      ),
+  },
   editMessage: {
     service: "messaging",
     endpoint: "PATCH /messages/:messageId",

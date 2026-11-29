@@ -35,6 +35,7 @@ import type {
   FileDraft,
   Id,
   Iso,
+  QuickReactionsView,
 } from "@academorix/domain";
 
 import type { Idempotent } from "./idempotency";
@@ -487,6 +488,21 @@ export interface CommunityApi {
   setReaction(
     input: Idempotent & { targetType: CommunityTarget; targetId: string; emoji: string | null },
   ): Promise<{ reactions: readonly CommunityReactionSummary[] }>;
+  /**
+   * `GET /community/quick-reactions` (ACA-1839): the academy's three quick reactions, the list to
+   * pick from and whether the caller may change them (`canManage`, the server's answer).
+   * `failed_precondition` (`comms_quick_reactions_off`) while `comms.quickReactions` is off.
+   * `communityHome.quickReactions` carries the same three while it is on.
+   */
+  communityQuickReactions(): Promise<QuickReactionsView>;
+  /**
+   * `PUT /community/quick-reactions` (ACA-1839): staff with `settings.tenant.edit` at the academy
+   * set exactly three different reactions from `choices` (`comms_quick_reactions_invalid`
+   * otherwise). Audited with the emoji only; refused while the flag is off.
+   */
+  updateCommunityQuickReactions(
+    input: Idempotent & { reactions: readonly string[] },
+  ): Promise<QuickReactionsView>;
 
   communityFollows(): Promise<readonly string[]>;
   setFollow(input: Idempotent & { scopePath: string; on: boolean }): Promise<readonly string[]>;

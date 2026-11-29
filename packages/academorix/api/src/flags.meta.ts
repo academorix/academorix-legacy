@@ -889,4 +889,10 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "Assistant quality modes (AI-L7), off until an operator turns them on per academy",
     removal: "ACA-1515",
   },
+  "comms.quickReactions": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "academy quick reactions (L3), off until an operator turns them on per academy",
+    removal: "ACA-1839",
+  },
 };

@@ -49,6 +49,37 @@ export namespace lib {
         extras: string[]
     }
 
+    /**
+     * The wire shape of both GET and PUT (explicit unions: the Encore parser reads wire types).
+     */
+    export interface QuickReactionsWire {
+        surface: "community" | "messaging"
+        /**
+         * The three in effect, in the order they show.
+         */
+        reactions: string[]
+
+        /**
+         * Every reaction the academy may pick, in picker order.
+         */
+        choices: string[]
+
+        /**
+         * How many to pick (3).
+         */
+        count: number
+
+        /**
+         * The academy shows the surface's default three.
+         */
+        isDefault: boolean
+
+        /**
+         * The caller may change the set (`settings.tenant.edit` at the academy).
+         */
+        canManage: boolean
+    }
+
     export interface WorkflowRunDetailWire {
         run: WorkflowRunWire
         steps: WorkflowStepWire[]

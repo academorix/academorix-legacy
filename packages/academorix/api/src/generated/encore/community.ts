@@ -7,6 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, StreamIn, BaseClient } from "./base";
+import type { lib } from "./lib";
 
 /**
  * community (spec 055) — the academy's members-only space: a feed (posts, status posts, shares
@@ -586,6 +587,14 @@ export namespace community {
         videoConsent: boolean
     }
 
+    export interface UpdateCommunityQuickReactionsRequest {
+        idempotencyKey: string
+        /**
+         * Exactly three different reactions from `choices`, in the order they show.
+         */
+        reactions: string[]
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -605,6 +614,7 @@ export namespace community {
             this.communityOversight = this.communityOversight.bind(this)
             this.communityOversightPost = this.communityOversightPost.bind(this)
             this.communityPost = this.communityPost.bind(this)
+            this.communityQuickReactions = this.communityQuickReactions.bind(this)
             this.communityReadiness = this.communityReadiness.bind(this)
             this.communityStories = this.communityStories.bind(this)
             this.communityTaggable = this.communityTaggable.bind(this)
@@ -625,6 +635,7 @@ export namespace community {
             this.setReaction = this.setReaction.bind(this)
             this.startLiveSession = this.startLiveSession.bind(this)
             this.stream = this.stream.bind(this)
+            this.updateCommunityQuickReactions = this.updateCommunityQuickReactions.bind(this)
             this.updatePost = this.updatePost.bind(this)
             this.viewStory = this.viewStory.bind(this)
         }
@@ -880,6 +891,12 @@ export namespace community {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/community/posts/${encodeURIComponent(postId)}`)
             return await resp.json() as PostWire
+        }
+
+        public async communityQuickReactions(): Promise<lib.QuickReactionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/quick-reactions`)
+            return await resp.json() as lib.QuickReactionsWire
         }
 
         /**
@@ -1395,6 +1412,22 @@ export namespace community {
          */
         public async stream(): Promise<StreamIn<CommunityFrame>> {
             return await this.baseClient.createStreamIn(`/community/stream`)
+        }
+
+        public async updateCommunityQuickReactions(params: UpdateCommunityQuickReactionsRequest): Promise<lib.QuickReactionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reactions: params.reactions,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/quick-reactions`, JSON.stringify(body), {headers})
+            return await resp.json() as lib.QuickReactionsWire
         }
 
         /**

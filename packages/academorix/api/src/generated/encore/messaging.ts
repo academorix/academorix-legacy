@@ -276,6 +276,14 @@ export namespace messaging {
         archived: boolean
     }
 
+    export interface UpdateMessagingQuickReactionsRequest {
+        idempotencyKey: string
+        /**
+         * Exactly three different reactions from `choices`, in the order they show.
+         */
+        reactions: string[]
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -289,6 +297,7 @@ export namespace messaging {
             this.messageContacts = this.messageContacts.bind(this)
             this.messageInbox = this.messageInbox.bind(this)
             this.messageThread = this.messageThread.bind(this)
+            this.messagingQuickReactions = this.messagingQuickReactions.bind(this)
             this.muteThread = this.muteThread.bind(this)
             this.pinThread = this.pinThread.bind(this)
             this.previewThread = this.previewThread.bind(this)
@@ -301,6 +310,7 @@ export namespace messaging {
             this.startGroup = this.startGroup.bind(this)
             this.startThread = this.startThread.bind(this)
             this.stream = this.stream.bind(this)
+            this.updateMessagingQuickReactions = this.updateMessagingQuickReactions.bind(this)
         }
 
         /**
@@ -441,6 +451,12 @@ export namespace messaging {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/messages/threads/${encodeURIComponent(threadId)}`)
             return await resp.json() as ThreadDetailWire
+        }
+
+        public async messagingQuickReactions(): Promise<lib.QuickReactionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/quick-reactions`)
+            return await resp.json() as lib.QuickReactionsWire
         }
 
         /**
@@ -776,6 +792,22 @@ export namespace messaging {
          */
         public async stream(): Promise<StreamIn<MessagingFrame>> {
             return await this.baseClient.createStreamIn(`/messaging/stream`)
+        }
+
+        public async updateMessagingQuickReactions(params: UpdateMessagingQuickReactionsRequest): Promise<lib.QuickReactionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reactions: params.reactions,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messages/quick-reactions`, JSON.stringify(body), {headers})
+            return await resp.json() as lib.QuickReactionsWire
         }
     }
 }

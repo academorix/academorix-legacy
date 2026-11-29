@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1lgzrns";
+export const SETTINGS_REGISTRY_FINGERPRINT = "e29xbu";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -102,6 +102,7 @@ export type SettingKey =
   | "community.posting.athletes"
   | "community.posting.guardians"
   | "community.preModeration"
+  | "community.quickReactions"
   | "community.reportThreshold"
   | "consent.photo.reaskUnversioned"
   | "console.autoClose"
@@ -201,6 +202,7 @@ export type SettingKey =
   | "messaging.editWindowMinutes"
   | "messaging.linkPreviews"
   | "messaging.pushPreviews"
+  | "messaging.quickReactions"
   | "minor.messaging.guardianCopy"
   | "minor.messaging.peers"
   | "minor.ownLogin.minAge"
@@ -534,6 +536,7 @@ export interface SettingValues {
   "community.posting.athletes": boolean;
   "community.posting.guardians": boolean;
   "community.preModeration": boolean;
+  "community.quickReactions": string[];
   "community.reportThreshold": number;
   "consent.photo.reaskUnversioned": boolean;
   "console.autoClose": "off" | "5" | "10" | "20";
@@ -633,6 +636,7 @@ export interface SettingValues {
   "messaging.editWindowMinutes": number;
   "messaging.linkPreviews": boolean;
   "messaging.pushPreviews": boolean;
+  "messaging.quickReactions": string[];
   "minor.messaging.guardianCopy": boolean;
   "minor.messaging.peers": boolean;
   "minor.ownLogin.minAge": number;
@@ -3127,6 +3131,28 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "community",
     "order": 5
   }),
+  "community.quickReactions": /* @__PURE__ */ formMeta("community.quickReactions", {
+    "module": "community",
+    "type": "string[]",
+    "default": [
+      "❤️",
+      "👏",
+      "🔥"
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "community",
+      "reaction",
+      "emoji",
+      "quick"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 13,
+    "customPage": "quickReactions"
+  }),
   "community.reportThreshold": /* @__PURE__ */ formMeta("community.reportThreshold", {
     "module": "community",
     "type": "integer",
@@ -5391,6 +5417,29 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "messaging",
     "order": 2
+  }),
+  "messaging.quickReactions": /* @__PURE__ */ formMeta("messaging.quickReactions", {
+    "module": "messaging",
+    "type": "string[]",
+    "default": [
+      "👍",
+      "❤️",
+      "😂"
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "message",
+      "chat",
+      "reaction",
+      "emoji",
+      "quick"
+    ],
+    "page": "general",
+    "group": "messaging",
+    "order": 4,
+    "customPage": "quickReactions"
   }),
   "minor.messaging.guardianCopy": /* @__PURE__ */ formMeta("minor.messaging.guardianCopy", {
     "module": "messaging",
@@ -10861,6 +10910,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.community.posting.guardians.description",
   "setting.community.preModeration",
   "setting.community.preModeration.description",
+  "setting.community.quickReactions",
+  "setting.community.quickReactions.description",
   "setting.community.reportThreshold",
   "setting.community.reportThreshold.description",
   "setting.consent.photo.reaskUnversioned",
@@ -11034,6 +11085,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.messaging.linkPreviews.description",
   "setting.messaging.pushPreviews",
   "setting.messaging.pushPreviews.description",
+  "setting.messaging.quickReactions",
+  "setting.messaging.quickReactions.description",
   "setting.minor.messaging.guardianCopy",
   "setting.minor.messaging.guardianCopy.description",
   "setting.minor.messaging.peers",

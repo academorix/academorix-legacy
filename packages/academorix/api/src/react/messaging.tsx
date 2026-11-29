@@ -83,6 +83,8 @@ export const messagingKeys = {
   preview: (ids: readonly string[], group = false) =>
     ["messages", "preview", group ? "group" : "direct", [...ids].sort().join(",")] as const,
   search: (q: string) => ["messages", "search", q] as const,
+  /** The academy's three quick reactions under a message (ACA-1839). */
+  quickReactions: () => ["messages", "quick-reactions"] as const,
 };
 
 function useMessagingWrite<K extends keyof AcademorixClient>(method: K) {
@@ -175,6 +177,25 @@ export const useHideMessage = () => useMessagingWrite("hideMessage");
 export const useMuteThread = () => useMessagingWrite("muteThread");
 /** Add / remove the caller's reaction (`on`). */
 export const useReactToMessage = () => useMessagingWrite("reactToMessage");
+/**
+ * The academy's three quick reactions under a message, the list to pick from and `canManage`
+ * (ACA-1839). Pass `enabled = false` unless the `comms.quickReactions` flag is on: the server
+ * refuses while it is off, and the reaction bar keeps its standard set then.
+ */
+export const useMessagingQuickReactions = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: messagingKeys.quickReactions(),
+    queryFn: () => api.messagingQuickReactions(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    staleTime: 60_000,
+    enabled,
+  });
+};
+/** Staff with `settings.tenant.edit` set the three (ACA-1839); idempotent, refreshes messages. */
+export const useUpdateMessagingQuickReactions = () =>
+  useMessagingWrite("updateMessagingQuickReactions");
 /** The sender edits inside the academy's edit window; the original is kept. */
 export const useEditMessage = () => useMessagingWrite("editMessage");
 export const usePinThread = () => useMessagingWrite("pinThread");

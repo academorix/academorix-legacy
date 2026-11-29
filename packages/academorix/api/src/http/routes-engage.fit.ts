@@ -54,6 +54,17 @@ export const ENGAGE_ROUTE_SERVES = {
   markThreadRead: fits<Serves<Wire<"messaging", "markThreadRead">, Out<"markThreadRead">>>(true),
   muteThread: fits<Serves<Wire<"messaging", "muteThread">, Out<"muteThread">>>(true),
   reactToMessage: fits<Serves<Wire<"messaging", "reactToMessage">, Out<"reactToMessage">>>(true),
+  messagingQuickReactions:
+    fits<Serves<Wire<"messaging", "messagingQuickReactions">, Out<"messagingQuickReactions">>>(
+      true,
+    ),
+  updateMessagingQuickReactions:
+    fits<
+      Serves<
+        Wire<"messaging", "updateMessagingQuickReactions">,
+        Out<"updateMessagingQuickReactions">
+      >
+    >(true),
   editMessage: fits<Serves<Wire<"messaging", "editMessage">, Out<"editMessage">>>(true),
   pinThread: fits<Serves<Wire<"messaging", "pinThread">, Out<"pinThread">>>(true),
   archiveThread: fits<Serves<Wire<"messaging", "archiveThread">, Out<"archiveThread">>>(true),

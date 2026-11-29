@@ -24,6 +24,7 @@ import type {
   LinkPreview,
   MuteChoice,
   ParticipantKind,
+  QuickReactionsView,
   ReactionSummary,
   Receipt,
   ReplyQuote,
@@ -228,6 +229,21 @@ export interface MessagingApi {
   reactToMessage(
     input: Idempotent & { messageId: Id<"message">; emoji: string; on: boolean },
   ): Promise<{ reactions: readonly ReactionSummary[] }>;
+  /**
+   * `GET /messages/quick-reactions` (ACA-1839): the academy's three quick reactions under a
+   * message, the list to pick from and whether the caller may change them (`canManage`, the
+   * server's answer). `failed_precondition` (`comms_quick_reactions_off`) while
+   * `comms.quickReactions` is off: show the standard set then.
+   */
+  messagingQuickReactions(): Promise<QuickReactionsView>;
+  /**
+   * `PUT /messages/quick-reactions` (ACA-1839): staff with `settings.tenant.edit` at the academy
+   * set exactly three different reactions from `choices` (`comms_quick_reactions_invalid`
+   * otherwise). Audited with the emoji only; refused while the flag is off.
+   */
+  updateMessagingQuickReactions(
+    input: Idempotent & { reactions: readonly string[] },
+  ): Promise<QuickReactionsView>;
   /** The sender rewrites their message inside the edit window; the original is kept. */
   editMessage(input: Idempotent & { messageId: Id<"message">; body: string }): Promise<MessageView>;
   /** Pin / unpin a thread in the caller's own list. */

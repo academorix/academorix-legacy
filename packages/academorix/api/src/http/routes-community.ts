@@ -199,6 +199,22 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  communityQuickReactions: {
+    service: "community",
+    endpoint: "GET /community/quick-reactions",
+    impl: (c) => () => wire(c.enc.community.communityQuickReactions()),
+  },
+  updateCommunityQuickReactions: {
+    service: "community",
+    endpoint: "PUT /community/quick-reactions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.community.updateCommunityQuickReactions({
+          idempotencyKey: i.idempotencyKey,
+          reactions: [...i.reactions],
+        }),
+      ),
+  },
   communityFollows: {
     service: "community",
     endpoint: "GET /community/follows",

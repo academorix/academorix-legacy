@@ -1819,6 +1819,16 @@ export const CAPABILITY_FLAGS = {
    * any mode sent. Never in an all-on list.
    */
   "ai.assistant.qualityModes": offEverywhere("Academorix AI: Assistant quality modes", true),
+  /**
+   * Academy quick reactions (L3, ACA-1839): the academy picks the three reactions its members tap
+   * first in the Community and under messages (Settings keys `community.quickReactions` and
+   * `messaging.quickReactions`). Off in every environment until a Platform Operator turns it on for
+   * one academy or for all (ideas workflow, owner 28 Nov: built behind its own flag, off). The server
+   * enforces it: `community.communityQuickReactions` / `updateCommunityQuickReactions` and
+   * `messaging.messagingQuickReactions` / `updateMessagingQuickReactions` refuse while it is off, and
+   * `communityHome.quickReactions` keeps the standard six. Never in an all-on list.
+   */
+  "comms.quickReactions": offEverywhere("Comms: academy quick reactions", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

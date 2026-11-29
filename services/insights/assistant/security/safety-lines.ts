@@ -60,6 +60,7 @@ export type ToolRefusal =
   | "signature"
   | "consent"
   | "message_send"
+  | "channel_text"
   | "special_field";
 
 /** Services no row of which is ever a tool. */
@@ -105,6 +106,16 @@ const NEVER_PATTERNS: readonly { refusal: ToolRefusal; re: RegExp }[] = [
   },
 ];
 
+/**
+ * The never-pattern a text crosses (a row's key, name and path, or an answer field's name), or
+ * null. The output allow-lists (security/tool-output.ts) apply it to every answer field too, so a
+ * `pickupList` or a `consentStatus` never reaches the model through an eligible row.
+ */
+export function neverLineOf(words: string): ToolRefusal | null {
+  for (const p of NEVER_PATTERNS) if (p.re.test(words)) return p.refusal;
+  return null;
+}
+
 /** The service of a catalogue row (`care/medical` for `services/care/medical/api.ts`). */
 export function rowService(row: Pick<CatalogueRow, "source">): string {
   const parts = row.source.split("/");
@@ -133,7 +144,8 @@ export function toolRowRefusal(
   if (NEVER_TOOL_SERVICES.includes(rowService(row))) return "service_never";
   if (row.endpoint.method?.toUpperCase() === "DELETE") return "delete";
   const words = [row.key, row.name, row.endpoint.path ?? "", row.tool?.name ?? ""].join(" ");
-  for (const p of NEVER_PATTERNS) if (p.re.test(words)) return p.refusal;
+  const line = neverLineOf(words);
+  if (line) return line;
   if ((row.tool?.fields ?? []).some((f) => specialFields.has(f))) return "special_field";
   return null;
 }
@@ -143,4 +155,76 @@ export function toolKind(row: CatalogueRow): "read" | "approved_act" | null {
   if (row.write === null || row.riskSource === "unknown") return null;
   if (row.write) return "approved_act";
   return row.risk !== null && READ_RISKS.has(row.risk) ? "read" : null;
+}
+
+// --- channel writes (ACA-2721) -------------------------------------------------------------------
+
+/*
+ * Threat SL: message bodies and message sends are never tools or channel content. The never-patterns
+ * catch a send by its key, name or path (`people.messageLeads`); a write can still send under any
+ * name (`studio.sendStudioPlanToCoaches` starts a Messages conversation with the model's `note`),
+ * so a generated tool is refused as well when:
+ * - its handler reaches the Messages service (`sendsMessages`, read from source by
+ *   tools/scripts/lib/messaging-facts.mjs): `message_send`;
+ * - it reaches people outside the academy's screens (the `external_communication` effect: invites,
+ *   notifications, emails, publishing) and takes an argument of free text (a note, a body, a
+ *   subject, a message, a title …): `channel_text`. The model never writes what a channel carries.
+ */
+
+/** Argument names (any letter case, or a camelCase ending) whose value is text a person reads. */
+const TEXT_ARGUMENT =
+  /^(note|notes|body|subject|message|messages|text|comment|comments|content|caption|description|details|summary|reason|title|headline|intro|greeting|copy|html|markdown|prompt|question|answer|preview)$|[a-z0-9](Note|Notes|Body|Subject|Message|Messages|Text|Comment|Comments|Content|Caption|Description|Details|Summary|Reason|Title|Headline|Intro|Greeting|Copy|Html|Markdown|Preview)$/i;
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Whether a schema node can hold free text: a string (or string list) that is not an enum or const. */
+function holdsText(s: Record<string, unknown>): boolean {
+  if (Array.isArray(s.enum) || s.const !== undefined) return false;
+  const types = typeof s.type === "string" ? [s.type] : Array.isArray(s.type) ? s.type : [];
+  if (types.includes("string")) return true;
+  if (types.includes("array") && isObject(s.items)) return holdsText(s.items);
+  const alts = [s.anyOf, s.oneOf].find(Array.isArray);
+  return alts ? alts.some((a) => isObject(a) && holdsText(a)) : types.length === 0;
+}
+
+/**
+ * The argument paths of an input schema (JSON Schema, as the manifest writes it) that take free
+ * text (`note`, `blocks[].notes`, `certificate.body`), at any depth. Pure.
+ */
+export function textArgumentPaths(schema: unknown, path = "", depth = 0): string[] {
+  if (!isObject(schema) || depth > 8) return [];
+  const out: string[] = [];
+  if (isObject(schema.properties))
+    for (const [k, v] of Object.entries(schema.properties)) {
+      const at = path ? `${path}.${k}` : k;
+      if (TEXT_ARGUMENT.test(k) && isObject(v) && holdsText(v)) out.push(at);
+      out.push(...textArgumentPaths(v, at, depth + 1));
+    }
+  if (isObject(schema.items)) out.push(...textArgumentPaths(schema.items, `${path}[]`, depth + 1));
+  for (const alts of [schema.anyOf, schema.oneOf, schema.allOf])
+    if (Array.isArray(alts))
+      for (const a of alts) out.push(...textArgumentPaths(a, path, depth + 1));
+  return [...new Set(out)];
+}
+
+/** What a channel-write check reads of a tool: its write flag, effects, input and sends. */
+export interface ChannelWriteFacts {
+  write: boolean | null;
+  effects: readonly string[];
+  input: unknown;
+  /**
+   * Its handler reaches the Messages service. The manifest reads it from source and counts a source
+   * it can't read as a send; the table and the runtime see only rows that passed.
+   */
+  sendsMessages?: boolean;
+}
+
+/** Why this write can never be a tool as a channel write, or null (a read is never one). */
+export function channelWriteRefusal(t: ChannelWriteFacts): ToolRefusal | null {
+  if (t.write !== true) return null;
+  if (t.sendsMessages === true) return "message_send";
+  if (t.effects.includes("external_communication") && textArgumentPaths(t.input).length)
+    return "channel_text";
+  return null;
 }

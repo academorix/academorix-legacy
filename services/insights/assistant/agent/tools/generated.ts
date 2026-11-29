@@ -10,14 +10,15 @@ import {
 } from "../../confirm-rule";
 import { tenantArgumentPaths } from "../../security/deputy-rules";
 import {
+  channelWriteRefusal,
   toolKind,
   toolRowRefusal,
   type CatalogueRow,
   type ToolRefusal,
 } from "../../security/safety-lines";
 import {
+  fieldPathRefusal,
   guardModelFacts,
-  outputFieldRefusal,
   pickAllowed,
   withoutHiddenCharacters,
   type FactsGuardReport,
@@ -38,8 +39,10 @@ import type { ApprovalPreview } from "../types";
  *   documents and signatures, messaging, marketing, audit, identity, support) and every
  *   never-pattern (payroll and bank, exports, pickup, consents, message sends, deletes, secrets)
  *   are refused by `toolRowRefusal`, again on every use (`generatedToolRefusal`), whatever the
- *   table says. A tool on by default, an output field that crosses a line or an argument naming a
- *   tenant is refused the same way.
+ *   table says. A tool on by default, an output field that crosses a line (judged by its path:
+ *   a bare `name` under `taggedAthletes` or at the top of a visitor's answer is a person's, a
+ *   `pickupList` is on a never line), an argument naming a tenant, or a write that reaches people
+ *   outside the app with text the model writes (`channelWriteRefusal`) is refused the same way.
  * - Never for an athlete under 18 or a role that gets no AI (medical, safeguarding).
  * - Off unless switched on: the flag `ai.tools.generated` (off in production) AND the academy's
  *   own list `ai.tools.generated.on` (empty by default), then the person's iam permissions, the
@@ -145,11 +148,16 @@ export type GeneratedSpecRefusal =
   | "tenant_argument"
   | "field_refused";
 
+/** The endpoint's name of a catalogue key (`checkInVisitor` of `frontdesk.checkInVisitor`). */
+export function endpointOf(key: string): string {
+  return key.slice(key.indexOf(".") + 1);
+}
+
 /** The catalogue row a spec stands for, so the safety lines judge it as they judge the catalogue. */
 export function specRow(spec: GeneratedToolSpec): CatalogueRow {
   return {
     key: spec.key,
-    name: spec.key.slice(spec.key.indexOf(".") + 1),
+    name: endpointOf(spec.key),
     source: spec.source,
     write: spec.write,
     risk: spec.risk,
@@ -177,8 +185,10 @@ function schemaSkeleton(s: JsonSchemaNode | undefined, depth = 0): unknown {
 /**
  * Why this spec can never be a tool, or null. Runs the catalogue's safety lines over the spec as a
  * row, plus what a table entry adds: the kind must be the one the lines give, it must be off by
- * default, no argument may name a tenant or scope, and no allow-listed field may cross a line.
- * The service's special fields (docs/privacy/field-classes.json) are applied by the manifest.
+ * default, no argument may name a tenant or scope, a write that reaches people outside the app
+ * may take no free text (`channel_text`), and no allow-listed field may cross a line where it
+ * sits (`fieldPathRefusal`). The service's special fields (docs/privacy/field-classes.json) and a
+ * handler that reaches Messages are applied by the manifest.
  */
 export function generatedToolRefusal(spec: GeneratedToolSpec): GeneratedSpecRefusal | null {
   const row = specRow(spec);
@@ -189,10 +199,15 @@ export function generatedToolRefusal(spec: GeneratedToolSpec): GeneratedSpecRefu
   if (kind !== spec.kind) return "kind_mismatch";
   if (spec.default !== false) return "on_by_default";
   if (tenantArgumentPaths(schemaSkeleton(spec.input)).length) return "tenant_argument";
+  const channel = channelWriteRefusal({
+    write: spec.write,
+    effects: spec.effects,
+    input: spec.input,
+  });
+  if (channel) return channel;
   const none = { special: new Set<string>(), personal: new Set<string>() };
-  for (const f of spec.fields)
-    for (const key of f.replace(/\[\]/g, "").split("."))
-      if (!key || outputFieldRefusal(key, none)) return "field_refused";
+  const endpoint = endpointOf(spec.key);
+  for (const f of spec.fields) if (fieldPathRefusal(f, none, endpoint)) return "field_refused";
   return null;
 }
 

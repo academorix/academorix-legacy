@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  endpointPlace,
+  fieldPathRefusal,
   guardModelFacts,
   isFileObject,
   isFreeTextKey,
   isHiddenCodePoint,
+  isLabelContainerKey,
+  isPersonContainerKey,
   isPersonObject,
   outputAllowList,
   outputFieldRefusal,
@@ -199,7 +203,15 @@ describe("an answer field a generated tool may never hand the model", () => {
       "username",
     ])
       expect(outputFieldRefusal(k, NONE), k).toBe("person_name");
-    expect(outputFieldRefusal("name", NONE)).toBeNull();
+    // A bare name, title or label stays only on a thing staff label (fail closed).
+    for (const k of ["name", "title", "subtitle", "label", "age"]) {
+      expect(outputFieldRefusal(k, NONE), k).toBe("person_name");
+      expect(outputFieldRefusal(k, NONE, { onLabel: false }), k).toBe("person_name");
+      expect(outputFieldRefusal(k, NONE, { onLabel: true }), k).toBeNull();
+      expect(outputFieldRefusal(k, NONE, { onLabel: true, onPerson: true }), k).toBe("person_name");
+    }
+    // `shortName` reads as a person's name by its prefix, wherever it sits.
+    expect(outputFieldRefusal("shortName", NONE, { onLabel: true })).toBe("person_name");
     expect(outputFieldRefusal("name", NONE, { onPerson: true })).toBe("person_name");
     expect(outputFieldRefusal("label", NONE, { onPerson: true })).toBe("person_name");
     expect(outputFieldRefusal("age", NONE, { onPerson: true })).toBe("person_name");
@@ -218,7 +230,6 @@ describe("an answer field a generated tool may never hand the model", () => {
       "fromBranchName",
       "homeTeamName",
       "templateName",
-      "title",
       "status",
       "startsAt",
       "amountMinor",
@@ -281,9 +292,82 @@ describe("an answer field a generated tool may never hand the model", () => {
     expect(isPersonObject("author", ["x"])).toBe(true);
     expect(isPersonObject(null, ["userId", "name"])).toBe(true);
     expect(isPersonObject("sessions", ["id", "title"])).toBe(false);
+    // camelCase compounds by their last word, and a qualified person's id beside it (D1, D4).
+    expect(isPersonObject("taggedAthletes", ["id", "name"])).toBe(true);
+    expect(isPersonObject("familyMembers", ["id"])).toBe(true);
+    expect(isPersonObject("matches", ["id", "name", "payerUserId"])).toBe(true);
+    expect(isPersonObject(null, ["id", "name", "hostUserId"])).toBe(true);
+    expect(isPersonObject("homeTeam", ["id", "name"])).toBe(false);
     expect(isFileObject("attachments", ["id"])).toBe(true);
     expect(isFileObject(null, ["id", "mime", "name"])).toBe(true);
     expect(isFileObject("teams", ["id", "name"])).toBe(false);
+  });
+});
+
+describe("where a key sits decides whether a bare name or title may stay", () => {
+  it("person containers, camelCase compounds included", () => {
+    for (const k of [
+      "athletes",
+      "taggedAthletes",
+      "visitor",
+      "invites",
+      "assignedCoach",
+      "familyMembers",
+      "guests",
+    ])
+      expect(isPersonContainerKey(k), k).toBe(true);
+    for (const k of ["teams", "homeTeam", "items", "matches", "pickupList", "audience"])
+      expect(isPersonContainerKey(k), k).toBe(false);
+  });
+
+  it("label containers: teams, venues, sessions and the like, never a person or a generic list", () => {
+    for (const k of ["teams", "homeTeam", "venue", "sessions", "todaySession", "scheduleSpaces"])
+      expect(isLabelContainerKey(k), k).toBe(true);
+    for (const k of ["items", "matches", "invites", "taggedAthletes", "pickupList", "audience"])
+      expect(isLabelContainerKey(k), k).toBe(false);
+  });
+
+  it("the top of an answer takes the endpoint's name", () => {
+    expect(endpointPlace("checkInVisitor")).toEqual({ onPerson: true, onLabel: false });
+    expect(endpointPlace("searchStaff")).toEqual({ onPerson: true, onLabel: false });
+    expect(endpointPlace("getTeam")).toEqual({ onPerson: false, onLabel: true });
+    expect(endpointPlace("publishVenue")).toEqual({ onPerson: false, onLabel: true });
+    expect(endpointPlace("deskCheckIn")).toEqual({ onPerson: false, onLabel: false });
+    expect(endpointPlace(null)).toEqual({ onPerson: false, onLabel: false });
+  });
+
+  it("fieldPathRefusal judges each key with its parent's place (the verify's D1, D2, D4)", () => {
+    const refused: [path: string, endpoint: string, why: string][] = [
+      ["taggedAthletes[].name", "updatePost", "person_name"],
+      ["items[].taggedAthletes[].name", "communityOversight", "person_name"],
+      ["arrivals[].pickupList[].name", "deskCheckIn", "safety_line"],
+      ["arrivals[].pickupList[].relationship", "deskCheckIn", "safety_line"],
+      ["name", "checkInVisitor", "person_name"],
+      ["matches[].name", "walkInLookupEndpoint", "person_name"],
+      ["items[].title", "searchStaff", "person_name"],
+      ["invites[].name", "staffInvites", "person_name"],
+      ["title", "deskCheckIn", "person_name"],
+      ["videoConsent.granted", "decideTrialCandidate", "safety_line"],
+      ["", "x", "not_a_path"],
+      ["a..b", "x", "not_a_path"],
+    ];
+    for (const [path, endpoint, why] of refused)
+      expect(fieldPathRefusal(path, NONE, endpoint), path).toBe(why);
+    const kept: [path: string, endpoint: string][] = [
+      ["teams[].name", "listTeams"],
+      ["matches[].todaySession.title", "walkInLookupEndpoint"],
+      ["name", "publishVenue"],
+      ["taggedAthletes[].id", "updatePost"],
+      ["competition.nextFixture.team.name", "competition"],
+      ["[].team.name", "x"],
+    ];
+    for (const [path, endpoint] of kept)
+      expect(fieldPathRefusal(path, NONE, endpoint), path).toBeNull();
+  });
+
+  it("anything on a never line, wherever it sits", () => {
+    for (const k of ["pickupList", "consentStatus", "documentCount", "lastMessageAt"])
+      expect(outputFieldRefusal(k, NONE), k).toBe("safety_line");
   });
 });
 
@@ -324,6 +408,52 @@ describe("outputAllowList over an answer schema", () => {
       "total",
     ]);
     expect(dropped).toEqual({ person_name: 1, free_text: 1 });
+  });
+
+  it("leaves out people's names in the shapes the verify found, and keeps labels", () => {
+    const str = { type: "string" };
+    const named = (extra: Record<string, unknown> = {}) => ({
+      type: "array",
+      items: { type: "object", properties: { id: str, name: str, ...extra } },
+    });
+    const { fields } = outputAllowList(
+      {
+        type: "object",
+        properties: {
+          name: str,
+          taggedAthletes: named(),
+          arrivals: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { athleteId: str, pickupList: named({ relationship: str }) },
+            },
+          },
+          matches: named({ payerUserId: str }),
+          items: { type: "array", items: { type: "object", properties: { id: str, title: str } } },
+          teams: named(),
+          homeTeam: { type: "object", properties: { name: str } },
+        },
+      },
+      undefined,
+      "checkInVisitor",
+    );
+    expect(fields).toEqual([
+      "arrivals[].athleteId",
+      "homeTeam.name",
+      "items[].id",
+      "matches[].id",
+      "matches[].payerUserId",
+      "taggedAthletes[].id",
+      "teams[].id",
+      "teams[].name",
+    ]);
+    // Every derived path passes the path check (the table and runtime re-check it).
+    for (const f of fields) expect(fieldPathRefusal(f, NONE, "checkInVisitor"), f).toBeNull();
+    // At the top of a labelled endpoint's answer a bare name stays.
+    expect(
+      outputAllowList({ type: "object", properties: { name: str } }, undefined, "getTeam").fields,
+    ).toEqual(["name"]);
   });
 
   it("leaves out what the schema can't show: a truncated type or an open map", () => {

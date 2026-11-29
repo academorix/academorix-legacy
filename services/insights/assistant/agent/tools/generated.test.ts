@@ -187,6 +187,43 @@ describe("the safety lines over a spec (threat SL)", () => {
       );
   });
 
+  it("refuses a person's name where it sits, though the field name alone looks harmless", () => {
+    for (const f of [
+      "taggedAthletes[].name",
+      "arrivals[].pickupList[].name",
+      "items[].title",
+      "invites[].name",
+      "name",
+    ])
+      expect(generatedToolRefusal({ ...read, fields: [...read.fields, f] }), f).toBe(
+        "field_refused",
+      );
+    expect(
+      generatedToolRefusal({ ...read, key: "frontdesk.checkInVisitor", fields: ["name"] }),
+    ).toBe("field_refused");
+    expect(generatedToolRefusal({ ...read, fields: [...read.fields, "teams[].name"] })).toBeNull();
+  });
+
+  it("refuses a write that reaches people outside the app with text the model writes", () => {
+    const note = {
+      ...write,
+      key: "studio.sendStudioPlanToCoaches",
+      effects: ["external_communication"],
+      input: {
+        type: "object",
+        properties: { id: { type: "string" }, note: { type: "string", maxLength: 500 } },
+      },
+    };
+    expect(generatedToolRefusal(note)).toBe("channel_text");
+    expect(generatedToolRefusal({ ...note, effects: [] })).toBeNull();
+    expect(
+      generatedToolRefusal({
+        ...note,
+        input: { type: "object", properties: { id: { type: "string" } } },
+      }),
+    ).toBeNull();
+  });
+
   it("an unsafe spec is never offered, even with every switch on", () => {
     const l3 = { ...write, risk: "L3" };
     expect(generatedToolDecision(l3, gateA({ academyOn: new Set([l3.name]) }))).toBe("unsafe");

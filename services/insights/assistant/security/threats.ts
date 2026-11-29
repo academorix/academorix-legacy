@@ -71,6 +71,7 @@ export const THREATS: readonly Threat[] = [
       { module: "security/exfiltration-rules", export: "contactDetailsIn" },
       { module: "security/safety-lines", export: "toolRowRefusal" },
       { module: "security/tool-output", export: "outputAllowList" },
+      { module: "security/tool-output", export: "fieldPathRefusal" },
       { module: "security/tool-output", export: "pickAllowed" },
     ],
     tests: [
@@ -207,6 +208,8 @@ export const THREATS: readonly Threat[] = [
     controls: [
       { module: "security/safety-lines", export: "toolRowRefusal" },
       { module: "security/safety-lines", export: "NEVER_TOOL_SERVICES" },
+      { module: "security/safety-lines", export: "neverLineOf" },
+      { module: "security/safety-lines", export: "channelWriteRefusal" },
       { module: "security/exfiltration-rules", export: "minimiseChildren" },
       { module: "agent/tools/generated", export: "generatedToolRefusal" },
     ],

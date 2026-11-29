@@ -22,6 +22,8 @@
  * The guard reports what it changed (field paths, counts), never the values.
  */
 
+import { neverLineOf } from "./safety-lines";
+
 /** At most this many rows per list in one tool result (plan §5, ACA-2746 policy default). */
 export const PAGE_ROWS = 50;
 
@@ -174,10 +176,16 @@ export function guardModelFacts(value: unknown): GuardedFacts {
  * be:
  *
  * - special or secret (docs/privacy/field-classes.json), or personal there;
- * - a person's name (first, last, full, display, `athleteName` …, or a bare `name` / `label` on a
- *   person: an object under `people`, `athletes`, `author` … or beside a `userId`, `athleteId` …):
- *   a generated tool can't run the AI consent split, so it names nobody and a child is only
- *   counted (the minors rule);
+ * - a person's name (first, last, full, display, `athleteName` …): a generated tool can't run the
+ *   AI consent split, so it names nobody and a child is only counted (the minors rule). A bare
+ *   `name`, `title`, `subtitle`, `label`, `shortName` or `age` stays only on a thing the academy's
+ *   staff label (an object under `team`, `venue`, `sessions`, `homeTeam` …, or at the top of the
+ *   answer of an endpoint named for one: `getTeam`): anywhere else it may be a person's (a
+ *   visitor's `name`, a search hit's `title`) and is left out (fail closed). An object is a
+ *   person's under a person word, camelCase compounds too (`taggedAthletes`, `familyMembers`), or
+ *   beside a person's id (`userId`, `athleteId`, `payerUserId`, `hostUserId` …);
+ * - anything on a never line (security/safety-lines.ts `neverLineOf`): a `pickupList`, a
+ *   `consentStatus`, a `documentCount`, a message preview, wherever it sits;
  * - contact or identity details (email, phone, address, date of birth, nationality, gender,
  *   passport, IBAN, IP address, user agent);
  * - free text written by someone else (`isFreeTextKey`);
@@ -201,7 +209,8 @@ export type OutputFieldRefusal =
   | "free_text"
   | "secret"
   | "media"
-  | "health";
+  | "health"
+  | "safety_line";
 
 /** The field classes of the endpoint's service: names classed special / secret, and personal. */
 export interface OutputFieldClasses {
@@ -338,8 +347,18 @@ function isPersonNameKey(name: string): boolean {
   return !LABEL_NAME_PREFIXES.has(prefix.charAt(0).toLowerCase() + prefix.slice(1));
 }
 
-/** Keys that are a name, a label or an age when they sit on a person. */
-const PERSON_LABEL_KEYS: ReadonlySet<string> = new Set(["name", "label", "shortname", "age"]);
+/**
+ * Bare keys that are a name, a label or an age: kept only on a thing staff label (`onLabel`), never
+ * on a person, and left out wherever the place can't say which it is.
+ */
+const BARE_LABEL_KEYS: ReadonlySet<string> = new Set([
+  "name",
+  "label",
+  "shortname",
+  "title",
+  "subtitle",
+  "age",
+]);
 
 /**
  * Text keys that may hold a person's name when their value is a string (`athletes: ["Maya"]`,
@@ -359,11 +378,49 @@ const FILE_LABEL_KEYS: ReadonlySet<string> = new Set([
   "originalfilename",
 ]);
 
-/** Object keys (singular or plural) whose objects are people. */
+/**
+ * Object keys (singular or plural) whose objects are people; a camelCase compound by its last word
+ * (`taggedAthletes`, `familyMembers`, `assignedCoach`).
+ */
 const PERSON_CONTAINER =
-  /^(person|people|persons|athletes?|guardians?|members?|coach(es)?|staff|players?|students?|child(ren)?|kids?|parents?|leads?|contacts?|recipients?|authors?|mentions?|participants?|attendees?|owners?|payers?|users?|assignees?|creator|sender|famil(y|ies)|households?|trainees?|employees?|workers?|instructors?|holders?|signers?)$/i;
+  /^(person|people|persons|athletes?|guardians?|members?|coach(es)?|staff|players?|students?|child(ren)?|kids?|parents?|leads?|contacts?|recipients?|authors?|mentions?|participants?|attendees?|owners?|payers?|users?|assignees?|creator|sender|famil(y|ies)|households?|trainees?|employees?|workers?|instructors?|holders?|signers?|visitors?|guests?|invitees?|invites?|invitations?|prospects?|candidates?|applicants?|registrants?|escorts?|hosts?|swimmers?|runners?|winners?|scorers?|referees?|teachers?|trainers?|examiners?|siblings?|dependa?e?nts?|approvers?|reviewers?|requesters?|requestors?|moderators?|reporters?|subscribers?|followers?|friends?|partners?|spouses?|caregivers?|carers?|cashiers?|captains?|challengers?|defenders?|opponents?)$/i;
 
-/** Sibling keys that make an object a person's. */
+/**
+ * Object keys whose objects are things the academy's staff label (a camelCase compound by its last
+ * word: `homeTeam`, `todaySession`, `scheduleSpaces`): a bare `name` or `title` on one is a label.
+ */
+const LABEL_CONTAINER =
+  /^(teams?|venues?|sessions?|squads?|groups?|class(es)?|programs?|programmes?|courses?|branch(es)?|facilit(y|ies)|pitch(es)?|courts?|rooms?|locations?|sites?|spaces?|events?|fixtures?|competitions?|tournaments?|leagues?|seasons?|levels?|plans?|products?|packages?|drills?|badges?|awards?|categor(y|ies)|tags?|sports?|positions?|skills?|metrics?|divisions?|zones?|areas?|lanes?|pools?|slots?|shifts?|kits?|templates?|units?|modules?|roles?|services?|memberships?|tiers?|grades?|formations?|stages?|phases?|rounds?|ladders?|structures?|nodes?|scopes?|regions?|cit(y|ies)|countr(y|ies)|currenc(y|ies)|academ(y|ies)|clubs?|schools?|organi[sz]ations?|brands?|channels?|campaigns?|boards?|curricul(um|a)|blocks?|tracks?|resources?|equipment|apps?|forms?|discounts?|promos?|policies|policy|projects?|workflows?|reports?)$/i;
+
+/** The last word of a camelCase, snake_case or kebab-case key (`taggedAthletes` → `Athletes`). */
+function lastWord(key: string): string {
+  const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s_-]+/);
+  return words[words.length - 1] ?? key;
+}
+
+/** Whether objects under this key are people (`athletes`, `taggedAthletes`, `visitor` …). */
+export function isPersonContainerKey(key: string): boolean {
+  return PERSON_CONTAINER.test(key) || PERSON_CONTAINER.test(lastWord(key));
+}
+
+/** Whether objects under this key are things staff label (`team`, `homeTeam`, `sessions` …). */
+export function isLabelContainerKey(key: string): boolean {
+  return !isPersonContainerKey(key) && LABEL_CONTAINER.test(lastWord(key));
+}
+
+/**
+ * Where the top of an endpoint's answer sits, from the endpoint's name: on a person when any word
+ * names one (`checkInVisitor`, `searchStaff`), on a label when its last word names a labelled thing
+ * (`getTeam`, `publishVenue`), else on neither (a bare `name` there is left out).
+ */
+export function endpointPlace(endpoint: string | null | undefined): OutputFieldPlace {
+  if (!endpoint) return { onPerson: false, onLabel: false };
+  const words = endpoint.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s_.-]+/);
+  if (words.some((w) => PERSON_CONTAINER.test(w))) return { onPerson: true, onLabel: false };
+  return { onPerson: false, onLabel: LABEL_CONTAINER.test(words[words.length - 1] ?? "") };
+}
+
+/** Sibling keys that make an object a person's (any `…UserId`, `…AthleteId` … too). */
 const PERSON_ID_KEYS: ReadonlySet<string> = new Set([
   "userid",
   "athleteid",
@@ -381,7 +438,13 @@ const PERSON_ID_KEYS: ReadonlySet<string> = new Set([
   "authorid",
   "payerid",
   "employeeid",
+  "visitorid",
+  "inviteeid",
 ]);
+
+/** A person's id under a qualifier: `payerUserId`, `hostUserId`, `taggedAthleteId`, `soldByStaffId`. */
+const PERSON_ID_SUFFIX =
+  /[a-z0-9](User|Athlete|Person|Guardian|Member|Coach|Staff|Player|Student|Child|Lead|Contact|Recipient|Author|Payer|Employee|Visitor|Invitee)Id$/;
 
 /** Object keys whose objects are files. */
 const FILE_CONTAINER =
@@ -451,8 +514,8 @@ const HEALTH =
 
 /** Whether an object with these keys, under this key, is a person's. */
 export function isPersonObject(parentKey: string | null, keys: readonly string[]): boolean {
-  if (parentKey !== null && PERSON_CONTAINER.test(parentKey)) return true;
-  return keys.some((k) => PERSON_ID_KEYS.has(k.toLowerCase()));
+  if (parentKey !== null && isPersonContainerKey(parentKey)) return true;
+  return keys.some((k) => PERSON_ID_KEYS.has(k.toLowerCase()) || PERSON_ID_SUFFIX.test(k));
 }
 
 /** Whether an object with these keys, under this key, is a file's (an attachment, an upload). */
@@ -467,6 +530,11 @@ export interface OutputFieldPlace {
   onPerson?: boolean;
   /** On a file's object (`isFileObject`). */
   onFile?: boolean;
+  /**
+   * On a thing the academy's staff label (`isLabelContainerKey`, or the top of an endpoint named
+   * for one: `endpointPlace`). Only there may a bare `name` or `title` stay.
+   */
+  onLabel?: boolean;
   /** Its value is (or its list holds) text. */
   text?: boolean;
 }
@@ -484,7 +552,12 @@ export function outputFieldRefusal(
   if (classes.personal.has(name)) return "personal";
   const lower = name.toLowerCase();
   if (isPersonNameKey(name)) return "person_name";
-  if (place.onPerson === true && PERSON_LABEL_KEYS.has(lower)) return "person_name";
+  if (BARE_LABEL_KEYS.has(lower)) {
+    if (place.onPerson === true) return "person_name";
+    if (place.onFile === true) return "free_text";
+    // Fail closed: a bare name or title stays only where the place says it labels a thing.
+    if (place.onLabel !== true) return "person_name";
+  }
   if (place.text === true && PERSON_WORD.test(name)) return "person_name";
   if (HEALTH.test(name)) return "health";
   if (SECRET.test(name)) return "secret";
@@ -494,6 +567,47 @@ export function outputFieldRefusal(
   if (place.onFile === true && FILE_LABEL_KEYS.has(lower)) return "free_text";
   if (isFreeTextKey(name) || OUTPUT_FREE_TEXT.has(lower) || OUTPUT_FREE_TEXT_SUFFIX.test(name))
     return "free_text";
+  if (neverLineOf(name)) return "safety_line";
+  return null;
+}
+
+/** Where a key sits, from the key of the object it is on (null: the top of the answer). */
+function placeUnder(
+  parentKey: string | null,
+  endpoint: string | null | undefined,
+): OutputFieldPlace {
+  if (parentKey === null) return endpointPlace(endpoint);
+  return {
+    onPerson: isPersonContainerKey(parentKey),
+    onFile: FILE_CONTAINER.test(parentKey),
+    onLabel: isLabelContainerKey(parentKey),
+  };
+}
+
+/** `[].a`, `a`, `a.b[]`, `a[].b.c`: a dotted path of keys, rows as `[]`. */
+const FIELD_PATH = /^(?:\[\])*(?:[^.[\]]+(?:\[\])*)?(?:\.[^.[\]]+(?:\[\])*)*$/;
+
+/**
+ * Why an allow-listed path may not reach the model, judged key by key with the place each key's
+ * parent gives it (a bare `name` under `taggedAthletes` is a person's, under `teams` a label, at
+ * the top of `checkInVisitor`'s answer a person's), or null. `endpoint` is the endpoint's name
+ * (the catalogue key after its service). What an answer schema adds (a sibling `userId`) only
+ * makes `outputAllowList` stricter, so every path it derives passes here. Pure.
+ */
+export function fieldPathRefusal(
+  path: string,
+  classes: OutputFieldClasses = { special: new Set(), personal: new Set() },
+  endpoint: string | null = null,
+): OutputFieldRefusal | "not_a_path" | null {
+  if (!path || !FIELD_PATH.test(path)) return "not_a_path";
+  const keys = pathTokens(path).filter((t) => t !== "[]");
+  if (!keys.length) return "not_a_path";
+  let parent: string | null = null;
+  for (const key of keys) {
+    const why = outputFieldRefusal(key, classes, placeUnder(parent, endpoint));
+    if (why) return why;
+    parent = key;
+  }
   return null;
 }
 
@@ -535,6 +649,7 @@ function typesOf(s: AnswerSchema): string[] {
 export function outputAllowList(
   response: unknown,
   classes: OutputFieldClasses = { special: new Set(), personal: new Set() },
+  endpoint: string | null = null,
 ): OutputAllowList {
   const fields = new Set<string>();
   const dropped: Partial<Record<OutputFieldRefusal | "unknown", number>> = {};
@@ -548,9 +663,11 @@ export function outputAllowList(
     const props = s.properties;
     if (isPlainObject(props)) {
       const keys = Object.keys(props);
+      const under = placeUnder(parentKey, endpoint);
       const place = {
-        onPerson: isPersonObject(parentKey, keys),
+        onPerson: isPersonObject(parentKey, keys) || under.onPerson === true,
         onFile: isFileObject(parentKey, keys),
+        onLabel: under.onLabel === true,
       };
       for (const k of keys) {
         const why = outputFieldRefusal(k, classes, place);
@@ -574,10 +691,10 @@ export function outputAllowList(
     const types = typesOf(s);
     const scalar = types.some((t) => SCALAR_TYPES.has(t)) || Array.isArray(s.enum);
     if (!scalar || !path) return;
-    // A text leaf under a person word (`athletes: ["Maya"]`, `winner: "Omar"`) is a name.
+    // A text leaf under a person word (`athletes: ["Maya"]`, `winner: "Omar"`) is a name. The key
+    // itself already passed with its object's place.
     const text = types.includes("string") || (Array.isArray(s.enum) && !types.length);
-    const why = parentKey !== null ? outputFieldRefusal(parentKey, classes, { text }) : null;
-    if (why) return drop(why);
+    if (text && parentKey !== null && PERSON_WORD.test(parentKey)) return drop("person_name");
     fields.add(path);
   };
   walk(response, "", null, 0);

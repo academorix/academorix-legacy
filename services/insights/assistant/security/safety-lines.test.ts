@@ -6,8 +6,11 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import {
+  channelWriteRefusal,
   NEVER_TOOL_SERVICES,
+  neverLineOf,
   rowService,
+  textArgumentPaths,
   toolKind,
   toolRowRefusal,
   type CatalogueRow,
@@ -172,6 +175,13 @@ describe("the safety lines over one row", () => {
       expect(toolRowRefusal(row({ key: `x.${name}`, name })), name).toBeNull();
   });
 
+  it("the never-patterns read any text: a row's words or an answer field's name", () => {
+    expect(neverLineOf("frontdesk.deskCheckIn /front-desk/check-in")).toBeNull();
+    expect(neverLineOf("pickupList")).toBe("pickup");
+    expect(neverLineOf("videoConsent")).toBe("consent");
+    expect(neverLineOf("lastMessageAt")).toBe("message_send");
+  });
+
   it("only a member-facing endpoint: exposed, signed in, callable by a user", () => {
     expect(toolRowRefusal(row({ endpoint: { expose: false, auth: true } }))).toBe(
       "not_member_endpoint",
@@ -283,5 +293,70 @@ describe("the denylist over the whole catalogue (docs/api/actions.json)", () => 
     );
     expect(never.length).toBeGreaterThan(0);
     expect(never.filter((r) => toolRowRefusal(r) === null).map((r) => r.key)).toEqual([]);
+  });
+});
+
+describe("channel writes: message sends and bodies are never tools (ACA-2721 verify D3, D5)", () => {
+  const text = { type: "string" };
+  const input = (properties: Record<string, unknown>) => ({ type: "object", properties });
+
+  it("finds free-text arguments at any depth, not codes, ids or flags", () => {
+    expect(
+      textArgumentPaths(
+        input({
+          id: text,
+          note: { type: "string", maxLength: 500 },
+          subject: { type: ["string", "null"] },
+          status: { type: "string", enum: ["draft", "published"] },
+          reasonCode: text,
+          nearMinors: { type: "boolean" },
+          blocks: { type: "array", items: input({ title: text, minutes: { type: "number" } }) },
+          certificate: input({ body: text }),
+          lines: {
+            type: "array",
+            items: { anyOf: [input({ coachNote: text }), { type: "null" }] },
+          },
+        }),
+      ),
+    ).toEqual(["note", "subject", "blocks[].title", "certificate.body", "lines[].coachNote"]);
+    expect(textArgumentPaths(null)).toEqual([]);
+  });
+
+  it("refuses a write that reaches people outside the app with free text, or reaches Messages", () => {
+    const ext = ["external_communication"];
+    // studio.sendStudioPlanToCoaches: a note the model writes, sent through Messages.
+    expect(
+      channelWriteRefusal({ write: true, effects: ext, input: input({ id: text, note: text }) }),
+    ).toBe("channel_text");
+    // notifications.saveTemplateCopy: a template's subject and body.
+    expect(
+      channelWriteRefusal({
+        write: true,
+        effects: ext,
+        input: input({ subject: text, body: text }),
+      }),
+    ).toBe("channel_text");
+    // Any write whose handler reaches the Messages service, whatever it is called.
+    expect(
+      channelWriteRefusal({ write: true, effects: [], input: input({}), sendsMessages: true }),
+    ).toBe("message_send");
+  });
+
+  it("an invite with no free text, an internal note and every read stay eligible", () => {
+    const ext = ["external_communication"];
+    expect(
+      channelWriteRefusal({ write: true, effects: ext, input: input({ id: text }) }),
+    ).toBeNull();
+    expect(
+      channelWriteRefusal({ write: true, effects: [], input: input({ note: text }) }),
+    ).toBeNull();
+    expect(
+      channelWriteRefusal({
+        write: false,
+        effects: ext,
+        input: input({ note: text }),
+        sendsMessages: true,
+      }),
+    ).toBeNull();
   });
 });

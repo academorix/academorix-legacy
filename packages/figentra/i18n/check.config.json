@@ -221,7 +221,21 @@
       "mobile.extras.nothingWithout": "payment authorisation: nothing is charged for an extra session without the payer's agreement",
       "setting.marketing.website.showMe": "consent statement: a coach agrees to appear on the public website",
       "setting.marketing.website.showMe.description": "consent statement: a coach agrees to appear on the public website",
-      "console.myProfile.website.showMe": "consent statement: a coach agrees to appear on the public website"
+      "console.myProfile.website.showMe": "consent statement: a coach agrees to appear on the public website",
+      "console.paperForm.attest": "attestation: staff confirm they hold the guardian's signed paper form and that the uploaded scan is a true copy of it",
+      "ops.flags.attest.confirm": "attestation: an operator confirms a flag's recorded statement is true before switching it on",
+      "console.ai.videoOutsideUs.accept": "acceptance statement: an owner or admin accepts the match video AI words for the academy",
+      "setting.ai.video.ask.outsideUs.description": "AI consent text listed in docs/policies/ai-consent-texts.md (A11, match video AI outside the US)",
+      "mobile.trialVideo.agreeTitle": "consent statement: the question a guardian answers to agree to trial video for a child",
+      "mobile.trialVideo.withdrawTitle": "consent statement: the question a guardian answers to withdraw trial video consent",
+      "mobile.safety.consents.paper.confirmTitle": "consent statement: the question a guardian answers to confirm a paper form as their own decision",
+      "mobile.safety.consents.paper.confirmBody": "consent wording: what confirming a paper form means, recorded with the guardian's name and the time",
+      "mobile.safety.consents.paper.body": "consent wording: a signed paper form on file and what confirming or withdrawing it does",
+      "mobile.safety.consents.paper.bodyLegacy": "consent wording: a staff record with no form attached and what confirming or withdrawing it does",
+      "mobile.safety.consents.paper.pendingBody": "consent wording: a paper form filed after the guardian's no stays off unless they confirm it",
+      "mobile.safety.consents.introSelfAll": "consent wording: the Consent Centre introduction an adult athlete reads",
+      "mobile.safety.consents.adultBody": "consent wording: from 18 the athlete decides, and which answer stands until they do",
+      "mobile.safety.consents.adultGuardianBody": "consent wording: a guardian of an adult athlete reads who decides and which answer stands"
     },
     "except": {}
   },
@@ -391,7 +405,10 @@
     "setting.option.paymentProcessor.figentra_pay",
     "lock.opsProduct",
     "console.studio.formations.academorix",
-    "auth.realm.authority.product"
+    "auth.realm.authority.product",
+    "console.billing.ledger.meter.sms",
+    "ops.incidents.area.api",
+    "ops.incidents.area.ops"
   ],
   "allowIdenticalWhy": {
     "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
@@ -447,7 +464,10 @@
     "setting.option.paymentProcessor.figentra_pay": "brand name: Figentra Pay, the product's own name, not translated",
     "lock.opsProduct": "product name: Academorix Ops, the operator console's own name (the same name as ops.app.title), not translated",
     "console.studio.formations.academorix": "brand name: Academorix, the label of the built-in formation set in Coach Studio (formations-page.tsx), not translated",
-    "auth.realm.authority.product": "product name: Oversight, the authority product named on the sign-in frame (auth-frame.tsx PoweredBy), not translated"
+    "auth.realm.authority.product": "product name: Oversight, the authority product named on the sign-in frame (auth-frame.tsx PoweredBy), not translated",
+    "console.billing.ledger.meter.sms": "channel code: SMS, the message channel's standard abbreviation (precedent settingGroup.sms, marketing.channel.sms)",
+    "ops.incidents.area.api": "technical name: API, the platform's programming interface, written the same in every language (precedent console.website.widgets.code.tab.html)",
+    "ops.incidents.area.ops": "product name: Ops, the operator console's own short name (precedent lock.opsProduct, ops.app.title), not translated"
   },
   "allow": [
     "Academorix",

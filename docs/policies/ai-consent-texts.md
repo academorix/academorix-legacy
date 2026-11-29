@@ -870,7 +870,7 @@ ru catalogues (the twelve newer catalogues fall back to English, ACA-2125).
 
 The older texts above (the UAE and Ireland wording) are kept as the record of what was shown before.
 
-### First-use family consent, version `1.0+2026-11-28.1` (CTO rulings of 27 and 28 Nov 2026)
+### First-use family consent, version `1.0.2+2026-11-29.1` (CTO rulings of 27, 28 and 29 Nov 2026)
 
 The storage and processing points of the first-use family consent, as the CTO ruled on 27 Nov 2026
 (Idris) and corrected on 28 Nov 2026 (ACA-2543: Amazon Bedrock runs in Sweden, as DPA v1.0 Annex C
@@ -898,6 +898,7 @@ Changelog:
 - 29 Nov 2026: de/tr/fa/fil show the English text for these points until a native review; machine drafts removed (CTO ruling, FIG-88)
 - 29 Nov 2026: the consent version moves to `1.0.1+2026-11-29.1` (`FAMILY_CONSENT_VERSION`), so a guardian who agreed to a machine draft is asked again on their next open; the ledger records no language, so every guardian is asked again.
 - 29 Nov 2026: ru/fr/es/pt-BR/hi/ur/bn/ml/zh-Hans show the English text for these points too: a language with no native review recorded shows legal and consent text in English (fail closed); machine drafts removed. ar keeps its own words, recorded as reviewed (owner-approved legal bundle v1.0.x) (CTO ruling, FIG-88)
+- 29 Nov 2026: the legal bundle moves to v1.0.2 (`LEGAL_VERSION`, terms v1.0.2), and `FAMILY_CONSENT_VERSION` is `${LEGAL_VERSION}+2026-11-29.1`, so the version reads `1.0.2+2026-11-29.1`; the words of both points below are unchanged.
 
 Storage point (`familyConsent.point.storage.body`):
 

@@ -130,7 +130,23 @@
         "mobile.queryState.title.consents",
         "mobile.validation.formAccept",
         "mobile.validation.regTerms",
-        "mobile.validation.sigAgree"
+        "mobile.validation.sigAgree",
+        "console.paperForm.required.kind",
+        "console.paperForm.required.form",
+        "console.paperForm.required.attest",
+        "ops.flags.attest.confirmNeeded",
+        "error.code.safety_consent_kind_not_on_paper",
+        "error.code.safety_paper_form_attestation_required",
+        "error.code.safety_paper_form_attestation_changed",
+        "error.code.safety_paper_form_template_not_found",
+        "error.code.safety_consent_decided_by_guardian",
+        "error.code.safety_paper_form_file_in_use",
+        "error.code.people_trial_video_decided_by_guardian",
+        "error.code.people_consent_staff_cannot_record",
+        "error.code.people_guest_consent_paper_only",
+        "error.code.people_lead_marketing_consent_family_only",
+        "error.code.safety_adult_decides_consent",
+        "error.code.people_trial_video_adult_trialist_decides"
       ]
     },
     {
@@ -239,7 +255,11 @@
         "settings.item.privacy",
         "settings.item.privacy.description",
         "settingsWindow.page.data",
-        "settingsWindow.page.you.privacy"
+        "settingsWindow.page.you.privacy",
+        "mobile.trialVideo.title",
+        "mobile.settings.ownConsents",
+        "mobile.settings.ownConsentsDescription",
+        "mobile.settings.ownConsentsToAnswer"
       ]
     },
     {
@@ -271,7 +291,6 @@
         "setting.privacy.profile.visibility",
         "setting.privacy.profile.visibility.description",
         "setting.retention.academy.erasureGraceDays.description",
-        "setting.retention.account.deletionGraceDays.description",
         "setting.support.chat.consent"
       ]
     },
@@ -360,7 +379,24 @@
         "ops.starter.kind.terms",
         "ops.templates.word.privacy",
         "ops.templates.word.terms",
-        "ops.words.languagesRule"
+        "ops.words.languagesRule",
+        "ops.flags.attest.status.current",
+        "ops.flags.attest.status.legacy",
+        "ops.flags.attest.status.stale",
+        "ops.flags.attest.status.off",
+        "ops.flags.attest.recordAttested",
+        "ops.flags.attest.recordWithdrawn",
+        "ops.flags.attest.legacyNote",
+        "ops.flags.attest.staleTitle",
+        "ops.flags.attest.staleBody",
+        "ops.flags.attest.confirmAgain",
+        "ops.flags.attest.confirmAgainOf",
+        "ops.flags.attest.statementTitle",
+        "ops.flags.attest.document",
+        "ops.flags.attest.englishNote",
+        "ops.flags.attest.recorded",
+        "ops.incidents.privacyHint",
+        "ops.proposals.privacyHint"
       ]
     },
     {
@@ -493,7 +529,12 @@
         "marketing.settings.consentVersion",
         "marketing.settings.consentVersionHint",
         "marketing.settings.pageDescription",
-        "marketing.validation.noConsent"
+        "marketing.validation.noConsent",
+        "console.enrollment.leads.consentFamilyOnly",
+        "marketing.consent.staffStopOnly",
+        "marketing.consent.captureStop",
+        "marketing.consent.recordStop",
+        "marketing.consent.stopRecorded"
       ]
     },
     {
@@ -627,7 +668,18 @@
         "console.settings.specs.documents.consentPhoto",
         "console.settings.specs.documents.consentTransport",
         "console.settings.specs.documents.consents",
-        "console.settings.specs.documents.consentsTitle"
+        "console.settings.specs.documents.consentsTitle",
+        "console.athletes.consents.notCountedAfterAdult",
+        "console.paperForm.intro",
+        "console.paperForm.kind",
+        "console.paperForm.form",
+        "console.paperForm.formHint",
+        "console.paperForm.formsEmpty",
+        "console.paperForm.formsDenied",
+        "console.paperForm.sectionHint",
+        "console.athletes.consents.familyOnly",
+        "console.athletes.register.consentsByFamily",
+        "console.care.safety.consentReport.paperDetail"
       ]
     },
     {
@@ -692,7 +744,14 @@
         "mobile.skills.accepted",
         "mobile.skills.acceptedSample",
         "theming.branding.logo.accepts",
-        "theming.branding.logo.acceptsSvg"
+        "theming.branding.logo.acceptsSvg",
+        "ops.proposals.status.accepted",
+        "ops.proposals.kpi.accepted30d",
+        "ops.proposals.moveTo.accepted",
+        "ops.proposals.moveHint.accepted",
+        "ops.proposals.moved.accepted",
+        "ops.proposals.acceptTitle",
+        "ops.proposals.acceptBody"
       ]
     },
     {
@@ -801,7 +860,38 @@
         "mobile.video.confirm.noConsent",
         "mobile.video.review.noConsent",
         "mobile.athleteProfile.consents.stateLabel",
-        "mobile.safety.consents.rowLabel"
+        "mobile.safety.consents.rowLabel",
+        "console.trialVideo.consent.paperHelp",
+        "console.trialVideo.consent.pending",
+        "mobile.safety.consents.paper.title",
+        "mobile.safety.consents.paper.version",
+        "mobile.safety.consents.paper.confirm",
+        "mobile.safety.consents.paper.withdraw",
+        "mobile.safety.consents.paper.confirmA11y",
+        "mobile.safety.consents.paper.withdrawA11y",
+        "mobile.safety.consents.paper.confirmed",
+        "mobile.safety.consents.paper.openScan",
+        "mobile.safety.consents.paper.row",
+        "mobile.safety.consents.paper.unconfirmed",
+        "mobile.trialVideo.agree",
+        "mobile.trialVideo.confirmA11y",
+        "mobile.trialVideo.agreeA11y",
+        "mobile.trialVideo.withdrawA11y",
+        "mobile.trialVideo.adultDecides",
+        "mobile.safety.consents.supersededGuardian",
+        "mobile.safety.consents.afterAdultGuardian",
+        "mobile.safety.consents.afterAdultStaff",
+        "mobile.safety.consents.adultTitle",
+        "mobile.safety.consents.adultRow",
+        "mobile.safety.consents.adultGuardianTitle",
+        "marketing.ads.detail.pictureOk",
+        "marketing.ads.detail.pictureBlocked",
+        "marketing.ads.pauseReason.consent_withdrawn",
+        "marketing.ads.flow.pictureCheck",
+        "marketing.ads.flow.pictureBlocked",
+        "marketing.ads.flow.error.picture",
+        "marketing.ads.rules.consentTitle",
+        "marketing.ads.rules.consentBody"
       ]
     },
     {
@@ -854,6 +944,49 @@
         "mobile.share.a11y.text",
         "mobile.video.highlights.checkNote",
         "mobile.video.moment.help"
+      ]
+    },
+    {
+      "why": "a space's hire terms: the booking rules staff set for hiring out a space (notice, shortest and longest hire, how a hire ends) and the actions on them; not legal terms",
+      "keys": [
+        "console.facilities.hire.editTerms",
+        "console.facilities.hire.editTermsOf",
+        "console.facilities.hire.terms.ending",
+        "console.facilities.hire.terms.forHire",
+        "console.facilities.hire.terms.leadMax",
+        "console.facilities.hire.terms.leadMaxHint",
+        "console.facilities.hire.terms.leadMin",
+        "console.facilities.hire.terms.leadMinHint",
+        "console.facilities.hire.terms.max",
+        "console.facilities.hire.terms.maxHint",
+        "console.facilities.hire.terms.min",
+        "console.facilities.hire.terms.minHint",
+        "console.facilities.hire.terms.notForHire",
+        "console.facilities.hire.terms.offDone",
+        "console.facilities.hire.terms.putForHire",
+        "console.facilities.hire.terms.rules",
+        "console.facilities.hire.terms.save",
+        "console.facilities.hire.terms.saved",
+        "console.facilities.hire.terms.stale",
+        "console.facilities.hire.terms.takeOff",
+        "console.facilities.hire.terms.takeOffBody",
+        "console.facilities.hire.terms.takeOffTitle",
+        "console.facilities.hire.terms.title",
+        "console.facilities.hire.terms.undoOff",
+        "console.facilities.hire.viewTerms",
+        "console.facilities.hire.viewTermsOf"
+      ]
+    },
+    {
+      "why": "school customers: a school's legal name and its payment terms in days on the school's invoices; invoice fields, not legal terms",
+      "keys": [
+        "console.commerce.schools.col.terms",
+        "console.commerce.schools.error.legalName",
+        "console.commerce.schools.error.terms",
+        "console.commerce.schools.field.legalName",
+        "console.commerce.schools.field.terms",
+        "console.commerce.schools.field.termsHint",
+        "console.commerce.schools.termsDays"
       ]
     }
   ],

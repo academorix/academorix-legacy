@@ -132,7 +132,11 @@ write their own copy.
     script, data or file scheme.
   - `grantAcademyMatches`.
 - **Tests:** `security/deputy-rules.test.ts`, `security/red-team.test.ts`.
-- **Applied today:** none. There is no OAuth server yet; today's pasted connector token is the subject of F-AI-06.
+- **Applied today:** the OAuth authorization server (ACA-2714, `services/platform/identity/oauth/`):
+  `redirectUriAllowed` and `canonicalResource` in its rules (exact redirects, the audience a token is issued for),
+  `audienceMatches` at introspection, the grant's academy from the session at consent and on every use. Its tests:
+  `services/platform/identity/oauth/rules.test.ts` and `oauth.test.ts`. The pasted connector token (F-AI-06) stays until
+  ACA-2725 and ACA-2726 move the MCP server onto these tokens.
 - **Must apply:** ACA-2714 (authorization server: redirects, audience); ACA-2715 (SSO and step-up); ACA-2716 (grants
   v2: one academy); ACA-2725 (MCP resource metadata and audience check); ACA-2726 (retire the pasted token).
 

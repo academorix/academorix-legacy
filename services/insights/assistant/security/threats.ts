@@ -91,9 +91,20 @@ export const THREATS: readonly Threat[] = [
       { module: "security/deputy-rules", export: "redirectUriAllowed" },
       { module: "security/deputy-rules", export: "grantAcademyMatches" },
     ],
-    tests: ["security/deputy-rules.test.ts", "security/red-team.test.ts"],
-    wiredIn: [],
-    nextIn: ["ACA-2714", "ACA-2715", "ACA-2716", "ACA-2725", "ACA-2726"],
+    tests: [
+      "security/deputy-rules.test.ts",
+      "security/red-team.test.ts",
+      "../../platform/identity/oauth/rules.test.ts",
+      "../../platform/identity/oauth/oauth.test.ts",
+    ],
+    // ACA-2714: the authorization server (redirects and resources in its rules, the audience at
+    // introspection, the refresh's resource at the token endpoint).
+    wiredIn: [
+      "../../platform/identity/oauth/rules",
+      "../../platform/identity/oauth/grants",
+      "../../platform/identity/oauth/token",
+    ],
+    nextIn: ["ACA-2715", "ACA-2716", "ACA-2725", "ACA-2726"],
   },
   {
     id: "SA",

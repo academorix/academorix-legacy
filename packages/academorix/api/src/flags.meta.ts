@@ -877,6 +877,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the academy's Ops switch for venue cameras and recorders (ACA-2830, ACA-2832), kept so an operator can pull cameras per academy",
   },
+  "venue.cameras.liveView": {
+    owner: "operator",
+    permanent: true,
+    reason:
+      "the academy's switch for the coach live view (ACA-2833), kept so an operator can pull live viewing per academy without stopping recording",
+  },
   "venue.cameras.available": {
     owner: "operator",
     permanent: true,

@@ -816,6 +816,17 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras", "user", true)).toBe("not_overridable");
   });
 
+  it("coach live view (ACA-2833): off everywhere, per academy only, in no all-on list", () => {
+    for (const env of ENVS) expect([env, at(env, "venue.cameras.liveView")]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras.liveView", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras.liveView", "user", true)).toBe(
+      "not_overridable",
+    );
+    // Not on in staging either, and not part of the AI day-1 lists.
+    expect(STAGING_ONLY.has("venue.cameras.liveView")).toBe(false);
+    expect(AI_DAY1_OFF.map(String).includes("venue.cameras.liveView")).toBe(false);
+  });
+
   it("what the owner kept off stays off, and the video runner stays the fake", () => {
     for (const key of [
       "tenancy.signup.regionPicker",

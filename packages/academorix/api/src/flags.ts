@@ -1797,6 +1797,17 @@ export const CAPABILITY_FLAGS = {
     true,
   ),
   /**
+   * The coach live view (ACA-2833, ADR 0081), the academy's switch: coaches of a session's team may watch a venue
+   * camera live (about a second behind: from the venue recorder over the venue network, or WebRTC playback from the
+   * streaming provider) while the session is armed by the consent gate. Never families, never public. Off in every
+   * environment and in no all-on list; an operator turns it on per academy. Never per member. Needs
+   * `venue.cameras.available` and `venue.cameras` too.
+   */
+  "venue.cameras.liveView": offEverywhere(
+    "Venue: coach live view of the cameras (academy switch)",
+    true,
+  ),
+  /**
    * Venue cameras, the platform kill switch: off stops every camera and recorder of every academy at once (no arm
    * lease is given, nothing new records, uploads wait) whatever the academy switches say. Off in every environment;
    * platform only.

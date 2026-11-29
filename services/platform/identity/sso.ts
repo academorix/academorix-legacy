@@ -251,8 +251,10 @@ export interface SsoConnectionWire {
 }
 
 /**
- * Encore's SQL client hands `jsonb` back as text: parse it where a row is read (no-op for an
- * object, so it is safe either way).
+ * A jsonb value as stored. The writers bind JSON text as `::text::jsonb`, so Postgres stores an
+ * object or array. Before ACA-2640 they bound it straight to `::jsonb`, which stores a jsonb STRING
+ * that reads back as text; migration 41 turns those into values, and this still parses a string
+ * where a row is read (no-op for an object, so it is safe either way).
  */
 export function json<T>(v: unknown): T {
   return (typeof v === "string" ? JSON.parse(v) : v) as T;
@@ -542,7 +544,7 @@ async function saveConnection(
       ${saml?.entityId ?? null}, ${saml?.ssoUrl ?? null}, ${saml?.cert?.pem ?? null},
       ${saml?.cert?.fingerprint ?? null}, ${saml?.cert?.notAfter ?? null},
       ${oidc?.issuer ?? null}, ${oidc?.clientId ?? null}, ${oidc?.sealed?.blob ?? null},
-      ${oidc?.sealed?.keyId ?? null}, ${JSON.stringify(attributeMap)}::jsonb, ${jit},
+      ${oidc?.sealed?.keyId ?? null}, ${JSON.stringify(attributeMap)}::text::jsonb, ${jit},
       1, ${by}, ${by})
     ON CONFLICT (realm_kind, realm_id) DO UPDATE SET
       protocol = EXCLUDED.protocol, label = EXCLUDED.label,
@@ -582,7 +584,7 @@ async function saveConnection(
     for (const [i, g] of groups.entries())
       await tx.exec`
         INSERT INTO sso_group_roles (connection_id, group_name, role, reach, position)
-        VALUES (${id}, ${g.group}, ${g.role}, ${JSON.stringify(g.reach)}::jsonb, ${i})`;
+        VALUES (${id}, ${g.group}, ${g.role}, ${JSON.stringify(g.reach)}::text::jsonb, ${i})`;
     await tx.commit();
   } catch (e) {
     await tx.rollback();
@@ -1536,7 +1538,7 @@ export async function recordTest(
   const passed = steps.every((s) => s.passed);
   await db.exec`
     UPDATE sso_connections SET last_test_at = now(), last_test_passed = ${passed},
-      last_test_steps = ${JSON.stringify(steps)}::jsonb,
+      last_test_steps = ${JSON.stringify(steps)}::text::jsonb,
       status = CASE WHEN status = 'disabled' THEN 'disabled' WHEN ${passed} THEN 'configured' ELSE 'failing' END
     WHERE id = ${conn.id}`;
   return passed;

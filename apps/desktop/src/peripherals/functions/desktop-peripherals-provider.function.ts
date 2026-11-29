@@ -4,7 +4,8 @@
 //          core's printer kick through this receipt printer.
 // Boundary: builds drivers only; `createPeripherals` decides whether a device is on (the academy's Ops switch, the
 //           desk's own setting, the platform). No card terminal on the desktop (wave h5 is phones), and no customer
-//           display driver yet: Stackra has none for the desktop (filed as an STA issue), so both stay `no_driver`.
+//           display driver yet: Stackra has none for the desktop, and the STA issue for one is not filed yet (reported
+//           as a blocker of ACA-2792), so both stay `no_driver`.
 // Runtime: Electron main process.
 // Governing contract: ACA-2792; @academorix/peripherals README "The factory".
 

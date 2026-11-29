@@ -2528,7 +2528,7 @@ card in a sandboxed frame inside its own chat. The cards are ours, but the frame
 host's; they follow this file inside the frame. No board: each card is a composition of existing parts only.
 
 - **MUST** Four cards, one single-file bundle each, built by the console from `@stackra/ui` parts and nothing else
-  (`apps/console/src/mcp-apps`, `pnpm mcp-apps:gen`): **KPIs** (`KpiGroup` + `Kpi`), **table** (`Table`, with the
+  (`apps/console/src/mcp-apps`, `pnpm --filter @academorix/console mcp-apps:gen`): **KPIs** (`KpiGroup` + `Kpi`), **table** (`Table`, with the
   summary as a `KpiGroup` above it), **chart** (`BarChart`, the summary above it) and the **approval preview**
   (`Surface` + `Text` lines + a warning `Chip` + the info `Alert`). The look is the console's: brand `tokens.css`,
   theming `theme.css` / `roles.css` / `surfaces.css` and `stackra-bridge.css`; never Stackra's own theme, never the

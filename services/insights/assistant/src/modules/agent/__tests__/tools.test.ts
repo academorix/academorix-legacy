@@ -1,3 +1,4 @@
+import { serviceSources } from "#lib/source-tree";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,12 +18,9 @@ import { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES } from "../functions/names";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const files = [
-  ...readdirSync(join(here, "tools"))
-    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
-    .map((f) => join(here, "tools", f)),
-  join(here, "../functions/ask-options.ts"),
-  join(here, "../../../..", "context.ts"),
-  join(here, "../../../..", "ai-access-log.ts"),
+  ...serviceSources(here).filter((f) => f.includes("/src/modules/agent/")),
+  join(here, "../../assistant/functions/context.ts"),
+  join(here, "../../assistant/services/ai-access-log.ts"),
 ];
 
 const MESSAGING_ALLOWED = new Set(["messageContacts", "previewThread", "startThread"]);

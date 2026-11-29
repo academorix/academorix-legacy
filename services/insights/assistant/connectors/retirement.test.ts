@@ -32,6 +32,7 @@ import { PASTED_TOKEN_RETIRED } from "./retirement";
  *   - a token minted before keeps working through its live grant, and only through it;
  *   - revoke: the token stops at once; expiry: the token stops at its `expires_at`, then is purged;
  *   - the session alone never reaches the tools again there, even with the consent switched off;
+ *   - with the consent off, Connected apps still lists and revokes a kept token (verify D1);
  *   - cross-tenant: A's token never works for B's guardian, nor for A's person presented in B;
  *   - the OAuth endpoint never takes a pasted token (no header path there at all);
  *   - where OAuth is off, nothing changes (the existing suite, connectors.test.ts and mcp.test.ts).
@@ -59,10 +60,23 @@ const rpc = (who: AuthData, method: string, token?: string, params?: Record<stri
     token ? { connectorToken: token } : {},
   );
 
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The tool names in a tools/list result, or null when the result has no tool list. */
+const namesOf = (result: unknown): string[] | null => {
+  if (!isRecord(result) || !Array.isArray(result.tools)) return null;
+  const tools: unknown[] = result.tools;
+  return tools.flatMap((t) => (isRecord(t) && typeof t.name === "string" ? [t.name] : []));
+};
+
+/** Whether a tools/call result is a tool error (`isError: true`). */
+const isToolError = (result: unknown): boolean => isRecord(result) && result.isError === true;
+
 const toolNames = async (who: AuthData, token?: string) => {
   const r = await rpc(who, "tools/list", token);
   if (!r || !("result" in r)) return r;
-  return (r.result as { tools: { name: string }[] }).tools.map((t) => t.name);
+  return namesOf(r.result);
 };
 
 const refusedWith = (message: string) => ({ error: { code: MCP_CONSENT_REQUIRED, message } });
@@ -95,6 +109,7 @@ async function aiReady(w: OpsWorld) {
 let kept = "";
 let toRevoke = { id: "", token: "" };
 let toExpire = { id: "", token: "" };
+let consentOffRevoke = { id: "", token: "" };
 
 beforeAll(async () => {
   A = await careWorld("retire-a");
@@ -108,6 +123,8 @@ beforeAll(async () => {
   toRevoke = { id: r.grant.id, token: r.token };
   const e = await mint(A, "gemini");
   toExpire = { id: e.grant.id, token: e.token };
+  const o = await mint(A, "perplexity");
+  consentOffRevoke = { id: o.grant.id, token: o.token };
   // OAuth is switched on in both academies: the pasted token is retired there.
   await override(A, "ai.oauth", true);
   await override(B, "ai.oauth", true);
@@ -169,7 +186,8 @@ describe("a token minted before keeps working until it ends", () => {
       name: "child_balances",
       arguments: {},
     });
-    expect(bal && "result" in bal && (bal.result as { isError?: boolean }).isError).toBeFalsy();
+    expect(bal && "result" in bal).toBeTruthy();
+    expect(bal && "result" in bal && isToolError(bal.result)).toBeFalsy();
     expect(spy.mock.calls.map((c) => c[0].action)).toContain("assistant.connector_used");
     expect(JSON.stringify(spy.mock.calls)).not.toContain(kept);
   });
@@ -214,6 +232,56 @@ describe("a token minted before keeps working until it ends", () => {
         arguments: {},
       }),
     ).toMatchObject(refusedWith(CONNECT_WITH_OAUTH));
+  });
+});
+
+describe("Connected apps with OAuth on and the consent off (a kept token stays revocable)", () => {
+  it("the kept token is listed, revoke works, then the token is told to connect with OAuth", async () => {
+    await override(A, "ai.connectors.consent", false);
+    try {
+      // The kept token still reaches the tools through its live grant.
+      expect(await toolNames(A.guardian, consentOffRevoke.token)).toHaveLength(3);
+      // So Connected apps still lists it (not not_found, which the phone reads as "none").
+      const listed = await assistant.connectorGrants({ authData: A.guardian });
+      expect(listed.grants.map((g) => g.id)).toContain(consentOffRevoke.id);
+      // Consent and minting stay closed with the consent off.
+      expect(
+        await outcomeOf(assistant.connectorConsent({ client: "claude" }, { authData: A.guardian })),
+      ).toBe("assistant_not_found");
+      expect(await outcomeOf(mint(A, "copilot"))).toBe("assistant_not_found");
+      // Revoke works, is audited, and the token stops at once.
+      const spy = vi.spyOn(auditRecorded, "publish");
+      await assistant.revokeConnectorGrant({ id: consentOffRevoke.id }, { authData: A.guardian });
+      expect(spy.mock.calls.map((c) => c[0].action)).toContain("assistant.connector_revoked");
+      expect(
+        (await assistant.connectorGrants({ authData: A.guardian })).grants.map((g) => g.id),
+      ).not.toContain(consentOffRevoke.id);
+      expect(await toolNames(A.guardian, consentOffRevoke.token)).toMatchObject(
+        refusedWith(CONNECT_WITH_OAUTH),
+      );
+      // Another member's grant is still not_found to revoke.
+      const [g] = listed.grants.filter((x) => x.clientId === "claude");
+      expect(
+        await outcomeOf(
+          assistant.revokeConnectorGrant({ id: g?.id ?? "" }, { authData: B.guardian }),
+        ),
+      ).toBe("assistant_not_found");
+    } finally {
+      await override(A, "ai.connectors.consent", true);
+    }
+  });
+
+  it("OAuth and consent both off: the list stays not_found, exactly as before", async () => {
+    await override(B, "ai.oauth", false);
+    await override(B, "ai.connectors.consent", false);
+    try {
+      expect(await outcomeOf(assistant.connectorGrants({ authData: B.guardian }))).toBe(
+        "assistant_not_found",
+      );
+    } finally {
+      await override(B, "ai.connectors.consent", true);
+      await override(B, "ai.oauth", true);
+    }
   });
 });
 

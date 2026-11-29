@@ -19,6 +19,10 @@ describe("printerAddressSchema", () => {
       "/dev/cu.usbserial-1410",
       "/dev/tty.Bluetooth-Printer",
       "\\\\localhost\\Receipt Printer",
+      "\\\\desk-01.local\\Receipt",
+      "\\\\10.0.0.5\\Label_1",
+      "\\\\PRINTSRV\\CONSOLE",
+      "\\\\PRINTSRV\\COM10",
     ])
       expect(printerAddressSchema.safeParse(address).success).toBe(true);
   });
@@ -52,6 +56,35 @@ describe("printerAddressSchema", () => {
       "http://10.0.0.20:9100",
       "tcp://10.0.0.20:9100/path",
       "x".repeat(300),
+    ])
+      expect(printerAddressSchema.safeParse(address).success).toBe(false);
+  });
+
+  it("refuses the Windows device namespace and DOS device names: never a disk, the console or a port by name", () => {
+    for (const address of [
+      "\\\\.\\PhysicalDrive0",
+      "\\\\.\\HarddiskVolume1",
+      "\\\\.\\CON",
+      "\\\\.\\COM1",
+      "\\\\.\\LPT1",
+      "\\\\?\\C:\\x",
+      "\\\\..\\x",
+      "\\\\-\\x",
+      "\\\\host-\\x",
+      "\\\\-host\\x",
+      "\\\\.host\\x",
+      "\\\\localhost\\..",
+      "\\\\localhost\\.x",
+      "\\\\localhost\\ x",
+      "\\\\localhost\\CON",
+      "\\\\localhost\\con",
+      "\\\\localhost\\NUL.txt",
+      "\\\\localhost\\PRN",
+      "\\\\localhost\\AUX",
+      "\\\\localhost\\COM1",
+      "\\\\localhost\\LPT9 .x",
+      "\\\\localhost\\Receipt\\x",
+      "\\\\localhost\\C$",
     ])
       expect(printerAddressSchema.safeParse(address).success).toBe(false);
   });

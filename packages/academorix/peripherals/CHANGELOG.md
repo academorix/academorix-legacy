@@ -16,3 +16,6 @@
   (`DrawerlessReceiptPrinterDriver`), so the drawer opens only through `cashDrawer`; the shared port test gains a `desk`
   case. ZPL labels are checked against an allow-list of label commands (`isZplLabel`, `ZPL_LABEL_COMMANDS`), without
   regard to case, with `^XZ` only at the end. Printer device paths name a printer device only.
+- Fix round 2 (ACA-2792 verify D3b): a Windows printer share's host starts and ends with a letter or digit and its
+  printer name starts with one and is never a DOS device name, so an address can't name the Windows device namespace
+  (`\\.\PhysicalDrive0`, `\\.\CON`) or `CON`, `NUL`, `COM1`, `LPT1` on a share.

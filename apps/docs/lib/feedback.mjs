@@ -61,20 +61,43 @@ const PAGE = /^\/(en|ar|ru)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){1,5}$/;
 const PAGES = new Map(Object.entries(known.pages));
 
 /**
+ * A letter, as the scrub counts one: \p{Lu} \p{Ll} \p{Lt} \p{Lo}. A modifier letter (\p{Lm}: ː ʰ ᵃ,
+ * the Arabic tatweel ـ, the Japanese ー) is not one: it reads as a mark, so it is a separator.
+ */
+const LETTER = /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}]/u;
+
+/**
+ * Whether a character counts as a separator or a letter is decided on the character AS TYPED,
+ * before NFKC: a character that is no letter as typed but folds to one (™ → TM, ℡ → TEL, № → No,
+ * ㎏ → kg, Ⓐ → A, ⒜ → (a), ㈠ → (一), ℅ → c/o, Ⅹ → X, and the modifier letters ʰ → h, ᵃ → a)
+ * becomes a space here, so NFKC cannot turn a separator into a letter that splits a number.
+ * Characters NFKC leaves alone, and letters, are kept as typed.
+ */
+function blankFoldedLetters(text) {
+  let out = "";
+  for (const ch of text) {
+    const folded = ch.normalize("NFKC");
+    out += folded !== ch && !LETTER.test(ch) && LETTER.test(folded) ? " " : ch;
+  }
+  return out;
+}
+
+/**
  * A run of digits (CTO ruling, 29 Nov): any digit in any script (\p{N}: 0-9, Arabic-Indic, Persian,
  * Devanagari, Thai … and the number signs NFKC does not fold, such as ❶), joined by ANY run of
- * characters that are not letters. A letter is \p{Lu} \p{Ll} \p{Lt} \p{Lo}; a modifier letter
- * (\p{Lm}: ː, the Arabic tatweel ـ) counts as a separator, since it reads as punctuation. So every
- * separator is covered without a list: space, / _ , . : ( ) - – — ‐ − | * # ~ ' · + ; = and the
- * spaced forms ("05 - 01 - 23"). The ruling's example allows up to three separators between two
- * digits; the gap here has no length limit, because "05 -- 01 -- 23 -- 45 -- 67" (four) would
- * otherwise split a phone number into harmless-looking pairs. The two classes share no character,
- * so the match is linear however long the note is.
+ * characters that are not letters (LETTER above, judged as typed: see blankFoldedLetters). So
+ * every separator is covered without a list: space, / _ , . : ( ) - – — ‐ − | * # ~ ' · + ; =, the
+ * spaced forms ("05 - 01 - 23"), modifier letters, and symbols that fold to letters (™ ℡ № ㎏ Ⓐ).
+ * The ruling's example allows up to three separators between two digits; the gap here has no
+ * length limit, because "05 -- 01 -- 23 -- 45 -- 67" (four) would otherwise split a phone number
+ * into harmless-looking pairs. The two classes share no character, so the match is linear however
+ * long the note is.
  *
- * Deliberate pass: digits with LETTERS between them are not one run. "05a01b23c45d67" stays as
- * typed, "o5 o1 23 45 67" keeps "o5 o" (the seven digits after the last letter go), and
- * "born 5 Jan 15" stays. A letter cannot be told from a word, so a number spelled or disguised
- * with letters is the one form the scrub accepts; the widget asks for no personal details instead.
+ * Deliberate pass: digits with LETTERS between them (a letter as typed) are not one run.
+ * "05a01b23c45d67" stays as typed, "o5 o1 23 45 67" keeps "o5 o" (the seven digits after the last
+ * letter go), and "born 5 Jan 15" stays. A letter cannot be told from a word, so a number spelled
+ * or disguised with letters is the one form the scrub accepts; the widget asks for no personal
+ * details instead.
  */
 const DIGIT_RUN = /\+?\p{N}(?:[^\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{N}]*\p{N})*/gu;
 
@@ -127,14 +150,14 @@ function scrubEmails(text) {
  * or a bracketed "at" around the @ too), links, phone numbers, dates, ids, IBANs and any other run
  * of four or more digits in any script (see DIGIT_RUN), control characters, invisible characters
  * (bidi overrides, zero-width marks, Hangul fillers: deleted, so they cannot split an address or a
- * number), extra spaces. NFKC first folds fullwidth, superscript, circled and mathematical digits
- * and the small and fullwidth @ to their plain forms. A name typed in plain words cannot be told
- * from other words, so the widget asks for none ("Don't include a child's name or health
- * details.").
+ * number), extra spaces. Symbols that fold to letters first become spaces (blankFoldedLetters),
+ * then NFKC folds fullwidth, superscript, circled and mathematical digits and the small and
+ * fullwidth @ to their plain forms. A name typed in plain words cannot be told from other words,
+ * so the widget asks for none ("Don't include a child's name or health details.").
  */
 export function scrubNote(raw) {
   if (typeof raw !== "string") return "";
-  const folded = raw
+  const folded = blankFoldedLetters(raw)
     .normalize("NFKC")
     .replace(INVISIBLE, "")
     .replace(/\p{Cc}/gu, " ")

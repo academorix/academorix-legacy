@@ -3,10 +3,11 @@
 // rate-limited, and abuse of the store cannot identify a person.
 //   - the store keeps the page, product, language, yes / no and a scrubbed note: never the address,
 //     the user agent, the country, a cookie or an id; it answers 204 with no body and no Set-Cookie
-//   - the scrub takes out numbers in any script's digits, split by any run of non-letters (every
-//     separator, however long), dates, ids, IBANs, e-mail addresses with spaces, punctuation,
-//     invisible marks or a bracketed "at" around the @, and links; digits with letters between
-//     them are the one disguise it accepts (CTO 29 Nov)
+//   - the scrub takes out numbers in any script's digits, split by any run of non-letters judged
+//     as typed (every separator, however long, and symbols that fold to letters), dates, ids,
+//     IBANs, e-mail addresses with spaces, punctuation, invisible marks or a bracketed "at" around
+//     the @, and links; digits with letters between them are the one disguise it accepts (CTO
+//     29 Nov)
 //   - it refuses another origin, another type, a big body, an unknown key, a note with a yes, a
 //     page the site does not have, a section the page does not declare; over the limit it answers
 //     429 (one IPv6 /64 is one network; a full counter refuses, never resets); it never logs
@@ -167,15 +168,24 @@ const storedNote = (note) =>
     new Map([["academorix/people/athletes", []]]),
   )?.note;
 
+/** A letter as the scrub counts one, judged on the character as typed (never after NFKC). */
+const LETTER = /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}]/u;
+
+/** Whether text holds a number that could name or reach a person: four digits, or three together. */
+const holdsNumber = (text) => (text.match(/\p{N}/gu) ?? []).length >= 4 || /\p{N}{3}/u.test(text);
+
 /**
- * Whether a stored note still holds a number that could name or reach a person: a stretch with no
- * letter (\p{Lu} \p{Ll} \p{Lt} \p{Lo}) in it holding four digits, or three together.
+ * What the scrub keeps of a number in `typed` between two letters of the note AS TYPED, or null:
+ * the typed note is cut only at its own letters (no NFKC), and each letter-free stretch must come
+ * out of the scrub with no number left. A letter that NFKC makes out of a symbol (™ → TM) cuts
+ * nothing here, so it cannot hide a leak.
  */
-function leaksNumber(note) {
-  for (const stretch of note.normalize("NFKC").split(/[\p{Lu}\p{Ll}\p{Lt}\p{Lo}]+/u)) {
-    if ((stretch.match(/\p{N}/gu) ?? []).length >= 4 || /\p{N}{3}/u.test(stretch)) return true;
+function leakedNumber(typed) {
+  for (const stretch of typed.split(/[\p{Lu}\p{Ll}\p{Lt}\p{Lo}]+/u)) {
+    const kept = store.scrubNote(stretch);
+    if (holdsNumber(kept)) return kept;
   }
-  return false;
+  return null;
 }
 
 test("any run of non-letters between digits is a separator: 05 01 23 45 67 with each one", () => {
@@ -317,20 +327,40 @@ test("digits with letters between them stay: the one disguise the scrub accepts"
   assert.equal(store.scrubNote("pages 12, 13"), "pages [number]");
 });
 
-test("no character between the digits of a phone number lets it through", () => {
-  // Every code point up to U+FFFF (not surrogates), and the astral planes' first block of
-  // symbols: whatever it is, the stored note holds no letter-free stretch with a number in it.
-  const points = [];
-  for (let cp = 0; cp <= 0xffff; cp += 1) if (cp < 0xd800 || cp > 0xdfff) points.push(cp);
-  for (let cp = 0x1f000; cp <= 0x1faff; cp += 1) points.push(cp);
-  for (let cp = 0xe0000; cp <= 0xe007f; cp += 1) points.push(cp);
-  for (const cp of points) {
+test("a symbol that folds to letters is a separator, judged as typed: ™ ℡ № ㎏ Ⓐ ʰ", () => {
+  // NFKC would turn these into letters (TM, TEL, No, kg, A, (a), (一), c/o, X, h, a) that split
+  // the number; the scrub decides on the character as typed, so each is a gap like a space.
+  for (const sep of ["™", "℡", "№", "㎏", "Ⓐ", "Ⓑ", "⒜", "㈠", "℅", "Ⅹ", "ⅰ", "ʰ", "ᵃ", "ⁿ"]) {
+    const typed = phoneWith(sep);
+    assert.equal(store.scrubNote(typed), "[number]", `${sep}: ${JSON.stringify(typed)}`);
+    assert.equal(storedNote(typed), "[number]", `${sep} through parseFeedback`);
+    assert.equal(store.scrubNote(`call ${phoneWith(` ${sep} `)} please`), "call [number] please");
+  }
+  assert.equal(store.scrubNote("05Ⓐ01Ⓑ23Ⓒ45Ⓓ67"), "[number]");
+  // A modifier letter NFKC leaves alone stays as typed in words, and is still a separator.
+  assert.equal(store.scrubNote("コーヒー 05ー01ー23ー45ー67"), "コーヒー [number]");
+  assert.equal(store.scrubNote("كـلمة"), "كـلمة");
+  // Outside a number the symbol is a gap, so the words around it read as before.
+  assert.equal(store.scrubNote("Academorix™ works"), "Academorix works");
+});
+
+test("no character that is not a letter as typed lets a phone number through", () => {
+  // Every assigned code point in every plane (not surrogates) that is not a letter as typed
+  // (\p{Lu} \p{Ll} \p{Lt} \p{Lo}, before NFKC): as the separator, once, spaced, and five in a row,
+  // the note it makes has no letter as typed, so the scrub must leave no number in it at all.
+  // Letters as typed are the one deliberate pass (see "digits with letters between them stay"
+  // above); leakedNumber cuts only at those.
+  let walked = 0;
+  for (let cp = 0; cp <= 0x10ffff; cp += 1) {
+    if (cp >= 0xd800 && cp <= 0xdfff) continue;
     const sep = String.fromCodePoint(cp);
+    if (LETTER.test(sep) || /\p{Cn}/u.test(sep)) continue;
+    walked += 1;
     for (const typed of [phoneWith(sep), phoneWith(` ${sep} `), phoneWith(sep.repeat(5))]) {
-      const kept = store.scrubNote(typed);
-      assert.ok(!leaksNumber(kept), `U+${cp.toString(16)}: ${JSON.stringify(typed)} → ${kept}`);
+      assert.equal(leakedNumber(typed), null, `U+${cp.toString(16)}: ${JSON.stringify(typed)}`);
     }
   }
+  assert.ok(walked > 100_000, `walked ${walked} code points`);
 });
 
 test("the store refuses what the widget never sends", async () => {

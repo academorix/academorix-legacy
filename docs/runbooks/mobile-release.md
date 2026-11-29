@@ -564,8 +564,9 @@ stays `1.1.0` (policy `appVersion`): an OTA update still reaches the 39 and 41 b
 in JS depends on the foreground service.
 
 **Build the `.aab` (one command, from `apps/mobile`).** Production profile: `distribution: store`,
-`autoIncrement`, `channel: production`, Android `resourceClass: large`, arm-only architectures
-(`armeabi-v7a,arm64-v8a`).
+`autoIncrement`, `channel: production`, the default EAS resource class (the account has no paid plan, so
+no profile may ask for `large`: `scripts/check-eas-resource-class.mjs` runs in `lint`), arm-only
+architectures (`armeabi-v7a,arm64-v8a`).
 
 ```bash
 cd apps/mobile && eas build -p android --profile production --non-interactive   # EAS cloud, needs EXPO_TOKEN

@@ -1900,6 +1900,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
     "safeguarding",
   ),
+  "community_post.pinned": a(
+    "Community post pinned on its space",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_post.unpinned": a(
+    "Community post unpinned",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
   "community_post.held": a(
     "Community posts held (consent changed)",
     "communication",

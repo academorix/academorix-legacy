@@ -4,10 +4,10 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2181,
-  "sourceLines": 452268,
+  "sourceLines": 452288,
   "testFiles": 1285,
-  "testLines": 290706,
-  "endpoints": 2501
+  "testLines": 290762,
+  "endpoints": 2510
  },
  "casts": {
   "services": {
@@ -213,8 +213,8 @@
   "withTenant": 1777
  },
  "handlers": {
-  "endpoints": 2501,
-  "unmeasured": 2,
+  "endpoints": 2510,
+  "unmeasured": 7,
   "median": 32,
   "p90": 88,
   "max": 366,
@@ -857,8 +857,8 @@
    }
   },
   "identity": {
-   "sourceLines": 30229,
-   "testLines": 26525,
+   "sourceLines": 30249,
+   "testLines": 26581,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -879,9 +879,9 @@
     "withTenant": 8
    },
    "handlers": {
-    "endpoints": 134,
-    "median": 20,
-    "p90": 71,
+    "endpoints": 143,
+    "median": 22,
+    "p90": 73,
     "max": 167
    }
   },

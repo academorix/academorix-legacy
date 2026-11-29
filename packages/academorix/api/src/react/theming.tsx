@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { MemberConfig } from "../config";
 import { withIdempotencyKey } from "../endpoint-registry";
+import { endpointKeys } from "../generated/query-keys";
 import { newIdempotencyKey } from "../idempotency";
 import {
   selectAcademyTheme,
@@ -24,14 +25,24 @@ import { optimisticUpdate } from "./optimistic";
  *
  * `useTenantTheme` is for editors that need `canEdit`; `useMemberTheme` / `useMemberAppearance`
  * are selectors over Member Config for painting.
+ *
+ * Generated (ACA-183): the three reads (the academy theme, the member's appearance and the
+ * Website editor's staged brand) come from `generated/hooks/theming.ts` (`pnpm gen:hooks`;
+ * resource "theming" in services/endpoints.json, the "theming" domain of hooks.config.json).
+ *
+ * Stays here, with its reason: every write puts its answer into the cache or the Member Config at
+ * once (`setQueryData`, an optimistic appearance), which a generated write, a plain refresh, cannot;
+ * the two brand imports declare no invalidation (nothing is saved).
  */
 
 export const themingKeys = {
-  tenant: ["theming", "tenant"] as const,
-  appearance: ["theming", "appearance"] as const,
+  tenant: endpointKeys.theming.tenantTheme(),
+  appearance: endpointKeys.theming.myAppearance(),
   /** Under "theming": a brand that goes live with a website Publish refreshes it too. */
-  draft: ["theming", "draft"] as const,
+  draft: endpointKeys.theming.themeDraft(),
 };
+
+export { useMyAppearance, useTenantTheme, useThemeDraft } from "../generated/hooks/theming";
 
 /** The active academy's theme from Member Config (for painting, not editing). */
 export function useMemberTheme() {
@@ -42,17 +53,6 @@ export function useMemberTheme() {
 export function useMemberAppearance() {
   return selectAppearance(useLoadedMemberConfig());
 }
-
-/** The active academy's theme (any member). */
-export const useTenantTheme = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: themingKeys.tenant,
-    queryFn: () => api.tenantTheme(),
-    enabled,
-    staleTime: 60_000,
-  });
-};
 
 /** Save or reset (`theme: null`) the academy theme. Owners / admins. */
 export const useSaveTenantTheme = () => {
@@ -114,17 +114,6 @@ const brandImportLogo: EndpointSpec = {
   method: "POST",
 };
 
-/** The member's saved appearance (null until they choose one). */
-export const useMyAppearance = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: themingKeys.appearance,
-    queryFn: () => api.myAppearance(),
-    enabled,
-    staleTime: 5 * 60_000,
-  });
-};
-
 /** Save the member's appearance; the cache updates at once so the UI never waits. */
 export const useSaveMyAppearance = () => {
   const api = useApi();
@@ -160,23 +149,6 @@ export const useSaveMyAppearance = () => {
       qc.setQueryData(themingKeys.appearance, r);
       void qc.invalidateQueries({ queryKey: ["config", "member"] });
     },
-  });
-};
-
-// ── the Website editor's staged brand (sites-builder §7.2) ───────────────────────────────────
-
-/**
- * The brand staged in the Website editor and whether this person may change it. Behind
- * `sites.builder` (the server refuses with it off). Not refetched on focus: the editor owns
- * the staged copy while open.
- */
-export const useThemeDraft = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: themingKeys.draft,
-    queryFn: () => api.themeDraft(),
-    enabled,
-    refetchOnWindowFocus: false,
   });
 };
 

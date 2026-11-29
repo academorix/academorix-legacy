@@ -3723,6 +3723,84 @@
         "messaging.archiveThread": { "hooks": [{ "name": "useArchiveThreadMutation" }] },
         "messaging.reportMessage": { "hooks": [{ "name": "useReportMessageMutation" }] }
       }
+    },
+    "theming": {
+      "resources": ["theming"],
+      "endpoints": {
+        "tenancy.tenantTheme": {
+          "hooks": [
+            {
+              "name": "useTenantTheme",
+              "gate": true,
+              "staleTime": 60000,
+              "key": ["theming", "tenant"]
+            }
+          ]
+        },
+        "identity.myAppearance": {
+          "hooks": [
+            {
+              "name": "useMyAppearance",
+              "gate": true,
+              "staleTime": 300000,
+              "key": ["theming", "appearance"]
+            }
+          ]
+        },
+        "tenancy.themeDraft": {
+          "hooks": [
+            {
+              "name": "useThemeDraft",
+              "gate": true,
+              "refetchOnFocus": false,
+              "key": ["theming", "draft"]
+            }
+          ]
+        }
+      }
+    },
+    "activity": {
+      "resources": ["activity", "records"],
+      "endpoints": {
+        "activity.resolveRecordRef": {
+          "hooks": [
+            {
+              "name": "useRecordByDisplayIdFor",
+              "nullable": true,
+              "staleTime": "Infinity",
+              "retry": false,
+              "key": ["records", "byDisplayId"]
+            }
+          ]
+        },
+        "activity.recordQrTokens": {
+          "hooks": [
+            {
+              "name": "useRecordQrTokens",
+              "nullable": true,
+              "arg": { "kind": "scalar", "name": "publicId" },
+              "retry": false,
+              "key": ["records", "qr"]
+            }
+          ]
+        },
+        "activity.issueRecordQr": { "hooks": [{ "name": "useIssueRecordQrMutation" }] },
+        "activity.revokeRecordQr": { "hooks": [{ "name": "useRevokeRecordQrMutation" }] },
+        "activity.addComment": {
+          "hooks": [{ "name": "useAddActivityCommentMutation", "call": "addActivityComment" }]
+        },
+        "activity.editComment": {
+          "hooks": [{ "name": "useEditActivityCommentMutation", "call": "editActivityComment" }]
+        },
+        "activity.setCommentState": {
+          "hooks": [
+            { "name": "useSetActivityCommentStateMutation", "call": "setActivityCommentState" }
+          ]
+        },
+        "activity.setReaction": {
+          "hooks": [{ "name": "useSetActivityReactionMutation", "call": "setActivityReaction" }]
+        }
+      }
     }
   }
 }

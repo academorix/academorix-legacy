@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 681,
+  "withResource": 692,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -55,8 +55,11 @@
    "audit": [
     "comment.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "activity",
+   "invalidates": [
+    "activity",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -235,8 +238,11 @@
    "audit": [
     "comment.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "activity",
+   "invalidates": [
+    "activity",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -282,8 +288,10 @@
    "audit": [
     "record_qr.issued"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "records",
+   "invalidates": [
+    "records"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -593,7 +601,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "records",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -728,7 +736,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "records",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -775,8 +783,10 @@
    "audit": [
     "record_qr.revoked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "records",
+   "invalidates": [
+    "records"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -821,8 +831,11 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "activity",
+   "invalidates": [
+    "activity",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -868,8 +881,11 @@
    "risk": "L1",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "activity",
+   "invalidates": [
+    "activity",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -42549,7 +42565,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "theming",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -100462,7 +100478,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "theming",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -100511,7 +100527,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "theming",
    "invalidates": [],
    "app": null,
    "live": false,

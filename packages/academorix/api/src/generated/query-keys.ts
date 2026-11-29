@@ -141,6 +141,78 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  activity: {
+    /** `POST /activity/records/:entityType/:entityId/comments` (activity.addComment) */
+    addActivityComment: {
+      resource: "activity",
+      op: "action",
+      method: "POST",
+      params: ["entityType", "entityId", "anchor", "attachments", "body", "parentId"],
+      invalidates: ["activity", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /activity/comments/:id` (activity.editComment) */
+    editActivityComment: {
+      resource: "activity",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "body"],
+      invalidates: ["activity", "audit"],
+      idempotent: true,
+    },
+    /** `POST /records/qr-tokens` (activity.issueRecordQr) */
+    issueRecordQr: {
+      resource: "records",
+      op: "create",
+      method: "POST",
+      params: ["publicId"],
+      invalidates: ["records"],
+      idempotent: true,
+    },
+    /** `GET /records/qr-tokens` (activity.recordQrTokens) */
+    recordQrTokens: {
+      resource: "records",
+      op: "list",
+      method: "GET",
+      params: ["publicId"],
+      key: ["records", "qr"],
+    },
+    /** `GET /records/refs/:displayId` (activity.resolveRecordRef) */
+    recordByDisplayIdFor: {
+      resource: "records",
+      op: "get",
+      method: "GET",
+      params: ["displayId"],
+      key: ["records", "byDisplayId"],
+    },
+    /** `PUT /records/qr-tokens/:id/revoke` (activity.revokeRecordQr) */
+    revokeRecordQr: {
+      resource: "records",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["records"],
+      idempotent: true,
+    },
+    /** `PUT /activity/comments/:id/state` (activity.setCommentState) */
+    setActivityCommentState: {
+      resource: "activity",
+      op: "action",
+      method: "PUT",
+      params: ["id", "action"],
+      invalidates: ["activity", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /activity/comments/:id/reactions` (activity.setReaction) */
+    setActivityReaction: {
+      resource: "activity",
+      op: "action",
+      method: "PUT",
+      params: ["id", "emoji", "on"],
+      invalidates: ["activity", "audit"],
+      idempotent: true,
+    },
+  },
   assistant: {
     /** `GET /ai/settings` (ai.aiSettings) */
     aiSettings: {
@@ -5504,6 +5576,29 @@ export const endpointSpecs = {
       key: ["staffAssignments", "inbox"],
     },
   },
+  theming: {
+    /** `GET /identity/me/appearance` (identity.myAppearance) */
+    myAppearance: {
+      resource: "theming",
+      op: "list",
+      method: "GET",
+      key: ["theming", "appearance"],
+    },
+    /** `GET /tenancy/theme` (tenancy.tenantTheme) */
+    tenantTheme: {
+      resource: "theming",
+      op: "list",
+      method: "GET",
+      key: ["theming", "tenant"],
+    },
+    /** `GET /tenancy/theme/draft` (tenancy.themeDraft) */
+    themeDraft: {
+      resource: "theming",
+      op: "list",
+      method: "GET",
+      key: ["theming", "draft"],
+    },
+  },
   trialVideo: {
     /** `POST /video/trials/sessions/:id/assess` (video_analysis.assessTrialVideo) */
     assessTrialVideo: {
@@ -6812,6 +6907,10 @@ export const endpointKeys = {
   access: {
     customRoles: () => endpointKey(endpointSpecs.access.customRoles),
   },
+  activity: {
+    recordQrTokens: (publicId: unknown) => endpointKey(endpointSpecs.activity.recordQrTokens, { publicId }),
+    recordByDisplayIdFor: (displayId: unknown) => endpointKey(endpointSpecs.activity.recordByDisplayIdFor, { displayId }),
+  },
   assistant: {
     aiSettings: () => endpointKey(endpointSpecs.assistant.aiSettings),
     myAssistantJobs: () => endpointKey(endpointSpecs.assistant.myAssistantJobs),
@@ -7186,6 +7285,11 @@ export const endpointKeys = {
     staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),
     staffTransferInbox: () => endpointKey(endpointSpecs.tenancy.staffTransferInbox),
   },
+  theming: {
+    myAppearance: () => endpointKey(endpointSpecs.theming.myAppearance),
+    tenantTheme: () => endpointKey(endpointSpecs.theming.tenantTheme),
+    themeDraft: () => endpointKey(endpointSpecs.theming.themeDraft),
+  },
   trialVideo: {
     trialVideoSettings: () => endpointKey(endpointSpecs.trialVideo.trialVideoSettings),
     trialVideoSlot: (slotId: unknown) => endpointKey(endpointSpecs.trialVideo.trialVideoSlot, { slotId }),
@@ -7324,6 +7428,7 @@ export const resourceRoots = {
   personLinks: ["personLinks"],
   playerCard: ["playerCard"],
   privateSessions: ["privateSessions"],
+  records: ["records"],
   regions: ["regions"],
   registers: ["registers"],
   reports: ["reports"],
@@ -7340,6 +7445,7 @@ export const resourceRoots = {
   staffPhoto: ["staffPhoto"],
   support: ["support"],
   tenancy: ["tenancy"],
+  theming: ["theming"],
   "trial-video": ["trial-video"],
   trials: ["trials"],
   verification: ["verification"],

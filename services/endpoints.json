@@ -5897,5 +5897,94 @@
     "resource": "messages",
     "invalidates": ["messages", "notifications", "audit"],
     "idempotent": true
+  },
+  "tenancy.tenantTheme": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/theme",
+    "resource": "theming"
+  },
+  "identity.myAppearance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/appearance",
+    "resource": "theming"
+  },
+  "tenancy.themeDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/theme/draft",
+    "resource": "theming"
+  },
+  "activity.resolveRecordRef": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/records/refs/:displayId",
+    "resource": "records"
+  },
+  "activity.recordQrTokens": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/records/qr-tokens",
+    "resource": "records"
+  },
+  "activity.issueRecordQr": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/records/qr-tokens",
+    "resource": "records",
+    "invalidates": ["records"],
+    "idempotent": true
+  },
+  "activity.revokeRecordQr": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/records/qr-tokens/:id/revoke",
+    "resource": "records",
+    "invalidates": ["records"],
+    "idempotent": true
+  },
+  "activity.addComment": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/activity/records/:entityType/:entityId/comments",
+    "resource": "activity",
+    "invalidates": ["activity", "audit"],
+    "idempotent": true
+  },
+  "activity.editComment": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/activity/comments/:id",
+    "resource": "activity",
+    "invalidates": ["activity", "audit"],
+    "idempotent": true
+  },
+  "activity.setCommentState": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/activity/comments/:id/state",
+    "resource": "activity",
+    "invalidates": ["activity", "audit"],
+    "idempotent": true
+  },
+  "activity.setReaction": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/activity/comments/:id/reactions",
+    "resource": "activity",
+    "invalidates": ["activity", "audit"],
+    "idempotent": true
   }
 }

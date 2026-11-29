@@ -5,6 +5,7 @@
 // Typed fake responses, one module per domain. For tests only: never import from app code.
 export * from "./academy-admin";
 export * from "./access";
+export * from "./activity";
 export * from "./assistant";
 export * from "./athletes";
 export * from "./audit";
@@ -51,6 +52,7 @@ export * from "./shares";
 export * from "./skills";
 export * from "./support";
 export * from "./tenancy";
+export * from "./theming";
 export * from "./trial-video";
 export * from "./trials";
 export * from "./verification";

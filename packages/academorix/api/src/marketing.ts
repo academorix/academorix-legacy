@@ -626,6 +626,8 @@ export interface SmsProviderView {
   managedAvailable: Record<SmsProviderId, boolean>;
   credentialFields: readonly SmsCredentialFields[];
   canEdit: boolean;
+  /** Whether the caller may write or replace the credentials (owner / admin by default). */
+  canEditCredentials: boolean;
   version: number;
 }
 

@@ -88,6 +88,9 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "reports.view",
       "reports.export",
     ],
+    // ACA-2676: `notifications.*` keeps the academy's notification defaults (a guest may run a
+    // branch), never the SMS provider credentials: those stay owner / admin.
+    except: ["notifications.providers.manage"],
   },
   front_desk: {
     label: "Front desk",

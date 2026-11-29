@@ -26,9 +26,12 @@ export const GUEST_FORBIDDEN_ACADEMY_ROLES: readonly string[] = ["owner", "admin
  * roles only owner and admin hold any of them (built-in roles are judged by name, so a guest-held
  * built-in role never carries one; org-guest-grant-rule.test.ts pins it). `goals.settings` (the
  * academy's active-goal limit) is academy-wide settings management (auth realm r3).
+ * `notifications.providers.manage` (the academy's own SMS provider credentials, write-only) is too
+ * (ACA-2676): it is the only permission that writes, replaces or clears them, through the SMS
+ * provider page and the generic settings write alike.
  * `notifications.settings.edit` is not: the academy's notification defaults belong to running a
- * branch (the built-in branch manager holds them through `notifications.*`), so a guest who may be
- * a branch manager may hold it.
+ * branch (the built-in branch manager holds them through `notifications.*`, minus the provider
+ * credentials), so a guest who may be a branch manager may hold it.
  */
 export const GUEST_FORBIDDEN_PERMISSIONS: readonly string[] = [
   "iam.grants.manage",
@@ -36,6 +39,7 @@ export const GUEST_FORBIDDEN_PERMISSIONS: readonly string[] = [
   "settings.billing.manage",
   "settings.ownership.transfer",
   "goals.settings",
+  "notifications.providers.manage",
 ];
 
 /** What admin holds that a custom role may hold: a custom role with all of them ranks at admin. */

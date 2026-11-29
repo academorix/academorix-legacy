@@ -25,6 +25,7 @@ export const PERMISSION_RISK = {
   "settings.tenant.edit": "L3",
   "settings.billing.manage": "L3",
   "settings.ownership.transfer": "L4",
+  "notifications.providers.manage": "L3",
   "iam.grants.view": "L1",
   "iam.grants.manage": "L3",
   "audit.view": "L1",

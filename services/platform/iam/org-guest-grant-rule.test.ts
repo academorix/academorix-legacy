@@ -116,6 +116,39 @@ describe("built-in roles and the forbidden permissions (auth realm r3)", () => {
       guestForbiddenAcademyGrant({ role: null, permission: "notifications.settings.edit" }),
     ).toBe(false);
   });
+
+  it("the SMS provider credentials are a guest-forbidden permission, never a branch manager's (ACA-2676)", () => {
+    expect(GUEST_FORBIDDEN_PERMISSIONS).toContain("notifications.providers.manage");
+    expect(forbidden).toContain("notifications.providers.manage");
+    expect(
+      guestForbiddenAcademyGrant({ role: null, permission: "notifications.providers.manage" }),
+    ).toBe(true);
+    expect(roleMayHave("branch_manager", "notifications.providers.manage")).toBe(false);
+    expect(roleMayHave("admin", "notifications.providers.manage")).toBe(true);
+    expect(roleMayHave("owner", "notifications.providers.manage")).toBe(true);
+    // A guest-held built-in branch manager role is judged by name and stays allowed.
+    expect(guestForbiddenAcademyGrant({ role: "branch_manager", permission: null })).toBe(false);
+  });
+
+  it("a custom role carrying the SMS provider credentials is forbidden to guests (ACA-2676)", () => {
+    expect(ADMIN_RANK_PERMISSIONS).toContain("notifications.providers.manage");
+    expect(customRoleForbiddenToGuests(["notifications.providers.manage"])).toBe(true);
+    expect(
+      guestForbiddenAcademyGrant({
+        role: "custom:crl_sms",
+        permission: null,
+        customPermissions: ["notifications.settings.edit", "notifications.providers.manage"],
+      }),
+    ).toBe(true);
+    // Notification defaults alone stay a role a guest may hold.
+    expect(
+      guestForbiddenAcademyGrant({
+        role: "custom:crl_defaults",
+        permission: null,
+        customPermissions: ["notifications.settings.edit", "notifications.deliveries.retry"],
+      }),
+    ).toBe(false);
+  });
 });
 
 describe("editing a custom role held by guests (auth realm r3)", () => {
@@ -133,5 +166,6 @@ describe("editing a custom role held by guests (auth realm r3)", () => {
     expect(customRoleForbiddenToGuests(narrow)).toBe(false);
     expect(customRoleForbiddenToGuests([...narrow, "goals.settings"])).toBe(true);
     expect(customRoleForbiddenToGuests([...narrow, "settings.tenant.edit"])).toBe(true);
+    expect(customRoleForbiddenToGuests([...narrow, "notifications.providers.manage"])).toBe(true);
   });
 });

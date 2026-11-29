@@ -64,6 +64,16 @@ describe("the Academorix catalog and roles", () => {
     ]);
   });
 
+  it("only owner and admin set the SMS provider credentials; branch managers keep notification defaults (ACA-2676)", () => {
+    expect(ACADEMORIX_PERMISSIONS.info("notifications.providers.manage").restricted).toBeFalsy();
+    expect(
+      academorixIam.rolesWith("notifications.providers.manage", { includeConditional: true }),
+    ).toEqual(["owner", "admin"]);
+    expect(roleCan("branch_manager", "notifications.settings.edit")).toBe(true);
+    expect(roleCan("branch_manager", "notifications.deliveries.retry")).toBe(true);
+    expect(roleCan("branch_manager", "notifications.providers.manage")).toBe(false);
+  });
+
   it("only owner and admin manage the media library (ACA-893)", () => {
     expect(ACADEMORIX_PERMISSIONS.info("media.manage").restricted).toBeFalsy();
     expect(academorixIam.rolesWith("media.manage", { includeConditional: true })).toEqual([

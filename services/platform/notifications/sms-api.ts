@@ -36,8 +36,10 @@ import {
  * The academy's SMS provider (spec 048, 7.1–7.4): provider + account model + sender, BYO
  * credentials (write-only: stored encrypted, never returned or logged — the view says only
  * "set on <date> by <name>"), and verification by a provider call plus a test SMS to the
- * admin's own number. Reads: `marketing.view` or `settings.tenant.edit`; writes:
- * `settings.tenant.edit` (the Academy Admin).
+ * admin's own number. Reads: `marketing.view` or `settings.tenant.edit`; provider, sender and
+ * verification: `settings.tenant.edit` (the Academy Admin); the credentials themselves:
+ * `notifications.providers.manage` only (ACA-2676), never `notifications.settings.edit`, so a
+ * guest of an organization that requires single sign-on never writes or replaces them.
  */
 
 type Caller = AuthData & { tenantID: string };
@@ -59,6 +61,8 @@ export interface SmsProviderViewWire {
     fields: { name: string; label: string; secret: boolean }[];
   }[];
   canEdit: boolean;
+  /** Whether the caller may write or replace the credentials (`notifications.providers.manage`). */
+  canEditCredentials: boolean;
   version: number;
 }
 
@@ -93,6 +97,7 @@ async function view(em: EntityManager, a: Caller): Promise<SmsProviderViewWire> 
       fields: SMS_REGISTRY[p].credentialFields.map((f) => ({ ...f })),
     })),
     canEdit: can(a, "settings.tenant.edit", null),
+    canEditCredentials: can(a, "notifications.providers.manage", null),
     version: cfg?.version ?? 0,
   };
 }
@@ -261,7 +266,8 @@ interface SmsCredentialsWire extends Idem {
 /**
  * `PUT /notifications/admin/providers/sms/credentials` — write-only BYO credentials (7.2, 7.4).
  * Encrypted at rest; the response and the audit event carry no value. `sensitive` keeps the
- * request out of traces.
+ * request out of traces. Needs `notifications.providers.manage` (ACA-2676); settings checks it
+ * again on the write itself.
  */
 export const setSmsProviderCredentials = api(
   {
@@ -274,7 +280,7 @@ export const setSmsProviderCredentials = api(
   async (req: SmsCredentialsWire): Promise<SmsProviderViewWire> =>
     guard(async () => {
       const a = tenantCaller();
-      requirePermission(a, "settings.tenant.edit", null);
+      requirePermission(a, "notifications.providers.manage", null);
       if (!isSmsProvider(req.provider))
         throw coded.invalidArgument(
           "notifications_pick_unifonic_or_twilio",

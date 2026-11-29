@@ -128,6 +128,76 @@ describe("guests in academies of an organization that requires single sign-on", 
     expect(await code(give(guest.userId, { permission: "athletes.view" }))).toBe("ok");
   });
 
+  it("direct grant: refuses the SMS provider credentials, keeps notification defaults (ACA-2676)", async () => {
+    const guest = await member("agsms", guestDomain);
+    expect(await code(give(guest.userId, { permission: "notifications.providers.manage" }))).toBe(
+      "failed_precondition",
+    );
+    expect(await code(give(guest.userId, { permission: "notifications.settings.edit" }))).toBe(
+      "ok",
+    );
+    expect(await code(give(guest.userId, { role: "branch_manager" }))).toBe("ok");
+    // What they hold is nothing a guest may not hold, so their sign-in is not refused for it.
+    expect(
+      (await iam.guestForbiddenAcademyGrants({ userId: guest.userId, tenantIds: [tenantId] }))
+        .grants,
+    ).toEqual([]);
+    // An on-domain person may hold the credentials permission.
+    const insider = await member("agsmsin", orgDomain);
+    expect(await code(give(insider.userId, { permission: "notifications.providers.manage" }))).toBe(
+      "ok",
+    );
+  });
+
+  it("sign-in: lists the SMS provider credentials a guest was given before single sign-on (ACA-2676)", async () => {
+    required = false;
+    const guest = await member("agsmsold", guestDomain);
+    expect(await code(give(guest.userId, { permission: "notifications.providers.manage" }))).toBe(
+      "ok",
+    );
+    required = true;
+    expect(
+      (await iam.guestForbiddenAcademyGrants({ userId: guest.userId, tenantIds: [tenantId] }))
+        .grants,
+    ).toEqual([{ tenantId, role: "permission:notifications.providers.manage" }]);
+  });
+
+  it("custom role: one carrying the SMS provider credentials is neither granted to nor edited onto a guest (ACA-2676)", async () => {
+    const keeper = await iam.createCustomRole(
+      { idempotencyKey: idem(), name: "SMS keeper", groups: { settings: "full" } },
+      { authData: owner },
+    );
+    expect(keeper.permissions).toContain("notifications.providers.manage");
+    const guest = await member("agsmsrole", guestDomain);
+    expect(await code(give(guest.userId, { role: `custom:${keeper.id}` }))).toBe(
+      "failed_precondition",
+    );
+    // A guest's narrow role can't be edited into one that carries the credentials.
+    const defaults = await iam.createCustomRole(
+      { idempotencyKey: idem(), name: "Notice defaults", groups: { communication: "full" } },
+      { authData: owner },
+    );
+    expect(defaults.permissions).toContain("notifications.settings.edit");
+    expect(defaults.permissions).not.toContain("notifications.providers.manage");
+    expect(await code(give(guest.userId, { role: `custom:${defaults.id}` }))).toBe("ok");
+    expect(
+      await code(
+        iam.updateCustomRole(
+          {
+            idempotencyKey: idem(),
+            id: defaults.id,
+            groups: { communication: "full", settings: "full" },
+          },
+          { authData: owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const [kept] = (await iam.listCustomRoles({ authData: owner })).items.filter(
+      (r) => r.id === defaults.id,
+    );
+    expect(kept?.permissions).not.toContain("notifications.providers.manage");
+  });
+
   it("custom role assignment: refuses one holding settings management, allows a narrow one", async () => {
     const guest = await member("agcustom", guestDomain);
     const settingsRole = await iam.createCustomRole(

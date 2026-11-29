@@ -18,7 +18,7 @@ import { replayFetch, type Recording } from "../recording";
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-const recorded = (name: string) => resolve(here, "__recorded__", `${name}.json`);
+const recorded = (name: string) => resolve(here, "..", "__recorded__", `${name}.json`);
 const noSleep = { sleep: async () => undefined, random: () => 0.5 };
 
 describe("http contract (recorded backend)", () => {

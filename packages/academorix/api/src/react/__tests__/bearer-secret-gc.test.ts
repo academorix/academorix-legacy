@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const read = (file: string) =>
-  readFileSync(join(fileURLToPath(new URL(".", import.meta.url)), file), "utf8");
+  readFileSync(join(fileURLToPath(new URL("..", import.meta.url)), file), "utf8");
 
 describe("bearer-secret writes use gcTime 0 (ACA-748)", () => {
   const commerce = read("commerce.tsx");

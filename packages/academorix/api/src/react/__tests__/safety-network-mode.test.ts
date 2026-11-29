@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync(
-  join(fileURLToPath(new URL(".", import.meta.url)), "safety.tsx"),
+  join(fileURLToPath(new URL("..", import.meta.url)), "safety.tsx"),
   "utf8",
 );
 

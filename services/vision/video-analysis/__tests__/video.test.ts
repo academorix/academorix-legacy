@@ -4,8 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, files, identity, safety, video_analysis } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { MetricReadingRow } from "../../../coaching/development/entities";
-import { getOrm as devOrm } from "../../../coaching/development/orm";
+import { MetricReadingRow } from "../../../coaching/development/src/database/entities/entities";
+import { getOrm as devOrm } from "../../../coaching/development/src/database/orm";
 import { careFiles } from "../../../platform/files/bucket";
 import { FileRow } from "../../../platform/files/entities";
 import { getOrm as filesOrm } from "../../../platform/files/orm";

@@ -11,9 +11,9 @@ import { getOrm as competitionOrm } from "../../../academy/competition/src/datab
 import {
   onSeasonChanged as devSeason,
   onTeamChanged as devTeam,
-} from "../../../coaching/development/subscriptions";
-import { DevTeamRow } from "../../../coaching/development/entities";
-import { getOrm as devOrm } from "../../../coaching/development/orm";
+} from "../../../coaching/development/src/modules/development/listeners/subscriptions";
+import { DevTeamRow } from "../../../coaching/development/src/database/entities/entities";
+import { getOrm as devOrm } from "../../../coaching/development/src/database/orm";
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
 import { TeamRefRow } from "../../../academy/people/src/database/entities/entities";

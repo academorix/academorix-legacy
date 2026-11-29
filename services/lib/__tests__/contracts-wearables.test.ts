@@ -24,14 +24,14 @@ import type {
 import type {
   ConnectStartWire,
   WearableConnectionViewWire,
-} from "../../coaching/wearables/connect";
-import type { EptsQuoteWire } from "../../coaching/wearables/epts";
-import type { EptsTimelineWire } from "../../coaching/wearables/epts-view";
-import type { FootbarIntegrationWire } from "../../coaching/wearables/integration";
+} from "../../coaching/wearables/src/modules/wearables/actions/connect";
+import type { EptsQuoteWire } from "../../coaching/wearables/src/modules/wearables/actions/epts";
+import type { EptsTimelineWire } from "../../coaching/wearables/src/modules/wearables/functions/epts-view";
+import type { FootbarIntegrationWire } from "../../coaching/wearables/src/modules/wearables/services/integration";
 import type {
   WearableSessionDetailWire,
   WearableSessionRowWire,
-} from "../../coaching/wearables/sessions";
+} from "../../coaching/wearables/src/modules/wearables/services/sessions";
 
 /*
  * Contract drift check for wearables (Footbar) and person-registry's Academorix ID links (type

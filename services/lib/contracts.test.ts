@@ -73,9 +73,12 @@ import type {
   StudioPlanViewWire,
   StudioSquadWire,
   StudioTeamWire,
-} from "../coaching/studio/wire";
-import type { StudioAiProposalWire } from "../coaching/studio/ai";
-import type { EventMapWire, MapEventWire } from "../coaching/studio/event-map";
+} from "../coaching/studio/src/modules/studio/functions/wire";
+import type { StudioAiProposalWire } from "../coaching/studio/src/modules/ai/actions/ai";
+import type {
+  EventMapWire,
+  MapEventWire,
+} from "../coaching/studio/src/modules/event_maps/actions/event-map";
 import type {
   AccountWire,
   BusinessEntityWire,

@@ -20,7 +20,7 @@ const ENDPOINTS: [file: string, marker: string][] = [
   ["insights/assistant/drafts.ts", 'path: "/assistant/drafts/:id"'],
   ["insights/assistant/drafts.ts", 'path: "/assistant/drafts/:id/feedback"'],
   ["insights/assistant/mcp.ts", 'path: "/assistant/mcp"'],
-  ["coaching/studio/ai.ts", 'path: "/studio/ai/proposals"'],
+  ["coaching/studio/src/modules/ai/actions/ai.ts", 'path: "/studio/ai/proposals"'],
   ["platform/ai/step.ts", 'path: "/ai/step"'],
   ["platform/ai/step.ts", 'path: "/ai/step-once"'],
   ["insights/assistant/threads.ts", 'path: "/assistant/threads", sensitive'],

@@ -40,7 +40,7 @@ import type {
   ScoutingOverviewWire,
   TeamTestBoardWire,
   TestBatteryViewWire,
-} from "../../coaching/development/wire";
+} from "../../coaching/development/src/modules/development/functions/wire";
 import type {
   AttendanceAnalyticsWire,
   OwnerSnapshotWire,

@@ -32,14 +32,15 @@ is declared in `services/` with no stub marker. **stub** = it reaches a declared
 is a stand-in. **missing** = the client can't reach a backend. **coming-soon** = the page
 renders `ComingSoon` / `PlannedModulePage`.
 
-Result: 192 wired, 1 stub (partial), 1 missing, 2 coming-soon. 98 of 196 routes are behind a
-module that is **off** on staging, and every one of those is wired in code.
+Result: 192 wired, 1 stub (partial), 1 missing, 2 coming-soon. 98 of 196 routes were behind a
+module that is **off** on staging, and every one of those is wired in code. With `staff` and `coaches` on
+for the pilot (3.18c) the table marks 94.
 
 ## Gaps
 
 Open work from this audit is in `REMAINING-TASKS.md`: 3.18 (the staging smoke per module before a flag flips is
 `tests/e2e/smoke/modules.spec.ts`, procedure in `docs/standards/release-smoke-checklist.md`; `staff` / `coaches`
-on for the pilot, the stale `flags.ts` note, the Users invite card), 7.3 (global ID links wait on the residency
+are on for the pilot, the stale `flags.ts` note is gone and the Users invite card is wired, 3.18c), 7.3 (global ID links wait on the residency
 decision), 20.19 (operator usage counts), and the coming-soon settings pages: 20.32 (billing), 7.10 (privacy),
 20.27 (domains), 20.29–20.30 (API keys, webhooks), 12.33 (units and ID formats). Sample data and marketing
 automations are built.
@@ -78,7 +79,7 @@ Settings Service (049). That panel is shared chrome, so it is not counted agains
 | `/settings/organization/academies/new` | — (always) | same file as `/settings/organization/entities/new` | same as `/settings/organization/entities/new` | wired |  |
 | `/settings/organization` | — (always) | same file as `/settings/organization/entities/new` | same as `/settings/organization/entities/new` | wired |  |
 | `/settings/general` | — (always) | `useOnboardingSummary` · refine: `scope-settings` `branches` `business-entities` `tenant-settings` | tenancy (7), onboarding (1) | wired | "Units & ID formats" card is a `ComingSoonCard`. |
-| `/settings/users` | — (always) | `useAccessGrants` `useChangeAccessGrant` `useGiveAccessGrant` `useRevokeAccessGrant` `useSaveScopeNode` `useSetScopeLevels` · refine: `tenant-settings` `scope-settings` `staff` | iam (4), tenancy (6), identity (1) | wired | Invite card is a `ComingSoonCard` ("email invites arrive in a later release"), although `POST /iam/invites` exists and `/staff/invite` uses it. |
+| `/settings/users` | — (always) | `useAccessGrants` `useChangeAccessGrant` `useGiveAccessGrant` `useRevokeAccessGrant` `useSaveScopeNode` `useSetScopeLevels` · refine: `tenant-settings` `scope-settings` `staff` | iam (4), tenancy (6), identity (1) | wired | The invite card is `settings/invites-card.tsx` (3.18c): pending invites (`GET /iam/invites`), revoke (`PUT /iam/invites/:id/revoke`) and "Invite staff", which opens the `/staff/invite` drawer at `/settings/users/invite` (`POST /iam/invites`), shown only when the server answers `canInvite`. The `ComingSoonCard` is gone. |
 | `/settings/plan` | — (always) | `useAcademyPlan` `useChooseAcademyPlan` · refine: `scope-settings` | tenancy (4) | wired |  |
 | `/settings/branding` | — (always) | `useSaveTenantTheme` `useTenantTheme` · refine: `scope-settings` | tenancy (4) | wired | `tenantTheme` / `saveTenantTheme` carry `INTEGRATION(042/049)` notes (storage moves later) but are functional. |
 | `/settings/structure` | — (always) | same file as `/settings/users` | same as `/settings/users` | wired |  |
@@ -107,8 +108,8 @@ Settings Service (049). That panel is shared chrome, so it is not counted agains
 | `/schedule/training` | `schedule` (on) | — | — | wired | Redirect to `/schedule?view=list`. |
 | `/schedule/matches/new` | `schedule` (on) | refine: `events` `post schedule/sessions` `get schedule/board` `get schedule/move-preview` `get schedule/draft-preview` `get schedule/feeds` `post schedule/feeds` `get schedule/sync` `post schedule/move` `post schedule/cancel` | scheduling (8), calendar-sync (1) | wired |  |
 | `/schedule/matches` | `schedule` (on) | `useAdminEvents` `useAttendanceRegisters` `useFixtures` `useStudioLineups` · refine: `get schedule/board` `get schedule/move-preview` `get schedule/draft-preview` `get schedule/feeds` `post schedule/feeds` `get schedule/sync` `post schedule/move` `post schedule/cancel` | scheduling (8), attendance (1), calendar-sync (1), competition (1), studio (1), tenancy (1) | wired |  |
-| `/staff/invite` | `staff` (**off**) | `useAdminTeams` `useCreateStaffInvite` · refine: `users-access` `seasons` `branches` | tenancy (8), iam (1) | wired | Wired; hidden on staging by the module flag. |
-| `/staff` | `staff` (**off**) | refine: `staff` | tenancy (1) | wired | Wired (`adminStaff` → `GET /tenancy/staff`; invite → `POST /iam/invites`), but the `staff` flag note in `flags.ts` still says "no backend endpoint yet" — stale. |
+| `/staff/invite` | `staff` (on) | `useAdminTeams` `useCreateStaffInvite` · refine: `users-access` `seasons` `branches` | tenancy (8), iam (1) | wired | Wired; on for the pilot (`staff` is `pilot: true`). |
+| `/staff` | `staff` (on) | refine: `staff` | tenancy (1) | wired | Wired (`adminStaff` → `GET /tenancy/staff`; invite → `POST /iam/invites`); the `staff` flag in `flags.ts` carries no stale "no backend endpoint yet" note any more (3.18c). |
 | `/development/team-load` | `wearables` (**off**) | `useAdminTeams` `useTeamLoad` | tenancy (2), wearables (1) | wired | Wired; hidden on staging by the module flag. |
 | `/development/suggestions` | `wearables` (**off**) | `useAttributeSuggestions` `useDecideSuggestion` | people (1), development (2) | wired | Wired; hidden on staging by the module flag. |
 | `/development/performance/record` | `performance` (**off**) | `useAdminTeams` `useAthletePerformance` `useDecidePbSuggestion` `useNormTable` `usePbSuggestions` `useRecordTestResults` `useTeamTestBoard` `useTestSession` `useTestSessions` · refine: `performance-tests` `seasons` `branches` | tenancy (8), people (1), development (8), commerce (1) | wired | Wired; hidden on staging by the module flag. |
@@ -132,8 +133,8 @@ Settings Service (049). That panel is shared chrome, so it is not counted agains
 | `/competition/fixtures/:fixtureId` | `competition` (**off**) | same file as `/competition/new` | same as `/competition/new` | wired | Wired; hidden on staging by the module flag. |
 | `/competition/fixtures` | `competition` (**off**) | same file as `/competition/new` | same as `/competition/new` | wired | Wired; hidden on staging by the module flag. |
 | `/competition/standings` | `competition` (**off**) | same file as `/competition/new` | same as `/competition/new` | wired | Wired; hidden on staging by the module flag. |
-| `/coaches/invite` | `coaches` (**off**) | same file as `/staff/invite` | same as `/staff/invite` | wired | Wired; hidden on staging by the module flag. |
-| `/coaches` | `coaches` (**off**) | refine: `staff` | tenancy (1) | wired | Same source as `/staff`. |
+| `/coaches/invite` | `coaches` (on) | same file as `/staff/invite` | same as `/staff/invite` | wired | Wired; on for the pilot (`coaches` is `pilot: true`). |
+| `/coaches` | `coaches` (on) | refine: `staff` | tenancy (1) | wired | Same source as `/staff`. |
 | `/facilities` | `facilities` (on) | `useAddFacilityBlock` `useFacilities` `useFacilityDay` `useFacilityUtilisation` `useRemoveFacilityBlock` `useSetFacilitySettings` `useSubdivideFacility` `useUpdateFacility` | facilities (8) | wired |  |
 | `/schedule/bookings` | `bookings` (**off**) | `useAdminPayers` `useCancelFacilityBooking` `useCreateFacilityBooking` `useFacilities` `useFacilityBookingPreview` `useFacilityBookings` | commerce (1), facilities (5) | wired | Wired; hidden on staging by the module flag. |
 | `/people/links` | `globalIds` (**off**) | `useLookupAcademorixId` `usePersonLinks` `useRequestPersonLink` `useSharedPersonRecord` `useWithdrawPersonLink` | person-registry (5) | missing | Endpoints exist in `services/platform/person-registry`, but `person-registry` is not in `DEFAULT_HTTP_SERVICES`, so every call rejects with `NotAvailableError` (data-residency decision N2 pending). |

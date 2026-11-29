@@ -795,6 +795,13 @@ export const CAPABILITY_FLAGS = {
    * academy. The server still
    * decides every payment (`payments.record_desk`, the cashier's open till).
    */
+  /**
+   * L-C1 (ACA-1452): the reception screen's read for the front desk (today's sessions, today's
+   * scores, the academy's pinned notices), with no child's name and no counts for a team under 9.
+   * The screen itself waits for its board (design first). Off everywhere: the read answers
+   * `not_found` until an operator turns it on for one academy.
+   */
+  "frontDesk.receptionScreen": offEverywhere("Front desk: reception screen", true),
   "frontDesk.mobilePayments": {
     label: "Front desk: take payment in the app",
     kind: "capability",
@@ -1356,6 +1363,14 @@ export const CAPABILITY_FLAGS = {
   "match.live": onFromLaunch("Match Day: live scoreboard", true),
   /** Match Day M1: opt-in goal push (no child's name to other families). */
   "match.goalPush": onFromLaunch("Match Day: goal push", true),
+  /**
+   * L-C1 (ACA-1452): a public live scoreboard link for one match. A coach or scorer makes an
+   * unguessable, expiring, revocable link; the page shows the counts and the team names, never a
+   * person (no name, id, card, substitution, injury or note), and no counts for a team under 9.
+   * Needs `match.eventLog` and `match.live`. Off everywhere until an operator turns it on for one
+   * academy: every link endpoint answers `not_found` and every link reads as unavailable.
+   */
+  "match.scoreboardLink": offEverywhere("Match Day: public live scoreboard link", true),
   /** Match Day M1: profiles and season stats update as events arrive. */
   "match.realtimeProfiles": onFromLaunch("Match Day: real-time profiles", true),
   /** Match Day M2: fair minutes per player with reminders (rules first). */
@@ -1600,6 +1615,14 @@ export const CAPABILITY_FLAGS = {
    * nothing is cut.
    */
   "video.highlights": onInStagingOnly("Video: player highlight reels", true),
+  /**
+   * L-C1 (ACA-1452): the season in review reel for a family. Made from the child's records
+   * (sessions attended, awards, best moments) and only approved highlight reels, after a
+   * guardian agrees for that child; video only while everyone in it keeps their video consents
+   * (re-checked on every read); no model is used. Off everywhere until an operator turns it on
+   * for one academy: every season reel endpoint answers `not_found` and nothing is made.
+   */
+  "video.seasonReel": offEverywhere("Video: season in review reel for families", true),
   /**
    * Trial-day assessment from video (AI scope wave 2): an academy films a trial session; trialists
    * whose guardian (or who, as adults) recorded a video consent on the trial get clips and stats

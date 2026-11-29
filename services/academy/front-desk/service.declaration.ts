@@ -186,6 +186,8 @@ plus the day's totals and the tills still waiting for a review (any day).`,
   ],
   handWritten: {
     endpoints: [
+      // the reception screen's read (L-C1, ACA-1452): calls competition, notifications and tenancy after the board's session read
+      { export: "receptionScreen", file: "./reception-screen" },
       { export: "visitorLog", file: "./visitors" },
       { export: "checkInVisitor", file: "./visitors" },
       { export: "checkOutVisitor", file: "./visitors" },

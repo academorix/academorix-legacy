@@ -4,6 +4,7 @@ import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 import { BLUR_ENTITIES } from "./blur-entities";
 import type { VideoConsentSnapshot } from "./consent-snapshot";
 import { HIGHLIGHT_ENTITIES } from "./highlight-entities";
+import { SEASON_REEL_ENTITIES } from "./season-reel-entities";
 import type { VideoJobKind } from "./kind-jobs-rules";
 import { TRIAL_ENTITIES } from "./trial-entities";
 
@@ -245,6 +246,7 @@ export const ENTITIES = [
   VideoVenueCalibrationRow,
   VideoTrackPathRow,
   ...HIGHLIGHT_ENTITIES,
+  ...SEASON_REEL_ENTITIES,
   ...TRIAL_ENTITIES,
   ...BLUR_ENTITIES,
 ];

@@ -389,6 +389,7 @@ export const SERVICE_ERROR_CODES = [
   "development_say_why_you_re_dropping_it",
   "development_say_why_you_re_rejecting_it",
   "development_scouting_is_restricted_to_coaching_staff",
+  "development_season_window_invalid",
   "development_session_not_found",
   "development_share_link_not_found",
   "development_since_is_not_date",
@@ -1169,4 +1170,11 @@ export const SERVICE_ERROR_CODES = [
   "video_batch_runner_refused",
   // marketing (ACA-2584, CTO ruling FIG-88): an opt-in is never recorded by staff
   "marketing_staff_cannot_record_opt_in",
+  // video analysis: the season in review reel for families (L-C1, ACA-1452, video.seasonReel)
+  "video_season_reel_ask_a_guardian",
+  "video_season_reel_consent_text_changed",
+  "video_season_reel_needs_consent",
+  "video_season_reel_no_season",
+  "video_season_reel_not_found",
+  "video_season_reel_too_few_sessions",
 ] as const;

@@ -472,6 +472,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     endpoint: "GET /front-desk/board",
     impl: (c) => (q) => wire(c.enc.frontdesk.receptionBoard({ ...q })),
   },
+  receptionScreen: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/reception-screen",
+    impl: (c) => (q) => wire(c.enc.frontdesk.receptionScreen({ ...q })),
+  },
   deskCheckIn: {
     service: "frontdesk",
     endpoint: "POST /front-desk/check-in",

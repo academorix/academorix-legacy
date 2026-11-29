@@ -203,6 +203,19 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `video-highlights-retention` cron deletes approved reels at the season's end. Only
   `LocalFakeClipRunner` runs; `BatchClipRunner` refuses until the DPIA is signed. Notifications
   name no child.
+- **The season in review reel** (L-C1, ACA-1452; `season-reel*.ts`, migration `13_season_reels`;
+  flag `video.seasonReel`, off everywhere; board mobile-canvas `MobileFamilySeasonReel`). Families
+  only: the child's guardian, or an adult athlete for themself (`safety.relations` as the caller);
+  staff, other families, a child for themself and other academies get not_found. Made only after a
+  guardian agrees against the current words (`SEASON_REEL_CONSENT_TEXT_VERSION`), recorded in the
+  append-only `video_season_reel_consents` (who, display name, role, when, version). The content is
+  the child's own records read from the owners after those checks (attendance, development and
+  competition internal reads) plus the ids of coach-approved highlight reels; a highlight shows only
+  while `video.analysis` + `video.highlights` are on, it is still approved, and the child and
+  everyone visible keep their video consents (re-checked on every read). No model is used. The
+  shared picture is numbers only. Withdrawing (or the family consent withdrawn) deletes the child's
+  reels; `video-season-reel-retention` deletes them 60 days after the season ends. The notification
+  names no child.
 - **Trial-day assessment** (`trial-day*.ts`, `trial-entities.ts`, `trial-wire.ts`, migration
   `5_trial_day`; flag `video.trialDay`, on in staging, off in production until a real runner exists, on top of `video.analysis`; DPIA §15). Who:
   `registrations.review` at the trial's team, answered by people (`people.trialVideoContext` as the
@@ -280,6 +293,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Data | Table | Class | Who | Notes |
 | --- | --- | --- | --- | --- |
 | Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real video bucket in Qatar (Doha), GCP me-central1, signed links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says; processed in Doha (the CPU job) or, with the owner's assessments, as a transient copy on the GPU job in europe-west4 (us-central1 only as the declared fallback, off), which keeps nothing; every read says where (`processedIn`) |
+| Season reel content (sessions per team, award names, best moments, approved highlight ids) and the agreement record (decider's id, display name, role, time, words' version) | `video_season_reels`, `video_season_reel_consents` | pii | the child's guardians and an adult athlete | made only with a guardian's yes; video only while everyone in it consents; no model; picture numbers only; deleted on withdrawal, on the family consent withdrawn, and 60 days after the season |
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
 | Events (kind, time, track, pitch position, confidence, source, who edited and when) | `video_events` | internal | the team's coaches | track ids only, no athlete id; edits only in review, audited with kind and time; `edited_by` is the coach's user id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |

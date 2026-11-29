@@ -109,6 +109,7 @@ export const ENGAGE_ROUTE_SERVES = {
   frontDeskToday: fits<Serves<Wire<"frontdesk", "frontDeskToday">, Out<"frontDeskToday">>>(true),
   gateCheckIn: fits<Serves<Wire<"attendance", "checkIn">, Out<"gateCheckIn">>>(true),
   receptionBoard: fits<Serves<Wire<"frontdesk", "receptionBoard">, Out<"receptionBoard">>>(true),
+  receptionScreen: fits<Serves<Wire<"frontdesk", "receptionScreen">, Out<"receptionScreen">>>(true),
   deskCheckIn: fits<Serves<Wire<"frontdesk", "deskCheckIn">, Out<"deskCheckIn">>>(true),
   deskVerifyPickup:
     fits<Serves<Wire<"frontdesk", "deskVerifyPickup">, Out<"deskVerifyPickup">>>(true),

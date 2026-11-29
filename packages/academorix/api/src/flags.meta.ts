@@ -342,6 +342,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "waits for an image-to-3D provider (only the fake exists)",
     removal: "backlog row 12.25",
   },
+  "frontDesk.receptionScreen": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "L-C1: reception screen read, off until its board ships and an operator turns it on",
+    removal: "Linear ACA-1452",
+  },
   "frontDesk.mobilePayments": {
     owner: "billing",
     permanent: true,
@@ -670,6 +676,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "match.scoreboardLink": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "L-C1: public live scoreboard link, off until an operator turns it on per academy",
+    removal: "Linear ACA-1452",
+  },
   "match.realtimeProfiles": {
     owner: "coaching",
     permanent: true,
@@ -813,6 +825,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
     removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.seasonReel": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "L-C1: season in review reel for families, off until an operator turns it on per academy",
+    removal: "Linear ACA-1452",
   },
   "video.trialDay": {
     owner: "coaching",

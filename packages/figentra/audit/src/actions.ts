@@ -159,6 +159,8 @@ export type AuditTargetType =
   | "video_match"
   // player highlight reels (video.highlights)
   | "video_highlight"
+  | "season_reel"
+  | "scoreboard_link"
   // trial-day assessment from video (video.trialDay)
   | "video_trial"
   // skills challenges (AI scope wave 2, video.skillsChallenges)
@@ -357,6 +359,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   epts_request: "EPTS timeline request",
   video_match: "Match video analysis",
   video_highlight: "Player highlight reel",
+  season_reel: "Season in review reel",
+  scoreboard_link: "Live scoreboard link",
   video_trial: "Trial-day video",
   skill_challenge: "Skills challenge",
   skill_attempt: "Skills challenge attempt",
@@ -1755,6 +1759,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "goal.extended": a("Goal extended", "development", "goal", "update"),
   "goal.dropped": a("Goal dropped", "development", "goal", "transition"),
   "goal_settings.updated": a("Goal limit changed", "development", "settings", "update"),
+  // L-C1 (ACA-1452; behind `match.scoreboardLink`): the fixture id, expiry and the opponent switch only, never a token.
+  "scoreboard_link.created": a(
+    "Live scoreboard link shared",
+    "development",
+    "scoreboard_link",
+    "create",
+  ),
+  "scoreboard_link.revoked": a(
+    "Live scoreboard link stopped",
+    "development",
+    "scoreboard_link",
+    "transition",
+  ),
   "share_link.created": a("Share link created", "development", "share_link", "create"),
   "share_link.revoked": a("Share link revoked", "development", "share_link", "transition"),
   "competition.saved": a("Competition saved", "development", "competition", "update"),
@@ -2349,6 +2366,25 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
   ),
   // player highlight reels (video.highlights): ids and counts only — never a clip, a frame or a name.
+  // L-C1 (ACA-1452; behind `video.seasonReel`): who agreed or withdrew and when, ids and counts only, never a name or a number from the reel.
+  "season_reel.consent_given": a(
+    "Season reel agreed by a guardian",
+    "development",
+    "season_reel",
+    "create",
+  ),
+  "season_reel.consent_withdrawn": a(
+    "Season reel agreement withdrawn (reel deleted)",
+    "development",
+    "season_reel",
+    "transition",
+  ),
+  "season_reel.deleted": a(
+    "Season reel deleted (retention or consent)",
+    "development",
+    "season_reel",
+    "transition",
+  ),
   "video_highlight.cut": a("Highlight reels cut", "development", "video_highlight", "create"),
   "video_highlight.refused": a(
     "Highlight clip result refused (someone left visible)",

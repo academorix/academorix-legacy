@@ -415,6 +415,8 @@ export const MODULE_SERVER_GATES = {
       siteResultTeams: "The team website pages: the `teams` module.",
       teamSite: "The team website pages: the `teams` module.",
       saveTeamSite: "The team website pages: the `teams` module.",
+      publicScoreboardLink:
+        "The public live scoreboard (no session): it reads the academy's module itself and answers an unavailable link while it is off.",
     },
   },
   // --- health & safety --------------------------------------------------------------

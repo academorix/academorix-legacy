@@ -122,6 +122,8 @@ export const ID_PREFIX = {
   metricReading: "mrd",
   /** Development: a public share link to a snapshot (the token itself is never an id). */
   shareLink: "shl",
+  /** Competition: one public live scoreboard link for a match (L-C1, ACA-1452; token hashed, expiring). */
+  scoreboardLink: "sbl",
   /** Development: a coach-awarded special player card (Player of the Match, Graduate…). */
   specialCard: "spc",
   /** Competition: a league, cup, gala or tournament. */
@@ -490,6 +492,11 @@ export const ID_PREFIX = {
   highlightClip: "vhc",
   /** Video: one athlete featured in or left visible in a highlight reel (consent re-checked). */
   highlightPerson: "vhp",
+  // --- season in review reel (L-C1, ACA-1452, video.seasonReel) ---
+  /** Video: one child's season in review reel (records + approved highlights, made with a guardian's yes). */
+  seasonReel: "vsr",
+  /** Video: one decision on a season reel (agreed or withdrawn, who and when; append-only). */
+  seasonReelConsent: "vsc",
   // --- trial-day assessment from video (AI scope wave 2, video.trialDay) ---
   /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
   videoTrialSession: "vts",

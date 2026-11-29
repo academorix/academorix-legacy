@@ -11,8 +11,8 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 400,
-  "fields": 4692,
+  "entities": 402,
+  "fields": 4707,
   "classed": 834,
   "missing": 0,
   "unknown": 0,
@@ -167,8 +167,8 @@
   },
   "academy/competition": {
    "file": null,
-   "entities": 11,
-   "fields": 128
+   "entities": 13,
+   "fields": 143
   },
   "academy/facilities": {
    "file": "services/academy/facilities/field-classes.ts",

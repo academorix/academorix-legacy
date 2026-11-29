@@ -194,6 +194,33 @@ export const SIBLING_FIELD_CLASSES = {
     athleteId: "internal",
     role: "internal",
   },
+  // The season in review reel (L-C1, ACA-1452): one child's season in numbers, award names and
+  // best moments (the family's own child), and the consent record with the decider's name.
+  SeasonReelRow: {
+    id: "internal",
+    tenantId: "internal",
+    athleteId: "internal",
+    seasonId: "internal",
+    seasonEndsOn: "internal",
+    status: "internal",
+    content: "personal",
+    errorCode: "internal",
+    createdBy: "internal",
+    createdAt: "internal",
+    readyAt: "internal",
+    retentionUntil: "internal",
+  },
+  SeasonReelConsentRow: {
+    id: "internal",
+    tenantId: "internal",
+    athleteId: "internal",
+    decision: "personal",
+    deciderRole: "internal",
+    decidedBy: "internal",
+    decidedByName: "personal",
+    textVersion: "internal",
+    decidedAt: "internal",
+  },
   TrialVideoSessionRow: {
     id: "internal",
     tenantId: "internal",

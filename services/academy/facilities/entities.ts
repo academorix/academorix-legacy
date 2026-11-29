@@ -1,4 +1,11 @@
-import { publicIdPk, publicIdRef, scopedColumns, scopedFilters } from "@academorix/db";
+import {
+  publicIdPk,
+  publicIdRef,
+  scopedColumns,
+  scopedFilters,
+  tenantColumns,
+  tenantFilters,
+} from "@academorix/db";
 import type {
   FacilityPricing,
   FacilityQuote,
@@ -249,6 +256,157 @@ export const HireQuoteRow = defineEntity({
   },
 });
 
+/*
+ * The venue recorder (ACA-2832, Cameras 3; migration 6, behind `venue.cameras.available` + `venue.cameras`). Ids, times,
+ * counts and the academy's own words only: never a person's name, a check-in or a consent answer. `recorder_keys`
+ * (global, hashes + ids) has no entity: it is read and written with SQL in recorder-keys.ts.
+ */
+
+/** A one-time code that pairs a recorder with one venue (10 minutes, once). The code itself is never stored. */
+export const RecorderCodeRow = defineEntity({
+  name: "RecorderCodeRow",
+  tableName: "venue_recorder_codes",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("recorderCode"),
+    ...scopedColumns(),
+    venueId: publicIdRef("resource"),
+    expiresAt: ts(),
+    usedAt: ts().nullable(),
+    recorderId: publicIdRef("venueRecorder").nullable(),
+    revokedAt: ts().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
+/** A paired recorder at one venue; `revokedAt` set = unpaired (its credential is gone). */
+export const RecorderRow = defineEntity({
+  name: "RecorderRow",
+  tableName: "venue_recorders",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("venueRecorder"),
+    ...scopedColumns(),
+    venueId: publicIdRef("resource"),
+    name: p.text(),
+    pairedAt: ts(),
+    pairedBy: publicIdRef("user"),
+    codeId: publicIdRef("recorderCode"),
+    softwareVersion: p.text().nullable(),
+    lastSeenAt: ts().nullable(),
+    bufferUsedBytes: p.bigint("number").fieldName("buffer_used_bytes"),
+    bufferCapBytes: p.bigint("number").fieldName("buffer_cap_bytes"),
+    pendingUploads: p.integer(),
+    lostFiles: p.integer(),
+    revokedAt: ts().nullable(),
+    revokedBy: publicIdRef("user").nullable(),
+    version: p.integer(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** A camera a recorder found on the venue's network (ONVIF); `deviceKey` is a hash the box makes of its address. */
+export const FoundCameraRow = defineEntity({
+  name: "FoundCameraRow",
+  tableName: "recorder_found_cameras",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("recorderFoundCamera"),
+    ...tenantColumns(),
+    recorderId: publicIdRef("venueRecorder"),
+    deviceKey: p.text(),
+    manufacturer: p.text().nullable(),
+    model: p.text().nullable(),
+    firstSeenAt: ts(),
+    lastSeenAt: ts(),
+  },
+});
+
+/** A camera of a venue watching one space. Cameras 3 adds `recorder` cameras. */
+export const VenueCameraRow = defineEntity({
+  name: "VenueCameraRow",
+  tableName: "venue_cameras",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("venueCamera"),
+    ...scopedColumns(),
+    venueId: publicIdRef("resource"),
+    spaceId: publicIdRef("resource"),
+    name: p.text(),
+    connection: p.text(),
+    recorderId: publicIdRef("venueRecorder").nullable(),
+    deviceKey: p.text().nullable(),
+    picture: p.boolean().nullable(),
+    lastPictureAt: ts().nullable(),
+    offlineSince: ts().nullable(),
+    removedAt: ts().nullable(),
+    removedBy: publicIdRef("user").nullable(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** A session's recording switch: without it on, nothing records the session. */
+export const SessionRecordingRow = defineEntity({
+  name: "SessionRecordingRow",
+  tableName: "camera_session_recording",
+  filters: scopedFilters(),
+  properties: {
+    eventId: publicIdPk("event").fieldName("event_id"),
+    ...scopedColumns(),
+    recordingOn: p.boolean(),
+    setBy: publicIdRef("user"),
+    setAt: ts(),
+  },
+});
+
+/** The consent gate's yes for one camera and one session: the box may record while it holds one. */
+export const ArmLeaseRow = defineEntity({
+  name: "ArmLeaseRow",
+  tableName: "camera_arm_leases",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("cameraArmLease"),
+    ...tenantColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    recorderId: publicIdRef("venueRecorder"),
+    eventId: publicIdRef("event"),
+    issuedAt: ts(),
+    validUntil: ts(),
+    checkedIn: p.integer(),
+  },
+});
+
+/** One recording file a recorder announced, with the server's decision and, once stored, its file slot. */
+export const RecordingRow = defineEntity({
+  name: "RecordingRow",
+  tableName: "camera_recordings",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("cameraRecording"),
+    ...scopedColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    recorderId: publicIdRef("venueRecorder"),
+    eventId: publicIdRef("event"),
+    startedAt: ts(),
+    endedAt: ts(),
+    sizeBytes: p.bigint("number"),
+    sha256: p.text(),
+    status: p.text(),
+    discardReason: p.text().nullable(),
+    fileId: publicIdRef("file").nullable(),
+    decidedAt: ts(),
+    storedAt: ts().nullable(),
+    purgedAt: ts().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 // The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
 export const ENTITIES = [
@@ -261,6 +419,13 @@ export const ENTITIES = [
   HireTermsRow,
   HireExtraRow,
   HireQuoteRow,
+  RecorderCodeRow,
+  RecorderRow,
+  FoundCameraRow,
+  VenueCameraRow,
+  SessionRecordingRow,
+  ArmLeaseRow,
+  RecordingRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -271,3 +436,8 @@ export type VenueVersion = InferEntity<typeof VenueVersionRow>;
 export type HireTermsRecord = InferEntity<typeof HireTermsRow>;
 export type HireExtraRecord = InferEntity<typeof HireExtraRow>;
 export type HireQuoteRecord = InferEntity<typeof HireQuoteRow>;
+export type RecorderCodeRecord = InferEntity<typeof RecorderCodeRow>;
+export type RecorderRecord = InferEntity<typeof RecorderRow>;
+export type FoundCameraRecord = InferEntity<typeof FoundCameraRow>;
+export type VenueCameraRecord = InferEntity<typeof VenueCameraRow>;
+export type RecordingRecord = InferEntity<typeof RecordingRow>;

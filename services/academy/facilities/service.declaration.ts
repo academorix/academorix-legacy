@@ -33,21 +33,35 @@ against scheduling's sessions by the same conflict engine.`,
       "HireTermsRow",
       "HireExtraRow",
       "HireQuoteRow",
+      "RecorderCodeRow",
+      "RecorderRow",
+      "FoundCameraRow",
+      "VenueCameraRow",
+      "SessionRecordingRow",
+      "ArmLeaseRow",
+      "RecordingRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
-  audit: { recorders: ["recordAudit"] },
-  erasure: {
-    mode: "standard",
-    summary: `facilities' part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
-every tenant-owned table — venues, resources and their settings are operational data.
-\`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
-  },
+  audit: { recorders: ["recordAudit", "recordSystemAudit"] },
+  // Written by hand (erasure.ts): the venue recorder's global `recorder_keys` rows go with the academy too.
+  erasure: { mode: "hand" },
   resources: {
     topics: [
       { name: "facility-occupancy-changed", export: "facilityOccupancyChanged", file: "./events" },
       { name: "booking-created", export: "bookingCreated", file: "./events" },
       { name: "booking-cancelled", export: "bookingCancelled", file: "./events" },
+    ],
+  },
+  generated: {
+    crons: [
+      {
+        name: "facilities-recorder-retention",
+        export: "_recorderRetention",
+        title: "Purge venue recordings 30 days after they were made",
+        schedule: "40 3 * * *",
+        endpoint: { file: "./recorder-retention", export: "recorderRetentionDaily" },
+      },
     ],
   },
   order: [
@@ -159,6 +173,36 @@ every tenant-owned table — venues, resources and their settings are operationa
       { export: "replaceHireQuote", file: "./hire-quotes" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "siteSpaceAvailability", file: "./hire-availability" },
+      // The venue recorder (ACA-2832), staff side: behind two flags read before the permission, each row checked at its own scope.
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "createRecorderCode", file: "./recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "recorderCode", file: "./recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "cancelRecorderCode", file: "./recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and each row is filtered by its own scope
+      { export: "venueCameras", file: "./recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and each row is checked at its own scope
+      { export: "addRecorderCameras", file: "./recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "updateVenueCamera", file: "./recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "removeVenueCamera", file: "./recorder-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "unpairRecorder", file: "./recorder-staff" },
+      // the permission is checked at a scope computed from the session (scheduling's sessionInfo)
+      { export: "setSessionRecording", file: "./recorder-staff" },
+      // The venue recorder, the box's side: no session (a one-time code, then the box's credential header).
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "pairRecorder", file: "./recorder-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "recorderReport", file: "./recorder-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "announceRecording", file: "./recorder-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "recordingUploaded", file: "./recorder-device" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "recorderRetentionDaily", file: "./recorder-retention" },
     ],
   },
 });

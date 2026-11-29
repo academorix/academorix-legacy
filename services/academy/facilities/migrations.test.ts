@@ -18,6 +18,13 @@ describe("facilities migrations", () => {
       "hire_extras",
       "hire_quotes",
       "hire_quote_counters",
+      "venue_recorder_codes",
+      "venue_recorders",
+      "recorder_found_cameras",
+      "venue_cameras",
+      "camera_session_recording",
+      "camera_arm_leases",
+      "camera_recordings",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,
@@ -27,9 +34,11 @@ describe("facilities migrations", () => {
       });
   });
 
-  it("no table is left without RLS", async () => {
+  it("the only table without RLS is the recorder's global key table (hashes and ids, code-enforced)", async () => {
     const s = await rlsState(await getOrm());
-    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual([]);
+    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual([
+      "recorder_keys",
+    ]);
   });
 
   it("entities and migrations agree", async () => {

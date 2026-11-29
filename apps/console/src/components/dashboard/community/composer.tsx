@@ -1,8 +1,8 @@
 import type { CommunityPostView, FileRef } from "@academorix/api";
 import { useCommunityTaggable, useCreatePost, useUpdatePost } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
-import type { Id } from "@academorix/domain";
-import { Checkbox, Description, Label, Switch, TextArea } from "@heroui/react";
+import { COMMUNITY_POSTER_TITLE_CHARS, type Id } from "@academorix/domain";
+import { Checkbox, Description, Input, Label, Switch, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { EligibilityChip, errorSentence, notify } from "@/components/platform";
@@ -56,8 +56,12 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
   const [kind, setKind] = useState<"post" | "story">(
     mode.type === "create" && mode.kind === "story" ? "story" : "post",
   );
-  const [path, setPath] = useState<string | null>(null);
+  // A space's "Post to …" starts on that space; the member may still choose another.
+  const [path, setPath] = useState<string | null>(
+    mode.type === "create" ? (mode.scopePath ?? null) : null,
+  );
   const [body, setBody] = useState(editing?.body ?? "");
+  const [poster, setPoster] = useState(editing?.posterTitle ?? "");
   const [photos, setPhotos] = useState<FileRef[]>([]);
   // Editing a post with a clip: tagging needs video consent (an explicit Video "yes" in the
   // Consent Centre). New posts from the console carry photos only.
@@ -77,6 +81,11 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
   const taggable = useCommunityTaggable(hasMedia && !sharing ? audience : null);
   const busy = create.isPending || update.isPending;
   const maxPhotos = kind === "story" ? 1 : home.limits.images;
+  // A poster headline (ACA-881): staff posts only, never a story or a share; the server checks it.
+  const showPoster =
+    home.actorKind === "staff" &&
+    !sharing &&
+    (editing ? editing.kind === "post" && !editing.sharedPost : kind === "post");
 
   const needsNoAthletes = hasMedia && tagged.size === 0;
   const problem =
@@ -124,7 +133,11 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
       };
       if (editing) {
         update
-          .mutateAsync({ postId: editing.id, ...common })
+          .mutateAsync({
+            postId: editing.id,
+            ...common,
+            ...(showPoster ? { posterTitle: poster.trim() } : {}),
+          })
           .then(() => {
             notify.success(t("console.community.compose.saved"));
             onClose();
@@ -143,7 +156,11 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
                 ...(body.trim() ? { body: body.trim() } : {}),
                 commentsOff,
               }
-            : { ...(photos.length ? { photos } : {}), ...common }),
+            : {
+                ...(photos.length ? { photos } : {}),
+                ...common,
+                ...(showPoster && poster.trim() ? { posterTitle: poster.trim() } : {}),
+              }),
         })
         .then((p) => {
           track("community_post_created", {
@@ -189,7 +206,7 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
     >
       <OverlayForm
         id={id}
-        isDirty={(body.trim().length > 0 || photos.length > 0) && !busy}
+        isDirty={(body.trim().length > 0 || photos.length > 0 || poster.trim().length > 0) && !busy}
         onSubmit={() => {
           setShown(true);
           if (problem) return;
@@ -228,6 +245,17 @@ function ComposerBody({ mode, onClose }: { mode: ComposerMode; onClose: () => vo
             />
           ) : null}
           {sharing ? <SharedEmbed post={toShared(sharing)} /> : null}
+          {showPoster ? (
+            <TextField className="w-full" value={poster} onChange={setPoster}>
+              <Label>{t("console.community.compose.poster")}</Label>
+              <Input maxLength={COMMUNITY_POSTER_TITLE_CHARS} />
+              <Description>
+                {t("console.community.compose.posterHint", {
+                  count: COMMUNITY_POSTER_TITLE_CHARS,
+                })}
+              </Description>
+            </TextField>
+          ) : null}
           <div className="space-y-1">
             <Label htmlFor="community-body">
               {sharing

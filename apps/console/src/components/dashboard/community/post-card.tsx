@@ -5,25 +5,29 @@ import {
   Comment,
   Flag,
   Pencil,
+  Pin,
+  PinSlash,
   ShieldCheck,
   TrashBin,
+  PersonXmark,
 } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 
 import { Notice, type ContextMenuAction } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { formatDateTime } from "../format";
+import { formatDate, formatDateTime } from "../format";
 import {
   ActionsMenu,
-  AudienceLabel,
   Author,
   HoldChip,
+  SpaceLink,
   StateChip,
   useCommunity,
   useHoldText,
 } from "./kit";
 import { MediaGrid, SharedEmbed } from "./media";
+import { pinActionOf } from "./spaces-model";
 import { ReactionBar } from "./reactions";
 
 /*
@@ -54,11 +58,33 @@ export function usePostActions() {
           },
         ]
       : []),
+    // Pin or unpin on its space (ACA-881): a moderator of that space, the server's answer.
+    ...(pinActionOf(post) === "pin"
+      ? [{ id: "pin", label: t("console.community.menu.pin"), icon: <Pin aria-hidden /> }]
+      : pinActionOf(post) === "unpin"
+        ? [
+            {
+              id: "unpin",
+              label: t("console.community.menu.unpin"),
+              icon: <PinSlash aria-hidden />,
+            },
+          ]
+        : []),
     ...(post.canEdit
       ? [{ id: "edit", label: t("console.community.menu.edit"), icon: <Pencil aria-hidden /> }]
       : []),
     ...(post.canReport
       ? [{ id: "report", label: t("console.community.menu.report"), icon: <Flag aria-hidden /> }]
+      : []),
+    // Block the author: the caller's own choice, never shown to the author (no server flag needed).
+    ...(!post.mine
+      ? [
+          {
+            id: "block",
+            label: t("console.community.menu.block", { name: post.author.name }),
+            icon: <PersonXmark aria-hidden />,
+          },
+        ]
       : []),
     ...(post.canModerate
       ? [
@@ -111,6 +137,7 @@ export function PostCard({
       <header className="flex items-start gap-2">
         <Author author={post.author} className="flex min-w-0 flex-1 items-center gap-2" />
         <div className="flex shrink-0 items-center gap-1">
+          {post.pinned ? <PinnedChip until={post.pinnedUntil} /> : null}
           {held ? <HoldChip /> : null}
           {!held && showState ? <StateChip state={post.state} /> : null}
           {readOnly ? null : (
@@ -123,7 +150,7 @@ export function PostCard({
         </div>
       </header>
       <p className="type-small text-muted">
-        <AudienceLabel label={post.audience.label} path={post.audience.scopePath} /> ·{" "}
+        <SpaceLink label={post.audience.label} path={post.audience.scopePath} /> ·{" "}
         {formatDateTime(post.createdAt)}
         {post.editedAt ? ` · ${t("console.community.post.edited")}` : ""}
         {post.kind === "story" ? ` · ${t("console.community.compose.kindStory")}` : ""}
@@ -133,6 +160,14 @@ export function PostCard({
         <Notice kind="info">
           {t("console.community.post.removedBecause", { reason: post.removedReason })}
         </Notice>
+      ) : null}
+      {post.posterTitle ? (
+        <h3
+          className="type-h2 rounded-surface bg-surface-secondary px-4 py-3 [overflow-wrap:anywhere]"
+          dir="auto"
+        >
+          {post.posterTitle}
+        </h3>
       ) : null}
       {post.body ? (
         <p className="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">
@@ -172,5 +207,20 @@ export function PostCard({
         </footer>
       )}
     </article>
+  );
+}
+
+/** A pinned post's chip: "Pinned", and until when when the pin ends (the server's answer). */
+export function PinnedChip({ until }: { until: string | null }) {
+  const t = useT();
+  return (
+    <Chip color="accent" size="sm" variant="soft">
+      <Pin aria-hidden className="size-3" />
+      <Chip.Label>
+        {until
+          ? t("console.community.pin.chipUntil", { date: formatDate(until) })
+          : t("console.community.pin.chip")}
+      </Chip.Label>
+    </Chip>
   );
 }

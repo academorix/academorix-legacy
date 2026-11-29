@@ -9,6 +9,7 @@ import { Ellipsis } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
 import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
+import { Link } from "react-router";
 
 import type { ContextMenuAction } from "@/components/platform";
 import { AttentionChip, LifecycleChip } from "@/components/platform";
@@ -17,6 +18,7 @@ import { useT } from "@/lib/i18n";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { RoleAvatar } from "../role-avatar";
+import { spaceHref } from "./spaces-model";
 
 /*
  * Shared pieces of the Community page (spec 055): the actions every tab reaches (rules gate, compose,
@@ -25,7 +27,8 @@ import { RoleAvatar } from "../role-avatar";
  */
 
 export type ComposerMode =
-  | { type: "create"; kind?: "post" | "story" }
+  /** `scopePath`: the space it starts on (a space's "Post to …"); the server checks it again. */
+  | { type: "create"; kind?: "post" | "story"; scopePath?: string }
   | { type: "edit"; post: CommunityPostView }
   | { type: "share"; post: CommunityPostView };
 
@@ -51,6 +54,8 @@ export interface CommunityActions {
   guard: (run: () => void) => void;
   compose: (mode: ComposerMode) => void;
   comments: (post: CommunityPostView) => void;
+  /** Opens the caller's own list of blocked members. */
+  blocked: () => void;
 }
 
 const Ctx = createContext<CommunityActions | null>(null);
@@ -137,6 +142,15 @@ export function AudienceLabel({ path, label }: { path: string; label: string }) 
       <bdi>{label}</bdi>
       {level ? <span className="text-muted"> · {level}</span> : null}
     </span>
+  );
+}
+
+/** Where an item was posted, as a link to that space's page. */
+export function SpaceLink({ path, label }: { path: string; label: string }) {
+  return (
+    <Link className="text-link" to={spaceHref(path)}>
+      <AudienceLabel label={label} path={path} />
+    </Link>
   );
 }
 

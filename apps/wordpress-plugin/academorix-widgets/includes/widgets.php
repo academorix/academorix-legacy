@@ -15,7 +15,7 @@ const ACADEMORIX_WIDGETS_LOADER = 'academorix-widgets-loader';
 
 /**
  * The pinned loader (never changes). Version and hash are those of apps/sites public/embed/versions.json,
- * checked by apps/wordpress-plugin/tests.
+ * checked by apps/wordpress-plugin/__tests__.
  *
  * @return array{version:string,integrity:string}
  */

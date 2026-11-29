@@ -4,14 +4,14 @@
  * settles the sway. The refs are written in effects and handlers, not while rendering, and `frame`
  * is a named function expression (oxlint react/refs, immutability, memo-dependencies). The text
  * from "The light" to the sway effect is cut out of the component and run on the small hook
- * runtime in scripts/lib/hook-harness.mjs with a fake page.
+ * runtime in scripts/functions/hook-harness.mjs with a fake page.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { beforeEach, describe, it } from "node:test";
 
-import { mount, react } from "../lib/hook-harness.mjs";
+import { mount, react } from "../functions/hook-harness.mjs";
 
 const src = readFileSync(
   new URL("../../src/components/land/kit/player-card-client.tsx", import.meta.url),

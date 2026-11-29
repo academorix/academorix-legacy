@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 
 import { parseColor } from "react-aria-components";
 
-import { loadFunction } from "../lib/hook-harness.mjs";
+import { loadFunction } from "../functions/hook-harness.mjs";
 
 const SOURCE = readFileSync(
   new URL("../../src/components/land/sections/white-label/try-colour.tsx", import.meta.url),

@@ -38,15 +38,15 @@ test("every scripts/*.test.mjs is wired into the test script or allowed with a r
   );
 });
 
-test("the test script names no file outside scripts/ that does not exist", () => {
-  const outside = [
-    ...testScript.matchAll(/(?:^|\s)((?:src|app)\/[\w./-]+\.test\.mjs)(?=\s|$)/g),
+test("the test script names no test file that does not exist at the path it names", () => {
+  const named = [
+    ...testScript.matchAll(/(?:^|\s)((?:scripts|src|app)\/[\w./-]+\.test\.mjs)(?=\s|$)/g),
   ].map((m) => m[1]);
   assert.ok(
-    outside.includes("src/components/land/kit/__tests__/link-url.test.mjs"),
+    named.includes("src/components/land/kit/__tests__/link-url.test.mjs"),
     "the guard sees the link-url test",
   );
-  const gone = outside.filter((p) => !existsSync(new URL(`../../${p}`, import.meta.url)));
+  const gone = named.filter((p) => !existsSync(new URL(`../../${p}`, import.meta.url)));
   assert.deepEqual(gone, [], `named in the test script but missing on disk: ${gone.join(", ")}`);
 });
 

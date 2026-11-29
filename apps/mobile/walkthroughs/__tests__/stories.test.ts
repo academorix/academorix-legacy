@@ -3,15 +3,15 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { PLATFORM_TOURS_SEED } from "../../../services/insights/assistant/generated/platform-tours-seed";
-import { illustrationFor } from "./story-art";
-import { FIRST_TAB_STORIES, MOBILE_STORIES, STORY_ROUTES, mobileStoriesWith } from "./stories";
+import { PLATFORM_TOURS_SEED } from "../../../../services/insights/assistant/generated/platform-tours-seed";
+import { illustrationFor } from "../story-art";
+import { FIRST_TAB_STORIES, MOBILE_STORIES, STORY_ROUTES, mobileStoriesWith } from "../stories";
 
 const locales = Object.fromEntries(
   ["en", "ar", "ru"].map((l) => [
     l,
     JSON.parse(
-      readFileSync(join(__dirname, `../../../packages/figentra/i18n/locales/${l}.json`), "utf8"),
+      readFileSync(join(__dirname, `../../../../packages/figentra/i18n/locales/${l}.json`), "utf8"),
     ) as Record<string, string>,
   ]),
 );

@@ -1249,7 +1249,7 @@ test("the two living documents name the company by its registered name", () => {
 });
 
 test("a name split over two lines is read as one line", () => {
-  const path = "apps/landing/lib/marketing/x.ts";
+  const path = "apps/landing/src/functions/marketing/x.ts";
   // Must fail: the unregistered form (and other forms) split between two lines.
   for (const [text, want] of [
     ["Academorix is a brand of Figentra\nTechnologies LLC, United Arab Emirates.", [1]],
@@ -1365,7 +1365,7 @@ test("ACA-2547: served copy passes with the legal name and fails with the unregi
       violations(
         `  body: "${COMPANY_NAME}, ${detail}.",`,
         LEGAL,
-        "apps/landing/lib/marketing/x.ts",
+        "apps/landing/src/functions/marketing/x.ts",
       ),
       [1],
       detail,
@@ -1376,7 +1376,11 @@ test("ACA-2547: served copy passes with the legal name and fails with the unregi
     `  legalNotice: "Academorix is a brand of ${COMPANY_NAME}, United Arab Emirates.",`,
     `  "x": "Academorix علامة تجارية لشركة ${COMPANY_NAME}، الإمارات العربية المتحدة.",`,
   ])
-    assert.deepEqual(violations(line, LEGAL, "apps/landing/lib/marketing/x.ts"), [], line);
+    assert.deepEqual(
+      violations(line, LEGAL, "apps/landing/src/functions/marketing/x.ts"),
+      [],
+      line,
+    );
 });
 
 /**

@@ -3,7 +3,7 @@
  * address through `useSyncExternalStore` instead of setting state in an effect (oxlint
  * react/set-state-in-effect): English on the server and while hydrating, the language of the
  * address once the client knows. The server part runs the real React server renderer; the client
- * part runs the hook text on the small hook runtime in scripts/lib/hook-harness.mjs.
+ * part runs the hook text on the small hook runtime in scripts/functions/hook-harness.mjs.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
 import { createElement, useSyncExternalStore } from "react";
 import { renderToString } from "react-dom/server";
 
-import { loadFunction, mount, react } from "../lib/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
 
 const subscribe = () => () => {};
 const fakeLocaleOfPath = (p) => (p.split("/")[1] === "ar" ? "ar" : "en");

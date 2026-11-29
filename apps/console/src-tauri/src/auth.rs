@@ -42,7 +42,7 @@ const MAX_TOKEN_LEN: usize = 4096;
 const AUTHORIZE_PATH: &str = "/desktop/authorize";
 /// How long the shell waits for the browser to come back with the `state` it sent.
 const PENDING_TTL: Duration = Duration::from_secs(10 * 60);
-/// The web console each channel signs in on (`apps/console/src/lib/return-origin.ts`).
+/// The web console each channel signs in on (`apps/console/src/functions/return-origin.ts`).
 const PRODUCTION_CONSOLE: &str = "https://console.academorix.com";
 const STAGING_CONSOLE: &str = "https://staging.console.academorix.com";
 /// `tauri dev`: the console's own dev server.

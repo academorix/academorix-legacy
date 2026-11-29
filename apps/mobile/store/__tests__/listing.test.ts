@@ -17,7 +17,9 @@ type Info = Record<keyof typeof LIMITS, string> & {
   supportUrl: string;
   privacyPolicyUrl: string;
 };
-const config = JSON.parse(readFileSync(new URL("../store.config.json", import.meta.url), "utf8"));
+const config = JSON.parse(
+  readFileSync(new URL("../../store.config.json", import.meta.url), "utf8"),
+);
 const info = config.apple.info as Record<string, Info>;
 const length = (s: string) => [...s].length; // code points, as App Store Connect counts
 

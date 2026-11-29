@@ -449,7 +449,7 @@ npx eas-cli@latest metadata:lint   # must print "Store configuration is valid."
 npx eas-cli@latest metadata:push   # prompts for Apple ID + 2FA; needs Admin or App Manager
 ```
 
-- `apps/mobile/store/listing.test.ts` checks field limits in CI.
+- `apps/mobile/store/__tests__/listing.test.ts` checks field limits in CI.
 - `metadata:pull` writes unformatted JSON: run the formatter and **delete any `demoPassword`** it writes.
 - `review.phone` is left blank on purpose so `lint` and `push` fail until a real number is entered.
 - `metadata:push` has never been recorded as run for Academorix. Not done in Academorix yet.

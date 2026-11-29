@@ -8,8 +8,8 @@ export default defineCliConfig({
   studioHost: process.env.SANITY_STUDIO_HOSTNAME ?? "academorix",
   deployment: { appId: "i8q4nbkn5c42a2l72xo0s7ts", autoUpdates: true },
   typegen: {
-    // GROQ queries live in the landing; the generated types are written beside them.
-    path: "../landing/lib/sanity/**/*.{ts,tsx}",
+    // GROQ queries live in the landing; the generated types go to its src/types/sanity.
+    path: "../landing/src/functions/sanity/**/*.{ts,tsx}",
     schema: "schema.json",
     // TYPEGEN_OUT is for `typegen:check`, which writes to a temporary file and compares.
     generates: process.env.TYPEGEN_OUT ?? "../landing/src/types/sanity/sanity.types.ts",

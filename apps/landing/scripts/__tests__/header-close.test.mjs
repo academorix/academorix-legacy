@@ -3,7 +3,7 @@
  * It used to be an effect that called `close` (state set inside an effect, oxlint
  * react/set-state-in-effect); now the open menu is reset while rendering and what the refs hold (a
  * waiting hover timer, the pinned flag) is dropped after the commit through `useAfterChange`.
- * The old effect is copied here word for word; both run on scripts/lib/hook-harness.mjs with the
+ * The old effect is copied here word for word; both run on scripts/functions/hook-harness.mjs with the
  * same sequence of presses, hovers and route changes, and what the visitor can see and what the
  * next hover would do (open, pinned flag, timers cleared) is compared. The new code is cut out of
  * the component's source.
@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { describe, it } from "node:test";
 
-import { loadFunction, mount, react } from "../lib/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
 
 const useAfterChange = loadFunction(
   "src/components/land/util/use-after-change.ts",

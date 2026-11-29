@@ -30,7 +30,7 @@ import { test as base } from "@playwright/test";
  *   other host     http://localhost:<port>   a website that is NOT
  */
 
-const SITES = fileURLToPath(new URL("../../../../apps/sites/", import.meta.url));
+const SITES = fileURLToPath(new URL("../../../sites/", import.meta.url));
 const EMBED = `${SITES}public/embed/`;
 
 /** A publishable key in the shape the loader accepts (= WIDGET_KEY_PATTERN); made up, opens nothing. */

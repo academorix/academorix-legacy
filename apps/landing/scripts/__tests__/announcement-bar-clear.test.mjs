@@ -5,14 +5,14 @@
  * the bar to show is a different one. The effect depends on `hidden` alone (the bar's key was an
  * extra dependency, oxlint react/exhaustive-effect-dependencies): the attribute is gone whenever
  * the bar is shown, stays while it is hidden, and a new key under a shown bar changes nothing.
- * The effect text is cut out of the component and run on scripts/lib/hook-harness.mjs.
+ * The effect text is cut out of the component and run on scripts/functions/hook-harness.mjs.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { describe, it } from "node:test";
 
-import { mount, react } from "../lib/hook-harness.mjs";
+import { mount, react } from "../functions/hook-harness.mjs";
 
 const src = readFileSync(
   new URL("../../src/components/land/shell/announcement-bar-client.tsx", import.meta.url),

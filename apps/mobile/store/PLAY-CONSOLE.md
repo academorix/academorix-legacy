@@ -187,7 +187,7 @@ Owner: confirm the contact, then enter the URL and the contact in Play Console.
 
 - Text: from `store.config.json` (`apple.info.en-US` / `ar-SA` / `ru`; Play locales `en-US`,
   `ar`, `ru-RU`): name `Academorix`, short description (≤ 80 chars), full description. Field
-  limits are checked by `store/listing.test.ts`.
+  limits are checked by `store/__tests__/listing.test.ts`.
   Play's short description (≤ 80 chars) has no Apple field, so it lives here:
   - en-US: `Schedules, attendance, safe pickup and invoices for your sports academy.`
   - ar: `الحصص والحضور والاستلام الآمن والفواتير لأكاديميتك الرياضية.`

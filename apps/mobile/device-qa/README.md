@@ -9,6 +9,6 @@ The automated simulator and emulator pass that replaces the device-QA release ga
 | `ios/UITests/` | `AccessibilityAuditTests`: every tab of the signed-in persona, a screenshot and `performAccessibilityAudit` |
 | `ios/Host/` | the empty host app Xcode needs for a UI test bundle |
 | `android/AccessibilityAuditTest.kt` | the ATF check of every bottom tab; copied into the prebuild only with `ACADEMORIX_DEVICE_QA=1` (`app.config.ts`) |
-| `allow.json` | reviewed findings parked behind a Linear issue (`scripts/lib/device-qa-allow.mjs` checks it) |
+| `allow.json` | reviewed findings parked behind a Linear issue (`scripts/functions/device-qa-allow.mjs` checks it) |
 | `../.maestro/device-qa/` | Maestro: persona sign-in, the Arabic restart check, Face ID |
 | `../scripts/device-qa-ios.sh`, `../scripts/device-qa-android.sh` | the orchestration the `device-qa` suite of `.github/workflows/mobile-e2e.yml` runs |

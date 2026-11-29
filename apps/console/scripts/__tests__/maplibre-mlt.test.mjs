@@ -81,7 +81,7 @@ test("the worker without the stub, or without the MVT reader: fails", () => {
 
 test("only MapLibre's own import of the MLT decoder is stubbed", () => {
   assert.equal(isMltImport(MLT_PACKAGE, `${ml}/maplibre-gl/src/source/vector_tile_mlt.ts`), true);
-  assert.equal(isMltImport(MLT_PACKAGE, "/repo/apps/console/src/lib/x.ts"), false);
+  assert.equal(isMltImport(MLT_PACKAGE, "/repo/apps/console/src/functions/x.ts"), false);
   assert.equal(isMltImport(MLT_PACKAGE, undefined), false);
   assert.equal(isMltImport("@maplibre/vt-pbf", `${ml}/maplibre-gl/src/source/x.ts`), false);
 });

@@ -9,7 +9,7 @@
  *     [--text-size default|largest] [--shots .maestro/screenshots] [--diffs .maestro/diffs] [--update]
  *
  * `--text-size largest` (the device QA pass, ACA-75) compares shots taken at the largest
- * accessibility text size against `<device>/<locale>/<theme>/largest/` (scripts/lib/baseline-dir.mjs).
+ * accessibility text size against `<device>/<locale>/<theme>/largest/` (scripts/functions/baseline-dir.mjs).
  *
  * `--update` copies the run over the baselines. It is for a human reviewing the run, never CI
  * (refused when CI is set). A screenshot with no baseline fails the check.
@@ -26,8 +26,8 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { baselineDir, TEXT_SIZES } from "./lib/baseline-dir.mjs";
-import { compareImages, decodePng, encodePng, maskedAt } from "./lib/png-diff.mjs";
+import { baselineDir, TEXT_SIZES } from "./functions/baseline-dir.mjs";
+import { compareImages, decodePng, encodePng, maskedAt } from "./functions/png-diff.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const DEVICES = ["phone-s", "tablet-l"];

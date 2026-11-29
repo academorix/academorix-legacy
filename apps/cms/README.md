@@ -98,7 +98,7 @@ pnpm --filter @academorix/cms test       # seed checks only: schema, validation 
 `sanity dev` runs React in strict mode (v6), so effects run twice in development. The Studio
 has no custom React components today; any added later must clean up its effects.
 
-`typegen` reads the GROQ in `apps/landing/lib/sanity/**` and writes the result types next to it.
+`typegen` reads the GROQ in `apps/landing/src/functions/sanity/**` and writes the result types to `apps/landing/src/types/sanity/`.
 Re-run it after changing a schema or a query, and commit `sanity.types.ts`. Query result types
 are named `<QUERY_NAME>_RESULT` (e.g. `DOC_BY_SLUG_QUERY_RESULT`) since TypeGen v5, and inline
 object shapes are hoisted into their own named types.

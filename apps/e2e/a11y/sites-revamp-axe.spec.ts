@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
  * SITES_A11Y_OUT (a JSON file per run) and the test never fails on a violation, so the lead gets the
  * full list. Off unless SITES_REVAMP_A11Y=1 (the console `a11y` project also globs this folder and
  * must not need the sites server). Run:
- *   SITES_REVAMP_A11Y=1 pnpm exec playwright test -c a11y/sites-revamp-playwright.config.ts
+ *   SITES_REVAMP_A11Y=1 pnpm exec playwright test -c config/sites-revamp-playwright.config.ts
  * Site: SITES_A11Y_URL (default http://elite.localhost:3160).
  */
 const SITE = process.env.SITES_A11Y_URL ?? "http://elite.localhost:3160";

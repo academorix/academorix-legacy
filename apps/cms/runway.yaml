@@ -1,6 +1,6 @@
 # runway.yaml (version 2): the deploy description of the content studio, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: the Sanity Studio where the landing site's content is edited (project 8h1qe8ww, dataset production).
-# Scope: apps/cms. Its typegen writes into apps/landing/lib/sanity.
+# Scope: apps/cms. Its typegen reads apps/landing/src/functions/sanity and writes into apps/landing/src/types/sanity.
 # Owner: landing (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
 # yaml-language-server: $schema=../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
@@ -15,7 +15,7 @@ paths:
   own: [apps/cms]
   # What `sanity build` / `sanity deploy` compiles from outside the folder (found by reading schemaTypes imports, 17 Nov): the web content
   # schema (icon and company keys) and the brand pictograms with the illustrations they import. The seed scripts (run by hand, build nothing) also
-  # read apps/landing content, apps/landing/lib/sanity and two apps/console files; they are listed too (rule T2: a unit lists every file
+  # read apps/landing content, apps/landing/src/functions/sanity and two apps/console files; they are listed too (rule T2: a unit lists every file
   # it reads outside its folders), so the whole content folder replaces the schema folder alone.
   extra:
     - packages/academorix/brand/pictograms.ts

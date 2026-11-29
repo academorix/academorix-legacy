@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, it } from "node:test";
 
-import { loadFunction, mount, react } from "../lib/hook-harness.mjs";
+import { loadFunction, mount, react } from "../functions/hook-harness.mjs";
 
 const useAfterChange = loadFunction(
   "src/components/land/util/use-after-change.ts",

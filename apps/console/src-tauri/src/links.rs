@@ -8,7 +8,7 @@
 //!   the retired `https://app.academorix.com/teams` (it 301s to `console.`; old links still open
 //!   in-app) and the older `https://<workspace>.console.academorix.com/teams`
 //!   — a console link opened or followed inside the app. A workspace host becomes the
-//!   `?workspace=<slug>` hint the console already understands (`lib/workspace-host.ts`); the
+//!   `?workspace=<slug>` hint the console already understands (`src/functions/workspace-host.ts`); the
 //!   active academy still comes from the session, never from the link.
 //! * everything else is ignored.
 //!
@@ -224,7 +224,7 @@ mod tests {
 
   #[test]
   fn the_web_consoles_open_in_the_app_link_carries_a_whole_path() {
-    // `appDeepLink` in apps/console/src/lib/app-promo.ts: no host, the path as it is.
+    // `appDeepLink` in apps/console/src/functions/app-promo.ts: no host, the path as it is.
     assert_eq!(p("academorix:///people/athletes?view=all"), Some("/people/athletes?view=all".into()));
     assert_eq!(p("academorix:///"), Some("/".into()));
   }

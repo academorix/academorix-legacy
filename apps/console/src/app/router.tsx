@@ -682,6 +682,15 @@ const NewShortLink = named(
   () => import("@/components/dashboard/marketing/short-links-view"),
   "NewShortLinkRoute",
 );
+// ACA-1521: Ads (Boosts | Channels) and the New boost drawer, each its own chunk.
+const MarketingAds = named(
+  () => import("@/components/dashboard/marketing/ads/ads-view"),
+  "AdsView",
+);
+const NewBoost = named(
+  () => import("@/components/dashboard/marketing/ads/boost-flow"),
+  "NewBoostRoute",
+);
 // R1-100: in-app messages (formats, compose, results).
 const inAppPage = () => import("@/components/dashboard/marketing/in-app-view");
 const InAppMessages = named(inAppPage, "InAppMessagesView");
@@ -1556,6 +1565,11 @@ export const routes: RouteObject[] = [
             path: "marketing/short-links",
             element: page("marketing.shortLinks.pageTitle", <ShortLinks />),
             children: [{ path: "new", element: <NewShortLink /> }],
+          },
+          {
+            path: "marketing/ads",
+            element: page("marketing.ads.pageTitle", <MarketingAds />),
+            children: [{ path: "new", element: <NewBoost /> }],
           },
           {
             path: "marketing/in-app",

@@ -103,6 +103,8 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
   deliveries: { module: "M10", actions: all("notifications.deliveries.retry", ["retry"]) },
   // Short links + QR (row 11.7): make and revoke need `marketing.manage`, like the server.
   "short-links": { module: "M10", actions: all("marketing.manage", ["create", "edit"]) },
+  // Boost (ACA-1521): making and sending a boost needs `marketing.manage`, like the server.
+  boosts: { module: "M10", actions: all("marketing.manage", ["create", "edit"]) },
   competitions: { module: "M11" },
   // Development + Competition (the legacy `competitions` row above stays frozen for parity)
   "performance-tests": {

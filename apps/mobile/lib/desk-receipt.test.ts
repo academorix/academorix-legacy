@@ -82,6 +82,6 @@ describe("the contract carries the till's figure (MV6)", () => {
   });
 
   it("OrderView has the optional deskTaken the receipt reads", () => {
-    expect(api("commerce.ts")).toContain("deskTaken?: Money;");
+    expect(api("money/commerce.ts")).toContain("deskTaken?: Money;");
   });
 });

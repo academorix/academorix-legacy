@@ -17,7 +17,10 @@ const rail = read("components/platform/work-surface/work-rail.tsx");
 test("the memory hook reads and writes the user setting website.editor.panels", () => {
   assert.match(memory, /useEffectiveSettings\("user"\)/);
   assert.match(memory, /scope: "user", key: EDITOR_PANELS_KEY/);
-  assert.match(domain("site-editor-panels.ts"), /EDITOR_PANELS_KEY = "website\.editor\.panels"/);
+  assert.match(
+    domain("site/site-editor-panels.ts"),
+    /EDITOR_PANELS_KEY = "website\.editor\.panels"/,
+  );
   // The write carries the row version so a second browser cannot be overwritten blindly.
   assert.match(memory, /expectedVersion: version/);
 });

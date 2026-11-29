@@ -10,10 +10,10 @@ import { test } from "node:test";
 import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const D = "../../../packages/academorix/domain/src";
-const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/academy-plans.ts`);
+const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/billing/academy-plans.ts`);
 const { priceBookVersionAt, quotableVersionAt, quotedMonthlyMinor, quotedPeriodMinor } =
-  await import(`${D}/price-books.ts`);
-const { PLAN_CATALOGUE } = await import(`${D}/pricing-catalogue.ts`);
+  await import(`${D}/billing/price-books.ts`);
+const { PLAN_CATALOGUE } = await import(`${D}/billing/pricing-catalogue.ts`);
 // The pricing documents of the 2026-11 redesign (/pricing and /pricing/add-ons): they replaced the
 // earlier docs/pricing.ts, so the guardrail reads them.
 const { PRICING_PAGES } = await import("../lib/marketing/content/docs/land/pricing.ts");
@@ -145,7 +145,7 @@ test("Gulf yearly per month is ten months over twelve, rounded down to a whole u
 // credits and Video Analytics footage; the pricing comparison and the /ai page agree with the
 // figures `platform/ai` meters (`AI_TOKEN_CREDITS_PER_MONTH`, `VIDEO_ANALYSES_PER_MONTH`).
 const { AI_TOKEN_CREDITS_PER_MONTH, VIDEO_ANALYSES_PER_MONTH } = await import(
-  `${D}/academy-plans.ts`
+  `${D}/billing/academy-plans.ts`
 );
 const AI_DOCS = (await import("../lib/marketing/content/docs/land/ai.ts")).DOCS;
 const { AI_PLANS_ANSWER } = await import("../lib/marketing/content/docs/land/ai.ts");

@@ -542,7 +542,7 @@ test("feature pictograms: the site's list is the brand set without the mark, dra
   // Top-level keys only (two spaces in, then the name and an opening bracket).
   const names = [...body.matchAll(/^ {2}"?([a-z][a-z-]*)"?: \[/gm)].map((m) => m[1]);
   assert.ok(names.includes("symbol") && names.length > 20, String(names.length));
-  const site = read("..", "..", "packages", "academorix", "domain", "src", "site.ts");
+  const site = read("..", "..", "packages", "academorix", "domain", "src", "site", "site.ts");
   const list = /export const SITE_PICTOGRAMS = \[([\s\S]*?)\] as const/.exec(site)[1];
   const allowed = [...list.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(

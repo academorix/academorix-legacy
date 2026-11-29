@@ -440,7 +440,7 @@ test("the bridge speaks the console's message shapes (website-model.ts) and its 
   assert.ok(src.includes(`const SECTION_ID = ${rule};`), "bridge");
   assert.ok(model.includes(`const SECTION_ID = ${rule};`), "console");
   assert.ok(
-    read("..", "..", "packages", "academorix", "domain", "src", "site-v2.ts").includes(
+    read("..", "..", "packages", "academorix", "domain", "src", "site", "site-v2.ts").includes(
       `const ID = ${rule};`,
     ),
     "domain",

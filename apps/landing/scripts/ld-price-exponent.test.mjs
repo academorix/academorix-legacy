@@ -12,9 +12,9 @@ import { test } from "node:test";
 import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const D = "../../../packages/academorix/domain/src";
-const { currencyExponent } = await import(`${D}/billing.ts`);
+const { currencyExponent } = await import(`${D}/billing/billing.ts`);
 const { PRICE_BOOK_VERSIONS, MARKET_CURRENCY, FOREIGN_CURRENCY } = await import(
-  `${D}/price-books.ts`
+  `${D}/billing/price-books.ts`
 );
 const { PRICE_CURRENCIES } = await import("../lib/marketing/prices/currency.ts");
 const { ldPrice } = await import("../lib/marketing/ld.ts");

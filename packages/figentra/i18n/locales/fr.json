@@ -659,6 +659,8 @@
   "common.toast.dismiss": "Fermer",
   "common.toast.escKey": "Échap",
   "common.toast.undo": "Annuler",
+  "common.consoleNotice.stop": "STOP.",
+  "common.consoleNotice.warning": "This panel is for developers. If someone asked you to paste something here to unlock a feature or fix your account, it's a scam that can give them your academy's data.",
   "common.onb.category.announcements": "Annonces",
   "common.onb.category.documents": "Documents",
   "common.onb.category.marketing": "Actualités et offres",

@@ -90,6 +90,7 @@ const nextConfig = {
     "@academorix/api",
     "@academorix/brand",
     "@academorix/chunk-reload",
+    "@academorix/console-notice",
     "@academorix/domain",
     "@academorix/ui",
   ],

@@ -232,6 +232,7 @@ const nextConfig = {
     "@academorix/domain",
     "@academorix/brand",
     "@academorix/chunk-reload",
+    "@academorix/console-notice",
     "@academorix/forms",
     "@academorix/i18n",
     "@academorix/analytics",

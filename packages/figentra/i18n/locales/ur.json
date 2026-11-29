@@ -2086,6 +2086,8 @@
   "common.toast.dismiss": "بند کریں",
   "common.toast.escKey": "Esc",
   "common.toast.undo": "واپس کریں",
+  "common.consoleNotice.stop": "STOP.",
+  "common.consoleNotice.warning": "This panel is for developers. If someone asked you to paste something here to unlock a feature or fix your account, it's a scam that can give them your academy's data.",
   "console.prefs.undoSetting": "{setting} میں کی گئی تبدیلی واپس لیں",
   "console.arrange.undoA11y": "ترتیب میں کی گئی تبدیلی واپس لیں",
   "console.arrange.undoDefaultA11y": "{role} کے لیے طے شدہ ترتیب واپس لیں",

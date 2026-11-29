@@ -39,6 +39,7 @@
     "@academorix/chunk-reload": "workspace:^",
     "@academorix/collaboration": "workspace:^",
     "@academorix/console-kit": "workspace:^",
+    "@academorix/console-notice": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/forms": "workspace:^",
     "@academorix/i18n": "workspace:^",

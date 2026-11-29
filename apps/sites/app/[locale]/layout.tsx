@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import "@/styles/fonts.css";
 import "@/styles/site.css";
 
+import { ConsoleNotice } from "@/components/site/console-notice";
 import { PrefsSheet } from "@/components/site/prefs-sheet";
 import { RouteEffects } from "@/components/site/route-effects";
 import { brandColors } from "@/lib/color";
@@ -125,6 +126,7 @@ function RevampedRoot({
         <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
         <RouteEffects locale={locale} />
         <ChunkReloadGuard />
+        <ConsoleNotice locale={locale} />
       </body>
     </html>
   );
@@ -221,6 +223,7 @@ export default async function SiteRootLayout({ children, params }: Props) {
       <body>
         <ChunkReloadBoundary>{children}</ChunkReloadBoundary>
         <ChunkReloadGuard />
+        <ConsoleNotice locale={locale} />
       </body>
     </html>
   );

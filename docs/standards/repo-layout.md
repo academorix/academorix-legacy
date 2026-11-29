@@ -120,7 +120,7 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 |---|---|
 | Internal documents | `docs/` with fixed folders: `adr/`, `standards/`, `runbooks/`, `plans/`, `specs/`, `product/` (design, sales), `policies/` (legal, privacy), `history/` (reviews, audits, trains, old lists). No loose files. One `release/` folder (`releases/` merges into it). |
 | The public help site | `apps/docs`. Internal documents never go there. |
-| CI scripts | `ci/scripts` and `tools/ci` merge into `tools/ci/` (stage 1). Workflows stay in `.github/workflows`. When deploy units land, each unit gets its `runway.yaml` plus one root `runway.yaml`, and `ci/` disappears. |
+| Repo tools | Every script is a command of the CLI (`packages/academorix/cli`, `pnpm academorix <group> <command>`): the tool in `src/scripts/<group>/`, its code in `src/core/<group>/`, its tests in `__tests__/<group>/`. There is no `tools/` folder (ACA-2841). Workflows stay in `.github/workflows`. When deploy units land, each unit gets its `runway.yaml` plus one root `runway.yaml`, and `ci/` disappears. |
 | Agent setup | `.agents/` is the one home: agents (roles), hooks, rules, skills, specs, `roster.yml`, `models.yaml`. `.claude/` holds only `settings.json` plus generated copies. `.opencode/` is deleted. |
 | The team | Role files for the build in `.agents/agents/` (with `roster.yml`). Characters, personas, bios and social material are company material and live in the Hub at `content/team/`, not in product code. The bot bridge code stays in `tools/bots/` and becomes a package only if apps start importing it. |
 
@@ -133,7 +133,7 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 - a missing required unit file (section 2);
 - a test outside `__tests__/`.
 
-New units come from a template, never by hand (`tools/scripts/new-service.mjs` and its siblings). Moves are made
+New units come from a template, never by hand (`pnpm academorix gen service` and its siblings). Moves are made
 by script (`packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs`), never by hand, and each move is proven by an unchanged endpoint
 inventory, an unchanged generated client and green tests.
 

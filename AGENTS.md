@@ -216,7 +216,7 @@ Every service, app and worker follows the Stackra unit shape (`docs/plans/member
 - **No Stackra programming model.** No `stackra.manifest.json`, `stackra.config.ts` or `stackra` metadata field.
 - **Deploy file:** reduced subset under our own schema, owned by deploy-units (`runway.yaml`). Units without one (packages) are not a fault. A service has none of its own: the Encore app has one at `services/`. Nobody but the deploy-units lane edits or regenerates it.
 - **Contract header:** `Academorix file contract:` replaces Stackra's frozen `Stackra file contract:`; the four fields (`Purpose:`, `Boundary:`, `Runtime:`, `Governing contract:`) are the same.
-- **TypeScript roles:** our own presets in `tools/typescript-config/` (same role names), not `@stackra/typescript-config`: our members resolve workspace source through `academorix-source` and compile without Stackra's stricter flags. Each unit extends exactly one preset.
+- **TypeScript roles:** our own presets in `packages/academorix/typescript-config/` (same role names), not `@stackra/typescript-config`: our members resolve workspace source through `academorix-source` and compile without Stackra's stricter flags. Each unit extends exactly one preset.
 - **Python worker:** `workers/video-analysis` has `pyproject.toml` and no `package.json`, `tsconfig.json` or `turbo.jsonc`; its modules are snake_case.
 - **HeroUI Pro** stays in console and mobile (the owner's licence).
 - **Scripts outside the task vocabulary** (`build:cf`, `preview:cf`, `deploy`, platform checks) are unit-specific extras that workflows call; they are kept.

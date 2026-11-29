@@ -12,7 +12,9 @@ import {
 } from "../../core/structure/services-lib-alias.function.mjs";
 import {
   applyServicesMove,
+  moveTable,
   pendingServiceMoves,
+  rewritePathStrings,
 } from "../../core/structure/services-apply.function.mjs";
 import { buildServicesPlan } from "../../core/structure/services-plan.function.mjs";
 import {
@@ -60,7 +62,7 @@ export default defineCommand({
     ...structureOptions,
     phase: {
       type: "string",
-      summary: "with --apply: moves | alias | all (default all); commit between phases",
+      summary: "with --apply: moves | alias | strings | all (default all); commit between phases",
     },
     service: {
       type: "string",
@@ -93,7 +95,7 @@ export default defineCommand({
         return 1;
       }
       const phase = ctx.options.phase ?? "all";
-      if (!["moves", "alias", "all"].includes(phase)) {
+      if (!["moves", "alias", "strings", "all"].includes(phase)) {
         ctx.io.err(`structure services: unknown phase ${phase}`);
         return 2;
       }
@@ -111,6 +113,11 @@ export default defineCommand({
           for (const b of r.broken) ctx.io.err(`does not resolve: ${b}`);
           for (const f of r.folderReaders) ctx.io.out(`folder reader (check it): ${f}`);
         } else ctx.io.out("moves: nothing to apply (already in place)");
+      }
+      if (phase === "strings" || phase === "all") {
+        const changed = rewritePathStrings(repo, moveTable(committed, only));
+        ctx.io.out(`strings: ${changed.length} file(s) rewritten`);
+        for (const f of changed) ctx.io.out(`  ${f}`);
       }
       if (phase === "alias" || phase === "all") {
         const changed = applyLibAlias(repo);

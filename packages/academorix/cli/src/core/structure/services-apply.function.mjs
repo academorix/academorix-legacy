@@ -76,13 +76,15 @@ function* textFiles(dir, skip) {
  * Docs and the generated plan files are not edited here.
  */
 export function rewritePathStrings(repo, table, { dryRun = false } = {}) {
-  const byOld = new Map(table.map((m) => [m.old, m.next]));
+  // keys are service-relative (`care/safety/db.ts`)
+  const byOld = new Map(
+    table.map((m) => [m.old.slice("services/".length), m.next.slice("services/".length)]),
+  );
   const skip = (p) => {
     const rel = posix(relative(repo, p));
     return (
       rel === "docs" ||
-      rel === "services" ||
-      rel.startsWith("services/") ||
+      (rel.startsWith("services/") && !rel.startsWith("services/scripts/")) ||
       rel.startsWith("docs/") ||
       rel.startsWith(".generated/structure/") ||
       rel.startsWith("packages/academorix/cli/src/config/structure/") ||
@@ -92,7 +94,9 @@ export function rewritePathStrings(repo, table, { dryRun = false } = {}) {
     );
   };
   const changed = [];
-  const re = /services\/[a-z][a-z-]*\/[a-z][a-z0-9-]*\/[A-Za-z0-9_./@()-]+/g;
+  // `services/<domain>/<service>/<path>` and the bare `<domain>/<service>/<path>` that tools and gates list
+  const re =
+    /(?<![\w./-])(services\/)?((?:academy|care|coaching|comms|insights|money|platform|venue|vision)\/[a-z][a-z0-9-]*\/[A-Za-z0-9_./@()-]+)/g;
   for (const file of textFiles(repo, skip)) {
     let text;
     try {
@@ -101,11 +105,12 @@ export function rewritePathStrings(repo, table, { dryRun = false } = {}) {
     } catch {
       continue;
     }
-    if (!text.includes("services/")) continue;
-    const next = text.replace(re, (tok) => {
-      const trimmed = tok.replace(/[.,;:)]+$/, "");
+    if (!/(?:academy|care|coaching|comms|insights|money|platform|venue|vision)\//.test(text))
+      continue;
+    const next = text.replace(re, (tok, prefix, bare) => {
+      const trimmed = bare.replace(/[.,;:)]+$/, "");
       const hit = byOld.get(trimmed);
-      return hit ? hit + tok.slice(trimmed.length) : tok;
+      return hit ? (prefix ?? "") + hit + bare.slice(trimmed.length) : tok;
     });
     if (next !== text) {
       changed.push(posix(relative(repo, file)));

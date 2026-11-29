@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KINDS } from "../../kinds";
+import { KINDS } from "../../model/kinds";
 import {
   RULE_SETS,
   RUN_OFFS,

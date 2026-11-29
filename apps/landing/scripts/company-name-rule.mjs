@@ -204,7 +204,7 @@ export const PLACE_ONLY = {
     "the government sports authorities of the oversight product, one per emirate (Ras Al Khaimah's included)",
   "packages/oversight/api/src/contract.test.ts":
     "a test that keeps UAE place names (Ras Al Khaimah among them) out of the oversight contract",
-  "packages/venue/venue/src/kinds.ts":
+  "packages/venue/venue/src/model/kinds.ts":
     "volleyball's court rules: the 'free zone' is the playing area around the court, not a licence",
   "docs/integrations/kyc-kyb-vendor-diligence.md":
     "KYB vendor questions about verifying customers' companies in UAE free zones, not our company",

@@ -1,4 +1,4 @@
-import { KINDS } from "../kinds";
+import { KINDS } from "../model/kinds";
 import type { PlanOption, PlannedSpace } from "./types";
 
 /*

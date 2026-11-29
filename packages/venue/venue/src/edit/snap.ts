@@ -1,5 +1,5 @@
-import { bounds, corners, deg, rectCentre, round, spaceCorners } from "../geometry";
-import { levelsOf, type Rect, type Vec2, type VenueModel } from "../model";
+import { bounds, corners, deg, rectCentre, round, spaceCorners } from "../model/geometry";
+import { levelsOf, type Rect, type Vec2, type VenueModel } from "../model/model";
 import { MIN_SIDE, normaliseRotation } from "./ops";
 
 /*

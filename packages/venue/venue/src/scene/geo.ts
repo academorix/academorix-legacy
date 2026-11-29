@@ -2,7 +2,7 @@
 import type { Materials } from "./materials";
 import type { Painter } from "./textures";
 import { mergeGeometries, THREE } from "./three";
-import type { Rect, VenueModel } from "../model";
+import type { Rect, VenueModel } from "../model/model";
 
 export function boxGeo(sx: number, sy: number, sz: number) {
   const g = new THREE.BoxGeometry(sx, sy, sz);

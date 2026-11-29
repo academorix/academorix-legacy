@@ -3,16 +3,16 @@
  * No three.js and no React here: services validate with it, the console draws the Plan from it.
  * The 3D engine is the `./scene` subpath, loaded only when 3D is opened.
  */
-export * from "./model";
-export * from "./privacy";
-export * from "./kinds";
-export * from "./geometry";
-export * from "./markings";
-export * from "./checks";
-export * from "./plan";
-export * from "./sun";
+export * from "./model/model";
+export * from "./planning/privacy";
+export * from "./model/kinds";
+export * from "./model/geometry";
+export * from "./model/markings";
+export * from "./planning/checks";
+export * from "./planning/plan";
+export * from "./planning/sun";
 export * from "./samples/index";
 export * from "./edit/index";
-export * from "./live";
-export * from "./pins";
+export * from "./planning/live";
+export * from "./model/pins";
 export * from "./planner/index";

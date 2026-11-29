@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { checkVenue } from "../../checks";
-import { KINDS } from "../../kinds";
-import { levelsOf, parseVenueModel, type VenueModel } from "../../model";
+import { checkVenue } from "../checks";
+import { KINDS } from "../../model/kinds";
+import { levelsOf, parseVenueModel, type VenueModel } from "../../model/model";
 import { downtown, marina } from "../../samples/index";
-import { parseDxf, underlayFromDxf } from "../dxf";
-import { createHistory, MAX_HISTORY } from "../history";
-import { calibratePlacement, fitWidthScale } from "../underlay";
+import { parseDxf, underlayFromDxf } from "../../edit/dxf";
+import { createHistory, MAX_HISTORY } from "../../edit/history";
+import { calibratePlacement, fitWidthScale } from "../../edit/underlay";
 import {
   addBuilding,
   addGate,
@@ -30,8 +30,14 @@ import {
   setSpaceKind,
   updatePath,
   VenueEditError,
-} from "../ops";
-import { nearestEdge, resizeRectByHandle, rotationFromPointer, snapPoint, snapRect } from "../snap";
+} from "../../edit/ops";
+import {
+  nearestEdge,
+  resizeRectByHandle,
+  rotationFromPointer,
+  snapPoint,
+  snapRect,
+} from "../../edit/snap";
 
 const valid = (m: VenueModel) => {
   const r = parseVenueModel(JSON.parse(JSON.stringify(m)));

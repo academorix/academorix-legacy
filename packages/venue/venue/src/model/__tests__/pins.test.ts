@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { checkVenue, type CheckResult } from "../checks";
+import { checkVenue, type CheckResult } from "../../planning/checks";
 import type { VenueModel } from "../model";
 import { checkPins, issuePins, type PinnableIssue } from "../pins";
-import { alAinFootball } from "../samples/index";
+import { alAinFootball } from "../../samples/index";
 
 const model = {
   spaces: [

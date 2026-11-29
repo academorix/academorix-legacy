@@ -2,7 +2,7 @@
 // (G3). The sun's compass azimuth is turned into the plan's frame by the plot's bearing.
 import { Sky } from "three/addons/objects/Sky.js";
 
-import { dayOfYear, DEFAULT_PIN, sunPosition, type SunPosition } from "../sun";
+import { dayOfYear, DEFAULT_PIN, sunPosition, type SunPosition } from "../planning/sun";
 import { THREE } from "./three";
 
 const HORIZON: [number, number][] = [

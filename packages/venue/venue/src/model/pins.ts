@@ -1,4 +1,4 @@
-import type { CheckResult, CheckTopic } from "./checks";
+import type { CheckResult, CheckTopic } from "../planning/checks";
 import type { VenueModel } from "./model";
 
 /*

@@ -1,4 +1,4 @@
-import type { Building, Opening, Rect, Space, VenueModel } from "../model";
+import type { Building, Opening, Rect, Space, VenueModel } from "../model/model";
 
 /*
  * The sample venues (T1, VENUE-3D-REQUIREMENTS section 9.2). Invented places, kept in the code: every change

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { TENNIS, markingsOf } from "../../markings";
-import { choosableSpaces, type VenueModel } from "../../model";
+import { TENNIS, markingsOf } from "../../model/markings";
+import { choosableSpaces, type VenueModel } from "../../model/model";
 import { campus, downtown, marina, SAMPLE_VENUES } from "../../samples/index";
 import { buildVenueScene, sceneCounts, type VenueScene } from "../build";
 import { THREE } from "../three";

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { checkVenue, tally } from "../checks";
+import { checkVenue, tally } from "../../planning/checks";
 import { specKeysOf } from "../kinds";
 import { choosableSpaces, parseVenueModel, validateForWrite } from "../model";
-import { GUARD_MAX_INPUT, holdsContact } from "../privacy";
-import { campus, SAMPLE_VENUES } from "../samples/index";
+import { GUARD_MAX_INPUT, holdsContact } from "../../planning/privacy";
+import { campus, SAMPLE_VENUES } from "../../samples/index";
 
 describe("sample venues (T1)", () => {
   it.each(SAMPLE_VENUES.map((v) => [v.key, v] as const))(

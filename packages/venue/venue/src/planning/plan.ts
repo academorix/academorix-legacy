@@ -1,7 +1,7 @@
-import { rectCentre } from "./geometry";
-import { kindOf } from "./kinds";
-import { markingsOf, type MarkOp } from "./markings";
-import { gateEnds, levelsOf, type Rect, type Vec2, type VenueModel } from "./model";
+import { rectCentre } from "../model/geometry";
+import { kindOf } from "../model/kinds";
+import { markingsOf, type MarkOp } from "../model/markings";
+import { gateEnds, levelsOf, type Rect, type Vec2, type VenueModel } from "../model/model";
 
 /*
  * The flat Plan, as data: what to draw for one level of a venue, in metres. A renderer (an SVG in the

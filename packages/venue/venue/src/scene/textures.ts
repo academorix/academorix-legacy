@@ -1,11 +1,11 @@
 // Every texture is painted here, in code, on canvases. No image file is loaded (G1).
 // The canvas comes from an injected painter: a browser canvas in the console, none in tests (then the
 // materials are plain colours and the geometry is unchanged).
-import { rng } from "../geometry";
-import { num, specOf } from "../kinds";
-import { gymLayout, LANE, ovalDistance, trackLayout } from "../layouts";
-import { markingsOf, poolMarkings, type MarkOp } from "../markings";
-import type { Space } from "../model";
+import { rng } from "../model/geometry";
+import { num, specOf } from "../model/kinds";
+import { gymLayout, LANE, ovalDistance, trackLayout } from "../model/layouts";
+import { markingsOf, poolMarkings, type MarkOp } from "../model/markings";
+import type { Space } from "../model/model";
 import { THREE } from "./three";
 
 export interface Canvas2D {

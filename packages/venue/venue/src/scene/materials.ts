@@ -1,7 +1,7 @@
 // Physically based material library. Textures come from textures.ts; nothing is loaded.
 // Without a painter (tests, a device without canvas) every material is a plain colour.
-import { kindOf } from "../kinds";
-import type { Space } from "../model";
+import { kindOf } from "../model/kinds";
+import type { Space } from "../model/model";
 import { isShared } from "./geo";
 import { THREE } from "./three";
 import {

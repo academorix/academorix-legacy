@@ -1,6 +1,6 @@
-import { round } from "../geometry";
-import { KINDS } from "../kinds";
-import type { Building, GeoPin, Rect, Space, VenueModel } from "../model";
+import { round } from "../model/geometry";
+import { KINDS } from "../model/kinds";
+import type { Building, GeoPin, Rect, Space, VenueModel } from "../model/model";
 import {
   fitOption,
   hasEveryPlace,

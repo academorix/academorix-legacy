@@ -1,5 +1,5 @@
-import { deg, rectCentre, rectInside, round } from "../geometry";
-import { KINDS, kindOf } from "../kinds";
+import { deg, rectCentre, rectInside, round } from "../model/geometry";
+import { KINDS, kindOf } from "../model/kinds";
 import {
   type Building,
   type Gate,
@@ -10,7 +10,7 @@ import {
   type Space,
   type Vec2,
   type VenueModel,
-} from "../model";
+} from "../model/model";
 
 /*
  * Editing operations on a venue model (VENUE-3D-REQUIREMENTS E1, E3, E4). Pure functions, no React and no

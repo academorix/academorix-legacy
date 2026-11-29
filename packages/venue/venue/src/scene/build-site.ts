@@ -1,8 +1,8 @@
 // The site: desert ground and the paved plot (cut around pool basins), the plan's paths, the boundary
 // wall along every edge of the outline with gaps at the gates, the road, gates with their signs, planting
 // placed by a seeded generator, path lights, contact shadows round buildings, and the fixtures.
-import { pointInPolygon, rng, spaceCorners } from "../geometry";
-import { gateEnds, outlineEdge, type Vec2, type VenueModel } from "../model";
+import { pointInPolygon, rng, spaceCorners } from "../model/geometry";
+import { gateEnds, outlineEdge, type Vec2, type VenueModel } from "../model/model";
 import { floodMast } from "./build-lights";
 import { Batch, rectRing, type BuildCtx, type MRect } from "./geo";
 import { signCanvas, toTexture } from "./textures";

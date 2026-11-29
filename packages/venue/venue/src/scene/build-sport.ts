@@ -1,9 +1,9 @@
 // Outdoor sport spaces: football and futsal, padel, tennis, basketball; and the plain slab for any other
 // kind. Each builds in the space's own frame: a group at the space's centre, turned with it, so `r` is the
 // space's rectangle centred on the origin.
-import { flag, num, nums, specOf } from "../kinds";
-import { TENNIS } from "../markings";
-import type { Space } from "../model";
+import { flag, num, nums, specOf } from "../model/kinds";
+import { TENNIS } from "../model/markings";
+import type { Space } from "../model/model";
 import { floodMast } from "./build-lights";
 import { Batch, type BuildCtx, type MRect } from "./geo";
 import { padelNetCanvas, toTexture } from "./textures";

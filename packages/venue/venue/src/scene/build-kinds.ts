@@ -15,10 +15,10 @@ import {
   trackLayout,
   VOLLEYBALL,
   volleyballCourt,
-} from "../layouts";
-import { flag, num, specOf } from "../kinds";
-import { canopyPosts, shelfRuns } from "../markings";
-import type { Space } from "../model";
+} from "../model/layouts";
+import { flag, num, specOf } from "../model/kinds";
+import { canopyPosts, shelfRuns } from "../model/markings";
+import type { Space } from "../model/model";
 import { floodMast } from "./build-lights";
 import { goal, SURFACE_Y, surfacePlane } from "./build-sport";
 import { Batch, type BuildCtx, type MRect } from "./geo";

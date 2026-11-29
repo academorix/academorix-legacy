@@ -1,4 +1,4 @@
-import { KINDS } from "../kinds";
+import { KINDS } from "../model/kinds";
 import { compareToDemand, type DemandEvidence } from "./demand";
 import {
   evaluateOption,

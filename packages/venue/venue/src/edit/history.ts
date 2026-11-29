@@ -1,4 +1,4 @@
-import type { VenueModel } from "../model";
+import type { VenueModel } from "../model/model";
 
 /*
  * Undo and redo for the editor: an immutable value, so a React state can hold it. `push` records a new model

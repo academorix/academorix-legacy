@@ -1,7 +1,7 @@
 // A building: slabs, walls with thickness and openings, glazing, partitions, cores, a roof and a ghost
 // outline per level. Everything comes from the building record and the rooms on each level.
-import { rectsMinus, rng } from "../geometry";
-import { levelsOf, type Building, type Rect } from "../model";
+import { rectsMinus, rng } from "../model/geometry";
+import { levelsOf, type Building, type Rect } from "../model/model";
 import { Batch, type BuildCtx, type BuildingRec, type MRect } from "./geo";
 import { signCanvas, toTexture } from "./textures";
 import { THREE } from "./three";

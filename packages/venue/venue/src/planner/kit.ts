@@ -1,4 +1,4 @@
-import { KINDS, flag, num } from "../kinds";
+import { KINDS, flag, num } from "../model/kinds";
 import { isClubhouse } from "./timetable";
 import type { PlanOption } from "./types";
 

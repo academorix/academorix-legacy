@@ -1,5 +1,5 @@
-import { round } from "../geometry";
-import type { Vec2 } from "../model";
+import { round } from "../model/geometry";
+import type { Vec2 } from "../model/model";
 
 /*
  * The maths of a tracing underlay (E3): a picture or a CAD drawing under the plan, placed by where its top-left

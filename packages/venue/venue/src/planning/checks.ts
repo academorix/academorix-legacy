@@ -5,10 +5,17 @@ import {
   rectInside,
   round,
   spaceCorners,
-} from "./geometry";
-import { kindOf, KINDS, nums, specOf } from "./kinds";
-import { markingsOf } from "./markings";
-import { gateEnds, levelsOf, outlineEdge, type Space, type Vec2, type VenueModel } from "./model";
+} from "../model/geometry";
+import { kindOf, KINDS, nums, specOf } from "../model/kinds";
+import { markingsOf } from "../model/markings";
+import {
+  gateEnds,
+  levelsOf,
+  outlineEdge,
+  type Space,
+  type Vec2,
+  type VenueModel,
+} from "../model/model";
 
 /*
  * The checks of a venue model (T2 "numbers", run in the Venue bench and in tests): every space the size

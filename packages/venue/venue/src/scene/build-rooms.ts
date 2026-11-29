@@ -1,8 +1,8 @@
 // Spaces inside buildings and the pickup lane: pool hall, mat hall, reception, changing rooms, studios,
 // gallery, fitness room. Built in the space's own frame (centred), like the sport builders.
-import { flag, num, nums, specOf } from "../kinds";
-import { markingsOf } from "../markings";
-import type { Space } from "../model";
+import { flag, num, nums, specOf } from "../model/kinds";
+import { markingsOf } from "../model/markings";
+import type { Space } from "../model/model";
 import { surfacePlane } from "./build-sport";
 import { Batch, mrect, type BuildCtx, type MRect } from "./geo";
 import {
@@ -14,7 +14,7 @@ import {
   toTexture,
 } from "./textures";
 import { THREE } from "./three";
-import { rectsMinus } from "../geometry";
+import { rectsMinus } from "../model/geometry";
 
 function floorFinish(
   ctx: BuildCtx,

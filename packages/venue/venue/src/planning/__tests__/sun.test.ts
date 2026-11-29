@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { dayOfYear, DEFAULT_PIN, sunPosition } from "../../sun";
-import { sunFor, type Place } from "../lighting";
+import { dayOfYear, DEFAULT_PIN, sunPosition } from "../sun";
+import { sunFor, type Place } from "../../scene/lighting";
 
 /*
  * G3: the sun by place, date and time. Known positions with sensible tolerances (the formula is good to well

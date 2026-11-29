@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import fixture from "../zod-mini-parity.generated.json";
+import fixture from "../../zod-mini-parity.generated.json";
 import { z } from "../zod";
 
 import { venueModelSchema } from "../model";

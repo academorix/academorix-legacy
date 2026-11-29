@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { checkVenue } from "../../checks";
+import { checkVenue } from "../../planning/checks";
 import {
   BAY,
   carParkLayout,
@@ -12,17 +12,17 @@ import {
   standLayout,
   trackLayout,
   volleyballCourt,
-} from "../../layouts";
-import { KINDS } from "../../kinds";
-import { canopyPosts, markingsOf, shelfRuns, TENNIS, type MarkOp } from "../../markings";
-import { choosableSpaces, type Space, type VenueModel } from "../../model";
+} from "../layouts";
+import { KINDS } from "../kinds";
+import { canopyPosts, markingsOf, shelfRuns, TENNIS, type MarkOp } from "../markings";
+import { choosableSpaces, type Space, type VenueModel } from "../model";
 import { campus, downtown } from "../../samples/index";
-import { buildVenueScene, cleanBrand, sceneCounts, type VenueScene } from "../build";
-import { fitDistance } from "../camera";
-import { surfaceCanvas, type Canvas2D, type Painter } from "../textures";
-import { THREE } from "../three";
-import type { VenueView } from "../view";
-import type { VenueLive } from "../../live";
+import { buildVenueScene, cleanBrand, sceneCounts, type VenueScene } from "../../scene/build";
+import { fitDistance } from "../../scene/camera";
+import { surfaceCanvas, type Canvas2D, type Painter } from "../../scene/textures";
+import { THREE } from "../../scene/three";
+import type { VenueView } from "../../scene/view";
+import type { VenueLive } from "../../planning/live";
 
 /*
  * G2: every kind has its real dimensions and markings, and the same space builds the same scene (G1).
@@ -349,7 +349,7 @@ describe("the camera and the view's types", () => {
 });
 
 /*
- * G2, sizes from the catalogue: each kind is built alone at its declared `standard` (src/kinds.ts) and the
+ * G2, sizes from the catalogue: each kind is built alone at its declared `standard` (src/model/kinds.ts) and the
  * built floor, fence, mast and goal are read off its own meshes. A kind with no rule set size keeps `rule: null`
  * ("set in your rule set") and so uses its standard. The few figures that no rule set names (fence heights,
  * mast heights of the builders) are listed in `BUILT` and tested as what the builder draws, not as a rule.

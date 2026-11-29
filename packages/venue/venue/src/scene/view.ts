@@ -9,8 +9,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 
-import type { VenueLive, VenueLiveStatus } from "../live";
-import { choosableSpaces, type VenueModel } from "../model";
+import type { VenueLive, VenueLiveStatus } from "../planning/live";
+import { choosableSpaces, type VenueModel } from "../model/model";
 import {
   buildVenueScene,
   disposeSharedAssets,

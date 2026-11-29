@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { checkVenue, tally } from "../../checks";
-import { pointInPolygon, spaceCorners } from "../../geometry";
-import { parseVenueModel, type VenueModel } from "../../model";
+import { checkVenue, tally } from "../../planning/checks";
+import { pointInPolygon, spaceCorners } from "../../model/geometry";
+import { parseVenueModel, type VenueModel } from "../../model/model";
 import { fitOption, packOption, plotFrame, type PositionedOption } from "../fit";
 import { RUN_OFFS } from "../rules";
 import { convertOption, toVenueModel } from "../to-model";

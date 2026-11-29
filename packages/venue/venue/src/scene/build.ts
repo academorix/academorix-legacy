@@ -1,8 +1,8 @@
 // Builds a whole venue from its model: the site, each building with its levels, each space by its kind,
 // then a click volume and an outline per space. The same model always builds the same scene (G1): the
 // builders read only the model and the painter; nothing here reads a clock or Math.random.
-import { kindOf } from "../kinds";
-import { levelBases, levelsOf, type Space, type VenueModel } from "../model";
+import { kindOf } from "../model/kinds";
+import { levelBases, levelsOf, type Space, type VenueModel } from "../model/model";
 import { basinsOn, buildBuilding } from "./build-building";
 import {
   buildChanging,

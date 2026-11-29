@@ -1,7 +1,7 @@
 import { z } from "./zod";
 
 import { specKeysOf } from "./kinds";
-import { CONTACT_IN_NAME, holdsContact, SPEC_MAX } from "./privacy";
+import { CONTACT_IN_NAME, holdsContact, SPEC_MAX } from "../planning/privacy";
 
 /*
  * The venue model (schema 1): everything the plan and the 3D scene are generated from. ADR 0058.

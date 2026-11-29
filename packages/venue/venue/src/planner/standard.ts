@@ -1,4 +1,4 @@
-import { KINDS } from "../kinds";
+import { KINDS } from "../model/kinds";
 import { fitOption, withConceptLine } from "./fit";
 import { SET_IN_YOUR_RULE_SET, ruleFor, ruleSetFrom } from "./rules";
 import { isSessionSpace } from "./timetable";

@@ -1673,6 +1673,7 @@
   "oversight.audit.text.visit_amended": "Amended a closed visit",
   "oversight.audit.text.device_bound": "Bound a device to an account",
   "oversight.audit.text.foreign_unsent_discarded": "Discarded another official's unsent items from a shared device: {count, plural, one {# item} other {# items}}, deleted on {day}, officials {officials}",
+  "oversight.audit.text.step_up_unverified": "The confirmation the device named is not in our records, so its reference is only the device's claim",
   "oversight.audit.text.rebind_decided": "Decided on binding a device again",
   "oversight.audit.text.visit_rules_saved": "Changed the rules for visits",
   "oversight.audit.text.restricted_record_changed": "Changed a restricted record",

@@ -1476,7 +1476,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     service: "oversight",
     domain: "inspections",
     group: "field",
-    note: "an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id)",
+    note: "an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id, the other officials named on the line). The step-up id is checked against the caller's own step-up records (ACA-2620): one the server does not hold, or a deletion day outside that session, still records the line with the detail `step_up_unverified`",
   },
   getVisitChecklist: {
     verb: "GET",

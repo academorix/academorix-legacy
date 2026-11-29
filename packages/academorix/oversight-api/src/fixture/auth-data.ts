@@ -5,6 +5,7 @@ import {
   type SessionEndReason,
 } from "../contracts/auth";
 import { AUTHORITY_SIGN_IN_POLICY, lifetimesOf, type SignInPolicy } from "../contracts/settings";
+import { stepUpIdFor } from "../core/step-up-id";
 import { adminOf } from "./admin-state";
 import type { FixtureRuntime } from "./runtime";
 
@@ -37,6 +38,13 @@ export interface StoredSession {
    * stored before it existed (read as `null`).
    */
   ssoStepUpAt?: number | null;
+  /**
+   * The session's step-up records (ACA-2620): the end of every window it was answered elevated
+   * until — the sign-in's own proof, each completed step-up and, while the demo counts every
+   * sign-in as fresh, the session's absolute end. A device's step-up id is checked against these
+   * (`stepUpRecordOf`). Missing on a session stored before the records existed: it has none.
+   */
+  stepUpWindows?: number[];
   /** Set when the session was ended: signed out, revoked here or from another device. */
   endedAt: number | null;
 }
@@ -242,6 +250,7 @@ export function startSession(
     stepUpUntil: now + stepUpMs(rt),
     // A sign-in is never a single sign-on confirmation for a named record (board F).
     ssoStepUpAt: null,
+    stepUpWindows: [now + stepUpMs(rt)],
     endedAt: null,
   };
   auth.sessions.push(session);
@@ -262,6 +271,42 @@ export function touchSession(rt: FixtureRuntime): void {
   if (!s || sessionEnd(s, now)) return;
   s.lastSeenAt = now;
   s.idleExpiresAt = Math.min(now + idleMs(rt), s.expiresAt);
+}
+
+/** Records that a session was answered elevated until `until` (once per window end). */
+export function noteStepUpWindow(s: StoredSession, until: number): void {
+  const windows = (s.stepUpWindows ??= []);
+  if (!windows.includes(until)) windows.push(until);
+}
+
+/** A step-up record of an official that a device's step-up id names. */
+export interface StepUpRecord {
+  sessionId: string;
+  /** When the session was signed in (ms of the fixture's clock). */
+  signedInAt: number;
+  /** The end of the window the id names (ms of the fixture's clock). */
+  until: number;
+}
+
+/**
+ * The official's own step-up record a step-up id names, or `null` when none does (ACA-2620). Every
+ * session of the official is looked at, ended ones too: a device reports its discard when it is
+ * next online, maybe after that session ended. Only windows the server answered count, so an id
+ * made from a session's handle and any other time (its absolute end outside the demo's fresh mode,
+ * say) names nothing.
+ */
+export function stepUpRecordOf(
+  rt: FixtureRuntime,
+  officialId: string,
+  stepUpId: string,
+): StepUpRecord | null {
+  for (const s of authStateOf(rt).sessions) {
+    if (s.officialId !== officialId) continue;
+    for (const until of s.stepUpWindows ?? [])
+      if (stepUpIdFor(s.id, iso(until)) === stepUpId)
+        return { sessionId: s.id, signedInAt: s.signedInAt, until };
+  }
+  return null;
 }
 
 /** Whether a step-up counts now. */
@@ -287,6 +332,8 @@ export function authOf(rt: FixtureRuntime, s: StoredSession): SessionAuth {
   const now = rt.nowMs();
   const fresh = stepUpFresh(rt, s);
   const demo = authStateOf(rt).stepUp === "demo_fresh";
+  // The demo's fresh mode answers elevated until the absolute end: that answer is a record too.
+  if (fresh && demo) noteStepUpWindow(s, s.expiresAt);
   return {
     sessionId: s.id,
     method: s.method,

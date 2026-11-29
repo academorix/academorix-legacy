@@ -6294,7 +6294,7 @@
      "inspections"
     ],
     "summary": "Records an audit event the caller's device queued while offline (ACA-862): the discard of another official's sealed items.",
-    "description": "an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id)\n\nContract: Records an audit event the caller's device queued while offline (ACA-862): the discard of another official's sealed items. Needs `can.conductInspections`. Idempotent on `clientEventId`: a replay answers the first receipt with `recorded: false` and adds no line. Only `DEVICE_AUDIT_EVENT_FIELDS` are taken (`invalid_argument` names any other field); an actor other than the caller, or an official outside the caller's authority, is `not_found`.\n\nWho: `can.conductInspections`. Levels: B.",
+    "description": "an audit event the caller's device queued while offline (ACA-862): `inspection.foreign_unsent.discarded`, the discard of another official's sealed items on a shared device. The allowlisted fields only (`invalid_argument` names any other): never an item, its content, a key or ciphertext. The authority is the session's; an actor other than the caller or an official outside the caller's authority is `not_found`. Idempotent on `clientEventId` (a replay answers `recorded: false` and adds no line). Audited through `@academorix/audit` (`foreign_unsent_discarded`, reference the step-up id, the other officials named on the line). The step-up id is checked against the caller's own step-up records (ACA-2620): one the server does not hold, or a deletion day outside that session, still records the line with the detail `step_up_unverified`\n\nContract: Records an audit event the caller's device queued while offline (ACA-862): the discard of another official's sealed items. Needs `can.conductInspections`. Idempotent on `clientEventId`: a replay answers the first receipt with `recorded: false` and adds no line. Only `DEVICE_AUDIT_EVENT_FIELDS` are taken (`invalid_argument` names any other field); an actor other than the caller, or an official outside the caller's authority, is `not_found`. The `stepUpId` is checked against the caller's own step-up records (ACA-2620): one the server does not hold is still recorded (the items are gone either way) with the detail `step_up_unverified`. The line names the other officials (`AuditEntry.officials`), never their ids in its words.\n\nWho: `can.conductInspections`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/OversightRequest"
@@ -43632,6 +43632,13 @@
      "signedInWith": {
       "type": "string",
       "description": "The key of the sign-in method the actor used, when the line records it."
+     },
+     "officials": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/OfficialRef"
+      },
+      "description": "The other officials the line is about, in its order (ACA-2620): the app writes their names,\nin the reader's language, into the sentence's `{officials}`. Never an id in the words."
      }
     },
     "required": [

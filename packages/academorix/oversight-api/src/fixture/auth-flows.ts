@@ -27,6 +27,7 @@ import {
   idleMs,
   iso,
   nextId,
+  noteStepUpWindow,
   sessionEnd,
   stepUpMs,
   type PendingAuth,
@@ -1034,6 +1035,8 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
         const session = currentSession(rt)!;
         const now = rt.nowMs();
         session.stepUpUntil = now + stepUpMs(rt);
+        // The step-up record a device's audit event may name later (ACA-2620).
+        noteStepUpWindow(session, session.stepUpUntil);
         // A code is a second factor: the authority's requirement is met.
         authStateOf(rt).secondFactorMissing = false;
         // A screen asked: from now on the window is real.

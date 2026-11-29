@@ -1549,7 +1549,7 @@
      },
      "stepUpId": {
       "type": "string",
-      "description": "The step-up that allowed it: `stp_` and 32 hex digits of the session and its window's end."
+      "description": "The step-up that allowed it: `stp_` and 32 hex digits of the session and its window's end\n(`core/step-up-id.ts`). The server makes it again from its own step-up records of the caller;\na line whose id it does not find (or whose day is outside that session) carries the detail\n`step_up_unverified`, so the reference is never read as proof (ACA-2620)."
      },
      "count": {
       "type": "number",
@@ -17170,6 +17170,13 @@
     "signedInWith": {
      "type": "string",
      "description": "The key of the sign-in method the actor used, when the line records it."
+    },
+    "officials": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/OfficialRef"
+     },
+     "description": "The other officials the line is about, in its order (ACA-2620): the app writes their names,\nin the reader's language, into the sentence's `{officials}`. Never an id in the words."
     }
    },
    "required": [

@@ -2,7 +2,8 @@
 // Purpose: `nodePrinterIo`, the real `PrinterIo`: a TCP connection from node:net and a device opened for writing
 //          (never created) from node:fs.
 // Boundary: no native add-on (no serialport, node-hid or usb); no address or byte is logged. Which addresses may be
-//           reached is decided before this (`isDesktopPrinterAddress`, `printerAddressSchema`).
+//           reached is decided before this (`printerAddressSchema`, `isDesktopPrinterAddress` and the private-host
+//           gate of `sendToPrinter`).
 // Runtime: Electron main process.
 // Governing contract: ACA-2792 (node:net and node:fs only); Stackra ADR 0253 decision 3.
 

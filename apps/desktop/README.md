@@ -132,7 +132,7 @@ mechanical (NOTICE).
 | `peripherals.drawer.open` | main | no input: opens the cash drawer with an ESC/POS kick through its receipt printer; answers `{ ok }` or a refusal |
 | `peripherals.label.print` | main | a label `{ jobId, copies, format, zpl \| raster }`: answers `{ ok, data: { printer, jobId } }` or a refusal |
 | `peripherals.devices` | main | no input: `{ devices, status }`, this desk's settings and why each device is on or refusing |
-| `peripherals.configure` | main | the desk's settings (`deviceConfigsSchema`, desktop addresses only): saved, the scanner follows; answers `{ devices, status }` |
+| `peripherals.configure` | main | the desk's settings (`deviceConfigsSchema`; a printer only on this desk's own network, see the threat model): saved, the scanner follows; answers `{ devices, status }` |
 
 | Event | Payload |
 | --- | --- |
@@ -245,7 +245,7 @@ The drivers are copied from Stackra's `@stackra/peripherals` `src/desktop` (NOTI
 | Device | Driver (`src/peripherals/drivers/`) | Reached by |
 | --- | --- | --- |
 | Barcode and QR scanner | `HidBarcodeScannerDriver` (`hid`): a keyboard-wedge scanner read from our windows' `before-input-event` | a burst: every key within `keyGapMs` (default 50 ms) of the previous, one page, `minLength` to `maxLength` characters, ending in Enter |
-| Receipt printer | `EscposReceiptPrinterDriver` (`escpos`) | `tcp://<host>:9100` (9100 to 9103 only), a printer device under `/dev` (a character device), or `\\<host>\<printer>` |
+| Receipt printer | `EscposReceiptPrinterDriver` (`escpos`) | `tcp://<address>:9100` (9100 to 9103 only; `localhost` or a loopback, private, link-local or unique local address, never a host name), a printer device under `/dev` on macOS and Linux (a character device), or `\\<localhost or private IPv4 address>\<printer>` on Windows |
 | Cash drawer | the core's `printer_kick` through the receipt printer | the ESC/POS drawer kick on pin 2 or 5 |
 | Label printer | `ZplLabelPrinterDriver` (`zpl`) | as the receipt printer; a ZPL label with `^PQ` copies, or a raster as `^GFA` |
 
@@ -280,6 +280,7 @@ page's own check decides what a code does, so a pickup code stays single-use on 
 | Page content reaches Node or IPC beyond its commands | the preload exposes the generated allow-list only; each `peripherals.*` call is admitted only from our window's main frame on `app://console` with the key granted to that window (an unknown key has no channel; a wrong sender or window is refused and logged by key name only) |
 | Printer commands through text (open the drawer, reset) | receipts print printable ASCII or a raster (`escposReceiptJob`); `receiptSchema` refuses control characters; a ZPL label is one label of allow-listed commands (`labelSchema`) |
 | A desk setting makes main talk to another service or write a file | network printers only on 9100 to 9103; device paths only printer devices (and a path under `/dev` must be a character device), never created; Windows shares never the device namespace |
+| Page content sends its text to a host on the internet through the printer (the page can save settings with `peripherals.configure`) | a network printer or a Windows share is only on this desk's own network: `localhost` or a loopback (127/8, ::1), private (RFC 1918), link-local (169.254/16, fe80::/10) or unique local (fc00::/7) address, never a host name (no DNS lookup carries page text, nothing to rebind) and never the internet, carrier-grade NAT, multicast or unspecified; checked when the page saves it, when a driver is built from it, and again by `sendToPrinter` before any connection or open; so Windows never offers its sign-in to a remote share. Each platform takes only its own forms: `/dev` off Windows, shares on Windows only |
 | A device runs without the academy's consent | off by default; the Ops switch is read by main from the server with the session, fails closed, and is re-checked on every call and every scan |
 | Oversized input exhausts main | Stackra's limits: order and job ids up to 64 characters, up to 1000 lines of up to 256, 1 to 999 copies, ZPL up to 64 KiB, rasters up to 1 MiB, scans up to 512 |
 | Keystrokes leak | the scanner sees only our windows' keys, keeps one burst in memory, never logs or stores them, and sends a scan only to the focused window it was typed in |

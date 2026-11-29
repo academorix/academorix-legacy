@@ -1,7 +1,8 @@
 // Academorix file contract:
 // Purpose: `sendToPrinter` over fake sockets and devices, and `nodePrinterIo` against a real loopback TCP server and a
 //          real temporary file: bytes arrive whole, a refused connection and a timeout reject with their code, a path
-//          under /dev must be a character device, and a device is always closed.
+//          under /dev must be a character device, a device is always closed, and a host that is not localhost or a
+//          private address is never connected to or opened.
 // Boundary: loopback (127.0.0.1) and the OS temporary folder only; nothing leaves the machine; no Electron.
 // Runtime: node --test.
 // Governing contract: ACA-2792 (driver tests with fake sockets and files; node:net and node:fs only).
@@ -22,8 +23,40 @@ const codeOf = (error: unknown): unknown =>
 
 test("tcp: the bytes go to the host and port of the address", async () => {
   const p = fakePrinter();
-  await sendToPrinter("tcp://printer.local:9102", Uint8Array.of(1, 2, 3), p.io);
-  assert.deepEqual(p.sent, [{ host: "printer.local", port: 9102, bytes: [1, 2, 3] }]);
+  await sendToPrinter("tcp://192.168.1.50:9102", Uint8Array.of(1, 2, 3), p.io);
+  assert.deepEqual(p.sent, [{ host: "192.168.1.50", port: 9102, bytes: [1, 2, 3] }]);
+});
+
+test("a host that is not localhost or a private address is refused before any connection or open", async () => {
+  for (const address of [
+    "tcp://attacker.example.com:9100",
+    "tcp://printer.local:9100",
+    "tcp://8.8.8.8:9100",
+    "tcp://[2001:4860:4860::8888]:9101",
+    "tcp://[::ffff:8.8.8.8]:9100",
+    "tcp://0x08080808:9100",
+    "\\\\attacker.example.com\\x",
+    "\\\\203.0.113.9\\Receipt",
+    "\\\\desk-pc\\Receipt",
+  ]) {
+    const p = fakePrinter();
+    await assert.rejects(
+      sendToPrinter(address, Uint8Array.of(1), p.io),
+      (e) => codeOf(e) === "ENOTLOCAL",
+      address,
+    );
+    assert.deepEqual(p.connects, [], address);
+    assert.deepEqual(p.opened, [], address);
+  }
+  for (const path of ["/etc/passwd", "//attacker/x", "C:\\x", "\\\\localhost"]) {
+    const p = fakePrinter();
+    await assert.rejects(
+      sendToPrinter(path, Uint8Array.of(1), p.io),
+      (e) => codeOf(e) === "ENODEV",
+      path,
+    );
+    assert.deepEqual(p.opened, [], path);
+  }
 });
 
 test("tcp: a refused connection and a timeout reject with their code", async () => {
@@ -52,10 +85,12 @@ test("device: written and closed; a path under /dev that is not a character devi
   );
   assert.deepEqual(file.written, []);
   assert.deepEqual(file.opened, [{ path: "/dev/lp0", closed: true }]);
-  // A Windows printer share is not under /dev, so it is written as it is.
-  const share = fakePrinter({ characterDevice: false });
-  await sendToPrinter("\\\\desk-pc\\Receipt", Uint8Array.of(7), share.io);
-  assert.deepEqual(share.written, [{ path: "\\\\desk-pc\\Receipt", bytes: [7] }]);
+  // A Windows printer share on localhost or a private address is not under /dev, so it is written as it is.
+  for (const path of ["\\\\localhost\\Receipt", "\\\\192.168.1.20\\Receipt"]) {
+    const share = fakePrinter({ characterDevice: false });
+    await sendToPrinter(path, Uint8Array.of(7), share.io);
+    assert.deepEqual(share.written, [{ path, bytes: [7] }]);
+  }
 });
 
 test("device: a missing device rejects with ENOENT", async () => {

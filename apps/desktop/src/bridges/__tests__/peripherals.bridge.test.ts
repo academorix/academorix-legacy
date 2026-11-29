@@ -312,6 +312,19 @@ test("the drawer and the settings read take no input; configure takes only setti
   assert.ok(typeof state === "object" && state !== null && Reflect.has(state, "status"));
   for (const bad of [
     { receiptPrinter: { enabled: true, driver: "escpos", address: "tcp://10.0.0.21:22" } },
+    {
+      receiptPrinter: {
+        enabled: true,
+        driver: "escpos",
+        address: "tcp://attacker.example.com:9100",
+      },
+    },
+    { receiptPrinter: { enabled: true, driver: "escpos", address: "tcp://8.8.8.8:9100" } },
+    {
+      labelPrinter: { enabled: true, driver: "zpl", address: "tcp://[2001:4860:4860::8888]:9101" },
+    },
+    { receiptPrinter: { enabled: true, driver: "escpos", address: "\\\\attacker.example.com\\x" } },
+    { labelPrinter: { enabled: true, driver: "zpl", address: "\\\\203.0.113.9\\Receipt" } },
     { cashDrawer: { enabled: true, driver: "printer_kick", pin: 9 } },
     { anything: 1 },
   ])

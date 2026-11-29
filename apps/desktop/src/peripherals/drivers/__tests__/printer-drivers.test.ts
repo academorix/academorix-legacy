@@ -1,8 +1,9 @@
 // Academorix file contract:
 // Purpose: the ESC/POS receipt printer and ZPL label printer drivers over fake sockets and devices: the bytes sent, the
 //          printer named back, the drawer kick, the refusals (no answer, a timeout, denied access, a missing device, a
-//          file that is not a printer, a port that is not a printing port), and the shared port test of
-//          @academorix/peripherals for the receipt printer, the label printer and the drawer through the printer.
+//          file that is not a printer, a port that is not a printing port, a host on the internet), and the shared
+//          port test of @academorix/peripherals for the receipt printer, the label printer and the drawer through the
+//          printer.
 // Boundary: fakes only (fake-printer-io.fixture.ts); no network, no device, no Electron.
 // Runtime: node --test.
 // Governing contract: ACA-2792 (driver tests with fake sockets and files; one shared port test).
@@ -103,6 +104,11 @@ test("a config main may not use refuses every call before any connection", async
     { address: "/etc/passwd" },
     { address: "/dev/sda" },
     { address: "\\\\.\\PhysicalDrive0" },
+    { address: "tcp://attacker.example.com:9100" },
+    { address: "tcp://8.8.8.8:9100" },
+    { address: "tcp://[2001:4860:4860::8888]:9101" },
+    { address: "\\\\attacker.example.com\\x" },
+    { address: "\\\\203.0.113.9\\Receipt" },
     {},
     null,
   ]) {

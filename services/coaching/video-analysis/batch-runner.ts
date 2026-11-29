@@ -35,7 +35,12 @@ import {
   type KillSwitchReason,
 } from "./kill-switch-rules";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
-import { isCloudRunRunner, rawInputAllowed } from "./runner-choice";
+import {
+  ASSESSMENT_SIGNED_FLAG,
+  GPU_TRANSFER_FLAG,
+  isCloudRunRunner,
+  rawInputAllowed,
+} from "./runner-choice";
 import {
   deriveAttemptKey,
   deriveEnrolKey,
@@ -342,7 +347,7 @@ async function loadKindJob(
  * worker retries, never a stop decided on a guess (kill-switch-rules.ts `globalSwitchAnswer`).
  */
 async function globalSwitch(
-  key: "video.privacy.assessmentSigned" | "video.privacy.gpuTransferAssessed",
+  key: typeof ASSESSMENT_SIGNED_FLAG | typeof GPU_TRANSFER_FLAG,
 ): Promise<boolean | null> {
   try {
     return globalSwitchAnswer(await config.platformCapabilityFlag({ key }));
@@ -379,8 +384,8 @@ export async function jobSwitches(
     return "unknown";
   }
   const [assessmentSigned, gpuTransferAssessed] = await Promise.all([
-    globalSwitch("video.privacy.assessmentSigned"),
-    globalSwitch("video.privacy.gpuTransferAssessed"),
+    globalSwitch(ASSESSMENT_SIGNED_FLAG),
+    globalSwitch(GPU_TRANSFER_FLAG),
   ]);
   if (assessmentSigned === null || gpuTransferAssessed === null) return "unknown";
   return killSwitchReason(job.runner, { academyOn, assessmentSigned, gpuTransferAssessed });

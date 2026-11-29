@@ -441,7 +441,7 @@ describe("settings prefixes across services/", () => {
     // The two reads this guard was written for, and each indirect path it follows.
     expect(found).toEqual(
       expect.arrayContaining([
-        "insights/reports/weekly-digest.ts notifications.",
+        "insights/reports/src/modules/digests/actions/weekly-digest.ts notifications.",
         "platform/tenancy/add-on-trials.ts billing.",
         "money/commerce/settings-read.ts recommendations.",
         "money/commerce/settings-move.ts reporting.",

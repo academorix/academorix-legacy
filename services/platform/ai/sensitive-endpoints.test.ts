@@ -13,19 +13,31 @@ const services = join(__dirname, "..", "..");
 const ENDPOINTS: [file: string, marker: string][] = [
   ["platform/ai/api.ts", "async (req: GenerateRequest)"],
   ["platform/ai/api.ts", 'path: "/ai/stream"'],
-  ["insights/assistant/run.ts", 'path: "/assistant/run"'],
-  ["insights/assistant/chat.ts", 'path: "/assistant/chat"'],
-  ["insights/assistant/api.ts", 'path: "/assistant/interest"'],
-  ["insights/assistant/api.ts", 'path: "/assistant/requests"'],
-  ["insights/assistant/drafts.ts", 'path: "/assistant/drafts/:id"'],
-  ["insights/assistant/drafts.ts", 'path: "/assistant/drafts/:id/feedback"'],
-  ["insights/assistant/mcp.ts", 'path: "/assistant/mcp"'],
+  ["insights/assistant/src/modules/capabilities/actions/run.ts", 'path: "/assistant/run"'],
+  ["insights/assistant/src/modules/chat/actions/chat.ts", 'path: "/assistant/chat"'],
+  ["insights/assistant/src/modules/capabilities/actions/api.ts", 'path: "/assistant/interest"'],
+  ["insights/assistant/src/modules/capabilities/actions/api.ts", 'path: "/assistant/requests"'],
+  ["insights/assistant/src/modules/drafts/actions/drafts.ts", 'path: "/assistant/drafts/:id"'],
+  [
+    "insights/assistant/src/modules/drafts/actions/drafts.ts",
+    'path: "/assistant/drafts/:id/feedback"',
+  ],
+  ["insights/assistant/src/modules/connectors/actions/mcp.ts", 'path: "/assistant/mcp"'],
   ["coaching/studio/src/modules/ai/actions/ai.ts", 'path: "/studio/ai/proposals"'],
   ["platform/ai/step.ts", 'path: "/ai/step"'],
   ["platform/ai/step.ts", 'path: "/ai/step-once"'],
-  ["insights/assistant/threads.ts", 'path: "/assistant/threads", sensitive'],
-  ["insights/assistant/threads.ts", 'method: "GET", path: "/assistant/threads/:id"'],
-  ["insights/assistant/threads.ts", 'method: "PATCH", path: "/assistant/threads/:id"'],
+  [
+    "insights/assistant/src/modules/threads/actions/threads.ts",
+    'path: "/assistant/threads", sensitive',
+  ],
+  [
+    "insights/assistant/src/modules/threads/actions/threads.ts",
+    'method: "GET", path: "/assistant/threads/:id"',
+  ],
+  [
+    "insights/assistant/src/modules/threads/actions/threads.ts",
+    'method: "PATCH", path: "/assistant/threads/:id"',
+  ],
 ];
 
 /** The options object (`{ … }`) of the api(…) call that contains `marker`. */

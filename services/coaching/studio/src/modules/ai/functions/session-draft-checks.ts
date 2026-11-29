@@ -1,6 +1,9 @@
 import type { SessionDraft, SessionDraftBlock } from "@academorix/domain";
 
-import { checkDraft, ratingPhrases } from "../../../../../../insights/assistant/checks";
+import {
+  checkDraft,
+  ratingPhrases,
+} from "../../../../../../insights/assistant/src/modules/capabilities/functions/checks";
 import { specialTerms } from "../../../../../../lib/special-terms";
 
 /*

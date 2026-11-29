@@ -1180,7 +1180,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
   ),
   // A member opted in to (or out of) a scheduled AI workflow for themself: the workflow kind and
-  // the optedIn flag only (services/insights/assistant/workflows/api.ts)
+  // the optedIn flag only (services/insights/assistant/src/modules/workflows/actions/api.ts)
   "assistant.workflow_opted_in": a(
     "AI workflow turned on",
     "settings",
@@ -1194,7 +1194,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   // A member chose what the assistant may do (preset + switches) and an owner set the academy's AI
-  // ceiling: field names and values of the choice only (services/insights/assistant/permissions.ts)
+  // ceiling: field names and values of the choice only (services/insights/assistant/src/modules/sidekick/actions/permissions.ts)
   "assistant.permissions_changed": a(
     "AI assistant permissions changed",
     "settings",
@@ -1208,7 +1208,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
   ),
   // An outside AI app was connected, disconnected or used a tool with the member's consent: client
-  // name, scopes, expiry and tool name only (services/insights/assistant/connectors.ts)
+  // name, scopes, expiry and tool name only (services/insights/assistant/src/modules/connectors/actions/connectors.ts)
   "assistant.connector_granted": a("AI app connected", "settings", "ai_connector_grant", "create"),
   "assistant.connector_revoked": a(
     "AI app disconnected",
@@ -1670,7 +1670,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "report.saved": a("Saved report changed", "reports", "report", "update"),
   "report_schedule.saved": a("Report schedule changed", "reports", "report_schedule", "update"),
   // A member's account erased: reports' directory row, saved-report owner name and an adult
-  // athlete's own row masked (services/insights/reports/member-erasure.ts, ACA-2104); counts only.
+  // athlete's own row masked (services/insights/reports/src/modules/reports/listeners/member-erasure.ts, ACA-2104); counts only.
   "reports_member.erased": a("Member's name in reports erased", "reports", "user", "delete"),
   // messaging (M10) — safeguarding evidence: kept with the thread's retention
   "message_thread.created": a(

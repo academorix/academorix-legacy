@@ -24,12 +24,12 @@ import {
   onTeamChanged as peopleTeam,
   onWindowChanged,
 } from "../../../academy/people/src/modules/enrollment/listeners/structure";
-import { RptPersonRow, RptTeamRow } from "../../../insights/reports/entities";
-import { getOrm as reportsOrm } from "../../../insights/reports/orm";
+import { RptPersonRow, RptTeamRow } from "../../../insights/reports/src/database/entities/entities";
+import { getOrm as reportsOrm } from "../../../insights/reports/src/database/orm";
 import {
   onStaffChanged as reportsStaff,
   onTeamChanged as reportsTeam,
-} from "../../../insights/reports/subscriptions";
+} from "../../../insights/reports/src/modules/read_models/listeners/subscriptions";
 import { StaffRow } from "../../../care/safety/src/database/entities/entities";
 import { getOrm as safetyOrm } from "../../../care/safety/src/database/orm";
 import { onStaffChanged as safetyStaff } from "../../../care/safety/src/modules/read_model/listeners/wiring";

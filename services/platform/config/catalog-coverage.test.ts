@@ -107,9 +107,9 @@ const RESERVED: Record<string, string> = {
   "ai.anthropic.smallModel":
     "Read per call through services/platform/ai/routing.ts smallModelFlag (computed key).",
   "ai.workflows.coachBrief":
-    "Read by services/insights/assistant/workflows/api.ts flagOn via WORKFLOW_FLAG (computed key).",
+    "Read by services/insights/assistant/src/modules/workflows/actions/api.ts flagOn via WORKFLOW_FLAG (computed key).",
   "ai.workflows.familyWeekly":
-    "Read by services/insights/assistant/workflows/api.ts flagOn via WORKFLOW_FLAG (computed key).",
+    "Read by services/insights/assistant/src/modules/workflows/actions/api.ts flagOn via WORKFLOW_FLAG (computed key).",
   earlyAccess:
     "Platform switch (spec 042): support turns it on without a code change for pilot academies; no screen reads it directly at 2026-10-13.",
   "ai.personas.coach":
@@ -146,9 +146,9 @@ const RESERVED: Record<string, string> = {
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video analysis slice (fake runner) when it lands.",
   // Read through a helper or a constant, so the literal-key scan can't see the read:
   "ai.agent.writeTools":
-    'Read by insights/assistant/chat-agent.ts through its flagOn(a, "ai.agent.writeTools") helper.',
+    'Read by insights/assistant/src/modules/chat/services/chat-agent.ts through its flagOn(a, "ai.agent.writeTools") helper.',
   "ai.helpDocs":
-    "Read by insights/assistant/chat-agent.ts as flagOn(a, HELP_FLAG); HELP_FLAG is in insights/assistant/help.ts.",
+    "Read by insights/assistant/src/modules/chat/services/chat-agent.ts as flagOn(a, HELP_FLAG); HELP_FLAG is in insights/assistant/src/modules/help/functions/help.ts.",
   "ai.video.summaries":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
   "facilities.hireIncome":

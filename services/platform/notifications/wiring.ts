@@ -15,7 +15,7 @@ import {
   weeklyDigestRequested,
   type ReportDigestRequestedV1,
   type WeeklyDigestRequestedV1,
-} from "../../insights/reports/events";
+} from "../../insights/reports/src/infra/topics";
 import {
   wearableConnectionChanged,
   type WearableConnectionChangedV1,

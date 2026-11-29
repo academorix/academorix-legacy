@@ -1,6 +1,6 @@
 // The public help corpus (phase 4 public help chat): compile the public text of the marketing
 // site's product, AI, pricing and safety pages into
-// services/insights/assistant/generated/public-help-corpus.ts.
+// services/insights/assistant/src/modules/assistant/generated/public-help-corpus.ts.
 //
 //   pnpm --filter @academorix/backend public-help-corpus:gen    write it
 //
@@ -16,8 +16,8 @@ import { DOCS as DEMO_DOCS } from "../../apps/landing/lib/marketing/content/docs
 import { DOCS as PLATFORM_DOCS } from "../../apps/landing/lib/marketing/content/docs/land/platform";
 import { PRICING_PAGES } from "../../apps/landing/lib/marketing/content/docs/land/pricing";
 import { DOCS as SAFETY_DOCS } from "../../apps/landing/lib/marketing/content/docs/land/safety";
-import { specialTerms } from "../insights/assistant/checks";
-import { buildPublicHelpCorpus } from "../insights/assistant/public-help-build";
+import { specialTerms } from "../insights/assistant/src/modules/capabilities/functions/checks";
+import { buildPublicHelpCorpus } from "../insights/assistant/src/modules/help/functions/public-help-build";
 
 /** The page documents of a land area (its `DOCS` also hold other document types). */
 const pagesOf = (docs: { _type: string }[]): PageDoc[] =>

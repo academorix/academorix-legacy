@@ -49,7 +49,7 @@ import type {
   ReportRunWire,
   ReportScheduleViewWire,
   SavedReportViewWire,
-} from "../../insights/reports/wire";
+} from "../../insights/reports/src/modules/reports/functions/wire";
 
 /*
  * Contract drift check for the growth services (development, competition, reports) — the

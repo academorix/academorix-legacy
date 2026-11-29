@@ -1,7 +1,7 @@
 import type { DefinitionsFile } from "@academorix/settings";
 
 import ai from "../ai/settings-definitions";
-import assistant from "../../insights/assistant/settings";
+import assistant from "../../insights/assistant/src/modules/sidekick/functions/settings";
 import attendance from "../../academy/attendance/src/modules/attendance/attendance.settings";
 import calendar from "../../academy/calendar-sync/src/modules/calendar_sync/functions/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";

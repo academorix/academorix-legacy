@@ -6,7 +6,7 @@
 import { api } from "encore.dev/api";
 import { ai, assistant } from "~encore/clients";
 
-import type { OperatorFeedbackWire } from "../../../../../../insights/assistant/operator-feedback-wire";
+import type { OperatorFeedbackWire } from "../../../../../../insights/assistant/src/modules/drafts/functions/operator-feedback-wire";
 import { guard } from "../../../../../../lib/errors";
 import type { AiSpendWire } from "../../../../../ai/credits-wire";
 import { operatorFor } from "../../../../operator-console";

@@ -13,7 +13,7 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    `@academorix/api/react` hooks (`"assistant"` in the `services` list of `lib/backend.ts`); those routes carry
    `tags: ["operator-system"]` (platform content belongs to no academy, so the Impersonation Middleware lets an
    operator through), gate themselves (Operator Flag + second factor, roster capability `platform_config` for
-   writes + a fresh second factor and a reason, else `not_found`: `services/insights/assistant/guides-platform.ts`).
+   writes + a fresh second factor and a reason, else `not_found`: `services/insights/assistant/src/modules/guides/actions/guides-platform.ts`).
    Exception: Website control (Ops > Website) calls `/website/operator/*` directly, through the
    `@academorix/api/react` hooks (`"website"` in the `services` list of `lib/backend.ts`); those routes gate
    themselves (Operator Flag + second factor + roster capability `website`, step-up on writes, else

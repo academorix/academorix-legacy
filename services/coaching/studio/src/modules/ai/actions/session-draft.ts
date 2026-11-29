@@ -15,7 +15,7 @@ import { ai, config, development, safety } from "~encore/clients";
 import { tenantCaller } from "../../../../../../lib/authz";
 import { guard, coded } from "../../../../../../lib/errors";
 import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { specialTerms } from "../../../../../../insights/assistant/checks";
+import { specialTerms } from "../../../../../../insights/assistant/src/modules/capabilities/functions/checks";
 import { boardFacts, type StudioAiOpWire } from "./ai";
 import { linkedAthleteIds } from "../functions/ai-facts";
 import { checkedSessionDraft } from "../functions/session-draft-checks";

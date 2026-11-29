@@ -158,7 +158,7 @@ export const GENERATORS = [
     what: "the help corpus (services insights/assistant generated/help-corpus.ts)",
     regen: ["pnpm", "--filter", "@academorix/backend", "help-corpus:gen"],
     check: ["pnpm", "--filter", "@academorix/backend", "help-corpus:gen", "--check"],
-    writes: ["services/insights/assistant/generated/help-corpus.ts"],
+    writes: ["services/insights/assistant/src/modules/assistant/generated/help-corpus.ts"],
   },
   {
     name: "oversight",

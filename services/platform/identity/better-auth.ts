@@ -31,6 +31,7 @@ import {
   signupAllowed,
   verifiedAccountExists,
 } from "./signup-gate";
+import { recordAccountChange } from "./account-change";
 import { db } from "./db";
 import { failureCode, raceToFloor } from "./equal-timing";
 import { activatePendingMemberships } from "./membership-store";
@@ -62,6 +63,7 @@ import { assertNoTrustedOriginsEnv } from "./trusted-origins-env";
 import { authCookieOptions } from "./auth-cookies";
 import { signInMethodFor } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
+import { noteSignInCountry } from "./sign-in-country";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
 import { workspaceHostGuardPlugin } from "./workspace-host-guard";
@@ -361,13 +363,14 @@ function create(
           // verification now, not at the hourly reconcile.
           await activatePendingMemberships(toPublicId("user", user.id));
         }
-        const at = new Date();
-        await sendAuthEmail({
-          to: user.email,
-          kind: "password_changed",
-          at,
-          firstName: user.name.trim().split(/\s+/)[0] || null,
-          dedupe: `${user.id}:${at.getTime()}`,
+        // ACA-2772: told through the one account-event table (account-change.ts): the security
+        // event, the audit lines, the security email (the change, time, device, place and "This
+        // wasn't me"), the push and the operator trail. A reset link works once: keyed by the minute.
+        await recordAccountChange({
+          event: "password.changed",
+          userUuid: user.id,
+          dedupe: `reset:${Math.floor(Date.now() / 60_000)}`,
+          details: { via: "reset-password" },
         });
       },
     },
@@ -446,6 +449,8 @@ function create(
             // The phone app's sessions are marked as such on the row (desktop-sign-in.ts reads it).
             await markAppSession({ id: session.id }, sessionClientOf(session.userAgent));
             await noteSignIn(session);
+            // ACA-2772: a sign-in from a country the account was never seen in (edge country only).
+            await noteSignInCountry(session);
             // A sign-in with the typed code retires the address's links (a link sign-in retires nothing).
             await retireSibling(session.userId, ctx?.path);
             // ACA-2707 D4: the next sign-in after an approved operator recovery (and any operator's

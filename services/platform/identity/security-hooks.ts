@@ -1,24 +1,77 @@
+import { createHash } from "node:crypto";
+
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 
 import { toPublicId } from "@academorix/db";
 
+import { recordAccountChange } from "./account-change";
+import type { AccountEventKey } from "./account-events";
 import { rememberReportChallenge } from "./passkey-report-challenges";
-import { recordSecurityEvent, type SecurityAction } from "./security-events-store";
+import { recordSecurityEvent } from "./security-events-store";
 
 /*
- * Security events for Better Auth's own endpoints (sign-in by realm, step f): passkeys added or
- * removed, sessions revoked or signed out. Ids and the action only; recorded after a successful
- * answer, never on a refusal.
+ * Account changes made on Better Auth's own endpoints (sign-in by realm, step f; ACA-2772):
+ * passkeys added or removed, the authenticator app turned off, the password changed while signed
+ * in, sessions revoked. Each is told through the one account-event table (account-change.ts): the
+ * security event, the audit lines, the security email, the push and the operator trail, once.
+ * Recorded after a successful answer, never on a refusal. Signing out is recorded too (a security
+ * event only: it is not a change to the account).
  */
 
-const BY_PATH: Readonly<Record<string, SecurityAction>> = {
+const BY_PATH: Readonly<Record<string, AccountEventKey>> = {
   "/passkey/verify-registration": "passkey.added",
   "/passkey/delete-passkey": "passkey.removed",
+  "/two-factor/disable": "totp.disabled",
+  "/change-password": "password.changed",
   "/revoke-session": "session.revoked",
   "/revoke-sessions": "session.revoked",
   "/revoke-other-sessions": "session.revoked",
 };
+
+/** Pure: whether a Better Auth answer is a refusal (an error, or a 4xx / 5xx status). */
+export function refused(returned: unknown): boolean {
+  if (returned instanceof Error) return true;
+  if (typeof returned !== "object" || returned === null) return false;
+  const status =
+    "status" in returned ? returned.status : "statusCode" in returned ? returned.statusCode : null;
+  return typeof status === "number" && status >= 400;
+}
+
+/** A string field of an object, or null. */
+function fieldOf(value: unknown, key: string): string | null {
+  if (typeof value !== "object" || value === null || !(key in value)) return null;
+  const v: unknown = Reflect.get(value, key);
+  return typeof v === "string" && v ? v : null;
+}
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+/**
+ * Pure: the stable key of one change, so a retried request tells it once. A passkey's own id or a
+ * revoked token goes in only hashed (never stored: the dispatcher stores a hash of the key).
+ */
+export function changeKeyFor(
+  path: string,
+  facts: { sessionId: string | null; body: unknown; returned: unknown; now: number },
+): string {
+  const at = Math.floor(facts.now / 60_000);
+  switch (path) {
+    case "/passkey/verify-registration": {
+      const id = fieldOf(facts.returned, "id");
+      return id ? `passkey:${sha(id)}` : `passkey:${facts.sessionId}:${at}`;
+    }
+    case "/passkey/delete-passkey": {
+      const id = fieldOf(facts.body, "id");
+      return id ? `passkey-removed:${sha(id)}` : `passkey-removed:${facts.sessionId}:${at}`;
+    }
+    case "/revoke-session": {
+      const token = fieldOf(facts.body, "token");
+      return token ? `revoke:${sha(token)}` : `revoke:${facts.sessionId}:${at}`;
+    }
+    default:
+      return `${path}:${facts.sessionId}:${at}`;
+  }
+}
 
 export function securityHooksPlugin() {
   return {
@@ -31,7 +84,7 @@ export function securityHooksPlugin() {
           matcher: (ctx) => ctx.path === "/token",
           handler: createAuthMiddleware(async (ctx) => {
             const s = ctx.context.session ?? (await getSessionFromCtx(ctx).catch(() => null));
-            const realm = (s?.session as { realmKind?: string | null } | undefined)?.realmKind;
+            const realm = fieldOf(s?.session, "realmKind");
             if (realm && realm !== "academy")
               throw new APIError("FORBIDDEN", { message: "not available on this address" });
           }),
@@ -65,20 +118,22 @@ export function securityHooksPlugin() {
         {
           matcher: (ctx) => Object.hasOwn(BY_PATH, ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
-            const returned = ctx.context.returned as unknown;
-            if (
-              returned instanceof Error ||
-              (returned as { status?: number } | null)?.status === 400
-            )
-              return;
-            const userId =
-              ctx.context.session?.user.id ??
-              (await getSessionFromCtx(ctx).catch(() => null))?.user.id;
+            if (refused(ctx.context.returned)) return;
+            const session = ctx.context.session ?? (await getSessionFromCtx(ctx).catch(() => null));
+            const userId = session?.user.id;
             if (!userId) return;
             const path = ctx.path ?? "";
-            await recordSecurityEvent({
-              action: BY_PATH[path]!,
-              actorId: toPublicId("user", userId),
+            const event = BY_PATH[path];
+            if (!event) return;
+            await recordAccountChange({
+              event,
+              userUuid: userId,
+              dedupe: changeKeyFor(path, {
+                sessionId: session.session.id,
+                body: ctx.body,
+                returned: ctx.context.returned,
+                now: Date.now(),
+              }),
               details: { via: path.replace(/^\//, "").replace(/\//g, ".") },
             });
           }),

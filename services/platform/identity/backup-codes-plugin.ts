@@ -3,6 +3,7 @@ import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { expireCookie, setSessionCookie } from "better-auth/cookies";
 
+import { recordAccountChange } from "./account-change";
 import { enrolAllowed, firstEnrolmentProved, regenerateAllowed } from "./backup-code-rule";
 import {
   consumeBackupCode,
@@ -12,7 +13,6 @@ import {
   resetFactorFailures,
 } from "./backup-codes";
 import { db } from "./db";
-import { sendAuthEmail } from "./mailer";
 import { operatorInviteOpen, requestSessionRows } from "./member-factor-guard";
 import { noteTotpTurningOn, settleFactorOn, usableRecoveryFor } from "./operator-recovery-store";
 import { forgetOperatorEnrolment } from "./operator-session";
@@ -245,6 +245,30 @@ async function verifyBackupCodeAtSignIn(ctx: GenericEndpointContext) {
   });
 }
 
+/**
+ * ACA-2772: what turning a factor on leaves behind, told through the one account-event table
+ * (account-change.ts): the authenticator app turned on (THIS request turned it on: `settleFactorOn`
+ * answered), and an approved operator recovery finished (the factor that spent it). A passkey's own
+ * "added" is told by security-hooks.ts. Keys: the recovery requests spent, or the account and the
+ * minute (an authenticator is turned on once between two turn-offs).
+ */
+async function tellFactorOn(userUuid: string, factor: "totp" | "passkey", recovered: string[]) {
+  if (factor === "totp")
+    await recordAccountChange({
+      event: "totp.enabled",
+      userUuid,
+      dedupe: `totp-on:${Math.floor(Date.now() / 60_000)}`,
+      details: { via: "two-factor.verify-totp" },
+    });
+  if (recovered.length > 0)
+    await recordAccountChange({
+      event: "recovery.finished",
+      userUuid,
+      dedupe: `recovered:${[...recovered].sort().join(",")}`,
+      details: { via: factor === "totp" ? "enrol_totp" : "enrol_passkey", count: recovered.length },
+    });
+}
+
 export function backupCodesPlugin() {
   return {
     id: "academorix-backup-codes",
@@ -273,7 +297,7 @@ export function backupCodesPlugin() {
               });
             if (!regenerateAllowed({ ...s, now: Date.now() })) throw secondFactorRequired();
             // ACA-2764: the new set replaces every earlier code (used, unused or pending) in one
-            // transaction; the person is told by email and the change is a security event.
+            // transaction. Its security event stays; the email comes from the account-change table.
             const codes = await issueBackupCodes(s.userId);
             forgetOperatorEnrolment(s.userId);
             await recordSecurityEvent({
@@ -281,17 +305,15 @@ export function backupCodesPlugin() {
               actorId: toPublicId("user", s.userId),
               details: { count: codes.length },
             });
-            const user = await db.queryRow<{ email: string; name: string; locale: string | null }>`
-              SELECT email, name, locale FROM "user" WHERE id = ${s.userId}`;
-            if (user)
-              await sendAuthEmail({
-                kind: "backup_codes_regenerated",
-                to: user.email,
-                at: new Date(),
-                firstName: user.name.trim().split(/\s+/)[0] || null,
-                dedupe: `backup-codes:${s.userId}:${Date.now()}`,
-                locale: user.locale,
-              });
+            // ACA-2772: the event (`backup_codes.issued`, via regenerate), the audit lines, the
+            // security email and the operator trail. Each regeneration is its own change (new codes
+            // every time), keyed by when it was made. Never a code: they go only into the answer.
+            await recordAccountChange({
+              event: "backup_codes.regenerated",
+              userUuid: s.userId,
+              dedupe: `regenerate:${s.id}:${Date.now()}`,
+              details: { via: "regenerate", count: codes.length },
+            });
             return ctx.json({ status: true, backupCodes: codes });
           }),
         },
@@ -385,6 +407,8 @@ export function backupCodesPlugin() {
             if (!userUuid) return;
             const settled = await settleFactorOn(userUuid, "totp");
             forgetOperatorEnrolment(userUuid);
+            // A settlement means THIS request turned the authenticator on (ACA-2772: told once).
+            if (settled) await tellFactorOn(userUuid, "totp", settled.recovered);
             if (!settled?.codes) return; // nothing enrolled, or the set-up's codes were shown already
             return ctx.json({ ...returned, backupCodes: settled.codes });
           }),
@@ -401,6 +425,7 @@ export function backupCodesPlugin() {
             if (!userUuid) return;
             const settled = await settleFactorOn(userUuid, "passkey");
             forgetOperatorEnrolment(userUuid);
+            if (settled) await tellFactorOn(userUuid, "passkey", settled.recovered);
             if (!settled?.codes) return;
             return ctx.json({ ...returned, backupCodes: settled.codes });
           }),

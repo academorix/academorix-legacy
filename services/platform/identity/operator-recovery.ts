@@ -29,6 +29,7 @@ import {
   type OperatorFactorResetResult,
 } from "./operator-factor-reset";
 import { platformInteger } from "./platform-settings";
+import { recordAccountChange } from "./account-change";
 import { notifyRequester } from "./recovery-notice";
 import { asSecondFactor } from "./second-factor";
 import { recordSecurityEvent, recordSecurityEventIn } from "./security-events-store";
@@ -246,7 +247,16 @@ export const requestOperatorRecovery = api(
               realm: OPS_REALM,
               details: { request: row.id },
             });
-            await notifyRequester(uid, row.id, "requested", new Date(row.wait_until));
+            // ACA-2772: the request is an account change (`recovery.started` in the account-event
+            // table): the security email in the account's language (the change, time, device, place
+            // and "This wasn't me", which leads to Ops, where a pending request is withdrawn), the
+            // push, the audit lines and the operator trail. The event above is the caller's.
+            await recordAccountChange({
+              event: "recovery.started",
+              userUuid: uid,
+              dedupe: row.id,
+              details: { request: row.id },
+            });
             await support
               .notifyRecoveryApprovers({ requestId: row.id, requesterId: a.userID })
               .catch((e: unknown) =>

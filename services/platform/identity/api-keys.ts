@@ -19,6 +19,7 @@ import {
 } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { requireFresh, type FreshKind } from "../../lib/step-up";
+import { recordAccountChange } from "./account-change";
 import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "./api-key-lookup";
 import { recordAudit } from "./audit-publish";
 import { accountHasFactor } from "./member-factor-guard";
@@ -160,6 +161,24 @@ async function auditCreated(a: AuthData & { tenantID: string }, r: Row, key: str
     idempotencyKey: key,
     dedupeKey: `api_key.created:${key}`,
   });
+  await tellKeyCreated(a, r.id, "create");
+}
+
+/**
+ * ACA-2772: a key acts as its creator, so making one is an account change (`api_key.created` in
+ * the account-event table): the security event, the security email and the push to the creator.
+ * The audit line is the academy's own, above. Keyed by the key's id; never the secret or its prefix.
+ */
+async function tellKeyCreated(a: AuthData, keyUuid: string, via: "create" | "rotate") {
+  await recordAccountChange({
+    event: "api_key.created",
+    userUuid: fromPublicId("user", a.userID),
+    dedupe: keyUuid,
+    actor: a.actingFor
+      ? { userId: a.actingFor.operatorUserID, name: a.actingFor.operatorName }
+      : undefined,
+    details: { via },
+  });
 }
 
 /** The two entries of a rotation: the old key revoked, the new one created (with permissions). */
@@ -193,6 +212,7 @@ async function auditRotated(
     idempotencyKey: `${key}:created`,
     dedupeKey: `api_key.rotated:${key}:created`,
   });
+  await tellKeyCreated(a, fresh.id, "rotate");
 }
 
 /** Whether the caller manages the academy's keys: settings.tenant.edit on the academy root. */

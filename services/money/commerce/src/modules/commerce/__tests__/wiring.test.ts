@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, facilities, frontdesk } from "~encore/clients";
 
 import { onRefundChanged } from "../../../../../../academy/front-desk/src/modules/approvals/actions/approvals";
-import { BookingRow } from "../../../../../../venue/facilities/entities";
-import { getOrm as facilitiesOrm } from "../../../../../../venue/facilities/orm";
+import { BookingRow } from "../../../../../../venue/facilities/src/database/entities/entities";
+import { getOrm as facilitiesOrm } from "../../../../../../venue/facilities/src/database/orm";
 import { idem } from "../../../../../../lib/testing";
 import {
   at,

@@ -5,14 +5,14 @@ import { ai, assistant, safety, video_analysis } from "~encore/clients";
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { idem } from "../../../../../../lib/testing";
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
-import { coachedFixture } from "../../../../../../vision/video-analysis/access";
-import { startWorkflow } from "../../../../../../vision/video-analysis/pipeline";
-import { LocalFakeRunner } from "../../../../../../vision/video-analysis/runner";
+import { coachedFixture } from "../../../../../../vision/video-analysis/src/modules/match_analysis/services/access";
+import { startWorkflow } from "../../../../../../vision/video-analysis/src/modules/match_analysis/services/pipeline";
+import { LocalFakeRunner } from "../../../../../../vision/video-analysis/src/modules/match_analysis/services/runner";
 import {
   setTenantFlag,
   videoWorld,
   type VideoWorld,
-} from "../../../../../../vision/video-analysis/test-world";
+} from "../../../../../../vision/video-analysis/src/__tests__/test-world";
 import { VIDEO_SUMMARIES_OFF } from "../functions/video";
 
 /*

@@ -22,7 +22,7 @@ import { buildTestWorld, idem, type TestWorld } from "../../../__tests__/testing
  * endpoint (the board, slots, invitations, attendance, decisions, conversion and the trialist's
  * video consent) refuses with `module_off` before it reads or writes anything, for every role.
  * The rest of people keeps answering. With the module on, nothing is refused by the gate.
- * Trial-day video (video-analysis) has its own test: vision/video-analysis/trial-day-gate.test.ts.
+ * Trial-day video (video-analysis) has its own test: vision/video-analysis/src/modules/video_analysis/__tests__/trial-day-gate.test.ts.
  */
 
 const OFF = "module_off";

@@ -31,7 +31,7 @@ from typing import Any, Callable, Iterable, Optional, Sequence
 
 from .detectors.base import Detection, Frame
 
-#: Every blur version this worker knows (services/vision/video-analysis/blur-rules.ts).
+#: Every blur version this worker knows (services/vision/video-analysis/src/modules/blur/functions/blur-rules.ts).
 BLUR_VERSIONS: dict[str, dict[str, Any]] = {
     "face-blur-1": {
         "mode": "head",

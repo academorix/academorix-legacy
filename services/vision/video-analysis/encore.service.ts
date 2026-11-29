@@ -2,7 +2,7 @@ import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
-import { supportRecorder } from "./support-recorder";
+import { supportRecorder } from "./src/modules/video_analysis/functions/support-recorder";
 import { principalGuard } from "../../lib/principal-guard";
 
 /**

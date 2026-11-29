@@ -158,7 +158,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Behind the video.analysis flag. The CPU job runs in Doha (GCP me-central1) on the raw footage. The GPU job (europe-west4, the Netherlands) reads only the copy whose faces were blurred in Doha first, and stays off (the production GPU switch is off) until that blur pass and the GPU transfer assessment are in; a declared US fallback (us-central1) runs only while video.gpu.usFallback is on. Only consented athletes are identified; no face recognition.",
     evidence:
-      "docs/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/batch-config.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
+      "docs/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/src/modules/match_analysis/services/batch-config.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
   }),
   // --- payments ---------------------------------------------------------------------------------------------
   E({

@@ -7,7 +7,7 @@ import calendar from "../../../../../../academy/calendar-sync/src/modules/calend
 import commerce from "../../../../../../money/commerce/src/modules/settings/functions/settings-definitions";
 import community from "../../../../../../comms/community/src/modules/community/functions/settings-definitions";
 import config from "../../../../../config/src/modules/flags/functions/settings";
-import facilities from "../../../../../../venue/facilities/settings-definitions";
+import facilities from "../../../../../../venue/facilities/src/modules/bookings/functions/settings-definitions";
 import files from "../../../../../files/src/modules/files/functions/settings-definitions";
 import development from "../../../../../../coaching/development/src/modules/development/functions/settings-definitions";
 import documents from "../../../../../../care/documents/src/modules/documents/functions/settings-definitions.function";
@@ -25,7 +25,7 @@ import studio from "../../../../../../coaching/studio/src/modules/event_maps/fun
 import support from "../../../../../support/src/modules/support_chat/support_chat.settings";
 import tenancy from "../../../../../tenancy/src/modules/tenancy/functions/settings";
 import verification from "../../../../../verification/src/modules/cases/functions/settings-definitions.function";
-import videoAnalysis from "../../../../../../vision/video-analysis/settings-definitions";
+import videoAnalysis from "../../../../../../vision/video-analysis/src/modules/skills_challenges/functions/settings-definitions";
 import workforce from "../../../../../../academy/workforce/src/modules/workforce/functions/settings-definitions";
 
 /*

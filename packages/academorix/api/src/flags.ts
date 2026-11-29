@@ -1342,7 +1342,7 @@ export const CAPABILITY_FLAGS = {
    * are "fake" in every environment. An operator may override one for ONE academy (the Vision pilot,
    * ACA-2506, docs/runbooks/vision-pilot.md); never per member. "cloudrun" (the CPU Cloud Run job in
    * me-central1, Doha) is refused by the video service at selection unless
-   * `video.privacy.assessmentSigned` is on (services/vision/video-analysis/runner-choice.ts).
+   * `video.privacy.assessmentSigned` is on (services/vision/video-analysis/src/modules/match_analysis/functions/runner-choice.ts).
    * "cloudrun-gpu" (the GPU Cloud Run job in europe-west4, the EU; ADR 0073 addendum, owner decision
    * 27 Nov 2026: storage stays in Doha, processing in the EU is always disclosed; it reads only the
    * face-blurred copy made in Doha first, ADR 0073 phase B) also needs

@@ -381,7 +381,7 @@ test("must fail: an ungated endpoint appended next to gated ones in facilities/e
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
-  assert.equal(f[0].path, "services/venue/facilities/endpoints.ts");
+  assert.equal(f[0].path, "services/venue/facilities/src/modules/facilities/actions/endpoints.ts");
   assert.equal(f[0].line, before.split("\n").length);
   assert.match(f[0].message, /`bookingExport`/);
 });

@@ -13,7 +13,7 @@ const header = `/**
  * \`result-schema.test.ts\` checks the two are equal). Regenerate with \`workers/video-analysis\`:
  * \`python -I -m worker.main --job tests/job-spec-v1.json --out <this folder>/result-v1.json\`, then
  * \`node packages/academorix/domain/src/video/fixtures/mirror.mjs\`. The local fake runner
- * (\`services/vision/video-analysis/runner.ts\`) returns it.
+ * (\`services/vision/video-analysis/src/modules/match_analysis/services/runner.ts\`) returns it.
  */
 import type { VideoResultV1 } from "../result-schema";
 

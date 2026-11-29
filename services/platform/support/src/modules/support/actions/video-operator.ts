@@ -10,8 +10,8 @@ import { video_analysis } from "~encore/clients";
 
 import { coded, guard } from "../../../../../../lib/errors";
 import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import type { VideoOperatorRunsWire } from "../../../../../../vision/video-analysis/operator-runs-wire";
-import type { VideoSamplePurgeWire } from "../../../../../../vision/video-analysis/sample-purge-wire";
+import type { VideoOperatorRunsWire } from "../../../../../../vision/video-analysis/src/modules/match_analysis/functions/operator-runs-wire";
+import type { VideoSamplePurgeWire } from "../../../../../../vision/video-analysis/src/modules/sample_purge/functions/sample-purge-wire";
 import { operatorWith } from "../../operator_roster/services/authority.service";
 import { idempotencyStore } from "../../../infra/cache";
 import { operatorFor } from "./operator-console";

@@ -189,7 +189,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Money in minor units through `formatMoney` with the currency code; currencies never added | [5g.6](#5g6-forms) |
 | MUST | Phone numbers and emails left to right and isolated; masked where the PII table says | [5g.6](#5g6-forms) |
 | MUST | Uploads through the Pro dropzone with types, size, progress, scan state and retry; private files only | [5g.6](#5g6-forms), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
-| MUST | One rich text editor for more than a line; text messages and push stay plain with a counter | [5g.6](#5g6-forms), [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | One rich text editor for more than a line in every product app: the platform `RichTextEditor`, never another editor library (TipTap, ProseMirror …); text messages and push stay plain with a counter | [5g.6](#5g6-forms), [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 | MUST | Inputs 16 px on phones; the keyboard never hides the field or the primary | [5g.6](#5g6-forms) |
 | SHOULD | About 8 fields a step; correct `autocomplete` and keyboard types | [5g.6](#5g6-forms) |
 | MUST | Settings show the result, never a provider dropdown | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
@@ -2974,11 +2974,19 @@ a later decision differ, the later one is written there.
 - **Uploads.** **MUST** HeroUI Pro `DropZone` through `useFileUpload` (mobile: the image picker); the accepted types
   and the size limit are shown before choosing; each file shows its progress, its scan state and, on failure, the
   reason and "Try again". Files are private (signed URLs only).
-- **Rich text.** **MUST** One editor wherever staff write more than a line (5f): HeroUI Pro `RichTextEditor` with
-  the toolbar by use (full for campaign email and templates, compact for announcements, messages, posts and notes,
-  none for text messages and push, which keep a counter). Fields are tokens that cannot be half-deleted (first
-  name, academy name, team name); a medical or safeguarding record is never offered as a mention; a field never
-  carries a child's name, birth date or health detail; pasted styling is dropped.
+- **Rich text.** **MUST** One editor wherever staff write more than a line (5f), in **every product app**
+  (console, Venue, the Website editor, Ops, Oversight and any app after them): the platform `RichTextEditor`
+  (`apps/console/src/components/platform/rich-text`: HeroUI / HeroUI Pro `Toolbar`, `ToggleButton`, `Popover` and
+  `Tooltip` around the browser's own editing). **No other editor library**: no TipTap or ProseMirror (and so not
+  HeroUI Pro's `rich-text-editor`, which is built on TipTap), Lexical, Slate, Quill or Draft.js; a console test
+  fails on such an import (`apps/console/scripts/one-rich-text-editor.test.mjs`). An app outside the
+  console takes the same editor as a shared part (moved, never copied or rebuilt). The stored format stays the
+  caller's through an adapter (plain text with fields, Markdown, HTML, or the caller's own, such as a website post's
+  markup with quotes and pictures); the editor offers only what that format holds. The toolbar goes by use (full for
+  campaign email and templates, compact for announcements, messages, posts and notes, none for text messages and
+  push, which keep a counter). Fields are tokens that cannot be half-deleted (first name, academy name, team name); a
+  medical or safeguarding record is never offered as a mention; a field never carries a child's name, birth date or
+  health detail; pasted styling is dropped.
 - **Codes.** One-time codes use `InputOTP` and accept a pasted code whole.
 - **Phones.** **MUST** Inputs are 16 px on narrow screens so the page never zooms; the keyboard never hides the
   focused field or the primary. **SHOULD** Fields carry the right `autocomplete` and keyboard type (name, email,
@@ -3550,6 +3558,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | --- | --- |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
+| 28 Nov 2026 | One rich text editor in every product app: the platform `RichTextEditor`, no other editor library (TipTap, ProseMirror, HeroUI Pro's TipTap-based `rich-text-editor`); website news posts moved onto it (CTO ruling on FIG-88, ACA-2643; 5g.6, rules index) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |

@@ -918,6 +918,27 @@ export namespace people {
         limit?: number
     }
 
+    export interface ImportBatchWire {
+        id: string
+        kind: "athletes"
+        status: "done" | "undone"
+        createdAt: string
+        /**
+         * How many athletes the run created.
+         */
+        count: number
+
+        /**
+         * Of those, how many are not archived now (what an undo could still archive).
+         */
+        stillActive: number
+
+        /**
+         * When the run was undone; null while it is open.
+         */
+        undoneAt: string | null
+    }
+
     export interface ImportGuardiansRequest {
         idempotencyKey: string
         csv: string
@@ -1003,6 +1024,33 @@ export namespace people {
         } | null
         errors: FieldErrorWire[]
         warnings: FieldErrorWire[]
+    }
+
+    export interface ImportUndoPreviewWire {
+        batchId: string
+        undoable: boolean
+        reason: string | null
+        /**
+         * Athletes that would be archived.
+         */
+        willArchive: number
+
+        /**
+         * Athletes of this import that are archived already.
+         */
+        alreadyArchived: number
+
+        /**
+         * Athletes that stay because someone worked on them since the import (attendance, a payment, a team place).
+         */
+        inUse: number
+
+        /**
+         * Open team places that end with the archive; a restore does not bring them back.
+         */
+        placementsEnding: number
+
+        limits: string
     }
 
     export interface InviteAcceptedWire {
@@ -1806,6 +1854,27 @@ export namespace people {
         } | null
     }
 
+    export interface UndoAthleteImportRequest {
+        idempotencyKey: string
+        /**
+         * Must be true: the person has read the preview.
+         */
+        confirm: boolean
+    }
+
+    export interface UndoAthleteImportResult {
+        archived: number
+        /**
+         * Athletes the archive refused for this caller: they stay.
+         */
+        kept: number
+
+        /**
+         * Athletes that stay because someone worked on them since the import.
+         */
+        inUse: number
+    }
+
     export interface UpdateAthleteRequest {
         idempotencyKey: string
         patch: {
@@ -1972,6 +2041,7 @@ export namespace people {
             this.inviteTrialCandidate = this.inviteTrialCandidate.bind(this)
             this.joinWaitlist = this.joinWaitlist.bind(this)
             this.leadBoard = this.leadBoard.bind(this)
+            this.listAthleteImports = this.listAthleteImports.bind(this)
             this.listAthletes = this.listAthletes.bind(this)
             this.listOffers = this.listOffers.bind(this)
             this.listRegistrations = this.listRegistrations.bind(this)
@@ -2018,6 +2088,8 @@ export namespace people {
             this.trialBoard = this.trialBoard.bind(this)
             this.trialSessions = this.trialSessions.bind(this)
             this.trialVideoPaperFormFileUrl = this.trialVideoPaperFormFileUrl.bind(this)
+            this.undoAthleteImport = this.undoAthleteImport.bind(this)
+            this.undoAthleteImportPreview = this.undoAthleteImportPreview.bind(this)
             this.unsubscribeLeadLink = this.unsubscribeLeadLink.bind(this)
             this.updateAthlete = this.updateAthlete.bind(this)
             this.updateDocument = this.updateDocument.bind(this)
@@ -2818,6 +2890,19 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/leads`, undefined, {query})
             return await resp.json() as LeadBoardWire
+        }
+
+        /**
+         * The athlete imports of this academy, newest first (the first 50), for the owner's "Undo this import".
+         */
+        public async listAthleteImports(): Promise<{
+    items: ImportBatchWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/imports`)
+            return await resp.json() as {
+    items: ImportBatchWire[]
+}
         }
 
         /**
@@ -3793,6 +3878,21 @@ export namespace people {
     url: string
     expiresAt: string
 }
+        }
+
+        public async undoAthleteImport(batchId: string, params: UndoAthleteImportRequest): Promise<UndoAthleteImportResult> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/imports/${encodeURIComponent(batchId)}/undo`, JSON.stringify(params))
+            return await resp.json() as UndoAthleteImportResult
+        }
+
+        /**
+         * What an undo of this athlete import would do: read it before confirming. Changes nothing.
+         */
+        public async undoAthleteImportPreview(batchId: string): Promise<ImportUndoPreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/imports/${encodeURIComponent(batchId)}/undo-preview`)
+            return await resp.json() as ImportUndoPreviewWire
         }
 
         /**

@@ -34,6 +34,8 @@ const TENANT_TABLES = [
   // ACA-2584 (migration 22): the Consent Centre mirror and the once-per-academy hand-over marker
   "athlete_consents",
   "consent_legacy_exports",
+  // what an athlete import created, for its undo (ACA-688, migration 23)
+  "import_batches",
 ];
 
 /**

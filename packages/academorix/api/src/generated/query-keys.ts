@@ -151,6 +151,13 @@ export const endpointSpecs = {
       ],
       idempotent: true,
     },
+    /** `GET /people/imports` (people.listAthleteImports) */
+    athleteImports: {
+      resource: "athletes",
+      op: "list",
+      method: "GET",
+      key: ["athletes", "imports"],
+    },
     /** `GET /people/athletes` (people.listAthletes) */
     adminAthletePage: {
       resource: "athletes",
@@ -216,6 +223,25 @@ export const endpointSpecs = {
       op: "action",
       method: "PUT",
       params: ["id", "action", "reason"],
+      invalidates: [
+        "athletes",
+        "athlete",
+        "admin",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /people/imports/:batchId/undo` (people.undoAthleteImport) */
+    undoAthleteImport: {
+      resource: "athletes",
+      op: "action",
+      method: "POST",
+      params: ["batchId"],
       invalidates: [
         "athletes",
         "athlete",
@@ -3688,6 +3714,7 @@ export const endpointKeys = {
     athlete: (id: unknown) => endpointKey(endpointSpecs.athletes.athlete, { id }),
     athleteTimeline: (id: unknown) => endpointKey(endpointSpecs.athletes.athleteTimeline, { id }),
     adminAthlete: (id: unknown) => endpointKey(endpointSpecs.athletes.adminAthlete, { id }),
+    athleteImports: () => endpointKey(endpointSpecs.athletes.athleteImports),
     adminAthletePage: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletePage, params),
     infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
@@ -3911,7 +3938,7 @@ export const endpointKeys = {
 export const resourceRoots = {
   academyClosure: ["academyClosure"],
   assistant: ["assistant"],
-  athletes: ["admin", "athlete"],
+  athletes: ["admin", "athlete", "athletes"],
   coachNotes: ["coachNotes"],
   competition: ["competition"],
   "custom-attributes": ["custom-attributes"],

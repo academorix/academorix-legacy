@@ -71,6 +71,22 @@
         "people.createAthlete": { "hooks": [{ "legacyInvalidates": ["invoices"] }] },
         "people.quickAddAthlete": { "hooks": [{ "legacyInvalidates": ["invites"] }] },
         "people.importAthletes": { "hooks": [{ "legacyInvalidates": ["notifications"] }] },
+        "people.listAthleteImports": {
+          "hooks": [
+            {
+              "name": "useAthleteImports",
+              "call": "listAthleteImports",
+              "key": ["athletes", "imports"]
+            }
+          ]
+        },
+        "people.undoAthleteImportPreview": {
+          "hooks": [],
+          "why": "asked on press and never cached (what an undo would do changes as people work): useAthleteImportUndoPreview in react/history-import.tsx."
+        },
+        "people.undoAthleteImport": {
+          "hooks": [{ "name": "useUndoAthleteImportMutation", "call": "undoAthleteImport" }]
+        },
         "people.archiveAthletes": {
           "hooks": [],
           "why": "one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5)."

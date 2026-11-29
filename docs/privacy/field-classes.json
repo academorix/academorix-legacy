@@ -11,14 +11,14 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 394,
-  "fields": 4621,
-  "classed": 792,
+  "entities": 397,
+  "fields": 4654,
+  "classed": 804,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 708,
+   "internal": 720,
    "personal": 44,
    "special": 28,
    "secret": 6
@@ -90,6 +90,25 @@
       "op": "internal",
       "response": "personal",
       "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ImportBatchRow": {
+     "table": "import_batches",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "createdIds": "internal",
+      "createdRegisters": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "publishedAt": "internal",
+      "removedIds": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "undoneAt": "internal",
+      "undoneBy": "internal"
      },
      "missing": [],
      "unknown": []
@@ -379,8 +398,8 @@
   },
   "academy/people": {
    "file": null,
-   "entities": 23,
-   "fields": 330
+   "entities": 24,
+   "fields": 340
   },
   "academy/planner": {
    "file": null,
@@ -389,8 +408,8 @@
   },
   "academy/scheduling": {
    "file": null,
-   "entities": 16,
-   "fields": 205
+   "entities": 17,
+   "fields": 216
   },
   "academy/structure": {
    "file": null,

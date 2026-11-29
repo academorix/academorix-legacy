@@ -505,6 +505,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "card_settings.updated": a("Player card settings updated", "development", "settings", "update"),
   "norm_table.updated": a("Performance norms updated", "development", "settings", "update"),
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),
+  "athlete.import_undone": a("Imported athletes archived", "athletes", "athlete", "transition"),
   "guardian_link.saved": a("Guardian link saved", "athletes", "guardian_link", "update"),
   "guardian_link.removed": a("Guardian link removed", "athletes", "guardian_link", "delete"),
   "guardian_link.suspended": a(
@@ -1825,6 +1826,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "session",
     "create",
   ),
+  "session.import_undone": a("Imported sessions removed", "scheduling", "session", "delete"),
   "session.moved": a("Session moved / resized", "scheduling", "session", "update"),
   "session.coach_assigned": a("Coach added to a session", "scheduling", "session", "update"),
   "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),
@@ -1863,6 +1865,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "calendar_feed.created": a("Calendar feed created", "scheduling", "calendar_feed", "create"),
   "calendar_feed.revoked": a("Calendar feed revoked", "scheduling", "calendar_feed", "transition"),
   "attendance_register.saved": a("Attendance saved", "scheduling", "attendance_register", "update"),
+  "attendance_register.import_undone": a(
+    "Imported attendance removed",
+    "scheduling",
+    "attendance_register",
+    "delete",
+  ),
   "attendance_register.submitted": a(
     "Attendance submitted",
     "scheduling",

@@ -632,7 +632,30 @@ export const ConsentLegacyExportRow = defineEntity({
   },
 });
 
+/**
+ * One athlete-import run that created athletes (row MS-1e / ACA-688): who ran it, when, and the athlete ids it created, so the run can
+ * be undone. Ids only; no name or contact is kept here.
+ */
+export const ImportBatchRow = defineEntity({
+  name: "ImportBatchRow",
+  tableName: "import_batches",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("importBatch"),
+    ...tenantColumns(),
+    kind: p.text(),
+    runKey: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: p.datetime().columnType("timestamptz"),
+    status: p.text(),
+    createdIds: p.json<string[]>(),
+    undoneAt: p.datetime().columnType("timestamptz").nullable(),
+    undoneBy: publicIdRef("user").nullable(),
+  },
+});
+
 export const PEOPLE_ENTITIES = [
+  ImportBatchRow,
   AthleteRow,
   StatusChangeRow,
   GuardianRow,

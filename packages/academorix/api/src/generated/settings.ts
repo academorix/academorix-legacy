@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1e3xczc";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1dpfz14";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -46,6 +46,7 @@ export type SettingKey =
   | "attendance.absenceAlertAfter"
   | "attendance.closeAfterHours"
   | "attendance.defaultStatus"
+  | "attendance.importUndoDays"
   | "attendance.lateAfterMinutes"
   | "attendance.offline"
   | "avatars.kitsInOurColours"
@@ -475,6 +476,7 @@ export interface SettingValues {
   "attendance.absenceAlertAfter": number;
   "attendance.closeAfterHours": number;
   "attendance.defaultStatus": "rsvp" | "present" | "absent";
+  "attendance.importUndoDays": number;
   "attendance.lateAfterMinutes": number;
   "attendance.offline": boolean;
   "avatars.kitsInOurColours": boolean;
@@ -1949,6 +1951,26 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       }
     ],
     "lockable": true
+  }),
+  "attendance.importUndoDays": /* @__PURE__ */ formMeta("attendance.importUndoDays", {
+    "module": "attendance",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "import",
+      "undo",
+      "history",
+      "days"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 6,
+    "min": 1,
+    "max": 60,
+    "unit": "setting.unit.days"
   }),
   "attendance.lateAfterMinutes": /* @__PURE__ */ formMeta("attendance.lateAfterMinutes", {
     "module": "attendance",
@@ -10672,6 +10694,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.attendance.closeAfterHours.description",
   "setting.attendance.defaultStatus",
   "setting.attendance.defaultStatus.description",
+  "setting.attendance.importUndoDays",
+  "setting.attendance.importUndoDays.description",
   "setting.attendance.lateAfterMinutes",
   "setting.attendance.lateAfterMinutes.description",
   "setting.attendance.offline",

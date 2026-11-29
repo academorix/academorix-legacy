@@ -541,6 +541,8 @@ export const ID_PREFIX = {
   workforceTemplateSlot: "wts",
   /** Workforce: one task template (a named list of task lines; an opening or closing checklist). */
   workforceTaskTemplate: "wtt",
+  /** Import: one run of an import that wrote rows, so it can be undone (the ids it created, by table). */
+  importBatch: "imb",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

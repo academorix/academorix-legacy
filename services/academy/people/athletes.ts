@@ -59,6 +59,7 @@ import {
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { jobInputs } from "./job-inputs";
+import { recordImportedAthletes } from "./import-record";
 import { peopleJobRequested, type AthleteRegisteredV1 } from "./events";
 import {
   actorOf,
@@ -1483,7 +1484,7 @@ async function commitAthleteImport(
     await rows.step(rows.run.begin(r.line), false);
     let placed: Awaited<ReturnType<typeof importRow>> | null = null;
     try {
-      placed = await importRow(orm, a, row, scope, by);
+      placed = await importRow(orm, a, row, scope, by, opts.idempotencyKey);
     } catch (e) {
       const reason = rowFailureReason(e, "importAthletes row");
       failed.push({ line: r.line, reason });
@@ -1544,6 +1545,7 @@ async function importRow(
   row: ImportedRow,
   scope: { scopeId: string; path: string },
   by: Actor,
+  runKey: string,
 ) {
   const guardian = row.guardian
     ? await resolveGuardian(a.tenantID, {
@@ -1556,7 +1558,7 @@ async function importRow(
   const placed = await withTenant(orm, a, async (em) => {
     const team = row.teamId ? await teamOr404(em, row.teamId) : null;
     if (team) requirePermission(a, "athletes.enroll", team.scopePath);
-    return placeChild(
+    const made = await placeChild(
       em,
       a,
       {
@@ -1577,6 +1579,10 @@ async function importRow(
       },
       by,
     );
+    // Recorded in the same transaction as the athlete (row MS-1e): an athlete the import made is always one its undo can see,
+    // and a run cut short keeps what it made (a resume adds to the same batch).
+    await recordImportedAthletes(em, a.tenantID, a.userID, runKey, [made.athlete.id]);
+    return made;
   });
   return { placed, guardian };
 }
@@ -1685,6 +1691,34 @@ const reportWire = (r: Awaited<ReturnType<typeof importReport>>): ImportResultWi
 
 // --- archive ------------------------------------------------------------------------------------
 
+/**
+ * Archive one athlete as the caller (the console's only "delete"): the status move, its notices and the ended placements are the
+ * same whoever asks (the archive endpoint, or the undo of an import). An already-archived athlete is a no-op; a caller who may not
+ * change this athlete's status gets `permission_denied`.
+ */
+export async function archiveOneAthlete(
+  orm: Awaited<ReturnType<typeof getOrm>>,
+  a: Caller,
+  id: string,
+  reason: string | null | undefined,
+): Promise<void> {
+  const r = await withTenant(orm, a, async (em) => {
+    const v = await loadViewer(em, a);
+    const { athlete } = await visibleAthlete(em, v, id);
+    if (!can(a, "athletes.status", athlete.scopePath))
+      throw coded.permissionDenied(
+        "people_your_role_cannot_archive_athletes",
+        "your role can't archive athletes",
+      );
+    if (athlete.status === "archived") return null;
+    return {
+      athlete,
+      ...(await changeStatus(em, athlete, "archive", reason, actorOf(a))),
+    };
+  });
+  if (r) await afterStatus(a, r.athlete, r.from, r.ended, reason, null);
+}
+
 interface ArchiveRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   ids: string[];
@@ -1727,21 +1761,7 @@ export const archiveAthletes = api(
           const failed: { id: string; reason: string }[] = [];
           for (const id of ids) {
             try {
-              const r = await withTenant(orm, a, async (em) => {
-                const v = await loadViewer(em, a);
-                const { athlete } = await visibleAthlete(em, v, id);
-                if (!can(a, "athletes.status", athlete.scopePath))
-                  throw coded.permissionDenied(
-                    "people_your_role_cannot_archive_athletes",
-                    "your role can't archive athletes",
-                  );
-                if (athlete.status === "archived") return null;
-                return {
-                  athlete,
-                  ...(await changeStatus(em, athlete, "archive", req.reason, actorOf(a))),
-                };
-              });
-              if (r) await afterStatus(a, r.athlete, r.from, r.ended, req.reason, null);
+              await archiveOneAthlete(orm, a, id, req.reason);
               archived.push(id);
             } catch (e) {
               failed.push({ id, reason: e instanceof Error ? e.message : "failed" });

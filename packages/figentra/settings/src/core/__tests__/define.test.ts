@@ -2,11 +2,11 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { emitSettingsModule, i18nKeysOf, pagesOf } from "./codegen";
-import { checkValue, defineSettings, DefinitionError, type SettingSpec } from "./define";
-import { buildRegistry } from "./registry";
-import { describeBound, lessStrict } from "./stricter";
-import { maskForAudit } from "./sensitivity";
+import { emitSettingsModule, i18nKeysOf, pagesOf } from "../../codegen";
+import { checkValue, defineSettings, DefinitionError, type SettingSpec } from "../define";
+import { buildRegistry } from "../registry";
+import { describeBound, lessStrict } from "../stricter";
+import { maskForAudit } from "../sensitivity";
 
 const spec = (over: Partial<SettingSpec> = {}): SettingSpec => ({
   type: "integer",

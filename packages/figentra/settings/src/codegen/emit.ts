@@ -1,5 +1,5 @@
-import type { SettingDefinition } from "../define";
-import { registryFingerprint, type Registry } from "../registry";
+import type { SettingDefinition } from "../core/define";
+import { registryFingerprint, type Registry } from "../core/registry";
 
 /*
  * Settings Codegen (spec 049, Requirement 7). Turns the Registry into one TypeScript module the

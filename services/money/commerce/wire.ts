@@ -301,6 +301,69 @@ export interface DeskCardChargeWire {
   last4: string | null;
 }
 
+/**
+ * Why the desk cannot take a card-present payment now (Stripe Terminal, ACA-2792 wave h5), the first that applies:
+ * the academy's Ops switch is off; it has no Stripe account; Stripe does not offer Terminal in that account's
+ * country (today the UAE and Qatar); the account does not take card payments yet; no reader location is set on it.
+ */
+export type TerminalBlockerWire =
+  | "switch_off"
+  | "no_account"
+  | "not_offered"
+  | "account_inactive"
+  | "no_location";
+
+/** The card terminal's Stripe location on the academy's account: ids and the desk's name, never a person. */
+export interface TerminalLocationWire {
+  /** Stripe's location id (`tml_…`), which the staff app's SDK connects a reader at. */
+  id: string;
+  displayName: string;
+  /** ISO 3166 alpha-2. */
+  country: string;
+}
+
+/** The academy's card terminal (Stripe Terminal) as the desk and the payment settings see it. */
+export interface TerminalStatusWire {
+  /** True only when `blocker` is null: the desk may take a card-present payment. */
+  ready: boolean;
+  blocker: TerminalBlockerWire | null;
+  /** The academy's Ops switch `peripherals.cardTerminal` (off everywhere until an operator turns it on). */
+  academySwitch: boolean;
+  /** Stripe offers Terminal in the academy's Stripe account country. */
+  offered: boolean;
+  /** When the list of countries was checked against Stripe's documents (ISO date). */
+  offeredCheckedOn: string;
+  /** The country of the academy's Stripe account (ISO alpha-2), or null without one. */
+  accountCountry: string | null;
+  /** The academy's Stripe account takes card payments. */
+  accountActive: boolean;
+  /** The reader location on the current account, or null when none is set there. */
+  location: TerminalLocationWire | null;
+}
+
+/**
+ * A connection token for the staff app's Stripe Terminal SDK, minted on the academy's own account and limited to its
+ * reader location. Handed to the SDK once; never stored, logged or audited.
+ */
+export interface TerminalConnectionTokenWire {
+  secret: string;
+  locationId: string;
+}
+
+/**
+ * A card-present payment started at the desk: the staff app's Stripe Terminal SDK retrieves it with `clientSecret`,
+ * collects the card on the reader (or Tap to Pay) and confirms it. The card never reaches us; the invoice settles when
+ * the provider's signed webhook confirms.
+ */
+export interface TerminalPaymentWire {
+  /** Our payment intent id (`pi_…` public id). */
+  intentId: string;
+  clientSecret: string;
+  amount: Money;
+  /** The provider's answer, normally `requires_payment_method`. */
+  status: string;
+}
+
 export interface PaymentResultWire {
   invoice: InvoiceWire;
   fromWallet: Money;

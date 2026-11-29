@@ -93,7 +93,7 @@ const ACCESS_KEY = { bucket: "widget-access-key", max: 120, windowMs: 60_000 };
 const SEEN_IP = { bucket: "widget-seen-ip", max: 600, windowMs: 60_000 };
 const SEEN_KEY = { bucket: "widget-seen-key", max: 240, windowMs: 60_000 };
 
-/** Distinct origins a key counts a day that are not a site named exactly on its list (unlisted, or only matching a wildcard site), per key; the rest are one bucket. */
+/** Distinct origins a key counts a day that are not a site named exactly on its list (unlisted, or only matching a wildcard site), per key; the rest are one bucket. The three values below, and COUNTS_KEEP_DAYS, are repeated in the table's own trigger (migration site_widget_counts_cap, ACA-925): change them together; widget-counts-cap-pins.test.ts pins them. */
 export const UNLISTED_ORIGINS_PER_DAY = 50;
 /** The same ceiling for the whole academy, over all its keys: a stranger holding the keys' names cannot grow the table, wildcard or not. */
 export const UNLISTED_ORIGINS_PER_DAY_ACADEMY = 200;
@@ -101,6 +101,7 @@ export const UNLISTED_ORIGINS_PER_DAY_ACADEMY = 200;
 export const OTHER_ORIGIN = "other";
 
 const DAY_MS = 86_400_000;
+/** Days of usage counts the daily sweep keeps; the table refuses a row older than this or for a future day (migration site_widget_counts_cap). */
 const COUNTS_KEEP_DAYS = 400;
 
 // --- rows -----------------------------------------------------------------------------------------
@@ -1110,6 +1111,8 @@ export async function countWidgetEvent(input: {
     // for an origin that only matches a wildcard site (`https://*.camps.example`, any label is
     // free to name) just as for an unlisted one (F8); a site named exactly is at most ten per
     // key and is never folded. Listed and unlisted origins are counted apart, like their rows.
+    // The table holds the same rule itself (trigger site_widget_counts_cap, migration 53, under a
+    // lock per academy and day), so requests at once or a write that skips this code cannot pass it.
     const exactSites = isWorking(row) ? row.sites.filter((s) => !s.includes("*")) : [];
     const exactlyListed = listed && exactSites.some((s) => widgetOriginMatches(s, origin));
     let at = origin;

@@ -226,7 +226,7 @@ export function AdsMoney({ section: s }: SectionProps<AoAdsMoneySection>) {
               <li key={l.title}>
                 <b>{l.title}</b>
                 <small>{l.text}</small>
-                <ArrowRight className="ao-ad-arrow" />
+                <ArrowRight className="ao-ad-arrow rtl:-scale-x-100" />
               </li>
             ))}
           </ul>

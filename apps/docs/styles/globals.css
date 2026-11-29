@@ -3134,3 +3134,189 @@ h1,
     width: auto;
   }
 }
+
+/*
+ * ── the phone (Help Centre style v2 "Phone" row; redraw HelpPhoneArticle, HelpPhoneSearch, Home) ──
+ * The page runs edge to edge (viewport-fit=cover), so the header rows, the footer and the search
+ * sheet keep clear of the notch and the home indicator. The tab row scrolls sideways and the
+ * header brings the current tab into view. "On this page" folds into one card: the stock TOC
+ * popover trigger, with the label line and the count from components/reading-progress.tsx and a
+ * 3 px progress line on its bottom edge. A figure outside the Console / App segment folds behind
+ * "Show the picture" (components/figure-fold.tsx); captures keep scale 1 and crop harder. Code
+ * never wraps: it scrolls inside its panel. Search opens full screen with "Cancel".
+ */
+.help-tabs {
+  scroll-padding-inline: 16px;
+}
+.help-show,
+.help-close-cancel {
+  display: none;
+}
+#nd-page figure.shiki pre {
+  white-space: pre;
+}
+@media (max-width: 47.99rem) {
+  .help-top {
+    padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .help-tabs {
+    padding-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .help-foot {
+    padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+    padding-block-end: max(20px, env(safe-area-inset-bottom));
+  }
+  .help-figure:not([data-open]):not([role="tabpanel"] *) > :is(.help-stage, .help-cap) {
+    display: none;
+  }
+  .help-figure:not([data-open]):not([role="tabpanel"] *) > .help-show {
+    display: inline-flex;
+    height: 40px;
+    align-items: center;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--foreground);
+    font: 500 14px/1 var(--font-sans);
+    margin-block-start: 14px;
+    padding-inline: 14px;
+  }
+  .help-show:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* search: the same dialog as a full-screen sheet, "Cancel" in place of the esc key, no key hints */
+  .help-search {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    translate: none;
+  }
+  .help-search-close {
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font: 500 15px/1 var(--font-sans);
+    padding-inline: 4px;
+  }
+  .help-close-esc,
+  .help-search-keys {
+    display: none;
+  }
+  .help-close-cancel {
+    display: inline;
+  }
+  .help-search-private {
+    margin-inline-start: 0;
+  }
+  .help-search-tags {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .help-search-tags > * {
+    flex: none;
+  }
+}
+/* on touch there is no highlighted row: a row lights only while it is pressed */
+@media (hover: none) {
+  .help-search .help-row[aria-selected="true"] {
+    background-color: transparent;
+    box-shadow: none;
+  }
+  .help-search .help-row:active {
+    background-color: var(--help-row-pressed);
+  }
+}
+@media (orientation: landscape) and (max-height: 31.99rem) {
+  .help-top,
+  .help-tabs,
+  .help-foot {
+    padding-inline: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+/* "On this page" folded into one card under 80 rem (the stock TOC popover, restyled) */
+@media (max-width: 79.99rem) {
+  #nd-notebook-layout:has(> [data-toc-popover]) {
+    --fd-toc-popover-height: 76px;
+  }
+  [data-toc-popover] > header {
+    border: 0;
+    background: var(--background);
+    backdrop-filter: none;
+    padding-block: 8px;
+    padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  [data-toc-popover-trigger] {
+    position: relative;
+    height: 60px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--foreground);
+    font: 600 15px/1.3 var(--font-sans);
+    padding-block: 26px 12px;
+    padding-inline: 14px 10px;
+  }
+  [data-toc-popover-trigger]::before {
+    position: absolute;
+    inset-block-start: 11px;
+    inset-inline-start: 14px;
+    color: var(--muted);
+    content: attr(data-help-face);
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  :root:lang(ar) [data-toc-popover-trigger]::before {
+    font: 500 13px/1 var(--font-arabic);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  [data-toc-popover-trigger]::after {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    width: 100%;
+    height: 3px;
+    background:
+      linear-gradient(var(--mark), var(--mark)) 0 0 / var(--help-read, 0%) 100% no-repeat,
+      var(--border);
+    content: "";
+  }
+  [dir="rtl"] [data-toc-popover-trigger]::after {
+    transform: scaleX(-1);
+  }
+  .dark [data-toc-popover-trigger]::after {
+    background:
+      linear-gradient(var(--accent), var(--accent)) 0 0 / var(--help-read, 0%) 100% no-repeat,
+      var(--border);
+  }
+  /* the stock progress ring stays for screen readers (it is the progressbar); the line draws it */
+  [data-toc-popover-trigger] > svg[role="progressbar"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-toc-popover-trigger]:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  [data-toc-popover-content] {
+    margin-block-start: 8px;
+    border-radius: var(--radius-lg);
+    background: var(--overlay);
+    box-shadow: var(--overlay-shadow);
+  }
+}

@@ -99,7 +99,11 @@ export default function HelpSearchDialog({
         <SearchDialogHeader>
           <SearchDialogIcon />
           <SearchDialogInput />
-          <SearchDialogClose />
+          {/* The esc key on a keyboard; a phone's full-screen search shows "Cancel" instead. */}
+          <SearchDialogClose className="help-search-close">
+            <span className="help-close-esc">esc</span>
+            <span className="help-close-cancel">{words.cancel}</span>
+          </SearchDialogClose>
         </SearchDialogHeader>
         <TagsList
           aria-label={words.filters}

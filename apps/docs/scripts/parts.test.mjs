@@ -208,6 +208,12 @@ test("the help figure: a real capture on the stage, from its region, never a dra
   assert.doesNotMatch(markup, /help-frame-drawing|<svg/, "no illustration stands in for a capture");
   assert.doesNotMatch(markup, /help-frame-bar/, "no browser bar");
   assert.match(markup, /<figcaption class="help-cap">[\s\S]*<b>[^<]+<\/b> سطر خافت/);
+  // On a phone a figure can fold: "Show the picture" stands in its place until asked for.
+  assert.match(
+    markup,
+    /^<figure class="help-figure"><button aria-expanded="false" class="help-show"/,
+  );
+  assert.match(markup, /type="button">اعرض الصورة<\/button>/);
   // Both captures: each theme shows its own.
   const both = html(h(FigureStage, { lang: "en", id, plan: shotPlan("en", id, () => true) }));
   assert.match(

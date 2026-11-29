@@ -71,6 +71,8 @@ export interface HelpCopy {
     step: string;
     videoSoon: string;
     screenshotMissing: string;
+    /** A folded figure on a phone: the button that shows it. */
+    showPicture: string;
     articles: (count: number) => string;
   };
   /** The language switcher (docs: LANGUAGE-SWITCHER-SPEC.md); the theme switch's words are `theme`. */
@@ -154,6 +156,7 @@ export const COPY: Record<Lang, HelpCopy> = {
       step: "Step",
       videoSoon: "Video coming soon",
       screenshotMissing: "Screenshot not available yet",
+      showPicture: "Show the picture",
       articles: (n) => (n === 1 ? "1 article" : `${n} articles`),
     },
     switchers: {
@@ -239,6 +242,7 @@ export const COPY: Record<Lang, HelpCopy> = {
       step: "الخطوة",
       videoSoon: "الفيديو قريبًا",
       screenshotMissing: "لقطة الشاشة غير متوفرة بعد",
+      showPicture: "اعرض الصورة",
       articles: (n) =>
         n === 1 ? "مقالة واحدة" : n === 2 ? "مقالتان" : n <= 10 ? `${n} مقالات` : `${n} مقالة`,
     },
@@ -325,6 +329,7 @@ export const COPY: Record<Lang, HelpCopy> = {
       step: "Шаг",
       videoSoon: "Видео скоро",
       screenshotMissing: "Снимок экрана пока недоступен",
+      showPicture: "Показать картинку",
       articles: (n) => {
         const m10 = n % 10;
         const m100 = n % 100;

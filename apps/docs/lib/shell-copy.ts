@@ -31,6 +31,8 @@ export interface ShellCopy {
     left: Plural;
     /** The phone's folded "On this page": "2 of 6". */
     of: string;
+    /** The folded card's label, before the count: "On this page". */
+    title: string;
   };
   /** The numbered step's eyebrow: "Step {n}". */
   step: string;
@@ -116,6 +118,7 @@ export const SHELL: Record<Lang, ShellCopy> = {
       read: "of the page read",
       left: { one: "1 min left", other: "{n} min left" },
       of: "{n} of {m}",
+      title: "On this page",
     },
     step: "Step {n}",
     footer: {
@@ -181,7 +184,7 @@ export const SHELL: Record<Lang, ShellCopy> = {
       developers: "الواجهة البرمجية وخطافات الويب وMCP",
     },
     progress: {
-      label: "من الصفحة مقروءة",
+      label: "تقدّم القراءة",
       read: "من الصفحة مقروءة",
       left: {
         one: "دقيقة واحدة متبقية",
@@ -190,6 +193,7 @@ export const SHELL: Record<Lang, ShellCopy> = {
         other: "{n} دقيقة متبقية",
       },
       of: "{n} من {m}",
+      title: "في هذه الصفحة",
     },
     step: "الخطوة {n}",
     footer: {
@@ -264,6 +268,7 @@ export const SHELL: Record<Lang, ShellCopy> = {
       read: "страницы прочитано",
       left: { other: "осталось {n} мин" },
       of: "{n} из {m}",
+      title: "На этой странице",
     },
     step: "Шаг {n}",
     footer: {

@@ -9,6 +9,7 @@ import type { Lang } from "@/lib/i18n";
 import { SHELL } from "@/lib/shell-copy";
 import { SHOTS, shotExists, type ShotId, type ShotRegion, type ShotSpec } from "@/lib/shots";
 
+import { FigureFold } from "./figure-fold";
 import { LineIcon, type LineIconName } from "./line-icons";
 
 /**
@@ -248,7 +249,7 @@ export function FigureStage({
     />
   );
   return (
-    <figure className="help-figure">
+    <FigureFold label={COPY[lang].parts.showPicture}>
       <div className="help-stage" data-kind={plan.frame}>
         {plan.light ? (
           <div className="help-frag" style={{ width: box.width, height: box.height }}>
@@ -273,7 +274,7 @@ export function FigureStage({
           {children ? <> {children}</> : null}
         </span>
       </figcaption>
-    </figure>
+    </FigureFold>
   );
 }
 

@@ -76,7 +76,10 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   };
 }
 
+// The page runs under the notch and the home indicator (viewport-fit=cover); the header, the
+// search sheet and the footer keep clear of them with the safe-area insets (styles/globals.css).
 export const viewport: Viewport = {
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fafbf7" },
     { media: "(prefers-color-scheme: dark)", color: "#0c0d0b" },

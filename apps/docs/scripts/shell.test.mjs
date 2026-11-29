@@ -6,6 +6,8 @@
 //     chip comes from the products' one stage list, never hand-set
 //   - the sidebar: each section carries its page count; the head names the product in one line
 //   - the home: the map and the roles read from the menu, one lime key, no Operator card
+//   - the phone: the folded "On this page" card, the tab row in view, safe areas, figures that
+//     fold behind "Show the picture", code that scrolls, the full-screen search with "Cancel"
 //   - every shell word exists in en, ar and ru
 import "./tsx-hooks.mjs";
 
@@ -19,7 +21,10 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
-const { readPercent, minutesLeft } = await import("../components/reading-progress.tsx");
+const { readPercent, minutesLeft, tocCardFace } =
+  await import("../components/reading-progress.tsx");
+const { CHROME } = await import("../lib/chrome-copy.ts");
+const { COPY } = await import("../lib/copy.ts");
 const { HelpFooter } = await import("../components/help-footer.tsx");
 const { SHELL, plural } = await import("../lib/shell-copy.ts");
 const { SUPPORT_URL, PRIVACY_URL, TERMS_URL } = await import("../lib/site.ts");
@@ -114,4 +119,43 @@ test("every shell word is written in en, ar and ru", () => {
     for (const k of en) assert.ok(other.has(k), `${lang} has ${k}`);
   }
   assert.equal(SHELL.ar.step.replace("{n}", "1"), "الخطوة 1", "Latin digits in Arabic");
+});
+
+test("the phone: the folded card, the tab row, safe areas, folding figures, code and search", () => {
+  // The card's label line: "On this page · n of m", Latin digits, never 0 and never past the end.
+  const en = SHELL.en.progress;
+  assert.equal(tocCardFace(en.title, en.of, 3, 9), "On this page · 4 of 9");
+  assert.equal(tocCardFace(en.title, en.of, -1, 9), "On this page · 1 of 9");
+  assert.equal(tocCardFace(en.title, en.of, 12, 9), "On this page · 9 of 9");
+  const ar = SHELL.ar.progress;
+  assert.equal(tocCardFace(ar.title, ar.of, 1, 6), "في هذه الصفحة · 2 من 6");
+  const progress = readFileSync(join(app, "components", "reading-progress.tsx"), "utf8");
+  assert.match(progress, /\[data-toc-popover-trigger\]/, "the stock trigger is the card");
+  assert.match(progress, /dataset\.helpFace = face/);
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.match(css, /content: attr\(data-help-face\)/);
+  assert.match(css, /\[data-toc-popover-trigger\]::after \{[^}]*height: 3px/, "a 3 px line");
+  // The tab row scrolls sideways and the current tab is brought into view.
+  const header = readFileSync(join(app, "components", "help-header.tsx"), "utf8");
+  assert.match(header, /scrollIntoView\(\{ block: "nearest", inline: "nearest" \}\)/);
+  assert.match(css, /\.help-tabs \{[^}]*overflow-x: auto/);
+  // Edge to edge, clear of the notch and the home indicator.
+  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  assert.match(layout, /viewportFit: "cover"/);
+  assert.match(css, /padding-block-end: max\(20px, env\(safe-area-inset-bottom\)\)/);
+  // A figure outside the Console / App segment folds; inside the segment it stays open.
+  assert.match(css, /\.help-figure:not\(\[data-open\]\):not\(\[role="tabpanel"\] \*\)/);
+  // Code never wraps: it scrolls inside its panel.
+  assert.match(css, /#nd-page figure\.shiki pre \{\s*white-space: pre;/);
+  // Search: "Cancel" in place of esc, full screen, no highlighted row on touch.
+  const dialog = readFileSync(join(app, "components", "search-dialog.tsx"), "utf8");
+  assert.match(dialog, /help-close-cancel">\{words\.cancel\}/);
+  assert.match(css, /\.help-search \{[^}]*height: 100dvh/);
+  assert.match(css, /@media \(hover: none\) \{\s*\.help-search \.help-row\[aria-selected="true"\]/);
+  for (const lang of ["en", "ar", "ru"]) {
+    assert.ok(CHROME[lang].search.cancel, `${lang}: Cancel`);
+    assert.ok(COPY[lang].parts.showPicture, `${lang}: Show the picture`);
+  }
+  assert.equal(CHROME.ar.search.cancel, "إلغاء");
+  assert.equal(COPY.ar.parts.showPicture, "اعرض الصورة");
 });

@@ -4,7 +4,7 @@ import Link from "fumadocs-core/link";
 import { usePathname } from "fumadocs-core/framework";
 import { useNotebookLayout } from "fumadocs-ui/layouts/notebook";
 import { isLayoutTabActive, LinkItem, type LayoutTab } from "fumadocs-ui/layouts/shared";
-import type { ComponentProps } from "react";
+import { useEffect, useRef, type ComponentProps } from "react";
 
 import { CHROME } from "@/lib/chrome-copy";
 import { isMoreProduct, MORE, productBadge, productOfPath, TAB_BAR } from "@/lib/help-nav";
@@ -50,6 +50,7 @@ export function HelpHeader(props: ComponentProps<"header">) {
   const { slots, navItems, props: layout } = useNotebookLayout();
   const pathname = usePathname();
   const lang = useHelpLang();
+  const tabRow = useRef<HTMLElement>(null);
   const words = CHROME[lang].nav;
   const shell = SHELL[lang].header;
   const all = productTabs(layout.tabs, pathname);
@@ -58,6 +59,14 @@ export function HelpHeader(props: ComponentProps<"header">) {
     .filter((t) => rank(t.product) >= 0)
     .sort((a, b) => rank(a.product) - rank(b.product));
   const developers = all.find((t) => t.product === "developers");
+  // On a phone the tab row scrolls sideways: the current tab is brought into view on every product.
+  const current = [...bar, ...(developers ? [developers] : [])].find((t) => t.active)?.product;
+  useEffect(() => {
+    if (!current) return;
+    tabRow.current
+      ?.querySelector<HTMLElement>(`[data-tab="${current}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [current]);
   const moreItems: MoreItem[] = all
     .flatMap(({ product, tab, active }) =>
       isMoreProduct(product)
@@ -118,13 +127,14 @@ export function HelpHeader(props: ComponentProps<"header">) {
           ) : null}
         </div>
       </div>
-      <nav aria-label={words.products} className="help-tabs">
+      <nav ref={tabRow} aria-label={words.products} className="help-tabs">
         {bar.map(({ product, tab, active }) => (
           <Link
             key={product}
             aria-current={active ? "page" : undefined}
             className="help-tab"
             data-active={active || undefined}
+            data-tab={product}
             href={tab.url}
           >
             <ProductMark product={product} />
@@ -139,6 +149,7 @@ export function HelpHeader(props: ComponentProps<"header">) {
               aria-current={developers.active ? "page" : undefined}
               className="help-tab"
               data-active={developers.active || undefined}
+              data-tab="developers"
               href={developers.tab.url}
             >
               <ProductMark product="developers" />

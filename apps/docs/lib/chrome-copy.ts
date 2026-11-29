@@ -48,6 +48,8 @@ export interface ChromeCopy {
     move: string;
     open: string;
     close: string;
+    /** The phone's full-screen search closes with this word in place of the esc key. */
+    cancel: string;
     private: string;
     /** Nothing typed yet: the role pages, then the editor's Popular list. */
     startByRole: string;
@@ -159,6 +161,7 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       move: "to move",
       open: "to open",
       close: "to close",
+      cancel: "Cancel",
       private: "Search runs in your browser. Nothing you type is sent.",
       startByRole: "Start here by role",
       popular: "Popular",
@@ -258,6 +261,7 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       move: "للتنقل",
       open: "للفتح",
       close: "للإغلاق",
+      cancel: "إلغاء",
       private: "يجري البحث في متصفحك. لا يُرسل شيء مما تكتبه.",
       startByRole: "ابدأ من هنا حسب دورك",
       popular: "الأكثر زيارة",
@@ -362,6 +366,7 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       move: "перейти",
       open: "открыть",
       close: "закрыть",
+      cancel: "Отмена",
       private: "Поиск идёт в вашем браузере. Ничего из набранного не отправляется.",
       startByRole: "Начните со своей роли",
       popular: "Популярное",

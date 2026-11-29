@@ -164,10 +164,12 @@ holds since:
   way". The page reports the error NAME (nothing else) to `POST /identity/me/step-up/passkey/failed`: a
   `passkey.ceremony_failed` security event and an info log with the rp id, so a ceremony that never reached
   `verify` shows up next time.
-- **Backup codes are identity's own and hashed** (`backup-codes.ts`, `backup-code-rule.ts`, migration 36). Ten
-  codes ("k7m2q-x9p4t"), made at every enrolment (the answer of `/two-factor/enable` and
+- **Backup codes are identity's own and hashed** (`backup-codes.ts`, `backup-code-rule.ts`, migrations 36 and 37).
+  Ten codes ("k7m2q-x9p4t"), made at every enrolment (the answer of `/two-factor/enable` and
   `/passkey/verify-registration` carries them, so enrolment cannot finish without them; Ops shows them, with
-  "save them", before its gate opens), shown once, stored as an HMAC-SHA-256 under `BetterAuthSecret` (read through
+  "save them", before its gate opens). The codes from `/two-factor/enable` are **pending**: the app is not on until
+  its first code (`/two-factor/verify-totp`), so until then they prove nothing and the account's saved codes stay;
+  that first code makes them the account's codes and forgets the old ones in one transaction. Codes are shown once, stored as an HMAC-SHA-256 under `BetterAuthSecret` (read through
   `readAppSecret`), compared in constant time against every stored code, and spent by one guarded `UPDATE` (two
   requests with one code: exactly one wins). New codes (`/two-factor/generate-backup-codes`) need a factor proved in
   the last ten minutes on the session (a password is not one) and replace all ten. `/two-factor/view-backup-codes`
@@ -178,8 +180,12 @@ holds since:
   for an account with an app, `factor_lockouts` otherwise.
 - **Enrolment needs a real factor.** An account that already has one adds or re-keys one (`/two-factor/enable`,
   `/passkey/generate-register-options`, `/passkey/verify-registration`) only from a session that proved an
-  authenticator code, a backup code or a passkey, or the next sign-in after an approved operator recovery. A magic
-  link, a password, the emailed code or anything else the inbox gives never enrols a factor on such an account.
+  authenticator code, a backup code or a passkey in the last ten minutes (an enrolment ends with new codes, so it
+  asks what new codes ask), or the next sign-in after an approved operator recovery. A magic link, a password, the
+  emailed code or anything else the inbox gives never enrols a factor on such an account. The moment a new factor is
+  on (an authenticator's first code, a passkey registration) every approval still usable for the account is spent
+  (`operator_recovery.used`, with the factor), keyed by the account: Better Auth replaces the session when an
+  authenticator's first code turns two-step on, so it is never looked up through that session.
 - **Operator recovery** (`operator-recovery.ts`, `operator-recovery-rule.ts`; Ops endpoints in
   `support/operator-recovery.ts`). "Can't use any of these?" after the email link files a request
   (`POST /identity/me/operator-recovery`; operators on the roster only; asking again returns the open one). It waits
@@ -193,6 +199,19 @@ holds since:
   time it is read. The requester and every `platform_config` operator are emailed (no link that signs in, no code, no
   address of anyone else). Every step is a security event in the Ops realm (`operator_recovery.*`) and the decision
   is in the operator trail.
+
+Runbook notes (outside the ACA-2707 threat model, or residual by design; one line each):
+
+- A hostile shell or database admin on the box or in the cloud, a compromised device or browser, phishing of the
+  WebAuthn ceremony itself, and denial of service beyond the existing limiters are not defended here.
+- An approval lets ANY sign-in made after it enrol, for seven days, not one browser; it is spent by the first new
+  factor. Binding it to the requesting browser or shortening the window is a later decision.
+- A pending recovery request stays pending if the requester later proves a real factor; an approver should decline
+  it (recorded). It is never closed silently.
+- Wrong codes sent at the same instant can pass the ten-failure lockout by a few (count after check); the step-up
+  limiter (5 per 15 minutes) and the sign-in challenge (5 tries) bound it.
+- Oversight's step-up (`apps/oversight/src/components/step-up.tsx`) and the mobile two-step screen still take only a
+  six-digit code: no backup code or "Use another way" there yet.
 
 ### Passkeys: one relying party per environment
 

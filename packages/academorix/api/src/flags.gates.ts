@@ -159,7 +159,7 @@ export const MODULE_SERVER_GATES = {
   trials: {
     gate: "server",
     paths: [
-      "academy/people/trials",
+      "academy/people/src/modules/trials",
       "vision/video-analysis/src/modules/trial_day/actions/trial-day-api.ts",
     ],
     calls: ["trialDayCaller"],

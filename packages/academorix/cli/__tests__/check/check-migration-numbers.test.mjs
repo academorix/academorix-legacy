@@ -28,7 +28,7 @@ test("passes on the repository: every migration folder has unique numbers", () =
 test("fails on a copy of the identity folder that has the duplicate 27 (the 16 Nov merge)", () => {
   const root = tmp();
   const dir = folder(root, "platform/identity", []);
-  const src = join(repo, "services/platform/identity/migrations");
+  const src = join(repo, "services/platform/identity/src/database/migrations");
   cpSync(src, dir, { recursive: true });
   // The state the merge left: the realm series back on its first numbers, next to 27_operator_sign_in.
   writeFileSync(join(dir, "27_realm_sessions.up.sql"), "-- duplicate of number 27\n");

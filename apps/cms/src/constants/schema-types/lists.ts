@@ -5,8 +5,8 @@
  *
  * Icon keys and pictogram names are imported from their single source so the lists cannot drift.
  */
-import { PICTOGRAMS } from "../../../packages/academorix/brand/pictograms";
-import { ICON_KEYS } from "../../landing/lib/marketing/content/schema/icons";
+import { PICTOGRAMS } from "../../../../../packages/academorix/brand/pictograms";
+import { ICON_KEYS } from "../../../../landing/lib/marketing/content/schema/icons";
 
 export type ListOption = string | { title: string; value: string };
 

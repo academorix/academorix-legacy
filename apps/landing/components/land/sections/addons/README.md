@@ -23,7 +23,7 @@ sections/addons/shared/            hero.tsx (AddOnHeroShell, tileIcon)  subnav.t
 sections/addons/<slug>/index.tsx   what is its own to one page (payroll-wps is the reference)
 styles/land/addons.css             shared parts, then one block per page prefixed .ao-<slug>-
 lib/marketing/content/schema/land/addons.ts          the section types (+ the studio mirror in
-                                   apps/cms/schemaTypes/sections/land/addons.ts, field for field)
+                                   apps/cms/src/constants/schema-types/sections/land/addons.ts, field for field)
 lib/marketing/content/docs/land/addons.ts            GENERATED words (scripts/land-addons-docs.mjs)
 lib/marketing/content/docs/land/addons-build.ts      builds the 16 documents: shared words, sections
 lib/marketing/content/docs/land/addons-prices.ts     the capsule, the table and the status, from the price book

@@ -2,7 +2,7 @@
  * New section types of the "coach-studio" area of the 2026-11 redesign: the Coach Studio page,
  * `/product/coach-studio`, built from boards LandCoachStudioLayersP1–P4 (desktop) and
  * LandCoachStudioLayersPhoneP1–P4 (phone), canvas v43. Each is `{ _type, _key, ...fields }`
- * extending `SectionBase`; mirrored in `apps/cms/schemaTypes/sections/land/coach-studio.ts` and
+ * extending `SectionBase`; mirrored in `apps/cms/src/constants/schema-types/sections/land/coach-studio.ts` and
  * drawn by `apps/landing/components/land/sections/coach-studio/`.
  *
  * The page is one idea, for every sport: Coach Studio's board is seven real layers (the editor's

@@ -4,22 +4,29 @@ import { defineConfig, type DocumentBadgeComponent, type Template } from "sanity
 import { presentationTool } from "sanity/presentation";
 import { structureTool } from "sanity/structure";
 
-import { apiVersion, BASE_LANGUAGE, dataset, LANGUAGES, previewOrigin, projectId } from "./env";
-import { resolve } from "./presentation/resolve";
+import {
+  apiVersion,
+  BASE_LANGUAGE,
+  dataset,
+  LANGUAGES,
+  previewOrigin,
+  projectId,
+} from "./src/constants/env";
+import { resolve } from "./src/functions/presentation/resolve";
 import {
   HELP_TYPES,
   LIBRARY_TYPES,
   PAGE_BUILDER_TYPES,
   SINGLETON_TYPES,
   schemaTypes,
-} from "./schemaTypes";
+} from "./src/constants/schema-types";
 import {
   isPinnedTemplate,
   isRepoPinned,
   isWriteAction,
   REPO_PINNED_NOTE,
-} from "./schemaTypes/documents/repo-pinned";
-import { structure } from "./structure";
+} from "./src/constants/schema-types/documents/repo-pinned";
+import { structure } from "./src/functions/structure";
 
 /** The footer badge of a document the site serves from the repo, never from the dataset. */
 const RepoPinnedBadge: DocumentBadgeComponent = () => ({
@@ -80,7 +87,7 @@ export default defineConfig({
 
   document: {
     // Singletons cannot be created from the global "New document" menu or duplicated. Legal
-    // documents are never created here at all (`schemaTypes/documents/repo-pinned.ts`).
+    // documents are never created here at all (`src/constants/schema-types/documents/repo-pinned.ts`).
     newDocumentOptions: (prev, { creationContext }) => {
       const creatable = prev.filter((item) => !isPinnedTemplate(item.templateId));
       return creationContext.type === "global"

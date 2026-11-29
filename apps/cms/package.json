@@ -18,7 +18,7 @@
     "lint": "oxlint -c ../../.oxlintrc.jsonc .",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
-    "test": "jiti scripts/legal-republish.test.ts && jiti scripts/seed.ts --check && jiti scripts/seed-help.ts --check && jiti scripts/schema-drift.ts && jiti scripts/typegen-check.ts"
+    "test": "jiti scripts/__tests__/legal-republish.test.ts && jiti scripts/seed.ts --check && jiti scripts/seed-help.ts --check && jiti scripts/schema-drift.ts && jiti scripts/typegen-check.ts"
   },
   "dependencies": {
     "@sanity/document-internationalization": "catalog:",

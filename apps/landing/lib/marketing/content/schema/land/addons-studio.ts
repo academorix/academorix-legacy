@@ -3,7 +3,7 @@
  * (`/pricing/add-ons/showcase-studio`, `/shop`, `/operations`). Design source:
  * `academorix-design-canvases/landing-addons-canvas` (boards `LandAddOnShowcase*`, `LandAddOnShop*`,
  * `LandAddOnOperations*`). Each is `{ _type, _key, ...fields }` extending `SectionBase`, mirrored in
- * `apps/cms/schemaTypes/sections/land/addons-studio.ts` field for field and drawn by
+ * `apps/cms/src/constants/schema-types/sections/land/addons-studio.ts` field for field and drawn by
  * `apps/landing/components/land/sections/addons/{showcase-studio,shop,operations}`.
  *
  * Every word a visitor reads is a field here (the words are in `docs/land/addons-studio.ts`); the

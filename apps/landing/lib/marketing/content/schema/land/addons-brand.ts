@@ -3,7 +3,7 @@
  * (`/pricing/add-ons/own-domain`, `white-label`, `email-sender`, `whatsapp-number`; design source
  * `academorix-design-canvases/landing-addons-canvas`, boards `LandAddOn<Name>P1`, `P2`, phone parts).
  * Each is `{ _type, _key, ...fields }`; mirrored field for field in
- * `apps/cms/schemaTypes/sections/land/addons-brand.ts` and drawn by
+ * `apps/cms/src/constants/schema-types/sections/land/addons-brand.ts` and drawn by
  * `apps/landing/components/land/sections/addons/{own-domain,white-label,email-sender,whatsapp-number}`.
  *
  * Every word a visitor reads in these drawings is a field here (the drawn academy is the invented

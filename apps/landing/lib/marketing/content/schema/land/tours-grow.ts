@@ -4,7 +4,7 @@
  * /product/shop; boards canvas-v21-4 LandModule<Name>P1..Pn) that the capability template's types
  * (`schema/land/modules.ts`) cannot draw. Everything else on those pages uses the template's types.
  * Each extends `SectionBase` (eyebrow = the slashed label, title + titleMark, lede, anchor, tone);
- * mirrored in `apps/cms/schemaTypes/sections/land/tours-grow.ts`, drawn by
+ * mirrored in `apps/cms/src/constants/schema-types/sections/land/tours-grow.ts`, drawn by
  * `apps/landing/components/land/sections/tours-grow/`.
  *
  * - `growHero`      the page's own hero, words on the start side and the scene beside them: label

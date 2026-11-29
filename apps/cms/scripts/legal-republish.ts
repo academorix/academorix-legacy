@@ -6,7 +6,7 @@
  *
  * Why it exists: the site never serves a legal document or the /legal index from the dataset
  * (`apps/landing/lib/marketing/content/legal-pin.ts`), so the dataset's copies stay stale until someone
- * writes them. They still show in the Studio (read-only, `../schemaTypes/documents/repo-pinned.ts`),
+ * writes them. They still show in the Studio (read-only, `../src/constants/schema-types/documents/repo-pinned.ts`),
  * so they should say what the site says.
  *
  * What a document holds is exactly what the site serves, built the way the site builds it:

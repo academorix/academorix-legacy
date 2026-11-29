@@ -2,7 +2,7 @@
  * New section types of the "oversight" area of the 2026-11 redesign: the Academorix Oversight page
  * (`/oversight`, boards LandOversightP1–P4 and LandOversightPhoneP1–P5, canvas v43), in the
  * visitor's theme (ACA-2328), for sports authorities and federations, in beta by invitation. Each
- * is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in `apps/cms/schemaTypes/sections/land/oversight.ts` and
+ * is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in `apps/cms/src/constants/schema-types/sections/land/oversight.ts` and
  * drawn by `apps/landing/components/land/sections/oversight/`.
  *
  * Every word is here. The authority in the pictures is invented (the National Youth Sport

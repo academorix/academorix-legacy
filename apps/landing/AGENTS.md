@@ -51,7 +51,7 @@ styles/globals.css        imports brand tokens, theme, patterns, fonts, then lan
 public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled); the counts per
                           language (kept, missing, no longer on the site) come from scripts/land-i18n-missing.mjs
 public/shots/<area>/      product shots; public/photos/ the photo library
-apps/cms/schemaTypes/sections/land(.ts|/<area>.ts)   the Sanity mirror of every new section type (outside this app)
+apps/cms/src/constants/schema-types/sections/land(.ts|/<area>.ts)   the Sanity mirror of every new section type (outside this app)
 scripts/                  generators, guards and node tests (see Tests)
 ```
 
@@ -349,7 +349,7 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   seed-facing content changes. The owner runs the imports (`OWNER-CHECKLIST.md`, "Fifteen languages in Sanity").
 - **One list in four places:** `apps/landing/lib/i18n/locale.ts` (`LOCALE_META`), `WEBSITE_LOCALES` in
   `packages/academorix/api/src/website.ts`, `SITE_LOCALES` in `services/platform/website/locales.ts`, and
-  `apps/cms/env.ts` `LANGUAGES`; plus `next.config.mjs` and the Ops list `apps/ops/src/lib/website/site-languages.ts`.
+  `apps/cms/src/constants/env.ts` `LANGUAGES`; plus `next.config.mjs` and the Ops list `apps/ops/src/lib/website/site-languages.ts`.
   Page-level status in Ops covers all fifteen; the **wording** an Ops editor writes (promotion copy, status notes,
   provider wording, header button labels) stays `en`, `ar`, `ru`, and the other twelve read English (`asLocale`).
 - **Fonts.** Latin, Arabic and the Roboto Cyrillic fallback are self-hosted; Devanagari, Bengali, Malayalam, Han and the
@@ -494,7 +494,7 @@ Three scripts prove that a refactor moved nothing; each has a browserless `node:
   <slug>` lists what `ar` / `ru` still lack.
 - **Sanity:** `pnpm --filter @academorix/cms seed` writes the NDJSON import files (never touches the dataset; the
   owner runs the imports); `pnpm --filter @academorix/cms typegen` rewrites `lib/sanity/sanity.types.ts`. A new
-  section type goes in `schema/land/<area>.ts` and the Studio mirror `apps/cms/schemaTypes/sections/land/`.
+  section type goes in `schema/land/<area>.ts` and the Studio mirror `apps/cms/src/constants/schema-types/sections/land/`.
 - **Share-card assets:** `node scripts/gen-og-assets.mjs` (`og-assets.test.mjs` fails on drift).
 
 ## Never

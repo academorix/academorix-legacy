@@ -15,7 +15,7 @@ paths:
   own: [apps/landing]
   extra:
     - packages/academorix/cli/**
-    - apps/cms/schemaTypes/**
+    - apps/cms/src/constants/schema-types/**
     - pnpm-lock.yaml
     - packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs
     - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
@@ -136,7 +136,7 @@ legacy:
     - packages/figentra/forms/**
     - packages/figentra/iam/**
     - packages/figentra/theming/**
-    - apps/cms/schemaTypes/**
+    - apps/cms/src/constants/schema-types/**
     - pnpm-lock.yaml
     - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
     - packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs
@@ -146,7 +146,7 @@ legacy:
 notes:
   - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, so the landing redeploys with console, docs, operator and sites.
   - The optional PostHog, Meta, Google Ads and CRM_HANDOFF keys are read from Infisical only on a human run of the script; frontends.yml passes only the Sentry DSN and GA id above. The Sanity project id and dataset are fixed public values in the script.
-  - apps/cms/sanity.cli.ts typegen writes apps/landing/lib/sanity/sanity.types.ts, so a studio schema change can change this unit (the apps/cms/schemaTypes trigger).
+  - apps/cms/sanity.cli.ts typegen writes apps/landing/lib/sanity/sanity.types.ts, so a studio schema change can change this unit (the apps/cms/src/constants/schema-types trigger).
   - previews.yml runs the web preview on any PR touching packages/** or the lockfile, not only apps/landing (its header says landing changes only).
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
   - "Shadow mode (17 Nov): paths.extra gained packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). Not added because they are not build inputs: packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs (post-deploy smoke), packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs (a docs generator script run by hand), packages/academorix/cli/src/scripts/check/check-rtl.script.mjs and check-illustrations.mjs (lint checkers), packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs (postinstall installer)."

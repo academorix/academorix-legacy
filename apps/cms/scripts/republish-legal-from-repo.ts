@@ -30,8 +30,8 @@ import { LOCAL_DOCS } from "../../landing/lib/marketing/content/local";
 import type { Dictionary } from "../../landing/lib/marketing/content/translate";
 // The company-name rule (ACA-2113), shared with the web app's guard; typed by its `.d.mts`.
 import { documentViolations, legalTextStrings } from "../../landing/scripts/company-name-rule.mjs";
-import { apiVersion, dataset, projectId } from "../env";
-import { schemaTypes } from "../schemaTypes";
+import { apiVersion, dataset, projectId } from "../src/constants/env";
+import { schemaTypes } from "../src/constants/schema-types";
 import {
   REPUBLISH_IDS,
   buildTargets,

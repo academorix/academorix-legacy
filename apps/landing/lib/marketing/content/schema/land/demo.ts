@@ -1,7 +1,7 @@
 /**
  * The "demo" area of the 2026-11 redesign (`/demo`, boards LandDemo and LandDemoDone, and the
  * ACA-2344 design). The page opens with the `demoBooking` section (`../core.ts`), which gains the
- * optional `booking` words below (mirrored in `apps/cms/schemaTypes/sections/land/demo.ts`
+ * optional `booking` words below (mirrored in `apps/cms/src/constants/schema-types/sections/land/demo.ts`
  * as `demoBookingCopy` and drawn by `apps/landing/components/land/sections/demo/`). It adds one
  * section type, `demoCall` (how the 30 minutes are spent); the rest of the page is core sections.
  *

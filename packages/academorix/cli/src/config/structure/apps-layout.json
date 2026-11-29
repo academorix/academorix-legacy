@@ -145,7 +145,29 @@
           "name": "schema-types"
         }
       ],
-      "testsInto": ["scripts/"]
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/cms/scripts/__tests__/legal-republish.test.ts",
+          "from": "resolve(import.meta.dirname, \"..\", \"..\", \"web\", \"public\", \"i18n\")",
+          "to": "resolve(import.meta.dirname, \"..\", \"..\", \"..\", \"landing\", \"public\", \"i18n\")"
+        },
+        {
+          "file": "apps/landing/runway.yaml",
+          "from": "apps/cms/schemaTypes",
+          "to": "apps/cms/src/constants/schema-types"
+        },
+        {
+          "file": "apps/landing/AGENTS.md",
+          "from": "apps/cms/schemaTypes",
+          "to": "apps/cms/src/constants/schema-types"
+        },
+        {
+          "file": "apps/landing/components/land/README.md",
+          "from": "apps/cms/schemaTypes",
+          "to": "apps/cms/src/constants/schema-types"
+        }
+      ]
     },
     "oversight-mobile": {
       "rules": [

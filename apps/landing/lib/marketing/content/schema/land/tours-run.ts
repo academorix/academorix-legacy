@@ -5,7 +5,7 @@
  * `/product/messaging` (boards canvas-v21-4 LandModule{Payments,Finance,Coaching,App,Messaging}),
  * built with the template's types first. Each type is `{ _type, _key, ...fields }` extending
  * `SectionBase` (`anchor` is the product bar's topic id and is drawn as the section's id); mirrored
- * in `apps/cms/schemaTypes/sections/land/tours-run.ts` and drawn by
+ * in `apps/cms/src/constants/schema-types/sections/land/tours-run.ts` and drawn by
  * `apps/landing/components/land/sections/tours-run/`.
  *
  * - `runHero`  the template's `moduleHero` with what these boards add: the product's "by

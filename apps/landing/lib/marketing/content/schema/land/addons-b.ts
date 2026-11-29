@@ -4,7 +4,7 @@
  * the three phone parts of `landing-addons-canvas`). Each page has its own hero and its own
  * signature sections; "What you need", "Price by plan", "Questions" and "Related add-ons" are the
  * shared sections of `./addons`. Mirrored field for field in
- * `apps/cms/schemaTypes/sections/land/addons-b.ts`; drawn by
+ * `apps/cms/src/constants/schema-types/sections/land/addons-b.ts`; drawn by
  * `apps/landing/components/land/sections/addons/<slug>/`.
  *
  * The prices on these pages are never typed: the capsule and the table are written from the price

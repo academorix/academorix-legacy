@@ -20,7 +20,7 @@ sanity.config.ts        structure + presentation + document i18n (15 languages) 
 sanity.cli.ts           api, deployment, typegen config
 env.ts                  project id, dataset, the fifteen languages (LANGUAGES), preview origin
 structure.ts            desk: Pages · Sports · Solutions · Resources · Legal (per language: EN, AR, RU, then "More languages (Beta)") · Settings (singletons)
-presentation/resolve.ts document → landing URL (mirrors pathOf() in the landing)
+src/functions/presentation/resolve.ts document → landing URL (mirrors pathOf() in the landing)
 schemaTypes/
   documents/            page, sport, solution, resource, legal, navigation (+ nav menu / featured rails), site-settings.ts,
                         library.ts (post, caseStudy, template, webinar, changelogEntry, helpArticle + richText)
@@ -72,11 +72,11 @@ documents. Ids that look like `page-home-ar`, `page-home-zh-hans`, `translation-
 /legal index (`page-legal` and its translations) from `docs/policies/legal/v1.0.1` in the repo, never from the
 dataset (`apps/landing/lib/marketing/content/legal-pin.ts`). The Studio keeps them visible but read-only:
 no edit, create, publish, unpublish, discard, duplicate or delete, and a "Read-only: from repo" badge
-(`schemaTypes/documents/repo-pinned.ts`). A legal change is a new `docs/policies/legal/vX` approved by the
+(`src/constants/schema-types/documents/repo-pinned.ts`). A legal change is a new `docs/policies/legal/vX` approved by the
 owner; `scripts/republish-legal-from-repo.ts` (the owner runs it, dry-run first) brings the dataset's
 copies back in line with the repo: the terms, privacy policy, DPA, cookie policy, delete-account page
 and the /legal index in English, Arabic and Russian, built exactly as the site serves them
-(`scripts/legal-republish.ts`, tested offline by `scripts/legal-republish.test.ts`). The dry run prints
+(`scripts/legal-republish.ts`, tested offline by `scripts/__tests__/legal-republish.test.ts`). The dry run prints
 every field that differs; the write publishes the changed documents in one transaction.
 
 ```bash

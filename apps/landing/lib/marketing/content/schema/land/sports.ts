@@ -2,7 +2,7 @@
  * Section types of the "sports" area of the 2026-11 redesign (canvas v43, batch v21-4): the sports
  * index (`/sports`, board LandSports v2) and the sport pages (`/sports/[slug]`, one board per
  * sport, every page on the same anatomy). Each is `{ _type, _key, ...fields }` extending
- * `SectionBase`; mirrored in `apps/cms/schemaTypes/sections/land/sports.ts`, drawn by
+ * `SectionBase`; mirrored in `apps/cms/src/constants/schema-types/sections/land/sports.ts`, drawn by
  * `apps/landing/components/land/sections/sports/`.
  *
  * A sport page reads, top to bottom: `sportPageHero`, six `sportTopic` rows (the product bar's

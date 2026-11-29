@@ -3,7 +3,7 @@
  * hubs, the article, playbook and template pages, `/legal`), canvas v43 boards LandResources,
  * LandResourcesChangelog, LandArticle, LandPlaybook and LandTemplateDetail. Each is
  * `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in
- * `apps/cms/schemaTypes/sections/land/library.ts` and drawn by
+ * `apps/cms/src/constants/schema-types/sections/land/library.ts` and drawn by
  * `apps/landing/components/land/sections/library/`.
  *
  * The hubs keep the earlier `libraryList` type (`../library.ts`); its presentation is this area's.

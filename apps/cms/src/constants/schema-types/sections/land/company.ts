@@ -22,7 +22,7 @@ import {
   PRESS_MARKS,
   PRESS_PATTERNS,
   PRESS_TYPE_FACES,
-} from "../../../../landing/lib/marketing/content/schema/land/company";
+} from "../../../../../../landing/lib/marketing/content/schema/land/company";
 import { ICONS, SHIP_STATUSES } from "../../lists";
 import { playerCardFields, playerCardLabelFields } from "./home";
 

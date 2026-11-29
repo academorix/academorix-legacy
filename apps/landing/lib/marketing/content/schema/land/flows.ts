@@ -1,7 +1,7 @@
 /**
  * New section types of the "flows" area of the 2026-11 redesign. Each is `{ _type, _key, ...fields }`
  * extending `SectionBase`; add it to the union below, mirror it in
- * `apps/cms/schemaTypes/sections/land/flows.ts` and give it a component in
+ * `apps/cms/src/constants/schema-types/sections/land/flows.ts` and give it a component in
  * `apps/landing/components/land/sections/flows/`.
  *
  * `statusBoard` is the design of the system status page (boards LandStatus, LandStatusIncident).

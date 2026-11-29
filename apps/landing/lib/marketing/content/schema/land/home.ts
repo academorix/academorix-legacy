@@ -1,6 +1,6 @@
 /**
  * New section types of the "home" area of the 2026-11 redesign. Each is `{ _type, _key, ...fields }`
- * extending `SectionBase`; mirrored in `apps/cms/schemaTypes/sections/land/home.ts`, drawn by
+ * extending `SectionBase`; mirrored in `apps/cms/src/constants/schema-types/sections/land/home.ts`, drawn by
  * `apps/landing/components/land/sections/home/`.
  *
  * The home's other sections keep their earlier types (`personaHero`, `sportSwitcher`,

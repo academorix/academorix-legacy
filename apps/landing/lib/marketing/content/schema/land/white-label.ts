@@ -1,7 +1,7 @@
 /**
  * New section types of the "white-label" area of the 2026-11 redesign (`/white-label`). Each is
  * `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in
- * `apps/cms/schemaTypes/sections/land/white-label.ts` and drawn by
+ * `apps/cms/src/constants/schema-types/sections/land/white-label.ts` and drawn by
  * `apps/landing/components/land/sections/white-label/`.
  *
  * Product screens are captured from the board (`ProductShot`, drawn live by the kit's `<Shot>`); the

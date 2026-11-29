@@ -13,7 +13,7 @@ import { resolve } from "node:path";
 import { extractSchema } from "@sanity/schema/_internal";
 import { createSchema } from "sanity";
 
-import { schemaTypes } from "../schemaTypes";
+import { schemaTypes } from "../src/constants/schema-types";
 
 const schema = createSchema({ name: "academorix-web", types: schemaTypes });
 const extracted = extractSchema(schema, { enforceRequiredFields: true });

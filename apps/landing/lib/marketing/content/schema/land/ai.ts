@@ -2,7 +2,7 @@
  * New section types of the "ai" area of the 2026-11 redesign (`/ai`, Academorix AI, boards
  * LandAIPageP1 to P3, canvas v43, with the AI journey session's hero carousel and scroll journey
  * restored in place of the static hero and phases). Each is `{ _type, _key, ...fields }` extending `SectionBase`;
- * mirrored field for field in `apps/cms/schemaTypes/sections/land/ai.ts` and drawn by
+ * mirrored field for field in `apps/cms/src/constants/schema-types/sections/land/ai.ts` and drawn by
  * `apps/landing/components/land/sections/ai/`.
  *
  * Numbers are never typed: the document builds every figure (credits, video hours, prices, packs,

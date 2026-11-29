@@ -1,7 +1,7 @@
 /**
  * New section types of the "apps" area of the 2026-11 redesign: the page `/download` (canvas
  * v43 boards LandDownload and LandDownloadStates). Each is `{ _type, _key, ...fields }`
- * extending `SectionBase`; mirrored in `apps/cms/schemaTypes/sections/land/apps.ts` and drawn by
+ * extending `SectionBase`; mirrored in `apps/cms/src/constants/schema-types/sections/land/apps.ts` and drawn by
  * `apps/landing/components/land/sections/apps/`.
  *
  * Download and store links never live in content: they come from the site config (`APP_LINKS`,

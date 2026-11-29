@@ -2,7 +2,7 @@
  * New section types of the "pricing" area of the 2026-11 redesign, and the shapes of the optional
  * fields the redesign adds to the five pricing sections of `../pricing.ts` (each of those sections
  * gains one optional field whose type lives here). Mirrored in
- * `apps/cms/schemaTypes/sections/land/pricing.ts`; components in
+ * `apps/cms/src/constants/schema-types/sections/land/pricing.ts`; components in
  * `apps/landing/components/land/sections/pricing/`.
  *
  * Numbers never live here: prices, allowances and counts come from the price book and the pricing

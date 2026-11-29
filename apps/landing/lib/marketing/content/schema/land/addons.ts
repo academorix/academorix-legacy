@@ -2,7 +2,7 @@
  * New section types of the "addons" area of the 2026-11 redesign: the sixteen add-on pages at
  * `/pricing/add-ons/<slug>` (design source: `academorix-design-canvases/landing-addons-canvas`).
  * Each is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in
- * `apps/cms/schemaTypes/sections/land/addons.ts` and drawn by
+ * `apps/cms/src/constants/schema-types/sections/land/addons.ts` and drawn by
  * `apps/landing/components/land/sections/addons/` (see its README for the pattern).
  *
  * One document per add-on: a `page` document with slug `add-on-<slug>` and path

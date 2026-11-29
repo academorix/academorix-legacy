@@ -1,7 +1,7 @@
 /**
  * New section types of the "modules" area of the 2026-11 redesign: the capability page template
  * (board LandModuleTemplate, section patterns on LandSectionCraft, pages redrawn on canvas-v21-3).
- * Mirror: apps/cms/schemaTypes/sections/land/modules.ts. Components:
+ * Mirror: apps/cms/src/constants/schema-types/sections/land/modules.ts. Components:
  * apps/landing/components/land/sections/modules/. Every type extends `SectionBase` (eyebrow, title,
  * titleMark, lede, anchor, tone): `eyebrow` is the small slashed label over a title, `anchor` is the
  * product bar's topic id (kit/pages.json) and is drawn as the section's id.

@@ -2,7 +2,7 @@
  * New section types of the "trust" area of the 2026-11 redesign (`/trust`, the trust centre), and
  * the residency map that the existing `dataResidency` section carries in its optional `map` field.
  * Each section is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in
- * `apps/cms/schemaTypes/sections/land/trust.ts` and drawn by
+ * `apps/cms/src/constants/schema-types/sections/land/trust.ts` and drawn by
  * `apps/landing/components/land/sections/trust/`.
  *
  * Facts that live in code are never typed here: a data region's cloud region, whether it is live or

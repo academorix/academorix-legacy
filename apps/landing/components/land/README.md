@@ -51,7 +51,7 @@ produced by string dictionaries (`translate.ts`: English text → translation, e
    registries.
 2. **Types.** An existing section type keeps its type. A new one goes in
    `schema/land/<area>.ts` (extends `SectionBase`, add it to that file's union) and in
-   `apps/cms/schemaTypes/sections/land/<area>.ts` (same fields, built with `../../helpers`; push
+   `apps/cms/src/constants/schema-types/sections/land/<area>.ts` (same fields, built with `../../helpers`; push
    it into `SECTIONS`). Prefer the generic types before inventing one: `hero` (now with `shot`,
    `photo`, `note`), `featureRow`, `featureGrid`, `linkGrid`, `facts`, `faq`, `cta`, `prose`,
    `table`, `comparison`, `anchorNav`, `moduleGrid`, `productBand`.
@@ -485,7 +485,7 @@ proof", "Languages tooling"); what a kit author needs to know is here.
   so every page of a group agrees and every language reads its own words. A page outside a group draws nothing. Styles:
   `styles/land/related.css` and `.lk-next-card` in `land.css` (hover, pressed, focus).
 - **Kanban data.** `board: KanbanBoard` on a module hero or module figure (schema `schema/land/modules.ts`, Studio mirror
-  `apps/cms/schemaTypes/sections/land/modules.ts`). The `shot` stays as the fallback. A card that moved sets `moveFrom`
+  `apps/cms/src/constants/schema-types/sections/land/modules.ts`). The `shot` stays as the fallback. A card that moved sets `moveFrom`
   (the zero-based column it came from). Heights are fixed, so the glide never shifts the page.
 - **Enter runtime hooks for kit authors.** Mark a block `data-ld-enter` (or `data-ld-enter="mark"` for the app mark) to
   get the card entrance; `data-ld-still` to opt a part out (also used by the runtime's chrome list); `data-ld-nocount` on a

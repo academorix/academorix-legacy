@@ -1,5 +1,5 @@
 /**
- * The legal republish's mapping, offline (no network, no token): `jiti scripts/legal-republish.test.ts`
+ * The legal republish's mapping, offline (no network, no token): `jiti scripts/__tests__/legal-republish.test.ts`
  * (part of `pnpm --filter @academorix/cms test`). It builds the 18 documents from the repo as
  * the command does (`./republish-legal-from-repo.ts`) and checks what they hold, the per-field
  * diff and the transaction the write would commit.
@@ -11,17 +11,17 @@ import { test } from "node:test";
 
 import { createSchema } from "sanity";
 
-import { toDictionary } from "../../landing/lib/marketing/content/dictionaries";
-import { LOCAL_DOCS } from "../../landing/lib/marketing/content/local";
-import { LEGAL_V1 } from "../../landing/lib/marketing/content/docs/legal-v1.generated";
-import type { Dictionary } from "../../landing/lib/marketing/content/translate";
+import { toDictionary } from "../../../landing/lib/marketing/content/dictionaries";
+import { LOCAL_DOCS } from "../../../landing/lib/marketing/content/local";
+import { LEGAL_V1 } from "../../../landing/lib/marketing/content/docs/legal-v1.generated";
+import type { Dictionary } from "../../../landing/lib/marketing/content/translate";
 // The company-name rule (ACA-2113), shared with the web app's guard; typed by its `.d.mts`.
 import {
   COMPANY_NAME,
   documentViolations,
   legalTextStrings,
-} from "../../landing/scripts/company-name-rule.mjs";
-import { schemaTypes } from "../schemaTypes";
+} from "../../../landing/scripts/company-name-rule.mjs";
+import { schemaTypes } from "../../src/constants/schema-types";
 import {
   REPUBLISH_IDS,
   buildTargets,
@@ -32,9 +32,9 @@ import {
   targetProblems,
   type LiveDoc,
   type Target,
-} from "./legal-republish";
+} from "../legal-republish";
 
-const I18N = resolve(import.meta.dirname, "..", "..", "web", "public", "i18n");
+const I18N = resolve(import.meta.dirname, "..", "..", "..", "landing", "public", "i18n");
 const dictionary = (l: string): Dictionary => {
   const dict = toDictionary(JSON.parse(readFileSync(resolve(I18N, `${l}.json`), "utf8")));
   assert.ok(dict, `${l}.json is a dictionary`);

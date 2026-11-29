@@ -2,7 +2,7 @@
  * New section types of the "integrations" area of the 2026-11 redesign: the directory
  * `/integrations` (board LandIntegrations, canvas v21-4) and one page per provider at
  * `/integrations/<slug>` (board LandIntegrationDetail, worked on QuickBooks). Mirror:
- * `apps/cms/schemaTypes/sections/land/integrations.ts`; drawn by
+ * `apps/cms/src/constants/schema-types/sections/land/integrations.ts`; drawn by
  * `apps/landing/components/land/sections/integrations/`.
  *
  * Which providers exist, their category, status and mark come from the product's catalogue

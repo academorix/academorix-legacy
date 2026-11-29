@@ -3,7 +3,7 @@
 Written before building, 2026-11-14. The brief asked for these notes in `components/marketing/ai/`;
 they live here because `components/marketing` is deleted at the end of the landing revamp and the
 new page is built in the "ai" area slots of the 2026-11 foundation (`components/land/sections/ai`,
-`lib/marketing/content/{schema,docs,ar,ru}/land/ai.ts`, `apps/cms/schemaTypes/sections/land/ai.ts`,
+`lib/marketing/content/{schema,docs,ar,ru}/land/ai.ts`, `apps/cms/src/constants/schema-types/sections/land/ai.ts`,
 `styles/land/ai.css`), handed over by the landing revamp session.
 
 ## 1. Today's `/ai` page, and what is weak

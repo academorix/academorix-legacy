@@ -1,7 +1,7 @@
 /**
  * New section types of the "founding" area of the 2026-11 redesign (`/founding`, the founding
  * academies offer). Each is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in
- * `apps/cms/schemaTypes/sections/land/founding.ts` and drawn by
+ * `apps/cms/src/constants/schema-types/sections/land/founding.ts` and drawn by
  * `apps/landing/components/land/sections/founding/`.
  *
  * Numbers are never typed: the offer's free months, places and notice come from the founding offer's

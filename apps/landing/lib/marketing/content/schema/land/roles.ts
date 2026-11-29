@@ -1,7 +1,7 @@
 /**
  * New section types of the "roles" area of the 2026-11 redesign (the role pages under
  * `/solutions/<role>` and the `/solutions` index). Each is `{ _type, _key, ...fields }` extending
- * `SectionBase`; mirrored in `apps/cms/schemaTypes/sections/land/roles.ts`, drawn by
+ * `SectionBase`; mirrored in `apps/cms/src/constants/schema-types/sections/land/roles.ts`, drawn by
  * `apps/landing/components/land/sections/roles/`.
  *
  * The solution pages keep their earlier types too (`solutionHero`, `painOutcome`, `jobs`,

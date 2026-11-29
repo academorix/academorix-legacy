@@ -21,7 +21,7 @@ import { createSchema } from "sanity";
 
 import { NAV } from "../../console/src/components/dashboard/nav";
 import { PAGE_HELP, RELATED_ROUTES } from "../../console/src/components/dashboard/help/registry";
-import { schemaTypes } from "../schemaTypes";
+import { schemaTypes } from "../src/constants/schema-types";
 import { validateDocument } from "./validate";
 
 declare global {

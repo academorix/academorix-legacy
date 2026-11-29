@@ -1,7 +1,7 @@
 /**
  * New section types of the "safety" area of the 2026-11 redesign (`/safety`, boards
  * LandSafetyPageP1 to P4, canvas v43). Each is `{ _type, _key, ...fields }` extending
- * `SectionBase`; mirrored in `apps/cms/schemaTypes/sections/land/safety.ts` and drawn by
+ * `SectionBase`; mirrored in `apps/cms/src/constants/schema-types/sections/land/safety.ts` and drawn by
  * `apps/landing/components/land/sections/safety/`.
  *
  * The page keeps the earlier `ratioGuard`, `autonomyLadder` and `dataProtection` types (they still

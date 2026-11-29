@@ -21,7 +21,7 @@ import UsersIcon from "@sanity/icons/Users";
 import type { ComponentType } from "react";
 import type { StructureBuilder, StructureResolver } from "sanity/structure";
 
-import { DESK_MAIN_LANGUAGES, LANGUAGES } from "./env";
+import { DESK_MAIN_LANGUAGES, LANGUAGES } from "../constants/env";
 
 type Language = (typeof LANGUAGES)[number];
 const MAIN = LANGUAGES.filter((l) => DESK_MAIN_LANGUAGES.includes(l.id));

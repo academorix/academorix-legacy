@@ -55,6 +55,20 @@ export namespace identity {
         nextCursor: string | null
     }
 
+    export interface AddDeviceKeyRequest {
+        idempotencyKey: string
+        purpose: DeviceProofPurpose
+        /**
+         * A name the person gives this device ("Work phone"); at most 60 characters.
+         */
+        label?: string
+
+        /**
+         * RegistrationResponseJSON from the platform passkey API.
+         */
+        response: NativePasskeyRegistrationWire
+    }
+
     export type ApiKeyAccess = "read" | "write"
 
     export interface ApiKeyList {
@@ -300,6 +314,47 @@ export namespace identity {
 
         userId: string
     }
+
+    export interface DeviceKeyOptionsRequest {
+        purpose: DeviceProofPurpose
+    }
+
+    export interface DeviceKeyOptionsResponse {
+        /**
+         * PublicKeyCredentialCreationOptionsJSON: hand it to the platform passkey API as is.
+         */
+        options: PasskeyCreationOptionsWire
+    }
+
+    export interface DeviceKeyWire {
+        /**
+         * The WebAuthn credential id (base64url): the handle to revoke this key by.
+         */
+        credentialId: string
+
+        purpose: DeviceProofPurpose
+        label: string | null
+        createdAt: string
+        lastUsedAt: string | null
+        /**
+         * The platform's attestation format (`none`, `apple`, `android-key`, `packed` ...).
+         */
+        attestationFormat: string
+
+        /**
+         * False for `none` (a browser usually gives none): never "ok" for a missing attestation.
+         */
+        attestationVerified: boolean
+
+        /**
+         * `singleDevice`: the key never leaves this device; `multiDevice`: a synced passkey.
+         */
+        deviceType: string
+
+        backedUp: boolean
+    }
+
+    export type DeviceProofPurpose = "oversight" | "workforce"
 
     export interface DiscoverWire {
         /**
@@ -1088,6 +1143,7 @@ export namespace identity {
             this.academySignIns = this.academySignIns.bind(this)
             this.academySsoDomain = this.academySsoDomain.bind(this)
             this.acceptAuthorityInvitation = this.acceptAuthorityInvitation.bind(this)
+            this.addDeviceKey = this.addDeviceKey.bind(this)
             this.authorityInvitation = this.authorityInvitation.bind(this)
             this.authorityMe = this.authorityMe.bind(this)
             this.authorityMembers = this.authorityMembers.bind(this)
@@ -1104,6 +1160,7 @@ export namespace identity {
             this.dataExportStatus = this.dataExportStatus.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
+            this.deviceKeyOptions = this.deviceKeyOptions.bind(this)
             this.discoverSignIn = this.discoverSignIn.bind(this)
             this.exchangeCustomHostCode = this.exchangeCustomHostCode.bind(this)
             this.exchangeDesktop = this.exchangeDesktop.bind(this)
@@ -1114,6 +1171,7 @@ export namespace identity {
             this.getOrganizationSso = this.getOrganizationSso.bind(this)
             this.inviteAuthorityMember = this.inviteAuthorityMember.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
+            this.listDeviceKeys = this.listDeviceKeys.bind(this)
             this.lockMySession = this.lockMySession.bind(this)
             this.lockOperatorAuthority = this.lockOperatorAuthority.bind(this)
             this.lookup = this.lookup.bind(this)
@@ -1135,6 +1193,7 @@ export namespace identity {
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
+            this.removeDeviceKey = this.removeDeviceKey.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
@@ -1214,6 +1273,27 @@ export namespace identity {
         name: string
     }
 }
+        }
+
+        /**
+         * `POST /identity/me/device-keys` — verify and store the key the platform made.
+         */
+        public async addDeviceKey(params: AddDeviceKeyRequest): Promise<DeviceKeyWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                label:    params.label,
+                purpose:  params.purpose,
+                response: params.response,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/device-keys`, JSON.stringify(body), {headers})
+            return await resp.json() as DeviceKeyWire
         }
 
         /**
@@ -1420,6 +1500,15 @@ export namespace identity {
         }
 
         /**
+         * `POST /identity/me/device-keys/options` — creation options for binding this device.
+         */
+        public async deviceKeyOptions(params: DeviceKeyOptionsRequest): Promise<DeviceKeyOptionsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/device-keys/options`, JSON.stringify(params))
+            return await resp.json() as DeviceKeyOptionsResponse
+        }
+
+        /**
          * `POST /public/sign-in/discover` — email-first home-realm discovery. Public and rate-limited;
          * the answer is `methods` whenever the address has no single sign-on here (unknown address,
          * no account, another realm's domain), so it never says whether an account exists.
@@ -1544,6 +1633,26 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/api-keys`)
             return await resp.json() as ApiKeyList
+        }
+
+        /**
+         * `GET /identity/me/device-keys?purpose=` — the person's own live keys for a purpose.
+         */
+        public async listDeviceKeys(params: {
+    purpose: DeviceProofPurpose
+}): Promise<{
+    keys: DeviceKeyWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                purpose: String(params.purpose),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/device-keys`, undefined, {query})
+            return await resp.json() as {
+    keys: DeviceKeyWire[]
+}
         }
 
         public async lockMySession(params: LockSessionRequest): Promise<{
@@ -1832,6 +1941,26 @@ export namespace identity {
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/authority/members/${encodeURIComponent(userId)}`)
+            return await resp.json() as {
+    removed: boolean
+}
+        }
+
+        /**
+         * `DELETE /identity/me/device-keys/:credentialId?purpose=` — revoke one of the person's own keys.
+         */
+        public async removeDeviceKey(credentialId: string, params: {
+    purpose: DeviceProofPurpose
+}): Promise<{
+    removed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                purpose: String(params.purpose),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/identity/me/device-keys/${encodeURIComponent(credentialId)}`, undefined, {query})
             return await resp.json() as {
     removed: boolean
 }

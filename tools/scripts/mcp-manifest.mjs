@@ -45,8 +45,16 @@
 //                 may read (`sessions[].id`), derived from the endpoint's answer schema by
 //                 `outputAllowList` (services/insights/assistant/security/tool-output.ts): no
 //                 special, secret or personal field, no person's name, contact, free text, secret,
-//                 link, picture or health word, nothing the schema can't show. A declaration's own
-//                 `tool.fields` may only narrow it (`outputSource` says which).
+//                 link, picture or health word, nothing on a never line (`pickupList`), and a bare
+//                 `name` / `title` only on a thing staff label (`teams[].name`, never a visitor's
+//                 `name` or `taggedAthletes[].name`), nothing the schema can't show. A
+//                 declaration's own `tool.fields` may only narrow it (`outputSource` says which).
+//
+// A write whose handler reaches the Messages service (lib/messaging-facts.mjs) is refused as
+// `message_send`, and a write that reaches people outside the app (`external_communication`) and
+// takes free text the model would write (a note, body, subject, message, title …) as
+// `channel_text` (`channelWriteRefusal`, security/safety-lines.ts): message sends and bodies are
+// never tools or channel content.
 //
 // A row whose arguments name a tenant, an academy or a scope (`scopeId`, `scopePath`, `academy` …,
 // the deputy rule `tenantArgumentPaths`) is refused as `tenant_argument`: the academy and scope
@@ -57,17 +65,21 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { tenantArgumentPaths } from "../../services/insights/assistant/security/deputy-rules.ts";
 import {
+  channelWriteRefusal,
   rowService,
   toolKind,
   toolRowRefusal,
 } from "../../services/insights/assistant/security/safety-lines.ts";
-import {
-  outputAllowList,
-  outputFieldRefusal,
-} from "../../services/insights/assistant/security/tool-output.ts";
 import { CATALOGUE_PATH, parseRiskTable } from "./action-catalogue.mjs";
 import { declaredIndex, readDeclarations } from "./lib/declaration-facts.mjs";
 import { loadTypeScript } from "./lib/handler-facts.mjs";
+import { createMessagingReader } from "./lib/messaging-facts.mjs";
+
+// tool-output.ts imports its sibling (safety-lines) without an extension, as the services do:
+// register the resolver first (ts-resolve.mjs), then load it.
+await import("./ts-resolve.mjs");
+const { fieldPathRefusal, outputAllowList } =
+  await import("../../services/insights/assistant/security/tool-output.ts");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -416,23 +428,17 @@ export function tenantInputPaths(schema) {
 }
 
 /**
- * The fields of an allow-list that cross a line on their own: a path with a key `outputFieldRefusal`
- * refuses (without the place an answer schema would add). Pure; `classes` as `fieldClassSets`.
+ * The fields of an allow-list that cross a line where they sit: `fieldPathRefusal` judges each key
+ * with the place its parent gives it (`taggedAthletes[].name` is a person's, `teams[].name` a
+ * label; at the top, the endpoint's name says: `checkInVisitor`'s `name` is a person's). Without
+ * the siblings an answer schema would add. Pure; `classes` as `fieldClassSets`, `endpoint` the
+ * endpoint's name (the catalogue row's `name`).
  */
-export function refusedFields(fields, classes = EMPTY_CLASSES) {
+export function refusedFields(fields, classes = EMPTY_CLASSES, endpoint = null) {
   const out = [];
   for (const f of fields) {
-    if (typeof f !== "string" || !f) {
-      out.push({ field: String(f), refusal: "not_a_path" });
-      continue;
-    }
-    for (const key of f.replace(/\[\]/g, "").split(".")) {
-      const r = outputFieldRefusal(key, classes);
-      if (r) {
-        out.push({ field: f, refusal: r });
-        break;
-      }
-    }
+    const r = typeof f === "string" ? fieldPathRefusal(f, classes, endpoint) : "not_a_path";
+    if (r) out.push({ field: String(f), refusal: r });
   }
   return out;
 }
@@ -582,6 +588,8 @@ const EMPTY_CLASSES = { special: new Set(), personal: new Set() };
  *   fieldClasses  the parsed docs/privacy/field-classes.json
  *   riskTable     permission -> level (for the listing permission of a multi-key row)
  *   docs          (inventoryRow) => the handler's JSDoc text, or null
+ *   sendsMessages (inventoryRow) => whether its handler reaches the Messages service
+ *                 (lib/messaging-facts.mjs; true when it can't be read), asked for writes only
  *   inputs        Map key -> { schema } (converted meta.input JSON Schema) or { error }
  *   hand          { tools, permissions } from readHandTools, or { error }, or null (no hand rows)
  *   handSpecs     what the hand tools' source can't say (HAND_TOOLS)
@@ -594,6 +602,7 @@ export function buildManifest({
   fieldClasses = {},
   riskTable = {},
   docs = () => null,
+  sendsMessages = () => false,
   inputs = new Map(),
   hand = null,
   handSpecs = HAND_TOOLS,
@@ -691,7 +700,24 @@ export function buildManifest({
       continue;
     }
 
-    const allow = outputAllowList(wire?.response, sets);
+    const channel = channelWriteRefusal({
+      write: row.write,
+      effects,
+      input,
+      sendsMessages: row.write === true && sendsMessages(wire ?? null),
+    });
+    if (channel) {
+      refused[channel] = (refused[channel] ?? 0) + 1;
+      if (declaresTool)
+        fail(
+          row.key,
+          "denylist",
+          `${row.key} declares an AI tool but it is a channel write (${channel}): message sends and bodies are never tools.`,
+        );
+      continue;
+    }
+
+    const allow = outputAllowList(wire?.response, sets, row.name);
     for (const [why, n] of Object.entries(allow.dropped))
       outputDropped[why] = (outputDropped[why] ?? 0) + n;
     let fields = allow.fields;
@@ -941,9 +967,11 @@ function handRows({ hand, handSpecs, byKey, fail }) {
 /**
  * The rows of a manifest (the committed file, say) that the catalogue and the safety lines would
  * not let be tools: a hand edit that adds a refused row, or a row left behind; a row whose
- * arguments name a tenant or scope; a row without an output allow-list, or one naming a field that
- * crosses a line, or (with `inventory`) a field outside the allow-list its answer schema gives.
- * Pure.
+ * arguments name a tenant or scope; a write that reaches people outside the app with free text
+ * (`channel_text`); a row without an output allow-list, or one naming a field that crosses a line
+ * where it sits, or (with `inventory`) a field outside the allow-list its answer schema gives.
+ * Pure. (A write whose handler reaches Messages is caught by the stale check: the rebuilt
+ * manifest leaves it out.)
  */
 export function refusedRows(doc, catalogue, fieldClasses = {}, inventory = null) {
   const byKey = new Map(catalogue.actions.map((a) => [a.key, a]));
@@ -965,11 +993,15 @@ export function refusedRows(doc, catalogue, fieldClasses = {}, inventory = null)
     else if (toolKind(row) === null) out.push({ key: a.key, refusal: "not_tool_kind" });
     else if (a.tool?.default !== false) out.push({ key: a.key, refusal: "on_by_default" });
     else if (tenantInputPaths(a.input).length) out.push({ key: a.key, refusal: "tenant_argument" });
+    else if (channelWriteRefusal({ write: row.write, effects: a.effects ?? [], input: a.input }))
+      out.push({ key: a.key, refusal: "channel_text" });
     else if (!Array.isArray(a.tool?.fields)) out.push({ key: a.key, refusal: "fields_missing" });
-    else if (refusedFields(a.tool.fields, sets).length)
+    else if (refusedFields(a.tool.fields, sets, row.name).length)
       out.push({ key: a.key, refusal: "field_refused" });
     else if (wireByKey) {
-      const allowed = new Set(outputAllowList(wireByKey.get(a.key)?.response, sets).fields);
+      const allowed = new Set(
+        outputAllowList(wireByKey.get(a.key)?.response, sets, row.name).fields,
+      );
       if (a.tool.fields.some((f) => !allowed.has(f)))
         out.push({ key: a.key, refusal: "field_refused" });
     }
@@ -1053,6 +1085,15 @@ export function handlerDocReader(repoRoot, ts) {
   };
 }
 
+/**
+ * Whether an inventory row's handler reaches the Messages service (lib/messaging-facts.mjs): true
+ * when its source can't be read (fail closed).
+ */
+export function messagingSendsReader(repoRoot, ts) {
+  const sends = createMessagingReader(ts, { root: repoRoot });
+  return (wire) => sends(wire?.source ?? "");
+}
+
 /** Read every input from disk and build the manifest. Returns { doc, errors }. */
 export async function buildFromDisk(repoRoot = root) {
   const catalogue = readJson(join(repoRoot, CATALOGUE_PATH));
@@ -1083,6 +1124,7 @@ export async function buildFromDisk(repoRoot = root) {
     fieldClasses,
     riskTable,
     docs: handlerDocReader(repoRoot, ts),
+    sendsMessages: messagingSendsReader(repoRoot, ts),
     inputs,
     hand,
     pkg: { name: pkgJson.name, version: pkgJson.version },

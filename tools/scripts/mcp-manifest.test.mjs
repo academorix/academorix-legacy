@@ -722,7 +722,16 @@ test("refusedRows catches a tenant argument, a missing allow-list and a field th
   assert.deepEqual(one({ input, tool: { default: false } }), [
     { key: ok.key, refusal: "fields_missing" },
   ]);
-  for (const added of ["guardians[].email", "athleteName", "lines[].note", "photoUrl", "token"])
+  for (const added of [
+    "guardians[].email",
+    "athleteName",
+    "lines[].note",
+    "photoUrl",
+    "token",
+    "taggedAthletes[].name",
+    "arrivals[].pickupList[].name",
+    "items[].title",
+  ])
     assert.deepEqual(
       one({ input, tool: { default: false, fields: ["id", added] } }),
       [{ key: ok.key, refusal: "field_refused" }],
@@ -739,6 +748,30 @@ test("refusedRows catches a tenant argument, a missing allow-list and a field th
   assert.deepEqual(refusedRows(doc(["id", "capacity"]), catalogue, {}, inventory), [
     { key: ok.key, refusal: "field_refused" },
   ]);
+});
+
+test("refusedRows catches a hand-added channel write (free text to people outside the app)", () => {
+  const send = row({ name: "sendPlan", write: true, risk: "L2", idempotency: "required" });
+  const catalogue = { actions: [send] };
+  const action = (effects, properties) => ({
+    key: send.key,
+    source: "generated",
+    effects,
+    input: { type: "object", properties },
+    tool: { default: false, fields: ["id"] },
+  });
+  const ext = ["external_communication"];
+  assert.deepEqual(
+    refusedRows(
+      { actions: [action(ext, { id: { type: "string" }, note: { type: "string" } })] },
+      catalogue,
+    ),
+    [{ key: send.key, refusal: "channel_text" }],
+  );
+  assert.deepEqual(
+    refusedRows({ actions: [action(ext, { id: { type: "string" } })] }, catalogue),
+    [],
+  );
 });
 
 // ---- output allow-lists and tenant arguments (ACA-2721) -------------------------------------
@@ -759,6 +792,31 @@ test("tenantInputPaths finds a tenant, academy or scope argument at any depth", 
     }),
     ["scopePath", "filter.academyId", "rows[].tenant_id"],
   );
+});
+
+test("refusedFields judges a bare name or title by where it sits (the ACA-2721 verify)", () => {
+  assert.deepEqual(
+    refusedFields(
+      [
+        "taggedAthletes[].name",
+        "teams[].name",
+        "arrivals[].pickupList[].isGuardian",
+        "matches[].name",
+      ],
+      undefined,
+      "walkInLookupEndpoint",
+    ),
+    [
+      { field: "taggedAthletes[].name", refusal: "person_name" },
+      { field: "arrivals[].pickupList[].isGuardian", refusal: "safety_line" },
+      { field: "matches[].name", refusal: "person_name" },
+    ],
+  );
+  // At the top, the endpoint's name says: a visitor's name is a person's, a venue's a label.
+  assert.deepEqual(refusedFields(["name"], undefined, "checkInVisitor"), [
+    { field: "name", refusal: "person_name" },
+  ]);
+  assert.deepEqual(refusedFields(["name"], undefined, "publishVenue"), []);
 });
 
 test("refusedFields names each path whose key crosses a line", () => {
@@ -861,6 +919,41 @@ test("buildManifest: each row's output allow-list leaves out names, contacts, fr
     secret: 1,
     unknown: 1,
   });
+});
+
+test("buildManifest: a channel write is refused, never a tool (message sends and bodies)", () => {
+  const write = { write: true, risk: "L2", idempotency: "required" };
+  const invite = row({ name: "inviteParent", ...write, endpoint: { method: "POST" } });
+  const notify = row({ name: "notifyParents", ...write, endpoint: { method: "POST" } });
+  const sendPlan = row({ name: "sharePlan", ...write, endpoint: { method: "POST" } });
+  const declared = row({
+    name: "publishNews",
+    ...write,
+    endpoint: { method: "POST" },
+    tool: { name: "x_publish_news", default: false, fields: [] },
+  });
+  const text = (name) => [{ name, in: "body", required: false, schema: { type: "string" } }];
+  const { doc, errors } = build([invite, notify, sendPlan, declared], {
+    wires: [
+      wireOf(invite, [{ name: "id", in: "body", required: true, schema: { type: "string" } }]),
+      wireOf(notify, text("subject")),
+      wireOf(sendPlan, [], null, "services/academy/facilities/plans.ts:7"),
+      wireOf(declared, text("body")),
+    ],
+    sendsMessages: (wire) => wire?.source === "services/academy/facilities/plans.ts:7",
+  });
+  // The invite (external, no free text) stays; the notification with a subject, the plan sent
+  // through Messages and the declared publish with a body are refused.
+  assert.deepEqual(
+    doc.actions.map((a) => a.key),
+    ["facilities.inviteParent"],
+  );
+  assert.equal(doc.summary.refused.channel_text, 2);
+  assert.equal(doc.summary.refused.message_send, 1);
+  assert.deepEqual(
+    errors.map((e) => [e.key, e.rule]),
+    [["facilities.publishNews", "denylist"]],
+  );
 });
 
 test("buildManifest: a declared allow-list may narrow the derived one, never widen it", () => {

@@ -120,6 +120,10 @@ const PUBLIC_GET = {
   "GET /sites/news/post": ["READ", "one academy website news post"],
   "GET /sites/preview": ["READ", "academy website preview"],
   "GET /sites/resolve": ["READ", "academy website host lookup"],
+  "GET /sites/search": [
+    "READ",
+    "academy website search (ACA-2482): the host's live published pages, a path, title and extract per hit, no person (marketing/site-search.ts)",
+  ],
   "GET /sites/widget-access": [
     "READ",
     "the allowed embedding sites of a working widget key (public facts, multi-use)",

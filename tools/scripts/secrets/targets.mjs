@@ -48,8 +48,24 @@ export function oneLine(text = "") {
 
 // ---- Infisical ----
 
-/** The project: INFISICAL_PROJECT_ID / _SLUG, or the id in this or the main checkout's file. */
-export function infisicalProject(root, env = process.env) {
+/** The environment variable that names a project's id: INFISICAL_PROJECT_ID_ then the slug upper-cased (academorix-box-deploy -> ACADEMORIX_BOX_DEPLOY). */
+export function projectIdVariable(slug) {
+  return `INFISICAL_PROJECT_ID_${String(slug)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "_")}`;
+}
+
+/**
+ * The project: INFISICAL_PROJECT_ID / _SLUG, or the id in this or the main checkout's file.
+ * With `name` (a manifest row's `project:`, a slug such as academorix-box-deploy) it is that other project: its
+ * id from INFISICAL_PROJECT_ID_<SLUG>, else the slug itself (the API takes a slug with INFISICAL_TOKEN). The
+ * default project's id, slug and file are never used for it, or the doctor would look in the wrong project.
+ */
+export function infisicalProject(root, env = process.env, name = "") {
+  if (name) {
+    const id = env[projectIdVariable(name)];
+    return id ? { workspaceId: id } : { workspaceSlug: name };
+  }
   if (env.INFISICAL_PROJECT_ID) return { workspaceId: env.INFISICAL_PROJECT_ID };
   if (env.INFISICAL_PROJECT_SLUG) return { workspaceSlug: env.INFISICAL_PROJECT_SLUG };
   let common = "";
@@ -118,7 +134,8 @@ export async function listInfisical({
   if (!project.workspaceId)
     return {
       ok: false,
-      reason: "the CLI needs INFISICAL_PROJECT_ID (a slug works with INFISICAL_TOKEN only)",
+      reason:
+        "the CLI needs INFISICAL_PROJECT_ID, or INFISICAL_PROJECT_ID_<SLUG> for a named project (a slug works with INFISICAL_TOKEN only)",
     };
   const r = run("infisical", [
     "secrets",

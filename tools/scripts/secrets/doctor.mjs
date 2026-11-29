@@ -10,6 +10,9 @@
 //     unreadable). A target that could not be asked is NOT CHECKED (with the reason), not a gap.
 //     --target limits the destinations; Infisical is always checked for every row of the environment.
 //     Auth: INFISICAL_TOKEN (box-secrets, CI) or a signed-in infisical CLI; each target's own CLI.
+//     A row with a `project:` (box 1's /box/deploy rows: project academorix-box-deploy) is asked of THAT
+//     project, by its slug, or by its id in INFISICAL_PROJECT_ID_<SLUG> (INFISICAL_PROJECT_ID_ACADEMORIX_BOX_DEPLOY);
+//     never of the default project (academorix-legacy). The token's identity needs read (names) there too.
 //
 //   node tools/scripts/secrets/doctor.mjs <dev|staging|prod> --apply-plan [--target T…] [--only NAME…]
 //     sync.sh --apply's plan (manifest.mjs plan's lines) without the optional rows Infisical shows unset;
@@ -71,17 +74,32 @@ export function compareSecrets(declaredNames, stored, { type, env }) {
 // ---- manifest mode ----
 
 /**
- * One status per planned destination. `infisical` maps "path" → listing; `listings` maps
+ * The key of one Infisical folder in the `infisical` map: its path in the default project (academorix-legacy), and
+ * `<project>:<path>` in another project (a runtime row's `project:`, e.g. academorix-box-deploy:/box/deploy).
+ */
+export const folderKey = (project, path) => (project ? `${project}:${path}` : path);
+
+/** The distinct Infisical folders of some destinations, as { project, path }, in key order. */
+export function foldersOf(dests) {
+  const byKey = new Map(
+    dests.map((d) => [folderKey(d.project, d.path), { project: d.project ?? "", path: d.path }]),
+  );
+  return [...byKey].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, f]) => f);
+}
+
+/**
+ * One status per planned destination. `infisical` maps folderKey → listing; `listings` maps
  * "target at" → listing (Encore: { ok, table }). Returns [{ ...dest, kind, gap, detail }].
  * kinds: infisical-error, missing-infisical, optional-unset, runtime, not-checked, missing,
  * stale, present (no time to compare), ok.
  */
 export function assess(dests, { infisical, listings, envTypes = {}, strict = false }) {
   return dests.map((d) => {
-    const inf = infisical.get(d.path);
+    const folder = folderKey(d.project, d.path);
+    const inf = infisical.get(folder);
     const at = (kind, gap, detail = "") => ({ ...d, kind, gap, detail });
     // The folder's error text is printed once, in the header.
-    if (!inf?.ok) return at("infisical-error", true, `folder ${d.path} unreadable, see above`);
+    if (!inf?.ok) return at("infisical-error", true, `folder ${folder} unreadable, see above`);
     if (!inf.names.has(d.name))
       return d.optional ? at("optional-unset", false) : at("missing-infisical", true);
     const infTime = inf.names.get(d.name);
@@ -141,7 +159,7 @@ const SYNC_DETAIL = {
 
 export function formatLine(r, wording = "doctor") {
   const where = `${r.target} ${r.at}${r.region ? ` (${r.region})` : ""}${r.as !== r.name ? ` as ${r.as}` : ""}`;
-  const from = `Infisical ${r.infisicalEnv}:${r.path}`;
+  const from = `Infisical ${r.project ? `${r.project} ` : ""}${r.infisicalEnv}:${r.path}`;
   if (wording === "sync") {
     const byHand = r.target === "box" && r.kind === "not-checked";
     const detail = byHand
@@ -153,19 +171,29 @@ export function formatLine(r, wording = "doctor") {
   return `${DOCTOR_WORDS[r.kind].padEnd(20)} ${r.name.padEnd(36)} -> ${where}  [${from}]${r.detail ? `  (${r.detail})` : ""}`;
 }
 
-/** The names in each Infisical folder of one environment: path → listing. */
-export async function listFolders(m, envName, paths, root) {
-  const project = infisicalProject(root);
+/**
+ * The names in each Infisical folder of one environment: folderKey → listing. A folder is a path (the default
+ * project, academorix-legacy) or { project, path } for a runtime row of another project: /box/deploy is asked of
+ * academorix-box-deploy, never of the default project. `list` and `env` are injectable for tests.
+ */
+export async function listFolders(
+  m,
+  envName,
+  folders,
+  root,
+  { list = listInfisical, env = process.env } = {},
+) {
   const infisical = new Map();
-  for (const path of paths) {
+  for (const f of folders) {
+    const { project: name = "", path } = typeof f === "string" ? { path: f } : f;
     infisical.set(
-      path,
-      await listInfisical({
-        project,
+      folderKey(name, path),
+      await list({
+        project: infisicalProject(root, env, name),
         env: m.environments[envName].infisical,
         path,
-        token: process.env.INFISICAL_TOKEN,
-        domain: process.env.INFISICAL_DOMAIN || process.env.INFISICAL_API_URL,
+        token: env.INFISICAL_TOKEN,
+        domain: env.INFISICAL_DOMAIN || env.INFISICAL_API_URL,
       }),
     );
   }
@@ -182,15 +210,15 @@ export function applyPlan(dests, infisical) {
   const keep = [];
   const unset = [];
   for (const d of dests) {
-    const inf = infisical.get(d.path);
+    const inf = infisical.get(folderKey(d.project, d.path));
     (d.optional && inf?.ok && !inf.names.has(d.name) ? unset : keep).push(d);
   }
   return { keep, unset };
 }
 
 /** Ask Infisical and every destination target once. */
-export async function gather(m, dests, { root, envName, allPaths }) {
-  const infisical = await listFolders(m, envName, allPaths, root);
+export async function gather(m, dests, { root, envName, allFolders }) {
+  const infisical = await listFolders(m, envName, allFolders, root);
   const listings = new Map();
   let encore;
   for (const d of dests) {
@@ -244,15 +272,15 @@ export async function runManifestMode(argv, { wording = "doctor" } = {}) {
   const only = listArg(argv, "--only");
   const everyRow = plan(m, { env: envName, only });
   const dests = targets.length ? everyRow.filter((d) => targets.includes(d.target)) : everyRow;
-  const allPaths = [...new Set(everyRow.map((d) => d.path))].sort();
-  const { infisical, listings } = await gather(m, dests, { root, envName, allPaths });
+  const allFolders = foldersOf(everyRow);
+  const { infisical, listings } = await gather(m, dests, { root, envName, allFolders });
   const envTypes = m.encore.env_types ?? {};
 
   console.log(
     `${wording === "sync" ? "Dry run" : "Secrets doctor"}: ${envName} (Infisical environment ${m.environments[envName].infisical}); names only, no value is read or shown`,
   );
-  for (const [path, l] of infisical) {
-    console.log(`  Infisical ${path}: ${l.ok ? `${l.names.size} keys` : `ERROR ${l.reason}`}`);
+  for (const [folder, l] of infisical) {
+    console.log(`  Infisical ${folder}: ${l.ok ? `${l.names.size} keys` : `ERROR ${l.reason}`}`);
   }
   const listed = [...listings].map(
     ([k, l]) => `  ${k}: ${l.ok ? "listed" : `not checked (${l.reason})`}`,
@@ -312,8 +340,10 @@ async function main() {
     const targets = listArg(argv, "--target");
     for (const t of targets) if (!TARGETS.includes(t)) throw new Error(`unknown target ${t}`);
     const dests = plan(m, { env: first, only: listArg(argv, "--only"), targets });
-    const paths = [...new Set(dests.map((d) => d.path))].sort();
-    const { keep, unset } = applyPlan(dests, await listFolders(m, first, paths, repoRoot()));
+    const { keep, unset } = applyPlan(
+      dests,
+      await listFolders(m, first, foldersOf(dests), repoRoot()),
+    );
     for (const d of unset)
       console.error(
         `optional, unset  ${d.name} -> ${d.target} ${d.at}  (not in Infisical; left as it is)`,

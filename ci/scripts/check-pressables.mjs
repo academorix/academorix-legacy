@@ -69,7 +69,10 @@ const EXEMPT_FILE = /\.(test|spec)\.tsx$/;
 
 const RULES = {
   button: /<button\b/g,
-  anchor: /<a(?=[\s>])/g,
+  // A JSX <a>, or React's createElement("a") (bare or React.createElement), which draws the same
+  // anchor without the JSX; the DOM's document.createElement("a") for a download is not a site.
+  anchor:
+    /<a(?=[\s>])|(?<![.\w$])createElement\(\s*["'`]a["'`]|\bReact\.createElement\(\s*["'`]a["'`]/g,
   "on-click": /\bonClick\s*=/g,
   role: /\brole=["'{]+(?:button|link)\b/g,
   "router-link": /<(?:Link|NavLink)\b[^>]*\bto=/g,

@@ -201,3 +201,26 @@ test("render targets: a target file is exempt only for its own element", () => {
   assert.match(withButton.out, /1 button site/);
   assert.match(withButton.out, /1 on-click site/);
 });
+
+test("an anchor drawn with React's createElement counts; the DOM's document.createElement does not", () => {
+  const bare = run(
+    setup({
+      "a.tsx": 'import { createElement } from "react";\ncreateElement("a", { ...props, href });\n',
+    }),
+  );
+  assert.equal(bare.code, 1, bare.out);
+  assert.match(bare.out, /1 anchor site/);
+  const named = run(setup({ "a.tsx": "React.createElement('a', props);\n" }));
+  assert.equal(named.code, 1, named.out);
+  assert.match(named.out, /1 anchor site/);
+  // The render target's exemption covers the JSX anchor only in its own file, not createElement elsewhere.
+  const elsewhere = consoleRoot({ "tab-link.tsx": 'createElement("a", { ...props });\n' });
+  assert.equal(elsewhere.code, 1, elsewhere.out);
+  const download = run(
+    setup({
+      "a.tsx":
+        'const a = document.createElement("a");\nconst b = doc.createElement("a");\na.click();\n',
+    }),
+  );
+  assert.equal(download.code, 0, download.out);
+});

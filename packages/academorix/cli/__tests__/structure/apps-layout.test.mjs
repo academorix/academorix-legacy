@@ -405,6 +405,29 @@ test("aliasSpecPairs and replaceQuotedSpecs move whole @/ specifier strings, nev
   assert.equal(r.count, 2);
 });
 
+test("literalRefs maps a relative folder prefix, from a moved file or to a moved folder", () => {
+  const repo = join(base, `refs${(n += 1)}`);
+  mkdirSync(join(repo, "scripts/__tests__"), { recursive: true });
+  mkdirSync(join(repo, "src/constants/content"), { recursive: true });
+  mkdirSync(join(repo, "packages/domain/src"), { recursive: true });
+  const newOf = (abs) =>
+    abs === join(repo, "lib/content") ? join(repo, "src/constants/content") : undefined;
+  const oldDir = join(repo, "scripts");
+  const newDir = join(repo, "scripts/__tests__");
+  const text =
+    'const C = "../lib/content";\nconst D = "../packages/domain/src";\nimport x from "../lib/content";\n';
+  const r = rewriteRelativeRefs(
+    text,
+    (tx) => literalRefs(tx, oldDir, newDir, newOf, () => false),
+    oldDir,
+    newDir,
+    newOf,
+  );
+  assert.match(r.text, /const C = "\.\.\/\.\.\/src\/constants\/content";/);
+  assert.match(r.text, /const D = "\.\.\/\.\.\/packages\/domain\/src";/);
+  assert.match(r.text, /import x from "\.\.\/lib\/content";/);
+});
+
 test("cssRefs finds @import, @source and url()", () => {
   const css =
     '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';

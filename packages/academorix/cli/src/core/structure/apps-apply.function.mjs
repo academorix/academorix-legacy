@@ -270,7 +270,9 @@ function literalBases(text, oldDir, newDir, newOf) {
 /**
  * Bare path strings handed to a reader (`read("../app.tsx")`, `read("components/panel.tsx")`): a string with a folder and a
  * file extension that names a file of the tree before the move from exactly one of the file's bases (`literalBases`). Import
- * specifiers are left to the move engine. `oldExists(abs)` says whether a file was there before the move.
+ * specifiers are left to the move engine. `oldExists(abs)` says whether a file was there before the move. A relative
+ * folder string (`"../lib/marketing/content"`, a prefix for built paths) is mapped from the file's own folder when that
+ * folder moved as one, or kept pointing at the same folder when the file itself moved.
  */
 export function literalRefs(text, oldDir, newDir, newOf, oldExists) {
   const bases = literalBases(text, oldDir, newDir, newOf);
@@ -291,6 +293,17 @@ export function literalRefs(text, oldDir, newDir, newOf, oldExists) {
       baseNew: hits[0].now,
       bare: !/^\.\.?\//.test(m[2]),
     });
+  }
+  // a relative folder a file builds paths from (`const C = "../lib/marketing/content"`, then `${C}/local.ts`)
+  const dirs = /(["'`])(\.\.?\/(?:[\w@[\]().-]+\/)*[\w@[\]()-][\w@[\]().-]*)\/?\1/g;
+  for (const m of text.matchAll(dirs)) {
+    if (/\.[a-z0-9]+$/i.test(m[2])) continue;
+    const before = text.slice(Math.max(0, m.index - 40), m.index);
+    if (/(?:\bfrom|\bimport|\brequire|\.mock|\bexport\s*\*\s*from)\s*\(?\s*$/.test(before))
+      continue;
+    const abs = resolve(oldDir, m[2]);
+    if (!newOf(abs) && !(isDir(abs) && oldDir !== newDir)) continue;
+    out.push({ start: m.index + 1, length: m[2].length, spec: m[2] });
   }
   return out;
 }

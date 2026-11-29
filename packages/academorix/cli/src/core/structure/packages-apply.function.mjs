@@ -96,6 +96,8 @@ export function rewritePathStrings(repoRoot, oldToNew, packageRoots) {
   const changed = [];
   const full = /packages\/[a-z0-9-]+\/[a-z0-9-]+\/src\/[A-Za-z0-9_./@-]+/g;
   const inner = /(?<![\w/.@-])src\/[A-Za-z0-9_./@-]+/g;
+  const segments =
+    /(["'`])packages\1\s*,\s*(["'`])([a-z0-9-]+)\2\s*,\s*(["'`])([a-z0-9-]+)\4\s*,\s*(["'`])src\6((?:\s*,\s*(["'`])[^"'`,]+\8)+)/g;
   const lookup = (key) => {
     let k = key;
     while (k && !oldToNew.has(k) && /[.-]$/.test(k)) k = k.slice(0, -1);
@@ -104,11 +106,21 @@ export function rewritePathStrings(repoRoot, oldToNew, packageRoots) {
   for (const rel of tracked(repoRoot)) {
     const abs = join(repoRoot, rel);
     const text = readText(abs);
-    if (!text || !text.includes("src/")) continue;
+    if (!text || !(text.includes("src/") || /"src"|'src'/.test(text))) continue;
     const owner = packageRoots.find((p) => rel.startsWith(`${p}/`));
     let out = text.replace(full, (m) => {
       const hit = lookup(m);
       return hit ? `${hit.next}${m.slice(hit.k.length)}` : m;
+    });
+    // the same path written as separate segments: join(root, "packages", "<family>", "<pkg>", "src", "<file>.ts")
+    out = out.replace(segments, (m, q1, q2, fam, q4, pkg, q6, rest) => {
+      const parts = [...rest.matchAll(/(["'`])([^"'`,]+)\1/g)];
+      const key = `packages/${fam}/${pkg}/src/${parts.map((x) => x[2]).join("/")}`;
+      const next = oldToNew.get(key);
+      if (!next) return m;
+      const q = parts[0][1];
+      const tail = next.slice(`packages/${fam}/${pkg}/src/`.length).split("/");
+      return `${q1}packages${q1}, ${q2}${fam}${q2}, ${q4}${pkg}${q4}, ${q6}src${q6}${tail.map((t) => `, ${q}${t}${q}`).join("")}`;
     });
     if (owner) {
       out = out.replace(inner, (m) => {
@@ -167,7 +179,7 @@ export function repairMovedPaths(repoRoot, moves) {
 }
 
 /**
- * The hand fixes a moved file needs that no rule can find (a test that joins its own folder with a name, a package root found by counting `..`): each is `{ file, find, replace }` in packages-fixups.json, applied once.
+ * The hand fixes a moved file needs that no rule can find (a test that joins its own folder with a name, a package root found by counting `..`): each is `{ file, find, replace, all? }` in packages-fixups.json, applied once (every occurrence with `all`).
  * @returns `{ applied, unmatched }`: files changed, and fixups whose file has neither the old nor the new text.
  */
 export function applyFixups(
@@ -181,7 +193,10 @@ export function applyFixups(
     const text = readText(abs);
     if (text === undefined) continue; // the package is not moved yet
     if (text.includes(f.find)) {
-      writeFileSync(abs, text.replace(f.find, f.replace));
+      writeFileSync(
+        abs,
+        f.all ? text.split(f.find).join(f.replace) : text.replace(f.find, f.replace),
+      );
       applied.push(f.file);
     } else if (!text.includes(f.replace)) unmatched.push(`${f.file}: ${f.find}`);
   }

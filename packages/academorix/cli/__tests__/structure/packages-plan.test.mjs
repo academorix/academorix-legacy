@@ -109,7 +109,7 @@ before(() => {
   );
   put(
     "packages/figentra/consumer/src/use.ts",
-    `import { alpha } from "../../demo/src/alpha";\nexport const path = "${PKG}/src/beta.ts";\nexport const keep = "../../demo/src/util.ts";\nvoid alpha;\n`,
+    `import { alpha } from "../../demo/src/alpha";\nexport const path = "${PKG}/src/beta.ts";\nexport const keep = "../../demo/src/util.ts";\nexport const seg = join(root, "packages", "figentra", "demo", "src", "beta.ts");\nvoid alpha;\n`,
   );
   git("init", "-q");
   git("config", "user.email", "t@t.test");
@@ -181,6 +181,10 @@ test("apply moves the files, rewrites every importer and leaves the exports map 
   assert.ok(consumer.includes('from "../../demo/src/core/alpha"'));
   assert.ok(consumer.includes(`"${PKG}/src/helpers/beta.ts"`));
   assert.ok(consumer.includes('"../../demo/src/util.ts"'), "a pinned file keeps its path");
+  assert.ok(
+    consumer.includes('"packages", "figentra", "demo", "src", "helpers", "beta.ts"'),
+    "a path written as separate segments follows the move",
+  );
 });
 
 test("a second apply changes nothing", () => {
@@ -250,6 +254,13 @@ test("a hand fix is applied once and a fix that no longer fits is reported", () 
     applyFixups(repo, fixups),
     { applied: [], unmatched: [] },
     "second run: nothing",
+  );
+  const readme = [{ file: `${PKG}/README.md`, find: "`src/", replace: "`lib/", all: true }];
+  applyFixups(repo, readme);
+  assert.equal(
+    read(`${PKG}/README.md`),
+    "The code is in `lib/core/alpha.ts` and `lib/helpers/beta.ts`.\n",
+    "all: every occurrence",
   );
   const stale = [{ file, find: "gone", replace: "also gone" }];
   assert.deepEqual(applyFixups(repo, stale).unmatched, [`${file}: gone`]);

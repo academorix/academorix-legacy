@@ -89,6 +89,10 @@ export const ID_PREFIX = {
   cameraArmLease: "rcl",
   /** Facilities: one recording file a venue recorder made and announced (ACA-2832). */
   cameraRecording: "vcr",
+  /** Facilities: a coach live view of one camera for one session, a short grant renewed by the app (ACA-2833). */
+  cameraLiveView: "vlv",
+  /** Facilities: a camera live input at the streaming provider, a provider reference only (ACA-2833). */
+  cameraLiveInput: "vli",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",

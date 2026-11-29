@@ -671,6 +671,10 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "facilities_recording_not_uploading",
   "facilities_session_not_found",
   "facilities_session_recording_closed",
+  // the coach live view (ACA-2833)
+  "facilities_live_view_held",
+  "facilities_live_view_not_found",
+  "facilities_live_view_ticket_invalid",
   // added with the integrate/launch merge (second launch merge: batch G)
   "people_guardian_must_accept_visitor_terms",
   "people_guest_visit_lasts_at_most_days",

@@ -2817,6 +2817,219 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  frontDesk: {
+    /** `POST /attendance/check-in` (attendance.checkIn) */
+    gateCheckIn: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["gateId", "uid"],
+      invalidates: ["frontDesk", "audit", "safety", "coachToday", "event", "attendance"],
+      idempotent: true,
+    },
+    /** `GET /attendance/gates` (attendance.listGates) */
+    checkInGates: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      key: ["frontDesk", "gates"],
+    },
+    /** `GET /front-desk/approvals` (frontdesk.approvals) */
+    approvalsFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["kind"],
+      key: ["frontDesk", "approvals"],
+    },
+    /** `PUT /front-desk/visitors/:visitorId/escort` (frontdesk.assignVisitorEscort) */
+    assignVisitorEscort: {
+      resource: "frontDesk",
+      op: "action",
+      method: "PUT",
+      params: ["visitorId", "escortUserId"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `POST /front-desk/visitors` (frontdesk.checkInVisitor) */
+    checkInVisitor: {
+      resource: "frontDesk",
+      op: "create",
+      method: "POST",
+      params: [
+        "area",
+        "company",
+        "escortUserId",
+        "hostName",
+        "hostUserId",
+        "name",
+        "nearMinors",
+        "purpose",
+      ],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /front-desk/visitors/:visitorId/check-out` (frontdesk.checkOutVisitor) */
+    checkOutVisitor: {
+      resource: "frontDesk",
+      op: "action",
+      method: "PUT",
+      params: ["visitorId"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `POST /front-desk/till/close` (frontdesk.closeTill) */
+    closeTill: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["countedMinor", "reason"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `GET /front-desk/day-pass-venues` (frontdesk.dayPassVenues) */
+    dayPassVenuesFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["frontDesk", "venues"],
+    },
+    /** `GET /front-desk/day-passes` (frontdesk.dayPasses) */
+    dayPassesFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["frontDesk", "passes"],
+    },
+    /** `POST /front-desk/approvals/decide` (frontdesk.decideApprovals) */
+    decideApprovals: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["approvalIds", "approve", "note"],
+      invalidates: [
+        "frontDesk",
+        "audit",
+        "admin",
+        "athlete",
+        "commerce",
+        "family",
+        "team",
+        "myTeams",
+      ],
+      idempotent: true,
+    },
+    /** `POST /front-desk/check-in` (frontdesk.deskCheckIn) */
+    deskCheckIn: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["athleteIds", "eventId", "observedAt", "stage"],
+      invalidates: ["frontDesk", "audit", "safety", "coachToday", "event"],
+      idempotent: true,
+    },
+    /** `POST /front-desk/till/open` (frontdesk.openTill) */
+    openTill: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["floatMinor"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `GET /front-desk/board` (frontdesk.receptionBoard) */
+    receptionBoardFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "date"],
+      key: ["frontDesk", "board"],
+    },
+    /** `POST /front-desk/till/movements` (frontdesk.recordTillMovement) */
+    recordTillMovement: {
+      resource: "frontDesk",
+      op: "action",
+      method: "POST",
+      params: ["amountMinor", "kind", "note"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /front-desk/day-passes/:passId/redeem` (frontdesk.redeemDayPass) */
+    redeemDayPass: {
+      resource: "frontDesk",
+      op: "action",
+      method: "PUT",
+      params: ["passId"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /front-desk/till/:sessionId/review` (frontdesk.reviewTill) */
+    reviewTill: {
+      resource: "frontDesk",
+      op: "action",
+      method: "PUT",
+      params: ["sessionId", "note"],
+      invalidates: ["frontDesk", "audit"],
+      idempotent: true,
+    },
+    /** `POST /front-desk/day-passes` (frontdesk.sellDayPass) */
+    sellDayPass: {
+      resource: "frontDesk",
+      op: "create",
+      method: "POST",
+      params: ["holderNames", "payerUserId", "validOn", "venueId"],
+      invalidates: ["frontDesk", "audit", "admin", "commerce", "invoices"],
+      idempotent: true,
+    },
+    /** `GET /front-desk/station/board` (frontdesk.stationBoard) */
+    stationBoard: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      key: ["frontDesk", "stationBoard"],
+    },
+    /** `GET /front-desk/till/day` (frontdesk.tillDay) */
+    tillDayFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["frontDesk", "tillDay"],
+    },
+    /** `GET /front-desk/till/receipts/:movementId` (frontdesk.tillReceipt) */
+    tillReceiptFor: {
+      resource: "frontDesk",
+      op: "get",
+      method: "GET",
+      params: ["movementId"],
+      key: ["frontDesk", "receipt"],
+    },
+    /** `GET /front-desk/till` (frontdesk.tillState) */
+    tillState: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      key: ["frontDesk", "till"],
+    },
+    /** `GET /front-desk/visitors` (frontdesk.visitorLog) */
+    visitorLogFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["frontDesk", "visitors"],
+    },
+    /** `GET /front-desk/walk-in` (frontdesk.walkInLookupEndpoint) */
+    walkInLookupFor: {
+      resource: "frontDesk",
+      op: "list",
+      method: "GET",
+      params: ["q"],
+      key: ["frontDesk", "lookup"],
+    },
+  },
   gateCredentials: {
     /** `GET /attendance/credentials` (attendance.listCredentials) */
     accessCredentials: {
@@ -7334,6 +7547,19 @@ export const endpointKeys = {
     publishedForm: (params: object = {}) => endpointKey(endpointSpecs.forms.publishedForm, params),
     forms: () => endpointKey(endpointSpecs.forms.forms),
   },
+  frontDesk: {
+    checkInGates: () => endpointKey(endpointSpecs.frontDesk.checkInGates),
+    approvalsFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.approvalsFor, params),
+    dayPassVenuesFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.dayPassVenuesFor, params),
+    dayPassesFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.dayPassesFor, params),
+    receptionBoardFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.receptionBoardFor, params),
+    stationBoard: () => endpointKey(endpointSpecs.frontDesk.stationBoard),
+    tillDayFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.tillDayFor, params),
+    tillReceiptFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.tillReceiptFor, params),
+    tillState: () => endpointKey(endpointSpecs.frontDesk.tillState),
+    visitorLogFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.visitorLogFor, params),
+    walkInLookupFor: (params: object = {}) => endpointKey(endpointSpecs.frontDesk.walkInLookupFor, params),
+  },
   gateCredentials: {
     accessCredentials: (params: object = {}) => endpointKey(endpointSpecs.gateCredentials.accessCredentials, params),
   },
@@ -7679,6 +7905,7 @@ export const resourceRoots = {
   "family-invites": ["family-invites"],
   finance: ["finance"],
   forms: ["forms"],
+  frontDesk: ["frontDesk"],
   gateCredentials: ["gateCredentials"],
   goals: ["goals"],
   heldInvites: ["invites"],

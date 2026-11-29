@@ -20,6 +20,7 @@ export * from "./facilities";
 export * from "./family-invites";
 export * from "./finance";
 export * from "./forms";
+export * from "./front-desk";
 export * from "./gate-credentials";
 export * from "./goals";
 export * from "./held-invites";

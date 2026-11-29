@@ -6207,5 +6207,190 @@
     "resource": "facilities",
     "invalidates": ["facilities"],
     "idempotent": true
+  },
+  "frontdesk.receptionBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/board",
+    "resource": "frontDesk"
+  },
+  "frontdesk.walkInLookupEndpoint": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/walk-in",
+    "resource": "frontDesk"
+  },
+  "frontdesk.stationBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/station/board",
+    "resource": "frontDesk"
+  },
+  "frontdesk.visitorLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/visitors",
+    "resource": "frontDesk"
+  },
+  "frontdesk.dayPassVenues": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/day-pass-venues",
+    "resource": "frontDesk"
+  },
+  "frontdesk.dayPasses": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/day-passes",
+    "resource": "frontDesk"
+  },
+  "frontdesk.approvals": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/approvals",
+    "resource": "frontDesk"
+  },
+  "frontdesk.tillState": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/till",
+    "resource": "frontDesk"
+  },
+  "frontdesk.tillDay": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/till/day",
+    "resource": "frontDesk"
+  },
+  "frontdesk.tillReceipt": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/till/receipts/:movementId",
+    "resource": "frontDesk"
+  },
+  "attendance.listGates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/attendance/gates",
+    "resource": "frontDesk"
+  },
+  "frontdesk.deskCheckIn": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/check-in",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "attendance.checkIn": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/attendance/check-in",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.checkInVisitor": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/visitors",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.checkOutVisitor": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/front-desk/visitors/:visitorId/check-out",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.assignVisitorEscort": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/front-desk/visitors/:visitorId/escort",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.sellDayPass": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/day-passes",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.redeemDayPass": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/front-desk/day-passes/:passId/redeem",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.openTill": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/till/open",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.recordTillMovement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/till/movements",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.closeTill": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/till/close",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.reviewTill": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/front-desk/till/:sessionId/review",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
+  },
+  "frontdesk.decideApprovals": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/front-desk/approvals/decide",
+    "resource": "frontDesk",
+    "invalidates": ["frontDesk"],
+    "idempotent": true
   }
 }

@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 719,
+  "withResource": 742,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -6423,8 +6423,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -6807,7 +6809,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -37050,7 +37052,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -37097,8 +37099,10 @@
    "audit": [
     "visitor.escorted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -37144,8 +37148,10 @@
    "audit": [
     "visitor.checked_in"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -37191,8 +37197,10 @@
    "audit": [
     "visitor.checked_out"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -37243,8 +37251,10 @@
     "till.close_requested",
     "till.closed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -37291,7 +37301,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -37339,7 +37349,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -37398,8 +37408,10 @@
    "audit": [
     "approval_request.decided"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -37493,8 +37505,10 @@
    "risk": "L1",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -37649,8 +37663,10 @@
    "audit": [
     "till.opened"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -37887,7 +37903,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -37936,8 +37952,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -38031,8 +38049,10 @@
    "audit": [
     "day_pass.redeemed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -38078,8 +38098,10 @@
    "audit": [
     "till.variance_approved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -38170,8 +38192,10 @@
    "audit": [
     "day_pass.sold"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "frontDesk",
+   "invalidates": [
+    "frontDesk"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -38220,7 +38244,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -38417,7 +38441,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -38465,7 +38489,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -38513,7 +38537,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -38561,7 +38585,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -38611,7 +38635,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "frontDesk",
    "invalidates": [],
    "app": null,
    "live": false,

@@ -3907,6 +3907,160 @@
           "hooks": [{ "name": "useRestoreVenueVersionMutation" }]
         }
       }
+    },
+    "front-desk": {
+      "resources": ["frontDesk"],
+      "endpoints": {
+        "frontdesk.receptionBoard": {
+          "hooks": [
+            {
+              "name": "useReceptionBoardFor",
+              "gate": true,
+              "refetchInterval": 20000,
+              "key": ["frontDesk", "board"]
+            }
+          ]
+        },
+        "frontdesk.walkInLookupEndpoint": {
+          "hooks": [
+            {
+              "name": "useWalkInLookupFor",
+              "call": "walkInLookup",
+              "nullable": true,
+              "keepPrevious": true,
+              "staleTime": 15000,
+              "key": ["frontDesk", "lookup"]
+            }
+          ]
+        },
+        "frontdesk.stationBoard": {
+          "hooks": [
+            {
+              "name": "useStationBoard",
+              "gate": true,
+              "refetchInterval": 20000,
+              "key": ["frontDesk", "stationBoard"]
+            }
+          ]
+        },
+        "frontdesk.visitorLog": {
+          "hooks": [
+            {
+              "name": "useVisitorLogFor",
+              "refetchInterval": 60000,
+              "key": ["frontDesk", "visitors"]
+            }
+          ]
+        },
+        "frontdesk.dayPassVenues": {
+          "hooks": [{ "name": "useDayPassVenuesFor", "key": ["frontDesk", "venues"] }]
+        },
+        "frontdesk.dayPasses": {
+          "hooks": [{ "name": "useDayPassesFor", "key": ["frontDesk", "passes"] }]
+        },
+        "frontdesk.approvals": {
+          "hooks": [{ "name": "useApprovalsFor", "gate": true, "key": ["frontDesk", "approvals"] }]
+        },
+        "frontdesk.tillState": {
+          "hooks": [{ "name": "useTillState", "gate": true, "key": ["frontDesk", "till"] }]
+        },
+        "frontdesk.tillDay": {
+          "hooks": [
+            {
+              "name": "useTillDayFor",
+              "gate": true,
+              "keepPrevious": true,
+              "key": ["frontDesk", "tillDay"]
+            }
+          ]
+        },
+        "frontdesk.tillReceipt": {
+          "hooks": [
+            {
+              "name": "useTillReceiptFor",
+              "nullable": true,
+              "arg": { "kind": "object" },
+              "key": ["frontDesk", "receipt"]
+            }
+          ]
+        },
+        "attendance.listGates": {
+          "hooks": [
+            {
+              "name": "useCheckInGates",
+              "call": "checkInGates",
+              "gate": true,
+              "staleTime": 300000,
+              "key": ["frontDesk", "gates"]
+            }
+          ]
+        },
+        "frontdesk.deskCheckIn": {
+          "hooks": [
+            {
+              "name": "useDeskCheckInMutation",
+              "legacyInvalidates": ["audit", "safety", "coachToday", "event"]
+            }
+          ]
+        },
+        "attendance.checkIn": {
+          "hooks": [
+            {
+              "name": "useGateCheckInMutation",
+              "call": "gateCheckIn",
+              "legacyInvalidates": ["audit", "safety", "coachToday", "event", "attendance"]
+            }
+          ]
+        },
+        "frontdesk.checkInVisitor": {
+          "hooks": [{ "name": "useCheckInVisitorMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "frontdesk.checkOutVisitor": {
+          "hooks": [{ "name": "useCheckOutVisitorMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "frontdesk.assignVisitorEscort": {
+          "hooks": [{ "name": "useAssignVisitorEscortMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "frontdesk.sellDayPass": {
+          "hooks": [
+            {
+              "name": "useSellDayPassMutation",
+              "legacyInvalidates": ["audit", "admin", "commerce", "invoices"]
+            }
+          ]
+        },
+        "frontdesk.redeemDayPass": {
+          "hooks": [{ "name": "useRedeemDayPassMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "frontdesk.openTill": {
+          "hooks": [{ "name": "useOpenTillMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "frontdesk.recordTillMovement": {
+          "hooks": [{ "name": "useRecordTillMovementMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "frontdesk.closeTill": {
+          "hooks": [{ "name": "useCloseTillMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "frontdesk.reviewTill": {
+          "hooks": [{ "name": "useReviewTillMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "frontdesk.decideApprovals": {
+          "hooks": [
+            {
+              "name": "useDecideApprovalsMutation",
+              "legacyInvalidates": [
+                "audit",
+                "admin",
+                "athlete",
+                "commerce",
+                "family",
+                "team",
+                "myTeams"
+              ]
+            }
+          ]
+        }
+      }
     }
   }
 }

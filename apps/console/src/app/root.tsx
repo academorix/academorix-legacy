@@ -35,6 +35,7 @@ import { setMemoryScope } from "@/components/dashboard/crud";
 import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { StripProvider } from "@/components/platform/shell/strip-state";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
+import { WebWelcomeGate } from "@/components/onboarding/web-welcome-gate";
 import { FamilyConsentGate } from "@/components/family-consent/family-consent-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
@@ -305,6 +306,8 @@ export function ConsoleGate() {
               <AssistantProvider>
                 {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
                 <UiToolsProvider>
+                  {/* Web only: the brand opening, silent, the first time a member opens the console. */}
+                  <WebWelcomeGate />
                   <GuideHost />
                   {/* A new account's journey opens before the home screen (spec 045). */}
                   <JourneyAutoOpen />

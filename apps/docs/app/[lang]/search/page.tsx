@@ -1,4 +1,4 @@
-import { DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
+import { DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 

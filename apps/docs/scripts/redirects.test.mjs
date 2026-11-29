@@ -168,7 +168,11 @@ test("the move is done and its folder table agrees with the URL map", () => {
       const text = readFileSync(join(content, dir, name), "utf8");
       const parsed = JSON.parse(text);
       // The file is exactly what the move script writes (formatted as oxfmt keeps it).
-      assert.equal(text, metaJson(parsed.title, parsed.pages), `${dir}/${name}`);
+      assert.equal(
+        text,
+        metaJson(parsed.title, parsed.pages, parsed.root === true),
+        `${dir}/${name}`,
+      );
       return parsed;
     };
     assert.deepEqual(
@@ -176,6 +180,7 @@ test("the move is done and its folder table agrees with the URL map", () => {
       FOLDERS.map((p) => p.slug),
     );
     for (const p of FOLDERS) {
+      assert.equal(meta(p.slug).root, true, `${p.slug} is a root folder (a tab)`);
       assert.deepEqual(
         meta(p.slug).pages,
         p.sections.map((s) => s.slug),

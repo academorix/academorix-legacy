@@ -17,8 +17,15 @@ The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
   without them). `status` and `permission` name a flags.ts module and an iam key: the badge and the "Needs:" line
   are worked out from them (`lib/products.ts`, `lib/page-facts.ts`), never typed on the page. After a flags.ts or
   permission change, run `pnpm --filter @academorix/docs facts:gen`.
-- Care, Pay and Shop pages stay `review: pending` until a person has read them; `build:cf` refuses to publish
-  while one is pending (`scripts/check-publish.mjs`). Never set `review: done` yourself.
+- Care, Pay and Shop pages stay `review: pending` until a person has read them; the production `build:cf`
+  refuses a new or changed one while it is pending, staging shows it with the review-pending banner, and the
+  pages live before 29 Nov are excused while unchanged (`lib/publish-gate.ts`, `lib/publish-excused.json`;
+  CTO ruling 29 Nov). Never set `review: done` yourself.
+- The look is the Help canvas v3 boards on Fumadocs' notebook layout (nav mode "top", tab mode "navbar"):
+  every product folder is a `root: true` folder (one tab); the tab row, the More menu and Developers are
+  placed by `lib/help-nav.ts`; a product shows only once it has pages, so Planner stays out of More. Status
+  badges come from flags.ts through `lib/page-facts.ts` (no "Coming" badge; a module off by default says
+  "Off until your academy asks"). Every section has its own pictogram (`lib/nav-icons.ts`, no repeats).
 - Every article is listed in its folder's `meta.json`; a translation is a sibling file and `TRANSLATIONS.md`
   says which exist (the tests check both).
 - Never move or rename an article without a row in `lib/url-map.mjs` (its old address then redirects;

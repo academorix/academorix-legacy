@@ -261,13 +261,14 @@ const metaName = (lang) => (lang === "en" ? "meta.json" : `meta.${lang}.json`);
  * A folder's meta file as the repo's formatter (oxfmt, print width 100) writes it: the page list on
  * one line when it fits, else one page per line.
  */
-export function metaJson(title, pages) {
+export function metaJson(title, pages, root = false) {
   const line = `  "pages": [${pages.map((p) => JSON.stringify(p)).join(", ")}]`;
   const list =
     line.length <= 100
       ? line
       : `  "pages": [\n${pages.map((p) => `    ${JSON.stringify(p)}`).join(",\n")}\n  ]`;
-  return `{\n  "title": ${JSON.stringify(title)},\n${list}\n}\n`;
+  // A product folder is a Fumadocs root folder: one tab of the notebook layout (Help canvas v3).
+  return `{\n  "title": ${JSON.stringify(title)},\n${root ? '  "root": true,\n' : ""}${list}\n}\n`;
 }
 
 /** Every new article path the folders describe, in order. */
@@ -332,8 +333,8 @@ function move() {
   }
   // Folder meta files: the root lists the products; a product its sections; a section its pages.
   LANGS.forEach((lang, i) => {
-    const write = (dir, title, pages) =>
-      writeFileSync(join(content, dir, metaName(lang)), metaJson(title, pages));
+    const write = (dir, title, pages, root = false) =>
+      writeFileSync(join(content, dir, metaName(lang)), metaJson(title, pages, root));
     write(
       ".",
       ROOT_TITLES[i],
@@ -344,6 +345,7 @@ function move() {
         p.slug,
         p.title[i],
         p.sections.map((s) => s.slug),
+        true,
       );
       for (const s of p.sections) write(join(p.slug, s.slug), s.title[i], s.pages);
     }

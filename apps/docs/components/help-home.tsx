@@ -1,5 +1,5 @@
 import Link from "fumadocs-core/link";
-import { DocsDescription, DocsTitle } from "fumadocs-ui/layouts/docs/page";
+import { DocsDescription, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 
 import { guideEntry, type GuideEntry } from "@/lib/catalog";
 import { clipCaption, type HelpCopy } from "@/lib/copy";

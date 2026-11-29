@@ -2,7 +2,7 @@
   "$comment": "Findings docs:lint allows in the articles written before the style guide (docs/standards/docs.md). It only comes down: fix a page, then run pnpm --filter @academorix/docs docs:lint --write-baseline. A new page is never added here.",
   "files": {
     "academorix/attendance/registers.mdx": {
-      "bold-label": 2,
+      "bold-label": 1,
       "terminology-line": 1
     },
     "academorix/communication/announcements-and-messages.mdx": {

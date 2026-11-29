@@ -302,7 +302,11 @@ export function checkFrontmatter(data: unknown, ctx: FrontmatterContext): Frontm
   };
 }
 
-/** Why a checked page may not be published yet: a Care or money page still waiting for review. */
+/**
+ * Whether a checked page still waits for its person's review: a Care or money page not yet
+ * `review: done`. The production gate (lib/publish-gate.ts) holds such a page back unless git proves
+ * it was live before the ruling of 29 Nov and has no commit after its `excusedOn` day.
+ */
 export function publishIssues(fm: HelpFrontmatter): string[] {
   return REVIEWED_PRODUCTS.some((p) => p === fm.product) && fm.review !== "done"
     ? [

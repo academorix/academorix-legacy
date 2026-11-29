@@ -1,4 +1,5 @@
 {
   "title": "Competitions",
+  "root": true,
   "pages": ["fixtures"]
 }

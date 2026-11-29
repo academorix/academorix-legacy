@@ -1,13 +1,19 @@
-import { Callout } from "fumadocs-ui/components/callout";
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BrandIllustration } from "@/components/brand-illustration";
 import { HelpBand, HomeLists } from "@/components/help-home";
 import { getMDXComponents } from "@/components/mdx";
+import { PageRail } from "@/components/page-rail";
+import { Callout } from "@/components/parts";
+import { ReviewBanner } from "@/components/review-banner";
+import { StatusBadge, UpdatedBadge } from "@/components/status-badge";
 import { COPY } from "@/lib/copy";
-import { isProduct } from "@/lib/guides";
+import { pageFacts } from "@/lib/page-facts";
+import { blocksProduction, parseStanding } from "@/lib/publish-gate";
+import { INDEXABLE } from "@/lib/site";
+import { guideVisual, isProduct } from "@/lib/guides";
 import { isLang, LANGS, type Lang } from "@/lib/i18n";
 import { SectionCards, SectionIndex, sectionTitle } from "@/components/section-cards";
 import { helpFolderPaths, isHelpFolder } from "@/lib/catalog";
@@ -91,8 +97,30 @@ export default async function HelpPage({ params }: Props) {
   // An English article standing in on /ar or /ru reads left to right, marked as English.
   const english = fallback ? ({ dir: "ltr", lang: "en" } as const) : {};
 
+  const facts = home ? null : pageFacts(page.data, lang);
+  // The review-pending banner (preview builds only, CTO ruling 29 Nov): a page the production gate
+  // holds back (a new or changed Care, Pay or Shop page still `review: pending`) says so on staging.
+  const pending =
+    !home &&
+    !INDEXABLE &&
+    blocksProduction(page.data, page.path, parseStanding(process.env.HELP_EXCUSES_STANDING));
+  const mdx = getMDXComponents(lang, undefined, {
+    surfaces: page.data.appliesTo,
+    facts,
+    picture: guideVisual(page.url).picture,
+  });
+
   return (
-    <DocsPage full={home} tableOfContent={{ enabled: !home }} toc={page.data.toc}>
+    <DocsPage
+      full={home}
+      tableOfContent={{
+        enabled: !home,
+        // The rail under "On this page": Updated, then the page's feedback slot (Help canvas v3).
+        footer: home ? undefined : <PageRail lang={lang} updated={page.data.updated} />,
+      }}
+      toc={page.data.toc}
+    >
+      {pending ? <ReviewBanner lang={lang} /> : null}
       {home ? (
         <header className="flex flex-col-reverse items-start gap-6 sm:flex-row sm:items-center">
           <div className="flex flex-1 flex-col gap-3">
@@ -103,12 +131,24 @@ export default async function HelpPage({ params }: Props) {
         </header>
       ) : (
         <>
-          <DocsTitle {...english}>{page.data.title}</DocsTitle>
-          <DocsDescription {...english}>{page.data.description}</DocsDescription>
+          <div className="help-badges not-prose">
+            <StatusBadge kind={facts?.status?.kind} lang={lang} />
+            <UpdatedBadge day={page.data.updated} lang={lang} />
+          </div>
+          <DocsTitle className="help-display-title" {...english}>
+            {page.data.title}
+          </DocsTitle>
+          <DocsDescription className="help-lede" {...english}>
+            {page.data.description}
+          </DocsDescription>
         </>
       )}
       {home && <h2 className="sr-only">{copy.browseTitle}</h2>}
-      {fallback && <Callout type="info">{copy.fallbackNotice}</Callout>}
+      {fallback && (
+        <Callout kind="note" lang={lang}>
+          {copy.fallbackNotice}
+        </Callout>
+      )}
       {home ? (
         <>
           <SectionCards lang={lang} />
@@ -116,7 +156,7 @@ export default async function HelpPage({ params }: Props) {
         </>
       ) : null}
       <DocsBody data-fallback={fallback || undefined} {...english}>
-        {home ? null : <MDX components={getMDXComponents(lang)} />}
+        {home ? null : <MDX components={mdx} />}
       </DocsBody>
       {/* The editor's Popular and New lists and the "Still need help?" band (ACA-2351). */}
       {home ? (

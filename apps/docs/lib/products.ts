@@ -1,4 +1,5 @@
 import facts from "./product-facts.generated.json" with { type: "json" };
+import { isProduct, PRODUCT_STAGES, type Product, type ProductStage } from "./product-stages.ts";
 
 /**
  * The Help Centre's products and where each stands (docs plan section 4, owner decisions 3 and 4,
@@ -11,45 +12,13 @@ import facts from "./product-facts.generated.json" with { type: "json" };
  * it): no enums, no namespaces, imports with their extension.
  */
 
-/**
- * Where a product stands, by owner decision; flags.ts knows modules, not products.
- *
- * - `live`: on for academies now. A page's own module can still make it "Turned on by your
- *   academy" (a module that is off by default in production, `pilot: false`).
- * - `beta`: public pages with a Beta badge (decision 4).
- * - `invitation`: Beta by invitation; its pages carry `noindex` (decision 4: Oversight).
- * - `coming`: not built. No how-to pages: only its `overview` section may hold a page.
- */
-export type ProductStage = "live" | "beta" | "invitation" | "coming";
-
-export const PRODUCT_STAGES = {
-  start: "live",
-  academorix: "live",
-  app: "live",
-  desk: "live",
-  care: "live",
-  pay: "live",
-  shop: "live",
-  sites: "live",
-  venue: "live",
-  studio: "beta",
-  competitions: "beta",
-  community: "beta",
-  showcase: "beta",
-  workforce: "beta",
-  vision: "beta",
-  oversight: "invitation",
-  planner: "coming",
-  developers: "coming",
-} as const satisfies Record<string, ProductStage>;
-
-export type Product = keyof typeof PRODUCT_STAGES;
-
-export const PRODUCTS: readonly string[] = Object.keys(PRODUCT_STAGES);
-
-export function isProduct(value: string): value is Product {
-  return Object.hasOwn(PRODUCT_STAGES, value);
-}
+export {
+  isProduct,
+  PRODUCT_STAGES,
+  PRODUCTS,
+  type Product,
+  type ProductStage,
+} from "./product-stages.ts";
 
 /**
  * Care and money pages publish only after a person has read them (owner decision 7): the publish
@@ -91,8 +60,8 @@ export interface PageStatus {
 
 /**
  * A page's status, worked out from its product's stage and its module's flag. The product's stage
- * wins (a Beta product is Beta whatever its modules say); a live product's page is "Turned on by
- * your academy" when its module is off by default in production (`pilot: false` in flags.ts),
+ * wins (a Beta product is Beta whatever its modules say); a live product's page is "Off until your
+ * academy asks" when its module is off by default in production (`pilot: false` in flags.ts),
  * else Live. `null` when the product or the module is unknown (the frontmatter check names it).
  */
 export function pageStatus(product: string, status: string): PageStatus | null {

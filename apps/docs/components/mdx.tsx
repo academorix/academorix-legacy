@@ -1,9 +1,14 @@
+import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import Link from "fumadocs-core/link";
+import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
 import { Card, type CardProps } from "fumadocs-ui/components/card";
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
-import type { AnchorHTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
+import type { AnchorHTMLAttributes, ComponentProps, ReactNode, TableHTMLAttributes } from "react";
 
+import { AppliesTo, type AppliesToFacts } from "@/components/applies-to";
 import {
   BeforeYouStart,
   Callout,
@@ -11,20 +16,64 @@ import {
   Step,
   Steps,
   Video,
-  WhoFor,
+  type CalloutKind,
 } from "@/components/parts";
+import { RolePath } from "@/components/role-path";
+import { StatusBadge } from "@/components/status-badge";
+import { CHROME, joinSurfaces } from "@/lib/chrome-copy";
 import type { HelpRole } from "@/lib/copy";
 import { localiseHref, type Lang } from "@/lib/i18n";
 import type { ShotId } from "@/lib/shots";
+import { source } from "@/lib/source";
 
 import { GuideFrame } from "./guide-frame";
 
+/** What the page itself says, for the parts that read it (the strip, the status, the dark stand-in). */
+export interface MdxPage extends AppliesToFacts {
+  /** The guide's illustration (lib/guides.ts), shown in dark until a dark capture exists. */
+  picture?: BrandIllustrationName;
+}
+
+/** A role path's page, as the article writes it: its link and how long it takes. */
+interface RolePathEntry {
+  href: string;
+  minutes: number;
+}
+
+/** A role path's pages, read from the source in the reader's language (titles never typed twice). */
+function resolveRolePath(lang: Lang, entries: readonly RolePathEntry[]) {
+  const words = CHROME[lang].appliesTo.surfaces;
+  return entries.flatMap(({ href, minutes }) => {
+    const page = source.getPage(href.split("/").filter(Boolean), lang);
+    if (!page) return [];
+    return [
+      {
+        url: page.url,
+        title: page.data.title,
+        where: joinSurfaces(
+          page.data.appliesTo.map((s) => words[s]),
+          lang,
+        ),
+        minutes,
+      },
+    ];
+  });
+}
+
 /**
- * The components an article may use: Fumadocs' defaults (Callout, Cards, Card, tables …), with
- * links between articles kept in the reader's language (articles write `/academorix/settings-and-roles/roles`;
- * an Arabic reader goes to `/ar/academorix/settings-and-roles/roles`).
+ * The components an article may use, through the Fumadocs MDX components map: Fumadocs' defaults
+ * (Cards, Card, code blocks, headings, tables …) and its Steps, Tabs, Accordion and TypeTable, with
+ * links between articles kept in the reader's language (articles write
+ * `/academorix/settings-and-roles/roles`; an Arabic reader goes to
+ * `/ar/academorix/settings-and-roles/roles`), and the Help Centre's own parts, each taking its words
+ * from the catalogue: Callout (the feedback family, replacing Fumadocs' default), BeforeYouStart,
+ * AppliesTo (and its older name WhoFor), Status, Screenshot, Video, GuideFrame and RolePath.
  */
-export function getMDXComponents(lang: Lang, components?: MDXComponents): MDXComponents {
+export function getMDXComponents(
+  lang: Lang,
+  components?: MDXComponents,
+  page?: MdxPage,
+): MDXComponents {
   const DefaultLink = defaultMdxComponents.a;
   return {
     ...defaultMdxComponents,
@@ -40,20 +89,35 @@ export function getMDXComponents(lang: Lang, components?: MDXComponents): MDXCom
         <table {...props} />
       </div>
     ),
-    // The article parts (components/parts.tsx); each one takes its words from the catalogue.
     Callout: (props: {
-      kind?: "tip" | "note" | "warning";
+      kind?: CalloutKind;
       type?: string;
       title?: ReactNode;
       children?: ReactNode;
     }) => <Callout lang={lang} {...props} />,
     BeforeYouStart: (props: { children: ReactNode }) => <BeforeYouStart lang={lang} {...props} />,
-    WhoFor: (props: { roles: HelpRole[] }) => <WhoFor lang={lang} {...props} />,
+    AppliesTo: (props: { roles?: HelpRole[] }) => <AppliesTo lang={lang} page={page} {...props} />,
+    WhoFor: (props: { roles: HelpRole[] }) => <AppliesTo lang={lang} page={page} {...props} />,
+    Status: () => <StatusBadge kind={page?.facts?.status?.kind} lang={lang} />,
     Steps,
     Step,
-    Screenshot: (props: { id: ShotId }) => <Screenshot lang={lang} {...props} />,
+    Tabs: (props: ComponentProps<typeof Tabs>) => <Tabs {...props} className="help-tabset" />,
+    Tab,
+    Accordions: (props: ComponentProps<typeof Accordions>) => (
+      <Accordions {...props} className="help-acc" />
+    ),
+    Accordion,
+    TypeTable: (props: ComponentProps<typeof TypeTable>) => (
+      <TypeTable {...props} className="help-tt" />
+    ),
+    Screenshot: (props: { id: ShotId }) => (
+      <Screenshot lang={lang} picture={page?.picture} {...props} />
+    ),
     Video: (props: { still: ShotId; duration: string; src?: string; caption: string }) => (
       <Video lang={lang} {...props} />
+    ),
+    RolePath: (props: { role: HelpRole; steps: RolePathEntry[] }) => (
+      <RolePath lang={lang} role={props.role} steps={resolveRolePath(lang, props.steps)} />
     ),
     Card: ({ href, ...props }: CardProps) => <Card href={localiseHref(href, lang)} {...props} />,
     GuideFrame,

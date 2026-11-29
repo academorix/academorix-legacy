@@ -1,4 +1,5 @@
 {
   "title": "С чего начать",
+  "root": true,
   "pages": ["choose-your-role", "sign-in", "privacy", "troubleshooting", "contact-support"]
 }

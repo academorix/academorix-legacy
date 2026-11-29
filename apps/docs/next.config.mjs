@@ -1,7 +1,9 @@
 import { createMDX } from "fumadocs-mdx/next";
+import { join } from "node:path";
 
 import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
 import { SECURITY_HEADERS } from "./lib/edge.mjs";
+import { standingExcuses } from "./lib/publish-git.mjs";
 import { helpRedirects } from "./lib/redirects.mjs";
 
 /**
@@ -19,6 +21,11 @@ import { helpRedirects } from "./lib/redirects.mjs";
 const nextConfig = {
   agentRules: false,
   reactStrictMode: true,
+  // The docs review gate (lib/publish-gate.ts): the excused pages whose excuse still stands, read from
+  // git once here (Node only), so a page can show the review-pending banner without git in the Worker.
+  env: {
+    HELP_EXCUSES_STANDING: standingExcuses(join(import.meta.dirname, "content", "docs")).join(","),
+  },
   // The preview serves `next dev` on 127.0.0.1 and is opened as localhost through a tunnel: let the
   // hot-reload socket through (else the dev badge reports a blocked request).
   allowedDevOrigins: ["127.0.0.1", "localhost"],

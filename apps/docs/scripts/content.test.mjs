@@ -241,7 +241,7 @@ test("theme switch is a labelled radiogroup with words in en/ar/ru and no Fumado
   assert.equal(new Set(words.map((m) => m[2])).size, 3, "each language has its own words");
   const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
   assert.match(layout, /themeSwitch: false/, "Fumadocs' bordered row stays empty and hidden");
-  assert.match(layout, /sidebar=\{\{ footer: <SidebarFoot lang=\{lang\} \/> \}\}/);
+  assert.match(layout, /sidebar=\{\{[^}]*?footer: <SidebarFoot lang=\{lang\} \/>,?\s*\}\}/);
   const prefs = readFileSync(join(app, "components", "preferences.tsx"), "utf8");
   assert.match(prefs, /<LanguageSwitch lang=\{lang\} \/>\n\s+<HelpThemeSwitch lang=\{lang\} \/>/);
   const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");

@@ -39,10 +39,20 @@ test("the status comes from flags.ts and the product's stage, in every language"
   assert.deepEqual(pageStatus("developers", "none"), { kind: "coming", noindex: false });
   assert.equal(pageStatus("academorix", "notAModule"), null);
   assert.equal(pageStatus("nowhere", "none"), null);
-  for (const words of Object.values(STATUS_WORDS))
-    for (const kind of ["live", "academy", "beta", "invitation", "coming"])
+  for (const words of Object.values(STATUS_WORDS)) {
+    for (const kind of ["live", "academy", "beta", "invitation"])
       assert.ok(words[kind]?.trim(), `${kind} has words`);
-  assert.equal(STATUS_WORDS.en.academy, "Turned on by your academy", "owner decision 3's words");
+    assert.equal(Object.hasOwn(words, "coming"), false, "there is no Coming badge");
+  }
+  // An operator turns a module on per academy (flags.ts), so the chip never says the academy did.
+  assert.equal(STATUS_WORDS.en.academy, "Off until your academy asks", "the states board's words");
+  assert.equal(STATUS_WORDS.en.invitation, "Beta, by invitation");
+  for (const words of Object.values(STATUS_WORDS))
+    assert.doesNotMatch(Object.values(words).join(" "), /Turned on by|Coming/);
+  assert.equal(
+    pageFacts({ product: "developers", status: "none", permission: "none" }, "en")?.status,
+    null,
+  );
   // Stays in step with the code: a module switched off by default in flags.ts shows the badge.
   const flags = readFileSync(join(root, "packages/academorix/api/src/flags.ts"), "utf8");
   assert.match(flags, new RegExp(`^  ${pilotOff}: \\{[^}]*pilot: false`, "m"));

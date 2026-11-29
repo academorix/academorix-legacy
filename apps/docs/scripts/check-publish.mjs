@@ -1,7 +1,11 @@
-// The publish gate (ACA-2683, owner decision 7), run first by `build:cf`, the build that deploys the
-// Help Centre: every article must carry frontmatter v2 (lib/frontmatter.ts), and no Care or money
-// page (care, pay, shop) may still say `review: pending`. A person reads those pages before they go
-// out; the reviewer sets `review: done`. Exit 1 with one line per problem.
+// The publish gate (ACA-2683; the docs review gate, CTO ruling 29 Nov 2026), run first by `build:cf`,
+// the build that deploys the Help Centre: every article must carry frontmatter v2
+// (lib/frontmatter.ts) on every build. On the PRODUCTION build only (NEXT_PUBLIC_APP_ENV production,
+// as tools/scripts/deploy-frontends.sh sets it) a new or changed Care, Pay or Shop page must also
+// say `review: done`; a page git proves was live before the ruling is excused while its last commit
+// day is on or before its `excusedOn` (lib/publish-excused.json, lib/publish-git.mjs). Staging and
+// preview builds publish pending pages, which show the review-pending banner. Exit 1 with one line
+// per problem.
 //
 //   node scripts/check-publish.mjs                 check content/docs
 //   node scripts/check-publish.mjs <content dir>   check another tree (the tests use a fixture)
@@ -9,7 +13,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkFrontmatter, parseFrontmatter, publishIssues } from "../lib/frontmatter.ts";
+import { checkFrontmatter, parseFrontmatter } from "../lib/frontmatter.ts";
+import { excuseFor, gateIssues, isProductionEnv } from "../lib/publish-gate.ts";
+import { lastCommitDay } from "../lib/publish-git.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const content = resolve(process.argv[2] ?? join(app, "content", "docs"));
@@ -22,8 +28,10 @@ function files(dir) {
   });
 }
 
+const production = isProductionEnv(process.env.NEXT_PUBLIC_APP_ENV);
 const problems = [];
 let pages = 0;
+let pending = 0;
 for (const f of files(content).filter((n) => n.endsWith(".mdx"))) {
   pages++;
   const path = join(content, f);
@@ -33,7 +41,11 @@ for (const f of files(content).filter((n) => n.endsWith(".mdx"))) {
     for (const issue of result.issues) problems.push(`${f}: ${issue.message}`);
     continue;
   }
-  for (const why of publishIssues(result.value)) problems.push(`${f}: ${why}`);
+  // git is asked only about a page on the excused list.
+  const day = excuseFor(f) ? lastCommitDay(path) : undefined;
+  const issues = gateIssues(result.value, f, day);
+  if (issues.length && !production) pending++;
+  if (production) for (const why of issues) problems.push(`${f}: ${why}`);
 }
 
 if (problems.length) {
@@ -43,4 +55,8 @@ if (problems.length) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`${pages} articles ready to publish`);
+console.log(
+  production
+    ? `${pages} articles ready to publish to production`
+    : `${pages} articles ready to publish to a preview (${pending} waiting for review show the review-pending banner)`,
+);

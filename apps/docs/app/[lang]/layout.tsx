@@ -1,4 +1,4 @@
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
+import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
@@ -6,14 +6,19 @@ import type { ReactNode } from "react";
 
 import "@/styles/globals.css";
 
+import { HelpHeader } from "@/components/help-header";
+import { LineIcon } from "@/components/line-icons";
 import { Logo } from "@/components/logo";
 import { SidebarFoot } from "@/components/preferences";
+import { ProductMark } from "@/components/product-mark";
 import HelpSearchDialog from "@/components/search-dialog";
+import { SidebarBanner } from "@/components/sidebar-banner";
 import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
-import { i18n, isLang, LANG_META, LANGS, langPath } from "@/lib/i18n";
+import { i18n, isLang, LANG_META, LANGS, langPath, type Lang } from "@/lib/i18n";
 import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
 import { shareImage } from "@/lib/seo";
-import { helpTree } from "@/lib/catalog";
+import { helpFolders, helpTree } from "@/lib/catalog";
+import { productOfPath } from "@/lib/help-nav";
 import { DEFAULT_THEME } from "@/lib/theme";
 
 /** One root layout per language: a static `<html lang dir>`; any other segment is a 404. */
@@ -23,14 +28,12 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
-/**
- * The page grid: the sidebar starts at the reading edge (no empty gutter beside it), then the
- * article column (at most 72 rem) and the table of contents; the room left over is on the far side.
- */
-const LAYOUT_GRID = `"sidebar sidebar header toc toc"
-"sidebar sidebar toc-popover toc toc"
-"sidebar sidebar tabs toc toc"
-"sidebar sidebar main toc toc" 1fr / 0px var(--fd-sidebar-col) minmax(0, 72rem) var(--fd-toc-width) minmax(0, 1fr)`;
+/** The search dialog's product filters: one tag per product folder of `lang`'s menu (its tab name). */
+function searchTags(lang: Lang): { name: string; value: string }[] {
+  return helpFolders(lang).flatMap((f) =>
+    f.path.includes("/") ? [] : [{ name: f.title, value: f.path }],
+  );
+}
 
 type Props = { children: ReactNode; params: Promise<{ lang: string }> };
 
@@ -99,25 +102,48 @@ export default async function LangLayout({ children, params }: Props) {
             translations: ui,
             locales: LANGS.map((l) => ({ locale: l, name: UI_TRANSLATIONS[l].displayName })),
           }}
-          search={{ SearchDialog: HelpSearchDialog }}
+          search={{ SearchDialog: HelpSearchDialog, options: { tags: searchTags(lang) } }}
           theme={{ attribute: "class", defaultTheme: DEFAULT_THEME, enableSystem: true }}
         >
+          {/*
+           * Fumadocs' notebook layout (Help canvas v3): nav mode "top" (the bar spans the page) and
+           * tab mode "navbar" (one tab per `root: true` product folder, content/docs/<product>/meta.json).
+           * The header slot (components/help-header.tsx) draws the tab row in the boards' order with
+           * the More menu and Developers last; the sidebar lists only the open product's sections,
+           * with its head (`banner`) and our switchers in its foot (`footer`). Fumadocs' language and
+           * theme pickers are off: ours use the site's field look (ACA-2350).
+           */}
           <DocsLayout
-            containerProps={{ style: { gridTemplate: LAYOUT_GRID } }}
+            containerProps={{ className: "help-layout [--fd-layout-width:100vw]" }}
             links={[
-              { text: copy.contact, url: langPath("/start/contact-support/contact-support", lang) },
               { text: copy.status, url: STATUS_URL, external: true },
+              {
+                text: copy.contact,
+                url: langPath("/start/contact-support/contact-support", lang),
+                icon: <LineIcon name="chat" />,
+              },
               { text: copy.landing, url: LANDING_URL, external: true },
             ]}
             nav={{
+              mode: "top",
               title: <Logo label={copy.title} lang={lang} />,
               url: langPath("/", lang),
             }}
-            // Our own switchers sit in the sidebar foot, desktop and phone drawer alike: the language
-            // list (LANGUAGE-SWITCHER-SPEC.md) in the site's field look, then the Light / Dark / System
-            // segment. Fumadocs' pickers are off: their bordered icon row stayed an empty box (ACA-2350).
-            sidebar={{ footer: <SidebarFoot lang={lang} /> }}
-            slots={{ languageSelect: false, themeSwitch: false }}
+            sidebar={{
+              banner: <SidebarBanner />,
+              collapsible: false,
+              footer: <SidebarFoot lang={lang} />,
+            }}
+            slots={{ header: HelpHeader, languageSelect: false, themeSwitch: false }}
+            tabMode="navbar"
+            tabs={{
+              // Every product folder is a tab (the phone drawer's product list too); the header puts
+              // each in the tab row or the More menu (lib/help-nav.ts). The mark is the product's.
+              transform: (option, node) => {
+                const product = productOfPath(option.url) ?? "";
+                return { ...option, title: node.name, icon: <ProductMark product={product} /> };
+              },
+            }}
             tree={helpTree(lang)}
           >
             {children}

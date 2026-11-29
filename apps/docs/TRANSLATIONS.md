@@ -32,6 +32,12 @@ their wording is reused; the rest was written for this site and **needs a native
 Appearance settings (`mobile.settings.appearance.*`), except Russian System: «Системная» (the Fumadocs wording already
 here) replaces «Как в системе» so three choices fit the sidebar; native review owed.
 
+The Help canvas v3 parts (29 Nov 2026, ACA-2680: `lib/chrome-copy.ts` and the badge words in
+`lib/status-words.ts`) take English from the boards and Arabic from the Arabic boards where they show the
+word (the Applies-to strip's labels, "متاحة", "حُدّثت في"); the rest of the Arabic and all the Russian were
+written for this site and **need a native review**. The iam permission labels in the strip stay English (the
+catalogue is English only), marked `lang="en"`.
+
 ## Articles
 
 | Section | File | Arabic | Russian |

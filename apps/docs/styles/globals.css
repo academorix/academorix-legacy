@@ -120,11 +120,11 @@ h1,
 }
 
 /*
- * The sidebar is 288 px wide (Fumadocs' 268 px is too tight for the wordmark, the label and the
- * toggle). The id outranks the layout variant that sets the width at md and up.
+ * The sidebar is 288 px wide (Help canvas v3 `--hp-side`; Fumadocs' 268 px is too tight). The id
+ * outranks the layout variant that sets the width at md and up.
  */
 @media (min-width: 48rem) {
-  #nd-docs-layout {
+  #nd-notebook-layout {
     --fd-sidebar-width: 288px;
   }
 }
@@ -195,43 +195,6 @@ h1,
   text-transform: none;
 }
 
-/* Numbered steps (components/parts.tsx): a counter on a surface disc, a hairline between steps. */
-.help-steps {
-  counter-reset: help-step;
-}
-.help-step {
-  position: relative;
-  counter-increment: help-step;
-  padding-inline-start: 2.75rem;
-  padding-block-end: 1.5rem;
-}
-.help-step::before {
-  content: counter(help-step);
-  position: absolute;
-  inset-inline-start: 0;
-  top: 0;
-  display: flex;
-  height: 1.75rem;
-  width: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: var(--surface);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.help-step:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0.875rem;
-  top: 2rem;
-  bottom: 0.25rem;
-  width: 1px;
-  background: var(--border);
-}
-
 /*
  * ONE selected and hover look for the help centre's own controls (ACA-2286, as the landing's
  * styles/land/selection.css and ui-console's row tokens, with the same local fallbacks): the language
@@ -295,12 +258,13 @@ h1,
   width: 6rem;
 }
 .help-frame-browser {
+  /* Drawn whole inside the frame (Help canvas v3 `.hp-fbrowser`): never cut at an edge. */
   position: absolute;
-  inset: 9% 8% 0;
+  inset: 9% 8%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 0.375rem 0.375rem 0 0;
+  border-radius: 0.5rem;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--border);
 }
@@ -333,21 +297,23 @@ h1,
   opacity: 1;
 }
 .help-frame-phone {
-  position: absolute;
-  top: 8%;
-  bottom: -6%;
-  width: 30%;
+  /* The whole phone inside the frame (Help canvas v3 `.hp-fphone`), centred by the frame's flex. */
+  direction: ltr;
+  position: relative;
+  height: 88%;
+  aspect-ratio: 9 / 19;
   overflow: hidden;
-  border-radius: 14% / 7%;
+  border-radius: 18% / 8.5%;
   background: var(--surface);
   box-shadow: 0 0 0 2px var(--field-border);
 }
 .help-frame-phone::before {
   content: "";
   position: absolute;
-  top: 4%;
+  z-index: 1;
+  top: 3%;
   inset-inline: 35%;
-  height: 4%;
+  height: 3.5%;
   border-radius: 999px;
   background: var(--foreground);
   opacity: 0.85;
@@ -361,8 +327,9 @@ h1,
 }
 .help-frame-phone > .help-frame-screen {
   position: absolute;
-  inset: 12% 6% 0;
-  border-radius: 8%;
+  inset: 10% 6% 6%;
+  overflow: hidden;
+  border-radius: 12% / 6%;
 }
 .help-frame-play {
   position: absolute;
@@ -547,6 +514,978 @@ h1,
 @media (prefers-reduced-motion: reduce) {
   .help-cta,
   .help-button {
+    transition-duration: 0s;
+  }
+}
+
+/*
+ * ── Help canvas v3 (CTO 29 Nov 2026) ──────────────────────────────────────────────────────────────
+ * The boards' help.css, mapped onto the Fumadocs notebook layout and our parts: tokens only (no hex,
+ * no font family outside the brand's --font-* variables), light by default, `.dark` for dark,
+ * logical properties so Arabic mirrors. Unlayered on purpose: it wins over the Fumadocs utilities of
+ * the parts it skins (the search trigger, the popover, `fd-steps`, Tabs, Accordion, TypeTable) without
+ * a selector on their utility classes.
+ */
+
+/* the header slot (components/help-header.tsx): the top bar, then the tab row */
+.help-top {
+  display: flex;
+  height: 56px;
+  flex: none;
+  align-items: center;
+  gap: 20px;
+  border-block-end: 1px solid var(--separator);
+  background: var(--background);
+  padding-inline: 16px;
+}
+.help-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.help-top .help-navsearch {
+  width: 340px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--field-background);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--field-placeholder);
+  font: 400 14px/1 var(--font-sans);
+  padding-inline: 12px 8px;
+}
+.help-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.help-link {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius);
+  color: var(--foreground);
+  font: 500 14px/1 var(--font-sans);
+  padding-inline: 10px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.help-link svg {
+  color: var(--muted);
+}
+.help-tabs {
+  display: flex;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-block-end: 1px solid var(--separator);
+  background: var(--background);
+  padding-inline: 12px;
+}
+.help-tab {
+  display: inline-flex;
+  height: 34px;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font: 500 14px/1 var(--font-sans);
+  padding-inline: 10px 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.help-tab[data-active] {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+.help-tab[data-open]:not([data-active]) {
+  background: var(--default);
+  color: var(--foreground);
+}
+@media (hover: hover) {
+  .help-tab:hover:not([data-active]),
+  .help-link:hover {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--foreground) 5%, transparent),
+      color-mix(in oklab, var(--foreground) 5%, transparent)
+    );
+    color: var(--foreground);
+  }
+}
+.help-tab:focus-visible,
+.help-link:focus-visible,
+.help-iconbutton:focus-visible,
+.help-pill:focus-visible,
+.help-bigsearch:focus-visible,
+.help-prod:focus-visible,
+.help-srow:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.help-vr {
+  width: 1px;
+  height: 20px;
+  flex: none;
+  background: var(--border);
+  margin-inline: 8px;
+}
+.help-iconbutton {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+@media (min-width: 48rem) {
+  .help-top {
+    height: 64px;
+    padding-inline: 24px;
+  }
+  .help-tabs {
+    height: 48px;
+    padding-inline: 16px;
+  }
+}
+
+/* the More menu (components/more-menu.tsx): a Fumadocs popover, its items drawn as product tiles */
+.help-more {
+  width: min(900px, calc(100vw - 2rem));
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--overlay);
+  box-shadow: var(--overlay-shadow);
+  color: var(--foreground);
+  padding: 20px;
+}
+.help-more-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+.help-more-hint {
+  color: var(--muted);
+  font: 400 13px/1.4 var(--font-sans);
+}
+.help-more-grid {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 40rem) {
+  .help-more-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 64rem) {
+  .help-more-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.help-prod {
+  display: flex;
+  min-width: 0;
+  gap: 12px;
+  border-radius: var(--radius-lg);
+  color: var(--foreground);
+  padding: 12px;
+  text-decoration: none;
+}
+.help-prod-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+.help-prod-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.help-prod-title {
+  font: 600 15px/1.25 var(--font-sans);
+}
+.help-prod-by {
+  color: var(--muted);
+  font: 500 12px/1 var(--font-sans);
+}
+.help-prod-line {
+  color: var(--muted);
+  font: 400 13px/1.4 var(--font-sans);
+}
+.help-more-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border-block-start: 1px solid var(--separator);
+  margin-block-start: 12px;
+  padding-block-start: 12px;
+}
+
+/* the section label: a lime slant, then small uppercase tracked words */
+.help-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font: 600 12.5px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.help-tick {
+  width: 6px;
+  height: 13px;
+  background: var(--mark);
+  transform: skewX(var(--lean));
+}
+[dir="rtl"] .help-tick,
+[dir="rtl"] .help-bars i,
+[dir="rtl"] .help-prog i {
+  transform: skewX(calc(var(--lean) * -1));
+}
+:root:lang(ar) .help-eyebrow {
+  font: 500 13px/1.2 var(--font-arabic);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* a pictogram tile */
+.help-pic {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+}
+.help-pic[data-size="lg"] {
+  width: 44px;
+  height: 44px;
+}
+.help-pic[data-size="sm"] {
+  width: 32px;
+  height: 32px;
+}
+
+/* the sidebar's head (components/sidebar-banner.tsx) */
+.help-side-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 14px;
+}
+.help-side-title {
+  font: 600 15px/1.2 var(--font-sans);
+}
+
+/* page title and lede (Fumadocs DocsTitle / DocsDescription) */
+.help-display-title {
+  margin: 0;
+  color: var(--foreground);
+  font: italic 900 44px/0.95 var(--font-display);
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+:root:lang(ar) .help-display-title {
+  font: 700 40px/1.3 var(--font-arabic-display);
+  text-transform: none;
+}
+.help-lede {
+  max-width: 680px;
+  margin: 0;
+  color: var(--muted);
+  font: 400 18px/1.5 var(--font-sans);
+}
+:root:lang(ar) .help-lede {
+  line-height: 1.8;
+}
+
+/* badges (components/status-badge.tsx): an icon and a word, never colour alone */
+.help-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.help-badge {
+  display: inline-flex;
+  height: 24px;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--radius-full);
+  background: var(--default);
+  color: var(--default-foreground);
+  font: 600 12.5px/1 var(--font-sans);
+  padding-inline: 7px 9px;
+  white-space: nowrap;
+}
+.help-badge[data-size="sm"] {
+  height: 22px;
+  font-size: 12px;
+  padding-inline: 6px 8px;
+}
+.help-badge[data-tone="live"] {
+  background: var(--success-soft);
+  color: var(--success-soft-foreground);
+}
+.help-badge[data-tone="on"] {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+}
+.help-badge[data-tone="beta"] {
+  background: var(--warning-soft);
+  color: var(--warning-soft-foreground);
+}
+.help-badge[data-tone="inv"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--field-border);
+  color: var(--foreground);
+}
+.help-badge[data-tone="upd"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--muted);
+}
+.help-badge[data-tone="int"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+.dark .help-badge[data-tone="live"] svg {
+  color: var(--success);
+}
+.dark .help-badge[data-tone="beta"] svg {
+  color: var(--warning);
+}
+.dark .help-badge[data-tone="on"] svg {
+  color: var(--mark);
+}
+
+/* the Applies-to strip (components/applies-to.tsx) */
+.help-strip {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  margin-block: 0 24px;
+}
+.help-strip-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  border-inline-start: 1px solid var(--separator);
+  padding: 12px 18px;
+}
+.help-strip-cell:first-child {
+  border-inline-start: 0;
+}
+.help-strip-key {
+  color: var(--muted);
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:root:lang(ar) .help-strip-key {
+  font: 500 13px/1.2 var(--font-arabic);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.help-strip-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font: 600 14px/1.2 var(--font-sans);
+}
+.help-key {
+  direction: ltr;
+  unicode-bidi: isolate;
+  border-radius: var(--radius-sm);
+  background: var(--surface-secondary);
+  color: var(--muted);
+  font: 500 12px/1 var(--font-mono);
+  padding: 3px 6px;
+}
+
+/* callouts (components/parts.tsx): the feedback family, one edge all round, never a bar */
+.help-callout {
+  display: flex;
+  gap: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-secondary);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font: 400 15px/1.55 var(--font-sans);
+  margin-block: 24px;
+  padding: 14px 16px;
+}
+.help-callout-icon {
+  flex: none;
+  color: var(--muted);
+  margin-block-start: 1px;
+}
+.help-callout-body {
+  min-width: 0;
+  flex: 1;
+}
+.help-callout-body > :first-child {
+  margin-top: 0;
+}
+.help-callout-body > :last-child {
+  margin-bottom: 0;
+}
+.help-callout-title {
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+.help-callout[data-kind="warning"] {
+  background: var(--warning-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warning) 40%, transparent);
+  color: var(--warning-soft-foreground);
+}
+.help-callout[data-kind="success"] {
+  background: var(--success-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--success) 35%, transparent);
+  color: var(--success-soft-foreground);
+}
+.help-callout[data-kind="danger"] {
+  background: var(--danger-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--danger) 40%, transparent);
+  color: var(--danger-soft-foreground);
+}
+.help-callout[data-kind="warning"] .help-callout-icon {
+  color: var(--warning-soft-foreground);
+}
+.help-callout[data-kind="success"] .help-callout-icon {
+  color: var(--success-soft-foreground);
+}
+.help-callout[data-kind="danger"] .help-callout-icon {
+  color: var(--danger-soft-foreground);
+}
+.dark .help-callout[data-kind="warning"] .help-callout-icon {
+  color: var(--warning);
+}
+.dark .help-callout[data-kind="success"] .help-callout-icon {
+  color: var(--success);
+}
+.dark .help-callout[data-kind="danger"] .help-callout-icon {
+  color: var(--danger);
+}
+
+/* Fumadocs Steps (`fd-steps` / `fd-step`): a numbered rail of 36 px discs */
+.fd-steps {
+  position: relative;
+  counter-reset: step;
+  border-inline-start: 0;
+  margin-block: 24px;
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+.fd-step {
+  position: relative;
+  min-height: 36px;
+  padding-block-end: 28px;
+  padding-inline-start: 54px;
+}
+.fd-step::before {
+  content: counter(step);
+  counter-increment: step;
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font: italic 800 18px/1 var(--font-display);
+}
+.fd-step::after {
+  content: "";
+  position: absolute;
+  top: 38px;
+  bottom: 6px;
+  inset-inline-start: 17px;
+  width: 2px;
+  background: var(--separator);
+}
+.fd-step:last-child::after {
+  display: none;
+}
+:root:lang(ar) .fd-step::before {
+  font: 700 17px/1 var(--font-arabic-display);
+}
+.help-step-title {
+  margin: 5px 0 10px;
+  font: 600 17px/1.35 var(--font-sans);
+}
+.help-step-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* Fumadocs Tabs, Accordion and TypeTable, on the white surface with one edge */
+.help-tabset,
+.help-acc,
+.help-tt {
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  margin-block: 24px;
+}
+.help-tabset [role="tablist"] {
+  display: flex;
+  gap: 2px;
+  border-block-end: 1px solid var(--separator);
+  background: transparent;
+  padding: 6px;
+}
+.help-tabset [role="tab"] {
+  display: inline-flex;
+  height: 30px;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font: 500 13.5px/1 var(--font-sans);
+  padding-inline: 10px;
+}
+.help-tabset [role="tab"][aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+.help-tabset [role="tabpanel"] {
+  background: transparent;
+  padding: 14px;
+}
+.help-acc > * + * {
+  border-block-start: 1px solid var(--separator);
+}
+.help-acc button[aria-expanded] {
+  font: 600 16px/1.35 var(--font-sans);
+  padding: 16px 18px;
+}
+
+/* a capture or a drawing in the guide frame, and its caption */
+.help-figure {
+  margin: 24px 0;
+}
+.help-shot-window {
+  position: absolute;
+  inset: 6%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.help-shot-window > .help-frame-screen {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+/* fitted whole: never cropped or stretched; the window hugs the capture's own edges */
+.help-capture {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  margin: 0;
+  border-radius: 10px;
+  box-shadow: var(--overlay-shadow);
+  object-fit: contain;
+}
+.help-frame-phone .help-capture {
+  border-radius: 0;
+  box-shadow: none;
+}
+.help-cap {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--muted);
+  font: 400 14px/1.45 var(--font-sans);
+  margin-block-start: 10px;
+}
+.help-bars {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  margin-block-start: 3px;
+}
+.help-bars i {
+  width: 4px;
+  height: 13px;
+  background: var(--mark);
+  transform: skewX(var(--lean));
+}
+.help-bars i:nth-child(2) {
+  opacity: 0.6;
+}
+.help-bars i:nth-child(3) {
+  opacity: 0.3;
+}
+
+/* the rail under "On this page" (components/page-rail.tsx) */
+.help-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-block-start: 22px;
+}
+.help-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font: 500 13px/1.35 var(--font-sans);
+}
+
+/* the review-pending banner (Fumadocs Banner, preview builds only) */
+.help-review {
+  display: flex;
+  height: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font: 400 14px/1.45 var(--font-sans);
+  margin-block-end: 16px;
+  padding: 12px 16px;
+  text-align: start;
+}
+.help-review-text {
+  min-width: 0;
+  flex: 1;
+}
+
+/* pill tags (search filters, the More footer, the 404's roles) */
+.help-pill {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font: 500 13px/1 var(--font-sans);
+  padding-inline: 10px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.help-pill:is([aria-pressed="true"], [aria-current="page"]) {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mark) 35%, transparent);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+.help-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the search dialog (Fumadocs SearchDialog with TagsList) */
+.help-search-tags {
+  gap: 6px;
+  border-block-end: 1px solid var(--separator);
+  padding: 10px 16px;
+}
+.help-search-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  border-block-start: 1px solid var(--separator);
+  color: var(--muted);
+  font: 500 12.5px/1 var(--font-sans);
+  padding: 10px 16px;
+}
+.help-search-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.help-search-private {
+  margin-inline-start: auto;
+}
+.help-search-foot kbd,
+.help-bigsearch kbd {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--muted);
+  font: 500 12px/1 var(--font-sans);
+  padding-inline: 5px;
+}
+
+/* the branded 404 (components/not-found-view.tsx) */
+.help-404 {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding-block: 16px 48px;
+}
+.help-404-hero,
+.help-404-more {
+  display: grid;
+  align-items: center;
+  gap: 32px;
+}
+.help-404-figure {
+  margin: 0;
+}
+.help-404-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.help-404-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (min-width: 48rem) {
+  .help-404-hero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+  .help-404-more {
+    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.help-bigsearch {
+  display: flex;
+  width: 100%;
+  max-width: 560px;
+  height: 60px;
+  align-items: center;
+  gap: 14px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--field-background);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+  color: var(--field-placeholder);
+  font: 400 17px/1 var(--font-sans);
+  padding-inline: 18px 12px;
+  text-align: start;
+}
+.help-bigsearch svg {
+  flex: none;
+  color: var(--foreground);
+}
+.help-bigsearch-hint {
+  flex: 1;
+}
+.help-h3 {
+  margin: 0 0 12px;
+  font: 600 17px/1.35 var(--font-sans);
+}
+.help-panel {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.help-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.help-panel-head {
+  margin: 0;
+  border-block-end: 1px solid var(--separator);
+  font: 600 15px/1.3 var(--font-sans);
+  padding: 14px 16px;
+}
+.help-srow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-block-start: 1px solid var(--separator);
+  color: var(--foreground);
+  font: 500 14px/1.3 var(--font-sans);
+  padding: 10px 16px;
+  text-decoration: none;
+}
+.help-panel li:first-child .help-srow {
+  border-block-start: 0;
+}
+
+/* the role path (components/role-path.tsx) */
+.help-path {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-block: 24px;
+}
+.help-path-title {
+  margin: 0;
+  font: 600 22px/1.3 var(--font-sans);
+}
+.help-path-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.help-path-count {
+  font: 600 15px/1.3 var(--font-sans);
+}
+.help-path-note {
+  color: var(--muted);
+  font: 400 13px/1.4 var(--font-sans);
+}
+.help-prog {
+  display: flex;
+  gap: 4px;
+}
+.help-prog i {
+  height: 8px;
+  flex: 1 1 0;
+  background: var(--surface-tertiary);
+  transform: skewX(var(--lean));
+}
+.help-prog i[data-done] {
+  background: var(--mark);
+}
+.help-path-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.help-pstep {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  padding: 14px 16px;
+}
+.help-pstep[data-state="now"] {
+  box-shadow: 0 0 0 1.5px var(--mark);
+}
+.help-pstep-n {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--field-border);
+  color: var(--foreground);
+  font: italic 800 19px/1 var(--font-display);
+}
+.help-pstep[data-state="done"] .help-pstep-n {
+  background: var(--success-soft);
+  box-shadow: none;
+  color: var(--success-soft-foreground);
+}
+.help-pstep[data-state="now"] .help-pstep-n {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--accent-foreground);
+}
+.help-pstep-n:focus-visible,
+.help-pstep-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+:root:lang(ar) .help-pstep-n {
+  font: 700 17px/1 var(--font-arabic-display);
+}
+.help-pstep-link {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.help-pstep-t {
+  font: 600 16px/1.3 var(--font-sans);
+}
+.help-pstep-d {
+  color: var(--muted);
+  font: 400 14px/1.4 var(--font-sans);
+}
+.help-pstep-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.help-pstep-min {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font: 500 12.5px/1 var(--font-sans);
+}
+@media (max-width: 39.99rem) {
+  .help-pstep {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .help-pstep-meta {
+    grid-column: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-tab,
+  .help-pill {
     transition-duration: 0s;
   }
 }

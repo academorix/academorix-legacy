@@ -1,5 +1,6 @@
 {
   "title": "Academorix",
+  "root": true,
   "pages": [
     "set-up",
     "people",

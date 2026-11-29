@@ -14,21 +14,26 @@ export const PRODUCT_ICONS: Record<string, HelpPictogram> = {
   community: "programme-community",
 };
 
-/** The pictogram of each section folder, `<product>/<section>`; one not listed takes its product's. */
+/**
+ * The pictogram of each section folder, `<product>/<section>`: every section has its own, never one
+ * another section uses (brand check 29 Nov 2026; scripts/nav-icons.test.mjs), all from the brand's
+ * pictogram system v2 (`@academorix/brand/pictograms`, the designer's pictograms.ts for the Help
+ * canvas v3). No sport pictogram: the Help Centre is sport-agnostic.
+ */
 export const SECTION_ICONS: Record<string, HelpPictogram> = {
-  "start/choose-your-role": "ui-home",
-  "start/sign-in": "ui-lock",
+  "start/choose-your-role": "ui-me",
+  "start/sign-in": "ui-signout",
   "start/privacy": "ui-lock",
   "start/troubleshooting": "ui-info",
   "start/contact-support": "ui-mail",
-  "academorix/set-up": "ui-sliders",
-  "academorix/people": "guardian",
+  "academorix/set-up": "venue",
+  "academorix/people": "programme-team",
   "academorix/enrolment": "ui-plus",
   "academorix/schedule": "schedule",
   "academorix/attendance": "attendance",
   "academorix/development": "ui-progress",
   "academorix/communication": "message",
-  "academorix/marketing": "ui-mail",
+  "academorix/marketing": "programme-elite",
   "academorix/reports": "report",
   "academorix/settings-and-roles": "ui-sliders",
   "app/get-the-app": "ui-download",
@@ -36,15 +41,20 @@ export const SECTION_ICONS: Record<string, HelpPictogram> = {
   "app/athlete": "athlete",
   "app/coach": "coach",
   "app/notifications": "ui-bell",
-  "app/troubleshooting": "ui-warn",
+  "app/troubleshooting": "ui-search",
   "pay/invoices": "invoice",
   "pay/taking-payments": "payment",
-  "pay/memberships": "report",
+  "pay/memberships": "programme-individual",
   "pay/refunds": "ui-payments",
-  "care/overview": "ui-lock",
+  "shop/orders": "ui-menu",
+  "studio/boards": "class",
+  "desk/reception": "ui-home",
+  "care/overview": "exam",
   "care/incidents": "ui-bad",
   "care/safeguarding": "ui-warn",
-  "care/consents": "report",
+  "care/consents": "ui-ok",
+  "competitions/fixtures": "ui-schedule",
+  "community/feed": "programme-community",
 };
 
 /** The pictogram of a folder (`<product>` or `<product>/<section>`). */
@@ -81,7 +91,7 @@ export const PAGE_ICONS: Record<string, HelpPictogram> = {
   "academorix/schedule/sessions": "session",
   "studio/boards/boards-drills-and-curricula": "class",
   "academorix/reports/reports-and-exports": "report",
-  "competitions/fixtures/competitions-and-matches": "sport-football",
+  "competitions/fixtures/competitions-and-matches": "ui-schedule",
   "academorix/attendance/registers": "attendance",
   "desk/reception/check-in-and-pickup": "ui-ok",
   "academorix/schedule/bookings-and-credits": "schedule",

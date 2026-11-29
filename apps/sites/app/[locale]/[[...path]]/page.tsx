@@ -17,6 +17,7 @@ import { Section, SiteAnchor } from "@/components/sections";
 import { siteQuery, type SiteQuery } from "@/components/site/ctx";
 import { AcademyNotFound } from "@/components/site/not-found";
 import { generatedGone, generatedMetadata, generatedPage } from "@/components/site/generated";
+import { SEARCH_PATH } from "@/components/site/generated/search";
 import { appleBanner } from "@/lib/app-links";
 import { AcademyPage } from "@/components/site/page";
 import { HoldingPage } from "@/components/site/holding";
@@ -32,6 +33,7 @@ import {
   ldJson,
   pageTrail,
   trialEventsLd,
+  websiteLd,
 } from "@/lib/ld";
 import {
   googleVerificationFor,
@@ -293,7 +295,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 }
 
 /**
- * This page's JSON-LD (row 11.4): the academy on the home page, a breadcrumb trail on every
+ * This page's JSON-LD (row 11.4): the academy (and, on a redesigned site, the WebSite with its
+ * SearchAction, ACA-2482) on the home page, a breadcrumb trail on every
  * other page, and one SportsEvent per upcoming event the page lists. Public content only. `live`
  * (a revamped site's public live data, null on a classic site or an outage) adds the sports, the
  * ages and the pin where it carries them, and the page's programmes sections become Courses and
@@ -338,7 +341,19 @@ function ldNodes(r: Resolved, now: Date, live: SiteLiveData | null): object[] {
   const contact =
     found.site.pages.flatMap((p) => p.sections).find((s) => s.kind === "contact") ?? null;
   const provider = { name: found.academy.name, origin, url: abs("/") };
+  // The site's search (ACA-2482): a redesigned site's generated page at /search, unless the academy
+  // wrote a page of its own there (which would not read `?q=`). A classic site has no search page.
+  const searchable = !!found.v2 && !found.v2.pages.some((p) => p.path === SEARCH_PATH);
   return [
+    ...(page.path === "/" && searchable
+      ? websiteLd({
+          name: found.academy.name,
+          origin,
+          url: abs("/"),
+          searchUrl: abs(SEARCH_PATH),
+          locale,
+        })
+      : []),
     ...(page.path === "/"
       ? academyLd({
           name: found.academy.name,

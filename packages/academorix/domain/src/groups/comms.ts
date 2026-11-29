@@ -17,6 +17,7 @@ export * from "../site-extras";
 export * from "../site-org";
 export * from "../site-news";
 export * from "../site-results";
+export * from "../site-search";
 export * from "../site-teams";
 export * from "../site-staff-declaration";
 export * from "../site-widget-keys";

@@ -94,6 +94,53 @@ export const mayStartBoost = (
   m: Pick<MetaAdsView, "available" | "configured" | "hasApp" | "status" | "boostAvailable">,
 ): boolean => metaCardState(m, false) === "connected" && m.boostAvailable;
 
+/**
+ * Why New boost can't be pressed yet (round 2, D4): the Meta card's state, or Boost not switched on
+ * for the academy. `marketing.ads.newBlocked.<word>` says what to do in Channels.
+ */
+export type NewBoostBlock =
+  | "off"
+  | "needs_app"
+  | "not_connected"
+  | "choose"
+  | "expired"
+  | "boost_off";
+
+/**
+ * The page's New boost button (round 2, D4; ui.md "not now"): hidden only from a member the server says
+ * can't manage marketing or boosts (persona is presentation); for one who can, it shows, ready or
+ * disabled with the reason, never hidden because Meta isn't connected yet.
+ */
+export type NewBoostAction =
+  | { kind: "hidden" }
+  | { kind: "ready" }
+  | { kind: "blocked"; reason: NewBoostBlock };
+
+export function newBoostAction(
+  m: MetaAdsView | null | undefined,
+  canManageBoosts: boolean,
+): NewBoostAction {
+  if (!m || !m.canManage || !canManageBoosts) return { kind: "hidden" };
+  const state = metaCardState(m, false);
+  if (state === "connected")
+    return m.boostAvailable ? { kind: "ready" } : { kind: "blocked", reason: "boost_off" };
+  // Without `waiting` the card is never "connecting"; were it, the member still has to connect.
+  return { kind: "blocked", reason: state === "connecting" ? "not_connected" : state };
+}
+
+/** An Instagram @username: letters, digits, "." and "_", at most 30 (the server keeps only these). */
+const INSTAGRAM_NAME = /^[A-Za-z0-9._]{1,30}$/;
+
+/**
+ * The connected card's Instagram line (round 2, D5): the server's name-only field as "@name", or null
+ * while Meta shares none for the page (the card then says so). Nothing else about the account exists
+ * on the wire.
+ */
+export function instagramHandle(m: Pick<MetaAdsView, "instagram">): string | null {
+  const name = m.instagram?.name ?? "";
+  return INSTAGRAM_NAME.test(name) ? `@${name}` : null;
+}
+
 /** Where Meta's sign-in sends the browser back (`?metaAds=<word>`, `metaAdsReturnUrl` on the server). */
 export type MetaReturnWord = "connected" | "failed" | "cancelled" | "unavailable" | "in_use";
 const RETURN_WORDS: readonly MetaReturnWord[] = [
@@ -272,6 +319,27 @@ export function pictureGate(picture: BoostPicture | null | undefined): PictureGa
   if (!picture) return { ok: true, blocked: [], gone: false };
   const blocked = picture.athletes.filter((a) => !a.covered).map((a) => a.name);
   return { ok: picture.ok && !picture.gone, blocked, gone: picture.gone };
+}
+
+/**
+ * Why the picture step's Continue is disabled (round 2, D3), or null when it may go on: the chosen
+ * picture left the media (`gone`), a tagged athlete's photo consent doesn't cover advertising
+ * (`not_covered`), or the server's check refused it for another reason (`refused`). No picture never
+ * blocks. Worded by `marketing.ads.flow.continueBlocked.<word>`; the step's notice says the same.
+ */
+export type PictureBlock = "gone" | "not_covered" | "refused";
+
+export function pictureBlock(
+  imageKey: string,
+  pictures: readonly BoostPicture[],
+): PictureBlock | null {
+  if (!imageKey) return null;
+  const chosen = pictures.find((p) => p.key === imageKey);
+  if (!chosen) return "gone";
+  const gate = pictureGate(chosen);
+  if (gate.ok) return null;
+  if (gate.gone) return "gone";
+  return gate.blocked.length > 0 ? "not_covered" : "refused";
 }
 
 // --- the audience ---------------------------------------------------------------------------------

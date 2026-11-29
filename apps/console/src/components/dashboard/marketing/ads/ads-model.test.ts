@@ -24,11 +24,14 @@ import {
   detailApprovalNote,
   emptyBoostFlow,
   flowDays,
+  instagramHandle,
   mayDecide,
   mayStartBoost,
   metaCardState,
   metaRefusalWord,
   metaReturnWord,
+  newBoostAction,
+  pictureBlock,
   pictureGate,
   promoteProblems,
   toBoostInput,
@@ -51,6 +54,7 @@ const meta = (over: Partial<MetaAdsView> = {}): MetaAdsView => ({
   statusReason: null,
   adAccount: { name: "Elite Sports Academy", currency: "AED", maskedId: "•••• 4821" },
   page: { name: "Elite Sports Academy" },
+  instagram: { name: "elitesports.academy" },
   accounts: [],
   pages: [],
   connectedByName: "Dalia Ghanem",
@@ -155,6 +159,65 @@ describe("the Meta card", () => {
     assert.equal(metaRefusalWord("marketing_meta_ads_reconnect"), "reconnect");
     assert.equal(metaRefusalWord("marketing_boost_invalid_input"), null);
     assert.equal(metaRefusalWord(undefined), null);
+  });
+});
+
+describe("New boost on the page (round 2, D4): disabled with its reason, never hidden for Meta", () => {
+  it("is ready only when Meta is connected with an ad account chosen and Boost is on", () => {
+    assert.deepEqual(newBoostAction(meta(), true), { kind: "ready" });
+  });
+
+  it("stays on the page, disabled, with the reason for each Meta state", () => {
+    const cases: [Partial<MetaAdsView>, string][] = [
+      [{ status: "never" }, "not_connected"],
+      [{ status: "disconnected" }, "not_connected"],
+      [{ status: "pending" }, "choose"],
+      [{ status: "needs_reconnect" }, "expired"],
+      [{ hasApp: false }, "needs_app"],
+      [{ available: false }, "off"],
+      [{ configured: false }, "off"],
+      [{ boostAvailable: false }, "boost_off"],
+    ];
+    for (const [over, reason] of cases)
+      assert.deepEqual(newBoostAction(meta(over), true), { kind: "blocked", reason }, reason);
+  });
+
+  it("is hidden only from a member the server says can't manage (persona), or before the read", () => {
+    assert.deepEqual(newBoostAction(meta({ canManage: false }), true), { kind: "hidden" });
+    assert.deepEqual(newBoostAction(meta({ status: "never", canManage: false }), true), {
+      kind: "hidden",
+    });
+    assert.deepEqual(newBoostAction(meta(), false), { kind: "hidden" });
+    assert.deepEqual(newBoostAction(undefined, true), { kind: "hidden" });
+    assert.deepEqual(newBoostAction(null, true), { kind: "hidden" });
+  });
+
+  it("the page draws the blocked button with its words instead of dropping it", () => {
+    const view = readFileSync(new URL("./ads-view.tsx", import.meta.url), "utf8");
+    assert.match(view, /newBoostAction\(/);
+    assert.match(view, /marketing\.ads\.newBlocked\./);
+    assert.match(view, /isDisabled/);
+  });
+});
+
+describe("the Instagram account on the connected card (round 2, D5)", () => {
+  it("shows the server's name-only field as @name", () => {
+    assert.equal(instagramHandle(meta()), "@elitesports.academy");
+    assert.equal(instagramHandle(meta({ instagram: { name: "a_b.c" } })), "@a_b.c");
+  });
+
+  it("shows none while Meta shares no account, or when the name is not a username", () => {
+    assert.equal(instagramHandle(meta({ instagram: null })), null);
+    for (const name of ["", "has space", "<b>x</b>", "x".repeat(31), "@twice"])
+      assert.equal(instagramHandle(meta({ instagram: { name } })), null, name);
+  });
+
+  it("the wire carries the name only: no id or other account field exists on the view", () => {
+    const account: MetaAdsView["instagram"] = { name: "elitesports.academy" };
+    assert.deepEqual(Object.keys(account ?? {}), ["name"]);
+    const card = readFileSync(new URL("./channels-tab.tsx", import.meta.url), "utf8");
+    assert.match(card, /instagramHandle\(m\)/);
+    assert.match(card, /marketing\.ads\.meta\.instagramNone/);
   });
 });
 
@@ -314,6 +377,51 @@ describe("the consent gate (picture step)", () => {
     assert.equal(pictureGate(picture({ ok: false })).ok, false);
     assert.equal(pictureGate(picture({ gone: true })).ok, false);
     assert.equal(pictureGate(picture({ gone: true })).gone, true);
+  });
+});
+
+describe("Continue on the picture step (round 2, D3): disabled with its reason while consent fails", () => {
+  const covered = picture();
+  const notCovered = picture({
+    key: "img_0000000002",
+    ok: false,
+    athletes: [
+      { id: "ath_1", name: "Maya Haddad", covered: true },
+      { id: "ath_3", name: "Hana Suzuki", covered: false },
+    ],
+  });
+  const refused = picture({ key: "img_0000000003", ok: false });
+  const removed = picture({ key: "img_0000000004", gone: true });
+  const all = [covered, notCovered, refused, removed];
+
+  it("never blocks without a picture, or with one everyone's consent covers", () => {
+    assert.equal(pictureBlock("", all), null);
+    assert.equal(pictureBlock(covered.key, all), null);
+  });
+
+  it("blocks with the reason: a consent that doesn't cover ads, a refusal, a removed picture", () => {
+    assert.equal(pictureBlock(notCovered.key, all), "not_covered");
+    assert.equal(pictureBlock(refused.key, all), "refused");
+    assert.equal(pictureBlock(removed.key, all), "gone");
+    // Chosen before, no longer in the media at all.
+    assert.equal(pictureBlock("img_0000000099", all), "gone");
+  });
+
+  it("agrees with the gate: blocked exactly when the gate is shut", () => {
+    for (const p of all) assert.equal(pictureBlock(p.key, all) === null, pictureGate(p).ok, p.key);
+  });
+
+  it("the flow wires it to the step's Continue, which the drawer disables with the reason", () => {
+    const flow = readFileSync(new URL("./boost-flow.tsx", import.meta.url), "utf8");
+    assert.match(flow, /blocked: \(v, d\) =>/);
+    assert.match(flow, /marketing\.ads\.flow\.continueBlocked\./);
+    const create = readFileSync(new URL("../../flows/create-flow.tsx", import.meta.url), "utf8");
+    assert.match(create, /disabledReason: blockedReason/);
+    const drawer = readFileSync(
+      new URL("../../drawer/resource-drawer.tsx", import.meta.url),
+      "utf8",
+    );
+    assert.match(drawer, /action\.disabledReason/);
   });
 });
 

@@ -339,6 +339,8 @@ function FlowBody<V extends FlowValues, D>({
   };
   const errors = errorsFor(index);
   const showErrors = submitted.has(index);
+  // The step says it can't go on now (a consent check failing, say): Continue waits, with the reason.
+  const blockedReason = isReview ? null : (step.blocked?.(values, data) ?? null);
 
   const set = <K extends keyof V & string>(name: K, value: V[K]) => {
     setValues((v) => ({ ...v, [name]: value }));
@@ -399,6 +401,8 @@ function FlowBody<V extends FlowValues, D>({
   };
 
   const advance = () => {
+    // Enter in a field submits the form too: a blocked step stays put (its notice says why).
+    if (blockedReason) return;
     setShowing("step");
     setSubmitted((s) => new Set(s).add(index));
     // Every earlier step must still be valid (a later edit can invalidate one).
@@ -461,9 +465,10 @@ function FlowBody<V extends FlowValues, D>({
             form: formId,
             isPending: busy,
             access: { resource: flow.resource, action: "create" },
+            disabledReason: blockedReason ?? undefined,
           }
         : undefined
-      : { label: primaryLabel, form: formId };
+      : { label: primaryLabel, form: formId, disabledReason: blockedReason ?? undefined };
 
   return (
     <ResourceDrawer

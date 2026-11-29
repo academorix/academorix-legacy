@@ -38,6 +38,7 @@ import {
   emptyBoostFlow,
   flowDays,
   mayStartBoost,
+  pictureBlock,
   pictureGate,
   promoteProblems,
   toBoostInput,
@@ -196,7 +197,7 @@ function PromoteStep({ values: v, set, errors, showErrors }: Step) {
 
 // --- step 2: the picture and its consent gate -----------------------------------------------------
 
-function PictureStep({ values: v, data, set, errors, showErrors }: Step) {
+function PictureStep({ values: v, data, set }: Step) {
   const t = useT();
   const chosen = data.pictures.find((p) => p.key === v.imageKey) ?? null;
   const gate = pictureGate(chosen);
@@ -289,19 +290,15 @@ function PictureStep({ values: v, data, set, errors, showErrors }: Step) {
           )}
         </section>
       ) : null}
-      {chosen && !gate.ok ? (
+      {/* Continue is disabled while this shows (round 2, D3): the notice is its reason in words. */}
+      {v.imageKey && (!chosen || !gate.ok) ? (
         <Notice kind="danger" role="alert">
-          {gate.gone
+          {!chosen || gate.gone
             ? t("marketing.ads.flow.pictureGone")
             : gate.blocked.length
               ? t("marketing.ads.flow.pictureBlocked", { names: gate.blocked.join(", ") })
               : t("marketing.ads.flow.pictureRefused")}
         </Notice>
-      ) : null}
-      {showErrors && errors.imageKey && (!chosen || gate.ok) ? (
-        <p className="type-small text-danger" role="alert">
-          {errors.imageKey}
-        </p>
       ) : null}
     </div>
   );
@@ -570,6 +567,11 @@ function boostFlow(t: Translate, wording: ApprovalWording) {
           const chosen = d.pictures.find((p) => p.key === v.imageKey) ?? null;
           if (v.imageKey && !chosen) return { imageKey: t("marketing.ads.flow.pictureGone") };
           return pictureGate(chosen).ok ? {} : { imageKey: t("marketing.ads.flow.error.picture") };
+        },
+        // Continue waits while the picture can't go in an ad (round 2, D3), with the reason.
+        blocked: (v, d) => {
+          const why = pictureBlock(v.imageKey, d.pictures);
+          return why ? t(`marketing.ads.flow.continueBlocked.${why}`) : null;
         },
         summarize: (v) => [
           {

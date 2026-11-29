@@ -4,7 +4,7 @@ import {
   sessionChanged,
   trialSessionChanged,
 } from "../../../../../../academy/scheduling/src/infra/topics";
-import { planChanged } from "../../../../../../money/commerce/events";
+import { planChanged } from "../../../../../../money/commerce/src/infra/topics";
 import { teamChanged } from "../../../../../../platform/tenancy/events";
 import { dropSiteData, siteChose, siteShowsPlan } from "../actions/site-v2";
 

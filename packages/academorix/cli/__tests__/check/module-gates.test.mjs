@@ -544,7 +544,7 @@ test("openPaths: every endpoint there is named open; a new one fails until it is
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
-  assert.equal(f[0].path, "services/money/finance/overview.ts");
+  assert.equal(f[0].path, "services/money/finance/src/modules/reporting/actions/overview.ts");
   assert.match(f[0].message, /`overviewExport` in module `financeOps`'s openPaths/);
   // without its open entry the one endpoint fails too
   assert.deepEqual(rules(run({ gates: withRow("financeOps", { open: {} }) })), [

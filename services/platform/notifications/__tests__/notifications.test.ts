@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, iam, identity, notifications, settings } from "~encore/clients";
 
-import { makeWorld, type World } from "../../../money/commerce/test-world";
+import { makeWorld, type World } from "../../../money/commerce/src/__tests__/test-world";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { getOrm } from "../orm";
 import { onGuardianLinks, onInvoices, onRegistrationDecided, onSessions } from "../subscriptions";

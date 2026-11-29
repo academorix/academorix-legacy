@@ -19,7 +19,7 @@ import { readOnlyError } from "../../../../../../lib/read-only";
 import {
   sessionBookingRelease,
   type SessionBookingReleaseV1,
-} from "../../../../../../money/commerce/events";
+} from "../../../../../../money/commerce/src/infra/topics";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { sessionBookingChanged } from "../../../infra/topics";

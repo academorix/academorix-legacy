@@ -10,7 +10,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
-import { makeWorld, type World } from "../../../money/commerce/test-world";
+import { makeWorld, type World } from "../../../money/commerce/src/__tests__/test-world";
 import { authAs, idem } from "../../../lib/testing";
 import { BackgroundJobRow } from "../entities";
 import { getOrm } from "../orm";

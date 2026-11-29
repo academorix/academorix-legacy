@@ -595,7 +595,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
-  // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
+  // Shop collections (ACA-774, services/money/commerce/src/modules/shop/actions/collections.ts): ids and counts only
   "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
   "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
   // money services (agent-be-money): the Encore commerce / notifications services
@@ -821,7 +821,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "payment_method.updated": a("Card updated", "billing", "payment_method", "update", "financial"),
   "payment_method.removed": a("Card removed", "billing", "payment_method", "delete", "financial"),
   // A member's account erased: saved-card details and the provider customer reference cleared
-  // (services/money/commerce/member-erasure.ts); ids and counts only. Financial records stay.
+  // (services/money/commerce/src/modules/commerce/listeners/member-erasure.ts); ids and counts only. Financial records stay.
   "commerce_member.erased": a(
     "Member's saved payment details erased",
     "billing",

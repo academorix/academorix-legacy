@@ -35,7 +35,7 @@ import {
   type RefundChangedV1,
   type SessionUnitsExpiringV1,
   type WalletCreditedV1,
-} from "../../money/commerce/events";
+} from "../../money/commerce/src/infra/topics";
 import {
   guardianLinked,
   offerChanged,

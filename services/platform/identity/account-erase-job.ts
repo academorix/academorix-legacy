@@ -33,7 +33,7 @@ export const ERASE_AFTER_DAYS = RETENTION_WINDOWS["retention.account.deletionGra
  * identity stores no phone number (contact phones live in the academies' records). Their owners
  * react to `account-erased`: people clears the guardian contact copy and the athlete login link
  * (`academy/people/src/modules/guardians/listeners/member-erasure.ts`), commerce the saved-card details
- * (`money/commerce/member-erasure.ts`), and messaging, safety, notifications, assistant, ai and
+ * (`money/commerce/src/modules/commerce/listeners/member-erasure.ts`), and messaging, safety, notifications, assistant, ai and
  * community their own copies. Records the academy keeps (attendance, invoices, consents, audit
  * logs) stay, linked to the anonymised user.
  */

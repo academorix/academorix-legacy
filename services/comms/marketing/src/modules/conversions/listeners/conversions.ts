@@ -3,7 +3,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 
-import { invoiceChanged } from "../../../../../../money/commerce/events";
+import { invoiceChanged } from "../../../../../../money/commerce/src/infra/topics";
 import { athleteRegistered } from "../../../../../../academy/people/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 import { tid } from "../../campaigns/services/tenant-sql";

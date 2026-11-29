@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import { makeWorld, type World } from "../../../money/commerce/test-world";
+import { makeWorld, type World } from "../../../money/commerce/src/__tests__/test-world";
 import { authAs, grant, idem } from "../../../lib/testing";
 import type { AiCreditAlertV1 } from "../../ai/events";
 import { aiCreditAlertCopy, aiCreditAlertIntent, onAiCreditAlert } from "../ai-credits";

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { makeWorld, type World } from "../../../money/commerce/test-world";
+import { makeWorld, type World } from "../../../money/commerce/src/__tests__/test-world";
 import { renderCopy } from "../copy";
 import { getOrm } from "../orm";
 import { clearPlatformCopyCache, publishedPlatformCopy } from "../platform-copy";

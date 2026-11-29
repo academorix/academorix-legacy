@@ -9,7 +9,7 @@ import type {
   InvoiceChangedV1,
   PaymentAttemptRecordedV1,
   RefundChangedV1,
-} from "../../../../../../money/commerce/events";
+} from "../../../../../../money/commerce/src/infra/topics";
 import type {
   AthleteRegisteredV1,
   EnrollmentChangedV1,

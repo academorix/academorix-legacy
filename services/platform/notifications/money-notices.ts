@@ -12,7 +12,7 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
-import { commerceNotice, type CommerceNoticeV1 } from "../../money/commerce/events";
+import { commerceNotice, type CommerceNoticeV1 } from "../../money/commerce/src/infra/topics";
 import { authAs } from "../../lib/synthetic-auth";
 import { deliverIntent } from "./core";
 

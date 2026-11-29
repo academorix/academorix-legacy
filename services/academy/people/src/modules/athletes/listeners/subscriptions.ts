@@ -7,7 +7,7 @@ import { identity } from "~encore/clients";
 import {
   invoiceIssuedForRegistration,
   type InvoiceIssuedForRegistrationV1,
-} from "../../../../../../money/commerce/events";
+} from "../../../../../../money/commerce/src/infra/topics";
 import { emailVerified, type EmailVerifiedV1 } from "../../../../../../platform/identity/events";
 import {
   cardUpdated,

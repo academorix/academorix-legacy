@@ -4,7 +4,7 @@ import { commerce, forms, people } from "~encore/clients";
 
 import { authAs, grant } from "../../../../../../lib/testing";
 // The MS-4 chain runs on Pub/Sub: a subscription exists in this test process only once its module is loaded.
-import "../../../../../../money/commerce/subscriptions";
+import "../../../../../../money/commerce/src/modules/commerce/listeners/subscriptions";
 import "../listeners/subscriptions";
 import { OfferRow } from "../../../database/entities/entities";
 import { applyTrialSession } from "../actions/internal";

@@ -124,7 +124,10 @@ test("an import-specifier rewrite passes inside the fourteen, anything else in t
   const plan = {
     edits: [
       { file: join(root, "services/platform/live/src/a.ts"), changes: rewrite },
-      { file: join(root, "services/money/finance/subscriptions.ts"), changes: rewrite },
+      {
+        file: join(root, "services/money/finance/src/modules/finance/listeners/subscriptions.ts"),
+        changes: rewrite,
+      },
       {
         file: join(
           root,

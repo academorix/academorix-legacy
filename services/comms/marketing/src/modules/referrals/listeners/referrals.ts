@@ -13,7 +13,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
 import { athleteRegistered } from "../../../../../../academy/people/src/infra/topics";
-import { invoiceChanged } from "../../../../../../money/commerce/events";
+import { invoiceChanged } from "../../../../../../money/commerce/src/infra/topics";
 import { recordSystemAudit, rootPathOf } from "../../marketing/functions/audit-publish";
 import { getOrm } from "../../../database/orm";
 import { tid } from "../../campaigns/services/tenant-sql";

@@ -12,11 +12,14 @@ import {
   type OpsWorld,
 } from "../../../academy/scheduling/src/__tests__/test-world";
 import { idem } from "../../../lib/testing";
-import { onSessionBookingChanged } from "../../../money/commerce/entitlements/consumption";
-import { grantUnits } from "../../../money/commerce/entitlements/units";
-import { entitlementNotice, type EntitlementNoticeV1 } from "../../../money/commerce/events";
-import { systemActor, writeOp } from "../../../money/commerce/op";
-import { getOrm as commerceOrm } from "../../../money/commerce/orm";
+import { onSessionBookingChanged } from "../../../money/commerce/src/modules/entitlements/listeners/consumption";
+import { grantUnits } from "../../../money/commerce/src/modules/entitlements/services/units";
+import {
+  entitlementNotice,
+  type EntitlementNoticeV1,
+} from "../../../money/commerce/src/infra/topics";
+import { systemActor, writeOp } from "../../../money/commerce/src/modules/commerce/services/op";
+import { getOrm as commerceOrm } from "../../../money/commerce/src/database/orm";
 import { onSessionBooking } from "../scheduling-notices";
 import { onEntitlementNotice, onGuardianLinks } from "../subscriptions";
 

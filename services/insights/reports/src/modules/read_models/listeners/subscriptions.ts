@@ -12,7 +12,7 @@ import {
   refundChanged,
   type PaymentAttemptRecordedV1,
   type RefundChangedV1,
-} from "../../../../../../money/commerce/events";
+} from "../../../../../../money/commerce/src/infra/topics";
 import {
   athleteRegistered,
   enrollmentChanged,

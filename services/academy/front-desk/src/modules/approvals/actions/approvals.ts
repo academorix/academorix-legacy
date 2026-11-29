@@ -34,7 +34,7 @@ import {
   type ExtraSessionChangedV1,
   type RefundChangedV1,
   type InvoiceChangedV1,
-} from "../../../../../../money/commerce/events";
+} from "../../../../../../money/commerce/src/infra/topics";
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { can, holdsAsStaff, tenantCaller } from "../../../../../../lib/authz";
 import { allowedOn, requireOn, type CheckedObject } from "../../../../../../lib/relations";

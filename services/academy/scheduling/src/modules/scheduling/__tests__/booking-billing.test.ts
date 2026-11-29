@@ -6,14 +6,17 @@ import { commerce, people, scheduling, settings, tenancy } from "~encore/clients
 
 import { forgetIdempotency, idempotencyActor } from "../../../../../../lib/idempotency";
 import { idem } from "../../../../../../lib/testing";
-import { onAttendanceRecorded } from "../../../../../../money/commerce/entitlements/consumption";
-import { expireHolds, PAY_SHEET } from "../../../../../../money/commerce/entitlements/funding";
-import type { SessionBookingReleaseV1 } from "../../../../../../money/commerce/events";
+import { onAttendanceRecorded } from "../../../../../../money/commerce/src/modules/entitlements/listeners/consumption";
+import {
+  expireHolds,
+  PAY_SHEET,
+} from "../../../../../../money/commerce/src/modules/entitlements/actions/funding";
+import type { SessionBookingReleaseV1 } from "../../../../../../money/commerce/src/infra/topics";
 import { onSessionBookingRelease } from "../actions/bookings";
 import { idempotencyStore } from "../../../infra/cache";
 import { SessionWaitlistRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { getOrm as commerceOrm } from "../../../../../../money/commerce/orm";
+import { getOrm as commerceOrm } from "../../../../../../money/commerce/src/database/orm";
 import { oneOff, opsWorld, type OpsWorld } from "../../../__tests__/test-world";
 import { offerFreeSeats } from "../actions/waitlist";
 

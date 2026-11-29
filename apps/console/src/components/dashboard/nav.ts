@@ -1072,7 +1072,7 @@ export const NAV: readonly NavEntry[] = [
     pictogram: "coach",
     items: [
       {
-        id: "workforce",
+        id: "workforce-overview",
         label: "Overview", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/workforce`,
         pictogram: "report",
@@ -1087,7 +1087,25 @@ export const NAV: readonly NavEntry[] = [
         pictogram: "schedule",
         module: "M8",
         status: "live",
-        keywords: ["rota", "shifts", "duty", "who is on"],
+        keywords: ["rota", "shifts", "duty", "who is on", "plan", "publish"],
+      },
+      {
+        id: "workforce-open-shifts",
+        label: "Open shifts", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/workforce/open-shifts`,
+        pictogram: "schedule",
+        module: "M8",
+        status: "live",
+        keywords: ["open shifts", "cover", "unfilled", "rota", "assign"],
+      },
+      {
+        id: "workforce-shift-templates",
+        label: "Shift templates", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/workforce/shift-templates`,
+        pictogram: "class",
+        module: "M8",
+        status: "live",
+        keywords: ["shift template", "rota", "week", "pattern", "build"],
       },
       {
         id: "workforce-tasks",
@@ -1485,8 +1503,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "families" },
       { id: "staff", tabs: ["coaches", "staff-transfers", "background-checks"] },
       {
-        id: "workforce",
-        tabs: ["workforce-rota", "workforce-tasks", "workforce-checklists", "workforce-templates"],
+        id: "workforce-overview",
+        tabs: [
+          "workforce-rota",
+          "workforce-open-shifts",
+          "workforce-shift-templates",
+          "workforce-tasks",
+          "workforce-checklists",
+          "workforce-templates",
+        ],
       },
       { id: "documents" },
       { id: "medical", tabs: ["injuries"] },

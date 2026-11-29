@@ -180,6 +180,19 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   // Venue in 3D (help-content.test: every live top-level page has a help page).
   venue: ["/venue", ["calendar", "facilities", "bookings"]],
   "venue-bench": ["/academy/facilities/venue-bench", ["facilities", "venue", "bookings"]],
+  // The duty rota's planning (ACA-2485): the planner, open shifts and shift templates.
+  "workforce-rota": [
+    "/workforce/rota",
+    ["workforce-open-shifts", "workforce-shift-templates", "staff"],
+  ],
+  "workforce-open-shifts": [
+    "/workforce/open-shifts",
+    ["workforce-rota", "workforce-shift-templates", "staff"],
+  ],
+  "workforce-shift-templates": [
+    "/workforce/shift-templates",
+    ["workforce-rota", "workforce-open-shifts", "facilities"],
+  ],
 };
 
 /** Console routes the Related tab links to (page routes plus two settings pages). */

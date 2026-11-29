@@ -618,13 +618,15 @@ const Medical = named(() => import("@/components/dashboard/care/medical-view"), 
 const SupportAccess = named(() => import("@/components/help/grants-list"), "SupportAccessView");
 const Operator = named(() => import("@/components/operator/operator-view"), "OperatorView");
 // Workforce (ACA-937, R1-113): the overview with hours to pay, tasks today, opening and closing,
-// task templates.
+// task templates; the duty rota planner, open shifts and shift templates (ACA-2485).
 const workforcePages = () => import("@/components/dashboard/workforce");
 const WorkforceOverview = named(workforcePages, "WorkforceOverviewView");
 const WorkforceTasks = named(workforcePages, "WorkforceTasksView");
 const WorkforceChecklists = named(workforcePages, "WorkforceChecklistsView");
 const WorkforceTemplates = named(workforcePages, "WorkforceTemplatesView");
 const WorkforceRota = named(workforcePages, "WorkforceRotaView");
+const WorkforceOpenShifts = named(workforcePages, "WorkforceOpenShiftsView");
+const WorkforceRotaTemplates = named(workforcePages, "WorkforceRotaTemplatesView");
 // Marketing (spec 048 Phase 1): campaigns + wizard, audiences, templates, reports, settings.
 const Campaigns = named(
   () => import("@/components/dashboard/marketing/campaigns-view"),
@@ -1503,10 +1505,21 @@ export const routes: RouteObject[] = [
             path: "communication/notifications/log",
             element: page("nav.item.delivery-log", <DeliveryLog />),
           },
-          { path: "workforce", element: page("nav.item.workforce", <WorkforceOverview />) },
+          {
+            path: "workforce",
+            element: page("nav.item.workforce-overview", <WorkforceOverview />),
+          },
           {
             path: "workforce/rota",
             element: page("nav.item.workforce-rota", <WorkforceRota />),
+          },
+          {
+            path: "workforce/open-shifts",
+            element: page("nav.item.workforce-open-shifts", <WorkforceOpenShifts />),
+          },
+          {
+            path: "workforce/shift-templates",
+            element: page("nav.item.workforce-shift-templates", <WorkforceRotaTemplates />),
           },
           {
             path: "workforce/tasks",

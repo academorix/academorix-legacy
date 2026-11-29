@@ -11,6 +11,8 @@ import {
   DPA_VERSION_PRE_RECORD,
   maskAccount,
   opsCouponProblem,
+  STACKING_EXCEPTION_MAX_DAYS,
+  stackingExceptionDaysOk,
 } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -43,6 +45,8 @@ import type {
   OperatorLeadWire,
   OperatorLogEntryWire,
   OperatorOwnerWire,
+  OperatorStackingExceptionWire,
+  OperatorStackingWire,
   OperatorStaffWire,
   OperatorTenantDetailWire,
   OperatorTenantPaymentsWire,
@@ -223,6 +227,39 @@ export function typeModulesWire(
   };
 }
 
+/** The operator's name for a stacking exception; null when the account is gone or the lookup fails. */
+async function operatorNameOf(userId: string): Promise<string | null> {
+  return identity.userDirectory({ userIds: [userId] }).then(
+    (r) => r.users[0]?.name ?? null,
+    (e: unknown) => {
+      warn("support: operator academy page part unavailable", {
+        part: "stacking.setBy",
+        error: e instanceof Error ? e.message : String(e),
+      });
+      return null;
+    },
+  );
+}
+
+/**
+ * Stacking governance for one academy (ACA-2492; the rule is ACA-769's): tenancy's internal read,
+ * every higher plan including Enterprise, what the academy itself sees (`shown`: self-serve plans
+ * only, none under an exception), and the Ops exception in force with the operator's name (read
+ * per request, never stored here). Ids, plan ids and integer minor units.
+ */
+export async function stackingOf(tenantId: string): Promise<OperatorStackingWire> {
+  const s = await tenancy.academyAddOnStackingInternal({ tenantId });
+  const exception: OperatorStackingExceptionWire | null = s.exception
+    ? {
+        reason: s.exception.reason,
+        endsAt: s.exception.endsAt,
+        setAt: s.exception.setAt,
+        setByName: await operatorNameOf(s.exception.setBy),
+      }
+    : null;
+  return { plan: s.plan, shown: s.shown, offers: s.offers, exception };
+}
+
 // --- Academy page ---------------------------------------------------------------------------------
 
 export const operatorTenant = api(
@@ -253,6 +290,7 @@ export const operatorTenant = api(
         offer,
         dpa,
         typeModules,
+        stacking,
       ] = await Promise.all([
         settled(tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }), { subscriptions: [] }, "subs"),
         settled(paymentsOf([t]), [], "payments"),
@@ -293,6 +331,8 @@ export const operatorTenant = api(
         dpaOf(t.dpa),
         // The business type and the modules added to it (ACA-2583).
         settled(tenancy.typeModules({ tenantId: t.id }), { academy: null }, "typeModules"),
+        // ACA-2492: the academy's add-ons against the plans that include them, and any exception.
+        settled(stackingOf(t.id), null, "stacking"),
       ]);
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
       const state = live.get(t.id) ?? null;
@@ -333,6 +373,7 @@ export const operatorTenant = api(
         typeModules: typeModules.academy
           ? typeModulesWire(typeModules.academy.businessType, typeModules.academy.added)
           : null,
+        stacking,
       };
     }),
 );
@@ -657,6 +698,77 @@ export const setTenantFoundingOffer = api(
                 : [],
             );
           return { offer: r.offer, changed: r.changed };
+        },
+      );
+    }),
+);
+
+/**
+ * Set or clear an academy's stacking exception (ACA-2492): for `days` (1–365) the academy is shown
+ * no "these add-ons cost X, a higher plan includes them for Y more" comparison (Settings > Plan,
+ * checkout); `days: null` clears it. Display only: nothing is charged, refused or discounted.
+ * Operator with the roster's `billing` capability and a fresh second factor, a reason of the
+ * `ops.reason.*` length, idempotent, audited (`billing.stacking_exception_set` / `_cleared`) in the
+ * academy's log and the operator trail. Clearing an academy with none in force records nothing.
+ */
+export const setTenantStackingException = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/stacking-exception",
+  },
+  async (
+    req: TenantAction & { days: number | null },
+  ): Promise<{ exception: OperatorStackingExceptionWire | null; changed: boolean }> =>
+    guard(async () => {
+      const a = await operatorWith("billing", { stepUp: true });
+      const reason = await reasonOf(req.reason);
+      if (req.days !== null && !stackingExceptionDaysOk(req.days))
+        throw coded.invalidArgument(
+          "support_stacking_exception_days",
+          `days must be 1–${STACKING_EXCEPTION_MAX_DAYS}, or null to clear the exception`,
+        );
+      const t = await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `stackingException:${a.userID}:${t.id}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await tenancy.opsSetStackingException({
+            tenantId: t.id,
+            days: req.days,
+            reason,
+            operatorId: a.userID,
+          });
+          if (r.changed)
+            await recordAction(
+              a,
+              t.id,
+              r.exception ? "billing.stacking_exception_set" : "billing.stacking_exception_cleared",
+              reason,
+              req.idempotencyKey,
+              {
+                field: "stacking_exception_ends_at",
+                before: r.before?.endsAt ?? null,
+                after: r.exception?.endsAt ?? null,
+              },
+            );
+          return {
+            exception: r.exception
+              ? {
+                  reason: r.exception.reason,
+                  endsAt: r.exception.endsAt,
+                  setAt: r.exception.setAt,
+                  setByName: a.displayName,
+                }
+              : null,
+            changed: r.changed,
+          };
         },
       );
     }),

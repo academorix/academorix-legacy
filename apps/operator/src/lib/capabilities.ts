@@ -10,6 +10,7 @@ export type OpsAction =
   | "credit"
   | "coupon"
   | "foundingOffer"
+  | "stackingException"
   | "countryReview"
   | "flags"
   | "platformSettings"
@@ -30,6 +31,8 @@ const NEEDS: Readonly<Record<OpsAction, string>> = {
   credit: "billing",
   coupon: "billing",
   foundingOffer: "billing",
+  // ACA-2492: excusing an academy from the add-on stacking comparison, or ending it.
+  stackingException: "billing",
   countryReview: "billing",
   // What the platform does: flags (global, per academy, per user) and the platform status.
   flags: "platform_config",

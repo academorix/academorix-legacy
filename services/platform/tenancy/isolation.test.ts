@@ -607,3 +607,71 @@ describe("tenancy isolation — add-ons", () => {
     expect(await count(A.tenantId)).toBe(1);
   });
 });
+
+describe("tenancy isolation — Ops stacking exceptions (ACA-2492)", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+
+  beforeAll(async () => {
+    A = await provision("sa");
+    B = await provision("sb");
+    await tenancy.opsSetStackingException({
+      tenantId: A.tenantId,
+      days: 30,
+      reason: "Isolation check: only academy A",
+      operatorId: "usr_ops_isolation",
+    });
+  });
+
+  it("B sees, changes and writes none of A's exception (RLS, both ways)", async () => {
+    const orm = await getOrm();
+    const count = (tenant: string) =>
+      withTenant(orm, { tenantID: tenant }, async (em) => {
+        const rows = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM add_on_stacking_exceptions`,
+        );
+        return rows[0]?.n ?? -1;
+      });
+    expect(await count(A.tenantId)).toBe(1);
+    expect(await count(B.tenantId)).toBe(0);
+    const touched = await withTenant(orm, { tenantID: B.tenantId }, async (em) => {
+      const u = await em.execute<unknown[]>(
+        `UPDATE add_on_stacking_exceptions SET reason = 'changed by B' RETURNING 1 AS x`,
+      );
+      const d = await em.execute<unknown[]>(
+        `DELETE FROM add_on_stacking_exceptions RETURNING 1 AS x`,
+      );
+      return u.length + d.length;
+    });
+    expect(touched).toBe(0);
+    // Control: A's own UPDATE does touch its row (the statement is not vacuous).
+    const own = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute<unknown[]>(
+        `UPDATE add_on_stacking_exceptions SET reason = reason RETURNING 1 AS x`,
+      ),
+    );
+    expect(own.length).toBe(1);
+    await expect(
+      withTenant(orm, { tenantID: B.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO add_on_stacking_exceptions (tenant_id, reason, ends_at, set_by)
+             VALUES (?::uuid, 'B writes for A', now() + interval '1 day', 'usr_b')`,
+          [fromPublicId("tenant", A.tenantId)],
+        ),
+      ),
+    ).rejects.toThrow(/row-level security/i);
+    // Outside any tenant the table answers nothing (RLS fails closed).
+    const outside = await orm.em
+      .fork()
+      .getConnection()
+      .execute("SELECT count(*)::int AS n FROM add_on_stacking_exceptions");
+    expect(outside[0]?.n).toBe(0);
+    // B's own read never shows A's exception; A's comparison is hidden, B's is not touched.
+    expect(
+      (await tenancy.academyAddOnStackingInternal({ tenantId: B.tenantId })).exception,
+    ).toBeNull();
+    expect(
+      (await tenancy.academyAddOnStackingInternal({ tenantId: A.tenantId })).exception?.reason,
+    ).toBe("Isolation check: only academy A");
+  });
+});

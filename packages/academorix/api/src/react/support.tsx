@@ -460,6 +460,8 @@ export type OperatorTenantAction =
   | { kind: "plan"; id: string; reason: string; plan: string; origin?: OperatorActionOrigin }
   /** L13: set (a catalogue key) or clear (null) the founding offer before the first checkout. */
   | { kind: "foundingOffer"; id: string; reason: string; offer: string | null }
+  /** ACA-2492: excuse the academy from the add-on stacking comparison for 1–365 days, or clear (null). */
+  | { kind: "stackingException"; id: string; reason: string; days: number | null }
   | { kind: "credit"; id: string; reason: string; amountMinor: number }
   /** ACA-2135: a percentage off the subscription for some months (a Stripe coupon). */
   | { kind: "coupon"; id: string; reason: string; percentOff: number; months: number }
@@ -496,6 +498,13 @@ export const useOperatorTenantAction = () => {
             id: a.id,
             reason: a.reason,
             offer: a.offer,
+          });
+        case "stackingException":
+          return api.setAcademyStackingException({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            days: a.days,
           });
         case "plan":
           return api.changeAcademyPlan({

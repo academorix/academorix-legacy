@@ -160,6 +160,18 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  setAcademyStackingException: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/stacking-exception",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setTenantStackingException(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          days: i.days,
+        }),
+      ),
+  },
   applyAcademyCredit: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/credit",

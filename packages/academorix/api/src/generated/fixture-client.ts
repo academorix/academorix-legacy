@@ -1201,6 +1201,7 @@ export function createFixtureClient(
     setAcademyAiFeatures: (...args) => run("setAcademyAiFeatures", args),
     setAcademyFlag: (...args) => run("setAcademyFlag", args),
     setAcademyFoundingOffer: (...args) => run("setAcademyFoundingOffer", args),
+    setAcademyStackingException: (...args) => run("setAcademyStackingException", args),
     setAcademyTypeModules: (...args) => run("setAcademyTypeModules", args),
     setActivityCommentState: (...args) => run("setActivityCommentState", args),
     setActivityReaction: (...args) => run("setActivityReaction", args),

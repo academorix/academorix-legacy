@@ -217,6 +217,11 @@ export interface OperatorTenantDetail {
   dpa: OperatorDpaAcceptance | null;
   /** The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say. */
   typeModules: OperatorTypeModules | null;
+  /**
+   * Stacking governance for this academy (ACA-2492): its add-ons against every higher plan that
+   * includes them, and the Ops exception in force. Null when the server could not read it.
+   */
+  stacking: OperatorStacking | null;
 }
 
 /**
@@ -228,6 +233,52 @@ export interface OperatorTypeModules {
   businessType: string;
   businessTypeLabel: string;
   modules: readonly { key: string; label: string; added: boolean }[];
+}
+
+/**
+ * One higher plan that includes some of the academy's paid add-ons (ACA-769 / ACA-2492). Amounts
+ * are integer minor units of `currency`, the academy's own quote: show with `formatMoney`.
+ */
+export interface OperatorStackingOffer {
+  plan: string;
+  /** Catalogue add-on ids (`ADD_ONS` in `@academorix/domain`), catalogue order. */
+  addOns: readonly string[];
+  /** What those add-ons cost a month on the academy's plan. */
+  stackedMonthlyMinor: number;
+  /** How much more the higher plan costs a month (never below 0). */
+  gapMonthlyMinor: number;
+  /** The higher plan's monthly price as quoted to the academy (Enterprise: its "from" price). */
+  planMonthlyMinor: number;
+  /** The add-ons cost at least the step up: upgrading is the better deal. */
+  passesGap: boolean;
+  currency: string;
+}
+
+/**
+ * An Ops stacking exception in force (ACA-2492): until `endsAt` the academy is shown no comparison
+ * on Settings > Plan or at checkout. Display only. `setByName` is null when the operator's account
+ * is gone.
+ */
+export interface OperatorStackingException {
+  reason: string;
+  endsAt: Iso;
+  setAt: Iso;
+  setByName: string | null;
+}
+
+/** An academy's stacking governance as Ops sees it (ACA-2492). */
+export interface OperatorStacking {
+  /** The plan the add-ons are priced on; null when there is nothing to compare. */
+  plan: string | null;
+  /**
+   * The comparison the academy itself sees now on Settings > Plan and at checkout (self-serve
+   * plans only). Null when it sees none: an exception runs, or only a plan it can't choose itself
+   * (Enterprise) includes the add-ons.
+   */
+  shown: OperatorStackingOffer | null;
+  /** Every higher plan that includes at least one of the add-ons, cheapest first, Enterprise included. */
+  offers: readonly OperatorStackingOffer[];
+  exception: OperatorStackingException | null;
 }
 
 /**
@@ -1369,6 +1420,15 @@ export interface SupportApi {
   setAcademyFoundingOffer(
     input: OperatorTenantActionInput & { offer: string | null },
   ): Promise<{ offer: OperatorFoundingOffer | null; changed: boolean }>;
+  /**
+   * `PUT /support/operator/tenants/:id/stacking-exception` (ACA-2492) — excuse the academy from the
+   * add-on stacking comparison for `days` (1–365), or clear it (`days: null`). Roster `billing` and
+   * the second factor, a reason, audited. Display only: nothing is charged or refused. Clearing an
+   * academy with none in force answers `changed: false`.
+   */
+  setAcademyStackingException(
+    input: OperatorTenantActionInput & { days: number | null },
+  ): Promise<{ exception: OperatorStackingException | null; changed: boolean }>;
   /** A customer-balance credit in the academy's billing currency (minor units). */
   applyAcademyCredit(
     input: OperatorTenantActionInput & { amountMinor: number },

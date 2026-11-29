@@ -209,7 +209,8 @@
     "website.updateWebsiteCatalogueVersion": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
     "website.updateWebsitePromotion": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
     "website.updateWebsiteRedirect": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
-    "support.decideOperatorRecovery": "Ops roster write (ACA-2707): approving or declining another operator's second-factor recovery needs the roster capability platform_config and a fresh second factor (operatorWith stepUp); identity refuses the requester's own request and an approval before the waiting period."
+    "support.decideOperatorRecovery": "Ops roster write (ACA-2707): approving or declining another operator's second-factor recovery needs the roster capability platform_config and a fresh second factor (operatorWith stepUp); identity refuses the requester's own request and an approval before the waiting period.",
+    "support.setTenantStackingException": "Ops roster write (ADR-0015): operatorWith(\"billing\", { stepUp }) (support/authority.ts) answers not_found unless the caller is an operator outside a support session holding the roster capability billing, then asks a fresh second factor; the exception is display only and audited in the academy's log and the operator trail (ACA-2492)."
   },
   "byDesign": [
     {

@@ -1351,6 +1351,7 @@ export const CONTRACT_METHODS = {
   setAcademyAiFeatures: { part: "AssistantApi", service: "assistant", endpoint: "PUT /assistant/academy-features", encore: ["assistant.setAcademyAiFeatures"], idempotent: true, resource: null, sensitive: false },
   setAcademyFlag: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/tenants/:id/flags", encore: ["support.setTenantFlag"], idempotent: true, resource: null, sensitive: false },
   setAcademyFoundingOffer: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/tenants/:id/founding-offer", encore: ["support.setTenantFoundingOffer"], idempotent: true, resource: null, sensitive: false },
+  setAcademyStackingException: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/tenants/:id/stacking-exception", encore: ["support.setTenantStackingException"], idempotent: true, resource: null, sensitive: false },
   setAcademyTypeModules: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/tenants/:id/type-modules", encore: ["support.setTenantTypeModules"], idempotent: true, resource: null, sensitive: false },
   setActivityCommentState: { part: "ActivityApi", service: "activity", endpoint: "PUT /activity/comments/:id/state", encore: ["activity.setCommentState"], idempotent: true, resource: null, sensitive: false },
   setActivityReaction: { part: "ActivityApi", service: "activity", endpoint: "PUT /activity/comments/:id/reactions", encore: ["activity.setReaction"], idempotent: true, resource: null, sensitive: false },

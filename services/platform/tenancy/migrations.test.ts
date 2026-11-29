@@ -37,6 +37,8 @@ describe("tenancy migrations", () => {
       "requirement_reviews",
       "org_site_hubs",
       "tenant_add_ons",
+      // Ops stacking exceptions per academy (ACA-2492, migration 73)
+      "add_on_stacking_exceptions",
       "academy_rollups",
       "rollup_concerns",
       "policy_drafts",

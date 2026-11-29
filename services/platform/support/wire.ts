@@ -523,6 +523,11 @@ export interface OperatorTenantDetailWire {
   dpa: OperatorDpaAcceptanceWire | null;
   /** The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say. */
   typeModules: OperatorTypeModulesWire | null;
+  /**
+   * Stacking governance for this academy (ACA-2492): its add-ons against every higher plan that
+   * includes them, and the Ops exception in force. Null when tenancy did not answer.
+   */
+  stacking: OperatorStackingWire | null;
 }
 
 /**
@@ -536,6 +541,48 @@ export interface OperatorTypeModulesWire {
   businessTypeLabel: string;
   /** Every module the type leaves out, in catalogue order; `added` = an operator added it back. */
   modules: { key: string; label: string; added: boolean }[];
+}
+
+/**
+ * One higher plan that includes some of the academy's paid add-ons (ACA-769 / ACA-2492): what
+ * those add-ons cost a month on the academy's plan against how much more the plan costs. Integer
+ * minor units of `currency`, the academy's own quote.
+ */
+export interface OperatorStackingOfferWire {
+  plan: string;
+  /** Catalogue add-on ids, catalogue order. */
+  addOns: string[];
+  stackedMonthlyMinor: number;
+  gapMonthlyMinor: number;
+  /** The higher plan's monthly price as quoted to the academy (Enterprise: its "from" price). */
+  planMonthlyMinor: number;
+  /** The add-ons cost at least the step up: upgrading is the better deal. */
+  passesGap: boolean;
+  currency: string;
+}
+
+/** An Ops stacking exception in force (ACA-2492): the academy is shown no comparison until `endsAt`. */
+export interface OperatorStackingExceptionWire {
+  reason: string;
+  endsAt: string;
+  setAt: string;
+  /** The operator who set it; null when the account is gone or the name lookup failed. */
+  setByName: string | null;
+}
+
+/** An academy's stacking governance as Ops sees it (ACA-2492). */
+export interface OperatorStackingWire {
+  /** The plan the add-ons are priced on; null when there is nothing to compare. */
+  plan: string | null;
+  /**
+   * The comparison the academy itself sees now on Settings > Plan and at checkout (its own read:
+   * self-serve plans only). Null when it sees none: an exception runs, or only a plan it can't
+   * choose itself (Enterprise) includes the add-ons.
+   */
+  shown: OperatorStackingOfferWire | null;
+  /** Every higher plan that includes at least one of the add-ons, cheapest first, Enterprise included. */
+  offers: OperatorStackingOfferWire[];
+  exception: OperatorStackingExceptionWire | null;
 }
 
 /**

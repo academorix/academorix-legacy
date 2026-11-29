@@ -1272,6 +1272,70 @@ export namespace support {
     }
 
     /**
+     * An Ops stacking exception in force (ACA-2492): the academy is shown no comparison until `endsAt`.
+     */
+    export interface OperatorStackingExceptionWire {
+        reason: string
+        endsAt: string
+        setAt: string
+        /**
+         * The operator who set it; null when the account is gone or the name lookup failed.
+         */
+        setByName: string | null
+    }
+
+    /**
+     * One higher plan that includes some of the academy's paid add-ons (ACA-769 / ACA-2492): what
+     * those add-ons cost a month on the academy's plan against how much more the plan costs. Integer
+     * minor units of `currency`, the academy's own quote.
+     */
+    export interface OperatorStackingOfferWire {
+        plan: string
+        /**
+         * Catalogue add-on ids, catalogue order.
+         */
+        addOns: string[]
+
+        stackedMonthlyMinor: number
+        gapMonthlyMinor: number
+        /**
+         * The higher plan's monthly price as quoted to the academy (Enterprise: its "from" price).
+         */
+        planMonthlyMinor: number
+
+        /**
+         * The add-ons cost at least the step up: upgrading is the better deal.
+         */
+        passesGap: boolean
+
+        currency: string
+    }
+
+    /**
+     * An academy's stacking governance as Ops sees it (ACA-2492).
+     */
+    export interface OperatorStackingWire {
+        /**
+         * The plan the add-ons are priced on; null when there is nothing to compare.
+         */
+        plan: string | null
+
+        /**
+         * The comparison the academy itself sees now on Settings > Plan and at checkout (its own read:
+         * self-serve plans only). Null when it sees none: an exception runs, or only a plan it can't
+         * choose itself (Enterprise) includes the add-ons.
+         */
+        shown: OperatorStackingOfferWire | null
+
+        /**
+         * Every higher plan that includes at least one of the add-ons, cheapest first, Enterprise included.
+         */
+        offers: OperatorStackingOfferWire[]
+
+        exception: OperatorStackingExceptionWire | null
+    }
+
+    /**
      * An academy's admin or finance member on the ops console's detail page: masked address only.
      */
     export interface OperatorStaffWire {
@@ -1408,6 +1472,12 @@ export namespace support {
          * The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say.
          */
         typeModules: OperatorTypeModulesWire | null
+
+        /**
+         * Stacking governance for this academy (ACA-2492): its add-ons against every higher plan that
+         * includes them, and the Ops exception in force. Null when tenancy did not answer.
+         */
+        stacking: OperatorStackingWire | null
     }
 
     /**
@@ -2309,6 +2379,7 @@ export namespace support {
             this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
             this.setTenantFoundingOffer = this.setTenantFoundingOffer.bind(this)
+            this.setTenantStackingException = this.setTenantStackingException.bind(this)
             this.setTenantTypeModules = this.setTenantTypeModules.bind(this)
             this.setUserFlag = this.setUserFlag.bind(this)
             this.startOperatorErasure = this.startOperatorErasure.bind(this)
@@ -4189,6 +4260,41 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/founding-offer`, JSON.stringify(body), {headers})
             return await resp.json() as {
     offer: OperatorFoundingOfferWire | null
+    changed: boolean
+}
+        }
+
+        /**
+         * Set or clear an academy's stacking exception (ACA-2492): for `days` (1–365) the academy is shown
+         * no "these add-ons cost X, a higher plan includes them for Y more" comparison (Settings > Plan,
+         * checkout); `days: null` clears it. Display only: nothing is charged, refused or discounted.
+         * Operator with the roster's `billing` capability and a fresh second factor, a reason of the
+         * `ops.reason.*` length, idempotent, audited (`billing.stacking_exception_set` / `_cleared`) in the
+         * academy's log and the operator trail. Clearing an academy with none in force records nothing.
+         */
+        public async setTenantStackingException(id: string, params: {
+    reason: string
+    idempotencyKey: string
+    days: number | null
+}): Promise<{
+    exception: OperatorStackingExceptionWire | null
+    changed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                days:   params.days,
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/stacking-exception`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    exception: OperatorStackingExceptionWire | null
     changed: boolean
 }
         }

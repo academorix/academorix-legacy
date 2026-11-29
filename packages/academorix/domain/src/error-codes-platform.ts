@@ -819,6 +819,10 @@ export const PLATFORM_ERROR_CODES = [
   // ACA-2135: an operator's coupon outside 1-100 % or 1-24 months.
   "support_coupon_out_of_bounds",
   "tenancy_coupon_out_of_bounds",
+  // ACA-2492: an Ops stacking exception outside 1-365 days, or set without a reason or operator.
+  "support_stacking_exception_days",
+  "tenancy_stacking_exception_days",
+  "tenancy_stacking_exception_reason",
   // ACA-2135: a coupon refused while a checkout is open without it. (A coupon during a free trial
   // is no longer refused: it waits for the trial's end, ACA-2161.)
   "tenancy_coupon_checkout_open",

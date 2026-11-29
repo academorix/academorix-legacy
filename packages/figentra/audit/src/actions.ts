@@ -1430,6 +1430,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
   "billing.coupon_applied": a("Coupon applied", "settings", "settings", "update"),
+  // ACA-2492: a Platform Operator excused the academy from the add-on stacking comparison, or ended it
+  "billing.stacking_exception_set": a(
+    "Add-on stacking exception set",
+    "settings",
+    "settings",
+    "update",
+  ),
+  "billing.stacking_exception_cleared": a(
+    "Add-on stacking exception cleared",
+    "settings",
+    "settings",
+    "update",
+  ),
   "owner.verification_resent": a(
     "Owner verification email resent",
     "settings",

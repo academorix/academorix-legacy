@@ -11,15 +11,15 @@
  "summary": {
   "services": 44,
   "servicesWithClasses": 8,
-  "entities": 382,
-  "fields": 4471,
-  "classed": 686,
+  "entities": 384,
+  "fields": 4501,
+  "classed": 716,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 605,
-   "personal": 42,
+   "internal": 633,
+   "personal": 44,
    "special": 28,
    "secret": 5
   }
@@ -510,6 +510,45 @@
       "tenantId": "internal",
       "toDate": "internal",
       "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PresenceChallengeRow": {
+     "table": "workforce_presence_challenges",
+     "fields": {
+      "createdAt": "internal",
+      "deviceId": "internal",
+      "expiresAt": "internal",
+      "id": "internal",
+      "nonce": "internal",
+      "purpose": "internal",
+      "staffId": "internal",
+      "subject": "internal",
+      "tenantId": "internal",
+      "usedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PresenceProofRow": {
+     "table": "workforce_presence_proofs",
+     "fields": {
+      "at": "internal",
+      "challengeId": "internal",
+      "createdAt": "internal",
+      "deviceId": "internal",
+      "id": "internal",
+      "method": "internal",
+      "purpose": "internal",
+      "reason": "personal",
+      "recordedBy": "internal",
+      "spentAt": "internal",
+      "spentRef": "internal",
+      "staffId": "internal",
+      "subject": "internal",
+      "tenantId": "internal",
+      "verified": "personal"
      },
      "missing": [],
      "unknown": []
@@ -1223,6 +1262,11 @@
       "inspectorId": "internal",
       "nonce": "secret",
       "phase": "internal",
+      "presenceAt": "internal",
+      "presenceDeviceId": "internal",
+      "presenceMethod": "internal",
+      "presenceProofId": "internal",
+      "presenceVerified": "internal",
       "representativeName": "personal",
       "representativeRole": "internal",
       "state": "internal",

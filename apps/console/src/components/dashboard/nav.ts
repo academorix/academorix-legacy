@@ -1118,6 +1118,25 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["copy", "personalisation", "content"],
       },
       {
+        // Showcase (spec 059): pieces made from consented media, behind the `showcase` flag.
+        id: "showcase",
+        label: "Showcase", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/showcase`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["studio", "collage", "photo set", "clip", "poster", "render", "piece"],
+      },
+      {
+        id: "showcase-renders",
+        label: "Renders", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/showcase/renders`,
+        pictogram: "schedule",
+        module: "M10",
+        status: "live",
+        keywords: ["render", "queue", "showcase"],
+      },
+      {
         id: "marketing-reports",
         label: "Reports", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/reports`,
@@ -1524,6 +1543,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         ],
       },
       { id: "marketing-templates" },
+      { id: "showcase", tabs: ["showcase-renders"] },
     ],
   },
   {

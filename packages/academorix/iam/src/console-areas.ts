@@ -160,6 +160,8 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   },
   // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
   { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
+  // Showcase (spec 059): its makers, never implied by the workspace or by `marketing.view`.
+  { id: "showcase", what: "Showcase", paths: ["/marketing/showcase"], anyOf: ["showcase.edit"] },
   {
     id: "fixtures",
     what: "fixtures",

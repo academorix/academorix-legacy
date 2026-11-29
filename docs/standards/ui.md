@@ -1353,6 +1353,22 @@ outside the assistant never renders these.
   the web" marker; its `source` items of kind `web` render as links (console `ChatSource`
   `sourceType="url"`, own globe icon, no favicon fetch, new tab with `rel="noopener noreferrer"`;
   mobile a pressable `Chip` opening the browser). A web answer is never sent back as history.
+- **Attachments** (only while `GET /assistant/availability` says `features.attachments`; ACA-1513) —
+  the limits are the server's (`@academorix/api` assistant-attachments: JPEG, PNG, WebP or PDF, 10 MB,
+  five per question) and the composer never decides wider. Console: HeroUI Pro `ChatAttachmentInput`
+  around the prompt input (the paperclip `PromptInput.Action` at the toolbar's start, named and with
+  its tooltip, plus drag-and-drop on the shell); each file is a `ChatAttachment` file card in
+  `PromptInput.Attachments` (the type icon, never a local thumbnail), its name, size and state line
+  (Uploading… n% · Checking for viruses… · Ready to send · Not attached) and a remove button named
+  "Remove <name>". Mobile: a `Button` (image icon) beside the composer opens the photo library (photos
+  only), and the chips are bordered pill rows above the composer with the same words and a 44 px
+  remove. A refused chip says why under the chips as danger text with its icon (field-message style,
+  never a box) and Send waits until it is removed; while a file uploads or is checked, and while
+  "Search the web" is on with files, the line beside Send says so. The server's typed refusal of a
+  sent question (type, size, scan, restricted, consent, plan) shows under that answer as a danger
+  `Notice` ("Academorix AI didn't read these files") with the notice's own words and no retry; a
+  credit stop keeps the paused state. The sent bubble lists its files (name and size, no preview);
+  names live in memory only, never in a saved conversation or session storage.
 - **Mobile** (`apps/mobile/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
   file per piece): `AnswerText` (native Text from the shared parser in `@academorix/api`
   assistant-turns); `StepProgress` on `Accordion` (spinner + "Working…", then "Worked for Ns");

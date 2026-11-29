@@ -84,6 +84,16 @@
   by the hourly `ai-video-reservation-expiry` cron. `ai.video.allowance` off = a
   reserve writes nothing (`metered: false`). Alerts per pool (`alertPool`); `GET /ai/allowances`
   is the two meters for owners / admins.
+- Attachments (ACA-1513, `attachments` on a step frame): file ids only, at most five
+  (`parseStepAttachments`). For every step the engine asks files (`assistantAttachmentUrls`, as the
+  caller) for a two-minute signed URL per file, which re-checks every rule, and adds the files to
+  the question (`withAttachments`: the last user message, before its text). A product's own file
+  part is still refused (`message`). Refused in web mode (`WEB_NO_ATTACHMENTS`) and, through
+  `needs: ["vision"]`, on a provider that can't read images and PDFs (Bedrock) before the credit.
+  Redaction can't reach inside a file: that is why care-service and special-category files are
+  refused by files and the assistant checks the family's AI yes. Never log, audit or store a URL;
+  a refused read is the fixed `ai_attachment_refused`. The files' tokens count like any input in
+  the token-priced credits (the fake counts `FAKE_ATTACHMENT_TOKENS` per file).
 - Per-capability switch: `ai.capabilities.off` (comma list, parents cover children) is read in
   `gate()` for every generate / stream / step; a listed capability answers `AI_PLATFORM_OFF` before
   anything is spent.
@@ -123,6 +133,7 @@
 | A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |
 | Which 80% / 100% alerts were sent (tenant, month, pool, threshold; `pool` migration 7) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |
 | Video Analytics usage per job: who started it (user id), the job id, footage minutes, videos and which pool paid, status (migration 7) | `ai_video_usage` | internal | numbers + ids only (no footage, file name, athlete or result); RLS ENABLE + FORCE; audited `video_allowance.reserved` / `.released` (ids + numbers) |
+| Attachment links (ACA-1513): a two-minute signed URL per attached file, per step | memory only (the provider request) | personal | sent to the Claude API for that step only; never in `ai_usage`, a log, the audit or a cache; Bedrock never gets one |
 | Prompt / output text (may name a child) | memory only | personal | redacted before the provider; never persisted here; `generate` / `stream` are `sensitive: true` (no payloads in traces) |
 | Monthly usage totals | `ai_usage_monthly` | internal | per capability / provider / outcome, no user ids (C7 fold after 13 months); RLS ENABLE+FORCE |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); in the tenant-erasure list |

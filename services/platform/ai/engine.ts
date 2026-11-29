@@ -526,9 +526,26 @@ export function fakeFinish(
   };
 }
 
-/** The words the provider would read in a step call (system, user and tool text). */
+/**
+ * The fakes' input tokens for one attached file (ACA-1513): a real provider counts an image or a
+ * PDF page as input tokens (about 1,600 for a 1,092 px square image), so the fake does the same
+ * and an attachment's tokens reach the token-priced credits in tests.
+ */
+export const FAKE_ATTACHMENT_TOKENS = 1_600;
+
+/**
+ * The words the provider would read in a step call (system, user and tool text), plus
+ * `FAKE_ATTACHMENT_TOKENS` per attached file (its signed URL is not counted as words).
+ */
 export function promptWords(o: StepCallOptions): number {
-  return words(JSON.stringify(o.prompt));
+  let files = 0;
+  const textOnly = o.prompt.map((m) => {
+    if (m.role !== "user") return m;
+    const kept = m.content.filter((c) => c.type !== "file");
+    files += m.content.length - kept.length;
+    return { ...m, content: kept };
+  });
+  return words(JSON.stringify(textOnly)) + files * FAKE_ATTACHMENT_TOKENS;
 }
 
 /**

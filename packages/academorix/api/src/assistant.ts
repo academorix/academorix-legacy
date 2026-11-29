@@ -455,6 +455,12 @@ export interface AssistantFeatures {
    * match's event list and stats with the matching clips' time ranges.
    */
   videoAsk: boolean;
+  /**
+   * Attach images and PDFs to a question (`ai.attachments`, ACA-1513): on only while the provider
+   * in effect reads them. Show the composer's attach button only while true; the server checks
+   * every file again on every question.
+   */
+  attachments: boolean;
 }
 
 export interface AssistantApi extends AiCreditsApi {
@@ -1101,6 +1107,12 @@ export type AssistantChatRequest =
        * a conversation. Don't send a web answer back as `history`: the server drops it anyway.
        */
       mode?: "web";
+      /**
+       * An `ask` only (`features.attachments` true, ACA-1513): up to five ids of clean files the
+       * person uploaded for the assistant (purpose `assistant_attachment`). Never on a web
+       * question; a `regenerate` re-sends the stored question's own ids on the server.
+       */
+      attachments?: readonly string[];
     }
   | {
       t: "answer";

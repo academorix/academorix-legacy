@@ -602,6 +602,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "ai.attachments": {
+    owner: "owner",
+    expires: "2026-12-31",
+    reason:
+      "on in staging; production waits for the owner's go (files from people reach the model)",
+    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+  },
   "studio.layout.v2": {
     owner: "design-lane",
     expires: "2027-03-31",

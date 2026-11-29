@@ -753,6 +753,10 @@ export const PLATFORM_ERROR_CODES = [
   "files_this_svg_could_not_be_made_safe",
   // a website download must be a real PDF (finding 47, files pdf-magic.ts)
   "files_website_download_is_not_a_pdf",
+  // assistant attachments (ACA-1513): the upload slot's type rule and the engine's step check
+  "files_assistant_attachment_type",
+  "files_assistant_attachment_refused",
+  "ai_attachment_refused",
   "settings_node_rows_need_nodeid",
   "support_give_reason_of_10_to_500_characters",
   "support_offer_is_founding_offer_key_or_null",

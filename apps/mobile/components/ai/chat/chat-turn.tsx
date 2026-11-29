@@ -1,7 +1,20 @@
 import { useMyAiCredits } from "@academorix/api/react";
-import { turnIsOpen, type AssistantGuide, type Turn } from "@academorix/api";
+import {
+  attachmentRefusalView,
+  sentAttachmentsView,
+  turnIsOpen,
+  type AssistantGuide,
+  type Turn,
+} from "@academorix/api";
 import { Button } from "heroui-native";
-import { RotateCcw, Share2, ThumbsDown, ThumbsUp } from "lucide-react-native";
+import {
+  FileText,
+  Image as ImageIcon,
+  RotateCcw,
+  Share2,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react-native";
 import { Share, Text, View } from "react-native";
 
 import { FAILURE_KEY } from "@/components/ai/ai-result";
@@ -10,6 +23,7 @@ import { AiStatus } from "@/components/ui/ai-status";
 import { AiPanel } from "@/components/ai/ai-panel";
 import { SpeedBars } from "@/components/ui/speed-bars";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { formatNumber } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -19,6 +33,7 @@ import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
 import { ApprovalCard } from "./approval-card";
 import { AskCard, type AskAnswer } from "./ask-card";
+import { attachmentLineText, mobileAttachmentFormat } from "./attachments-model";
 import type { BlockRoute } from "./blocks-model";
 import { StepProgress, useElapsed } from "./step-progress";
 
@@ -65,6 +80,10 @@ export function ChatTurn({
   const elapsed = useElapsed(running ? (turn.startedAt ?? null) : null);
   const waiting = turn.status === "streaming" && !turn.text && !(turn.steps ?? []).length;
   const answered = turn.status === "done" && !turn.promptRefused;
+  // ACA-1513: the files sent with the question, and the server's typed refusal of them.
+  const fileFormat = mobileAttachmentFormat(t, formatNumber);
+  const sent = sentAttachmentsView(turn, fileFormat);
+  const refused = attachmentRefusalView(turn, fileFormat);
   return (
     <View className="gap-3">
       <View className="max-w-[88%] self-end rounded-2xl rounded-ee-md bg-surface-secondary px-3.5 py-2.5">
@@ -72,6 +91,30 @@ export function ChatTurn({
           {memberText(turn.prompt)}
         </Text>
       </View>
+      {sent ? (
+        // Name and size, no preview; the names live in memory only.
+        <View testID="ai-sent-files" className="max-w-[88%] items-end gap-1 self-end">
+          <Text className="font-body text-xs text-muted">
+            {t("ai.attach.sent", { count: sent.count })}
+          </Text>
+          {sent.items.map((a, i) => (
+            <View
+              key={i}
+              className="flex-row items-center gap-2 rounded-full border border-border px-3 py-1.5"
+            >
+              <Icon
+                as={a.mime.startsWith("image/") ? ImageIcon : FileText}
+                size={14}
+                color="muted"
+              />
+              <Text numberOfLines={1} className="shrink font-body text-sm text-foreground">
+                {a.name}
+              </Text>
+              <Text className="font-body text-xs text-muted">{a.size}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {turn.web ? (
         <Text className="self-end font-body text-xs text-muted">{t("mobile.ai.web.asked")}</Text>
       ) : null}
@@ -202,7 +245,13 @@ export function ChatTurn({
         // Paused at the credit limit (ADR 0038): the state chip with this month's credits.
         <AiStatus state="paused" credits={myCredits.data?.used ?? 0} />
       ) : null}
-      {turn.status === "failed" ? (
+      {refused ? (
+        // The server's typed refusal of the files, in our words, with no retry.
+        <Notice tone="danger" title={t(refused.title)} testID="ai-attach-refused">
+          {attachmentLineText(refused.body, t)}
+        </Notice>
+      ) : null}
+      {turn.status === "failed" && !refused ? (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-foreground">
           {turn.notKept
             ? t("mobile.ai.threads.notKept")
@@ -216,6 +265,8 @@ export function ChatTurn({
         <View className="flex-row flex-wrap items-center gap-1">
           {last &&
           !turn.promptRefused &&
+          // No retry after a refusal of the files: the same files would be refused again.
+          !refused &&
           // No retry after a budget stop: the same question would spend a credit and stop again.
           !(turn.status === "failed" && turn.failure === "budget") &&
           (turn.status !== "done" || turn.agent) ? (

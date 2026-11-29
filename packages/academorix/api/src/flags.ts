@@ -1294,6 +1294,14 @@ export const CAPABILITY_FLAGS = {
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */
   "ai.guides": onFromLaunch("Academorix AI: guides from anchors", true),
   /**
+   * Attachments in the assistant chat (ACA-1513): up to five images or PDFs per question, uploaded
+   * to the files service (`assistant_attachment`, scanned, private) and sent to the provider as a
+   * two-minute signed link for that question's steps only; never a care-service or
+   * special-category file, never on Bedrock. On in staging; production waits for the owner's go
+   * (files from people, including children, reach the model; CTO risk label high).
+   */
+  "ai.attachments": onInStagingOnly("Academorix AI: attachments in chat", true),
+  /**
    * The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. On in
    * staging now and off in production (ACA-1439, CTO decision 26 Nov): the AI Live Board
    * participant (`ai.studio.liveParticipant`) renders only in the v2 shell. Production goes to

@@ -73,6 +73,7 @@ import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./conf
 import { draftAcademyName } from "./draft-placeholders";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
+import { AttachmentRefusedError, checkAttachments, frameAttachments } from "./attachments";
 import { aiPermissionsFor, aiPermits, assertCapabilityPermitted } from "./permissions";
 import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
 import {
@@ -139,6 +140,8 @@ interface TurnMeta {
    * the question started): this answer keeps the "Sample result" block too.
    */
   threadSample?: boolean;
+  /** The question's attachments (file ids, ACA-1513): every step names them to the engine. */
+  attachments?: string[];
 }
 
 interface Saved {
@@ -465,7 +468,11 @@ function onScreenRecord(
 }
 
 const errorFrame = (e: unknown): ChatOutFrame => {
-  if (e instanceof TurnInputError || e instanceof ThreadInputError)
+  if (
+    e instanceof TurnInputError ||
+    e instanceof ThreadInputError ||
+    e instanceof AttachmentRefusedError
+  )
     return { t: "error", code: e.code, message: e.message };
   const err = e instanceof APIError ? e : APIError.internal("the assistant failed");
   return { t: "error", code: err.code, message: err.message };
@@ -585,6 +592,7 @@ export function agentSession(
       contextRecords: () => s.records,
       conversationId: conversationOf(meta.threadId),
       ...(meta.help ? { cachedContext: helpCorpus(s.locale) } : {}),
+      ...(meta.attachments?.length ? { attachments: meta.attachments } : {}),
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
       },
@@ -884,12 +892,22 @@ export function agentSession(
         // turn, never inferred. A chosen reply language replaces the app's language.
         const prefs = await readPreferences(a);
         const locale = replyLocale(prefs, appLocale) as AssistantLocale;
+        // ACA-1513: the question's attachments (file ids only). A regenerate re-sends the stored
+        // question's own ids instead (saved conversations).
+        const attached = f.t === "ask" ? frameAttachments(f.attachments) : [];
         // Item 11: a web question only while the academy allows it; otherwise `mode` is ignored
         // and the question is answered exactly as before.
         if (f.t === "ask" && wantsWeb(f.mode, f.mode === "web" && (await webSearchOn(a)))) {
+          // A web page and a person's file never share a step.
+          if (attached.length) throw new AttachmentRefusedError("assistant_attachment_web");
           await webTurn(f, locale, signal);
           return;
         }
+        const kind = f.context?.kind?.trim() || null;
+        const recordId = f.context?.recordId?.trim() || null;
+        const attachmentRule = (ids: readonly string[]) =>
+          checkAttachments(a, { ids, capability: CAPABILITY, profile, kind, recordId });
+        let attachments: string[] = attached;
         const store = await threads();
         let question: string;
         let history: { role: "user" | "assistant"; text: string }[];
@@ -911,6 +929,7 @@ export function agentSession(
             await send({ t: "done", turnId, id: "", model: "" });
             return;
           }
+          await attachmentRule(attachments);
         } else {
           const regenerating = f.t === "regenerate" && !!f.threadId;
           // A new conversation's first question may carry the client's history: the same guards
@@ -929,6 +948,8 @@ export function agentSession(
             history: guardClientHistory(asked.history, await webHashes(a), special),
           };
           await assertNotMinorAthlete(a); // before anything is stored
+          // A question's attachments are checked before it is stored (a regenerate's below).
+          if (!regenerating) await attachmentRule(attachments);
           turnId = randomUUID();
           const t = await beginThreadTurn(store, {
             t: f.t,
@@ -936,6 +957,7 @@ export function agentSession(
             locale,
             parsed,
             special,
+            attachmentIds: regenerating ? [] : attachments,
           });
           open = { store, threadId: t.threadId };
           await send({ t: "thread", turnId, threadId: t.threadId, title: t.title });
@@ -956,9 +978,11 @@ export function agentSession(
           }
           ({ question, history, created, questionId } = t);
           threadSample = t.sample;
+          if (regenerating) {
+            attachments = t.attachmentIds;
+            await attachmentRule(attachments);
+          }
         }
-        const kind = f.context?.kind?.trim() || null;
-        const recordId = f.context?.recordId?.trim() || null;
         const ctx = await guard(() => chatContext(kind, recordId));
         const onScreen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
         const match = onScreen ? null : await matchOnScreenRecord(a, kind, recordId);
@@ -1006,6 +1030,7 @@ export function agentSession(
           ...(help ? { help: true } : {}),
           route: f.context?.route?.trim() || null,
           ...(threadSample ? { threadSample: true } : {}),
+          ...(attachments.length ? { attachments } : {}),
         };
         const x = await deps(s, meta, signal);
         const o = await advance(x.d, s);
@@ -1054,6 +1079,28 @@ export function agentSession(
         }
         await assertNotMinorAthlete(a);
         const store = await threadsFor(saved.meta);
+        if (saved.meta.attachments?.length) {
+          // ACA-1513: the attachments again (a withdrawn AI yes, an expired file) before the next
+          // step; a refusal ends the question.
+          try {
+            await checkAttachments(a, {
+              ids: saved.meta.attachments,
+              capability: CAPABILITY,
+              profile,
+              kind: saved.meta.kind,
+              recordId: saved.meta.recordId,
+            });
+          } catch (e) {
+            await forget(a, s.turnId);
+            if (s.pending?.kind === "approval") await dropConfirmation(a, s.pending.token);
+            await record(
+              store,
+              saved.meta.threadId,
+              answerMessage({ status: "failed", toolNames: s.tools }),
+            );
+            throw e;
+          }
+        }
         const x = await deps(s, saved.meta, signal);
         let o: TurnOutcome;
         if (f.t === "answer") {

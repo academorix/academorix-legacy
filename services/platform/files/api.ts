@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
 
-import { SITE_IMAGE_MIMES, storageRefusalBytes, validateFile } from "@academorix/domain";
+import {
+  ASSISTANT_ATTACHMENT_MESSAGE,
+  ASSISTANT_ATTACHMENT_PURPOSE,
+  ASSISTANT_ATTACHMENT_TTL_MS,
+  SITE_IMAGE_MIMES,
+  storageRefusalBytes,
+  validateFile,
+} from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -14,6 +21,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
+import { attachmentMimeAllowed, isAssistantAttachment } from "./assistant-attachment";
 import { recordAudit } from "./audit-publish";
 import {
   brandAssetUrl,
@@ -154,6 +162,11 @@ const PURPOSES = [
   // portrait job. Attached to the athlete by mediaday; never readable through `downloadUrl`.
   "portrait_reference",
   "portrait_kit",
+  // assistant (ACA-1513): an image or PDF attached to one chat question. Images (JPEG, PNG, WebP)
+  // and PDFs only, the document slot's 10 MB; never attached to a record; read only by the AI
+  // engine for that question's steps (a two-minute signed URL, `assistant-attachment.ts`) and
+  // removed a day after upload (the export purge queue).
+  ASSISTANT_ATTACHMENT_PURPOSE,
 ] as const;
 
 /**
@@ -303,7 +316,9 @@ async function reuseEarlier(
   allowance: number | null,
 ): Promise<FileEntity | null> {
   const sha = reuseFingerprint(req.sha256);
-  if (!sha) return null;
+  // An assistant attachment is never a copy of an earlier file (ACA-1513): it is uploaded and
+  // scanned on its own, and its hash is the server's own (`completeUpload`).
+  if (!sha || isAssistantAttachment(req.purpose)) return null;
   const now = new Date();
   const orm = await getOrm();
   const src = await withTenant(orm, a, (em) =>
@@ -453,6 +468,12 @@ export const requestUpload = api(
         { voice: req.purpose === "message", allowSvg },
       );
       if (why) throw coded.invalidArgument("files_invalid_argument", why);
+      // An assistant attachment is an image the model reads (no HEIC) or a PDF (ACA-1513).
+      if (isAssistantAttachment(req.purpose) && !attachmentMimeAllowed(req.mime))
+        throw coded.invalidArgument(
+          "files_assistant_attachment_type",
+          ASSISTANT_ATTACHMENT_MESSAGE.assistant_attachment_type,
+        );
       // A share image is a picture a link preview shows: never a PDF (ACA-712).
       if (req.purpose === SITE_SHARE_IMAGE_PURPOSE && !req.mime.startsWith("image/"))
         throw coded.invalidArgument(
@@ -497,6 +518,16 @@ export const requestUpload = api(
             // A safety record may use the margin above the allowance (assertRoomFor).
             if (allowance !== null)
               assertRoomFor(req.purpose, allowance, await storedBytes(em), req.sizeBytes);
+            // An assistant attachment lives one day (ACA-1513): queued for removal with its row.
+            if (isAssistantAttachment(req.purpose))
+              await scheduleExportExpiry(
+                em,
+                a.tenantID,
+                id,
+                key,
+                new Date(),
+                ASSISTANT_ATTACHMENT_TTL_MS,
+              );
             return em.create(FileRow, {
               id: id as never,
               tenantId: a.tenantID as never,
@@ -615,6 +646,16 @@ export const completeUpload = api(
             "files_uploaded_file_does_not_match_what",
             "The uploaded file doesn't match what was declared",
           );
+        }
+        if (isAssistantAttachment(f.purpose)) {
+          // ACA-1513: the hash the restricted-file match uses is the server's own, from the stored
+          // bytes (never the client's claim), and a declared PDF must start like one.
+          const stored = await careFiles.download(f.objectKey);
+          if (f.mime === "application/pdf" && !hasPdfMagic(stored)) {
+            await careFiles.remove(f.objectKey).catch(() => undefined);
+            throw coded.invalidArgument(NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE);
+          }
+          f.sha256 = createHash("sha256").update(stored).digest("hex");
         }
         if (needsPdfMagic(f.purpose) && !hasPdfMagic(await careFiles.download(f.objectKey))) {
           // Finding 47: a website download declared as a PDF must start like one (size is checked above).

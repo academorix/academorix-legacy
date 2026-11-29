@@ -80,6 +80,17 @@
   or UI action gets a permission in `@academorix/domain` `ai-permissions.ts` first (the map tests fail
   otherwise). Never add a permission that pays, deletes, sends for the person or changes
   permissions (`AI_NEVER`), and never an "act without asking": approvals stay server-side.
+- Attachments (`attachments.ts`, `ai.attachments`, ACA-1513): a v2 `ask` may name up to five
+  `assistant_attachment` file ids. Before the question starts (and again before a paused one goes
+  on) `checkAttachments` refuses with a stable code: switch off or a provider without vision
+  (`assistant_attachments_unavailable`), a web question (`assistant_attachment_web`), the files
+  service's verdict per file (care-service / special-category or a copy → `_restricted`, not clean →
+  `_not_ready`, someone else's → `_not_found`, type / size), and the family gate: the athlete on
+  screen and, for a guardian, every child must have an AI yes (`_consent`, fails closed). Only ids
+  travel (`remoteModel` `attachments`); the engine signs and adds the files per step. Never put a
+  file name, link or content in the system text, a tool result, a log or the audit. Saved
+  conversations keep the ids on the question (`attachment_ids`); a regenerate re-sends and
+  re-checks them.
 - Outside assistants (`connectors.ts`, `ai.connectors.consent`, on from launch): with the flag on the billing
   MCP server needs the connector token of a live, unexpired, unrevoked grant
   (`assistant_connector_grants`) whose scopes cover the tool. Paying is never a scope. The token is
@@ -104,6 +115,7 @@
 | Match facts (Match Day: score, goal minutes, consented children's first names and minutes, fair-minutes counts) | memory only (`match-context.ts`) | personal | allow-list `matchReportFacts` / `halftimeFacts`: never an injury, card, coach's note or the opponent; children without AI consent are counts; under-18 athletes and medical / safeguarding staff get no AI; never stored |
 | Match reports (coach, guardian, athlete 18+, owner; may name the subject child by first name) | `match_report_drafts` (RLS ENABLE + FORCE) + `ai_drafts` | personal | the team's coaches see and approve drafts; a family sees a report only once approved (guardian: own child; athlete: self, 18+ only); "report ready" push carries no child name; audit records role + edited yes/no, never the text; drafts / discarded purged after 90 days, an approved report on its `retain_until` (7 years from approval when it concerns an under-18, else 2; decided in `decide` from people's `anyUnder18`, fixed at approval) |
 | Story drafts (auto stories, `stories.auto`): tagged athlete ids, captions per locale (may name a consented child by first name), the card (team name, score, consented first names, a result), media file refs with who is in each, the consent check (ids + counts) | `assistant_story_drafts` (RLS ENABLE + FORCE) + `ai_drafts` (`stories.caption`) | personal | the team's coach or a media admin (`announcements.send` over the team) only; families never see drafts; a child without photo consent is never tagged, named or shown; never the opponent; audit records ids, the trigger and counts, never a caption; purged 90 days after creation; posted stories live in community |
+| Question attachments (`ai.attachments`, ACA-1513): file ids (fil_…) a question carried | `assistant_messages.attachment_ids` (migration 14) with `ai.threads` on; the paused-turn cache entry | personal | ids only, never a name, link or the bytes (the files service keeps those a day); the owner's own rows; refused questions keep none; checked again on regenerate and on resume |
 | Onboarding guide message (`onboarding.guide`, row 20.20) | memory only | internal | founder's description of the academy; context is the step's field allow-list only (no tenant records); proposals validated by `parseGuideAnswer`; owner / `settings.tenant.edit` only; never stored |
 | AI draft text (may name a child) + check results | `ai_drafts`       | personal | the asker only; empty when held; purged after 90 days; never in logs, audit or events |
 | Draft feedback (verdict, note)                | `ai_feedback`        | personal | the asker only; deleted with its draft                      |

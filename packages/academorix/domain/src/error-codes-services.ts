@@ -997,6 +997,16 @@ export const SERVICE_ERROR_CODES = [
   "assistant_optedin_is_required",
   "assistant_unknown_workflow",
   "assistant_workflow_unavailable",
+  // assistant attachments (ACA-1513): images and PDFs on a chat question
+  "assistant_attachment_not_found",
+  "assistant_attachment_restricted",
+  "assistant_attachment_not_ready",
+  "assistant_attachment_type",
+  "assistant_attachment_too_large",
+  "assistant_attachment_too_many",
+  "assistant_attachment_consent",
+  "assistant_attachment_web",
+  "assistant_attachments_unavailable",
   // added for the AI phase 4 branch (video, skills, stories, guides, connectors, credits)
   "assistant_add_photo_or_clip",
   "assistant_add_result",

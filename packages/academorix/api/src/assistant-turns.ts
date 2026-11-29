@@ -10,6 +10,11 @@ import {
   type AssistantChatFrame,
   type AssistantThreadMessage,
 } from "./assistant";
+import {
+  attachmentNoticeOf,
+  type AttachmentNotice,
+  type TurnAttachment,
+} from "./assistant-attachments";
 
 /*
  * The assistant's conversation model, pure and shared by the console panel and the mobile sheet
@@ -111,6 +116,13 @@ export interface Turn {
    * kept in a saved conversation and never goes back to the server as history.
    */
   web?: boolean;
+  /**
+   * The files sent with the question (ACA-1513): name, type and size for its bubble, held in
+   * memory only (a reopened conversation has the server's ids, not these).
+   */
+  attachments?: readonly TurnAttachment[];
+  /** The server refused the question's attachments: which typed refusal, shown under it. */
+  attachmentRefusal?: AttachmentNotice | null;
   /**
    * The answer's credits and what the person has left, from the server's ledger (`done`, only
    * while `ai.credits.tokenPriced` is on; ADR 0038). `nearCap`: at 80% of their own cap.
@@ -275,6 +287,16 @@ export function applyError(
     steps: (t.steps ?? []).map((s) => ({ ...s, running: false })),
   };
   if (e.code === "cancelled") return { ...base, status: "cancelled", failure: null };
+  // ACA-1513: a typed refusal of the question's files (type, size, scan, consent, plan …).
+  const attachmentRefusal = attachmentNoticeOf(e.code);
+  if (attachmentRefusal)
+    return {
+      ...base,
+      status: "failed",
+      failure: "generic",
+      attachmentRefusal,
+      message: e.message || undefined,
+    };
   const failure = aiFailure(e.code, e.message);
   return { ...base, status: "failed", failure, message: e.message || undefined };
 }

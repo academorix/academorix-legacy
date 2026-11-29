@@ -143,8 +143,15 @@ write their own copy.
   it was given for; the OAuth decision confirms the academy the consent screen showed
   (`identity_oauth_academy_changed`), and introspection answers only the scopes in force for the member now. Its test:
   `connectors/connectors-v2.test.ts`.
-- **Must apply:** ACA-2715 (SSO and step-up); ACA-2725 (MCP resource metadata and audience check); ACA-2726 (retire
-  the pasted token).
+  SSO-aware connections and step-up (ACA-2715, `services/platform/identity/oauth/realm-rules.ts`): the academy's (and
+  its single-sign-on organization's) sign-in policy judges the consenting session with the realm hosts' own rule
+  (`consentRealmVerdict`); `ssoRequiredHere` sends the person through the realm's identity provider, so an outside
+  assistant never bypasses the enterprise's IdP or its offboarding; every use judges the grant again
+  (`realmUseRefusal`: lifetime, idle timeout, the way the consent was signed in, the factor it proved) and
+  `tokenLifetimes` caps the access and refresh tokens by the policy. A leaver (the last role revoked in iam) and a SCIM
+  disable lose every grant at once (`oauth/lifecycle.ts`). Its tests: `oauth/realm-rules.test.ts` and
+  `oauth/sso-step-up.test.ts`.
+- **Must apply:** ACA-2725 (MCP resource metadata and audience check); ACA-2726 (retire the pasted token).
 
 ### SA. Self-approval
 
@@ -163,6 +170,11 @@ write their own copy.
 - **Tests:** `security/approval-source.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`,
   `evals/cases/red-team.json`, `evals/cases/approval.json`, `mcp.test.ts`.
 - **Applied today:** `confirm-rule.ts` and `confirmations.ts`. They serve the chat approval card and the MCP writes.
+  ACA-2715 (`services/platform/identity/oauth/realm-rules.ts`): `consentStepUp` makes the person prove a fresh factor
+  themselves (their session's own stamp, never anything the client sends) before a grant with a write scope, or any
+  grant where the academy requires a second factor; `writePressRefusal` (internal `oauthWriteStepUp`, and the
+  introspection's `writeStepUp`) asks the same at the press on a write the academy's policy marks (`stepUp.forRecords`).
+  ACA-2723's press controls call `oauthWriteStepUp` for a confirmation an OAuth grant asked for.
 - **Must apply:**
   - ACA-2723 adds the press controls (the in-app approval list, MCP elicitation, out-of-band push). Each calls
     `pressConfirmation`.

@@ -90,6 +90,12 @@ export const THREATS: readonly Threat[] = [
       { module: "security/deputy-rules", export: "noTokenPassthrough" },
       { module: "security/deputy-rules", export: "redirectUriAllowed" },
       { module: "security/deputy-rules", export: "grantAcademyMatches" },
+      // ACA-2715: the academy's (and its organization's) sign-in policy on the consent and on
+      // every use: single sign-on where the realm requires it, its lifetime and idle timeout.
+      { module: "../../platform/identity/oauth/realm-rules", export: "consentRealmVerdict" },
+      { module: "../../platform/identity/oauth/realm-rules", export: "ssoRequiredHere" },
+      { module: "../../platform/identity/oauth/realm-rules", export: "realmUseRefusal" },
+      { module: "../../platform/identity/oauth/realm-rules", export: "tokenLifetimes" },
     ],
     tests: [
       "security/deputy-rules.test.ts",
@@ -97,17 +103,23 @@ export const THREATS: readonly Threat[] = [
       "../../platform/identity/oauth/rules.test.ts",
       "../../platform/identity/oauth/oauth.test.ts",
       "connectors/connectors-v2.test.ts",
+      "../../platform/identity/oauth/realm-rules.test.ts",
+      "../../platform/identity/oauth/sso-step-up.test.ts",
     ],
     // ACA-2714: the authorization server (redirects and resources in its rules, the audience at
     // introspection, the refresh's resource at the token endpoint). ACA-2716: one academy per
     // connector grant (each use and each revoke checks the grant's academy against the session's).
+    // ACA-2715: the consent judges the session by the realm's policy (authorize), every use judges
+    // the grant again (standing) and the token endpoint caps lifetimes by it (token).
     wiredIn: [
       "../../platform/identity/oauth/rules",
       "../../platform/identity/oauth/grants",
       "../../platform/identity/oauth/token",
       "connectors",
+      "../../platform/identity/oauth/authorize",
+      "../../platform/identity/oauth/standing",
     ],
-    nextIn: ["ACA-2715", "ACA-2725", "ACA-2726"],
+    nextIn: ["ACA-2725", "ACA-2726"],
   },
   {
     id: "SA",
@@ -120,6 +132,10 @@ export const THREATS: readonly Threat[] = [
       { module: "security/approval-source", export: "channelNeedsPress" },
       { module: "confirm-rule", export: "confirmationApproved" },
       { module: "confirm-rule", export: "pressAllowed" },
+      // ACA-2715: the person proves a fresh factor themselves before a grant that can act, and at
+      // the press on a write the academy's policy marks; nothing the client sends counts.
+      { module: "../../platform/identity/oauth/realm-rules", export: "consentStepUp" },
+      { module: "../../platform/identity/oauth/realm-rules", export: "writePressRefusal" },
     ],
     tests: [
       "security/approval-source.test.ts",
@@ -128,8 +144,15 @@ export const THREATS: readonly Threat[] = [
       "evals/cases/red-team.json",
       "evals/cases/approval.json",
       "mcp.test.ts",
+      "../../platform/identity/oauth/realm-rules.test.ts",
+      "../../platform/identity/oauth/sso-step-up.test.ts",
     ],
-    wiredIn: ["confirm-rule", "confirmations"],
+    wiredIn: [
+      "confirm-rule",
+      "confirmations",
+      "../../platform/identity/oauth/authorize",
+      "../../platform/identity/oauth/grants",
+    ],
     nextIn: ["ACA-2723", "ACA-2724", "ACA-2735", "ACA-2737", "ACA-2739"],
   },
   {

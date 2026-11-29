@@ -8,6 +8,7 @@ import {
   askRecipients,
   DECIDED_ACTIONS,
   decideRequirement,
+  decisionAudit,
   DEFAULT_REQUESTER,
   DOCUMENT_LINK_TTL_S,
   maskReference,
@@ -21,6 +22,7 @@ import {
   REQUIREMENT_STATES,
   revealAudit,
   startOfUtcDay,
+  submittedAudit,
   trailBody,
   validReference,
 } from "./requirement-domain";
@@ -217,5 +219,62 @@ describe("times", () => {
     expect(startOfUtcDay(new Date("2026-11-27T23:59:00+04:00")).toISOString()).toBe(
       "2026-11-27T00:00:00.000Z",
     );
+  });
+});
+
+describe("the audit records of a send and of a decision (ACA-2586)", () => {
+  const row = { id: "vrq_one", kind: "owner_identity", rootPath: "root" };
+
+  it("a send records the row, its states and counts: never a document, a number or a reference", () => {
+    const a = submittedAudit(row, {
+      previousState: "asked",
+      attempt: 2,
+      fileIds: ["fil_a", "fil_b"],
+      referenceSet: true,
+    });
+    expect(a).toMatchObject({
+      action: "requirement.submitted",
+      scopePath: "root",
+      target: { type: "requirement", id: "vrq_one", label: "owner_identity" },
+    });
+    expect(a.changes).toEqual([
+      { field: "state", before: "asked", after: "submitted", class: "public" },
+      { field: "attempt", after: 2, class: "public" },
+      { field: "documents", after: 2, class: "public" },
+      { field: "reference", after: "set", class: "internal" },
+    ]);
+  });
+
+  it("a single document's opaque id is kept (as ACA-2444 recorded it); a new row has no state before", () => {
+    const a = submittedAudit(row, {
+      previousState: null,
+      attempt: 1,
+      fileIds: ["fil_a"],
+      referenceSet: false,
+    });
+    expect(a.changes).toContainEqual({ field: "file", after: "fil_a", class: "internal" });
+    expect(a.changes).toContainEqual({
+      field: "state",
+      before: null,
+      after: "submitted",
+      class: "public",
+    });
+    expect(JSON.stringify(a)).not.toContain("reference");
+  });
+
+  it("a decision records who moved which row from which state to which, and the academy's reason", () => {
+    const a = decisionAudit(
+      row,
+      "request_reupload",
+      { from: "submitted", to: "reupload_requested" },
+      "Send every page",
+    );
+    expect(a.action).toBe("requirement.review_request_reupload");
+    expect(a.changes).toEqual([
+      { field: "state", before: "submitted", after: "reupload_requested", class: "public" },
+      { field: "academy_reason", after: "Send every page", class: "internal" },
+    ]);
+    const approve = decisionAudit(row, "approve", { from: "submitted", to: "approved" }, null);
+    expect(approve.changes).toHaveLength(1);
   });
 });

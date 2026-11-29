@@ -43,6 +43,7 @@ export type RequirementKey =
   | "coach_identity"
   | "signatory_authority"
   | "payout_details"
+  | "business_verification"
   | "sms_sender_name"
   | "staff_background_checks"
   | "safeguarding_lead";
@@ -56,6 +57,7 @@ export const REQUIREMENT_KEYS: readonly RequirementKey[] = [
   "coach_identity",
   "signatory_authority",
   "payout_details",
+  "business_verification",
   "sms_sender_name",
   "staff_background_checks",
   "safeguarding_lead",
@@ -74,6 +76,7 @@ export const REQUIREMENT_SOURCE: Readonly<Record<RequirementKey, RequirementSour
   signatory_authority: "review",
   sms_sender_name: "review",
   payout_details: "derived",
+  business_verification: "derived",
   staff_background_checks: "derived",
   safeguarding_lead: "derived",
 };
@@ -105,6 +108,25 @@ export const REVIEW_KEYS: readonly ReviewKey[] = [
 ];
 export const isReviewKey = (k: string): k is ReviewKey =>
   (REVIEW_KEYS as readonly string[]).includes(k);
+
+/*
+ * The one requirements register (ACA-2586): every review item is a row of the verification service's
+ * register, identified by (academy, kind, requester). The requester of the row an academy OWES by key is
+ * fixed here, so the Requirements centre, the go-live gate and the Ops queue all name the same row; a
+ * document someone else asked for (even of the same kind) is a request in the centre's second list.
+ */
+export type OwedRequester = "academorix" | "telecom_regulator";
+export const REVIEW_REQUESTER: Readonly<Record<ReviewKey, OwedRequester>> = {
+  trade_licence: "academorix",
+  owner_identity: "academorix",
+  coach_identity: "academorix",
+  signatory_authority: "academorix",
+  sms_sender_name: "telecom_regulator",
+};
+
+/** Whether a register row is the item an academy owes by that key (its review kind at the usual requester). */
+export const isOwedRow = (kind: string, requester: string): kind is ReviewKey =>
+  isReviewKey(kind) && REVIEW_REQUESTER[kind] === requester;
 
 /**
  * The review items that make an academy "verified" (identity and business). The SMS sender name is
@@ -163,7 +185,8 @@ export interface RequirementFacts {
 
 /**
  * The requirement keys of a kind, in display order.
- * - academy: all of them (payout details only with card payments, as the Stripe steps).
+ * - academy: all of them (payout details and the business verification (KYB) only with card
+ *   payments, as the Stripe steps; the KYB row never blocks go-live, it gates Academorix Pay).
  * - single coach: their own identity replaces the company check; a trade licence or permit and
  *   payout details only when they take card payments.
  * - school: the terms, a signatory with an authority letter, the safeguarding lead; no payout
@@ -189,7 +212,9 @@ export function requirementSpecs(kind: RequirementsKind, f: RequirementFacts): R
     return [
       ...agreements(),
       gated("coach_identity"),
-      ...(f.cardPayments ? [gated("trade_licence"), open("payout_details")] : []),
+      ...(f.cardPayments
+        ? [gated("trade_licence"), open("payout_details"), open("business_verification")]
+        : []),
       open("sms_sender_name"),
       gated("safeguarding_lead"),
       open("staff_background_checks"),
@@ -198,7 +223,7 @@ export function requirementSpecs(kind: RequirementsKind, f: RequirementFacts): R
     ...agreements(),
     gated("trade_licence"),
     gated("owner_identity"),
-    ...(f.cardPayments ? [open("payout_details")] : []),
+    ...(f.cardPayments ? [open("payout_details"), open("business_verification")] : []),
     open("sms_sender_name"),
     open("staff_background_checks"),
     gated("safeguarding_lead"),

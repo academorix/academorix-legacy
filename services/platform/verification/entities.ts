@@ -140,9 +140,9 @@ export const WebhookEventRow = defineEntity({
 });
 
 /**
- * The academy requirement register (ACA-2444): a document an academy sent for a requester. The
- * document is a file id in platform/files (private bucket), never bytes or a URL; the reference is
- * shown masked and revealed in full only through an audited reveal.
+ * The one requirements register (ACA-2444, widened by ACA-2586): what an academy owes or was asked for,
+ * for a requester. A document is a file id in platform/files (private bucket), never bytes or a URL; the
+ * reference is shown masked and revealed in full only through an audited reveal. See register-domain.ts.
  */
 export const RequirementRow = defineEntity({
   name: "RequirementRow",
@@ -166,6 +166,17 @@ export const RequirementRow = defineEntity({
     updatedAt: ts(),
     decidedAt: ts().nullable(),
     escalatedAt: ts().nullable(),
+    /**
+     * ACA-2586: the register holds one CURRENT row per (academy, kind, requester); an older row of the
+     * same identity stays as history. The rest of the register's columns (the documents `file_ids`, the
+     * identity number's last four, the typed text, the attempt count, `file_owner_id`, `decided_by`, the
+     * migration's `legacy_source` / `legacy_id`) are read and written in register.ts with SQL.
+     */
+    isCurrent: p.boolean().default(true),
+    /** The reviewer (operator) of the last decision. */
+    decidedBy: publicIdRef("user").nullable(),
+    /** The id platform/files knows the documents under (a migrated row keeps the id they were filed under). */
+    fileOwnerId: p.text().nullable(),
   },
 });
 

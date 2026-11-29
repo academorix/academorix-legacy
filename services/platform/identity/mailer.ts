@@ -5,6 +5,7 @@ import {
   emailLocale,
   renderEmail,
   type Academy,
+  type AccountChange,
   type EmailLocale,
   type RenderedEmail,
 } from "@academorix/emails";
@@ -48,7 +49,8 @@ export type AuthEmailKind =
   | "backup_codes_regenerated"
   | "step_up_code"
   | "member_recovery_code"
-  | "member_recovery";
+  | "member_recovery"
+  | "account_change";
 
 /**
  * The account-recovery mails of a member who lost every second factor (ACA-2768, member-recovery.ts):
@@ -127,6 +129,26 @@ export type AuthEmail =
       code: string;
       expiresInMinutes: number;
       /** Dedupes provider retries of this one send (the code's issue time). */
+      dedupe: string;
+    }
+  | {
+      /**
+       * ACA-2772: an account change (account-change.ts, the one table in account-events.ts). Names
+       * the change, the time, the device label and the coarse place, with "This wasn't me" →
+       * recovery. Never a code, a token, a sign-in link or anyone's address.
+       */
+      kind: "account_change";
+      to: string;
+      change: AccountChange;
+      at: Date;
+      /** Coarse label (browser + OS family); null when the change came from no device. */
+      device: DeviceLabel | null;
+      /** ISO 3166 alpha-2 code from the edge; written as the country's name in the mail. */
+      country: string | null;
+      /** An operator's review and recovery links are Ops'. */
+      operator: boolean;
+      firstName?: string | null;
+      /** Dedupes provider retries: the change's claim hash and the recipient's place. */
       dedupe: string;
     }
   | {
@@ -260,6 +282,38 @@ function formatAt(at: Date, locale: EmailLocale): string {
     timeZone: "UTC",
   });
   return `${f.format(at)} UTC`;
+}
+
+/** Ops pages (an operator's account mails link there); the console when there is no Ops host. */
+export function opsPage(path: string): string {
+  const ops = envConfig().opsUrl;
+  return ops ? new URL(path, ops).toString() : consolePage("/me/security");
+}
+
+/** The BCP 47 tag for a mail language with Latin digits (AGENTS.md: Latin digits in every language). */
+const intlTag = (locale: EmailLocale) => `${locale === "en" ? "en-GB" : locale}-u-nu-latn`;
+
+/** "3 Oct 2026, 09:14 UTC" in the mail's language (Latin digits), for the account-change mail. */
+export function formatChangeAt(at: Date, locale: EmailLocale): string {
+  const f = new Intl.DateTimeFormat(intlTag(locale), {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  return `${f.format(at)} UTC`;
+}
+
+/** A country code as its name in the mail's language; null when unknown. Pure; exported for tests. */
+export function placeName(code: string | null, locale: EmailLocale): string | null {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return null;
+  try {
+    const name = new Intl.DisplayNames([locale, "en"], { type: "region", fallback: "none" }).of(
+      code,
+    );
+    return name && name !== code ? name.slice(0, 80) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -490,6 +544,19 @@ export function renderAuthEmail(
         when: input.at ? formatAt(input.at, locale) : null,
         notMeUrl: input.url ?? null,
         signInUrl: authPage("/sign-in"),
+        locale,
+      });
+    case "account_change":
+      return renderEmail("account-change", {
+        firstName: input.firstName,
+        change: input.change,
+        at: formatChangeAt(input.at, locale),
+        device: input.device,
+        place: placeName(input.country, locale),
+        reviewUrl: input.operator ? opsPage("/") : consolePage("/me/security"),
+        // "This wasn't me": an operator asks for recovery in Ops; a member resets the password,
+        // which signs every session out (the self-serve recovery of ACA-2768 takes this link over).
+        recoveryUrl: input.operator ? opsPage("/") : authPage("/forgot-password"),
         locale,
       });
     case "factor_added":

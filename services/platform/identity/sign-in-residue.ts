@@ -34,10 +34,16 @@ import { codeBrowserIdentifier, codeIdentifier } from "./sign-in-code-rule";
  */
 export const RESIDUE_GRACE = "1 hour";
 
+/**
+ * ACA-2772: how long an account change's claim (`account_changes`, account-change.ts) is kept. It
+ * only stops a retried hook or request from telling one change twice, which happens within minutes.
+ */
+export const ACCOUNT_CHANGE_KEEP = "30 days";
+
 /** `POST /internal/identity/purge-sign-in-residue` — the daily sweep (cron only). */
 export const purgeSignInResidue = api(
   { expose: false, method: "POST", path: "/internal/identity/purge-sign-in-residue" },
-  async (): Promise<{ verification: number; operatorRequests: number }> => {
+  async (): Promise<{ verification: number; operatorRequests: number; accountChanges: number }> => {
     const verification = await db.queryRow<{ n: number }>`
       WITH gone AS (
         DELETE FROM verification
@@ -50,7 +56,17 @@ export const purgeSignInResidue = api(
         WHERE expires_at < now() - ${RESIDUE_GRACE}::text::interval
         RETURNING 1)
       SELECT count(*)::int AS n FROM gone`;
-    const out = { verification: verification?.n ?? 0, operatorRequests: operatorRequests?.n ?? 0 };
+    const accountChanges = await db.queryRow<{ n: number }>`
+      WITH gone AS (
+        DELETE FROM account_changes
+        WHERE at < now() - ${ACCOUNT_CHANGE_KEEP}::text::interval
+        RETURNING 1)
+      SELECT count(*)::int AS n FROM gone`;
+    const out = {
+      verification: verification?.n ?? 0,
+      operatorRequests: operatorRequests?.n ?? 0,
+      accountChanges: accountChanges?.n ?? 0,
+    };
     // Counts only: never an identifier, address or id.
     info("sign-in residue purged", out);
     return out;
@@ -91,4 +107,7 @@ export async function eraseSignInResidue(tx: Tx, owner: ResidueOwner): Promise<v
            AND identifier IN (${codeRow}::text, ${codeBrowserRow}::text))
        OR (${phoneIdentifier}::text IS NOT NULL AND identifier = ${phoneIdentifier}::text)`;
   await tx.exec`DELETE FROM operator_sign_in_requests WHERE user_id = ${owner.id}`;
+  // ACA-2772: the account's told changes and the countries it signed in from (hashes only).
+  await tx.exec`DELETE FROM account_changes WHERE user_id = ${owner.id}`;
+  await tx.exec`DELETE FROM known_countries WHERE user_id = ${owner.id}`;
 }

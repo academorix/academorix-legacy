@@ -24,6 +24,10 @@ describe("identity migrations", () => {
     expect(global).toEqual(
       [
         "account",
+        // ACA-2772: account changes already told (dedupe) and the countries an account signed in
+        // from (HMACs): the account's own, code-enforced (account-change.ts, sign-in-country.ts).
+        "account_changes",
+        "known_countries",
         "account_data_exports",
         // ACA-2707: backup codes (hashed), the code lockout of an account without an authenticator,
         // and operator recovery requests: the account's own, code-enforced (backup-codes.ts,

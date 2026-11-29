@@ -2632,6 +2632,68 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "security",
   ),
+  // ACA-2772: a change to a member's own account (identity account-events.ts), written for every
+  // academy the account is an active member of. Ids and the event word only: never an address, a
+  // credential id, a code, a device or a place.
+  "account.password_changed": a("Account password changed", "access", "user", "update", "security"),
+  "account.sign_in_failed": a(
+    "Wrong password at sign-in",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.sign_in_locked": a(
+    "Password sign-in paused after wrong tries",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.new_country": a(
+    "Signed in from a new country",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.factor_added": a("Second step added", "access", "user", "create", "security"),
+  "account.factor_removed": a("Second step removed", "access", "user", "delete", "security"),
+  "account.backup_codes_regenerated": a(
+    "Backup codes made again",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  "account.email_changed": a(
+    "Account email address changed",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
+  "account.session_revoked": a(
+    "Account session signed out",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.recovery_started": a(
+    "Account recovery started",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "account.recovery_finished": a(
+    "Account recovery completed",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "support_session.requested": a(
     "Support session request",
     "access",

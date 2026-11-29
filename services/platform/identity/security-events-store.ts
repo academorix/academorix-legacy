@@ -82,6 +82,16 @@ export const SECURITY_ACTIONS = [
   "member_recovery.completed",
   "member_recovery.closed",
   "member_recovery.refused",
+  // ACA-2772: the account events that had no security event (account-events.ts). Ids and words
+  // only: never an address, a credential id, a code, a device or a place.
+  "password.changed",
+  "sign_in.password_failed",
+  "sign_in.locked",
+  "sign_in.new_country",
+  "totp.enabled",
+  "totp.disabled",
+  "email.changed",
+  "api_key.created",
   "sso.connection.saved",
   "sso.connection.tested",
   "sso.domain.added",

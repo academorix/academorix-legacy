@@ -6,9 +6,11 @@ const native = vi.hoisted(() => ({
   impactAsync: vi.fn(async () => undefined),
   notificationAsync: vi.fn(async () => undefined),
   selectionAsync: vi.fn(async () => undefined),
+  performAndroidHapticsAsync: vi.fn(async () => undefined),
 }));
 vi.mock("expo-haptics", () => ({
   ...native,
+  AndroidHaptics: { Clock_Tick: "clock-tick", Long_Press: "long-press" },
   ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy" },
   NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
 }));
@@ -46,6 +48,16 @@ describe("haptics wrapper", () => {
     expect(native.selectionAsync).not.toHaveBeenCalled();
     expect(native.notificationAsync).not.toHaveBeenCalled();
     expect(native.impactAsync).not.toHaveBeenCalled();
+  });
+
+  it("gates Android's system haptics the same way and reports the setting", async () => {
+    expect(Haptics.hapticsEnabled()).toBe(true);
+    await Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Clock_Tick);
+    expect(native.performAndroidHapticsAsync).toHaveBeenCalledWith("clock-tick");
+    Haptics.setHapticsEnabled(false);
+    expect(Haptics.hapticsEnabled()).toBe(false);
+    await Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press);
+    expect(native.performAndroidHapticsAsync).toHaveBeenCalledTimes(1);
   });
 });
 

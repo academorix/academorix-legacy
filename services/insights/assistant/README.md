@@ -184,3 +184,12 @@ encore test ./assistant/...
   stays on the billing tools. Where OAuth is on it is retired with the pasted token (ACA-2726,
   `connectors/retirement.ts`): no new token, an old one only through its live grant until it expires or is
   revoked, never the session alone; the phone sheet is the OAuth consent screen instead.
+- `ai.mcp.apps` (off everywhere; needs `ai.mcp.server`): cards inside outside assistants (MCP Apps,
+  ACA-2727, `mcp/apps/`). The opted-in reads (`@academorix/domain` `MCP_CARD_TOOLS`) and every write name a
+  card (`ui://academorix/kpis`, `table`, `chart`, `approval`) in `tools/list`, visible to the model only;
+  `resources/list` / `resources/read` serve the four single-file bundles the console builds from the Stackra
+  parts (`apps/console/src/mcp-apps`, `pnpm --filter @academorix/console mcp-apps:gen`, generated into
+  `mcp/apps/generated/bundles.ts`); a result carries its card model in `_meta` only when the result backs every
+  value and the card holds no record id. Each bundle allows only its own inline script and style by hash (no
+  network, no form, no base) and the frame policy names no domain. The approval preview has no control: the
+  person approves in Academorix. Off: nothing names a card, the list is empty, a read is "Resource not found".

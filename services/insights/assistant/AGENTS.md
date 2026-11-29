@@ -142,6 +142,14 @@
   Record ids never reach the client: records go out as sealed handles (`mcp/handles.ts`). Prompts and
   instructions are `mcp/prompts.ts`. Every call is audited (`assistant.mcp_tool_called` /
   `assistant.mcp_tool_refused`: tool and grant only).
+- MCP Apps cards (`mcp/apps/`, ACA-2727, `ai.mcp.apps`, off in production): the bundles are built by the
+  console (`apps/console/src/mcp-apps`, `scripts/mcp-apps.mjs`), never here; regenerate
+  `mcp/apps/generated/bundles.ts` with `pnpm --filter @academorix/console mcp-apps:gen` after changing a card, its
+  words (`ai.mcpCard.*`) or `@academorix/domain` `ai-mcp-cards.ts` (the console's lint runs `--check`). A card
+  model is built from the tool's own result only (`mcpCardFor`) and attached only when `cardDataWithin` holds
+  and `recordIdsIn` finds nothing; never put a value in it the result doesn't hold, never a record id or a
+  handle, and never give the approval preview a control or a tool the card could call (`visibility: ["model"]`).
+  The bundle's policy stays hash-only with `connect-src 'none'`; a card never fetches or links out.
 
 ## PII
 

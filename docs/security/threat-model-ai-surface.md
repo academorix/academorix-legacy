@@ -114,7 +114,10 @@ write their own copy.
   `security/red-team.test.ts`.
 - **Applied today:** `agent/turn.ts` and the MCP server (`mcp/billing-tools.ts`, `mcp/agent-tools.ts`: page cap and
   allow-lists; the chat tools it serves keep their own allow-lists, and record ids stay on the server behind sealed
-  handles, `mcp/handles.ts`).
+  handles, `mcp/handles.ts`). The MCP Apps cards (ACA-2727, `mcp/apps/resources.ts`) add no channel out: the card
+  model is a projection of the result the model already got (`cardDataWithin`, no record id or handle), and the
+  bundle can't send anything (`connect-src 'none'`, `form-action 'none'`, script and style by hash, no domain in
+  the frame policy).
 - **Must apply:** ACA-2746 (counts per grant and link, with `rateVerdict`); ACA-2721; ACA-2731 (channel fallback text
   through `contactDetailsIn`); ACA-2736 morning brief (`minimiseChildren`).
 
@@ -180,6 +183,9 @@ write their own copy.
 - **Tests:** `security/approval-source.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`,
   `evals/cases/red-team.json`, `evals/cases/approval.json`, `mcp.test.ts`.
 - **Applied today:** `confirm-rule.ts` and `confirmations.ts`. They serve the chat approval card and the MCP writes.
+  The MCP Apps approval preview (ACA-2727) shows the server's preview and the notice to approve in Academorix; it has
+  no Approve or Deny control and its tools are visible to the model only (`visibility: ["model"]`), so the card can
+  neither press nor call (`mcp/apps/resources.test.ts`, `apps/console/src/mcp-apps/bridge.test.ts`).
 - **Must apply:**
   - ACA-2723 adds the press controls (the in-app approval list, MCP elicitation, out-of-band push). Each calls
     `pressConfirmation`.
@@ -304,6 +310,8 @@ Confirmed as holding, with no change needed:
   (`agent/tools.test.ts`).
 - Saved conversations keep tool names only, never an approval token (`threads.ts`).
 - Connector tokens are stored as SHA-256 and grants are bound to the academy by RLS (`connectors.ts`).
+- The MCP Apps cards (ACA-2727) are the same four data-free files for every academy; the data a card draws is the
+  card model of that one result, attached only when the result backs every value (`mcp/apps/resources.ts`).
 
 **F-AI-01 fix in detail.** An MCP confirmation now carries `pressedBy`. `consumeConfirmation` runs the write only when
 `confirmationApproved` holds, which on MCP means a press recorded from an accepted source by `pressConfirmation`. A

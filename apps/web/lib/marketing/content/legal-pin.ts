@@ -44,3 +44,12 @@ export function isPinned(
   if (type !== "page") return false;
   return slug === LEGAL_INDEX_SLUG || (slug === TRUST_SLUG && settings.version === "2.2");
 }
+
+/**
+ * True for a pinned legal page (`isPinned`) given the document itself, whatever its type is typed
+ * as: every `legal` document, the /legal index and, on v2.2, the /trust page. Its text is legal
+ * text as a whole (`./legal-text.ts`: the approved English where no native review is recorded).
+ */
+export function isPinnedDoc(doc: { _type: string; slug?: string }): boolean {
+  return doc._type === "legal" || (doc._type === "page" && isPinned("page", doc.slug));
+}

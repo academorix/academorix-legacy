@@ -49,6 +49,7 @@ import type {
 import { Marked, More } from "../../kit/base";
 import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
+import { LegalDiv, LegalSpan } from "../../util/legal-lang";
 import { SmartLink } from "../../util/smart-link";
 import { WHY_NOW_MAX } from "./limits";
 import { FieldLabel, FieldMessage, LabelText, Picker } from "./picker";
@@ -499,7 +500,7 @@ export function FoundingApplyForm({
         <Description>{form.whyNowHint}</Description>
       </TextField>
 
-      <div className="flex flex-col gap-2" data-field="consent">
+      <LegalDiv className="flex flex-col gap-2" data-field="consent">
         <Checkbox
           aria-describedby={errors.consent ? `${formId}-consent-error` : undefined}
           isDisabled={pending}
@@ -518,7 +519,7 @@ export function FoundingApplyForm({
         {errors.consent ? (
           <FieldMessage id={`${formId}-consent-error`}>{errors.consent}</FieldMessage>
         ) : null}
-      </div>
+      </LegalDiv>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* the page's one lime action is the hero's "Apply": the form's own is the flat secondary */}
@@ -542,7 +543,7 @@ export function FoundingApplyForm({
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4">
         <CountryFlag className="mt-0.5" code="QA" label={hostingFlag} size="xs" />
-        <span>
+        <LegalSpan>
           {fillNodes(form.privacyNote, {
             link: (
               <SmartLink
@@ -553,7 +554,7 @@ export function FoundingApplyForm({
               </SmartLink>
             ),
           })}
-        </span>
+        </LegalSpan>
       </p>
     </Form>
   );

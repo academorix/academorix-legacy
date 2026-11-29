@@ -35,6 +35,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { legalLangAttrs } from "@/lib/marketing/content/legal-text";
 import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
@@ -196,7 +197,7 @@ export function AdsLeaves({ section: s }: SectionProps<AoAdsLeavesSection>) {
 
 /* ─── consent ───────────────────────────────────────────────────────────────────────────── */
 
-export function AdsConsent({ section: s }: SectionProps<AoAdsConsentSection>) {
+export function AdsConsent({ section: s, site }: SectionProps<AoAdsConsentSection>) {
   const id = `${s._key}-h`;
   return (
     <section aria-labelledby={id} className="ao-ad-volt" id={s.anchor ?? "consent"}>
@@ -204,7 +205,7 @@ export function AdsConsent({ section: s }: SectionProps<AoAdsConsentSection>) {
         <Head eyebrow={s.label} id={id} lede={s.body} mark={s.titleMark} title={s.title ?? ""} />
         <figure className="ao-ad-quote">
           <span aria-hidden="true" className="ao-ad-qm" />
-          <blockquote>{s.quote}</blockquote>
+          <blockquote {...legalLangAttrs(site.locale)}>{s.quote}</blockquote>
           <figcaption>
             <span className="ao-ad-qtag">{s.tag}</span>
             <span>{s.source}</span>

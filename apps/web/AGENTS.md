@@ -161,6 +161,16 @@ scripts/                  generators, guards and node tests (see Tests)
    language list closes it, and closing the announcement bar moves focus to the header's first link.
    `MarkTitle` and `DocCard` take a `look` prop, never `style` (a `style` prop on our own components trips
    `react/style-prop-object`).
+18. **Legal and consent text fails closed** (CTO rulings of 29 Nov 2026, ACA-2837). A language shows its own words
+    for legal and consent text only when `@academorix/i18n` records a native review for it (`legalTextWords` "own":
+    Arabic today); every other language reads the approved English. `lib/marketing/content/legal-text.ts` names the
+    landing's legal texts by landing key (`LANDING_LEGAL_TEXTS`: the consent banner, a form's permission and privacy
+    lines, the DPA section and sub-processor list, the e-signature and ad-consent wording, the legal notices, plus every
+    text naming the data host); the loader puts the English back there (`withLegalEnglish`, dataset documents too) and
+    drafts a pinned legal page with no translation (`dictionaryFor`). The element that draws such text takes
+    `legalLangAttrs(locale)` (`lang="en" dir="ltr"`; `LegalDiv` / `LegalSpan` in client components). The dictionaries
+    carry no legal entry (`node scripts/land-legal.mjs --write`; the assembler and `gen-dictionary-assets.mjs` apply it),
+    and `scripts/land-legal.test.mjs` holds all of it with the shared detector (`legal-detector.json` `landing`).
 
 ## The enter runtime, the header and shared kit parts (16 to 17 Nov)
 

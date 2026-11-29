@@ -5,12 +5,13 @@
  * fallback of `siteSettings.legalEntity`); the backend, emails and PDFs import it from
  * `@academorix/domain`. `docs/legal/company-facts.md` describes it for people.
  *
- * Owner decision (28 Nov 2026, ACA-2547 / ACA-2113, logged on FIG-88): the company is shown as
- * "Figentra Technologies FZ-LLC", the only registered entity, everywhere. Its legal form comes from
- * one constant, `LEGAL_FORM`, so the planned conversion is a one-line edit. The licence number, the
- * issuing authority and the registered address stay `null`: a surface that would print them leaves
- * the line out (`companyRegistration` answers `null`), never a placeholder. Fill them in here, once,
- * when the new licence is issued.
+ * Owner decision (28 Nov 2026, ACA-2547; logged on FIG-88): the legal name is the registered one,
+ * "Figentra Technologies FZ-LLC" (the trade licence and the certificate of incorporation). It is
+ * built from `LEGAL_FORM`, the one switch point, so every surface that names the company changes
+ * with a one-line edit. Until the new licence is issued the licence number, the issuing authority
+ * and the registered address stay `null`: a surface that would print them leaves the line out
+ * (`companyRegistration` answers `null`), never a placeholder. Fill them in here, once, when the
+ * new licence is issued.
  */
 
 /** The registered address as the licence states it. */
@@ -34,19 +35,33 @@ export interface CompanyFacts {
   readonly countryCode: "AE";
 }
 
+/** The company's name without its legal form (a proper noun, the same in every language). */
+export const COMPANY_NAME_STEM = "Figentra Technologies";
+
 /**
- * The company's legal form, the one switch point of its name.
+ * The legal form on the registered name, the one switch point.
  * LLC conversion pending (ACA-2113); switch when the new licence is issued.
  */
 export const LEGAL_FORM = "FZ-LLC";
 
+/** The registered legal name: "Figentra Technologies FZ-LLC". */
+export const LEGAL_NAME = `${COMPANY_NAME_STEM} ${LEGAL_FORM}`;
+
 export const COMPANY_FACTS: CompanyFacts = Object.freeze({
-  legalName: `Figentra Technologies ${LEGAL_FORM}`,
+  legalName: LEGAL_NAME,
   licenceNumber: null,
   authority: null,
   address: null,
   countryCode: "AE",
 });
+
+/**
+ * The address the legal texts give for legal and privacy requests (Legal Framework v2.2; the legal
+ * pages read it here, never as a literal). It stays the legal mailbox: the dedicated privacy@
+ * mailbox belongs to the owner and is not activated, and is substituted here only once the owner
+ * has activated and tested it.
+ */
+export const LEGAL_CONTACT_EMAIL = "legal@academorix.com";
 
 /**
  * The registration details after the company's name ("licence 123, issued by …, <address>"), or
@@ -70,7 +85,7 @@ export function companyRegistration(facts: CompanyFacts = COMPANY_FACTS): string
   return parts.length ? parts.join(", ") : null;
 }
 
-/** The legal name, followed by its registration details when they are known. */
+/** The legal name (`LEGAL_NAME`), followed by its registration details when they are known. */
 export function companyLine(facts: CompanyFacts = COMPANY_FACTS): string {
   const registration = companyRegistration(facts);
   return registration ? `${facts.legalName}, ${registration}` : facts.legalName;

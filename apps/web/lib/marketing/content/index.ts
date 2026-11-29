@@ -471,7 +471,8 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
   }
   // ACA-2547 (ACA-2113), always (not a default): the footer's legal lines, `footer.copyright` and
   // `footer.legalNotice`, are the snapshot's, built from COMPANY_FACTS and drafted into this language,
-  // never the dataset's. A stale document still names the former company form, licence and address.
+  // never the dataset's. A stale document can still hold another form of the name or the former
+  // licence, its authority and address.
   return localizeHrefs(withLegalFooter(settings, await draft(LOCAL_SITE_SETTINGS, locale)), locale);
 }
 

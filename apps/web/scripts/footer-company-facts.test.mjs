@@ -1,8 +1,9 @@
 /**
  * The footer's legal lines come from the company facts, never from the CMS (ACA-2547, ACA-2113).
  *
- * The Sanity `siteSettings` documents still hold a former footer (another company form, the
- * issuing authority, licence number and registered address), and the owner cannot publish the
+ * The Sanity `siteSettings` documents still hold the former footer (the former licence's issuing
+ * authority, licence number and registered address; a stale document may also carry another form of
+ * the name, such as the unregistered one), and the owner cannot publish the
  * corrected document (the Studio schema is newer than the dataset). So the settings loader always
  * puts the snapshot's `footer.copyright` and `footer.legalNotice`, built from `COMPANY_FACTS` and
  * drafted into the page's language, over the dataset's (`withLegalFooter`,
@@ -19,9 +20,8 @@
  *   3. must fail: the same loader with `withLegalFooter` bypassed serves the planted footer, and the
  *      same check refuses it in every language.
  *
- * The served name is the legal name, "Figentra Technologies FZ-LLC" (owner, 28 Nov 2026, ACA-2547):
- * the stub's stale footer carries the unregistered "LLC" form and the licence details. The stale
- * details are assembled from parts, so this file names none of them (no allowlist entry).
+ * The former details are assembled from parts and the unregistered name comes from the rule
+ * (`UNREGISTERED_NAME`), so this file names none of them (no allowlist entry).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -34,7 +34,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
-import { COMPANY_NAME, FORBIDDEN } from "./company-name-rule.mjs";
+import { COMPANY_NAME, FORBIDDEN, UNREGISTERED_NAME } from "./company-name-rule.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The dictionaries are read from `public/i18n/` relative to the working directory, as under `next start`.
@@ -94,8 +94,8 @@ const { COMPANY_FACTS } = await import("@academorix/domain/company-facts");
 /* ------------------------------------------------------------- the stale siteSettings stub */
 
 const join = (...parts) => parts.join("");
-/** The unregistered company form (ACA-2547): the name with "LLC" for its legal form. */
-const FORMER = join(COMPANY_NAME.split(" ").slice(0, 2).join(" "), " ", "LLC");
+/** Another form of the name: the unregistered one (LLC conversion pending, ACA-2113). */
+const FORMER = UNREGISTERED_NAME;
 /** What the served footer may never hold, in any language (ACA-2547). */
 const NEEDLES = [
   FORMER,
@@ -106,11 +106,14 @@ const NEEDLES = [
   join("Compass ", "Building"),
 ];
 
-/** The footer the stale English dataset documents hold. */
+/**
+ * The footer a stale English dataset document holds: another form of the name in the copyright, and
+ * the registered name with the former licence, its authority and address in the notice.
+ */
 const STALE_EN = {
   copyright: `© {year} ${FORMER}. All rights reserved.`,
   legalNotice: join(
-    `Academorix is a brand of ${FORMER}, a `,
+    `Academorix is a brand of ${COMPANY_NAME}, a `,
     "free",
     " zone company licensed by the ",
     "Ras Al ",
@@ -126,7 +129,7 @@ const STALE_EN = {
 const STALE_AR = {
   copyright: join("© {year} فيجينترا تكنولوجيز ", "ش.م", ".ح", "-ذ.م.م. جميع الحقوق محفوظة."),
   legalNotice: join(
-    `Academorix علامة تجارية لشركة ${FORMER} (رخصة `,
+    `Academorix علامة تجارية لشركة ${COMPANY_NAME} (رخصة `,
     "را",
     "كز",
     ` رقم ${NEEDLES[2]})، `,
@@ -224,11 +227,6 @@ test("the snapshot's lines are built from COMPANY_FACTS, with no licence, author
   assert.equal(COMPANY_FACTS.legalName, COMPANY_NAME);
   const en = DISABLED.en.footer;
   assert.equal(en.copyright, `© {year} ${COMPANY_FACTS.legalName}. All rights reserved.`);
-  assert.equal(en.copyright, "© {year} Figentra Technologies FZ-LLC. All rights reserved.");
-  assert.equal(
-    en.legalNotice,
-    "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.",
-  );
   assert.doesNotMatch(en.legalNotice, /licen[cs]e|authority|registered|address|building/i);
   for (const locale of LOCALES) assertServedFooter(DISABLED[locale], DISABLED[locale], locale);
   // Sanity disabled: no read reached it.

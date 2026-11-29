@@ -237,6 +237,9 @@ export const STRINGS: Record<string, string> = {
   // ACA-2326: the /legal intro.
   "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026. If a translation differs from the English version, the English version prevails.":
     "Условия, конфиденциальность, обработка данных и файлы cookie от Figentra Technologies FZ-LLC — компании, которая управляет Academorix. Условия, политика конфиденциальности и соглашение об обработке данных — версия 1.0, действуют с 1 декабря 2026 года. Если перевод расходится с английской версией, приоритет имеет английская версия.",
+  // Legal Framework v2.2: the /legal intro while `legal.version` is "2.2" (not served on v1.0).
+  "Terms, privacy, data processing and our other policies from Figentra Technologies FZ-LLC, which operates Academorix. They are version 2.2; each document shows when it takes effect. If a translation differs from the English version, the English version prevails.":
+    "Условия, конфиденциальность, обработка данных и другие наши политики от Figentra Technologies FZ-LLC — компании, которая управляет Academorix. Это версия 2.2; в каждом документе указано, когда он вступает в силу. Если перевод расходится с английской версией, приоритет имеет английская версия.",
   "Terms of service": "Условия обслуживания",
   "The agreement between Academorix and the academies that use it.":
     "Соглашение между Academorix и академиями, которые им пользуются.",

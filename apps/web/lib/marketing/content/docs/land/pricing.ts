@@ -57,7 +57,7 @@ import {
 } from "../../../prices/example";
 import { formatFeeBps } from "../../../prices/percent";
 import { CURRENCY, amount as amountTok, price as priceTok } from "../../../prices/tokens";
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { DEMO_HREF, LEGAL_ENTITY, START_TRIAL_HREF } from "../../../site";
 import type {
   AnyDoc,
   PageDoc,
@@ -145,8 +145,7 @@ const ENTERPRISE = ACADEMY_PLANS.enterprise;
 const ENTERPRISE_TERM = PLAN_CATALOGUE.enterprise.minimumTermMonths;
 
 /** The VAT line every price display carries: Figentra is not VAT-registered. */
-export const VAT_NOTE =
-  "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT.";
+export const VAT_NOTE = `No VAT charged: ${LEGAL_ENTITY.legalName} is not registered for VAT, so no Academorix price, plan or add-on carries VAT.`;
 
 /** Academies one subscription includes, by plan (`ACADEMY_PLANS[…].organization`). */
 const ACADEMIES = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].organization.academies;

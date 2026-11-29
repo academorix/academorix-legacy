@@ -1,8 +1,8 @@
 /**
- * The served legal text (`CURRENT`, v1.0.1) as lines of plain text, for the tests that hold the
- * legal pages to the approved Markdown in `docs/legal/v<CURRENT>/` (`legal-v1.test.mjs`,
- * `legal-pages-pinned.test.mjs`): the `.md` with its Markdown syntax stripped, and a rendered legal
- * document read the same way.
+ * The legal text we serve as lines of plain text, for the tests that hold the legal pages to the
+ * approved Markdown of the current version, `docs/legal/v<CURRENT>/` (v1.0.1;
+ * `legal-v1.test.mjs`, `legal-pages-pinned.test.mjs`): the `.md` with its Markdown syntax stripped,
+ * and a rendered legal document read the same way.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,7 +13,10 @@ import { CURRENT } from "../../../tools/scripts/legal-v1.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
-/** The approved Markdown of a served document (`slug` terms / privacy / dpa, `lang` en / ar). */
+/**
+ * The approved Markdown of a document (`slug` terms / privacy / dpa, `lang` en / ar) in `version`,
+ * by default the one the site serves.
+ */
 export const md = (slug, lang, version = CURRENT) =>
   readFileSync(resolve(ROOT, `docs/legal/v${version}/${slug}.${lang}.md`), "utf8");
 

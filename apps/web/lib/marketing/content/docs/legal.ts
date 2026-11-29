@@ -3,8 +3,9 @@
  * how to delete an account (the Play / App Store account-deletion page) and the child safety
  * standards (the Google Play child-safety standards page, ACA-971).
  *
- * Terms, privacy and DPA are version 1.0, effective 1 December 2026, approved by the owner in
- * English and Arabic on 23 November 2026 (ACA-2108). Their text is NOT written here: it comes from
+ * Terms, privacy and DPA are version 1.0.1: version 1.0, effective 1 December 2026, approved by the
+ * owner in English and Arabic on 23 November 2026 (ACA-2108), with only the company's registered
+ * name corrected (28 Nov 2026, ACA-2547, non-material). Their text is NOT written here: it comes from
  * `docs/legal/v1.0.1/*.md` through `tools/scripts/legal-v1.mjs` (`./legal-v1.generated.ts`), so the
  * page shows the approved text exactly. They are indexed, and final in Arabic (`translationFinal`);
  * in every other language they show the English text with the translation-pending notice
@@ -21,12 +22,33 @@
  * line and the "English prevails" line, then the boxed "The short version"; the other documents
  * open with the "English prevails" line and "The short version". Every numbered clause after them
  * carries an anchor, so the contents list links to it.
+ *
+ * Version 2.2 (Legal & Compliance Framework v2.2; legal and technical team approvals confirmed by
+ * management on 27 November 2026) is built here too but NOT served: `LEGAL` follows the server-side
+ * setting `legal.version` (`../legal-version.ts`), "1.0" by default on every environment. Its nine
+ * public texts come from `docs/legal/v2.2/*.en.md` through `tools/scripts/legal-v22.mjs`
+ * (`./legal-v22.generated.ts`), at the routes of the record's Version Control Register: eight
+ * `legal` documents (/legal/terms, /legal/end-user-terms, /legal/privacy, /legal/dpa,
+ * /legal/cookies, /legal/delete-account, /legal/child-safety, /legal/responsible-ai) and the Trust
+ * Center at /trust (`legalTrustPage`). Each opens with its version line: "Version 2.2 · Not yet in
+ * effect" while `legal.effectiveDate` is unset (the owner names it later). The record holds no
+ * translation, so v2.2 is final in English only: every other language shows the English text with
+ * "Translation pending. The English version prevails." and stays out of the index.
  */
 import { RETENTION_WINDOWS } from "@academorix/domain";
+import { COMPANY_FACTS, LEGAL_CONTACT_EMAIL } from "@academorix/domain/company-facts";
 
-import type { LegalDoc, ProseBlock } from "../schema";
+import { LEGAL_SETTINGS, longDate, type LegalSettings } from "../legal-version";
+import type { LegalDoc, PageDoc, ProseBlock } from "../schema";
 
 import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
+import {
+  LEGAL_V22,
+  LEGAL_V22_VERSION,
+  type LegalV22Block,
+  type LegalV22Doc,
+  type LegalV22Slug,
+} from "./legal-v22.generated";
 
 /** The day the owner approved v1.0 (the sitemap's `lastmod`; the effective date is in the text). */
 const UPDATED_V1 = "2026-11-23";
@@ -39,13 +61,19 @@ const UPDATED_V1 = "2026-11-23";
  */
 const ACCOUNT_GRACE_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
 
-/** Owner decisions (2026-09-29) and the placeholders still open (listed in the drafting report). */
-const CONTACT_EMAIL = "legal@academorix.com";
+/**
+ * The company's name and the legal contact come from one place, `@academorix/domain`
+ * `company-facts.ts` (`COMPANY_FACTS.legalName`, `LEGAL_CONTACT_EMAIL`; ACA-2113), never a literal
+ * here: a change of entity or mailbox is made there once and reaches every legal text. The
+ * sentences below are unchanged as written, so the Arabic and Russian dictionaries keyed by them
+ * still match (and stop matching, failing their coverage tests, when the company changes).
+ */
+const COMPANY = COMPANY_FACTS.legalName;
+const CONTACT_EMAIL = LEGAL_CONTACT_EMAIL;
 
-const ENTITY =
-  "Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.";
+const ENTITY = `Academorix is a brand of ${COMPANY}, a limited liability company in the United Arab Emirates.`;
 
-const ADDRESS = "Figentra Technologies FZ-LLC, United Arab Emirates.";
+const ADDRESS = `${COMPANY}, United Arab Emirates.`;
 
 /**
  * The designated child-safety point of contact Google Play asks for (child safety standards,
@@ -542,12 +570,183 @@ export const legalDoc = (
 
 const COOKIES = legalDoc("cookies");
 const DELETE_ACCOUNT = legalDoc("delete-account");
-const CHILD_SAFETY = legalDoc("child-safety");
 
-/** Exported on its own so the redesign serves it before the dataset has a copy (`docs/land`). */
-export { CHILD_SAFETY };
+/** The v1.0 set: what every environment serves until the owner flips `legal.version`. */
+const LEGAL_V1_DOCS: LegalDoc[] = [
+  TERMS,
+  PRIVACY,
+  DPA,
+  COOKIES,
+  DELETE_ACCOUNT,
+  legalDoc("child-safety"),
+];
 
-export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES, DELETE_ACCOUNT, CHILD_SAFETY];
+/* ---------------------------------------------------------------- version 2.2 */
+
+/** The day the legal and technical team approvals of v2.2 were confirmed (the sitemap's `lastmod`). */
+export const UPDATED_V22 = "2026-11-27";
+
+/** The v2.2 texts served as `legal` documents (/legal/<slug>), in the record's order. */
+export const LEGAL_V22_SLUGS = [
+  "terms",
+  "end-user-terms",
+  "privacy",
+  "dpa",
+  "cookies",
+  "delete-account",
+  "child-safety",
+  "responsible-ai",
+] as const satisfies readonly LegalV22Slug[];
+
+/** The settings a v2.2 text names as `{{token}}` (`tools/scripts/legal-v22.mjs` `TOKENS`). */
+const V22_SETTINGS: Readonly<Record<string, string>> = {
+  company: COMPANY,
+  legalContact: CONTACT_EMAIL,
+};
+
+/** A v2.2 string with its settings filled in; an unknown or broken `{{setting}}` throws. */
+export function fillLegalV22(text: string): string {
+  const filled = text.replace(/\{\{([^{}]*)\}\}/g, (_, name: string) => {
+    const value = V22_SETTINGS[name];
+    if (value === undefined) throw new Error(`legal v2.2: unknown setting {{${name}}}`);
+    return value;
+  });
+  if (/\{\{|\}\}/.test(filled)) throw new Error(`legal v2.2: a broken setting in "${text}"`);
+  return filled;
+}
+
+const fillBlock = (b: LegalV22Block): LegalV22Block => ({
+  paragraphs: b.paragraphs.map(fillLegalV22),
+  ...(b.bullets ? { bullets: b.bullets.map(fillLegalV22) } : {}),
+});
+
+/** A v2.2 text with every `{{setting}}` filled in (company, legal contact). */
+const fillDoc = (d: LegalV22Doc): LegalV22Doc => ({
+  title: fillLegalV22(d.title),
+  summary: fillLegalV22(d.summary),
+  contentsLabel: fillLegalV22(d.contentsLabel),
+  sections: d.sections.map((s) => ({
+    anchor: s.anchor,
+    heading: fillLegalV22(s.heading),
+    blocks: s.blocks.map(fillBlock),
+  })),
+});
+
+/**
+ * The v2.2 texts as the site serves them: every `{{setting}}` filled (company, legal contact). One
+ * entry per slug of the generated module: the `Record` type holds the list complete, so a slug the
+ * generator adds or drops fails the typecheck here.
+ */
+export const LEGAL_V22_TEXTS: Readonly<Record<LegalV22Slug, LegalV22Doc>> = {
+  terms: fillDoc(LEGAL_V22.terms),
+  "end-user-terms": fillDoc(LEGAL_V22["end-user-terms"]),
+  privacy: fillDoc(LEGAL_V22.privacy),
+  dpa: fillDoc(LEGAL_V22.dpa),
+  cookies: fillDoc(LEGAL_V22.cookies),
+  "delete-account": fillDoc(LEGAL_V22["delete-account"]),
+  "child-safety": fillDoc(LEGAL_V22["child-safety"]),
+  "responsible-ai": fillDoc(LEGAL_V22["responsible-ai"]),
+  trust: fillDoc(LEGAL_V22.trust),
+};
+
+/** v2.2's version line: its effective date from `legal.effectiveDate`, none while it is unset. */
+export function legalV22VersionLine(settings: LegalSettings): string {
+  return settings.effectiveDate
+    ? `Version ${LEGAL_V22_VERSION} · Effective ${longDate(settings.effectiveDate)}`
+    : `Version ${LEGAL_V22_VERSION} · Not yet in effect`;
+}
+
+/** The prose of a v2.2 text: the version line, then every section with its anchor. */
+function v22Prose(src: LegalV22Doc, settings: LegalSettings) {
+  return {
+    _type: "prose" as const,
+    _key: "body",
+    tocLabel: src.contentsLabel,
+    blocks: [
+      { paragraphs: [legalV22VersionLine(settings)] },
+      ...src.sections.flatMap((s) =>
+        s.blocks.map((b, i): ProseBlock => ({
+          ...(i === 0 ? { heading: s.heading, anchor: s.anchor } : {}),
+          paragraphs: b.paragraphs,
+          ...(b.bullets ? { bullets: b.bullets } : {}),
+        })),
+      ),
+    ],
+  };
+}
+
+/** A v2.2 `legal` document: final in English only (the record holds no translation). */
+function legalV22(slug: (typeof LEGAL_V22_SLUGS)[number], settings: LegalSettings): LegalDoc {
+  const src = LEGAL_V22_TEXTS[slug];
+  const { title, summary } = src;
+  return {
+    _type: "legal",
+    _id: `legal-${slug}`,
+    slug,
+    title,
+    summary,
+    updated: UPDATED_V22,
+    seo: { title, description: summary },
+    translationFinal: [CONFIRMED_BASE_LOCALE],
+    sections: [
+      {
+        _type: "hero",
+        _key: "hero",
+        eyebrow: "Legal",
+        title,
+        body: summary,
+        tone: "default",
+        visual: "none",
+      },
+      v22Prose(src, settings),
+    ],
+  };
+}
+
+/**
+ * The v2.2 Trust Center as the /trust page (it replaces the designed trust page, and is pinned to
+ * the repository like the legal documents, only while `legal.version` is "2.2"); `null` on v1.0.
+ */
+export function legalTrustPage(settings: LegalSettings = LEGAL_SETTINGS): PageDoc | null {
+  if (settings.version !== "2.2") return null;
+  const src = LEGAL_V22_TEXTS.trust;
+  return {
+    _type: "page",
+    _id: "page.trust",
+    slug: "trust",
+    path: "/trust",
+    title: src.title,
+    seo: { title: src.title, description: src.summary },
+    sections: [
+      {
+        _type: "hero",
+        _key: "hero",
+        eyebrow: "Trust",
+        title: src.title,
+        body: src.summary,
+        tone: "default",
+        visual: "none",
+      },
+      v22Prose(src, settings),
+    ],
+  };
+}
+
+/** The `legal` documents the site serves under `settings` (`legal.version`). */
+export function legalDocs(settings: LegalSettings = LEGAL_SETTINGS): LegalDoc[] {
+  return settings.version === "2.2"
+    ? LEGAL_V22_SLUGS.map((slug) => legalV22(slug, settings))
+    : LEGAL_V1_DOCS;
+}
+
+export const LEGAL: LegalDoc[] = legalDocs();
+
+/**
+ * The child safety page the site serves (v1.0's standards, or v2.2's policy at the same route).
+ * Exported on its own so the redesign serves it before the dataset has a copy (`docs/land`).
+ */
+export const CHILD_SAFETY: LegalDoc =
+  LEGAL.find((d) => d.slug === "child-safety") ?? legalDoc("child-safety");
 
 /**
  * What a document's card on the /legal hub says (and `/llms.txt`, which reads the cards). The v1.0
@@ -565,8 +764,11 @@ const CARD_SUMMARY: Partial<Record<string, string>> = {
 export const legalCardSummary = (l: LegalDoc): string => CARD_SUMMARY[l.slug] ?? l.summary;
 
 /** The /legal intro. */
-export const LEGAL_HUB_INTRO =
-  "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026. If a translation differs from the English version, the English version prevails.";
+export const LEGAL_HUB_INTRO = `Terms, privacy, data processing and cookies from ${COMPANY}, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026. If a translation differs from the English version, the English version prevails.`;
 
-/** The /legal hub's intro. */
-export const legalHubIntro = (): string => LEGAL_HUB_INTRO;
+/** The /legal intro under v2.2: no date (each document's version line says when it takes effect). */
+export const LEGAL_HUB_INTRO_V22 = `Terms, privacy, data processing and our other policies from ${COMPANY}, which operates Academorix. They are version 2.2; each document shows when it takes effect. If a translation differs from the English version, the English version prevails.`;
+
+/** The /legal hub's intro, for the version the site serves. */
+export const legalHubIntro = (settings: LegalSettings = LEGAL_SETTINGS): string =>
+  settings.version === "2.2" ? LEGAL_HUB_INTRO_V22 : LEGAL_HUB_INTRO;

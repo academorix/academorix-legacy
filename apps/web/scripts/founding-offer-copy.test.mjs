@@ -118,6 +118,42 @@ test("the emails do not sell the old founding offer", (t) => {
   assert.deepEqual(offending(files.flatMap(sourceStrings)), []);
 });
 
+/*
+ * T18 of the Legal Framework v2.2 record: the website offer and the plan screens match the approved
+ * founding offer (12 months of Pro free) in every language, not only in English, Arabic and Russian.
+ */
+test("T18: no language dictionary asset keeps an entry for the old founding offer, used or not", () => {
+  const dir = join(WEB, "public", "i18n");
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+  assert.ok(files.length >= 14, `only ${files.length} dictionaries read`);
+  // The keys are the English strings: a dead entry for the old offer is removed, not kept.
+  const keys = files.flatMap((f) =>
+    Object.keys(JSON.parse(readFileSync(join(dir, f), "utf8")).strings).map((k) => [
+      `public/i18n/${f} key`,
+      k,
+    ]),
+  );
+  assert.deepEqual(offending(keys), []);
+});
+
+test("T18: every locale catalogue's founding offer drops the old price and closing date", () => {
+  const dir = join(ROOT, "packages", "figentra", "i18n", "locales");
+  const files = readdirSync(dir).filter((f) => f.endsWith(".json") && !f.startsWith("oversight"));
+  assert.ok(files.length >= 15, `only ${files.length} catalogues read`);
+  const bad = [];
+  for (const f of files) {
+    const cat = JSON.parse(readFileSync(join(dir, f), "utf8"));
+    for (const [k, v] of Object.entries(cat)) {
+      if (!/^auth\.(offer|slide)\.founding\./.test(k) || typeof v !== "string") continue;
+      // Latin digits in every language: the old amount (249) or the old closing year (2026).
+      if (/(?<![\d.,])249(?![\d,])|2026/.test(v)) bad.push(`${f} ${k}: ${v.slice(0, 100)}`);
+    }
+    const headline = cat["auth.offer.founding.headline"];
+    if (headline !== undefined) assert.match(headline, /12/, `${f}: the free months`);
+  }
+  assert.deepEqual(bad, []);
+});
+
 test("the patterns catch the old offer and pass the new one", () => {
   const old = [
     "Pro at AED 249.00 a month for 12 months, by invitation.",

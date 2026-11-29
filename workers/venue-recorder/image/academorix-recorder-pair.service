@@ -1,0 +1,28 @@
+# The venue recorder's Pair screen (ACA-2832): on the box's own screen (tty1) while it is not paired. Type the code
+# shown in Academorix ("Pair a recorder"); once paired it starts the recorder and steps aside.
+[Unit]
+Description=Academorix venue recorder: Pair screen
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/academorix-recorder/pairing.json
+Conflicts=getty@tty1.service
+
+[Service]
+Type=oneshot
+User=academorix-recorder
+Group=academorix-recorder
+Environment=RECORDER_CONFIG=/etc/academorix-recorder/config.json
+ExecStart=/usr/bin/node /opt/academorix-recorder/src/main.ts pair
+ExecStartPost=+/usr/bin/systemctl start academorix-recorder.service
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/academorix-recorder
+
+[Install]
+WantedBy=multi-user.target

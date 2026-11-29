@@ -1,0 +1,32 @@
+# The venue recorder's service (ACA-2832). Runs as its own user with no login, writes only its state and buffer
+# folders, and opens no port. Exit code 3 = not paired (any more): the Pair screen takes over until it is.
+[Unit]
+Description=Academorix venue recorder
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/var/lib/academorix-recorder/buffer
+ConditionPathExists=/var/lib/academorix-recorder/pairing.json
+
+[Service]
+Type=simple
+User=academorix-recorder
+Group=academorix-recorder
+Environment=RECORDER_CONFIG=/etc/academorix-recorder/config.json
+ExecStart=/usr/bin/node /opt/academorix-recorder/src/main.ts run
+Restart=always
+RestartSec=10
+RestartPreventExitStatus=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/academorix-recorder
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

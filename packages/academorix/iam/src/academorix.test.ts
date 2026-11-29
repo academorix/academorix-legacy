@@ -96,7 +96,7 @@ describe("the Academorix catalog and roles", () => {
       "athlete",
       "medical",
       "viewer",
-    ] as const) {
+    ]) {
       expect([role, roleCan(role, "cameras.live.view")]).toEqual([role, false]);
       expect([role, roleMayHave(role, "cameras.live.view")]).toEqual([role, false]);
     }

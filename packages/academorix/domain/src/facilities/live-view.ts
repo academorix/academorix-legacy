@@ -28,8 +28,8 @@ export const LIVE_VIEW_RENEW_SECONDS = 60;
 export const LIVE_VIEW_TICKET_MS = 60_000;
 
 /** The ingest protocols the provider may be fed with (recorded, and playable the provider's way). Never WHIP. */
-export const LIVE_VIEW_INGEST = ["srt", "rtmps"] as const;
-export type LiveViewIngest = (typeof LIVE_VIEW_INGEST)[number];
+export type LiveViewIngest = "srt" | "rtmps";
+export const LIVE_VIEW_INGEST: readonly LiveViewIngest[] = ["srt", "rtmps"];
 
 /** Whether `protocol` is an allowed ingest protocol. `whip` (and anything else) is refused. */
 export function isLiveViewIngest(protocol: unknown): protocol is LiveViewIngest {

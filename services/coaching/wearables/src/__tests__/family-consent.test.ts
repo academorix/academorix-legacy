@@ -4,7 +4,7 @@ import { sessionDetailSchema } from "@academorix/footbar";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { wearables } from "~encore/clients";
 
-import type { ConsentChangedV1 } from "../../../../care/safety/events";
+import type { ConsentChangedV1 } from "../../../../care/safety/src/infra/topics";
 
 import { idem } from "../../../../lib/testing";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";

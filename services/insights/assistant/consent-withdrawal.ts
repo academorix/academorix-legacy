@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { Subscription } from "encore.dev/pubsub";
 
-import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
+import { consentChanged, type ConsentChangedV1 } from "../../care/safety/src/infra/topics";
 import { AiDraftRow } from "./entities";
 import { getOrm } from "./orm";
 

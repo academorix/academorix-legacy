@@ -3,7 +3,7 @@ import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { clearStaff } from "../../../care/safety/testing";
+import { clearStaff } from "../../../care/safety/src/__tests__/testing";
 import { applyTeamField } from "../teams-bulk";
 
 /*

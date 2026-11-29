@@ -6,7 +6,7 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
+import { consentChanged, type ConsentChangedV1 } from "../../care/safety/src/infra/topics";
 import { requireVideoOn } from "./access";
 import {
   fixtureHighlights,

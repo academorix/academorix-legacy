@@ -13,7 +13,7 @@ import {
   soonSession,
   type OpsWorld,
 } from "../../../academy/scheduling/src/__tests__/test-world";
-import { giveFamilyConsent } from "../../../care/safety/test-world";
+import { giveFamilyConsent } from "../../../care/safety/src/__tests__/test-world";
 import { parseAttributeSuggestions } from "../capabilities";
 
 /*

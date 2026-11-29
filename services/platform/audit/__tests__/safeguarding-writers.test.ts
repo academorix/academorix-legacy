@@ -3,7 +3,7 @@ import { audit, safety } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
-import { careWorld, type CareWorld } from "../../../care/safety/test-world";
+import { careWorld, type CareWorld } from "../../../care/safety/src/__tests__/test-world";
 import { appendAuditEvent } from "../chain";
 import { auditRecorded, type AuditRecordedV1 } from "../events";
 

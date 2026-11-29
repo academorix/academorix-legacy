@@ -28,7 +28,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
-import { medicalAccessed } from "../../../../../../care/medical/events";
+import { medicalAccessed } from "../../../../../../care/medical/src/infra/topics";
 import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
 import {
   coded,

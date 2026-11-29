@@ -292,8 +292,8 @@ describe("top-up: one run over a seeded demo world", () => {
     // top-up's services read through (competition's teams, safety's rota and families, the
     // community's athlete facts and settings, video's consents), as coverage.test.ts does for all.
     await import("../../../academy/competition/src/modules/competition/listeners/subscriptions");
-    await import("../../../care/safety/wiring");
-    await import("../../../care/safety/internal");
+    await import("../../../care/safety/src/modules/read_model/listeners/wiring");
+    await import("../../../care/safety/src/modules/read_model/actions/internal");
     await import("../../../comms/community/lifecycle");
     await import("../../../comms/community/settings-read");
     await import("../../../vision/video-analysis/internal");

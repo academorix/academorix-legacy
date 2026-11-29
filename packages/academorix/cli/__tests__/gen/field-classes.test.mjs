@@ -246,7 +246,10 @@ const EMPTY_FIELDS = [];
 });
 
 test("textWithLocalImports adds a relative import of the export file", () => {
-  const t = textWithLocalImports(root, "services/care/medical/account-export.ts");
+  const t = textWithLocalImports(
+    root,
+    "services/care/medical/src/modules/medical/actions/account-export.ts",
+  );
   assert.match(t, /allergies/);
 });
 

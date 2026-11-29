@@ -9,7 +9,7 @@ import { ai, safety, studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import type { OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
-import { careWorld, giveFamilyConsent } from "../../care/safety/test-world";
+import { careWorld, giveFamilyConsent } from "../../care/safety/src/__tests__/test-world";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { boardFacts, readProposal, studioSystemPrompt } from "./ai";
 import type { BoardContentWire } from "./wire";

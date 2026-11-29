@@ -19,7 +19,7 @@ import marketing from "../../comms/marketing/settings-definitions";
 import messaging from "../../comms/messaging/settings-definitions";
 import notifications from "../notifications/settings-definitions";
 import people from "../../academy/people/src/modules/athletes/functions/settings-definitions";
-import safety from "../../care/safety/settings-definitions";
+import safety from "../../care/safety/src/modules/safety_admin/functions/settings-definitions";
 import scheduling from "../../academy/scheduling/src/modules/scheduling/functions/settings-definitions";
 import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/src/modules/support_chat/support_chat.settings";

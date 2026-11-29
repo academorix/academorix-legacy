@@ -8,7 +8,7 @@ import { development, files } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
+import { consentChanged, type ConsentChangedV1 } from "../../care/safety/src/infra/topics";
 import { NOT_FOUND } from "./access";
 import { recordSystemAudit } from "./audit-publish";
 import { purgeBlursOf } from "./blur";

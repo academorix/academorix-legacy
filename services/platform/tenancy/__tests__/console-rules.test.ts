@@ -4,7 +4,7 @@ import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { clearStaff } from "../../../care/safety/testing";
+import { clearStaff } from "../../../care/safety/src/__tests__/testing";
 
 /*
  * Console structure rules against the real handlers (ported from the retired fixture suite):

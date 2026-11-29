@@ -131,7 +131,7 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
         // The first-use family consent withdrawn (27 Nov 2026): pause the link, delete its tokens.
         name: "wearables-family-consent",
         export: "_familyConsent",
-        topic: { file: "../../care/safety/events", export: "consentChanged" },
+        topic: { file: "../../care/safety/src/infra/topics", export: "consentChanged" },
         handler: {
           file: "./src/modules/wearables/listeners/family-withdrawal.listener",
           export: "handleFamilyConsentChanged",

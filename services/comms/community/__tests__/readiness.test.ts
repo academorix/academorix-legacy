@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { community, config, safety } from "~encore/clients";
 
-import { careWorld, code, type CareWorld } from "../../../care/safety/test-world";
+import { careWorld, code, type CareWorld } from "../../../care/safety/src/__tests__/test-world";
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
 import { resetGateCache } from "../gate";

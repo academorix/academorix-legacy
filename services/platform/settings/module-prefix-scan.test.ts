@@ -446,7 +446,7 @@ describe("settings prefixes across services/", () => {
         "money/commerce/settings-read.ts recommendations.",
         "money/commerce/settings-move.ts reporting.",
         "lib/legacy-settings.ts platform.",
-        "care/safety/settings-read.ts safety.",
+        "care/safety/src/modules/safety_admin/listeners/settings-read.ts safety.",
       ]),
     );
   });

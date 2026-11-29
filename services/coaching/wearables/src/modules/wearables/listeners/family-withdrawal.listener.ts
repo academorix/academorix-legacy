@@ -6,7 +6,7 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 
-import type { ConsentChangedV1 } from "../../../../../../care/safety/events";
+import type { ConsentChangedV1 } from "../../../../../../care/safety/src/infra/topics";
 import { recordSystemAudit } from "../../../../audit-publish";
 import { purgeConnection } from "../../../../connect";
 import { ConnectionRow } from "../../../../entities";

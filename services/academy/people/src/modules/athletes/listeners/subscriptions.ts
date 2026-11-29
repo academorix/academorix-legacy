@@ -13,7 +13,7 @@ import { cardUpdated, type CardUpdatedV1 } from "../../../../../../coaching/deve
 import {
   medicalStatusChanged,
   type MedicalStatusChangedV1,
-} from "../../../../../../care/medical/events";
+} from "../../../../../../care/medical/src/infra/topics";
 import {
   trialSessionChanged,
   type TrialSessionChangedV1,

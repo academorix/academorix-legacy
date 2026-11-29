@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { code } from "../../../../care/safety/test-world";
+import { code } from "../../../../care/safety/src/__tests__/test-world";
 import { idem } from "../../../../lib/testing";
 import { opsWorld, type OpsWorld } from "./test-world";
 

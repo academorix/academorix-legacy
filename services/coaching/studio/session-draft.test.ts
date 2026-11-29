@@ -11,7 +11,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
-import { giveFamilyConsent } from "../../care/safety/test-world";
+import { giveFamilyConsent } from "../../care/safety/src/__tests__/test-world";
 import { sessionDraftSystemPrompt } from "./session-draft";
 import type { BoardContentWire } from "./wire";
 

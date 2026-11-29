@@ -30,9 +30,9 @@ import {
   onStaffChanged as reportsStaff,
   onTeamChanged as reportsTeam,
 } from "../../../insights/reports/subscriptions";
-import { StaffRow } from "../../../care/safety/entities";
-import { getOrm as safetyOrm } from "../../../care/safety/orm";
-import { onStaffChanged as safetyStaff } from "../../../care/safety/wiring";
+import { StaffRow } from "../../../care/safety/src/database/entities/entities";
+import { getOrm as safetyOrm } from "../../../care/safety/src/database/orm";
+import { onStaffChanged as safetyStaff } from "../../../care/safety/src/modules/read_model/listeners/wiring";
 import { TeamRow, PersonLinkRow } from "../../../academy/scheduling/src/database/entities/entities";
 import { getOrm as schedulingOrm } from "../../../academy/scheduling/src/database/orm";
 import {

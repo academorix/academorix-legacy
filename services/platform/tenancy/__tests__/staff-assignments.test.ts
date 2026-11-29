@@ -2,7 +2,7 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { clearStaff } from "../../../care/safety/testing";
+import { clearStaff } from "../../../care/safety/src/__tests__/testing";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
 import { auditRecorded, type AuditRecordedV1 } from "../../audit/events";
 import { staffTransferCompleted, type StaffTransferCompletedV1 } from "../events";

@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { safety, video_analysis } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { giveFamilyConsent } from "../../../care/safety/test-world";
+import { giveFamilyConsent } from "../../../care/safety/src/__tests__/test-world";
 import { MetricReadingRow } from "../../../coaching/development/entities";
 import { getOrm as devOrm } from "../../../coaching/development/orm";
 import { storeUpload } from "../../../platform/files/upload";

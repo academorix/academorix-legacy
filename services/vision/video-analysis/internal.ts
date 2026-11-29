@@ -8,7 +8,7 @@ import { development, files } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
+import { consentChanged, type ConsentChangedV1 } from "../../care/safety/src/infra/topics";
 import { coachedFixture, requireVideoOn, NOT_FOUND } from "./access";
 import { summaryFor } from "./api";
 import { recordSystemAudit } from "./audit-publish";

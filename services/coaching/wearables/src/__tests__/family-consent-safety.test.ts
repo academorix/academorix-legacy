@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { careWorld, giveFamilyConsent } from "../../../../care/safety/test-world";
+import { careWorld, giveFamilyConsent } from "../../../../care/safety/src/__tests__/test-world";
 import { familyConsented } from "../modules/wearables/services/family-consent.service";
 
 /*

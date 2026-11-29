@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community } from "~encore/clients";
 
-import { code } from "../../../care/safety/test-world";
+import { code } from "../../../care/safety/src/__tests__/test-world";
 import { auditRecorded } from "../../../platform/audit/events";
 import { idem } from "../../../lib/testing";
 import { LiveRow } from "../entities";

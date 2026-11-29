@@ -3,7 +3,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community, people, safety, tenancy } from "~encore/clients";
 
-import { code } from "../../../care/safety/test-world";
+import { code } from "../../../care/safety/src/__tests__/test-world";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { PostRow } from "../entities";
 import { GuardianLinkRow } from "../../../academy/people/src/database/entities/entities";

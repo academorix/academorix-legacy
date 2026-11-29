@@ -14,7 +14,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { medicalStatusChanged } from "../../care/medical/events";
+import { medicalStatusChanged } from "../../care/medical/src/infra/topics";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BoardRow, DrillRow, LineupRow, MedicalRow, PlanRow } from "./entities";

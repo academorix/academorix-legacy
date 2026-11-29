@@ -9,7 +9,7 @@ import { authAs } from "../../../../../../lib/synthetic-auth";
 import {
   medicalStatusChanged,
   type MedicalStatusChangedV1,
-} from "../../../../../../care/medical/events";
+} from "../../../../../../care/medical/src/infra/topics";
 import {
   athleteRegistered,
   enrollmentChanged,

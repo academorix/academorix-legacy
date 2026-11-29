@@ -4,7 +4,7 @@
 import { Subscription } from "encore.dev/pubsub";
 
 import { enrollmentChanged } from "../../academy/people/src/infra/topics";
-import { consentChanged } from "../../care/safety/events";
+import { consentChanged } from "../../care/safety/src/infra/topics";
 import { scopeChanged } from "../../platform/tenancy/events";
 
 import { handleEptsJob } from "./epts";

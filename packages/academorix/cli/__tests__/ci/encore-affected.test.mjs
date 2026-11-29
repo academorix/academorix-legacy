@@ -634,7 +634,7 @@ test("step outputs refuse control characters", () => {
 const dir2 = (() => {
   const d = fixtureRepo();
   const extra = {
-    "services/care/safety/consent-text.test.ts":
+    "services/care/safety/src/__tests__/consent-text.test.ts":
       'import { readFileSync } from "node:fs";\nreadFileSync(join(__dirname, "../../../packages/figentra/i18n/locales/en.json"));\n',
     "services/academy/people/src/infra/database.ts":
       'import { SQLDatabase } from "encore.dev/storage/sqldb";\nexport const db = new SQLDatabase("people", { migrations: "./migrations" });\n',

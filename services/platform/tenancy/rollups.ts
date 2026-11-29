@@ -6,7 +6,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { reports } from "~encore/clients";
 
 import { athleteRegistered, enrollmentChanged } from "../../academy/people/src/infra/topics";
-import { safetyAlert, type SafetyAlertV1 } from "../../care/safety/events";
+import { safetyAlert, type SafetyAlertV1 } from "../../care/safety/src/infra/topics";
 import { invoiceChanged } from "../../money/commerce/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { guard } from "../../lib/errors";

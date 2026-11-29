@@ -3,7 +3,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files, iam, identity, settings, tenancy } from "~encore/clients";
 
-import { clearStaff } from "../../../care/safety/testing";
+import { clearStaff } from "../../../care/safety/src/__tests__/testing";
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
 import { auditRecorded } from "../../audit/events";

@@ -3,13 +3,13 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community, people, safety } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { ConsentRow } from "../../../care/safety/entities";
-import { getOrm as safetyOrm } from "../../../care/safety/orm";
+import { ConsentRow } from "../../../care/safety/src/database/entities/entities";
+import { getOrm as safetyOrm } from "../../../care/safety/src/database/orm";
 import { AthleteFactRow, PostRow } from "../entities";
 import { onAthleteUpdated, onConsentChanged, reconcileConsents } from "../lifecycle";
 import { getOrm } from "../orm";
 
-import { code } from "../../../care/safety/test-world";
+import { code } from "../../../care/safety/src/__tests__/test-world";
 import { communityWorld, feedIds, post, setFacts, type CommunityWorld } from "../test-world";
 
 /*

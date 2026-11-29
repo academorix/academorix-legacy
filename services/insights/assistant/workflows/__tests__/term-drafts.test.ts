@@ -4,7 +4,11 @@ import { ai, assistant, config, safety } from "~encore/clients";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { authAs, idem } from "../../../../lib/testing";
-import { careWorld, giveFamilyConsent, type CareWorld } from "../../../../care/safety/test-world";
+import {
+  careWorld,
+  giveFamilyConsent,
+  type CareWorld,
+} from "../../../../care/safety/src/__tests__/test-world";
 import { fakeAi } from "../../../../platform/ai/fake-ai";
 import { shareTermDraft, TERM_DRAFT_MAX } from "../term-drafts";
 import { termReportsForCoach } from "../term-reports";

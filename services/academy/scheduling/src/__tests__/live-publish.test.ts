@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { people, scheduling } from "~encore/clients";
 
-import { clearStaff } from "../../../../care/safety/testing";
+import { clearStaff } from "../../../../care/safety/src/__tests__/testing";
 import { idem } from "../../../../lib/testing";
 import { recordChanged, type RecordChangedV1 } from "../../../../platform/live/src/infra/topics";
 import { buildTestWorld, letters, type TestWorld } from "../../../people/src/__tests__/testing";

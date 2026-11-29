@@ -23,7 +23,7 @@ const put = (path, text) => {
 };
 
 put(
-  "services/care/medical/db.ts",
+  "services/care/medical/src/infra/database.ts",
   'export const db = new SQLDatabase("medical", { migrations: "./migrations" });\n',
 );
 put(
@@ -49,7 +49,7 @@ test("a reference, a non-literal name, a test and vendored code declare nothing"
 
 test("the file of each database is reported", () => {
   const medical = declaredDatabases(root, { floor: 0 }).find((d) => d.name === "medical");
-  assert.ok(medical.file.endsWith("services/care/medical/db.ts"));
+  assert.ok(medical.file.endsWith("services/care/medical/src/infra/database.ts"));
 });
 
 test("fewer databases than the floor is an error, not a smaller answer", () => {

@@ -257,10 +257,10 @@ import type {
   VerifyPickupResult,
 } from "@academorix/api";
 
-import type * as CareDocs from "../care/documents/wire";
-import type * as CareMed from "../care/medical/wire";
+import type * as CareDocs from "../care/documents/src/modules/documents/functions/wire";
+import type * as CareMed from "../care/medical/src/modules/medical/functions/wire";
 import type * as CareMsg from "../comms/messaging/api";
-import type * as CareSafety from "../care/safety/wire";
+import type * as CareSafety from "../care/safety/src/modules/safety/functions/wire";
 
 describe("care wire types cover the client contract", () => {
   it("compiles", () => {

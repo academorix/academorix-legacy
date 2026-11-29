@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { messaging, scheduling, studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { careWorld, type CareWorld } from "../../care/safety/test-world";
+import { careWorld, type CareWorld } from "../../care/safety/src/__tests__/test-world";
 
 /*
  * Row 26: a session plan's squad groups and coaches, and "Send to assistant coaches". Groups keep

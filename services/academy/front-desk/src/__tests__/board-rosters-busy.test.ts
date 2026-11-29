@@ -4,7 +4,7 @@ import { frontdesk, safety, scheduling } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
 import { TZ, copySessions, sessionLaterToday } from "../../../scheduling/src/__tests__/test-world";
-import { careWorld, type CareWorld } from "../../../../care/safety/test-world";
+import { careWorld, type CareWorld } from "../../../../care/safety/src/__tests__/test-world";
 
 /*
  * The desk board's arrivals come from safety's rosters (stages, pickup list, medical flag). They

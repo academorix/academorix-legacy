@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { clearStaff } from "../../../../../../care/safety/testing";
+import { clearStaff } from "../../../../../../care/safety/src/__tests__/testing";
 import { authAs, grant, idem } from "../../../../../../lib/testing";
 import { renderFeedIcs } from "../actions/feeds";
 import {

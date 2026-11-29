@@ -13,7 +13,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../academy/scheduling/src/__tests__/test-world";
-import { giveFamilyConsent } from "../../../care/safety/test-world";
+import { giveFamilyConsent } from "../../../care/safety/src/__tests__/test-world";
 import { fakeAi } from "../../../platform/ai/fake-ai";
 import { CACHED_CONTEXT_HEADER } from "../../../platform/ai/step-call";
 import { REQUEST_TOOL_CAP } from "../agent/tool-cap";

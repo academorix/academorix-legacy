@@ -19,7 +19,7 @@ import {
 } from "../../academy/people/src/infra/topics";
 import { authAs } from "../../lib/synthetic-auth";
 import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
-import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
+import { consentChanged, type ConsentChangedV1 } from "../../care/safety/src/infra/topics";
 import { flagOverrideChanged, type FlagOverrideChangedV1 } from "../../platform/config/events";
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { recordSystemAudit } from "./audit-publish";

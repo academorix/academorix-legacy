@@ -4,7 +4,7 @@ import { files, messaging, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
-import { careWorld, code, type CareWorld } from "../../../care/safety/test-world";
+import { careWorld, code, type CareWorld } from "../../../care/safety/src/__tests__/test-world";
 import { careFiles } from "../../../platform/files/bucket";
 import { onFileUploaded } from "../../../platform/files/scan";
 import { hub } from "../fanout";

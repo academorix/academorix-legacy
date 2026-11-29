@@ -1,4 +1,4 @@
-import { careWorld, type CareWorld } from "../../care/safety/test-world";
+import { careWorld, type CareWorld } from "../../care/safety/src/__tests__/test-world";
 import { idem } from "../../lib/testing";
 import { community, safety, settings } from "~encore/clients";
 

@@ -32,7 +32,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { config, files, people, safety, tenancy } from "~encore/clients";
 
 import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/src/infra/topics";
-import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
+import { consentChanged, type ConsentChangedV1 } from "../../care/safety/src/infra/topics";
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";

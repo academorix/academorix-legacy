@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  * these strings against the features the build ships.
  */
 
-const expo = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8")).expo;
+const expo = JSON.parse(readFileSync(new URL("../../app.json", import.meta.url), "utf8")).expo;
 
 /** Every string that the OS shows as a permission reason. */
 function permissionTexts() {

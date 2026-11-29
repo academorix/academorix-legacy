@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { findSparkles, isAiComponent } from "./check-ai-mark.mjs";
+import { findSparkles, isAiComponent } from "../check-ai-mark.mjs";
 
-const script = fileURLToPath(new URL("./check-ai-mark.mjs", import.meta.url));
+const script = fileURLToPath(new URL("../check-ai-mark.mjs", import.meta.url));
 
 describe("check-ai-mark (mobile)", () => {
   it("finds a lucide sparkle, the SF symbol and the Material symbol", () => {

@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
-const configPath = join(here, "..", "react-native.config.js");
-const { INTERCOM_KEYS, intercomLinked } = require("./intercom-linking.cjs");
+const configPath = join(here, "..", "..", "react-native.config.js");
+const { INTERCOM_KEYS, intercomLinked } = require("../intercom-linking.cjs");
 
 const allKeys = Object.fromEntries(INTERCOM_KEYS.map((k) => [k, "set"]));
 
@@ -55,9 +55,17 @@ describe("Intercom linking (ACA-2375)", () => {
   });
 
   it("the config plugin and the runtime ask for the same three keys", () => {
-    const appConfig = readFileSync(join(here, "..", "app.config.ts"), "utf8");
+    const appConfig = readFileSync(join(here, "..", "..", "app.config.ts"), "utf8");
     const runtime = readFileSync(
-      join(here, "..", "src", "components", "support-chat-runtime", "support-chat-runtime.tsx"),
+      join(
+        here,
+        "..",
+        "..",
+        "src",
+        "components",
+        "support-chat-runtime",
+        "support-chat-runtime.tsx",
+      ),
       "utf8",
     );
     for (const k of INTERCOM_KEYS) {

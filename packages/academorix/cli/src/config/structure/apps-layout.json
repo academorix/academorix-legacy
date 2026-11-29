@@ -1333,7 +1333,8 @@
           "from": "from\\s*\"(?:@\\/components\\/ai|\\.\\.?)\\/read-failed\"",
           "to": "from\\s*\"(?:@\\/src\\/components\\/ai|\\.\\.?)\\/read-failed\""
         }
-      ]
+      ],
+      "testsInto": ["scripts/"]
     },
     "console": {
       "rules": [

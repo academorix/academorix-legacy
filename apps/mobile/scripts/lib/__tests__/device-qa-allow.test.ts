@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { validateAllow } from "./device-qa-allow.mjs";
+import { validateAllow } from "../device-qa-allow.mjs";
 
 const ok = {
   platform: "ios",
@@ -15,7 +15,7 @@ const ok = {
 
 describe("device QA allowlist", () => {
   it("the committed allow.json is valid", () => {
-    const file = fileURLToPath(new URL("../../device-qa/allow.json", import.meta.url));
+    const file = fileURLToPath(new URL("../../../device-qa/allow.json", import.meta.url));
     expect(validateAllow(JSON.parse(readFileSync(file, "utf8")))).toEqual([]);
   });
 

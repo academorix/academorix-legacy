@@ -381,6 +381,12 @@ export namespace assistant {
          * same rule that offers the chat agent its `video_match_events` tool.
          */
         videoAsk: boolean
+
+        /**
+         * Attach images and PDFs to a question (`ai.attachments`, ACA-1513): on only while the provider
+         * in effect reads them (the Claude API; never Bedrock). The server checks every file again.
+         */
+        attachments: boolean
     }
 
     export interface AssistantInterestWire {
@@ -555,6 +561,14 @@ export namespace assistant {
          * `ai.webSearch` is on for the academy; otherwise ignored. Absent or "records": as before.
          */
         mode?: string
+
+        /**
+         * ask (v2, `ai.attachments` on, ACA-1513): up to five file ids the person uploaded for the
+         * assistant (purpose `assistant_attachment`). Checked before the question starts (attachments.ts)
+         * and by the engine on every step; refused on a web question. A regenerate in a saved
+         * conversation re-sends the stored question's own ids (checked again).
+         */
+        attachments?: string[]
 
         /**
          * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null

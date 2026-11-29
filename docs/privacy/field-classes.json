@@ -12,14 +12,14 @@
   "services": 43,
   "servicesWithClasses": 7,
   "entities": 374,
-  "fields": 4359,
-  "classed": 581,
+  "fields": 4374,
+  "classed": 589,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 508,
-   "personal": 37,
+   "internal": 515,
+   "personal": 38,
    "special": 28,
    "secret": 2
   }
@@ -678,7 +678,7 @@
   "care/safety": {
    "file": null,
    "entities": 19,
-   "fields": 207
+   "fields": 210
   },
   "coaching/development": {
    "file": null,
@@ -767,16 +767,24 @@
      "table": "video_jobs",
      "fields": {
       "attempts": "internal",
+      "blurId": "internal",
+      "blurVersion": "internal",
+      "consentReadAt": "internal",
+      "consentRecord": "personal",
       "createdAt": "internal",
       "credits": "internal",
       "deadlineAt": "internal",
       "errorCode": "internal",
       "externalId": "internal",
       "finishedAt": "internal",
+      "footageMinutes": "internal",
+      "footageSeconds": "internal",
       "gpuSeconds": "internal",
       "id": "internal",
+      "kind": "internal",
       "matchId": "internal",
       "outputsClearedAt": "internal",
+      "ownerId": "internal",
       "rosterSnapshot": "personal",
       "runner": "internal",
       "stage": "internal",
@@ -1064,7 +1072,7 @@
   "insights/assistant": {
    "file": null,
    "entities": 13,
-   "fields": 154
+   "fields": 155
   },
   "insights/reports": {
    "file": null,
@@ -1089,7 +1097,7 @@
   "platform/ai": {
    "file": null,
    "entities": 11,
-   "fields": 100
+   "fields": 103
   },
   "platform/audit": {
    "file": null,

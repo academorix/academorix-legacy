@@ -675,7 +675,9 @@ export namespace ai {
         httpStatus: number
 
         /**
-         * The provider's error type (e.g. "ThrottlingException"), never its text; null when none.
+         * The Bedrock exception name (e.g. "ThrottlingException", "AccessDeniedException": the
+         * `x-amzn-errortype` header, which Mantle sends beside an OpenAI-shaped body), else the body's
+         * error type; never the provider's text; null when none.
          */
         errorType: string | null
 

@@ -26,8 +26,12 @@ import type { OAuthRealm, OAuthSessionFacts, OAuthSsoConnection } from "./realm-
 
 /** What the rules read, behind one object so tests can stand in for one of them. */
 export const realmDeps = {
-  /** The academy's own policy, or null while it keeps its older settings (not opted in). */
-  academyPolicy: (tenantId: string): Promise<SignInPolicy | null> => academyRealmPolicy(tenantId),
+  /**
+   * The academy's own policy, or null while it keeps its older settings (not opted in); throws when
+   * it can't be read at all (never "not opted in" by an outage).
+   */
+  academyPolicy: (tenantId: string): Promise<SignInPolicy | null> =>
+    academyRealmPolicy(tenantId, true),
   /** The organization (`acc_…`) the academy belongs to, from tenancy's registry. */
   accountOf: async (tenantId: string): Promise<string | null> =>
     (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0]?.accountId ?? null,

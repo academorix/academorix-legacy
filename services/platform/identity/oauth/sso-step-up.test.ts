@@ -329,6 +329,20 @@ describe("T1: the consent goes through the realm's identity provider", () => {
     );
   });
 
+  it("the academy's own policy can't be read: the consent and every live token are refused", async () => {
+    open();
+    const p = await person("sso-unreadable-academy", [tA]);
+    const a = await browser(p.token);
+    const t = await connect(a, tA, ["family.read"]);
+    realmDeps.academyPolicy = async () => {
+      throw new Error("academy_sign_in_policy_unavailable");
+    };
+    expect(await outcomeOf(oauthConsentFor(a, authorizeQuery(), PAGE()))).toBe(
+      "identity_oauth_policy_unavailable",
+    );
+    expect((await introspectToken(t.access, resource())).refusal).toBe("policy_unavailable");
+  });
+
   it("a single sign-on required later stops a grant made with a password", async () => {
     open();
     const p = await person("sso-later", [tA]);

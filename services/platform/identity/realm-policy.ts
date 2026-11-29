@@ -66,10 +66,14 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
 
 /**
  * The policy a session on an academy's own host is judged by, or null while the academy keeps its
- * older settings (not opted in): nothing more is checked there than before.
+ * older settings (not opted in): nothing more is checked there than before. `failClosed` throws
+ * when the policy can't be read at all (outside assistants' connections, ACA-2715).
  */
-export async function academyRealmPolicy(tenantId: string): Promise<SignInPolicy | null> {
-  const { optedIn, policy } = await academySignInPolicy(tenantId);
+export async function academyRealmPolicy(
+  tenantId: string,
+  failClosed = false,
+): Promise<SignInPolicy | null> {
+  const { optedIn, policy } = await academySignInPolicy(tenantId, failClosed);
   return optedIn ? academyHostPolicy(policy) : null;
 }
 

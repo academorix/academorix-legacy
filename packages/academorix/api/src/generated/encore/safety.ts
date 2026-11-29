@@ -1476,6 +1476,13 @@ export namespace safety {
             return await resp.json() as FamilyConsentStatusWire
         }
 
+        /**
+         * The family's safety home. Its own cards (each child, autonomy, team photos) are the family's;
+         * each module's part is filled only while that module is on for the caller (ACA-2630): the
+         * tracker and live codes are `pickup`'s, the incidents to sign `incidents`', the open alerts
+         * `emergency`'s. A module switched off answers its part empty (no session, nothing counted), the
+         * same as a quiet day, so the home never shows what the module's own endpoints refuse.
+         */
         public async familySafety(): Promise<FamilySafetyWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/family`)

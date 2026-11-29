@@ -1420,6 +1420,7 @@ export namespace scheduling {
         /**
          * PUBLIC BY DESIGN — calendar apps subscribe without credentials. The token in the path is
          * the credential (hashed at rest, revocable); every miss is the same 404, nothing to probe.
+         * The feed's own academy answers the `schedule` gate (ACA-2630): switched off, the feed 404s.
          */
         public async calendarFeedIcs(method: "GET", feedId: string, file: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/feeds/${encodeURIComponent(feedId)}/${encodeURIComponent(file)}`, body, options)

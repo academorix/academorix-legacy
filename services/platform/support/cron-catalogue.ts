@@ -280,8 +280,8 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "identity-erase-deleted-accounts",
-    title: "Erase accounts older than 30 days after deletion request",
-    schedule: "3 2 * * *",
+    title: "Erase deleted accounts within 30 days of the deletion request",
+    schedule: "3 * * * *",
     service: "platform/identity",
   },
   {

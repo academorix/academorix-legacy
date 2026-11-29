@@ -21,6 +21,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
 import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
 import { flagOverrideChanged, type FlagOverrideChangedV1 } from "../../platform/config/events";
+import { alertOnLastAttempt } from "../../lib/account-erased-retry";
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { recordSystemAudit } from "./audit-publish";
 import { reconcileConcerns } from "./concerns";
@@ -1543,6 +1544,8 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
 
 export const _accountErasure = new Subscription(accountErased, "community-account-erasure", {
   handler: async (m) => {
-    await onAccountErased(m);
+    await alertOnLastAttempt("community-account-erasure", m.userId, () => onAccountErased(m));
   },
+  // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+  retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
 });

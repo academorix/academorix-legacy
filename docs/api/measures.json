@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 50,
-  "sourceFiles": 2293,
-  "sourceLines": 475720,
-  "testFiles": 1383,
-  "testLines": 310396,
-  "endpoints": 2615
+  "sourceFiles": 2298,
+  "sourceLines": 476317,
+  "testFiles": 1387,
+  "testLines": 311140,
+  "endpoints": 2617
  },
  "casts": {
   "services": {
@@ -199,12 +199,12 @@
   }
  },
  "ceremony": {
-  "apiError": 408,
+  "apiError": 409,
   "can": 447,
-  "coded": 4444,
+  "coded": 4445,
   "defineEndpoint": 0,
   "fromPublicId": 1775,
-  "guard": 2246,
+  "guard": 2248,
   "idempotent": 689,
   "recordAudit": 588,
   "recordSystemAudit": 81,
@@ -213,7 +213,7 @@
   "withTenant": 1851
  },
  "handlers": {
-  "endpoints": 2615,
+  "endpoints": 2617,
   "unmeasured": 2,
   "median": 32,
   "p90": 90,
@@ -364,7 +364,7 @@
    }
   },
   "ai": {
-   "sourceLines": 11733,
+   "sourceLines": 11736,
    "testLines": 10909,
    "casts": {
     "asAny": 0,
@@ -393,7 +393,7 @@
    }
   },
   "assistant": {
-   "sourceLines": 20843,
+   "sourceLines": 20846,
    "testLines": 14544,
    "casts": {
     "asAny": 0,
@@ -509,7 +509,7 @@
    }
   },
   "commerce": {
-   "sourceLines": 42635,
+   "sourceLines": 42638,
    "testLines": 24749,
    "casts": {
     "asAny": 1,
@@ -538,7 +538,7 @@
    }
   },
   "community": {
-   "sourceLines": 10675,
+   "sourceLines": 10678,
    "testLines": 7349,
    "casts": {
     "asAny": 0,
@@ -857,7 +857,7 @@
    }
   },
   "iam": {
-   "sourceLines": 4718,
+   "sourceLines": 4722,
    "testLines": 3873,
    "casts": {
     "asAny": 0,
@@ -886,20 +886,20 @@
    }
   },
   "identity": {
-   "sourceLines": 26081,
-   "testLines": 22832,
+   "sourceLines": 26435,
+   "testLines": 23415,
    "casts": {
     "asAny": 0,
     "asNever": 12,
     "asUnknownAs": 9
    },
    "ceremony": {
-    "apiError": 11,
+    "apiError": 12,
     "can": 1,
-    "coded": 200,
+    "coded": 201,
     "defineEndpoint": 0,
     "fromPublicId": 64,
-    "guard": 114,
+    "guard": 116,
     "idempotent": 15,
     "recordAudit": 7,
     "recordSystemAudit": 0,
@@ -908,8 +908,8 @@
     "withTenant": 8
    },
    "handlers": {
-    "endpoints": 136,
-    "median": 21,
+    "endpoints": 138,
+    "median": 22,
     "p90": 64,
     "max": 163
    }
@@ -944,7 +944,7 @@
    }
   },
   "marketing": {
-   "sourceLines": 33508,
+   "sourceLines": 33518,
    "testLines": 22681,
    "casts": {
     "asAny": 6,
@@ -973,7 +973,7 @@
    }
   },
   "mediaday": {
-   "sourceLines": 1572,
+   "sourceLines": 1575,
    "testLines": 435,
    "casts": {
     "asAny": 0,
@@ -1002,7 +1002,7 @@
    }
   },
   "medical": {
-   "sourceLines": 3064,
+   "sourceLines": 3067,
    "testLines": 2276,
    "casts": {
     "asAny": 0,
@@ -1031,7 +1031,7 @@
    }
   },
   "messaging": {
-   "sourceLines": 4464,
+   "sourceLines": 4467,
    "testLines": 2424,
    "casts": {
     "asAny": 0,
@@ -1060,7 +1060,7 @@
    }
   },
   "notifications": {
-   "sourceLines": 21520,
+   "sourceLines": 21525,
    "testLines": 15521,
    "casts": {
     "asAny": 0,
@@ -1176,7 +1176,7 @@
    }
   },
   "people": {
-   "sourceLines": 22538,
+   "sourceLines": 22541,
    "testLines": 13265,
    "casts": {
     "asAny": 1,
@@ -1292,7 +1292,7 @@
    }
   },
   "reports": {
-   "sourceLines": 6268,
+   "sourceLines": 6271,
    "testLines": 2487,
    "casts": {
     "asAny": 0,
@@ -1321,7 +1321,7 @@
    }
   },
   "safety": {
-   "sourceLines": 13392,
+   "sourceLines": 13395,
    "testLines": 10556,
    "casts": {
     "asAny": 0,
@@ -1524,7 +1524,7 @@
    }
   },
   "support": {
-   "sourceLines": 14905,
+   "sourceLines": 14929,
    "testLines": 8050,
    "casts": {
     "asAny": 0,
@@ -1553,7 +1553,7 @@
    }
   },
   "tenancy": {
-   "sourceLines": 53005,
+   "sourceLines": 53020,
    "testLines": 28668,
    "casts": {
     "asAny": 0,
@@ -1756,7 +1756,7 @@
    }
   },
   "workforce": {
-   "sourceLines": 13083,
+   "sourceLines": 13086,
    "testLines": 8758,
    "casts": {
     "asAny": 1,
@@ -1816,8 +1816,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 19988,
-   "testLines": 10467,
+   "sourceLines": 20140,
+   "testLines": 10628,
    "casts": {
     "asAny": 0,
     "asNever": 0,

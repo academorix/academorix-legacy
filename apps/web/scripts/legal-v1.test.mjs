@@ -298,7 +298,7 @@ test("the cookie policy, the delete-account page and the child safety standards 
       /Pending legal review|a draft prepared for review|to be set on approval/,
       slug,
     );
-    assert.equal(doc.sections[1].blocks[0].heading, undefined, slug);
+    assert.equal(doc.sections.find((s) => s._type === "prose").blocks[0].heading, undefined, slug);
     assert.equal(docIndexing(doc, "en").noIndex, false, slug);
     const ar = arabicDoc(doc);
     assert.deepEqual(ar.missing, [], slug);

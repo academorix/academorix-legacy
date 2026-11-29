@@ -150,6 +150,25 @@ export const STRINGS: Record<string, string> = {
   "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.":
     "يحذف الحسابَ الذي تديره الأكاديمية لطفلٍ وليُّ أمر الطفل أو الأكاديمية. تواصل مع الأكاديمية أولاً. وإذا راسلتنا بدلاً من ذلك، فسننقل طلبك إلى الأكاديمية ونساعدها على الرد عليه.",
   "6. Contact": "6. التواصل",
+  // delete-account: the web request form (ACA-2557)
+  "On the web": "عبر الموقع",
+  "Delete your account without the app": "احذف حسابك دون التطبيق",
+  "Enter the email address of your Academorix account. We email a link to that address; open it and confirm to delete the account.":
+    "أدخل عنوان البريد الإلكتروني لحسابك في Academorix. نرسل رابطاً إلى هذا العنوان؛ افتحه وأكّد الحذف لحذف الحساب.",
+  "Email address": "البريد الإلكتروني",
+  "name@example.com": "name@example.com",
+  "Email me the link": "أرسل لي الرابط",
+  "The link works for 60 minutes and only once. Nothing is deleted until you confirm.":
+    "يعمل الرابط مدة 60 دقيقة ولمرة واحدة فقط. لا يُحذف شيء حتى تؤكّد.",
+  "Check your email": "تحقّق من بريدك الإلكتروني",
+  "If an Academorix account uses {email}, we have sent it a link to confirm the deletion. It works for 60 minutes. If nothing arrives, check your spam folder or write to legal@academorix.com.":
+    "إذا كان حساب في Academorix يستخدم {email}، فقد أرسلنا إليه رابطاً لتأكيد الحذف. يعمل الرابط مدة 60 دقيقة. وإن لم يصلك شيء، فتحقّق من مجلد الرسائل غير المرغوب فيها أو راسلنا على legal@academorix.com.",
+  "Use another address": "استخدم عنواناً آخر",
+  "Enter a valid email address": "أدخل عنوان بريد إلكتروني صالحاً",
+  "Too many requests. Try again in {seconds} seconds.":
+    "طلبات كثيرة جداً. حاول مرة أخرى بعد {seconds} ثانية.",
+  "We couldn't send the link. Check your connection and try again.":
+    "تعذّر إرسال الرابط. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.",
   // child-safety (ACA-971, a draft of 2026-11-26)
   "Child safety standards": "معايير سلامة الأطفال",
   "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.":

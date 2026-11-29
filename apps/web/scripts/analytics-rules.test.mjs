@@ -765,6 +765,7 @@ describe("analytics only after consent", () => {
       "/c/AbC123xyz",
       "/check/ELT-2026-0481",
       "/auth/magic?token=abcdefgh12",
+      "/delete-account/Xk3_aB9-LmN0",
     ])
       assert.equal(isPrivatePath(p), true, p);
     for (const p of ["/", "/pricing", "/check", "/pay", "/documents/sign", "/payroll/abc"])
@@ -859,6 +860,7 @@ describe("every private route is noindex, nofollow", () => {
     "c/[token]/page.tsx",
     "check/[number]/page.tsx",
     "auth/magic/page.tsx",
+    "delete-account/[token]/page.tsx",
   ];
   const NOINDEX = /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}|noIndex:\s*true/;
 

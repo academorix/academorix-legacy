@@ -697,6 +697,25 @@ export const STRINGS: Record<string, string> = {
   "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.":
     "Аккаунт, который академия ведёт для ребёнка, удаляет его законный представитель или академия. Сначала обратитесь в академию. Если вы напишете нам, мы передадим запрос академии и поможем ей ответить.",
   "6. Contact": "6. Контакты",
+  // delete-account: the web request form (ACA-2557)
+  "On the web": "На сайте",
+  "Delete your account without the app": "Удаление аккаунта без приложения",
+  "Enter the email address of your Academorix account. We email a link to that address; open it and confirm to delete the account.":
+    "Введите адрес электронной почты аккаунта Academorix. Мы отправим на него ссылку: откройте её и подтвердите удаление аккаунта.",
+  "Email address": "Адрес электронной почты",
+  "name@example.com": "name@example.com",
+  "Email me the link": "Отправить мне ссылку",
+  "The link works for 60 minutes and only once. Nothing is deleted until you confirm.":
+    "Ссылка действует 60 минут и только один раз. Ничего не удаляется, пока вы не подтвердите.",
+  "Check your email": "Проверьте почту",
+  "If an Academorix account uses {email}, we have sent it a link to confirm the deletion. It works for 60 minutes. If nothing arrives, check your spam folder or write to legal@academorix.com.":
+    "Если аккаунт Academorix привязан к адресу {email}, мы отправили на него ссылку для подтверждения удаления. Она действует 60 минут. Если письмо не пришло, проверьте папку «Спам» или напишите на legal@academorix.com.",
+  "Use another address": "Указать другой адрес",
+  "Enter a valid email address": "Введите действительный адрес электронной почты",
+  "Too many requests. Try again in {seconds} seconds.":
+    "Слишком много запросов. Повторите попытку через {seconds} с.",
+  "We couldn't send the link. Check your connection and try again.":
+    "Не удалось отправить ссылку. Проверьте подключение к интернету и попробуйте снова.",
   // child-safety (ACA-971, a draft of 2026-11-26)
   "Child safety standards": "Стандарты безопасности детей",
   "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.":

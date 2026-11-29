@@ -70,6 +70,7 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
       "faq",
       "cta",
       "prose",
+      "accountDeletionRequest",
       "linkGrid",
       "table",
       "stats",

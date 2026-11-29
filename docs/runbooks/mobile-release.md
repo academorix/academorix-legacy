@@ -252,7 +252,7 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   staging run in §4c (ACA-278), which replaces the device test with a throwaway account.**
   Me tab, Settings, bottom row "Delete account" opens the sheet `app/account-deletion.tsx`. It shows the
   approved words word for word in English, Arabic and Russian (`accountDeletion.explanation` "...Your data is
-  erased after 30 days." and `accountDeletion.retention`; `components/security/account-deletion-wording.test.ts`
+  erased within 30 days." and `accountDeletion.retention`; `components/security/account-deletion-wording.test.ts`
   pins them), asks for the typed word `DELETE` (the same word in every language), then calls
   `POST /identity/me/deletion` (`useRequestAccountDeletion`), which sets `deletion_requested_at`, ends every
   session on the server and mails the member once; the app then signs out and returns to sign-in. States in
@@ -439,7 +439,7 @@ What it does, on a Release simulator build for staging (iPhone 17, English):
    and asserts the sign-in is refused (`magicLink.error`, the app stays signed out).
 
 On completion the front desk's link is removed again (`scripts/throwaway-cleanup.js`); the account
-stays marked for deletion and is erased after 30 days. Every address is new and on the catch-all e2e
+stays marked for deletion and is erased within 30 days. Every address is new and on the catch-all e2e
 domain, so no real person is touched; the demo review account is never used.
 
 **Run it:** Actions → `mobile-e2e` → suite `account-deletion`, on the commit you submit. Green means

@@ -3655,7 +3655,7 @@
   {
    "name": "identity-erase-deleted-accounts",
    "service": "identity",
-   "schedule": "3 2 * * *",
+   "schedule": "3 * * * *",
    "every": null,
    "source": "services/platform/identity/jobs.ts"
   },

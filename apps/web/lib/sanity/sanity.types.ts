@@ -18031,6 +18031,27 @@ export type LinkGrid = {
   columns?: 2 | 3 | 4;
 };
 
+export type AccountDeletionRequest = {
+  _type: "accountDeletionRequest";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  submit: string;
+  note: string;
+  sentTitle: string;
+  sentBody: string;
+  again: string;
+  invalidEmail: string;
+  limited: string;
+  failed: string;
+};
+
 export type Prose = {
   _type: "prose";
   eyebrow?: string;
@@ -20159,6 +20180,9 @@ export type Legal = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -21143,6 +21167,9 @@ export type Resource = {
     | ({
         _key: string;
       } & Prose)
+    | ({
+        _key: string;
+      } & AccountDeletionRequest)
     | ({
         _key: string;
       } & LinkGrid)
@@ -22164,6 +22191,9 @@ export type Solution = {
     | ({
         _key: string;
       } & Prose)
+    | ({
+        _key: string;
+      } & AccountDeletionRequest)
     | ({
         _key: string;
       } & LinkGrid)
@@ -23190,6 +23220,9 @@ export type Sport = {
       } & Prose)
     | ({
         _key: string;
+      } & AccountDeletionRequest)
+    | ({
+        _key: string;
       } & LinkGrid)
     | ({
         _key: string;
@@ -24173,6 +24206,9 @@ export type Page = {
     | ({
         _key: string;
       } & Prose)
+    | ({
+        _key: string;
+      } & AccountDeletionRequest)
     | ({
         _key: string;
       } & LinkGrid)
@@ -26087,6 +26123,7 @@ export type AllSanitySchemaTypes =
   | Stats
   | Table
   | LinkGrid
+  | AccountDeletionRequest
   | Prose
   | Cta
   | Faq
@@ -26191,6 +26228,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccountDeletionRequest)
           | ({
               _key: string;
             } & AddOnFeatures)
@@ -27177,6 +27217,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -28160,6 +28203,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccountDeletionRequest)
           | ({
               _key: string;
             } & AddOnFeatures)
@@ -29180,6 +29226,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccountDeletionRequest)
           | ({
               _key: string;
             } & AddOnFeatures)
@@ -30203,6 +30252,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccountDeletionRequest)
           | ({
               _key: string;
             } & AddOnFeatures)
@@ -31201,6 +31253,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AcademyCharts)
           | ({
               _key: string;
+            } & AccountDeletionRequest)
+          | ({
+              _key: string;
             } & AddOnFeatures)
           | ({
               _key: string;
@@ -32183,6 +32238,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccountDeletionRequest)
           | ({
               _key: string;
             } & AddOnFeatures)
@@ -33168,6 +33226,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccountDeletionRequest)
           | ({
               _key: string;
             } & AddOnFeatures)
@@ -34188,6 +34249,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccountDeletionRequest)
           | ({
               _key: string;
             } & AddOnFeatures)
@@ -35211,6 +35275,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccountDeletionRequest)
           | ({
               _key: string;
             } & AddOnFeatures)

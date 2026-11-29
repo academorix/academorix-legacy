@@ -184,7 +184,7 @@ jobs:
 
       # ACA-278: delete a throwaway account on staging and check sign-in is refused. English, iPhone
       # only. The values go to Maestro with -e (masked in the log); the flow's onFlowComplete removes
-      # the front desk's guardian link again, the account is erased after 30 days.
+      # the front desk's guardian link again, the account is erased within 30 days.
       - name: Account deletion (throwaway account on staging)
         if: env.SUITE == 'account-deletion'
         run: |

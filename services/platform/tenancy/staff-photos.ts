@@ -22,6 +22,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
+import { alertOnLastAttempt } from "../../lib/account-erased-retry";
 import { accountErased, type AccountErasedV1 } from "../identity/events";
 import { grantChanged, type GrantChangedV1 } from "../iam/events";
 import { recordChanged } from "../live/events";
@@ -1686,8 +1687,12 @@ export const _staffPhotoAccountErased = new Subscription(
   "tenancy-staff-photo-account-erased",
   {
     handler: async (m) => {
-      await onStaffPhotoAccountErased(m);
+      await alertOnLastAttempt("tenancy-staff-photo-account-erased", m.userId, () =>
+        onStaffPhotoAccountErased(m),
+      );
     },
+    // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
   },
 );
 

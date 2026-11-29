@@ -1,4 +1,9 @@
-import { useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
+import {
+  useMySecurity,
+  useRefreshMySecurity,
+  useRequestAccountDeletion,
+} from "@academorix/api/react";
+import { RETENTION_WINDOWS } from "@academorix/domain";
 import {
   isIdentityError,
   isPasskeyCancel,
@@ -39,6 +44,12 @@ import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
 import { ConfirmDialog } from "@/components/dashboard/crud";
+import { ReasonDialog } from "@/components/dashboard/reason-dialog";
+import {
+  deletionRefusal,
+  deletionWordMatches,
+  type DeletionRefusal,
+} from "@/components/dashboard/security/delete-account-model";
 import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
@@ -63,6 +74,8 @@ import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
  *                      off; new backup codes
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
  *   UAE PASS           link / unlink the national digital identity (backlog 16.4, ADR 0011 §5)
+ *   Delete account     the account in every academy (ACA-2557, Legal v2.2 T10), the same request as
+ *                      the app's: type DELETE, every session ends, the data is erased within 30 days
  *
  * Everything goes through `@academorix/identity` (Better Auth); changing a factor re-asks for the
  * password. Nothing here is academy data — it follows the account into every academy. The banner
@@ -88,6 +101,7 @@ export function MySecurityPanel() {
       <UaePassCard />
       <MyVerificationChecks />
       <SessionsCard />
+      <DeleteAccountCard />
     </div>
   );
 }
@@ -1021,6 +1035,97 @@ function UaePassCard() {
           <UaePassButton isPending={busy} label="auth.uaePass.link" onPress={() => void link()} />
         </div>
       )}
+    </Section>
+  );
+}
+
+/**
+ * Delete the account (ACA-2557, Legal v2.2 T10): the console's way, beside the app's (Me > Settings)
+ * and the website's (/legal/delete-account). The same request as the app (`POST /identity/me/deletion`
+ * via `useRequestAccountDeletion`): every session ends at once, sign-in stops, the data is erased
+ * within the registry's days. The word typed is checked here only to stop a slip; the server decides.
+ * An academy owner is sent to Users and roles to transfer ownership, an Ops operator to sign in again
+ * with a second factor; on success this device signs out and goes to sign-in.
+ */
+function DeleteAccountCard() {
+  const { t } = useI18n();
+  const period = t("retention.period.days", {
+    count: RETENTION_WINDOWS["retention.account.deletionGraceDays"].default,
+  });
+  const deletion = useRequestAccountDeletion();
+  const session = useOptionalConsoleSession();
+  const signInAgain = useSignInAgain();
+  const [open, setOpen] = useState(false);
+  const [refusal, setRefusal] = useState<DeletionRefusal>(null);
+
+  async function confirm(word: string) {
+    if (!deletionWordMatches(word, t("accountDeletion.placeholder")))
+      throw new Error(t("auth.security.delete.typeMismatch"));
+    try {
+      await deletion.mutateAsync({});
+    } catch (e) {
+      const path = deletionRefusal(e);
+      if (!path) throw e;
+      setRefusal(path);
+      return;
+    }
+    // Saved on the server, whose sessions are already gone: end this one too, then sign-in.
+    void (session ? session.signOut() : identity.signOut()).finally(() => {
+      window.location.assign("/sign-in");
+    });
+  }
+
+  return (
+    <Section
+      action={
+        <Button
+          size="sm"
+          variant="danger-soft"
+          onPress={() => {
+            setRefusal(null);
+            setOpen(true);
+          }}
+        >
+          {t("accountDeletion.deleteButton")}
+        </Button>
+      }
+      body={t("auth.security.delete.body", { period })}
+      icon={<TrashBin aria-hidden className="size-5 text-danger" />}
+      title={t("accountDeletion.title")}
+    >
+      {refusal === "owner" ? (
+        <Notice icon={TriangleExclamation} kind="warning">
+          {t("accountDeletion.ownerRefused")}{" "}
+          <Link className="font-medium text-link underline" to="/settings/users">
+            {t("auth.security.delete.ownerLink")}
+          </Link>
+        </Notice>
+      ) : refusal === "operator" ? (
+        <Notice icon={ShieldExclamation} kind="warning">
+          <span className="flex flex-wrap items-center gap-2">
+            {t("auth.security.delete.operator")}
+            <Button size="sm" variant="secondary" onPress={signInAgain}>
+              {t("auth.security.delete.signInAgain")}
+            </Button>
+          </span>
+        </Notice>
+      ) : null}
+      <ReasonDialog
+        body={
+          <span className="flex flex-col gap-2">
+            <span>{t("accountDeletion.explanation", { period })}</span>
+            <span>{t("accountDeletion.retention")}</span>
+          </span>
+        }
+        confirmLabel={t("accountDeletion.deleteButton")}
+        isOpen={open}
+        reasonHint={t("accountDeletion.confirmHint")}
+        reasonLabel={t("accountDeletion.confirmLabel")}
+        requiredMessage={t("accountDeletion.confirmHint")}
+        title={t("accountDeletion.title")}
+        onConfirm={confirm}
+        onOpenChange={setOpen}
+      />
     </Section>
   );
 }

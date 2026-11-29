@@ -12,6 +12,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "aboutStory",
   "aboutTeam",
   "academyCharts",
+  "accountDeletionRequest",
   "addOnFeatures",
   "addOnHero",
   "addOnNeeds",

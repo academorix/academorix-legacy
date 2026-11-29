@@ -8,6 +8,7 @@ import {
   heartbeatDrift,
   judgeProbe,
   loadMonitoring,
+  logAlertPlan,
   monitorAttributes,
   planSync,
   smokeTargets,
@@ -84,6 +85,91 @@ describe("betterstack.json", () => {
       });
       expect(out.stdout.trim(), h.secret).not.toBe("");
     }
+  });
+});
+
+describe("log alerts", () => {
+  it("page the on-call when an account-erased subscriber gives up (ACA-2557)", () => {
+    const plan = logAlertPlan(cfg).filter(
+      (a) => a.message === "identity.account_erased_dead_letter",
+    );
+    expect(plan.map((a) => a.env).sort()).toEqual(["prod", "staging"]);
+    expect(plan.find((a) => a.env === "prod")).toMatchObject({
+      level: "error",
+      threshold: 1,
+      runbook: "docs/runbooks/incident.md",
+      notify: { call: true, email: true },
+    });
+    expect(plan.find((a) => a.env === "staging")).toMatchObject({
+      notify: { call: false, email: true },
+    });
+    expect(readFileSync(join(repo, "docs", "runbooks", "incident.md"), "utf8")).toMatch(
+      /identity\.account_erased_dead_letter/,
+    );
+  });
+
+  it("page the same named on-call when the hourly erase sweep cannot erase an account (ACA-2557)", () => {
+    const plan = logAlertPlan(cfg);
+    const sweep = plan.filter((a) => a.message === "identity.account_erase_failed");
+    const deadLetter = plan.filter((a) => a.message === "identity.account_erased_dead_letter");
+    expect(sweep.map((a) => `${a.env}/${a.level}`).sort()).toEqual(["prod/error", "staging/error"]);
+    for (const env of ["prod", "staging"] as const) {
+      const ours = sweep.find((a) => a.env === env);
+      const theirs = deadLetter.find((a) => a.env === env);
+      expect(ours?.onCall).toBe(cfg.alertPolicy.onCall);
+      expect(ours?.onCall).toBe(theirs?.onCall);
+      expect(ours?.notify).toEqual(theirs?.notify);
+      expect(ours).toMatchObject({ threshold: 1, runbook: "docs/runbooks/incident.md" });
+    }
+    expect(cfg.alertPolicy.onCall).toBe("owner");
+    expect(readFileSync(join(repo, "docs", "runbooks", "incident.md"), "utf8")).toMatch(
+      /identity\.account_erase_failed/,
+    );
+  });
+
+  it("the services log the line the alert matches", () => {
+    for (const a of cfg.logAlerts ?? []) {
+      const out = spawnSync("git", ["grep", "-l", "-F", `"${a.message}"`, "--", "services"], {
+        cwd: repo,
+        encoding: "utf8",
+      });
+      expect(out.stdout.trim(), a.message).not.toBe("");
+    }
+  });
+
+  it("catches a missing twin, a bad level, no threshold and a missing runbook", () => {
+    const bad = clone();
+    bad.logAlerts = (bad.logAlerts ?? []).filter((a) => a.env === "prod");
+    expect(validateMonitoring(bad)).toContain(
+      "log prod/account-erased-dead-letter: no staging twin",
+    );
+
+    const worse = clone();
+    for (const a of worse.logAlerts ?? [])
+      Object.assign(a, { level: "info", threshold: 0, runbook: "docs/runbooks/none-such.md" });
+    const errs = validateMonitoring(worse).join("\n");
+    expect(errs).toMatch(/level must be one of error, warn/);
+    expect(errs).toMatch(/threshold must be a whole number/);
+    expect(errs).toMatch(/none-such\.md does not exist/);
+  });
+
+  it("catches a log alert that pages someone else, or no named on-call at all", () => {
+    const other = clone();
+    for (const a of other.logAlerts ?? [])
+      if (a.key === "account-erase-failed" && a.env === "prod") a.onCall = "someone-else";
+    const errs = validateMonitoring(other);
+    expect(errs).toContain(
+      "log prod/account-erase-failed: onCall must name the on-call person alertPolicy.onCall names",
+    );
+    expect(errs).toContain(
+      "log staging/account-erase-failed: the twin must match the same message and level and page the same on-call",
+    );
+
+    const nobody = clone();
+    nobody.alertPolicy.onCall = " ";
+    expect(validateMonitoring(nobody)).toContain(
+      "alertPolicy.onCall: name the on-call person every alert pages",
+    );
   });
 });
 

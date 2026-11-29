@@ -115,13 +115,15 @@ async function settle(
   await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const r = await em.findOne(AssistantBriefRunRow, { id: runId });
     if (!r) return;
+    // Only what this step knows: a later failure keeps the draft, the call and the opt-out hash
+    // already stored, so a link that went out before it still works.
     em.assign(r, {
       status: o.status,
       reason: o.reason ?? null,
-      channels: o.channels ?? [],
-      draftId: o.draftId ?? null,
-      callId: o.callId ?? null,
-      stopHash: o.stopHash ?? null,
+      ...(o.channels ? { channels: o.channels } : {}),
+      ...(o.draftId !== undefined ? { draftId: o.draftId } : {}),
+      ...(o.callId !== undefined ? { callId: o.callId } : {}),
+      ...(o.stopHash !== undefined ? { stopHash: o.stopHash } : {}),
       updatedAt: new Date(),
     });
     await em.flush();
@@ -178,7 +180,8 @@ export async function runBriefFor(
     const sections = briefSections(profileOf(a));
     const gate = briefGate({
       sections: sections.length,
-      minor: sections.length > 0 && (await callerIsMinorAthlete(a)),
+      // An unreadable age counts as under 18.
+      minor: sections.length > 0 && (await callerIsMinorAthlete(a).catch(() => true)),
       permitted: sections.length > 0 && (await aiPermits(a, "briefs.scheduled")),
       aiOn: sections.length > 0 && (await ai.availability({ authData: a })).on,
     });
@@ -297,7 +300,12 @@ export async function runBriefsAt(now: Date): Promise<BriefSweepResult> {
       out.academies++;
       const emailOn = await academyFlag(tenantId, BRIEF_CHANNEL_FLAG.email);
       for (const s of schedules) {
-        const clock = localClock(now, s.timeZone);
+        let clock: { date: string; minutes: number };
+        try {
+          clock = localClock(now, s.timeZone);
+        } catch {
+          continue; // a zone this runtime no longer knows: nothing is sent, the others go on
+        }
         if (!briefDue(s.localMinutes, clock)) continue;
         const r = await runBriefFor(tenantId, s, clock.date, emailOn);
         if (r.status === "sent") out.sent++;

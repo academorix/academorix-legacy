@@ -586,6 +586,15 @@ describe("cameras that stream themselves: switched on", () => {
         { authData: w.owner },
       );
       phoneVersion = added.version;
+      // A phone's key goes to the paired phone only, while it records: never shown in the console.
+      expect(
+        await code(
+          facilities.showStreamKey(
+            { cameraId: phoneId, idempotencyKey: idem(), replace: false },
+            { authData: w.owner },
+          ),
+        ),
+      ).toBe("not_found");
       session = await soonSession(w, 1, { resourceIds: [w.resources.pitch2] });
       await facilities.setSessionRecording(
         { eventId: session, idempotencyKey: idem(), on: true },
@@ -627,6 +636,43 @@ describe("cameras that stream themselves: switched on", () => {
         ),
       );
       expect(keys[0]?.n).toBe("0");
+    });
+  });
+
+  describe("concurrent gate runs", () => {
+    it("the cron and an event at once open one window, never two", async () => {
+      const own = await facilities.createStreamCamera(
+        {
+          venueId: w.resources.venue,
+          idempotencyKey: idem(),
+          name: "Pool deck",
+          spaceId: w.resources.pool,
+        },
+        { authData: w.owner },
+      );
+      fakeStreams.setConnected((await inputOf(w.tenantId, own.id)).inputRef, true);
+      await facilities.streamCamera({ cameraId: own.id }, { authData: w.owner });
+      await facilities.addStreamCamera(
+        {
+          cameraId: own.id,
+          idempotencyKey: idem(),
+          version: own.version,
+          name: "Pool deck",
+          spaceId: w.resources.pool,
+        },
+        { authData: w.owner },
+      );
+      const s = await soonSession(w, 1, { resourceIds: [w.resources.pool] });
+      await facilities.setSessionRecording(
+        { eventId: s, idempotencyKey: idem(), on: true },
+        { authData: w.owner },
+      );
+      await mark(s, w.u10.athletes[0] ?? "");
+      await Promise.all([regateAcademy(w.tenantId, own.id), regateAcademy(w.tenantId, own.id)]);
+      const windows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.find(StreamWindowRow, { cameraId: own.id }),
+      );
+      expect(windows).toHaveLength(1);
     });
   });
 

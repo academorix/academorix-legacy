@@ -175,10 +175,12 @@ export async function regateOne(
     if (action.do === "arm") {
       await provider.arm(input.inputRef);
       const checkedIn = decision.arm ? decision.checkedIn : 1;
-      await withTenant(orm, { tenantID: tenantId }, async (em) => {
-        await em.nativeUpdate(
+      const won = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+        // Guarded by the version this run read: a concurrent run (the cron and an event at once) that got there
+        // first wins, and this one opens no second window.
+        const n = await em.nativeUpdate(
           StreamInputRow,
-          { id: input.id },
+          { id: input.id, version: input.version },
           {
             armedEventId: action.eventId,
             armedAt: nowDate,
@@ -187,6 +189,7 @@ export async function regateOne(
             version: input.version + 1,
           },
         );
+        if (n === 0) return false;
         await closeWindow(em, cam.id, nowDate, "rearmed");
         em.create(StreamWindowRow, {
           id: newPublicId("cameraStreamWindow"),
@@ -201,7 +204,9 @@ export async function regateOne(
           checkedIn,
         });
         await em.flush();
+        return true;
       });
+      if (!won) return out;
       out.armed++;
       await auditGate(
         tenantId,
@@ -218,10 +223,10 @@ export async function regateOne(
       const was = input.armedEventId ?? "";
       const reason = holdWord(decision, !session || session.id !== was);
       await provider.stop(input.inputRef);
-      await withTenant(orm, { tenantID: tenantId }, async (em) => {
-        await em.nativeUpdate(
+      const won = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+        const n = await em.nativeUpdate(
           StreamInputRow,
-          { id: input.id },
+          { id: input.id, version: input.version },
           {
             armedEventId: null,
             armedAt: null,
@@ -230,8 +235,12 @@ export async function regateOne(
             version: input.version + 1,
           },
         );
+        if (n === 0) return false;
         await closeWindow(em, cam.id, nowDate, reason);
+        return true;
       });
+      // A concurrent run already stopped it (the provider stop above was a harmless repeat).
+      if (!won) return out;
       out.stopped++;
       await auditGate(
         tenantId,
@@ -249,7 +258,7 @@ export async function regateOne(
       await withTenant(orm, { tenantID: tenantId }, (em) =>
         em.nativeUpdate(
           StreamInputRow,
-          { id: input.id },
+          { id: input.id, version: input.version },
           { disabledAt: null, updatedAt: nowDate, version: input.version + 1 },
         ),
       );

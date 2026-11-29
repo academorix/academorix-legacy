@@ -300,6 +300,8 @@ export const showStreamKey = api(
       const orm = await getOrm();
       const { cam, input } = await withTenant(orm, a, (em) => streamingOr404(em, a, req.cameraId));
       requirePermission(a, "cameras.manage", cam.scopePath);
+      // A phone's key goes to the paired phone only, while it records: never shown to anyone.
+      if (cam.connection === "phone") throw notStreaming();
       await hit(recorderLimits, KEY_VIEWS, cam.id, Date.now(), true);
       // Answered once: a repeat of this request (a retry, a replay) is refused, never shown the key again.
       await hit(

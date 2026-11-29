@@ -4,10 +4,10 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2190,
-  "sourceLines": 454619,
+  "sourceLines": 454709,
   "testFiles": 1272,
-  "testLines": 286475,
-  "endpoints": 2518
+  "testLines": 286521,
+  "endpoints": 2532
  },
  "casts": {
   "services": {
@@ -213,10 +213,10 @@
   "withTenant": 1877
  },
  "handlers": {
-  "endpoints": 2518,
-  "unmeasured": 2,
+  "endpoints": 2532,
+  "unmeasured": 7,
   "median": 32,
-  "p90": 88,
+  "p90": 89,
   "max": 366,
   "largest": [
    {
@@ -322,9 +322,9 @@
   },
   "orm.ts": {
    "files": 44,
-   "lines": 746,
+   "lines": 754,
    "sharedLines": 132,
-   "sharedShare": 42
+   "sharedShare": 41
   },
   "support-recorder.ts": {
    "files": 33,
@@ -683,8 +683,8 @@
    }
   },
   "facilities": {
-   "sourceLines": 16391,
-   "testLines": 8518,
+   "sourceLines": 16481,
+   "testLines": 8564,
    "casts": {
     "asAny": 0,
     "asNever": 40,
@@ -705,10 +705,10 @@
     "withTenant": 127
    },
    "handlers": {
-    "endpoints": 74,
+    "endpoints": 87,
     "median": 49,
-    "p90": 121,
-    "max": 169
+    "p90": 126,
+    "max": 206
    }
   },
   "files": {
@@ -1285,7 +1285,7 @@
     "withTenant": 86
    },
    "handlers": {
-    "endpoints": 92,
+    "endpoints": 93,
     "median": 32,
     "p90": 97,
     "max": 222

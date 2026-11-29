@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import { rlsState } from "@academorix/backend-kit/schema-checks";
 import { describe, expect, it } from "vitest";
@@ -167,7 +167,8 @@ describe("deploy roll ledger (real database)", () => {
   it("is append-only for everyone: inside a write transaction a change or removal touches no row, a truncate fails", async () => {
     await appendRoll(roll(randomUUID()));
     // RLS has no policy that admits a change or a removal, so they reach no row; the triggers refuse them for a role
-    // that bypasses RLS, and refuse TRUNCATE (which RLS does not cover) for everyone.
+    // that bypasses RLS, and refuse TRUNCATE (which RLS does not cover) for everyone. A role without the privilege at all
+    // is refused before either (`permission denied`): a refusal too.
     for (const statement of [
       "UPDATE deploy_rolls SET writer = 'box' RETURNING id",
       "DELETE FROM deploy_rolls RETURNING id",
@@ -183,16 +184,23 @@ describe("deploy roll ledger (real database)", () => {
           return [];
         });
         expect(touched).toEqual([]);
-        expect(failure === "" || /append-only/.test(failure)).toBe(true);
+        expect(failure === "" || /append-only|permission denied/.test(failure)).toBe(true);
       } finally {
         await tx.rollback();
       }
     }
-    for (const statement of ["TRUNCATE deploy_rolls", "TRUNCATE deploy_roll_trees"]) {
+    // Since migration 5 the retires reference the ledger, so a plain TRUNCATE of it is refused by Postgres before the
+    // trigger runs (r5 fix: r4 still expected the trigger's message); CASCADE reaches the triggers and is refused too.
+    const truncates: [string, RegExp][] = [
+      ["TRUNCATE deploy_rolls", /append-only|foreign key constraint|permission denied/],
+      ["TRUNCATE deploy_rolls CASCADE", /append-only|permission denied/],
+      ["TRUNCATE deploy_roll_trees", /append-only|permission denied/],
+    ];
+    for (const [statement, refusal] of truncates) {
       const tx = await db.begin();
       try {
         await tx.queryRow`SELECT set_config('app.deploy_ledger', 'write', true) AS mode`;
-        await expect(tx.rawExec(statement)).rejects.toThrow(/append-only/);
+        await expect(tx.rawExec(statement)).rejects.toThrow(refusal);
       } finally {
         await tx.rollback();
       }
@@ -218,30 +226,65 @@ describe("deploy roll ledger (real database)", () => {
 });
 
 /*
- * The retire list (ACA-2851 r4) against the real config database (encore test; written, not run on box 1): a retire is
- * bound to an existing record of this environment with its digest, one per record, two different people (the table
- * refuses one name or one key twice even past the endpoint), append-only for everyone, RLS ENABLE + FORCE, and the read
- * serves a retired record as retired instead of as a record. The signature and token rules are unit-tested in
- * deploy-retire.test.ts.
+ * The retire list (ACA-2851 r4, writes and append-only r5) against the real config database (encore test; written, not
+ * run on box 1). The ledger tables hold no tenant: their "tenants" are the environments a record or retire names, and
+ * their "roles" are the store's `app.deploy_ledger` modes. As designed (migrations 4 and 5):
+ *   - a retire is inserted only under 'retire', a record or a tree only under 'write'; no mode, an empty one or a
+ *     look-alike inserts nothing anywhere;
+ *   - the table binds a retire to the record's own id, environment and digest even for a statement written straight
+ *     into it (never a record of another environment, never another digest), once per record, two different people
+ *     with two different keys and two different key materials;
+ *   - append-only: UPDATE and DELETE change no row of any ledger table under any mode; TRUNCATE is refused under every
+ *     mode, plain or CASCADE; and the append-only triggers stand for the table OWNER too: they are enabled for every
+ *     role on all three tables, the service role can neither lift row security nor skip triggers, and when the
+ *     connection does own the tables (not under `encore test`, which connects as a non-owner service role) lifting row
+ *     security (NO FORCE or DISABLE) still leaves every change, removal and truncate refused by the triggers. DDL that
+ *     drops a trigger is a migration: reviewed, and refused by the migration-order gate once applied (runbook 8a);
+ *   - RLS ENABLE + FORCE: rows are visible only under the modes the policies name.
+ * Every statement runs in its own transaction that is rolled back, so nothing a test tries is ever kept. The signature
+ * and token rules are unit-tested in deploy-retire.test.ts.
  */
 describe("deploy roll retires (real database)", () => {
   const SHA = "0123456789abcdef0123456789abcdef01234567";
   const H = (c: string) => c.repeat(64);
   const FP_A = `SHA256:${"A".repeat(43)}`;
   const FP_B = `SHA256:${"B".repeat(43)}`;
-  const recordOne = async () => {
+  const MAT_A = `SHA256:${"C".repeat(43)}`;
+  const MAT_B = `SHA256:${"D".repeat(43)}`;
+  /** Every mode a transaction can be in: none, empty, the three real ones, and look-alikes. */
+  const MODES: (string | null)[] = [
+    null,
+    "",
+    "read",
+    "write",
+    "retire",
+    "RETIRE",
+    "retire ",
+    "write,retire",
+    "admin",
+  ];
+
+  type Tx = Awaited<ReturnType<typeof db.begin>>;
+
+  const recordIn = async (env: string) => {
     const r = buildRoll(
       {
-        env: "test",
+        env,
         sha: SHA,
         writer: "ci",
-        databases: [{ name: "config", files: [{ file: "1_config.up.sql", sha256: H("a") }] }],
+        databases: [
+          {
+            name: "config",
+            files: [{ file: "1_config.up.sql", sha256: randomBytes(32).toString("hex") }],
+          },
+        ],
       },
-      { env: "test", revision: SHA, deployId: randomUUID() },
+      { env, revision: SHA, deployId: randomUUID() },
       [{ name: "config", state: "read", versions: [5], highest: 5, dirty: false }],
     );
     return appendRoll(r);
   };
+  const recordOne = () => recordIn("test");
   const retire = (record: number, digest: string, over: Partial<NewRetire> = {}): NewRetire => ({
     env: "test",
     record,
@@ -252,10 +295,88 @@ describe("deploy roll retires (real database)", () => {
     approver: "ben",
     proposerKey: FP_A,
     approverKey: FP_B,
+    proposerKeyMaterial: MAT_A,
+    approverKeyMaterial: MAT_B,
     proposerSignature: "-----BEGIN SSH SIGNATURE-----\nproposer\n-----END SSH SIGNATURE-----",
     approverSignature: "-----BEGIN SSH SIGNATURE-----\napprover\n-----END SSH SIGNATURE-----",
     ...over,
   });
+
+  /** Runs `fn` in its own transaction with `app.deploy_ledger` set to `mode` (left unset for null); always rolled back. */
+  async function inMode<T>(mode: string | null, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const tx = await db.begin();
+    try {
+      if (mode !== null)
+        await tx.queryRow`SELECT set_config('app.deploy_ledger', ${mode}, true) AS mode`;
+      return await fn(tx);
+    } finally {
+      await tx.rollback();
+    }
+  }
+
+  /** An outcome in one word: "ok" (no error), "rls" (refused by row-level security), else the error itself. */
+  const kind = (out: { error: string }) =>
+    out.error === "" ? "ok" : /row-level security/.test(out.error) ? "rls" : out.error;
+
+  /** One statement's outcome: the rows it returned, or the error (which aborts the transaction). */
+  async function attempt(
+    tx: Tx,
+    sql: string,
+    ...params: (string | number)[]
+  ): Promise<{ rows: number; error: string }> {
+    try {
+      const rows = await tx.rawQueryAll(sql, ...params);
+      return { rows: rows.length, error: "" };
+    } catch (e: unknown) {
+      return { rows: 0, error: String(e) };
+    }
+  }
+
+  const INSERT_RETIRE = `
+    INSERT INTO deploy_roll_retires (record_id, env, record_digest, reason, issued_at, proposer, approver,
+                                     proposer_key, approver_key, proposer_key_material, approver_key_material,
+                                     proposer_signature, approver_signature)
+    VALUES ($1, $2, $3, 'written straight into the table', now(), 'ana', 'ben', $4, $5, $6, $7, 's', 't')
+    RETURNING id`;
+  const insertRetire = (tx: Tx, record: number, env: string, digest: string) =>
+    attempt(tx, INSERT_RETIRE, record, env, digest, FP_A, FP_B, MAT_A, MAT_B);
+
+  /** The three ledger tables, each with its key column and a change to try. */
+  const TABLES = [
+    { name: "deploy_roll_retires", key: "id", change: "reason = 'changed afterwards!'" },
+    { name: "deploy_rolls", key: "id", change: "writer = 'box'" },
+    { name: "deploy_roll_trees", key: "digest", change: "files = '[]'::jsonb" },
+  ];
+
+  /** One retired record: its retire id, its record id and its tree digest (the key of one row of each table). */
+  const retiredFixture = async () => {
+    const rec = await recordOne();
+    const first = await appendRetire(retire(rec.id, rec.digest));
+    if (first.kind !== "inserted") throw new Error("the fixture retire must be inserted");
+    const tree = await inMode(
+      "read",
+      (tx) =>
+        tx.queryRow<{ tree: string }>`
+        SELECT databases -> 0 ->> 'tree' AS tree FROM deploy_rolls WHERE id = ${rec.id}`,
+    );
+    if (!tree) throw new Error("the fixture record must be readable");
+    const keys: Record<string, string | number> = {
+      deploy_roll_retires: first.id,
+      deploy_rolls: rec.id,
+      deploy_roll_trees: tree.tree,
+    };
+    return keys;
+  };
+
+  /** The row's whole text, read under 'read' inside `tx` ('' when there is none). */
+  const rowText = async (tx: Tx, table: string, key: string, value: string | number) => {
+    await tx.queryRow`SELECT set_config('app.deploy_ledger', 'read', true) AS mode`;
+    const row = await tx.rawQueryRow<{ t: string }>(
+      `SELECT t::text AS t FROM ${table} t WHERE ${key} = $1`,
+      value,
+    );
+    return row?.t ?? "";
+  };
 
   it("binds a retire to a record of this environment with its digest, once; the read serves it as retired", async () => {
     const rec = await recordOne();
@@ -279,102 +400,255 @@ describe("deploy roll retires (real database)", () => {
     expect(page.lastId).toBeGreaterThanOrEqual(rec.id);
   });
 
-  it("the table refuses one person or one key as both proposer and approver", async () => {
+  it("the table refuses one person, one key fingerprint or one key material as both proposer and approver", async () => {
     const rec = await recordOne();
-    await expect(appendRetire(retire(rec.id, rec.digest, { approver: "ana" }))).rejects.toThrow(
-      /deploy_roll_retires_two_people|check constraint/,
-    );
-    await expect(appendRetire(retire(rec.id, rec.digest, { approverKey: FP_A }))).rejects.toThrow(
-      /deploy_roll_retires_two_people|check constraint/,
-    );
+    for (const over of [
+      { approver: "ana" },
+      { approverKey: FP_A },
+      // r5: two fingerprints (one key as ssh-ed25519, the same key as sk-ssh-ed25519) but ONE key material.
+      { approverKeyMaterial: MAT_A },
+    ])
+      await expect(appendRetire(retire(rec.id, rec.digest, over))).rejects.toThrow(
+        /deploy_roll_retires_two_people|check constraint/,
+      );
+    // Nothing of the refused retires was kept: the record can still be retired, once.
+    expect((await appendRetire(retire(rec.id, rec.digest))).kind).toBe("inserted");
   });
 
-  it("is append-only for everyone, and each mode writes only its own table", async () => {
-    const rec = await recordOne();
-    await appendRetire(retire(rec.id, rec.digest));
-    for (const statement of [
-      "UPDATE deploy_roll_retires SET reason = 'changed afterwards!' RETURNING id",
-      "DELETE FROM deploy_roll_retires RETURNING id",
-    ]) {
-      const tx = await db.begin();
-      try {
-        await tx.queryRow`SELECT set_config('app.deploy_ledger', 'retire', true) AS mode`;
-        let failure = "";
-        const touched = await tx.rawQueryAll(statement).catch((e: unknown) => {
-          failure = String(e);
-          return [];
+  it("insert: a retire goes in only under 'retire'; no mode, an empty one or a look-alike inserts one", async () => {
+    for (const mode of MODES) {
+      const rec = await recordOne();
+      const out = await inMode(mode, (tx) => insertRetire(tx, rec.id, "test", rec.digest));
+      expect([mode, out.rows, kind(out)]).toEqual(
+        mode === "retire" ? [mode, 1, "ok"] : [mode, 0, "rls"],
+      );
+    }
+  });
+
+  it("insert: a record or a tree goes in only under 'write'; 'retire' and every other mode insert neither", async () => {
+    for (const mode of MODES) {
+      const roll = await inMode(mode, (tx) =>
+        attempt(
+          tx,
+          `INSERT INTO deploy_rolls (env, sha, deploy_id, writer, digest, databases)
+           VALUES ('test', $1, $2, 'hand', $3, '[]'::jsonb) RETURNING id`,
+          SHA,
+          randomUUID(),
+          randomBytes(32).toString("hex"),
+        ),
+      );
+      const tree = await inMode(mode, (tx) =>
+        attempt(
+          tx,
+          `INSERT INTO deploy_roll_trees (digest, files) VALUES ($1, '[]'::jsonb) RETURNING digest`,
+          randomBytes(32).toString("hex"),
+        ),
+      );
+      for (const out of [roll, tree])
+        expect([mode, out.rows, kind(out)]).toEqual(
+          mode === "write" ? [mode, 1, "ok"] : [mode, 0, "rls"],
+        );
+    }
+  });
+
+  it("insert across environments: even straight into the table, a retire names only a record's own env and digest", async () => {
+    const mine = await recordIn("test");
+    const theirs = await recordIn("other");
+    const crossing: [number, string, string][] = [
+      [mine.id, "other", mine.digest], // a record of 'test' retired as if it were 'other'
+      [theirs.id, "test", theirs.digest], // a record of 'other' retired as if it were 'test'
+      [mine.id, "test", H("0")], // another digest
+      [mine.id, "test", theirs.digest], // another record's digest
+      [mine.id + 1_000_000, "test", mine.digest], // no such record
+    ];
+    for (const [record, env, digest] of crossing) {
+      const out = await inMode("retire", (tx) => insertRetire(tx, record, env, digest));
+      expect(out.rows).toBe(0);
+      expect(out.error).toMatch(/deploy_roll_retires_record|foreign key/);
+    }
+    // The record's own environment and digest: admitted (and rolled back).
+    expect(
+      await inMode("retire", (tx) => insertRetire(tx, theirs.id, "other", theirs.digest)),
+    ).toEqual({ rows: 1, error: "" });
+  });
+
+  it("update and delete: under every mode, none or a look-alike, no row of any ledger table changes", async () => {
+    const keys = await retiredFixture();
+    for (const t of TABLES) {
+      const value = keys[t.name] ?? "";
+      const before = await inMode("read", (tx) => rowText(tx, t.name, t.key, value));
+      expect(before).not.toBe("");
+      for (const mode of MODES)
+        for (const statement of [
+          `UPDATE ${t.name} SET ${t.change} WHERE ${t.key} = $1 RETURNING ${t.key}`,
+          `UPDATE ${t.name} SET ${t.change} RETURNING ${t.key}`,
+          `DELETE FROM ${t.name} WHERE ${t.key} = $1 RETURNING ${t.key}`,
+          `DELETE FROM ${t.name} RETURNING ${t.key}`,
+        ])
+          await inMode(mode, async (tx) => {
+            const out = statement.includes("$1")
+              ? await attempt(tx, statement, value)
+              : await attempt(tx, statement);
+            expect(out.rows).toBe(0);
+            expect(out.error === "" || /append-only|permission denied/.test(out.error)).toBe(true);
+            // Not refused: then it reached no row, and the row reads exactly as before inside the same transaction
+            // (refused: the transaction is aborted and rolled back, so nothing changed either).
+            const after = out.error === "" ? await rowText(tx, t.name, t.key, value) : before;
+            expect(after).toBe(before);
+          });
+    }
+  });
+
+  it("truncate: refused under every mode and none, plain or CASCADE, on every ledger table", async () => {
+    await retiredFixture();
+    for (const mode of MODES) {
+      for (const statement of [
+        "TRUNCATE deploy_roll_retires",
+        "TRUNCATE deploy_roll_trees",
+        "TRUNCATE deploy_rolls CASCADE",
+        "TRUNCATE deploy_roll_retires, deploy_rolls, deploy_roll_trees",
+      ])
+        await inMode(mode, async (tx) => {
+          // The trigger's refusal (a role without the TRUNCATE privilege is refused before it: a refusal too).
+          await expect(tx.rawExec(statement)).rejects.toThrow(/append-only|permission denied/);
         });
-        expect(touched).toEqual([]);
-        expect(failure === "" || /append-only/.test(failure)).toBe(true);
-      } finally {
-        await tx.rollback();
-      }
-    }
-    const truncate = await db.begin();
-    try {
-      await truncate.queryRow`SELECT set_config('app.deploy_ledger', 'retire', true) AS mode`;
-      await expect(truncate.rawExec("TRUNCATE deploy_roll_retires")).rejects.toThrow(/append-only/);
-    } finally {
-      await truncate.rollback();
-    }
-    // 'write' (the roll writer) cannot add a retire; 'retire' cannot add a record.
-    const write = await db.begin();
-    try {
-      await write.queryRow`SELECT set_config('app.deploy_ledger', 'write', true) AS mode`;
-      await expect(
-        write.exec`
-          INSERT INTO deploy_roll_retires (record_id, env, record_digest, reason, issued_at, proposer, approver,
-                                           proposer_key, approver_key, proposer_signature, approver_signature)
-          VALUES (${rec.id}, 'test', ${rec.digest}, 'written in write mode', now(), 'ana', 'ben', ${FP_A}, ${FP_B}, 's', 't')`,
-      ).rejects.toThrow(/row-level security|policy/);
-    } finally {
-      await write.rollback();
-    }
-    const asRetire = await db.begin();
-    try {
-      await asRetire.queryRow`SELECT set_config('app.deploy_ledger', 'retire', true) AS mode`;
-      await expect(
-        asRetire.exec`
-          INSERT INTO deploy_rolls (env, sha, deploy_id, writer, digest, databases)
-          VALUES ('test', ${SHA}, ${randomUUID()}, 'hand', ${H("c")}, '[]'::jsonb)`,
-      ).rejects.toThrow(/row-level security|policy/);
-    } finally {
-      await asRetire.rollback();
+      // Plain TRUNCATE of the ledger: the retires reference it, so Postgres refuses before the trigger even runs.
+      await inMode(mode, async (tx) => {
+        await expect(tx.rawExec("TRUNCATE deploy_rolls")).rejects.toThrow(
+          /append-only|foreign key constraint|permission denied/,
+        );
+      });
     }
   });
 
-  it("the triggers refuse a change or a removal even for the table owner with RLS out of the way", async () => {
-    const rec = await recordOne();
-    await appendRetire(retire(rec.id, rec.digest));
-    // The service's role owns the table. Inside a transaction that is rolled back, the owner lifts FORCE (so RLS no
-    // longer hides a row from it) and tries both: the append-only trigger refuses them.
-    for (const statement of [
-      "UPDATE deploy_roll_retires SET reason = 'changed by the owner!' RETURNING id",
-      "DELETE FROM deploy_roll_retires RETURNING id",
-    ]) {
-      const tx = await db.begin();
-      try {
-        await tx.rawExec("ALTER TABLE deploy_roll_retires NO FORCE ROW LEVEL SECURITY");
-        await expect(tx.rawQueryAll(statement)).rejects.toThrow(/append-only/);
-      } finally {
-        await tx.rollback();
-      }
+  it("the owner too: the append-only triggers are enabled for every role on every ledger table", async () => {
+    // A trigger fires for every role, the table owner included; only a superuser (session_replication_role) or DDL
+    // (a migration) can skip one. Each ledger table carries an enabled BEFORE UPDATE, DELETE and TRUNCATE trigger that
+    // runs deploy_ledger_append_only(), and that function only raises.
+    const triggers = await db.rawQueryAll<{
+      tbl: string;
+      enabled: string;
+      fn: string;
+      before: boolean;
+      on_update: boolean;
+      on_delete: boolean;
+      on_truncate: boolean;
+    }>(`
+      SELECT c.relname AS tbl, t.tgenabled::text AS enabled, p.proname AS fn,
+             (t.tgtype & 2) <> 0 AS before, (t.tgtype & 16) <> 0 AS on_update,
+             (t.tgtype & 8) <> 0 AS on_delete, (t.tgtype & 32) <> 0 AS on_truncate
+        FROM pg_trigger t
+        JOIN pg_class c ON c.oid = t.tgrelid
+        JOIN pg_proc p ON p.oid = t.tgfoid
+       WHERE NOT t.tgisinternal
+         AND c.relname IN ('deploy_roll_retires', 'deploy_rolls', 'deploy_roll_trees')`);
+    for (const t of TABLES) {
+      const guards = triggers.filter(
+        (g) =>
+          g.tbl === t.name &&
+          g.fn === "deploy_ledger_append_only" &&
+          g.before &&
+          (g.enabled === "O" || g.enabled === "A"),
+      );
+      expect([t.name, guards.some((g) => g.on_update)]).toEqual([t.name, true]);
+      expect([t.name, guards.some((g) => g.on_delete)]).toEqual([t.name, true]);
+      expect([t.name, guards.some((g) => g.on_truncate)]).toEqual([t.name, true]);
     }
+    const fn = await db.queryRow<{ src: string }>`
+      SELECT prosrc AS src FROM pg_proc WHERE proname = 'deploy_ledger_append_only'`;
+    expect(fn?.src.replace(/\s+/g, " ").trim()).toBe(
+      "BEGIN RAISE EXCEPTION 'the deploy roll ledger is append-only'; END",
+    );
+  });
+
+  it("the owner too: this role cannot skip the triggers, and lifting row security leaves every change refused", async () => {
+    const keys = await retiredFixture();
+    // The service's role is no superuser and cannot bypass row security, so it cannot skip a trigger either.
+    const role = await db.queryRow<{ superuser: boolean; bypassrls: boolean }>`
+      SELECT rolsuper AS superuser, rolbypassrls AS bypassrls FROM pg_roles WHERE rolname = current_user`;
+    expect(role).toEqual({ superuser: false, bypassrls: false });
+    const skip = await inMode(null, (tx) =>
+      attempt(tx, "SET LOCAL session_replication_role = replica"),
+    );
+    expect(skip.error).toMatch(/permission denied/);
+    // Lifting row security (FORCE off, or row security off) and trying each change: under `encore test` the role does
+    // not own the tables, so the lift itself is refused and row security stays; on a connection that owns them, the lift
+    // succeeds (inside a transaction that is rolled back) and the append-only trigger refuses every statement.
+    const verdicts = new Set<string>();
+    for (const lift of ["NO FORCE ROW LEVEL SECURITY", "DISABLE ROW LEVEL SECURITY"])
+      for (const t of TABLES) {
+        const value = keys[t.name] ?? "";
+        for (const statement of [
+          `UPDATE ${t.name} SET ${t.change} WHERE ${t.key} = $1 RETURNING ${t.key}`,
+          `DELETE FROM ${t.name} WHERE ${t.key} = $1 RETURNING ${t.key}`,
+          `TRUNCATE ${t.name} CASCADE`,
+        ])
+          verdicts.add(
+            await inMode(null, async (tx) => {
+              for (const other of TABLES) {
+                const lifted = await attempt(tx, `ALTER TABLE ${other.name} ${lift}`);
+                if (lifted.error !== "")
+                  return /must be owner|42501/.test(lifted.error)
+                    ? "not the owner: row security stays"
+                    : `lift failed: ${lifted.error}`;
+              }
+              const out = statement.includes("$1")
+                ? await attempt(tx, statement, value)
+                : await attempt(tx, statement);
+              return /append-only/.test(out.error)
+                ? "owner: refused by the trigger"
+                : `owner: NOT refused (${out.rows} rows) ${out.error}`;
+            }),
+          );
+      }
+    // One verdict for all 18 tries, and it is one of the two safe ones.
+    expect(verdicts.size).toBe(1);
+    expect(["not the owner: row security stays", "owner: refused by the trigger"]).toContain(
+      [...verdicts][0],
+    );
+    // Rolled back either way: row security is still enabled and forced on every ledger table.
     const s = await rlsState(await getOrm());
-    expect(s.get("deploy_roll_retires")).toMatchObject({ enabled: true, forced: true });
+    for (const t of TABLES) expect(s.get(t.name)).toMatchObject({ enabled: true, forced: true });
+  });
+
+  it("reads: a row is visible only under the modes the policies name, never without one or under a look-alike", async () => {
+    const keys = await retiredFixture();
+    const visibleUnder: Record<string, string[]> = {
+      deploy_roll_retires: ["read", "write", "retire"],
+      deploy_rolls: ["read", "write", "retire"],
+      deploy_roll_trees: ["read", "write"],
+    };
+    for (const t of TABLES)
+      for (const mode of MODES) {
+        const value = keys[t.name] ?? "";
+        const out = await inMode(mode, (tx) =>
+          attempt(tx, `SELECT ${t.key} FROM ${t.name} WHERE ${t.key} = $1`, value),
+        );
+        expect(out).toEqual({
+          rows: mode !== null && (visibleUnder[t.name] ?? []).includes(mode) ? 1 : 0,
+          error: "",
+        });
+      }
   });
 
   it("RLS ENABLE + FORCE: outside the store's transaction no retire is visible and none can be written", async () => {
+    const retired = await recordOne();
+    await appendRetire(retire(retired.id, retired.digest));
     const seen = await db.queryRow<{
       n: string;
     }>`SELECT count(*)::text AS n FROM deploy_roll_retires`;
     expect(seen?.n).toBe("0");
+    const fresh = await recordOne();
+    await expect(
+      db.rawExec(INSERT_RETIRE, fresh.id, "test", fresh.digest, FP_A, FP_B, MAT_A, MAT_B),
+    ).rejects.toThrow(/row-level security|policy/);
     const s = await rlsState(await getOrm());
-    expect(s.get("deploy_roll_retires")).toMatchObject({
-      enabled: true,
-      forced: true,
-      has_policy: true,
-      has_tenant_id: false,
-    });
+    for (const t of TABLES)
+      expect(s.get(t.name)).toMatchObject({
+        enabled: true,
+        forced: true,
+        has_policy: true,
+        has_tenant_id: false,
+      });
   });
 });

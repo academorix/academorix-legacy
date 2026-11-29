@@ -21,9 +21,12 @@ import {
 import { RETIRE_APPROVERS, type RetireApprover } from "./deploy-retire-approvers";
 import {
   fingerprintOf,
+  isCanonicalKeyPoint,
+  keyMaterialOf,
   parseArmoredSignature,
   parsePublicKeyLine,
   RETIRE_NAMESPACE,
+  sameKeyMaterial,
   signedData,
   sshString,
   verifySshSignature,
@@ -36,6 +39,12 @@ import {
  * bad token answers the identical 404 before the body is read or anything is written; there is no route that changes or
  * removes a retire, and the table refuses it (migration 5); no token is in an answer or an audit line. That a retire can
  * never make an unapplied file pass is proved on the guard side (ci/scripts/migration-retire.test.mjs).
+ *
+ * r5 (CTO Idris 29 Nov 2026): no path lets one key count twice. A key is its raw key material: the same private key
+ * signs as `ssh-ed25519` AND as `sk-ssh-ed25519@openssh.com` (any application), so listing it twice under two names and
+ * two type prefixes must not make two people. The list refuses that when it loads, a retire with one key material on
+ * both sides is refused again, only one encoding of a key is accepted, and no answer or audit line carries a token, a
+ * signature or a key.
  */
 
 const TOKEN = "fake-deploy-guard-token-for-tests-0123456789";
@@ -55,7 +64,10 @@ interface TestKey {
   line: string;
   wire: Buffer;
   priv: KeyObject;
-  sk: boolean;
+  /** The 32 raw public key bytes. */
+  raw: Buffer;
+  /** An sk key's FIDO application; null for a plain ssh-ed25519 key. */
+  application: string | null;
 }
 
 function rawPublic(pub: KeyObject): Buffer {
@@ -63,19 +75,30 @@ function rawPublic(pub: KeyObject): Buffer {
   return Buffer.from(jwk.x ?? "", "base64url");
 }
 
-function makeKey(name: string, sk = false): TestKey {
-  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
-  const type = sk ? "sk-ssh-ed25519@openssh.com" : "ssh-ed25519";
-  const parts = [sshString(type), sshString(rawPublic(publicKey))];
-  if (sk) parts.push(sshString("ssh:"));
+/** A key line for a private key: plain `ssh-ed25519` when `application` is null, else `sk-ssh-ed25519@openssh.com`. */
+function keyFrom(name: string, priv: KeyObject, raw: Buffer, application: string | null): TestKey {
+  const type = application === null ? "ssh-ed25519" : "sk-ssh-ed25519@openssh.com";
+  const parts = [sshString(type), sshString(raw)];
+  if (application !== null) parts.push(sshString(application));
   const wire = Buffer.concat(parts);
   return {
     name,
     line: `${type} ${wire.toString("base64")} ${name}@test`,
     wire,
-    priv: privateKey,
-    sk,
+    priv,
+    raw,
+    application,
   };
+}
+
+function makeKey(name: string, sk = false): TestKey {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  return keyFrom(name, privateKey, rawPublic(publicKey), sk ? "ssh:" : null);
+}
+
+/** The SAME private key listed again under another name and type prefix (or FIDO application): one person, one key. */
+function sameKeyAs(k: TestKey, name: string, application: string | null): TestKey {
+  return keyFrom(name, k.priv, k.raw, application);
 }
 
 function armor(blob: Buffer): string {
@@ -94,13 +117,13 @@ function sshsig(
   const hash = opts.hash ?? "sha512";
   const data = signedData(Buffer.from(message, "utf8"), namespace, hash);
   let field: Buffer;
-  if (!key.sk)
+  if (key.application === null)
     field = Buffer.concat([sshString("ssh-ed25519"), sshString(sign(null, data, key.priv))]);
   else {
     const flags = opts.flags ?? 0x01;
     const counter = Buffer.from([0, 0, 0, 7]);
     const skData = Buffer.concat([
-      createHash("sha256").update("ssh:").digest(),
+      createHash("sha256").update(key.application).digest(),
       Buffer.from([flags]),
       counter,
       createHash("sha256").update(data).digest(),
@@ -318,7 +341,125 @@ describe("SSH signatures", () => {
     expect(parsePublicKeyLine("ssh-ed25519 AAAA")).toBeNull();
     expect(parsePublicKeyLine("")).toBeNull();
   });
+
+  it("one key, one encoding: a non-canonical encoding or a small-order point is refused under either type", () => {
+    const lineOf = (raw: Buffer, sk: boolean) => {
+      const type = sk ? "sk-ssh-ed25519@openssh.com" : "ssh-ed25519";
+      const parts = [sshString(type), sshString(raw)];
+      if (sk) parts.push(sshString("ssh:"));
+      return `${type} ${Buffer.concat(parts).toString("base64")}`;
+    };
+    // The eight points of small order (the whole torsion subgroup, which has eight elements): each is a valid point,
+    // 8·P is the identity, they are pairwise different, and none is accepted as a key.
+    const smallOrder = [
+      "0100000000000000000000000000000000000000000000000000000000000000", // identity
+      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f", // y = p - 1, order 2
+      "0000000000000000000000000000000000000000000000000000000000000000", // y = 0, order 4
+      "0000000000000000000000000000000000000000000000000000000000000080",
+      "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05", // order 8
+      "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+      "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+      "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+    ].map((h) => Buffer.from(h, "hex"));
+    const points = smallOrder.map((raw) => pointOf(raw));
+    for (const pt of points) {
+      expect(onCurve(pt)).toBe(true);
+      expect(timesEight(pt)).toEqual(IDENTITY);
+    }
+    expect(new Set(points.map((pt) => `${pt.x}:${pt.y}`)).size).toBe(8);
+    // A second encoding of a point: y at or above p (the same y minus p), or x = 0 with the sign bit set.
+    const nonCanonical = [
+      "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f", // y = p, i.e. 0
+      "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f", // y = p + 1, i.e. 1
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f", // y = 2^255 - 1
+      "0100000000000000000000000000000000000000000000000000000000000080", // identity, sign bit set
+      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", // y = p - 1, sign bit set
+    ].map((h) => Buffer.from(h, "hex"));
+    for (const raw of nonCanonical) expect(decodePoint(raw)).toBeNull();
+    for (const raw of [...smallOrder, ...nonCanonical]) {
+      expect(isCanonicalKeyPoint(raw)).toBe(false);
+      expect(parsePublicKeyLine(lineOf(raw, false))).toBeNull();
+      expect(parsePublicKeyLine(lineOf(raw, true))).toBeNull();
+    }
+    // Real keys: on the curve, not of small order, accepted, and their bytes are their only encoding.
+    for (let i = 0; i < 16; i++) {
+      const k = makeKey(`real-${i}`);
+      const pt = pointOf(k.raw);
+      expect(onCurve(pt)).toBe(true);
+      expect(timesEight(pt)).not.toEqual(IDENTITY);
+      expect(isCanonicalKeyPoint(k.raw)).toBe(true);
+      expect(parsePublicKeyLine(k.line)?.material).toBe(keyMaterialOf(k.raw));
+    }
+  });
 });
+
+// ---- Ed25519 point arithmetic (RFC 8032 section 5.1), to prove the small-order list rather than trust it ----------------
+
+const FIELD_P = (1n << 255n) - 19n;
+const fmod = (a: bigint) => ((a % FIELD_P) + FIELD_P) % FIELD_P;
+function fpow(base: bigint, exp: bigint): bigint {
+  let out = 1n;
+  let b = fmod(base);
+  for (let e = exp; e > 0n; e >>= 1n) {
+    if ((e & 1n) === 1n) out = fmod(out * b);
+    b = fmod(b * b);
+  }
+  return out;
+}
+const finv = (a: bigint) => fpow(a, FIELD_P - 2n);
+const CURVE_D = fmod(-121665n * finv(121666n));
+const SQRT_M1 = fpow(2n, (FIELD_P - 1n) / 4n);
+interface Point {
+  x: bigint;
+  y: bigint;
+}
+const IDENTITY: Point = { x: 0n, y: 1n };
+
+/** RFC 8032 5.1.3: 32 bytes → the point, or null when they encode none (or not canonically). */
+function decodePoint(raw: Buffer): Point | null {
+  const signBit = raw.readUInt8(31) >> 7;
+  const yBytes = Buffer.from(raw);
+  yBytes.writeUInt8(yBytes.readUInt8(31) & 0x7f, 31);
+  const y = BigInt(`0x${Buffer.from(yBytes).reverse().toString("hex")}`);
+  if (y >= FIELD_P) return null;
+  const u = fmod(y * y - 1n);
+  const v = fmod(CURVE_D * y * y + 1n);
+  let x = fmod(u * fpow(v, 3n) * fpow(u * fpow(v, 7n), (FIELD_P - 5n) / 8n));
+  const vx2 = fmod(v * x * x);
+  if (vx2 !== u) {
+    if (vx2 !== fmod(-u)) return null;
+    x = fmod(x * SQRT_M1);
+  }
+  if (x === 0n && signBit === 1) return null;
+  if ((x & 1n) !== BigInt(signBit)) x = fmod(-x);
+  return { x, y };
+}
+
+/** The point 32 bytes encode; throws (failing the test) when they encode none. */
+function pointOf(raw: Buffer): Point {
+  const pt = decodePoint(raw);
+  if (pt === null) throw new Error(`${raw.toString("hex")} encodes no point`);
+  return pt;
+}
+
+function onCurve(p: Point): boolean {
+  return fmod(-p.x * p.x + p.y * p.y) === fmod(1n + CURVE_D * p.x * p.x * p.y * p.y);
+}
+
+/** Twisted Edwards addition (a = -1), complete for Ed25519. */
+function addPoints(a: Point, b: Point): Point {
+  const t = fmod(CURVE_D * a.x * b.x * a.y * b.y);
+  return {
+    x: fmod((a.x * b.y + a.y * b.x) * finv(1n + t)),
+    y: fmod((a.y * b.y + a.x * b.x) * finv(1n - t)),
+  };
+}
+
+function timesEight(p: Point): Point {
+  let q = p;
+  for (let i = 0; i < 3; i++) q = addPoints(q, q);
+  return q;
+}
 
 function keyOf(k: TestKey) {
   const key = parsePublicKeyLine(k.line);
@@ -341,6 +482,44 @@ describe("the approver list", () => {
     expect(approverTable([...LIST, { name: "dan", key: ANA.line }]).ok).toBe(false);
     expect(approverTable([{ name: "Ana", key: ANA.line }]).ok).toBe(false);
     expect(approverTable([{ name: "ana", key: "ssh-rsa AAAA" }]).ok).toBe(false);
+  });
+
+  it("a key is its raw material: the same bytes under either type, application or comment are one key", () => {
+    const plain = keyOf(ANA);
+    const hardware = keyOf(sameKeyAs(ANA, "ana-hw", "ssh:"));
+    const otherApp = keyOf(sameKeyAs(ANA, "ana-app", "ssh:deploy"));
+    // Different wire forms and fingerprints (what r4 compared) ...
+    expect(new Set([plain.fingerprint, hardware.fingerprint, otherApp.fingerprint]).size).toBe(3);
+    // ... one key material: the identity every rule compares.
+    expect(new Set([plain.material, hardware.material, otherApp.material])).toEqual(
+      new Set([keyMaterialOf(ANA.raw)]),
+    );
+    expect(sameKeyMaterial(plain, hardware)).toBe(true);
+    expect(sameKeyMaterial(hardware, otherApp)).toBe(true);
+    expect(sameKeyMaterial(plain, keyOf(BEN))).toBe(false);
+    expect(sameKeyMaterial(keyOf(CAM), keyOf(sameKeyAs(CAM, "cam-soft", null)))).toBe(true);
+  });
+
+  it("the same key as ssh-ed25519 and as sk-ssh-ed25519 under two names is refused when the table loads", () => {
+    const hardware = sameKeyAs(ANA, "ana-hw", "ssh:");
+    for (const list of [
+      [ANA, hardware, BEN],
+      [hardware, BEN, ANA],
+      [CAM, sameKeyAs(CAM, "cam-soft", null), BEN],
+      [CAM, sameKeyAs(CAM, "cam-app", "ssh:other"), BEN],
+      [
+        ANA,
+        {
+          ...ANA,
+          name: "ana-two",
+          line: `${ANA.line.split(" ").slice(0, 2).join(" ")} other@host`,
+        },
+      ],
+    ]) {
+      const table = approverTable(list.map((k) => ({ name: k.name, key: k.line })));
+      expect(table.ok).toBe(false);
+      expect(table.ok ? "" : table.why).toMatch(/key material is listed under another name too/);
+    }
   });
 });
 
@@ -454,6 +633,48 @@ describe("POST: two different people, each really checked", () => {
     expect(r.calls.append).toBe(0);
   });
 
+  it("the same key as ssh-ed25519 and as sk-ssh-ed25519 under two names cannot approve: refused, nothing written", async () => {
+    // One person, one private key, listed twice: as `ssh-ed25519` (ana) and as `sk-ssh-ed25519@openssh.com` (ana-hw).
+    const hardware = sameKeyAs(ANA, "ana-hw", "ssh:");
+    const twin: RetireApprover[] = [ANA, hardware, BEN].map((k) => ({ name: k.name, key: k.line }));
+    const text = retireText({ ...TEXT, approver: "ana-hw" });
+    // The hole r5 closes was real: that one key makes a valid signature in BOTH formats, user-presence flag included.
+    expect(verifySshSignature(text, sshsig(text, ANA), keyOf(ANA))).toBe(true);
+    expect(verifySshSignature(text, sshsig(text, hardware), keyOf(hardware))).toBe(true);
+    const orders: [string, string, TestKey, TestKey][] = [
+      ["ana", "ana-hw", ANA, hardware],
+      ["ana-hw", "ana", hardware, ANA],
+    ];
+    for (const [proposer, approver, pk, ak] of orders) {
+      const r = deps({ approvers: twin }, () =>
+        JSON.stringify(body({ proposer, approver }, {}, [pk, ak])),
+      );
+      const answer = await serveRecordRetire(r.d);
+      expect(answer.status).toBe(403);
+      expect(r.audits.map((a) => [a.reason, a.proposer, a.approver])).toEqual([
+        ["approvers_invalid", null, null],
+      ]);
+      expect(r.calls.append).toBe(0);
+      expect(r.store.rows).toHaveLength(0);
+    }
+  });
+
+  it("a retire whose two keys are one key material is refused before any signature is checked", () => {
+    // The list cannot hold one key material twice, so the endpoint's own check is defence in depth: the rule it applies.
+    expect(sameKeyMaterial(keyOf(ANA), keyOf(sameKeyAs(ANA, "ana-hw", "ssh:")))).toBe(true);
+    expect(sameKeyMaterial(keyOf(ANA), keyOf(BEN))).toBe(false);
+    const src = readFileSync(join(here, "deploy-retire.ts"), "utf8");
+    const serve = src.slice(src.indexOf("export async function serveRecordRetire("));
+    expect(serve).toMatch(
+      /if \(sameKeyMaterial\(proposerKey, approverKey\)\)\s+return refuse\(\s+"self_approval"/,
+    );
+    expect(serve.indexOf("sameKeyMaterial(proposerKey, approverKey)")).toBeLessThan(
+      serve.indexOf("verifySshSignature("),
+    );
+    // Nothing compares keys by their wire form (type prefix + application) any more.
+    expect(src).not.toMatch(/\.wire\.equals\(|wire\.toString\(/);
+  });
+
   it("a name that is not on the list, or an empty list, signs nothing", async () => {
     const cases: [Partial<RetireText>, RetireApprover[]][] = [
       [{ approver: "eve" }, LIST],
@@ -514,6 +735,8 @@ describe("POST: retired, once, bound to a record of this environment", () => {
     const row = r.store.rows[0];
     expect(row?.proposerKey).toBe(keyOf(ANA).fingerprint);
     expect(row?.approverKey).toBe(keyOf(BEN).fingerprint);
+    expect(row?.proposerKeyMaterial).toBe(keyMaterialOf(ANA.raw));
+    expect(row?.approverKeyMaterial).toBe(keyMaterialOf(BEN.raw));
     expect(row?.proposer).toBe("ana");
     expect(row?.approver).toBe("ben");
     expect(r.audits).toEqual([
@@ -553,6 +776,66 @@ describe("POST: retired, once, bound to a record of this environment", () => {
       expect(r.store.rows).toHaveLength(0);
       expect(r.audits.map((a) => a.reason)).toEqual(["no_record"]);
     }
+  });
+});
+
+describe("never logged: the token, a signature or a key", () => {
+  it("no answer and no audit line, on any path, carries the token, a signature, a key or its material", async () => {
+    const hardware = sameKeyAs(ANA, "ana-hw", "ssh:");
+    const twin: RetireApprover[] = [ANA, hardware, BEN].map((k) => ({ name: k.name, key: k.line }));
+    const paths: { over: Partial<RetireDeps>; text?: () => string }[] = [
+      { over: {} },
+      { over: { header: OTHER } },
+      { over: { admit: async () => false } },
+      { over: {}, text: () => "{" },
+      { over: {}, text: () => JSON.stringify({ ...body(), extra: 1 }) },
+      { over: {}, text: () => JSON.stringify(body({ env: "production-gcp" })) },
+      { over: {}, text: () => JSON.stringify(body({ issued: "2026-11-01T00:00:00Z" })) },
+      { over: {}, text: () => JSON.stringify(body({ approver: "ana" })) },
+      {
+        over: { approvers: twin },
+        text: () => JSON.stringify(body({ approver: "ana-hw" }, {}, [ANA, hardware])),
+      },
+      { over: {}, text: () => JSON.stringify(body({ approver: "eve" })) },
+      { over: {}, text: () => JSON.stringify(body({}, {}, [ANA, ANA])) },
+      { over: {}, text: () => JSON.stringify(body({ record: 99 })) },
+    ];
+    const secrets = [
+      TOKEN,
+      OTHER,
+      "SSH SIGNATURE",
+      Buffer.from("SSHSIG").toString("base64").slice(0, 8),
+      ...[ANA, BEN, CAM, hardware].flatMap((k) => [
+        k.wire.toString("base64"),
+        keyMaterialOf(k.raw),
+        fingerprintOf(k.wire),
+      ]),
+    ];
+    const seen = new Set<string>();
+    for (const { over, text } of paths) {
+      const r = deps(over, text);
+      const answer = await serveRecordRetire(r.d);
+      seen.add(r.audits.map((a) => a.reason ?? a.outcome).join(","));
+      expect(r.audits).toHaveLength(1);
+      const out = JSON.stringify([answer, r.audits]);
+      for (const secret of secrets) expect(out).not.toContain(secret);
+    }
+    // Every path above was really taken (one audit reason each).
+    expect(seen).toEqual(
+      new Set([
+        "retired",
+        "mismatch",
+        "rate_limited",
+        "invalid",
+        "wrong_env",
+        "expired",
+        "self_approval",
+        "approvers_invalid",
+        "unknown_person",
+        "bad_signature",
+        "no_record",
+      ]),
+    );
   });
 });
 
@@ -597,6 +880,8 @@ describe("wiring", () => {
       /serveRecordRetire\(\{\s*header: req\.headers\[DEPLOY_GUARD_HEADER\],\s*configured: configuredToken\(\),/,
     );
     expect(guardSrc).toMatch(/approvers: RETIRE_APPROVERS,/);
+    // The store writes both key materials, so the table can compare them.
+    expect(storeSrc).toMatch(/\$\{r\.proposerKeyMaterial\}, \$\{r\.approverKeyMaterial\}/);
     expect(guardSrc).toMatch(/running: runningBuild\(\),\s*now: \(\) => Date\.now\(\),/);
     const serve = rulesSrc.slice(rulesSrc.indexOf("export async function serveRecordRetire("));
     expect(serve.indexOf("await tokenRefusal(d)")).toBeLessThan(
@@ -638,10 +923,22 @@ describe("wiring", () => {
     expect(migration).toMatch(
       /deploy_roll_retires_append ON deploy_roll_retires FOR INSERT\s+WITH CHECK \(current_setting\('app\.deploy_ledger', true\) = 'retire'\)/,
     );
-    expect(migration).toContain(
-      "CONSTRAINT deploy_roll_retires_two_people CHECK (proposer <> approver AND proposer_key <> approver_key)",
+    // Two people: two names, two fingerprints AND two key materials (r5: one key under two type prefixes is one key).
+    expect(migration).toMatch(
+      /CONSTRAINT deploy_roll_retires_two_people CHECK \(\s*proposer <> approver AND proposer_key <> approver_key AND proposer_key_material <> approver_key_material\s*\)/,
     );
     expect(migration).toContain("CONSTRAINT deploy_roll_retires_one_per_record UNIQUE (record_id)");
+    // Bound to its record by the table too: the record's own id, environment and digest.
+    expect(migration).toContain(
+      "ALTER TABLE deploy_rolls ADD CONSTRAINT deploy_rolls_id_env_digest UNIQUE (id, env, digest);",
+    );
+    expect(migration).toMatch(
+      /CONSTRAINT deploy_roll_retires_record FOREIGN KEY \(record_id, env, record_digest\)\s+REFERENCES deploy_rolls \(id, env, digest\)/,
+    );
+    // The only change to the ledger table is that key: no policy, trigger or column of migration 4 is touched.
+    expect([...migration.matchAll(/ALTER TABLE deploy_rolls\b[^;]*;/g)].map((m) => m[0])).toEqual([
+      "ALTER TABLE deploy_rolls ADD CONSTRAINT deploy_rolls_id_env_digest UNIQUE (id, env, digest);",
+    ]);
     expect(migration).not.toMatch(/tenant_id|INSERT INTO/);
     // The number is explained: the next free one above both branches that want config 4.
     expect(migration).toMatch(/5 is the next free number above both/);

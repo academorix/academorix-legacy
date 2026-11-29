@@ -11,6 +11,13 @@
 -- carries a config 4 (4_flag_attestations). 5 is the next free number above both. Whichever 4 lands second renumbers
 -- above 5 (the merge-time gate refuses it otherwise); this file never moves once it has run anywhere.
 --
+-- r5 (CTO Idris 29 Nov 2026, before this file ran anywhere: no environment and no other branch carries it): one key is
+-- its RAW KEY MATERIAL, so the same 32 Ed25519 bytes listed as `ssh-ed25519` under one name and as
+-- `sk-ssh-ed25519@openssh.com` under another are one person. Each side's key material (SHA-256 of the raw key bytes,
+-- deploy-retire-signature.ts `keyMaterialOf`) is stored next to its fingerprint and must differ. And a retire is bound to
+-- its record by the table too, not only by the store: (record_id, env, record_digest) references the record's own id,
+-- environment and digest, so no insert can retire a record of another environment or name another digest.
+--
 -- A platform table, not tenant data, like the ledger: record ids, digests, a reason typed by staff, the two people's
 -- handles (deploy-retire-approvers.ts), their SSH key fingerprints and signatures (public, kept so a retire can be
 -- verified again later). No academy, no token, no secret, no tenant column.
@@ -20,9 +27,13 @@
 -- visible under 'read', 'write' and 'retire'; insertable only under 'retire'. Under 'retire' the store may also SELECT
 -- ledger records (to bind a retire to one, INSERT … SELECT) but never insert one: no policy below admits that. No policy
 -- allows changing or removing a row. No data is inserted here.
+
+-- The key the retire's foreign key names (id alone is already unique; a ledger holds one row per roll).
+ALTER TABLE deploy_rolls ADD CONSTRAINT deploy_rolls_id_env_digest UNIQUE (id, env, digest);
+
 CREATE TABLE deploy_roll_retires (
   id                 bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  record_id          bigint NOT NULL REFERENCES deploy_rolls (id),
+  record_id          bigint NOT NULL,
   env                text NOT NULL CHECK (env ~ '^[a-z0-9][a-z0-9-]{0,62}$'),
   record_digest      text NOT NULL CHECK (record_digest ~ '^[0-9a-f]{64}$'),  -- the record's digest when retired
   reason             text NOT NULL CHECK (length(reason) BETWEEN 10 AND 500 AND reason ~ '^[ -~]+$'),
@@ -31,12 +42,19 @@ CREATE TABLE deploy_roll_retires (
   approver           text NOT NULL CHECK (approver ~ '^[a-z][a-z0-9-]{1,31}$'),
   proposer_key       text NOT NULL CHECK (proposer_key ~ '^SHA256:[A-Za-z0-9+/]{43}$'),
   approver_key       text NOT NULL CHECK (approver_key ~ '^SHA256:[A-Za-z0-9+/]{43}$'),
+  proposer_key_material text NOT NULL CHECK (proposer_key_material ~ '^SHA256:[A-Za-z0-9+/]{43}$'), -- raw key bytes
+  approver_key_material text NOT NULL CHECK (approver_key_material ~ '^SHA256:[A-Za-z0-9+/]{43}$'),
   proposer_signature text NOT NULL CHECK (length(proposer_signature) BETWEEN 1 AND 4096),
   approver_signature text NOT NULL CHECK (length(approver_signature) BETWEEN 1 AND 4096),
   recorded_at        timestamptz NOT NULL DEFAULT now(),
-  -- Two different people with two different keys: self-approval is refused here too, not only by the endpoint.
-  CONSTRAINT deploy_roll_retires_two_people CHECK (proposer <> approver AND proposer_key <> approver_key),
-  CONSTRAINT deploy_roll_retires_one_per_record UNIQUE (record_id)
+  -- Two different people with two different keys: self-approval is refused here too, not only by the endpoint. Two
+  -- keys are different only when their raw key material differs (one key under two type prefixes is one key).
+  CONSTRAINT deploy_roll_retires_two_people CHECK (
+    proposer <> approver AND proposer_key <> approver_key AND proposer_key_material <> approver_key_material
+  ),
+  CONSTRAINT deploy_roll_retires_one_per_record UNIQUE (record_id),
+  CONSTRAINT deploy_roll_retires_record FOREIGN KEY (record_id, env, record_digest)
+    REFERENCES deploy_rolls (id, env, digest)
 );
 
 CREATE TRIGGER deploy_roll_retires_no_update BEFORE UPDATE OR DELETE ON deploy_roll_retires

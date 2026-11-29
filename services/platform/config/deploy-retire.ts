@@ -8,6 +8,7 @@ import {
 import type { RetireApprover } from "./deploy-retire-approvers";
 import {
   parsePublicKeyLine,
+  sameKeyMaterial,
   SIGNATURE_MAX_CHARS,
   verifySshSignature,
   type SshPublicKey,
@@ -25,8 +26,12 @@ import {
  * Threat model (the brief's; the tests verify only against it):
  *   - one person cannot retire a record: a retire names a proposer and a SECOND approver, two different names from
  *     deploy-retire-approvers.ts with two different keys, and carries both people's SSH signatures over its exact text
- *     (deploy-retire-signature.ts). Self-approval (one name twice) is refused before any signature is read, a key listed
- *     under two names is refused with the whole list, and the table refuses the same name or key twice (migration 5);
+ *     (deploy-retire-signature.ts). A key is its RAW KEY MATERIAL (the 32 Ed25519 bytes), never its type prefix,
+ *     application, comment or name (r5): whoever holds one private key can sign as `ssh-ed25519` and as
+ *     `sk-ssh-ed25519@openssh.com` alike. Self-approval (one name twice) is refused before any signature is read; one
+ *     key material listed under two names (under either type) is refused with the whole list when it loads; a retire
+ *     whose two keys are one key material is refused again before any signature is checked; and the table refuses the
+ *     same name, key fingerprint or key material twice (migration 5);
  *   - the approver identity is really checked: each signature must verify under THAT name's listed key, in the retire
  *     namespace, over exactly this retire (environment, record id, record digest, reason, both names, issue time);
  *   - a retire never makes an UNAPPLIED file pass: the guard uses nothing a retired record says, and no range recorded
@@ -193,7 +198,9 @@ export function parseRetire(body: unknown): Parsed<RetireSubmission> {
 
 /**
  * The approver list → name → key, or why it cannot be used: every name a handle and listed once, every key an accepted
- * SSH public key and listed once (one person, one entry). A list with a fault signs nothing at all.
+ * SSH public key, and every key MATERIAL listed once (one person, one entry): the same 32 key bytes under another type
+ * prefix (`ssh-ed25519` and `sk-ssh-ed25519@openssh.com`), another FIDO application, another comment or another name
+ * are the same key. A list with a fault signs nothing at all.
  */
 export function approverTable(
   list: readonly RetireApprover[],
@@ -207,10 +214,12 @@ export function approverTable(
     const key = parsePublicKeyLine(entry.key);
     if (key === null)
       return { ok: false, why: `approver ${entry.name} has no accepted SSH public key` };
-    const id = key.wire.toString("base64");
-    if (seen.has(id))
-      return { ok: false, why: `approver ${entry.name}'s key is listed under another name too` };
-    seen.add(id);
+    if (seen.has(key.material))
+      return {
+        ok: false,
+        why: `approver ${entry.name}'s key material is listed under another name too (one key, whatever its type)`,
+      };
+    seen.add(key.material);
     keys.set(entry.name, key);
   }
   return { ok: true, keys };
@@ -247,7 +256,10 @@ export interface RetireAuditLine {
   revision: string;
 }
 
-/** What the store appends: the retire, both people's key fingerprints and their signatures (re-verifiable later). */
+/**
+ * What the store appends: the retire, both people's key fingerprints (as `ssh-keygen -l` prints them), their key
+ * materials (the identity the table compares) and their signatures (re-verifiable later).
+ */
 export interface NewRetire {
   env: string;
   record: number;
@@ -258,6 +270,8 @@ export interface NewRetire {
   approver: string;
   proposerKey: string;
   approverKey: string;
+  proposerKeyMaterial: string;
+  approverKeyMaterial: string;
   proposerSignature: string;
   approverSignature: string;
 }
@@ -306,7 +320,7 @@ const denied = (message: string): RetireAnswer => ({
 /**
  * POST: append one retire. Order: the token (404 / 429, nothing read); the body (413 / 400); this environment (409); the
  * issue time (400); two different people (403, before any signature is read); both on this release's list with two
- * different keys (403); both signatures over this exact retire (403); then the store appends it only when this
+ * different key materials (403); both signatures over this exact retire (403); then the store appends it only when this
  * environment holds the record with that digest (409 otherwise). A second retire of the same record appends nothing and
  * answers the first one's id (`retired: false`). Every call writes exactly one audit line, never a token.
  */
@@ -385,7 +399,8 @@ export async function serveRecordRetire(d: RetireDeps): Promise<RetireAnswer> {
       "unknown_person",
       denied("the proposer and the approver must both be on the approver list"),
     );
-  if (proposerKey.wire.equals(approverKey.wire))
+  // The list refuses one key material twice when it loads; this is the same rule again for the two keys of THIS retire.
+  if (sameKeyMaterial(proposerKey, approverKey))
     return refuse(
       "self_approval",
       denied("self-approval: the approver must sign with a second key"),
@@ -411,6 +426,8 @@ export async function serveRecordRetire(d: RetireDeps): Promise<RetireAnswer> {
     approver: s.approver,
     proposerKey: proposerKey.fingerprint,
     approverKey: approverKey.fingerprint,
+    proposerKeyMaterial: proposerKey.material,
+    approverKeyMaterial: approverKey.material,
     proposerSignature: s.proposerSignature,
     approverSignature: s.approverSignature,
   });

@@ -39,9 +39,10 @@
 - The retire list (ACA-2851 r4, CTO 29 Nov 2026, FIG-88): `POST /internal/deploy/retires` in `deploy-guard.ts` (rules
   in `deploy-retire.ts`, SSH signature checks in `deploy-retire-signature.ts`, approvers' PUBLIC keys in
   `deploy-retire-approvers.ts`, SQL only in `deploy-ledger-store.ts`, table `deploy_roll_retires` from migration 5).
-  Two different people sign every retire; never accept one name or one key twice, never add a route that changes or
-  removes a retire, never put a private key, token or shared secret in the approver file (a change to it is a reviewed
-  commit the CTO approves). A retire only takes proofs away on the guard side (`ledgerView`); keep it that way
+  Two different people sign every retire; never accept one name or one key twice (a key is its raw key material, the
+  32 Ed25519 bytes: never compare type prefix, application, comment or fingerprint, r5), never add a route that
+  changes or removes a retire, never put a private key, token or shared secret in the approver file (a change to it is
+  a reviewed commit the CTO approves). A retire only takes proofs away on the guard side (`ledgerView`); keep it that way
   (`ci/scripts/migration-retire.test.mjs`). Migrations 4 and 5 never change once applied. `deploy-retire.test.ts` holds
   the rules; runbook `docs/runbooks/ci.md` 8a holds the recovery path.
 

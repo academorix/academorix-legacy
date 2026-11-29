@@ -43,8 +43,17 @@ afterAll(async () => {
   }
 });
 
-/** A live alert (notified) to these recipients, stored as the send leaves it. */
-async function alertTo(users: readonly string[]): Promise<string> {
+/**
+ * A live alert (notified) to these recipients, stored as the send leaves it: the hand-off
+ * (emergency-handoff.ts) sets each recipient's own `notified_at` when its chunk is confirmed, and
+ * the alert's `notified_at`, `handed_off` and `handoff_completed_at` from those rows (ACA-2190).
+ * `waiting` are recipients the hand-off has not reached yet (no `notified_at`; the hand-off is not
+ * complete while any remain).
+ */
+async function alertTo(
+  users: readonly string[],
+  { waiting = [] }: { waiting?: readonly string[] } = {},
+): Promise<string> {
   const broadcastId = newPublicId("emergencyBroadcast");
   const id = fromPublicId("emergencyBroadcast", broadcastId);
   const tenant = fromPublicId("tenant", w.tenantId);
@@ -53,14 +62,20 @@ async function alertTo(users: readonly string[]): Promise<string> {
     await em.execute(
       `INSERT INTO emergency_broadcasts (id, tenant_id, kind, title, message, sent_by, sent_by_name,
                                          sent_at, notified_at, handed_off, handoff_completed_at)
-       VALUES (?::uuid, ?::uuid, 'weather', 'Lightning', 'Inside now', ?::uuid, 'Owner', now(), now(), ?, now())`,
+       VALUES (?::uuid, ?::uuid, 'weather', 'Lightning', 'Inside now', ?::uuid, 'Owner', now(), now(), ?,
+               ${waiting.length ? "NULL" : "now()"})`,
       [id, tenant, fromPublicId("user", w.owner.userID), users.length],
     );
-    for (const [i, u] of users.entries())
+    const rows = [
+      ...users.map((u) => ({ u, notified: true })),
+      ...waiting.map((u) => ({ u, notified: false })),
+    ];
+    for (const [i, r] of rows.entries())
       await em.execute(
-        `INSERT INTO emergency_recipients (broadcast_id, user_id, tenant_id, name, role, athlete_ids)
-         VALUES (?::uuid, ?::uuid, ?::uuid, ?, 'guardian', '{}')`,
-        [id, fromPublicId("user", u), tenant, `Guardian ${i}`],
+        `INSERT INTO emergency_recipients (broadcast_id, user_id, tenant_id, name, role, athlete_ids,
+                                           notified_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, ?, 'guardian', '{}', ${r.notified ? "now()" : "NULL"})`,
+        [id, fromPublicId("user", r.u), tenant, `Guardian ${i}`],
       );
   });
   return broadcastId;
@@ -305,4 +320,75 @@ describe("the family still sees a staff 'reached' alert as unanswered (ACA-2251 
     });
     await close(b);
   }, 60_000);
+});
+
+/*
+ * The family's open-alert count reads an alert as theirs to answer when it was handed to them (their
+ * own `notified_at`, ACA-2190) and they have not answered it, or only staff confirmed they reached
+ * them another way (ACA-2251). The "reached" branch never widens who sees an alert: not before the
+ * hand-off reaches them, and never across academies.
+ */
+describe("the family's open alerts stay their own (ACA-2251 read-3, refusal paths)", () => {
+  const ack = (as: CareWorld["guardian"], broadcastId: string) =>
+    safety.acknowledgeEmergency(
+      { idempotencyKey: idem(), broadcastId, status: "safe" },
+      { authData: as },
+    );
+  const listed = async (as: CareWorld["guardian"], broadcastId: string) =>
+    (await safety.myEmergencyAlerts({ authData: as })).alerts.some((x) => x.id === broadcastId);
+  const ackStatusOf = async (broadcastId: string, user: string) =>
+    (
+      await bypass<{ ack_status: string | null }[]>(
+        `SELECT ack_status FROM emergency_recipients WHERE broadcast_id = ?::uuid AND user_id = ?::uuid`,
+        [fromPublicId("emergencyBroadcast", broadcastId), fromPublicId("user", user)],
+      )
+    )[0]?.ack_status;
+
+  it("a recipient the hand-off has not reached yet never counts, even after staff's 'reached'", async () => {
+    const before = (await safety.familySafety({ authData: w.guardian })).openAlerts;
+    const b = await alertTo([], { waiting: [w.guardian.userID] });
+    expect((await safety.familySafety({ authData: w.guardian })).openAlerts).toBe(before);
+    expect(await listed(w.guardian, b)).toBe(false);
+
+    await markUndelivered({ ...report(b, w.guardian.userID), reason: "no_device" });
+    await reached(b, [w.guardian.userID]);
+    expect(await ackStatusOf(b, w.guardian.userID)).toBe("reached");
+    // Still not handed to them: not counted, not listed, and they cannot answer it.
+    expect((await safety.familySafety({ authData: w.guardian })).openAlerts).toBe(before);
+    expect(await listed(w.guardian, b)).toBe(false);
+    expect(await code(ack(w.guardian, b))).toBe("not_found");
+    expect(await ackStatusOf(b, w.guardian.userID)).toBe("reached");
+  }, 60_000);
+
+  describe("across academies (RLS)", () => {
+    let other: CareWorld;
+    beforeAll(async () => {
+      other = await careWorld("undelivered-b");
+    }, 120_000);
+
+    it("another academy's guardian never sees, counts or answers this academy's alert", async () => {
+      const before = (await safety.familySafety({ authData: other.guardian })).openAlerts;
+      // An alert here addressed to the other academy's guardian's user id, handed off, then
+      // confirmed "reached": both branches of the open-alert filter would match the row.
+      const b = await alertTo([other.guardian.userID]);
+      await markUndelivered({ ...report(b, other.guardian.userID), reason: "no_device" });
+      await reached(b, [other.guardian.userID]);
+      expect(await ackStatusOf(b, other.guardian.userID)).toBe("reached");
+
+      expect((await safety.familySafety({ authData: other.guardian })).openAlerts).toBe(before);
+      expect(await listed(other.guardian, b)).toBe(false);
+      expect(await code(ack(other.guardian, b))).toBe("not_found");
+      // Nothing changed on this academy's row.
+      expect(await ackStatusOf(b, other.guardian.userID)).toBe("reached");
+      // A report for this alert sent as the other academy changes nothing either.
+      const cai = newPublicId("user");
+      const c = await alertTo([cai]);
+      expect(
+        await markUndelivered({ ...report(c, cai), tenantId: other.tenantId, reason: "no_device" }),
+      ).toBe(0);
+      expect((await recipientOf(c, cai)).delivery).toBeNull();
+      await close(b);
+      await close(c);
+    }, 60_000);
+  });
 });

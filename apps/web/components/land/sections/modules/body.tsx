@@ -1,6 +1,6 @@
 /**
  * The body of a capability page (board LandModuleTemplate): overview figures, point cards, the
- * split with a bleeding scene, statements, plans, the checklist, the sample case, questions and
+ * split with a scene, statements, plans, the checklist, the sample case, questions and
  * related pages. Server components; every word comes from the section.
  *
  * Motion (PAGE-TYPES 8 and 13), here so every page of the template inherits it: a section's head
@@ -168,7 +168,9 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
   return (
     <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <ModHead after={after} layout={section.headLayout} section={section} />
-      <div className={cn("mod-figs", `is-${layout}`, section.panel && "is-panel")}>
+      {/* the screens stand on the page ground, never on a panel around them (the mockup system A1:
+          no frame inside a frame); `panel` in the content is no longer drawn */}
+      <div className={cn("mod-figs", `is-${layout}`)}>
         {section.figures.map((f, i) => (
           <Figure
             key={f.shot.src}
@@ -230,8 +232,10 @@ export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>)
 
 export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>) {
   const id = section.anchor ?? section._key;
+  // "bleed" (the grey band that ran off the page) is retired: it draws as "plain", the scene bare in
+  // its column on the page ground (the mockup system A2, ui.md "Surfaces": no grey slab behind a mockup)
   const kind = section.scene ?? "bleed";
-  const bleed = kind === "bleed" && !section.card;
+  const plain = kind === "bleed" || kind === "plain";
   const tablet = kind === "tablet" && !section.card;
   const words = (
     <div className="mod-split-t">
@@ -313,11 +317,8 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
       </div>
     ) : (
       <div
-        className={cn(
-          "mod-split-s",
-          bleed ? "is-bleed" : kind === "plain" ? "is-plain" : "is-tray",
-        )}
-        style={section.sceneWidth && !bleed ? { maxWidth: section.sceneWidth } : undefined}
+        className={cn("mod-split-s", plain ? "is-plain" : "is-tray")}
+        style={section.sceneWidth ? { maxWidth: section.sceneWidth } : undefined}
       >
         <Scene
           className={cn(section.phoneShot && "max-md:hidden")}
@@ -339,7 +340,6 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
         ANCHOR_CLASS,
         TONE[section.tone ?? "default"],
         section.look === "bold" && "is-bold",
-        bleed && "is-bleed",
       )}
       id={id}
     >
@@ -541,7 +541,7 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
         </div>
         <div className="mod-case-s">
           <Scene
-            bg="var(--surface-secondary)"
+            bg="var(--surface)"
             className={cn(phone && "max-md:hidden")}
             live={false}
             shot={section.shot}
@@ -549,7 +549,7 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
           />
           {phone ? (
             <Scene
-              bg="var(--surface-secondary)"
+              bg="var(--surface)"
               className="md:hidden"
               live={false}
               shot={phone}

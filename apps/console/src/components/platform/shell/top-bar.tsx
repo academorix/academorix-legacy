@@ -42,18 +42,6 @@ import {
   useWorkSurfaceRegistration,
 } from "./work-surface";
 
-/*
- * The glass of the "three places" (ui.md 5e): the sticky top bar. Set here once. A translucent
- * page colour with a blur; solid under reduced transparency, more contrast, or no backdrop-filter.
- * No shared glass utility exists in the theme yet, so the utilities live in this one part.
- */
-const GLASS =
-  "bg-background/90 backdrop-blur " +
-  "contrast-more:bg-background contrast-more:backdrop-blur-none " +
-  "supports-[not(backdrop-filter:blur(1px))]:bg-background " +
-  "[@media(prefers-reduced-transparency:reduce)]:bg-background " +
-  "[@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none";
-
 const BACK_KEYS: CommandShortcut = { mod: true, key: "[" };
 const FORWARD_KEYS: CommandShortcut = { mod: true, key: "]" };
 
@@ -359,7 +347,7 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
   if (phone) {
     return (
       <div
-        className={`${GLASS} titlebar-nav flex min-h-14 items-center border-b border-separator ps-2 pe-4 pt-[env(safe-area-inset-top)]`}
+        className={`glass titlebar-nav flex min-h-14 items-center border-b ps-2 pe-4 pt-[env(safe-area-inset-top)]`}
         data-testid="top-bar"
       >
         <Trail />
@@ -368,7 +356,7 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
   }
   return (
     <div
-      className={`${GLASS} titlebar-nav flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 pt-[env(safe-area-inset-top)] sm:gap-1.5 sm:px-4`}
+      className={`glass titlebar-nav flex min-h-14 items-center gap-1 border-b ps-1.5 pe-1.5 pt-[env(safe-area-inset-top)] sm:gap-1.5 sm:px-4`}
       data-tauri-drag-region
       data-testid="top-bar"
     >

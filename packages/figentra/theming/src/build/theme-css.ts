@@ -19,10 +19,13 @@ import { completeDerived } from "../core/derive";
 import {
   AVATAR_RADIUS,
   BASE_RADIUS,
+  BRAND_PRIMITIVES,
   DARK_SHADOWS,
   DENSITY_LEVELS,
   FIELD_CHROME,
   FIELD_LOOK,
+  GLASS,
+  GLASS_TEXT_TOKENS,
   RADIUS_ROLES,
   ROLE_COLOURS,
   ROW_STATES,
@@ -76,6 +79,108 @@ function rowStatesNative(mode: ColorMode): Record<string, string> {
   };
 }
 
+/**
+ * The glass of the floating tier on the web (ui.md 5e "Glass, on the floating tier only"): the recipe as
+ * variables, read only by the `glass` utility (css/roles.css). Light mixes the live ground and separator.
+ */
+function glassWeb(mode: ColorMode): Record<string, string> {
+  const g = GLASS[mode];
+  const { chalk, night } = BRAND_PRIMITIVES;
+  return {
+    "glass-ground": g.ground === "night" ? night : "var(--background)",
+    ...glassKnobs(mode),
+    "glass-hi": `color-mix(in oklab, ${chalk} ${g.hi}%, transparent)`,
+    "glass-edge":
+      g.edge === "separator"
+        ? "var(--separator)"
+        : `color-mix(in oklab, ${chalk} ${g.edge.chalkInNight}%, ${night})`,
+    ...Object.fromEntries(
+      GLASS_TEXT_TOKENS.map((k) => [
+        `glass-${k}`,
+        g.text[k] === 100
+          ? `var(--${k})`
+          : `color-mix(in oklab, var(--${k}) ${g.text[k]}%, var(--foreground))`,
+      ]),
+    ),
+  };
+}
+
+/** The glass knobs (not colours), the same on both platforms: web and mobile declare the same names. */
+const glassKnobs = (mode: ColorMode): Record<string, string> => ({
+  "glass-mix": `${GLASS[mode].mix}%`,
+  "glass-blur": GLASS[mode].blur,
+  "glass-saturate": GLASS[mode].saturate,
+});
+
+/** The glass colours for the baseline, written (mobile cannot mix at runtime). Same recipe as the web. */
+function glassNative(mode: ColorMode): Record<string, string> {
+  const g = GLASS[mode];
+  const t = baselineTokens(mode);
+  const chalk = toOklch(BRAND_PRIMITIVES.chalk);
+  const night = toOklch(BRAND_PRIMITIVES.night);
+  return {
+    "glass-ground": g.ground === "night" ? BRAND_PRIMITIVES.night : t.background,
+    "glass-hi": formatOklch(mixOklab(chalk, g.hi, "transparent", 100 - g.hi)),
+    "glass-edge":
+      g.edge === "separator"
+        ? t.separator
+        : formatOklch(mixOklab(chalk, g.edge.chalkInNight, night, 100 - g.edge.chalkInNight)),
+    ...Object.fromEntries(
+      GLASS_TEXT_TOKENS.map((k) => [
+        `glass-${k}`,
+        g.text[k] === 100
+          ? t[k]
+          : formatOklch(mixOklab(toOklch(t[k]), g.text[k], toOklch(t.foreground), 100 - g.text[k])),
+      ]),
+    ),
+  };
+}
+
+/**
+ * The one glass utility on the web: the only place a backdrop blur is written (a guard,
+ * ci/scripts/check-glass.mjs, fails on any other). `glass` on a bar; `glass is-floating` adds the
+ * one overlay shadow. Solid without `backdrop-filter` and under reduced transparency; opaque with
+ * the field edge under more contrast. Unprefixed only: a minifier drops one of a prefixed pair.
+ * Text inside reads the glass's own colours: `--glass-muted`, `--glass-danger` and `--glass-link` are
+ * put in place of `--muted`, `--danger` and `--link`, so `text-muted`, `text-danger`, `text-link` and
+ * any component that reads them keep 4.5:1 whatever passes under the glass.
+ */
+const GLASS_UTILITY = `/* The floating tier's glass (docs/standards/ui.md 5e "Glass, on the floating tier only"). */
+@utility glass {
+${GLASS_TEXT_TOKENS.map((k) => `  --${k}: var(--glass-${k});`).join("\n")}
+  background-color: color-mix(in oklab, var(--glass-ground) var(--glass-mix), transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+  border-color: var(--glass-edge);
+  &.is-floating {
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      var(--overlay-shadow);
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--glass-ground);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--glass-ground);
+    backdrop-filter: none;
+  }
+  @media (prefers-contrast: more) {
+    background-color: var(--glass-ground);
+    backdrop-filter: none;
+    border-color: var(--border);
+  }
+}`;
+
+/**
+ * The same name for Uniwind (mobile): React Native has no backdrop filter, so the utility is the
+ * opaque ground with the glass edge, and the platform material (`GlassSurface`) draws the blur.
+ */
+const GLASS_UTILITY_NATIVE = `/* The floating tier's glass (docs/standards/ui.md 5e): the opaque ground and edge; GlassSurface blurs. */
+@utility glass {
+  background-color: var(--glass-ground);
+  border-color: var(--glass-edge);
+}`;
+
 export function renderWebThemeCss(): string {
   const blocks = MODES.map((mode) => {
     const t = baselineTokens(mode);
@@ -88,6 +193,7 @@ export function renderWebThemeCss(): string {
       ...(mode === "dark" ? Object.entries(DARK_SHADOWS).map(([k, v]) => `  --${k}: ${v};`) : []),
       ...rowStatesWeb(mode),
       ...Object.entries(ROLE_COLOURS[mode]).map(([k, v]) => `  --${k}: ${v};`),
+      ...Object.entries(glassWeb(mode)).map(([k, v]) => `  --${k}: ${v};`),
     ];
     return `${WEB_SELECTORS[mode]} {\n${lines.join("\n")}\n}\n`;
   });
@@ -97,14 +203,15 @@ export function renderWebThemeCss(): string {
 export function renderNativeThemeCss(): string {
   const variant = (mode: ColorMode) => {
     const t = baselineTokens(mode);
-    // Colours of ours beside the tokens: the row states (written) and the fixed role colours.
-    const extras = { ...rowStatesNative(mode), ...ROLE_COLOURS[mode] };
+    // Colours of ours beside the tokens: the row states (written), the fixed role colours and the glass.
+    const extras = { ...rowStatesNative(mode), ...ROLE_COLOURS[mode], ...glassNative(mode) };
     const lines = [
       ...TOKEN_NAMES.map((n) => `      --color-${n}: ${t[n]};`),
       ...Object.entries(extras).map(([n, v]) => `      --color-${n}: ${v};`),
       ...TOKEN_NAMES.map((n) => `      --${n}: var(--color-${n});`),
       ...Object.keys(extras).map((n) => `      --${n}: var(--color-${n});`),
       ...Object.entries(FIELD_CHROME).map(([k, v]) => `      --${k}: ${v};`),
+      ...Object.entries(glassKnobs(mode)).map(([k, v]) => `      --${k}: ${v};`),
     ];
     return `    @variant ${mode} {\n${lines.join("\n")}\n    }`;
   };
@@ -119,6 +226,8 @@ export function renderNativeThemeCss(): string {
 ${MODES.map(variant).join("\n\n")}
   }
 }
+
+${GLASS_UTILITY_NATIVE}
 `;
 }
 
@@ -369,7 +478,9 @@ ${indent(BASE_RULES)}
 
 @layer utilities {
 ${indent(UTILITY_RULES)}
-}`;
+}
+
+${GLASS_UTILITY}`;
 
   return `${HEADER("Corner roles, the one field look and the component layer for the console and Ops.")}
 ${tokens}

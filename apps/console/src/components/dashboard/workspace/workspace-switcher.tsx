@@ -483,7 +483,7 @@ export function WorkspaceSwitcher({
     return (
       <Popover isOpen={isOpen} onOpenChange={onOpenChange}>
         <Popover.Content
-          className="w-[40rem] max-w-[90vw]"
+          className="glass is-floating w-[40rem] max-w-[90vw] border"
           offset={8}
           placement="bottom start"
           triggerRef={anchor}

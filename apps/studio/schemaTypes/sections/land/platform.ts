@@ -400,6 +400,8 @@ const kanbanBoard = obj("board", [
         str("date"),
         kanbanChip("chip"),
         num("moveFrom", { description: "The column this card glides from, once." }),
+        str("next", { description: "The next step, shown in the card's drawer." }),
+        objList("activity", "kanbanActivity", [str("text", req), str("when")]),
       ]),
       str("more"),
     ],

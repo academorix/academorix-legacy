@@ -949,13 +949,13 @@
   scroll-snap-align: start;
   min-inline-size: 0;
 }
-/* picture rows: the edge that has more also goes out of focus */
+/* picture rows: the edge that has more is marked by the rail's own fade; no blur (ui.md 5e "Glass, on the
+   floating tier only": nothing else is blurred, and a blur over a moving row re-blurs every frame) */
 .ld-rail-blur {
   position: absolute;
   inset-block: 0 12px;
   inline-size: calc(var(--rail-fade) + 20px);
   pointer-events: none;
-  backdrop-filter: blur(5px); /* unprefixed only: a minifier drops one of a prefixed pair */
   opacity: 0;
   transition: opacity var(--motion-snap) var(--ease-press);
 }

@@ -304,6 +304,15 @@ export interface FrameWords {
   cardMoved: string;
   cardDrop: string;
   cardBack: string;
+  /** The labels of a board card's drawer: its fields, the next step, the activity, and its quiet action. */
+  owner: string;
+  when: string;
+  status: string;
+  nextStep: string;
+  activity: string;
+  openRecord: string;
+  /** The keycap of a close that answers Escape (a toast in a picture, on a fine pointer). */
+  escKey: string;
 }
 
 /** The frame of the public share page `/s/<token>` (`lib/share/labels.ts` `ShareLabels`). */

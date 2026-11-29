@@ -81,6 +81,15 @@
   --settings-accent-communication: oklch(0.135 0.006 125);
   --settings-accent-safety: oklch(0.64 0.15 82);
   --settings-accent-data: oklch(0.2 0.012 120);
+  --glass-ground: var(--background);
+  --glass-mix: 72%;
+  --glass-blur: 20px;
+  --glass-saturate: 1.6;
+  --glass-hi: color-mix(in oklab, oklch(0.97 0.002 125) 70%, transparent);
+  --glass-edge: var(--separator);
+  --glass-muted: color-mix(in oklab, var(--muted) 70%, var(--foreground));
+  --glass-danger: color-mix(in oklab, var(--danger) 60%, var(--foreground));
+  --glass-link: color-mix(in oklab, var(--link) 60%, var(--foreground));
 }
 
 .dark,
@@ -163,4 +172,13 @@
   --settings-accent-communication: oklch(0.97 0.002 125);
   --settings-accent-safety: oklch(0.83 0.15 82);
   --settings-accent-data: oklch(0.97 0.002 125);
+  --glass-ground: oklch(0.145 0.006 125);
+  --glass-mix: 88%;
+  --glass-blur: 24px;
+  --glass-saturate: 1.5;
+  --glass-hi: color-mix(in oklab, oklch(0.97 0.002 125) 5%, transparent);
+  --glass-edge: color-mix(in oklab, oklch(0.97 0.002 125) 8%, oklch(0.145 0.006 125));
+  --glass-muted: var(--muted);
+  --glass-danger: var(--danger);
+  --glass-link: var(--link);
 }

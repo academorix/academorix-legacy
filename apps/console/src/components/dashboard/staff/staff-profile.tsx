@@ -259,7 +259,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
       // Previous / next through the staff list as filtered and sorted (T18).
       pager={
         <RecordPagerControl
-          className="bg-background/70 backdrop-blur"
+          className="bg-surface"
           spec={{ list: coaches ? "coaches" : "staff", id: staffId, onMove: move }}
         />
       }

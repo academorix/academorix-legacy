@@ -1,6 +1,8 @@
 // The surface ladder in the landing's frames (docs/standards/ui.md "Surfaces", owner 19 Nov 2026;
 // ACA-1635), on today's frame grounds (ACA-2304, owner 26 Nov: "all screens should have white
 // background like the others"): no grey bar band, the frame and the stage on the Surface with one edge.
+// The mockup system (ACA-2527, owner 28 Nov; ui.md "Surfaces" item 5): a product frame is one ring
+// and no shadow; the floating tier carries the one shadow.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -12,10 +14,11 @@ const rule = (selector) => {
   return css.slice(at, css.indexOf("}", at));
 };
 
-test("a browser or window frame is a white surface with one ring and soft shadows", () => {
+test("a browser or window frame is a white surface with one ring and no shadow", () => {
   const frame = rule(".ld-browser");
   assert.match(frame, /background: var\(--surface\)/);
-  assert.match(frame, /box-shadow: var\(--fr-ring\), var\(--fr-shadow\)/);
+  assert.match(frame, /box-shadow: var\(--fr-ring\);/);
+  assert.doesNotMatch(frame, /--fr-shadow/);
 });
 
 test("the address bar is on the surface, not a grey band", () => {

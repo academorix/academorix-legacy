@@ -2788,6 +2788,13 @@ export type Board = {
       date?: string;
       chip?: CardsKanbanCardChip;
       moveFrom?: number;
+      next?: string;
+      activity?: Array<{
+        text: string;
+        when?: string;
+        _type: "kanbanActivity";
+        _key: string;
+      }>;
       _type: "kanbanCard";
       _key: string;
     }>;
@@ -5904,6 +5911,13 @@ export type VisualBoard = {
       date?: string;
       chip?: KanbanCardChip;
       moveFrom?: number;
+      next?: string;
+      activity?: Array<{
+        text: string;
+        when?: string;
+        _type: "kanbanActivity";
+        _key: string;
+      }>;
       _type: "kanbanCard";
       _key: string;
     }>;
@@ -6847,6 +6861,13 @@ export type ModuleFigureBoard = {
       date?: string;
       chip?: CardsKanbanCardChip;
       moveFrom?: number;
+      next?: string;
+      activity?: Array<{
+        text: string;
+        when?: string;
+        _type: "kanbanActivity";
+        _key: string;
+      }>;
       _type: "kanbanCard";
       _key: string;
     }>;
@@ -19674,6 +19695,13 @@ export type SiteSettings = {
       cardMoved?: string;
       cardDrop?: string;
       cardBack?: string;
+      owner?: string;
+      when?: string;
+      status?: string;
+      nextStep?: string;
+      activity?: string;
+      openRecord?: string;
+      escKey?: string;
     };
   };
   helpChat?: {
@@ -37169,6 +37197,13 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       cardMoved?: string;
       cardDrop?: string;
       cardBack?: string;
+      owner?: string;
+      when?: string;
+      status?: string;
+      nextStep?: string;
+      activity?: string;
+      openRecord?: string;
+      escKey?: string;
     };
   };
   helpChat?: {

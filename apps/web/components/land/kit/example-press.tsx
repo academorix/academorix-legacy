@@ -74,16 +74,24 @@ export function ExamplePress({
   className,
   children,
   label,
+  keys,
   onNote,
 }: {
   className?: string;
   children: ReactNode;
   /** A name when the visible text is not one (an icon), else the text names it. */
   label?: string;
+  /** The key the control answers to in the real product (`aria-keyshortcuts`, e.g. "Escape"). */
+  keys?: string;
   onNote: () => void;
 }) {
   return (
-    <Button aria-label={label} className={cn("ld-ex-press", className)} onPress={onNote}>
+    <Button
+      aria-keyshortcuts={keys}
+      aria-label={label}
+      className={cn("ld-ex-press", className)}
+      onPress={onNote}
+    >
       {children}
     </Button>
   );

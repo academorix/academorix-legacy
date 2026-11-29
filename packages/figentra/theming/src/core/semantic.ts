@@ -212,6 +212,77 @@ export const DARK_SHADOWS = {
   "overlay-shadow": "0 0 0 1px var(--border), 0 16px 32px -8px oklch(0 0 0 / 0.55)",
 } as const;
 
+/**
+ * The glass of the floating tier (docs/standards/ui.md 5e "Glass, on the floating tier only"): one recipe per
+ * mode, drawn only by the `glass` utility (css/roles.css; css/native.css for Uniwind). `ground` is mixed with
+ * transparent at `mix` percent under a `blur` and a `saturate`; `hi` is the percent of Chalk in the 1 px inner
+ * highlight; `edge` is the hairline. Light reads the live ground and separator, so an academy's colours carry
+ * through; dark is Night by name, so a bar over a Night section is one surface with it.
+ */
+export interface GlassRecipe {
+  /** The ground mixed in: the live `background` token, or Night by name. */
+  ground: "background" | "night";
+  /** Percent of the ground in the bar; the rest is transparent. */
+  mix: number;
+  blur: string;
+  saturate: string;
+  /** Percent of Chalk in the 1 px inner highlight; the rest is transparent. */
+  hi: number;
+  /** The hairline: the live `separator` token, or this percent of Chalk in Night. */
+  edge: "separator" | { chalkInNight: number };
+  /**
+   * The text colours on glass (`--glass-<token>`, put in place of `--<token>` by the utility): for
+   * each, this percent of the live token, the rest the live `foreground`. Light needs them: on a light
+   * bar with black passing under it the page's muted falls to 3.4:1, danger to 2.8:1 and link to
+   * 2.8:1, so each is drawn nearer the foreground until it reads at 4.5:1 over white, black, Ink and
+   * Volt. Dark keeps every token as it is (100).
+   */
+  text: Record<GlassTextToken, number>;
+}
+
+/**
+ * The text colours a glass part draws other than the foreground (which holds on its own): muted text
+ * (`text-muted`, HeroUI's descriptions and breadcrumbs), danger (`text-danger`, a danger menu row or
+ * an alert), and link (`text-link`, the current breadcrumb in the top bar). The utility puts
+ * `--glass-<token>` in place of each, so anything inside a glass part reads the glass's value.
+ */
+export const GLASS_TEXT_TOKENS = ["muted", "danger", "link"] as const;
+export type GlassTextToken = (typeof GLASS_TEXT_TOKENS)[number];
+
+export const GLASS: Record<ColorMode, GlassRecipe> = {
+  light: {
+    ground: "background",
+    mix: 72,
+    blur: "20px",
+    saturate: "1.6",
+    hi: 70,
+    edge: "separator",
+    text: { muted: 70, danger: 60, link: 60 },
+  },
+  dark: {
+    ground: "night",
+    mix: 88,
+    blur: "24px",
+    saturate: "1.5",
+    hi: 5,
+    edge: { chalkInNight: 8 },
+    text: { muted: 100, danger: 100, link: 100 },
+  },
+};
+
+/** The glass variables both theme files carry in both modes (docs/standards/theming.md section 4). */
+export const GLASS_VARIABLE_NAMES = [
+  "glass-ground",
+  "glass-mix",
+  "glass-blur",
+  "glass-saturate",
+  "glass-hi",
+  "glass-edge",
+  "glass-muted",
+  "glass-danger",
+  "glass-link",
+] as const;
+
 /** Non-colour variables every web/native theme block also carries (one even 1 px edge, C4: css/theme.css, css/native.css). */
 export const FIELD_CHROME = {
   "field-border-width": "1px",

@@ -2,6 +2,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { ArrowType } from "@academorix/domain";
 import { MagnifierMinus, MagnifierPlus } from "@gravity-ui/icons";
 import { Button, Tooltip } from "@heroui/react";
+import { clsx } from "clsx";
 
 import { Mark } from "@/components/platform/mark";
 import { useT } from "@/lib/i18n";
@@ -13,6 +14,9 @@ import { FIXTURE_PAINT } from "../pitch/realistic-paint";
  * Coach Studio v2 board overlay (plan §13): zoom out / in / Fit at the board's bottom end, and a
  * legend at its bottom start — what each token colour and arrow style means, in words beside
  * each swatch (colour is never the only signal). The swatches use the board's own content paint.
+ * Both float over the canvas, so they are glass (ui.md 5e "Glass, on the floating tier only",
+ * item 4); during a replay the canvas redraws every frame and a blur over it would too, so they
+ * turn solid.
  */
 const ARROWS: readonly [ArrowType, AcademorixMessageKey][] = [
   ["pass", "console.studio.board.tool.passArrow"],
@@ -28,19 +32,28 @@ const TOKENS = [
 
 export function BoardOverlay({
   zoomPercent,
+  replaying,
   onZoom,
   onFit,
 }: {
   zoomPercent: number;
+  /** The board is playing its steps: the canvas redraws, so the overlay is solid. */
+  replaying: boolean;
   onZoom(factor: number): void;
   onFit(): void;
 }) {
   const t = useT();
+  const material = replaying
+    ? "border border-separator bg-surface shadow-overlay"
+    : "glass is-floating border";
   return (
     <>
       <div
         aria-label={t("console.studio.v2.legend")}
-        className="pointer-events-auto absolute bottom-4 start-4 z-10 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-surface bg-surface/90 px-2.5 py-1.5 type-caption shadow-sm md:flex"
+        className={clsx(
+          "pointer-events-auto absolute bottom-4 start-4 z-10 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-surface px-2.5 py-1.5 type-caption md:flex",
+          material,
+        )}
         data-slot="studio-legend"
         role="group"
       >
@@ -73,7 +86,10 @@ export function BoardOverlay({
       </div>
       <div
         aria-label={t("console.studio.v2.zoom")}
-        className="pointer-events-auto absolute bottom-4 end-4 z-10 flex items-center gap-0.5 rounded-full bg-surface/90 p-0.5 shadow-sm"
+        className={clsx(
+          "pointer-events-auto absolute bottom-4 end-4 z-10 flex items-center gap-0.5 rounded-full p-0.5",
+          material,
+        )}
         data-slot="studio-zoom"
         role="group"
       >

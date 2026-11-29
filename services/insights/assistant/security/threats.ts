@@ -7,7 +7,7 @@
  * issues that must apply the same rule when they ship (W1–W6 build on this register).
  */
 
-export type ThreatId = "PI" | "EX" | "CD" | "SA" | "CS" | "RP" | "TI" | "SL";
+export type ThreatId = "PI" | "EX" | "CD" | "SA" | "CS" | "RP" | "TI" | "SL" | "RS";
 
 export interface ThreatControl {
   /** Path from services/insights/assistant, without the extension. */
@@ -191,5 +191,21 @@ export const THREATS: readonly Threat[] = [
     tests: ["security/safety-lines.test.ts", "security/red-team.test.ts", "agent/tools.test.ts"],
     wiredIn: [],
     nextIn: ["ACA-2719", "ACA-2721", "ACA-2722", "ACA-2731", "ACA-2736"],
+  },
+  {
+    id: "RS",
+    title: "Data residency",
+    boundary:
+      "An AI call sends an academy's data to a place the legal text and its region don't allow",
+    holds:
+      "Storage in the academy's region; inference only with approved providers in approved Regions; a channel only through a provider on the register, at a confirmed place, recorded by the academy; children only with the academy switch and the guardian's consent; an unknown region is refused.",
+    controls: [
+      { module: "residency", export: "aiResidencyVerdict" },
+      { module: "residency", export: "regionInferenceRoutes" },
+      { module: "residency", export: "channelRefusal" },
+    ],
+    tests: ["residency.test.ts", "agent/turn.test.ts", "policy/residency-api.test.ts"],
+    wiredIn: ["policy/residency-api"],
+    nextIn: ["ACA-2717", "ACA-2725", "ACA-2735", "ACA-2736", "ACA-2737", "ACA-2738", "ACA-2739"],
   },
 ];

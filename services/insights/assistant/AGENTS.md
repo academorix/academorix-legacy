@@ -97,6 +97,17 @@
   and ties them to the code. A new channel gets its consent text and its provider row there before its flag is switched
   on anywhere; never mark them approved, and never move `LEGAL_VERSION` without deciding the family consent re-ask
   (`FAMILY_CONSENT_VERSION` is built from it).
+- AI data residency (ACA-2747, `residency.ts`, threat RS): `aiResidencyVerdict` is the ONE decision for every AI
+  call — the academy's region is a registry id (unknown or unreadable = refused, nothing sent), the region is open
+  and the serving cell is that region (storage in the academy's region), our own model runs only on an approved
+  route (`LEGAL_AI_ROUTES` ∩ the region's processor policy; never a copy of either), a channel message passes only
+  through a provider on the processor register at a confirmed place that the academy recorded
+  (`assistant_channel_providers`; a changed provider or place pauses the channel), and a child's data needs the
+  academy's switch and the guardian's AI consent. Callers use `policy/residency-api.ts`: `assertAiResidency` (chat
+  turns, `chat.ts`, `run.ts`), `residencyRefusal` (every chat-agent tool call via `TurnDeps.residency`, every MCP
+  message). A new AI entry point, channel adapter or brief calls one of them (a channel passes `{ channel }`); a
+  new channel's provider joins `processors.ts` before its channel can be recorded. The admin's "where AI data goes"
+  view and the provider records are behind `ai.policies` (off everywhere); the check itself never is.
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —
   the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
   own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card
@@ -160,4 +171,5 @@
 | Saved AI guides (`ai.guides`, on from launch): title, steps (route ids, guide anchor names, label keys, one short line each), app, the curator's user id | `assistant_saved_guides` (`guides.ts`, `8_saved_guides.up.sql`; RLS ENABLE + FORCE) | internal | every member of the academy reads them, narrowed to steps they may follow; owners / admins save (`settings.tenant.edit`, after review; audited `assistant.guide_saved` with id, app, step count); anchors checked against the manifest and lines against special-category words on save; no record ids or children's names; `created_by` cleared on the member's erasure; erased with the academy |
 | Platform tours (ACA-1540, move 3; no flag): the walkthroughs Ops manages for every academy and app: console section stories, mobile stories, What's new highlights and the welcome tour — slides (words in English and Arabic, one brand illustration name per slide, scene and spotlight keys, an optional call to action), audience roles, order, on / off, the operator who saved it | `assistant_platform_guides` (`guides-platform.ts`, `15_platform_guides.up.sql`; GLOBAL by design: no tenant, code-enforced) | internal | no personal data; served enabled-only to any signed-in person of an academy (`GET /assistant/guides/platform`, presentation only: the apps still check module, role and route); written only by operators holding `platform_config` with a fresh second factor and a reason (`/assistant/operator/guides/*`, tagged `operator-system`), each change in the operator trail with field names only, never the words; pictures checked against the brand illustration set (shapes, never words), spotlights against the guide map; the code catalogues are the seed (`pnpm tours:seed:gen`) and the fallback, a reset deletes the row |
 | UI actions (`ai.uiTools`, on in staging; production waits for the owner's signature on the AI addendum): action name, resolved route id / record id + label, the app's status word | memory only (the turn's state, 15 minutes while paused) | internal | the caller only; the model sees action names, handles and status words, never page content; no audit row (a UI action changes no record) |
+| AI chat channel provider records (ACA-2747, `ai.policies`, off everywhere): channel, processor register key, the register's place when recorded, the recording member's id and time | `assistant_channel_providers` (`policy/residency-api.ts`, `17_channel_providers.up.sql`; RLS ENABLE + FORCE) | internal | owners / admins read (`settings.tenant.view` / `.edit`) and write (`settings.tenant.edit`); audited `assistant.channel_provider_recorded` / `_removed` (channel, key, place; never a message, number or person); no message content, sender id or child; erased with the academy |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); backfilled from requests, waitlist and drafts (migration 3) |

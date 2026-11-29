@@ -239,6 +239,38 @@ write their own copy.
   off).
 - **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2721, ACA-2722, ACA-2731, ACA-2736.
 
+### RS. Data residency
+
+Added by ACA-2747 (wave W2), per legal v2.2 as the owner ruled it on ACA-2623 ("AI processing by our approved AI
+providers in the EU or US, with consent").
+
+- **Threat:** An AI call sends an academy's data somewhere the legal text in force and the academy's region don't
+  allow: a model in an unapproved provider or Region, a conversation stored outside the academy's region, a chat
+  channel whose provider nobody listed or confirmed, or a child's data without the academy's switch and the
+  guardian's consent. An academy whose region can't be read is the worst case: nobody knows where its data may go.
+- **What must hold:**
+  - the academy's data region is a registry id; anything else, an unreadable answer included, is refused;
+  - storage in the academy's region: the region is open and the serving cell is that region;
+  - inference only with approved providers in approved Regions: the legal allow-list (`LEGAL_AI_ROUTES`) narrowed
+    by the region's processor policy;
+  - a channel message passes only through a provider on the processor register, at a confirmed place, that the
+    academy recorded; a provider or place that changed pauses the channel until the academy records it again;
+  - children: the academy's AI switch on and every child's guardian AI consent.
+- **Controls:**
+  - `aiResidencyVerdict` (`residency.ts`): the one pure decision, in that order. Callers never decide on their own.
+  - `regionInferenceRoutes`: the approved routes for a region and a legal version.
+  - `channelRefusal`: the channel rule against the processor register and the academy's record.
+  - `policy/residency-api.ts`: `assertAiResidency` and `residencyRefusal` read the region (tenancy, for the session's
+    tenant; unreadable is `unknown`) and the records (RLS), and act on the verdict.
+- **Tests:** `residency.test.ts` (every rule, every surface, region unknown refused), `agent/turn.test.ts` (no tool
+  call and no approved write when residency refuses), `policy/residency-api.test.ts` (the session's region, refusal
+  paths, tenant isolation of the records).
+- **Applied today:** every chat turn and its tool calls (`chat-agent.ts`, `agent/turn.ts`), the legacy chat
+  (`chat.ts`), card runs (`run.ts`) and every MCP message (`mcp.ts`).
+- **Must apply:** ACA-2717 (channel adapter: `{ channel }` on every inbound and outbound message), ACA-2725 (MCP
+  server module), ACA-2735, ACA-2737, ACA-2738, ACA-2739 (each channel; its provider joins the register first),
+  ACA-2736 (the morning brief, with its children counts).
+
 ## 3. Field classes the tools may return
 
 The rule "no free text written by others" needs a line between free text and labels.

@@ -513,6 +513,17 @@ export const ID_PREFIX = {
   mediadayPortrait: "mdp",
   /** Media day: one status change of a portrait job (append-only trail). */
   mediadayPortraitEvent: "mde",
+  // --- Showcase: the academy's studio (services/comms/showcase; module flag `showcase`) ---
+  /** Showcase: one Piece (a layered design: pictures, words, formats, destinations). */
+  showcasePiece: "shp",
+  /** Showcase: one picture a Piece uses (a media library item, by id). */
+  showcaseSource: "shs",
+  /** Showcase: one render job (one format of one Piece, in one language). */
+  showcaseJob: "shj",
+  /** Showcase: one rendered output (a `showcase_output` file). */
+  showcaseOutput: "sho",
+  /** Showcase: one hand-off still owed after a take-down (community removal, files hide). */
+  showcaseHandoff: "shh",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

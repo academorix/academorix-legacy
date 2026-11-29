@@ -22,6 +22,13 @@
   to that. Any future exception needs its own CTO ruling recorded on FIG-88 before it is added to
   the allow-list.
 - These tables move to 049 settings-framework; keep `layerFlags` the single resolution function.
+- `GET /internal/deploy/migrations` (ACA-2851, CTO 29 Nov 2026, FIG-88) is the deploy guard's only window on the
+  databases, so no deploy path holds a database credential. `deploy-databases.ts` references every database by name
+  for its two constant SELECTs over `public.schema_migrations` and for nothing else: never import it anywhere but
+  `deploy-guard.ts`, never add a statement, never return more than versions, highest and dirty.
+  `deploy-migrations.test.ts` fails on a new database not listed there, a second reader of `DeployGuardToken` or its
+  header, or any other SQL. The token is read only through `configuredToken()` (readAppSecret) and compared in constant
+  time; the audit line never carries it.
 
 ## PII
 

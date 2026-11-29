@@ -348,33 +348,87 @@ Three layers stop that:
 
 1. **Merge time**: `pnpm migrations:check` (verify, CI "Repository checks", box-green gate step) refuses a branch that
    adds a migration at or below its base's highest for that database. Trains renumber on rebase.
-2. **Deploy time, the safety net**: `ci/scripts/migration-deploy-guard.mjs` is a BLOCKING step before every backend
-   roll: `backend.yml` (deploy job, staging / dev / prod and rollbacks), `tools/box/academorix-deploy` (box staging and
+2. **Deploy time, the safety net**: `ci/scripts/migration-deploy-guard.mjs` runs before every backend roll:
+   `backend.yml` (deploy job, staging / dev / prod and rollbacks), `tools/box/academorix-deploy` (box staging and
    production) and `tools/scripts/deploy-backend.sh` (by hand). It reads the deployed revision from the environment's
-   own `https://<env>-academorix-xt52.encr.app/health` and each database's applied version READ-ONLY
-   (`encore db conn-uri <db> --env <env>` with the read role; `psql` with `default_transaction_read_only=on` and two
-   SELECTs). It refuses the roll when the release holds a migration at or below an applied version that the deployed
-   revision does not have, naming service, file and applied version. It fails closed: no key, no CLI, an unreadable
-   `/health` or database, a dirty `schema_migrations`, a migration folder it cannot map: each refuses; it never skips.
-   A database the deployed revision does not declare at all is new and allowed (Encore creates it and runs every file).
+   `<base>/health` and every database's applied migration versions with ONE `GET <base>/internal/deploy/migrations`
+   (config service, `services/platform/config/deploy-guard.ts`), and flags a release holding a migration at or below
+   an applied version that the deployed revision does not have, naming service, file and applied version. `<base>` is
+   `DEPLOY_GUARD_BASE_URL` when set (an https origin; a variable of each GitHub Environment, never repository-wide), else `https://<env>-academorix-xt52.encr.app`.
    Local use: `pnpm migrations:guard --dry-run --env <env> --release <sha> [--deployed-sha <sha>] [--applied file.json]`
    (the two hand-given inputs are refused without `--dry-run`).
 3. **Sweep**: `pnpm migrations:sweep` reports duplicates and "below deployed" across development and the branches on
    their way, before they board.
 
-**Owner steps before this lands (values stay with the owner; names only here).** The guard reads with an Encore auth key,
-not the rollout's OAuth client, and until the key is placed it refuses every roll:
+**No database credential (CTO 29 Nov 2026, FIG-88).** Neither box 1 nor CI holds a database credential, and the guard
+runs no Encore CLI and no `psql`. The endpoint answers, per database, the versions Encore recorded in
+`public.schema_migrations`, the highest and the dirty flag, nothing else (`{ "databases": [{ name, state, versions,
+highest, dirty }] }`; Encore keeps one row, the last applied, so `versions` is that one number today). It reads with two
+constant SELECTs and is `sensitive` (no header or answer in Encore traces). It accepts only `X-Deploy-Guard-Token`,
+compared in constant time with the Encore secret `DeployGuardToken` (read through `readAppSecret`; no other endpoint
+reads that secret or that header). Unset (or shorter than 32 characters), missing or wrong: `404`, before any database
+is read. Every call writes one audit line (`audit deploy.migrations.read`: outcome, reason, database counts, revision;
+never a token) to the config service's log, and every address is limited to 30 calls a minute.
 
-- create an Encore auth key for app `academorix-xt52` (Encore app settings, Auth Keys);
-- store it as `ENCORE_AUTH_KEY` in the GitHub Environments `staging`, `production` and `dev`, in Infisical
-  `staging:/box/deploy` and `prod:/box/deploy` (the box deploy reads it through `encore-login --auth-key`), and in
-  Infisical `staging:/ci` (the hand deploy);
-- on box 1, install the guard next to the deploy tool: `ci/scripts/migration-deploy-guard.mjs` and
-  `ci/scripts/migration-order-lib.mjs` into `/usr/local/lib/academorix-deploy/`, the updated `tools/box/encore-login`
-  over the installed one, and make `node`, `encore` and `psql` reachable on `/usr/local/bin:/usr/bin:/bin` for the
-  `academorix-deploy` user (an Encore daemon of that user started before the key existed must be restarted once).
+**Advisory, then blocking: the one switch.** `ci/migration-guard.json` (`{"mode": "advisory" | "blocking"}`) in the
+RELEASE being rolled out decides, for CI, the box and the hand deploy alike. A release without the file is advisory; a
+file the guard cannot read is blocking.
 
-Until then Lukas keeps the land order by hand (ACA-736's safety 19 lands after 22c's 15/16 and paper-consent's 17/18
+- **advisory** (the default, and the setting today): every problem, including anything the guard cannot read (no
+  token, a `404`, an unreadable `/health`), is printed as `WARNING (advisory; blocking mode would refuse)` (a GitHub
+  annotation in Actions) and the roll goes on (exit 0). On the box, a guard or token reader that is not installed, or
+  a token that cannot be read, is logged as `MIGRATION GUARD WARNING (advisory)` and the roll goes on.
+- **blocking**: every problem REFUSES the roll (exit 1) and it fails closed: no token, a `404` (token unset on the
+  environment or not matching), an unreadable `/health` or endpoint, a database the endpoint could not read, a dirty
+  `schema_migrations`, a deployed revision git does not have, a migration folder it cannot map. On the box a guard
+  that is not installed refuses too.
+
+**The flip to blocking** (one reviewed commit, after all of the below):
+
+1. the endpoint is live on staging and production: a release with this change has rolled out to both;
+2. the owner steps below are done, and the last deploy of each environment logged the guard reading every database
+   (`… (safety): applied <n>` lines, no `404`, no warning other than real findings);
+3. box 1 has the three files installed (below) and logged `MIGRATION GUARD OK … (mode advisory)`;
+4. change `"mode": "advisory"` to `"mode": "blocking"` in `ci/migration-guard.json`, land it through review, and roll it
+   out: from that release on every path refuses. Rolling back to a release from before the flip (or before the file
+   existed) is advisory again, by design: the release decides.
+
+**Owner steps (values stay with the owner; names only here).** They do not block landing; they are needed before the
+guard can read anything and before the flip:
+
+- generate one token per environment (`openssl rand -base64 32`, 32+ characters) and store it in Infisical as
+  `DeployGuardToken` under `/services/backend` (dev, staging, prod; synced to Encore by `tools/scripts/secrets/sync.sh`:
+  dev `type:local,dev,pr`, `staging-gcp`, `production-gcp`) and, with the SAME value per environment, as
+  `DEPLOY_GUARD_TOKEN` under `/ci` (synced to the GitHub Environments `dev`, `staging`, `production`; the hand deploy
+  reads `<env>:/ci`) and under `/box/deploy` (staging and prod: box 1 reads it at run time through `deploy-guard-env`).
+  Encore refuses to deploy a release that declares a secret with no value, so `DeployGuardToken` must exist in every
+  Encore environment before this release rolls out (a throw-away value shorter than 32 characters keeps the endpoint
+  closed: it answers `404`);
+- box 1: install `ci/scripts/migration-deploy-guard.mjs`, `ci/scripts/migration-order-lib.mjs` and
+  `tools/box/deploy-guard-env` (executable) into `/usr/local/lib/academorix-deploy/`, with `node` and `jq` on
+  `/usr/local/bin:/usr/bin:/bin` for the `academorix-deploy` user, plus the updated `tools/box/academorix-deploy`. Nothing
+  else: no Encore auth key, no `encore` or `psql` for the guard, and `encore-login` is unchanged.
+
+**Out of the threat model (notes).**
+
+- The config service now holds a reference to every database (`deploy-databases.ts`, `SQLDatabase.named`), used only
+  for the two SELECTs (a test holds it to that). Its runtime role can therefore connect to the medical and safety
+  databases; restrictive RLS still applies to their tables, and the endpoint never reads one. A change to config gets
+  the same review weight as one to those services.
+- `encore-affected` now counts config's test as reaching every database, so a migration change anywhere also runs
+  config's tests.
+- The mode is read from the release, so a release can switch itself back to advisory: that is a reviewed change, and
+  the merge-time gate (layer 1) still runs on it.
+- On the box, the installed guard copy (not the release's) runs; reinstall it with each guard change.
+- The token reaches a host named only by `DEPLOY_GUARD_BASE_URL` or Encore's own environment URL, over https, with
+  redirects refused. Anyone holding the token learns migration numbers only.
+- The audit line goes to the config service's log, not to an academy's audit log (the call has no tenant).
+- Rolling forward after a rollback, and retrying after a rollout that applied migrations and then failed, is still
+  read as "unapplied at or below applied" until wave c2 compares file by file against the applied set (ACA-2851 r2 c2).
+- Window B folder moves, edits to applied migrations, deploy paths outside the repo (Encore previews, dashboard
+  deploys, `git push encore`) and concurrent rolls are unchanged from round 1 (see the ACA-2851 report).
+
+Until the flip to blocking, Lukas keeps the land order by hand (ACA-736's safety 19 lands after 22c's 15/16 and paper-consent's 17/18
 have deployed; the safety-15 branches renumber before boarding).
 
 ## 9. Landing a branch: `pnpm regen:landing`

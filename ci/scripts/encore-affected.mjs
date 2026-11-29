@@ -137,6 +137,8 @@ export const ALWAYS = [
   "platform/ai/sensitive-endpoints.test.ts",
   "platform/audit/catalog-coverage.test.ts",
   "platform/config/catalog-coverage.test.ts",
+  // Holds the deploy guard's database list to every `new SQLDatabase` and its token to one reader (ACA-2851).
+  "platform/config/deploy-migrations.test.ts",
   "platform/config/sentinel.test.ts",
   "platform/iam/catalog-coverage.test.ts",
   // Pins the sender class at every send call site, including the family invite in academy/people.

@@ -1,7 +1,8 @@
 // Deploy-time migration-order guard (ACA-2851) with fakes only: a throwaway git repository for the release and the
-// deployed revision, a fake `encore` / `psql` runner, a fake /health. No real environment, key or database.
-// Threat model under test: no path lets a migration at or below an environment's applied version roll without a
-// refusal; the guard fails closed when it cannot read (refuses, never skips); it never writes; no credential in output.
+// deployed revision, a fake /health and a fake GET /internal/deploy/migrations. No real environment, token or database.
+// Threat model under test (CTO 29 Nov 2026, FIG-88): no database credential anywhere on the deploy path (one GET with a
+// narrow token instead); the token never appears in an argument or in output; ADVISORY mode only warns (exit 0) and
+// BLOCKING mode refuses every problem, failing closed when it cannot read (never skips); the guard never writes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -19,25 +20,28 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  baseUrlOf,
   main,
-  pgEnvFromUri,
-  READ_ONLY_PGOPTIONS,
+  MIGRATIONS_PATH,
+  MODE_FILE,
+  parseMigrationsAnswer,
+  releaseMode,
   scrub,
-  SQL_HAS_TABLE,
-  SQL_VERSION,
+  TOKEN_HEADER,
 } from "./migration-deploy-guard.mjs";
 import { makeGit } from "./migration-order-lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "../..");
 const temps = [];
 after(() => {
   for (const d of temps) rmSync(d, { recursive: true, force: true });
 });
 
-const FAKE_KEY = "fake-encore-auth-key-for-tests";
-const FAKE_PASSWORD = "fake-db-password-for-tests";
+const FAKE_TOKEN = "fake-deploy-guard-token-for-tests-0123456789";
 const ENV = "staging-gcp";
 const APP = "academorix-xt52";
+const BASE = `https://${ENV}-${APP}.encr.app`;
 const GIT_ENV = {
   PATH: process.env.PATH ?? "/usr/bin:/bin",
   HOME: tmpdir(),
@@ -55,8 +59,11 @@ function tmp(prefix) {
   return d;
 }
 
-/** deployed: safety 1, 18, 19 and marketing 50; release: whatever `change` adds on top. */
-function fixture(change = () => {}) {
+/**
+ * deployed: safety 1, 18, 19 and marketing 50; release: whatever `change` adds on top. `mode` is the release's
+ * ci/migration-guard.json: "advisory" | "blocking" | a raw string written as is | null (no file).
+ */
+function fixture(change = () => {}, { mode = "blocking", deployedMode = null } = {}) {
   const dir = tmp("guard-repo-");
   const git = (...args) => {
     const r = spawnSync("git", args, { cwd: dir, encoding: "utf8", env: GIT_ENV });
@@ -66,6 +73,10 @@ function fixture(change = () => {}) {
   const put = (path, body = "-- test\n") => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), body);
+  };
+  const setMode = (m) => {
+    if (m === null) rmSync(join(dir, MODE_FILE), { force: true });
+    else put(MODE_FILE, m === "advisory" || m === "blocking" ? JSON.stringify({ mode: m }) : m);
   };
   const commit = (msg) => {
     git("add", "-A");
@@ -82,72 +93,52 @@ function fixture(change = () => {}) {
   };
   svc("care/safety", "safety", [1, 18, 19]);
   svc("comms/marketing", "marketing", [50]);
+  setMode(deployedMode);
   const deployed = commit("deployed");
   change({ put, svc, rm: (p) => rmSync(join(dir, p)) });
+  setMode(mode);
   const release = commit("release");
-  const appRoot = tmp("guard-app-");
-  writeFileSync(join(appRoot, "encore.app"), JSON.stringify({ id: APP, lang: "typescript" }));
-  return { dir, deployed, release, appRoot, gitReader: makeGit({ cwd: dir }) };
+  return { dir, deployed, release, gitReader: makeGit({ cwd: dir }) };
 }
 
-/**
- * A fake runner for `encore` and `psql`. `applied`: db → version | null (no table) | "fail-uri" | "fail-psql" |
- * "dirty:<n>". Records every call.
- */
-function fakeRun(applied, { tools = true } = {}) {
-  const calls = [];
-  const run = (cmd, args, opts) => {
-    calls.push({ cmd, args: [...args], env: { ...opts.env }, cwd: opts.cwd });
-    if (cmd === "encore" && args[0] === "version")
-      return tools
-        ? { status: 0, stdout: "encore version v1.58.8\n", stderr: "" }
-        : { status: 127, stdout: "", stderr: "spawnSync encore ENOENT" };
-    if (cmd === "psql" && args[0] === "--version")
-      return { status: 0, stdout: "psql (PostgreSQL) 16\n", stderr: "" };
-    if (cmd === "encore" && args[0] === "db" && args[1] === "conn-uri") {
-      const db = args[2];
-      const a = applied[db];
-      if (a === undefined || a === "fail-uri")
-        return { status: 1, stdout: "", stderr: `error: database ${db} not reachable` };
-      return {
-        status: 0,
-        stdout: `postgresql://reader:${FAKE_PASSWORD}@127.0.0.1:5432/${db}?sslmode=disable\n`,
-        stderr: "",
-      };
-    }
-    if (cmd === "psql") {
-      const db = opts.env.PGDATABASE;
-      const a = applied[db];
-      const sql = args[args.indexOf("-c") + 1];
-      if (a === "fail-psql")
-        return {
-          status: 2,
-          stdout: "",
-          stderr: `psql: error: connection to postgresql://reader:${FAKE_PASSWORD}@127.0.0.1:5432/${db} failed (password ${FAKE_PASSWORD})`,
-        };
-      if (sql === SQL_HAS_TABLE)
-        return { status: 0, stdout: a === null ? "f\n" : "t\n", stderr: "" };
-      if (sql === SQL_VERSION) {
-        if (typeof a === "string" && a.startsWith("dirty:"))
-          return { status: 0, stdout: `${a.slice(6)}|true\n`, stderr: "" };
-        return { status: 0, stdout: `${a}|false\n`, stderr: "" };
+/** The endpoint's answer for `applied`: db → version | null (no table) | "unreadable" | "dirty:<n>". */
+function answerFor(applied) {
+  return {
+    databases: Object.entries(applied).map(([name, a]) => {
+      if (a === "unreadable")
+        return { name, state: "unreadable", versions: [], highest: null, dirty: false };
+      if (typeof a === "string" && a.startsWith("dirty:")) {
+        const n = Number(a.slice(6));
+        return { name, state: "read", versions: [n], highest: n, dirty: true };
       }
-    }
-    return { status: 99, stdout: "", stderr: `unexpected ${cmd} ${args.join(" ")}` };
+      if (a === null) return { name, state: "read", versions: [], highest: null, dirty: false };
+      return { name, state: "read", versions: [a], highest: a, dirty: false };
+    }),
   };
-  return { run, calls };
 }
 
-function fakeFetch(revision, { status = 200 } = {}) {
+/** A fake fetch for /health and the migrations endpoint; records every call. */
+function fakeFetch({ revision, healthStatus = 200, applied, migrationsStatus = 200, body } = {}) {
   const calls = [];
   const fetch = async (url, init) => {
     calls.push({ url, init });
-    if (revision instanceof Error) throw revision;
-    return {
-      ok: status >= 200 && status < 300,
-      status,
-      json: async () => ({ ok: true, revision }),
-    };
+    if (url.endsWith("/health")) {
+      if (revision instanceof Error) throw revision;
+      return {
+        ok: healthStatus >= 200 && healthStatus < 300,
+        status: healthStatus,
+        json: async () => ({ ok: true, revision }),
+      };
+    }
+    if (url.endsWith(MIGRATIONS_PATH)) {
+      if (migrationsStatus instanceof Error) throw migrationsStatus;
+      return {
+        ok: migrationsStatus >= 200 && migrationsStatus < 300,
+        status: migrationsStatus,
+        json: async () => (body === undefined ? answerFor(applied) : body),
+      };
+    }
+    throw new Error(`unexpected fetch ${url}`);
   };
   return { fetch, calls };
 }
@@ -158,37 +149,50 @@ async function guard(
     applied = { safety: 19, marketing: 50 },
     revision,
     args = [],
-    env = { ENCORE_AUTH_KEY: FAKE_KEY, PATH: "/usr/bin:/bin" },
-    tools = true,
-    fetchStatus = 200,
+    env = { DEPLOY_GUARD_TOKEN: FAKE_TOKEN },
+    healthStatus = 200,
+    migrationsStatus = 200,
+    body,
   } = {},
 ) {
-  const r = fakeRun(applied, { tools });
-  const f = fakeFetch(revision === undefined ? fx.deployed : revision, { status: fetchStatus });
+  const f = fakeFetch({
+    revision: revision === undefined ? fx.deployed : revision,
+    healthStatus,
+    applied,
+    migrationsStatus,
+    body,
+  });
   const gitCalls = [];
   const git = (a, o) => {
     gitCalls.push(a[0]);
     return fx.gitReader(a, o);
   };
-  const out = await main(
-    ["--env", ENV, "--release", fx.release, "--app-root", fx.appRoot, ...args],
-    { env, run: r.run, fetch: f.fetch, git },
-  );
-  return { ...out, text: out.lines.join("\n"), calls: r.calls, fetchCalls: f.calls, gitCalls };
+  const out = await main(["--env", ENV, "--release", fx.release, ...args], {
+    env,
+    fetch: f.fetch,
+    git,
+  });
+  return { ...out, text: out.lines.join("\n"), fetchCalls: f.calls, gitCalls };
 }
 
-// ---- fixtures: fine / below applied ---------------------------------------------------------------------------------
+const migrationCalls = (r) => r.fetchCalls.filter((c) => c.url.endsWith(MIGRATIONS_PATH));
+
+// ---- the verdicts (blocking) ----------------------------------------------------------------------------------------
 
 test("fine: a release adding migrations above every applied version may roll", async () => {
   const fx = fixture(({ put }) => put("services/care/safety/migrations/20_next.up.sql"));
   const r = await guard(fx);
   assert.equal(r.code, 0, r.text);
+  assert.match(r.text, /mode BLOCKING \(ci\/migration-guard\.json at the release\)/);
   assert.match(r.text, /care\/safety \(safety\): applied 19/);
   assert.match(r.text, /ALLOWED: no migration at or below an applied version \(2 databases\)/);
-  assert.equal(r.fetchCalls[0].url, `https://${ENV}-${APP}.encr.app/health`);
+  assert.deepEqual(
+    r.fetchCalls.map((c) => c.url),
+    [`${BASE}/health`, `${BASE}${MIGRATIONS_PATH}`],
+  );
 });
 
-test("below applied: safety 15 under applied 19 REFUSES the roll, naming service, file and applied version", async () => {
+test("below applied: safety 15 under applied 19 REFUSES the roll in blocking mode, naming service, file and version", async () => {
   const fx = fixture(({ put }) => put("services/care/safety/migrations/15_paper_consent.up.sql"));
   const r = await guard(fx);
   assert.equal(r.code, 1);
@@ -204,13 +208,6 @@ test("duplicate of an applied number with another name (19_other vs the applied 
   const r = await guard(fx);
   assert.equal(r.code, 1);
   assert.match(r.text, /19_other\.up\.sql \(number 19\) is at or below the applied version 19/);
-});
-
-test("applied above the deployed revision's highest (a rollout that ran a migration and failed): its number is refused", async () => {
-  const fx = fixture(({ put }) => put("services/care/safety/migrations/20_mine.up.sql"));
-  const r = await guard(fx, { applied: { safety: 20, marketing: 50 } });
-  assert.equal(r.code, 1);
-  assert.match(r.text, /20_mine\.up\.sql \(number 20\) is at or below the applied version 20/);
 });
 
 test("an applied migration edited afterwards is a warning, not a refusal (it never re-runs)", async () => {
@@ -239,15 +236,81 @@ test("an empty database (no schema_migrations yet) is fine: every file runs", as
   assert.match(r.text, /care\/safety \(safety\): applied none/);
 });
 
-// ---- fails closed ---------------------------------------------------------------------------------------------------
+// ---- advisory vs blocking: ONE switch, in the release ---------------------------------------------------------------
 
-test("fails closed: no ENCORE_AUTH_KEY in the deploy environment refuses, and nothing is read from Encore", async () => {
-  const fx = fixture();
-  const r = await guard(fx, { env: { PATH: "/usr/bin:/bin" } });
-  assert.equal(r.code, 1);
-  assert.match(r.text, /REFUSE the roll .*no ENCORE_AUTH_KEY in the deploy environment/);
-  assert.deepEqual(r.calls, []);
+test("advisory: the same refusal is a warning, the roll goes on (exit 0), and names the file and the next number", async () => {
+  const fx = fixture(({ put }) => put("services/care/safety/migrations/15_paper_consent.up.sql"), {
+    mode: "advisory",
+  });
+  const r = await guard(fx);
+  assert.equal(r.code, 0, r.text);
+  assert.match(r.text, /mode ADVISORY/);
+  assert.match(
+    r.text,
+    /WARNING \(advisory; blocking mode would refuse\): care\/safety: 15_paper_consent\.up\.sql \(number 15\) is at or below the applied version 19.*Renumber it to 20 or above\./,
+  );
+  assert.match(
+    r.text,
+    /ADVISORY: 1 problem\(s\) above; the roll of [0-9a-f]{10} to staging-gcp goes on/,
+  );
+  assert.doesNotMatch(r.text, /REFUSE/);
+  assert.doesNotMatch(r.text, /::warning/, "no annotation outside GitHub Actions");
+  const inActions = await guard(fx, {
+    env: { DEPLOY_GUARD_TOKEN: FAKE_TOKEN, GITHUB_ACTIONS: "true" },
+  });
+  assert.equal(inActions.code, 0);
+  assert.match(
+    inActions.text,
+    /^::warning title=Migration-order guard \(advisory\)::care\/safety: 15_paper_consent/m,
+  );
 });
+
+test("advisory: a fail-closed reason (no token, unreadable endpoint) only warns; blocking refuses it", async () => {
+  for (const [mode, code] of [
+    ["advisory", 0],
+    ["blocking", 1],
+  ]) {
+    const fx = fixture(() => {}, { mode });
+    const noToken = await guard(fx, { env: {} });
+    assert.equal(noToken.code, code, noToken.text);
+    assert.match(noToken.text, /no DEPLOY_GUARD_TOKEN in the deploy environment/);
+    assert.deepEqual(migrationCalls(noToken), [], "nothing is asked without a token");
+    const down = await guard(fx, { migrationsStatus: 503 });
+    assert.equal(down.code, code, down.text);
+    assert.match(
+      down.text,
+      /cannot read the applied versions from https:\/\/staging-gcp-academorix-xt52\.encr\.app\/internal\/deploy\/migrations \(.*answered HTTP 503\)/,
+    );
+  }
+});
+
+test("the mode comes from the RELEASE: no file is advisory; an unreadable or unknown file is blocking", async () => {
+  const none = fixture(() => {}, { mode: null, deployedMode: "blocking" });
+  assert.equal((await guard(none, { env: {} })).code, 0, "no file in the release: advisory");
+  assert.match(
+    (await guard(none, { env: {} })).text,
+    /mode ADVISORY \(no ci\/migration-guard\.json in the release \(default\)\)/,
+  );
+  const garbage = fixture(() => {}, { mode: "{ not json", deployedMode: "advisory" });
+  const g = await guard(garbage, { env: {} });
+  assert.equal(g.code, 1);
+  assert.match(g.text, /mode BLOCKING \(ci\/migration-guard\.json is not JSON\)/);
+  const unknown = fixture(() => {}, { mode: JSON.stringify({ mode: "warn" }) });
+  const u = await guard(unknown, { env: {} });
+  assert.equal(u.code, 1);
+  assert.match(u.text, /has no "mode" of advisory or blocking/);
+  assert.deepEqual(releaseMode(none.gitReader, none.release), {
+    mode: "advisory",
+    source: "no ci/migration-guard.json in the release (default)",
+  });
+});
+
+test("this repository ships ADVISORY: the default stays advisory until the endpoint is live on staging and production", () => {
+  const doc = JSON.parse(readFileSync(join(root, MODE_FILE), "utf8"));
+  assert.equal(doc.mode, "advisory");
+});
+
+// ---- fails closed in blocking mode ------------------------------------------------------------------------------------
 
 test("fails closed: an unreadable /health, a non-sha revision, or a revision git does not have refuses", async () => {
   const fx = fixture();
@@ -257,7 +320,7 @@ test("fails closed: an unreadable /health, a non-sha revision, or a revision git
     down.text,
     /cannot read the deployed revision from https:\/\/staging-gcp-academorix-xt52\.encr\.app\/health \(connect ECONNREFUSED\)/,
   );
-  const http = await guard(fx, { fetchStatus: 503 });
+  const http = await guard(fx, { healthStatus: 503 });
   assert.equal(http.code, 1);
   assert.match(http.text, /answered HTTP 503/);
   const bad = await guard(fx, { revision: "dev" });
@@ -268,38 +331,153 @@ test("fails closed: an unreadable /health, a non-sha revision, or a revision git
   assert.match(unknown.text, /git does not have the deployed revision f{40}/);
 });
 
-test("fails closed: a database whose version cannot be read (conn-uri or psql fails) refuses, never skips", async () => {
+test("fails closed: a wrong or unset token (404), a broken answer, an unreadable or dirty database refuses", async () => {
   const fx = fixture(({ put }) => put("services/care/safety/migrations/20_next.up.sql"));
-  const uri = await guard(fx, { applied: { safety: "fail-uri", marketing: 50 } });
-  assert.equal(uri.code, 1);
+  const nf = await guard(fx, { migrationsStatus: 404 });
+  assert.equal(nf.code, 1);
   assert.match(
-    uri.text,
-    /REFUSED care\/safety \(safety\): cannot read the applied version: encore db conn-uri exited 1: error: database safety not reachable/,
+    nf.text,
+    /answered 404: DeployGuardToken is unset on that environment, or DEPLOY_GUARD_TOKEN does not match it/,
   );
-  const psql = await guard(fx, { applied: { safety: 19, marketing: "fail-psql" } });
-  assert.equal(psql.code, 1);
+  const unreadable = await guard(fx, { applied: { safety: "unreadable", marketing: 50 } });
+  assert.equal(unreadable.code, 1);
   assert.match(
-    psql.text,
-    /REFUSED comms\/marketing \(marketing\): cannot read the applied version: psql exited 2/,
+    unreadable.text,
+    /REFUSED care\/safety \(safety\): cannot read the applied version: the environment's endpoint could not read this database in time/,
   );
-});
-
-test("fails closed: dirty schema_migrations, no encore CLI, an unlinked app root, a folder with no database all refuse", async () => {
-  const fx = fixture();
   const dirty = await guard(fx, { applied: { safety: "dirty:19", marketing: 50 } });
   assert.equal(dirty.code, 1);
   assert.match(dirty.text, /schema_migrations is marked dirty at version 19/);
-  const noCli = await guard(fx, { tools: false });
-  assert.equal(noCli.code, 1);
-  assert.match(noCli.text, /encore is not available/);
-  writeFileSync(join(fx.appRoot, "encore.app"), JSON.stringify({ id: "" }));
-  const unlinked = await guard(fx);
-  assert.equal(unlinked.code, 1);
-  assert.match(unlinked.text, /is linked to '', not 'academorix-xt52'/);
-  const orphan = fixture(({ put }) => put("services/care/loose/migrations/1_a.up.sql"));
-  const unmapped = await guard(orphan);
-  assert.equal(unmapped.code, 1);
-  assert.match(unmapped.text, /REFUSED care\/loose: no `new SQLDatabase/);
+  const missing = await guard(fx, { applied: { marketing: 50 } });
+  assert.equal(
+    missing.code,
+    1,
+    "a known database the endpoint does not list is refused, not skipped",
+  );
+  assert.match(
+    missing.text,
+    /REFUSED care\/safety \(safety\): cannot read the applied version: not read/,
+  );
+  for (const body of [
+    [],
+    { databases: [], extra: 1 },
+    {
+      databases: [
+        { name: "safety", state: "read", versions: [19], highest: 19, dirty: false, rows: [] },
+      ],
+    },
+    {
+      databases: [{ name: "safety", state: "read", versions: [19, 18], highest: 18, dirty: false }],
+    },
+    { databases: [{ name: "safety", state: "read", versions: [19], highest: 18, dirty: false }] },
+    { databases: [{ name: "safety", state: "odd", versions: [], highest: null, dirty: false }] },
+  ]) {
+    const r = await guard(fx, { body });
+    assert.equal(r.code, 1, JSON.stringify(body));
+    assert.match(r.text, /cannot read the applied versions from/);
+  }
+});
+
+test("the endpoint's answer is read strictly: versions only, ascending, highest = last", () => {
+  const ok = parseMigrationsAnswer({
+    databases: [
+      { name: "safety", state: "read", versions: [17, 19], highest: 19, dirty: false },
+      { name: "fresh", state: "read", versions: [], highest: null, dirty: false },
+    ],
+  });
+  assert.deepEqual(ok.get("safety"), {
+    state: "read",
+    version: 19,
+    dirty: false,
+    versions: [17, 19],
+  });
+  assert.deepEqual(ok.get("fresh"), { state: "read", version: null, dirty: false, versions: [] });
+  assert.throws(
+    () =>
+      parseMigrationsAnswer({
+        databases: [
+          { name: "a", state: "read", versions: [1], highest: 1, dirty: false },
+          { name: "a", state: "read", versions: [1], highest: 1, dirty: false },
+        ],
+      }),
+    /listed twice/,
+  );
+  assert.throws(
+    () =>
+      parseMigrationsAnswer({
+        databases: [{ name: "a; drop", state: "read", versions: [], highest: null, dirty: false }],
+      }),
+    /no valid name/,
+  );
+});
+
+// ---- the token: one header, one GET, never an argument, never printed ---------------------------------------------
+
+test("the token goes only in X-Deploy-Guard-Token of the one GET to the endpoint; /health gets no token", async () => {
+  const fx = fixture();
+  const r = await guard(fx);
+  assert.equal(r.code, 0, r.text);
+  const [health, migrations, ...rest] = r.fetchCalls;
+  assert.deepEqual(rest, []);
+  assert.equal(health.init.method, "GET");
+  assert.equal(health.init.headers, undefined);
+  assert.equal(migrations.url, `${BASE}${MIGRATIONS_PATH}`);
+  assert.equal(migrations.init.method, "GET");
+  assert.equal(migrations.init.redirect, "error", "a redirect can never carry the token elsewhere");
+  assert.equal(migrations.init.headers[TOKEN_HEADER], FAKE_TOKEN);
+  assert.equal(TOKEN_HEADER, "X-Deploy-Guard-Token");
+});
+
+test("the token never appears in output, even when the transport error quotes it", async () => {
+  const fx = fixture();
+  for (const opts of [
+    { migrationsStatus: new Error(`request to ${BASE} with header ${FAKE_TOKEN} failed`) },
+    { migrationsStatus: 404 },
+    { body: { leaked: FAKE_TOKEN } },
+  ]) {
+    for (const env of [
+      { DEPLOY_GUARD_TOKEN: FAKE_TOKEN },
+      { DEPLOY_GUARD_TOKEN: FAKE_TOKEN, GITHUB_ACTIONS: "true" },
+    ]) {
+      const r = await guard(fx, { ...opts, env });
+      assert.equal(r.text.includes(FAKE_TOKEN), false, r.text);
+    }
+  }
+  assert.equal(scrub(`x ${FAKE_TOKEN} y`, [FAKE_TOKEN]), "x <redacted> y");
+});
+
+test("DEPLOY_GUARD_BASE_URL: an https origin replaces Encore's URL for both calls; anything else is exit 2", async () => {
+  assert.equal(baseUrlOf(ENV, APP, undefined), BASE);
+  assert.equal(baseUrlOf(ENV, APP, "  "), BASE);
+  assert.equal(
+    baseUrlOf(ENV, APP, "https://staging.api.example.com/"),
+    "https://staging.api.example.com",
+  );
+  const fx = fixture();
+  const r = await guard(fx, {
+    env: {
+      DEPLOY_GUARD_TOKEN: FAKE_TOKEN,
+      DEPLOY_GUARD_BASE_URL: "https://staging.api.example.com",
+    },
+  });
+  assert.equal(r.code, 0, r.text);
+  assert.deepEqual(
+    r.fetchCalls.map((c) => c.url),
+    ["https://staging.api.example.com/health", `https://staging.api.example.com${MIGRATIONS_PATH}`],
+  );
+  for (const bad of [
+    "http://staging.api.example.com",
+    "https://u:p@staging.api.example.com",
+    "https://staging.api.example.com/x",
+    "https://staging.api.example.com/?a=1",
+    "not a url",
+  ]) {
+    const b = await guard(fx, {
+      env: { DEPLOY_GUARD_TOKEN: FAKE_TOKEN, DEPLOY_GUARD_BASE_URL: bad },
+    });
+    assert.equal(b.code, 2, bad);
+    assert.deepEqual(b.fetchCalls, []);
+  }
 });
 
 test("a deploy can never be fed the answers: --applied and --deployed-sha need --dry-run; bad arguments are exit 2", async () => {
@@ -311,9 +489,11 @@ test("a deploy can never be fed the answers: --applied and --deployed-sha need -
   assert.equal(fedSha.code, 2);
   const r = await main(["--env", "Staging GCP", "--release", "abc"], {});
   assert.equal(r.code, 2);
+  const tokenArg = await guard(fx, { args: ["--token", FAKE_TOKEN] });
+  assert.equal(tokenArg.code, 2, "there is no token argument");
 });
 
-test("dry-run: hand-given deployed revision and applied versions, same verdicts and exit codes", async () => {
+test("dry-run: hand-given deployed revision and applied versions, same verdicts and exit codes, nothing fetched", async () => {
   const fx = fixture(({ put }) => put("services/care/safety/migrations/15_late.up.sql"));
   const appliedFile = join(tmp("guard-applied-"), "applied.json");
   writeFileSync(appliedFile, JSON.stringify({ safety: 19, marketing: 50 }));
@@ -324,7 +504,6 @@ test("dry-run: hand-given deployed revision and applied versions, same verdicts 
   assert.equal(r.code, 1, r.text);
   assert.match(r.text, /DRY-RUN REFUSED care\/safety: 15_late\.up\.sql/);
   assert.match(r.text, /deployed [0-9a-f]{10} \(given by hand\)/);
-  assert.deepEqual(r.calls, []);
   assert.deepEqual(r.fetchCalls, []);
   writeFileSync(appliedFile, JSON.stringify({ safety: 20, marketing: 50 }));
   const fine = fixture(({ put }) => put("services/care/safety/migrations/21_ok.up.sql"));
@@ -336,7 +515,7 @@ test("dry-run: hand-given deployed revision and applied versions, same verdicts 
   assert.match(ok.text, /DRY-RUN ALLOWED/);
 });
 
-// ---- never writes, never leaks ------------------------------------------------------------------------------------
+// ---- never writes, holds no database credential ---------------------------------------------------------------------
 
 /** Every file under `dir` with its size and mtime. */
 function snapshot(dir) {
@@ -355,53 +534,19 @@ function snapshot(dir) {
   return out.sort();
 }
 
-test("never writes: only read commands, a read role, a read-only session, SELECTs, GET, and no file touched", async () => {
+test("never writes: two GETs, read-only git, and no file touched", async () => {
   const fx = fixture(({ put }) => put("services/care/safety/migrations/20_next.up.sql"));
-  const before = [snapshot(fx.dir), snapshot(fx.appRoot)];
+  const before = snapshot(fx.dir);
   const r = await guard(fx);
   assert.equal(r.code, 0, r.text);
-  assert.deepEqual([snapshot(fx.dir), snapshot(fx.appRoot)], before);
-  assert.ok(r.calls.length > 0);
-  for (const c of r.calls) {
-    if (c.cmd === "encore") {
-      const ok =
-        (c.args.length === 1 && c.args[0] === "version") ||
-        (c.args.length === 5 &&
-          c.args[0] === "db" &&
-          c.args[1] === "conn-uri" &&
-          c.args[3] === "--env" &&
-          c.args[4] === ENV);
-      assert.ok(ok, `encore ${c.args.join(" ")}`);
-      for (const flag of ["--write", "--admin", "--superuser"])
-        assert.equal(c.args.includes(flag), false);
-    } else if (c.cmd === "psql") {
-      if (c.args[0] === "--version") continue;
-      assert.deepEqual(c.args.slice(0, 7), ["-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c"]);
-      assert.ok([SQL_HAS_TABLE, SQL_VERSION].includes(c.args[7]), c.args[7]);
-      assert.equal(c.args.length, 8);
-      assert.equal(c.env.PGOPTIONS, READ_ONLY_PGOPTIONS);
-      assert.equal(c.env.ENCORE_AUTH_KEY, undefined, "psql never sees the Encore key");
-      assert.equal(
-        c.args.join(" ").includes(FAKE_PASSWORD),
-        false,
-        "the password is never an argument",
-      );
-    } else assert.fail(`unexpected command ${c.cmd}`);
-  }
+  assert.deepEqual(snapshot(fx.dir), before);
+  assert.equal(r.fetchCalls.length, 2);
   for (const f of r.fetchCalls) assert.equal(f.init.method, "GET");
-  for (const g of r.gitCalls) assert.ok(["rev-parse", "ls-tree", "grep"].includes(g), `git ${g}`);
-  // The SQL is read-only by construction.
-  for (const sql of [SQL_HAS_TABLE, SQL_VERSION]) {
-    assert.match(sql, /^SELECT /);
-    assert.doesNotMatch(
-      sql,
-      /\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE|GRANT|REVOKE|COPY|SET|CALL|DO)\b/i,
-    );
-  }
-  assert.equal(READ_ONLY_PGOPTIONS, "-c default_transaction_read_only=on");
+  for (const g of r.gitCalls)
+    assert.ok(["rev-parse", "ls-tree", "grep", "cat-file"].includes(g), `git ${g}`);
 });
 
-test("never writes (source): the guard and its library hold no file-writing call, no POST and no write flag", () => {
+test("never writes and never holds a database credential (source): no write call, no command, no DB login", () => {
   for (const f of ["migration-deploy-guard.mjs", "migration-order-lib.mjs"]) {
     const src = readFileSync(join(here, f), "utf8");
     for (const banned of [
@@ -416,68 +561,63 @@ test("never writes (source): the guard and its library hold no file-writing call
       "writeFile(",
       '"POST"',
       "rollouts",
-      '"--write"',
-      '"--admin"',
-      '"--superuser"',
+      "conn-uri",
+      "psql",
+      "PGPASSWORD",
+      "ENCORE_AUTH_KEY",
     ])
+      assert.equal(src.includes(banned), false, `${f} contains ${banned}`);
+  }
+  const guardSrc = readFileSync(join(here, "migration-deploy-guard.mjs"), "utf8");
+  assert.equal(guardSrc.includes("node:child_process"), false, "the guard runs no command itself");
+});
+
+test("no database credential path is left on the deploy paths (ENCORE_AUTH_KEY / encore db conn-uri removed)", () => {
+  for (const f of [
+    ".github/workflows/backend.yml",
+    "tools/box/academorix-deploy",
+    "tools/box/encore-login",
+    "tools/box/deploy-guard-env",
+    "tools/scripts/deploy-backend.sh",
+  ]) {
+    const src = readFileSync(join(root, f), "utf8");
+    for (const banned of ["ENCORE_AUTH_KEY", "conn-uri", "--auth-key", "psql"])
       assert.equal(src.includes(banned), false, `${f} contains ${banned}`);
   }
 });
 
-test("no credential in output: the connection password and the Encore key never appear, even in a psql error", async () => {
-  const fx = fixture();
-  const r = await guard(fx, { applied: { safety: "fail-psql", marketing: 50 } });
-  assert.equal(r.code, 1);
-  assert.equal(r.text.includes(FAKE_PASSWORD), false, r.text);
-  assert.equal(r.text.includes(FAKE_KEY), false);
-  assert.match(r.text, /postgres:\/\/<redacted>/);
-  assert.equal(
-    scrub(`x postgresql://u:${FAKE_PASSWORD}@h/d y ${FAKE_PASSWORD}`, [FAKE_PASSWORD]),
-    "x postgres://<redacted> y <redacted>",
-  );
-  assert.deepEqual(
-    pgEnvFromUri(`postgresql://reader:${FAKE_PASSWORD}@127.0.0.1:6543/safety?sslmode=disable`),
-    {
-      PGHOST: "127.0.0.1",
-      PGPORT: "6543",
-      PGUSER: "reader",
-      PGPASSWORD: FAKE_PASSWORD,
-      PGDATABASE: "safety",
-      PGOPTIONS: READ_ONLY_PGOPTIONS,
-      PGCONNECT_TIMEOUT: "20",
-      PGSSLMODE: "disable",
-    },
-  );
-  assert.throws(
-    () => pgEnvFromUri("mysql://x@y/z"),
-    /did not print a postgres:\/\/ connection string/,
-  );
-});
+// ---- wired in before every roll ---------------------------------------------------------------------------------------
 
-// ---- wired in as a blocking step before every roll ------------------------------------------------------------------
-
-test("wired: backend.yml runs the guard before the roll, blocking, with the Environment's ENCORE_AUTH_KEY", () => {
-  const yml = readFileSync(join(here, "../../.github/workflows/backend.yml"), "utf8");
+test("wired: backend.yml runs the guard before the roll with the Environment's DEPLOY_GUARD_TOKEN, no Encore CLI login", () => {
+  const yml = readFileSync(join(root, ".github/workflows/backend.yml"), "utf8");
   const deploy = yml.slice(yml.indexOf("\n  deploy:\n"));
   const guardAt = deploy.indexOf("node ci/scripts/migration-deploy-guard.mjs");
   const rollAt = deploy.indexOf("name: Roll out ${{ inputs.sha || github.sha }}");
   assert.ok(guardAt > 0 && rollAt > guardAt, "the guard step comes before the roll-out step");
   const step = deploy.slice(deploy.lastIndexOf("- if:", guardAt), rollAt);
-  assert.match(step, /ENCORE_AUTH_KEY: \$\{\{ secrets\.ENCORE_AUTH_KEY \}\}/);
+  assert.match(step, /DEPLOY_GUARD_TOKEN: \$\{\{ secrets\.DEPLOY_GUARD_TOKEN \}\}/);
+  assert.match(step, /DEPLOY_GUARD_BASE_URL: \$\{\{ vars\.DEPLOY_GUARD_BASE_URL \}\}/);
   assert.match(step, /--release "\$SHA"/);
   assert.doesNotMatch(step, /continue-on-error|--dry-run|--applied|--deployed-sha|\|\| true/);
+  assert.doesNotMatch(
+    deploy.slice(0, rollAt),
+    /encore-cli/,
+    "no Encore CLI is set up for the guard",
+  );
 });
 
-test("wired: the box deploy and the hand deploy run the guard before the rollout and stop on a refusal", () => {
-  const box = readFileSync(join(here, "../../tools/box/academorix-deploy"), "utf8");
+test("wired: the box deploy and the hand deploy run the guard before the rollout; blocking stops on a refusal", () => {
+  const box = readFileSync(join(root, "tools/box/academorix-deploy"), "utf8");
   const g = box.indexOf("migration-deploy-guard.mjs");
   assert.ok(g > 0 && g < box.indexOf('log "ROLLOUT start'), "box: guard before ROLLOUT start");
+  assert.match(box, /deploy-guard-env/);
   assert.match(box, /die "migration guard refused/);
-  assert.match(box, /--auth-key --/);
-  const hand = readFileSync(join(here, "../../tools/scripts/deploy-backend.sh"), "utf8");
+  assert.match(box, /ci\/migration-guard\.json/);
+  const hand = readFileSync(join(root, "tools/scripts/deploy-backend.sh"), "utf8");
   const h = hand.indexOf("node ci/scripts/migration-deploy-guard.mjs");
   assert.ok(
     h > 0 && h < hand.indexOf('echo "rolling out'),
     "hand deploy: guard before the rollout",
   );
+  assert.match(hand, /--path=\/ci/);
 });

@@ -77,6 +77,10 @@ const PUBLIC_GET = {
     "calendar connect callback, state-bound",
   ],
   "GET /integrations/footbar/callback": ["OAUTH", "Footbar connect callback, state-bound"],
+  "GET /internal/deploy/migrations": [
+    "READ",
+    "deploy guard: migration versions per database behind X-Deploy-Guard-Token (404 without it); no link, no session (config/deploy-guard.ts)",
+  ],
   "GET /notifications/webhooks/whatsapp": ["WEBHOOK", "Meta hub.challenge verification"],
   "GET /ops/seed-demo/runs/:runId": ["READ", "demo seed run status behind X-Seed-Key"],
   "GET /people/invites/preview/:token": [

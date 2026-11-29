@@ -4,7 +4,6 @@
 # 25 Nov 2026: no hand-made key file; production has its own Encore login, separate from staging).
 #
 #   encore-login <staging|prod> -- <command…>
-#   encore-login <staging|prod> --auth-key -- <command…>     (ACA-2851: the migration-order guard's read login)
 #
 # 1. Reads the box deploy identity from $DEPLOY_IDENTITY (default /etc/academorix-deploy/infisical.env, 0400
 #    academorix-deploy): INFISICAL_UNIVERSAL_AUTH_CLIENT_ID, INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET,
@@ -13,19 +12,14 @@
 #    Infisical <staging|prod>:/box/deploy (the identity may read that folder only).
 # 3. Runs the command with those two names added to its environment and nothing else of this script's:
 #    the identity's variables and the token are removed first.
-# --auth-key reads ENCORE_AUTH_KEY (an Encore auth key: the Encore CLI's login, used by the read-only migration-order guard
-#    for `encore db conn-uri`) from the same folder INSTEAD, and hands the command that one name only: the guard never holds
-#    the rollout's OAuth client, and the rollout never holds the auth key.
 # No value is printed, logged, written to a file or put on a command line (the CLI takes the identity and the
 # token from its environment). Failures print the CLI's error text, which never holds a value.
 set -euo pipefail
 umask 077
 
-usage() { echo "usage: encore-login <staging|prod> [--auth-key] -- <command…>" >&2; exit 2; }
+usage() { echo "usage: encore-login <staging|prod> -- <command…>" >&2; exit 2; }
 env_name="${1:-}"
 case "$env_name" in staging | prod) shift ;; *) usage ;; esac
-auth_key=0
-[ "${1:-}" = --auth-key ] && { auth_key=1; shift; }
 [ "${1:-}" = -- ] && shift
 [ $# -gt 0 ] || usage
 
@@ -67,16 +61,6 @@ read_secret() {
   [ -n "$value" ] || { echo "encore-login: $2 is empty in Infisical $env_name:$vault_path" >&2; exit 1; }
   printf -v "$1" '%s' "$value"
 }
-if [ "$auth_key" = 1 ]; then
-  read_secret ENCORE_AUTH_KEY ENCORE_AUTH_KEY
-  unset token
-  rm -f "$err"
-  trap - EXIT
-  export ENCORE_AUTH_KEY
-  # The auth key only: no OAuth client, whatever the caller exported.
-  exec env -u INFISICAL_UNIVERSAL_AUTH_CLIENT_ID -u INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET -u INFISICAL_TOKEN \
-    -u ENCORE_CLIENT_ID -u ENCORE_CLIENT_SECRET "$@"
-fi
 read_secret ENCORE_CLIENT_ID ENCORE_CLIENT_ID
 read_secret ENCORE_CLIENT_SECRET ENCORE_CLIENT_SECRET
 unset token
@@ -85,4 +69,4 @@ trap - EXIT
 
 export ENCORE_CLIENT_ID ENCORE_CLIENT_SECRET
 # `env -u` strips anything of the identity the caller may have exported; no assignment on env's command line.
-exec env -u INFISICAL_UNIVERSAL_AUTH_CLIENT_ID -u INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET -u INFISICAL_TOKEN -u ENCORE_AUTH_KEY "$@"
+exec env -u INFISICAL_UNIVERSAL_AUTH_CLIENT_ID -u INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET -u INFISICAL_TOKEN "$@"

@@ -121,6 +121,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Every first-party app shows its tile from the one app icon family (`AppTile`, `@academorix/brand/app-icons`); a partner app shows only its own mark, or its name | [App icon tile](#app-icon-tile) |
 | MUST | "Works with" names partners with their marks from `provider-marks.ts` only, never a drawn or derived mark; "Works with, not endorsed by" on every store page | [Works-with item](#works-with-item) |
 | MUST | A store app card says name, maker, one line and one fact chip from the catalogue; no rating, "popular" label, install count or ranking; a Coming app has no price and no Install | [Store app card and spotlight](#store-app-card-and-spotlight) |
+| MUST | A store category page filters by the catalogue's partners and the chosen plan's price kind and sorts A to Z or free first only; filtering hides cards, never ranks them | [Category page](#category-page) |
 | MUST | A spotlight shows a Live app (catalogue status), an adult cast photograph from the photo library and a product fragment with sample data | [Store app card and spotlight](#store-app-card-and-spotlight) |
 | MUST | An app page is the same parts in the same order: head with the price card, gallery, what it does, reads and changes, if you remove it, questions, related apps | [App page parts](#app-page-parts) |
 | MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
@@ -1629,10 +1630,45 @@ rating, review count, "popular" label, install count or "most used" order exists
   title (24 px bold), one paragraph, the app line (tile 40, name, its fact chip as words), works-with, and "See <app>"
   (`More`). Only a **Live** app (catalogue status, Ops record first) may be spotlighted; any other is left out.
 - **Category card**: the category's brand illustration on the illustration panel (16:9 top), the name, the number of
-  apps the catalogue files there (a count of apps, never of installs) and a row of up to four tiles at 28 px. "All
-  apps" closes the grid with the 3D A.
+  apps the store lists there (a count of apps, never of installs; the same number the category page shows) and a row
+  of up to four tiles at 28 px. The whole card is one link to its category page. "All apps" closes the grid with the
+  3D A.
 - **Motion**: checklist C1. Cards rise into place on entry, 60 ms apart (`Stagger`), and prices roll (`Roll`), once
   per page view; under reduced motion everything is settled at once.
+
+#### Category page
+
+The category page (board AppsStoreCategory, ACA-2604; `/category/<slug>` on the store host, the slug from the shared
+list in `@academorix/domain`) is the same parts in the same order for every category:
+
+1. **The store's header** with the category menu ("Categories", a menu of the seven category pages, the current one
+   marked) and the store's search field (the home's search, results under the header, the page's parts step aside
+   while a search shows); the plan picker, the language, Sign in and Book a demo as on the home. On phones the
+   search takes its own row under the bar and the category menu stays in the footer and the breadcrumb.
+2. **Breadcrumb** (HeroUI `Breadcrumbs`): Apps › the category.
+3. **Banner**: one soft panel (`--accent-soft` light, the illustration panel dark; a 24 px corner, 24 px from the
+   page edges, 16 px and 12 px on phones) with the eyebrow "Category", the category's name as the page's one `h1`,
+   its lede and three fact chips: how many apps the page lists, the services they work with ("Works with 5
+   services", or "Works with <name>" for one; none when no app has a partner) and the price mix on the chosen plan
+   ("Free", "Paid", "Free and paid"). The category's brand illustration (the same one as its category card) fills
+   the inline end, mirrored in right to left; on phones it sits under the words.
+4. **Filter row**: "Works with" and one single-choice chip row (HeroUI `TagGroup`, 36 px chips): All, then
+   "Academorix's account" when an app of ours is listed, then each partner of the listed apps with its own mark
+   (`ProviderTile`, the works-with rules) in the catalogue's order. "Price" is a segmented control (Any, Free, Paid)
+   read for the chosen plan; "Sorted" is the shared picker (A to Z, Free first), never by popularity or installs.
+   Filtering only hides cards, so the first paint is the whole list (no layout shift without script); a screen reader
+   hears "<n> apps shown" after a change, and no match shows the empty line with "Show every app".
+5. **Grid** of store app cards (the store app card above; three columns from 900 px, one on phones, 20 px gaps). A
+   card may carry a **stage** on top: a soft panel (the banner's colour) with one product fragment of sample words
+   (an email, a text or a chat message from the sample academy), one ring, cut at the card's edge, hidden from
+   assistive technology. A card without a stage is the plain card. A Coming app keeps its status chip and shows no
+   price; an add-on no plan prices (a contract) is not listed.
+6. **Also useful**: "Also useful for <the category's words>" with "From other categories", up to four row cards
+   (tile 48, name, one line, the fact chip, works-with) of apps filed elsewhere, two columns, one on phones.
+7. **Rules panel**: "How these apps treat <people>", three cards (36 px soft icon square, a bold line, one muted
+   line), each a fact the product enforces (from the catalogue's disclosures and the PII rules), never a promise the
+   code does not keep.
+8. The lime **request slab** and the store's **footer**, whose category names are links to their pages.
 
 #### App page parts
 
@@ -4318,6 +4354,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 29 Nov 2026 | Apps store category page (ACA-2604, boards AppsStoreCategory v94): header with the category menu and search, breadcrumb, banner with fact chips, the works-with chips, price segment and sort picker, the card stage, also useful, the rules panel; category cards link to their page (5 "Apps store patterns") |
 | 29 Nov 2026 | Apps store patterns (ACA-2603, CTO ruling 1, boards AppsStore* v94): the app icon tile (one family of 25, `--radius-app-tile` 22.5 %, bars from 40 px), the works-with item and strip, the store app card, spotlight and category card, the app page parts, and the integrations hub beside the install hand-off (5 "Apps store patterns"; Radius roles) |
 | 29 Nov 2026 | App install hand-off (ACA-2606, boards AppsStoreInstall and AppsStoreInstallPhone): the store's Install links to `<console>/apps/<appId>` with the id only; the 560 install drawer with Academy, Access, On, the server's quote, Add or Send request, and the next step after install (5 "App install hand-off") |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |

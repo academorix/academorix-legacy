@@ -7,7 +7,7 @@ import { personName } from "../names";
  * Security alert: something about the account changed (ACA-2772). One mail for every account
  * change in identity's account-event table (services/platform/identity/account-events.ts): it
  * names the change, the time, the device label and the coarse place, and carries a "This wasn't
- * me" link to recovery. Never a code, a token, a link that signs anyone in, a credential id or
+ * me" link to recovery (for the previous address of an address change: the 7-day undo, ACA-2771). Never a code, a token, a link that signs anyone in, a credential id or
  * anyone's address. Always sent (a security alert cannot be turned off).
  *
  * The look is the existing frame and parts; the security email family's own board (ACA-2786
@@ -48,6 +48,11 @@ export interface AccountChangeEmailProps {
   reviewUrl: string;
   /** "This wasn't me": the way back to a safe account (recovery). Never a sign-in link. */
   recoveryUrl: string;
+  /**
+   * ACA-2771: the previous address of an address change. Set, `recoveryUrl` is the undo link (it puts
+   * this address back, ends every session and opens recovery) and the line says so, with its days.
+   */
+  undoDays?: number | null;
   locale?: EmailLocale;
 }
 
@@ -69,6 +74,8 @@ interface Words {
   cta: string;
   notYou: string;
   notYouRest: string;
+  /** The previous address's line of an address change (ACA-2771): the undo, and its days. */
+  notYouUndoRest: (days: number) => string;
   reason: string;
 }
 
@@ -103,6 +110,8 @@ const table: FullCopy<Words> = {
     cta: "Review your security settings",
     notYou: "This wasn't me",
     notYouRest: "— start recovery to secure your account and sign out every session.",
+    notYouUndoRest: (d) =>
+      `— put your previous address back, sign out every session and secure your account. The link works for ${d} days.`,
     reason: "Security alerts are always sent so you know when your account changes.",
   },
   ar: {
@@ -135,6 +144,8 @@ const table: FullCopy<Words> = {
     cta: "مراجعة إعدادات الأمان",
     notYou: "لم أكن أنا",
     notYouRest: "— ابدأ الاستعادة لتأمين حسابك وتسجيل الخروج من كل الجلسات.",
+    notYouUndoRest: (d) =>
+      `— أعد عنوانك السابق، وسجّل الخروج من كل الجلسات، وأمّن حسابك. يعمل الرابط خلال ${d} أيام.`,
     reason: "تُرسَل تنبيهات الأمان دائماً لتعرف متى يتغيّر حسابك.",
   },
   ru: {
@@ -167,6 +178,8 @@ const table: FullCopy<Words> = {
     cta: "Проверить настройки безопасности",
     notYou: "Это был не я",
     notYouRest: "— начните восстановление, чтобы защитить учётную запись и завершить все сеансы.",
+    notYouUndoRest: (d) =>
+      `— верните прежний адрес, завершите все сеансы и защитите учётную запись. Ссылка действует ${d} дн.`,
     reason:
       "Оповещения о безопасности всегда отправляются, чтобы вы знали, когда меняется ваша учётная запись.",
   },
@@ -200,6 +213,8 @@ const table: FullCopy<Words> = {
     cta: "अपनी सुरक्षा सेटिंग्स देखें",
     notYou: "यह मैं नहीं था",
     notYouRest: "— रिकवरी शुरू करें, अपना खाता सुरक्षित करें और हर सत्र से साइन आउट करें।",
+    notYouUndoRest: (d) =>
+      `— अपना पिछला पता वापस लाएँ, हर सत्र से साइन आउट करें और अपना खाता सुरक्षित करें। लिंक ${d} दिनों तक काम करता है।`,
     reason: "सुरक्षा अलर्ट हमेशा भेजे जाते हैं ताकि आपको पता रहे कि आपका खाता कब बदला।",
   },
   ur: {
@@ -232,6 +247,8 @@ const table: FullCopy<Words> = {
     cta: "اپنی سیکیورٹی ترتیبات دیکھیں",
     notYou: "یہ میں نہیں تھا",
     notYouRest: "— بحالی شروع کریں، اپنا اکاؤنٹ محفوظ کریں اور ہر سیشن سے سائن آؤٹ کریں۔",
+    notYouUndoRest: (d) =>
+      `— اپنا پچھلا پتہ واپس لائیں، ہر سیشن سے سائن آؤٹ کریں اور اپنا اکاؤنٹ محفوظ کریں۔ لنک ${d} دن تک کام کرتا ہے۔`,
     reason: "سیکیورٹی الرٹس ہمیشہ بھیجے جاتے ہیں تاکہ آپ کو معلوم رہے کہ آپ کا اکاؤنٹ کب بدلا۔",
   },
   bn: {
@@ -264,6 +281,8 @@ const table: FullCopy<Words> = {
     cta: "আপনার নিরাপত্তা সেটিংস দেখুন",
     notYou: "এটা আমি ছিলাম না",
     notYouRest: "— পুনরুদ্ধার শুরু করুন, অ্যাকাউন্ট সুরক্ষিত করুন এবং সব সেশন থেকে সাইন আউট করুন।",
+    notYouUndoRest: (d) =>
+      `— আপনার আগের ঠিকানা ফিরিয়ে আনুন, প্রতিটি সেশন থেকে সাইন আউট করুন এবং অ্যাকাউন্ট সুরক্ষিত করুন। লিংকটি ${d} দিন কাজ করে।`,
     reason: "নিরাপত্তা সতর্কতা সবসময় পাঠানো হয়, যাতে আপনি জানেন কখন আপনার অ্যাকাউন্ট বদলেছে।",
   },
   ml: {
@@ -296,6 +315,8 @@ const table: FullCopy<Words> = {
     cta: "നിങ്ങളുടെ സുരക്ഷാ ക്രമീകരണങ്ങൾ പരിശോധിക്കുക",
     notYou: "ഇത് ഞാനല്ല",
     notYouRest: "— വീണ്ടെടുക്കൽ തുടങ്ങി അക്കൗണ്ട് സുരക്ഷിതമാക്കുകയും എല്ലാ സെഷനുകളിൽ നിന്നും സൈൻ ഔട്ട് ചെയ്യുകയും ചെയ്യുക.",
+    notYouUndoRest: (d) =>
+      `— നിങ്ങളുടെ മുൻ വിലാസം തിരികെ കൊണ്ടുവരിക, എല്ലാ സെഷനുകളിൽ നിന്നും സൈൻ ഔട്ട് ചെയ്യുക, അക്കൗണ്ട് സുരക്ഷിതമാക്കുക. ലിങ്ക് ${d} ദിവസം പ്രവർത്തിക്കും.`,
     reason: "നിങ്ങളുടെ അക്കൗണ്ട് എപ്പോൾ മാറുന്നുവെന്ന് അറിയാൻ സുരക്ഷാ അലേർട്ടുകൾ എപ്പോഴും അയയ്ക്കും.",
   },
   fil: {
@@ -329,6 +350,8 @@ const table: FullCopy<Words> = {
     notYou: "Hindi ako ito",
     notYouRest:
       "— simulan ang pag-recover para ma-secure ang iyong account at ma-sign out ang bawat session.",
+    notYouUndoRest: (d) =>
+      `— ibalik ang dati mong address, i-sign out ang bawat session at gawing ligtas ang iyong account. Gumagana ang link sa loob ng ${d} araw.`,
     reason:
       "Laging ipinapadala ang mga security alert para malaman mo kapag nagbago ang iyong account.",
   },
@@ -362,6 +385,8 @@ const table: FullCopy<Words> = {
     cta: "بررسی تنظیمات امنیتی",
     notYou: "این من نبودم",
     notYouRest: "— بازیابی را آغاز کنید تا حسابتان ایمن شود و از همه نشست‌ها خارج شوید.",
+    notYouUndoRest: (d) =>
+      `— نشانی قبلی خود را برگردانید، از همه نشست‌ها خارج شوید و حساب خود را ایمن کنید. پیوند تا ${d} روز کار می‌کند.`,
     reason: "هشدارهای امنیتی همیشه ارسال می‌شوند تا بدانید چه زمانی حسابتان تغییر کرده است.",
   },
   "zh-Hans": {
@@ -394,6 +419,7 @@ const table: FullCopy<Words> = {
     cta: "查看你的安全设置",
     notYou: "这不是我",
     notYouRest: "——开始恢复，保护你的账户并退出所有会话。",
+    notYouUndoRest: (d) => `— 恢复你之前的地址，退出所有会话并保护你的账户。此链接 ${d} 天内有效。`,
     reason: "安全提醒始终会发送，让你知道账户何时发生变化。",
   },
   fr: {
@@ -427,6 +453,8 @@ const table: FullCopy<Words> = {
     notYou: "Ce n’était pas moi",
     notYouRest:
       "— lancez la récupération pour sécuriser votre compte et déconnecter toutes les sessions.",
+    notYouUndoRest: (d) =>
+      `— rétablissez votre adresse précédente, déconnectez toutes les sessions et sécurisez votre compte. Le lien fonctionne pendant ${d} jours.`,
     reason:
       "Les alertes de sécurité sont toujours envoyées pour que vous sachiez quand votre compte change.",
   },
@@ -460,6 +488,8 @@ const table: FullCopy<Words> = {
     cta: "Revisar tu configuración de seguridad",
     notYou: "No fui yo",
     notYouRest: "— inicia la recuperación para proteger tu cuenta y cerrar todas las sesiones.",
+    notYouUndoRest: (d) =>
+      `— recupera tu dirección anterior, cierra todas las sesiones y protege tu cuenta. El enlace funciona durante ${d} días.`,
     reason: "Las alertas de seguridad se envían siempre para que sepas cuándo cambia tu cuenta.",
   },
   "pt-BR": {
@@ -492,6 +522,8 @@ const table: FullCopy<Words> = {
     cta: "Revisar suas configurações de segurança",
     notYou: "Não fui eu",
     notYouRest: "— inicie a recuperação para proteger sua conta e encerrar todas as sessões.",
+    notYouUndoRest: (d) =>
+      `— restaure seu endereço anterior, encerre todas as sessões e proteja sua conta. O link funciona por ${d} dias.`,
     reason: "Alertas de segurança são sempre enviados para você saber quando sua conta muda.",
   },
   de: {
@@ -525,6 +557,8 @@ const table: FullCopy<Words> = {
     notYou: "Das war ich nicht",
     notYouRest:
       "– starten Sie die Wiederherstellung, um Ihr Konto zu sichern und alle Sitzungen abzumelden.",
+    notYouUndoRest: (d) =>
+      `— stellen Sie Ihre vorherige Adresse wieder her, beenden Sie alle Sitzungen und sichern Sie Ihr Konto. Der Link gilt ${d} Tage.`,
     reason:
       "Sicherheitshinweise werden immer gesendet, damit Sie wissen, wann sich Ihr Konto ändert.",
   },
@@ -558,6 +592,8 @@ const table: FullCopy<Words> = {
     cta: "Güvenlik ayarlarınızı inceleyin",
     notYou: "Bu ben değildim",
     notYouRest: "— hesabınızı güvenceye almak ve tüm oturumları kapatmak için kurtarmayı başlatın.",
+    notYouUndoRest: (d) =>
+      `— önceki adresinizi geri getirin, tüm oturumları kapatın ve hesabınızı güvenceye alın. Bağlantı ${d} gün geçerlidir.`,
     reason:
       "Hesabınızın ne zaman değiştiğini bilmeniz için güvenlik uyarıları her zaman gönderilir.",
   },
@@ -612,7 +648,8 @@ export default function AccountChangeEmail(p: AccountChangeEmailProps) {
       />
       <Cta href={p.reviewUrl}>{t.cta}</Cta>
       <Note>
-        <InlineLink href={p.recoveryUrl}>{t.notYou}</InlineLink> {t.notYouRest}
+        <InlineLink href={p.recoveryUrl}>{t.notYou}</InlineLink>{" "}
+        {p.undoDays ? t.notYouUndoRest(p.undoDays) : t.notYouRest}
       </Note>
     </Layout>
   );

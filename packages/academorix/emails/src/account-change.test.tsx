@@ -107,7 +107,18 @@ describe("account-change email", () => {
     const props = src.split("export interface AccountChangeEmailProps {")[1]?.split("\n}")[0] ?? "";
     const keys = [...props.matchAll(/^\s{2}(\w+)\??:/gm)].map((m) => m[1]);
     expect(keys.sort()).toEqual(
-      ["at", "change", "device", "firstName", "locale", "place", "recoveryUrl", "reviewUrl"].sort(),
+      [
+        "at",
+        "change",
+        "device",
+        "firstName",
+        "locale",
+        "place",
+        "recoveryUrl",
+        "reviewUrl",
+        // ACA-2771: a number (the undo window's days), never a code, a token or an address.
+        "undoDays",
+      ].sort(),
     );
   });
 });

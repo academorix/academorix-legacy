@@ -47,6 +47,14 @@ import AccountChangeEmail, {
   subject as accountChangeSubject,
   type AccountChangeEmailProps,
 } from "./emails/account-change";
+import EmailChangeCodeEmail, {
+  subject as emailChangeCodeSubject,
+  type EmailChangeCodeEmailProps,
+} from "./emails/email-change-code";
+import EmailChangeTakenEmail, {
+  subject as emailChangeTakenSubject,
+  type EmailChangeTakenEmailProps,
+} from "./emails/email-change-taken";
 import AccountExistsEmail, {
   subject as accountExistsSubject,
   type AccountExistsEmailProps,
@@ -218,6 +226,8 @@ export type {
   AccountExistsEmailProps,
   AccountRecoveryEmailProps,
   AccountRecoveryStage,
+  EmailChangeCodeEmailProps,
+  EmailChangeTakenEmailProps,
   AnnouncementEmailProps,
   DigestEmailProps,
   DocumentRequestEmailProps,
@@ -260,6 +270,8 @@ export {
   AccountChangeEmail,
   AccountExistsEmail,
   AccountRecoveryEmail,
+  EmailChangeCodeEmail,
+  EmailChangeTakenEmail,
   AnnouncementEmail,
   DigestEmail,
   DocumentRequestEmail,
@@ -329,6 +341,8 @@ export interface EmailTemplates {
   "factor-changed": FactorChangedEmailProps;
   "account-recovery": AccountRecoveryEmailProps;
   "account-change": AccountChangeEmailProps;
+  "email-change-code": EmailChangeCodeEmailProps;
+  "email-change-taken": EmailChangeTakenEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
   "domain-status": DomainStatusEmailProps;
@@ -378,6 +392,8 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "factor-changed": FactorChangedEmail,
   "account-recovery": AccountRecoveryEmail,
   "account-change": AccountChangeEmail,
+  "email-change-code": EmailChangeCodeEmail,
+  "email-change-taken": EmailChangeTakenEmail,
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
   "domain-status": DomainStatusEmail,
@@ -422,6 +438,8 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "factor-changed": factorChangedSubject,
   "account-recovery": accountRecoverySubject,
   "account-change": accountChangeSubject,
+  "email-change-code": emailChangeCodeSubject,
+  "email-change-taken": emailChangeTakenSubject,
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,
   "domain-status": domainStatusSubject,

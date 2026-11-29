@@ -1,0 +1,171 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`account-change for the previous address (the undo) > in ar (snapshot) 1`] = `
+{
+  "subject": "تم تغيير عنوان البريد الإلكتروني لحسابك",
+  "text": "الأمان
+
+
+تم تغيير عنوان البريد الإلكتروني لحسابك
+
+مرحباً Reem،
+
+إن كنت أنت، فلا داعي لأي إجراء. وإن لم تكن أنت، فأمّن حسابك الآن من الرابط أدناه.
+
+الوقت3 Oct 2026, 09:14 UTCالجهازChrome على macOSالمكانUnited Arab Emirates
+
+مراجعة إعدادات الأمان https://console.academorix.com/me/security
+
+لم أكن أنا https://auth.academorix.com/email/undo?token=sentinel-undo-token-never-real-0000000000 — أعد عنوانك السابق، وسجّل الخروج من كل الجلسات، وأمّن حسابك. يعمل الرابط خلال 7 أيام.
+
+تُرسَل تنبيهات الأمان دائماً لتعرف متى يتغيّر حسابك.
+
+Academorix — نظام تشغيل الأكاديميات الرياضية. الخصوصية https://academorix.com/ar/legal/privacy",
+}
+`;
+
+exports[`account-change for the previous address (the undo) > in en (snapshot) 1`] = `
+{
+  "subject": "The email address on your account was changed",
+  "text": "Security
+
+
+The email address on your account was changed
+
+Hi Reem,
+
+If this was you, there's nothing to do. If it wasn't, secure your account now with the link below.
+
+When3 Oct 2026, 09:14 UTCDeviceChrome on macOSPlaceUnited Arab Emirates
+
+Review your security settings https://console.academorix.com/me/security
+
+This wasn't me https://auth.academorix.com/email/undo?token=sentinel-undo-token-never-real-0000000000 — put your previous address back, sign out every session and secure your account. The link works for 7 days.
+
+Security alerts are always sent so you know when your account changes.
+
+Academorix — the operating system for sports academies. Privacy https://academorix.com/legal/privacy",
+}
+`;
+
+exports[`email-change-code > proposal in ar (snapshot) 1`] = `
+{
+  "subject": "482913 لتأكيد بريدك الإلكتروني الجديد في Academorix",
+  "text": "482913 هو رمزك لتأكيد هذا العنوان.
+
+مرحباً Reem،
+
+اقترحت Elite Sports Academy هذا العنوان بريداً إلكترونياً لحسابك في Academorix. سجّل الدخول إلى Academorix، وافتح «تسجيل الدخول والأمان»، وأدخل الرمز لتأكيده. لن يتغير شيء حتى تفعل.
+
+يعمل مرة واحدة خلال 7 أيام.
+
+لم تطلب هذا؟ تجاهل هذه الرسالة، فحسابك يبقى كما هو. لا تشارك الرمز مع أي شخص.
+
+تصلك هذه الرسالة لأن هذا العنوان أُدخل بريداً جديداً لتسجيل الدخول.
+
+Academorix — نظام تشغيل الأكاديميات الرياضية. الخصوصية https://academorix.com/ar/legal/privacy",
+}
+`;
+
+exports[`email-change-code > proposal in en (snapshot) 1`] = `
+{
+  "subject": "482913 confirms your new Academorix email address",
+  "text": "482913 is your code to confirm this address.
+
+Hi Reem,
+
+Elite Sports Academy proposed this address as the email for your Academorix account. Sign in to Academorix, open Sign-in and security, and enter the code to confirm it. Nothing changes until you do.
+
+It works once, for 7 days.
+
+Didn't ask for this? Ignore this email: your account stays as it is. Never share the code with anyone.
+
+You're getting this because this address was entered as a new sign-in email.
+
+Academorix — the operating system for sports academies. Privacy https://academorix.com/legal/privacy",
+}
+`;
+
+exports[`email-change-code > self in ar (snapshot) 1`] = `
+{
+  "subject": "482913 لتأكيد بريدك الإلكتروني الجديد في Academorix",
+  "text": "482913 هو رمزك لتأكيد هذا العنوان.
+
+مرحباً Reem،
+
+طلبت استخدام هذا العنوان لحسابك في Academorix. أدخل الرمز حيث طلبت ذلك وأنت مسجّل الدخول إلى حسابك. لن يتغير شيء حتى تفعل.
+
+يعمل مرة واحدة خلال 15 دقيقة.
+
+لم تطلب هذا؟ تجاهل هذه الرسالة، فحسابك يبقى كما هو. لا تشارك الرمز مع أي شخص.
+
+تصلك هذه الرسالة لأن هذا العنوان أُدخل بريداً جديداً لتسجيل الدخول.
+
+Academorix — نظام تشغيل الأكاديميات الرياضية. الخصوصية https://academorix.com/ar/legal/privacy",
+}
+`;
+
+exports[`email-change-code > self in en (snapshot) 1`] = `
+{
+  "subject": "482913 confirms your new Academorix email address",
+  "text": "482913 is your code to confirm this address.
+
+Hi Reem,
+
+You asked to use this address for your Academorix account. Enter the code where you asked, signed in to your account. Nothing changes until you do.
+
+It works once, for 15 minutes.
+
+Didn't ask for this? Ignore this email: your account stays as it is. Never share the code with anyone.
+
+You're getting this because this address was entered as a new sign-in email.
+
+Academorix — the operating system for sports academies. Privacy https://academorix.com/legal/privacy",
+}
+`;
+
+exports[`email-change-taken > in ar (snapshot) 1`] = `
+{
+  "subject": "حاول أحدهم استخدام عنوانك لحساب آخر",
+  "text": "عنوانك مستخدم بالفعل
+
+مرحباً Reem،
+
+في 3 Oct 2026, 09:14 UTC، طلب أحدهم نقل حساب آخر في Academorix إلى هذا البريد الإلكتروني. هذا العنوان يخص حسابك بالفعل، لذا لم يتغير شيء ولم يُرسَل أي رمز.
+
+إن كنت أنت، فسجّل الدخول بهذا العنوان بدلاً من ذلك.
+
+تسجيل الدخول https://auth.academorix.com/sign-in
+
+نسيت كلمة المرور؟ أعد تعيينها من هنا https://auth.academorix.com/forgot-password
+
+لم تكن أنت؟ لا داعي لأي إجراء: حسابك كما كان.
+
+تصلك هذه الرسالة لأن عنوانك أُدخل لحساب آخر.
+
+Academorix — نظام تشغيل الأكاديميات الرياضية. الخصوصية https://academorix.com/ar/legal/privacy",
+}
+`;
+
+exports[`email-change-taken > in en (snapshot) 1`] = `
+{
+  "subject": "Someone tried to use your address for another account",
+  "text": "Your address is already in use
+
+Hi Reem,
+
+On 3 Oct 2026, 09:14 UTC, someone asked to move a different Academorix account to this email address. It already belongs to your account, so nothing changed and no code was sent.
+
+If it was you, sign in with this address instead.
+
+Sign in https://auth.academorix.com/sign-in
+
+Forgotten your password? Reset it here https://auth.academorix.com/forgot-password
+
+Wasn't you? You don't need to do anything: your account is as it was.
+
+You're getting this because your address was entered for another account.
+
+Academorix — the operating system for sports academies. Privacy https://academorix.com/legal/privacy",
+}
+`;

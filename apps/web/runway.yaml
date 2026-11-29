@@ -36,6 +36,9 @@ paths:
     - apps/edge/src/table.ts
     - tools/scripts/edge-domain-check.mjs
     - apps/edge/src/owned.ts
+    # ACA-2603 (a2): the Apps store catalogue reads the docs screenshot catalogue and its manifest.
+    - apps/docs/lib/shots.catalogue.json
+    - apps/docs/lib/shots.generated.json
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]

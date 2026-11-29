@@ -318,7 +318,32 @@ async function makeReel(a: Caller, s: Subject, season: ActiveSeason, now: Date):
     );
     return;
   }
+  // A withdrawal (the reel agreement or the family consent) that landed while the reel was being
+  // made deleted what existed then, not this row: check again, delete it and tell no one.
+  let stands: boolean;
+  try {
+    stands = await mayKeepReel(a, s);
+  } catch (e) {
+    // Unknown: keep the row (every read checks both consents again) but send nothing.
+    warn("season reel: consent re-check failed", {
+      reel: String(row.id),
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return;
+  }
+  if (!stands) {
+    await inTenant(a.tenantID, (em) => em.nativeDelete(SeasonReelRow, { id: row.id }));
+    return;
+  }
   await notifyReady(a, s, String(row.id));
+}
+
+/** Both consents still stand for the child: the reel agreement and the family consent. */
+async function mayKeepReel(a: Caller, s: Subject): Promise<boolean> {
+  const agreed = await inTenant(a.tenantID, async (em) =>
+    agreedNow(await latestDecision(em, s.athleteId)),
+  );
+  return agreed && (await familyConsentStands(a, s));
 }
 
 /** The notification copy: no child's name and nothing from the reel. */
@@ -398,7 +423,10 @@ async function stateOf(a: Caller, s: Subject, now: Date): Promise<SeasonReelStat
   const elig = seasonReelEligibility(attended);
   const agreed = agreedNow(decision);
   const may = seasonReelMayDecide(s.decider);
-  const shown: SeasonReel | null = agreed ? reel : null;
+  // A reel shows only while both consents stand, read for this request: a family consent that is
+  // withdrawn or asked again hides the reel even before (or without) the deletion reaching it.
+  const shown: SeasonReel | null =
+    agreed && reel && (await familyConsentStands(a, s)) ? reel : null;
   const content = shown?.status === "ready" ? shown.content : null;
   return {
     athleteId: s.athleteId,
@@ -478,11 +506,17 @@ async function requireEligible(a: Caller, s: Subject, now: Date): Promise<Active
 
 /**
  * The academy's family consent (`data_processing`) stands for the child (an adult athlete always
- * passes): withdrawn, no reel is made from the child's records, whatever this reel's agreement says.
+ * passes): withdrawn or asked again, no reel is made from the child's records or shown, whatever
+ * this reel's agreement says.
  */
-async function requireFamilyConsent(a: Caller, s: Subject): Promise<void> {
+async function familyConsentStands(a: Caller, s: Subject): Promise<boolean> {
   const r = await safety.familyConsents({ athleteIds: [s.athleteId] }, { authData: a });
-  if (!r.allowed.includes(s.athleteId))
+  return r.allowed.includes(s.athleteId);
+}
+
+/** Agree and make refuse without the family consent (`video_season_reel_needs_family_consent`). */
+async function requireFamilyConsent(a: Caller, s: Subject): Promise<void> {
+  if (!(await familyConsentStands(a, s)))
     throw coded.failedPrecondition(
       "video_season_reel_needs_family_consent",
       "Your family's data consent is needed first: agree to it in the app",

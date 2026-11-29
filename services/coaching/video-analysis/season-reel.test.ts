@@ -1,5 +1,9 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { FAMILY_CONSENT_KIND, SEASON_REEL_CONSENT_TEXT_VERSION } from "@academorix/domain";
+import {
+  errorCodeOf,
+  FAMILY_CONSENT_KIND,
+  SEASON_REEL_CONSENT_TEXT_VERSION,
+} from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { notifications, safety, tenancy, video_analysis } from "~encore/clients";
 
@@ -27,7 +31,8 @@ import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
  * own records and a picture with no name; video only from approved reels while the child and
  * everyone visible consent (re-checked on every read, an unconsented child's reel never shown);
  * the notification names no child; withdrawal deletes at once and is recorded once; the family
- * consent withdrawn deletes and refuses agree and make until it is back; retention after the
+ * consent withdrawn deletes, hides a ready reel on every read and refuses agree and make until it
+ * is back; retention after the
  * season; replays change nothing.
  */
 
@@ -37,6 +42,16 @@ const code = async (p: Promise<unknown>) => {
     return "ok";
   } catch (e) {
     return e instanceof Error && "code" in e && typeof e.code === "string" ? e.code : String(e);
+  }
+};
+
+/** The stable code from the shared catalogue a refusal carries in its details. */
+const stableCode = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e instanceof Error && "details" in e ? errorCodeOf(e.details) : undefined) ?? String(e);
   }
 };
 
@@ -436,7 +451,11 @@ describe("with the flag on", () => {
       // the reel agreement still reads "agreed": only the family consent is gone
       expect(before.at(-1)?.decision).toBe("agreed");
       expect(await code(remake())).toBe("failed_precondition");
+      expect(await stableCode(remake())).toBe("video_season_reel_needs_family_consent");
       expect(await code(agree(w.g3, w.p[3] ?? ""))).toBe("failed_precondition");
+      expect(await stableCode(agree(w.g3, w.p[3] ?? ""))).toBe(
+        "video_season_reel_needs_family_consent",
+      );
       const after = await rows(w.tenantId);
       expect(after.reels.filter((x) => String(x.athleteId) === w.p[3])).toEqual([]);
       expect(after.decisions.filter((x) => String(x.athleteId) === w.p[3])).toHaveLength(
@@ -447,6 +466,33 @@ describe("with the flag on", () => {
       await giveFamilyConsent(w.g3);
     }
     expect((await remake()).reel?.status).toBe("ready");
+  });
+
+  it("a ready reel is hidden on every read while the family consent is withdrawn, before any deletion", async () => {
+    const remake = () =>
+      video_analysis.remakeSeasonReel(
+        { idempotencyKey: idem(), athleteId: w.p[3] ?? "" },
+        { authData: w.g3 },
+      );
+    const ready = await remake();
+    expect(ready.reel?.status).toBe("ready");
+    expect(ready.canShare).toBe(true);
+    // The consent goes; the deletion handler is not run here, so only the read re-check hides it.
+    await safety.withdrawFamilyConsent(
+      { idempotencyKey: idem(), channel: "mobile" },
+      { authData: w.g3 },
+    );
+    try {
+      const hidden = await state(w.g3, w.p[3] ?? "");
+      expect(hidden.reel).toBeNull();
+      expect(hidden.canShare).toBe(false);
+      expect(JSON.stringify(hidden)).not.toContain(String(ready.reel?.id));
+    } finally {
+      await giveFamilyConsent(w.g3);
+    }
+    // Given back, a reel is there to see again (made again if the deletion reached the first).
+    expect((await remake()).reel?.status).toBe("ready");
+    expect((await state(w.g3, w.p[3] ?? "")).reel?.status).toBe("ready");
   });
 
   it("retention: a reel 60 days past its season's end is deleted", async () => {

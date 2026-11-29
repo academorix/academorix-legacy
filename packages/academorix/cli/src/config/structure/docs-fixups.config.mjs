@@ -5,6 +5,7 @@
 // Governing contract: .generated/structure/docs.json
 
 const INTERNAL = "apps/docs/src/internal";
+const REMOVED_AT = "cbc6fc6270";
 
 /** @type {{ file: string, from: string, to: string, note: string, all?: boolean }[]} */
 export const fixups = [
@@ -62,7 +63,7 @@ export const fixups = [
   {
     file: `${INTERNAL}/standards/repo-layout.md`,
     from: "| Internal documents | `docs/` with fixed folders: `adr/`, `standards/`, `runbooks/`, `plans/`, `specs/`, `product/` (design, sales), `policies/` (legal, privacy), `history/` (reviews, audits, trains, old lists). No loose files. One `release/` folder (`releases/` merges into it). |\n| The public help site | `apps/docs`. Internal documents never go there. |",
-    to: `| Internal documents | \`${INTERNAL}/\`, the internal collection of \`apps/docs\` (Window B, ACA-2841), with fixed folders: \`standards/\`, \`runbooks/\`, \`specs/\`, \`security/\`, \`product/\` (design, sales), \`policies/\` (legal, privacy, DPIAs), \`release/\`, \`api/\`, \`privacy/\`, \`guides/\`, \`integrations/\`, \`oversight/\`, \`blueprints/\`, \`domain-connect/\`. No loose files. The architecture decision records are the one exception: they stay at \`docs/adr/\`, because code, AGENTS.md files and Linear cite them by that path. Plans live in Linear and history in git (\`docs/plans\` and \`docs/history\` were deleted). |\n| The public help site | \`apps/docs\`: the public collection is \`apps/docs/content/docs\`. The public build excludes the internal collection; \`apps/docs/scripts/check-public-build.mjs\` fails the build if any internal document reaches it, and \`apps/docs/__tests__/public-pages.test.mjs\` fails if a page that is public today is lost. |`,
+    to: `| Internal documents | \`${INTERNAL}/\`, the internal collection of \`apps/docs\` (Window B, ACA-2841), with fixed folders: \`standards/\`, \`runbooks/\`, \`specs/\`, \`security/\`, \`product/\` (design, sales), \`policies/\` (legal, privacy, DPIAs), \`release/\`, \`api/\`, \`privacy/\`, \`guides/\`, \`integrations/\`, \`oversight/\`, \`blueprints/\`, \`domain-connect/\`. No loose files. The architecture decision records are the one exception: they stay at \`docs/adr/\`, because code, AGENTS.md files and Linear cite them by that path. Plans live in Linear and history in git: the plans and history folders of the root \`docs/\` were deleted (\`${REMOVED_AT}\` still holds them). |\n| The public help site | \`apps/docs\`: the public collection is \`apps/docs/content/docs\`. The public build excludes the internal collection; \`apps/docs/scripts/check-public-build.mjs\` fails the build if any internal document reaches it, and \`apps/docs/__tests__/public-pages.test.mjs\` fails if a page that is public today is lost. |`,
     note: "section 8: the homes of documents",
   },
   {

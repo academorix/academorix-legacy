@@ -85,16 +85,23 @@ Pay and Shop page is read by a person before it goes to production. Write them w
 - **Staging and preview**: pending pages publish, and each one the production build would refuse
   shows the review-pending banner ("Preview, waiting for review."). The public site never shows it.
 - **Excused pages**: a Care, Pay or Shop page git proves was live in production before 29 Nov (the
-  file at the same path on `main`, the branch production deploys from, in its last first-parent
-  commit before that day) is listed in `apps/docs/lib/publish-excused.json` as
-  `{ path, excusedOn, reason }`, made by `node apps/docs/scripts/excused-gen.mjs --write`, never by
-  hand. The production build proves every entry again from git at each run: `excusedOn` is the day
-  before the ruling, the page's text is byte for byte what `main` held then (its blob id, worked out
-  at the run and never stored), and the page's last commit day (`git log -1 --format=%cs`) is on or
-  before `excusedOn`; the page's `updated` field is never read. Any edit (whatever date its commit
-  carries, merged from any branch), a rename, a move or an entry added by hand drops the excuse, and
-  the page needs its review like a new one. The pages pending on 29 Nov were never live, so none is excused. The deploy job checks
-  out the whole history (`fetch-depth: 0`) for the gate.
+  file at the same path on `main`, the branch production deploys from, as it stood when it entered
+  `main` before that day) is listed in `apps/docs/lib/publish-excused.json` (`productionRef`,
+  `liveBefore`, `pages`) as `{ path, excusedOn, reason }`, made by
+  `node apps/docs/scripts/excused-gen.mjs --write`, never by hand. The production build proves every
+  entry again from git at each run: the list's `productionRef` and `liveBefore` are the ruling's own
+  (`RULING` in `lib/publish-git.mjs`), `excusedOn` is the day before the ruling, and the page's text is
+  byte for byte what `main` held then (its blob id, worked out at the run and never stored). When a
+  commit entered `main` is read from `main`'s first-parent history, never from a commit's own author
+  or committer date: a commit's time is its date raised to the newest one before it, and the commit
+  that brought the page's text in counts only when it is a merge commit (its date is the merge time),
+  a later merge before the ruling vouches for it, or it is the repository's first commit. A commit
+  made straight on `main`, or a branch fast-forwarded into it, has no merge time and proves nothing,
+  so a backdated one fails; so does a merge made after `main` moved on, a rename, a move, a
+  hand-edited list or an entry added by hand. The page's `updated` field is never read. A page that
+  loses its excuse needs its review like a new one. The pages pending on 29 Nov were never live, so
+  none is excused. The deploy job checks out the whole history (`fetch-depth: 0`) for the gate; a
+  shallow clone proves nothing, so every excuse fails there.
 
 You can run the same check with `pnpm --filter @academorix/docs publish:check` (add
 `NEXT_PUBLIC_APP_ENV=production` for the production rule). Other products publish while they wait
@@ -112,9 +119,11 @@ double quotes, or `shots: []` when there are none. That is the form the formatte
 - `pnpm --filter @academorix/docs test`: `scripts/frontmatter.test.mjs` runs the check over every
   file in every language. `scripts/facts.test.mjs` checks the status and permission facts.
 - `build:cf`: the publish gate above (`scripts/frontmatter.test.mjs` runs it for production and
-  staging, and checks an excused page in a fixture repository: untouched passes; edited after
-  `excusedOn`, edited with an early commit date, merged from a branch cut before the ruling,
-  renamed, moved or added by hand fails; every entry must be one git proves).
+  staging; `scripts/publish-gate.test.mjs` checks an excused page in a throwaway git repository:
+  untouched passes; an uncommitted edit, an edit after the ruling, a backdated commit made straight
+  on `main`, an old branch edit fast-forwarded into `main`, `--no-ff` merges (late or dated back),
+  a rename, a hand-edited `liveBefore` or `productionRef`, a frontmatter-only edit or a shallow
+  clone fails; every entry must be one git proves).
 - `scripts/frontmatter-v2.mjs` moved the first 117 files to v2 on 29 Nov 2026. Each started at
   `review: pending`, with `sources` mapped area by area. The Docs checker narrows them page by
   page in phase 1.

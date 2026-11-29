@@ -12,12 +12,14 @@ import { REVIEWED_PRODUCTS } from "./products.ts";
  * - a page git proves was live in production before 29 Nov is excused until its human review:
  *   lib/publish-excused.json holds one `{ path, excusedOn, reason }` per page, made by
  *   scripts/excused-gen.mjs from the production ref (never by hand). Every gate run proves each
- *   excuse again from git (lib/publish-git.mjs `excuseStands`): `excusedOn` is the day before the
- *   ruling, the page's text is byte for byte what the production ref held at its newest
- *   first-parent commit before the ruling, and the page's last commit day (`git log -1
- *   --format=%cs`) is on or before `excusedOn`; the page's own `updated` field is never read. Any
- *   edit (whatever its commit date, merged from any branch), a rename, a move or an entry added by
- *   hand drops the excuse.
+ *   excuse again from git (lib/publish-git.mjs `excuseStands`): the list's `productionRef` and
+ *   `liveBefore` are the ruling's own, `excusedOn` is the day before the ruling, and the page's text
+ *   is byte for byte what the production ref held when it entered `main` before the ruling. When a
+ *   commit entered `main` is its place in main's first-parent history (a merge commit's time, or a
+ *   later merge before the ruling vouching for it), never a commit's own author or committer date;
+ *   the page's own `updated` field is never read. Any edit (whatever its commit date: made straight
+ *   on main, fast-forwarded or merged from any branch), a rename, a move or an entry added by hand
+ *   drops the excuse.
  *
  * This module is pure: the git reads live in lib/publish-git.mjs (the build script, the tests and
  * next.config.mjs, never the Worker). Plain TypeScript Node runs as it is.
@@ -78,7 +80,7 @@ export function gateIssues(
   const entry = excuseFor(relPath, list);
   if (entry && excuseStanding) return [];
   const why = entry
-    ? `its excuse of ${entry.excusedOn} no longer stands (its text is not what main held before ${LIVE_BEFORE}, it changed after ${entry.excusedOn}, it was renamed or moved, or the entry is not one excused-gen proves)`
+    ? `its excuse of ${entry.excusedOn} no longer stands (its text is not what main held when it entered before ${LIVE_BEFORE}, it was renamed or moved, or the entry is not one excused-gen proves)`
     : "new or changed";
   return [
     `${fm.product} page with review: ${fm.review}, ${why}: Care, Pay and Shop pages go to production only after a person has read them (CTO ruling 29 Nov). Set review: done once the reviewer has; staging builds publish it with the review-pending banner.`,

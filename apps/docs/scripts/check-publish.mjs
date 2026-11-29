@@ -3,8 +3,8 @@
 // (lib/frontmatter.ts) on every build. On the PRODUCTION build only (NEXT_PUBLIC_APP_ENV production,
 // as tools/scripts/deploy-frontends.sh sets it) a new or changed Care, Pay or Shop page must also
 // say `review: done`; a page on the excused list (lib/publish-excused.json) passes only when git
-// proves its excuse again at this run: the entry is excused-gen's, the text is what main held before
-// the ruling, and nothing was committed to it after `excusedOn` (lib/publish-git.mjs). Staging and
+// proves its excuse again at this run: the list is the ruling's, the entry is excused-gen's, and the
+// text is what main held when it entered main before the ruling (lib/publish-git.mjs). Staging and
 // preview builds publish pending pages, which show the review-pending banner. Exit 1 with one line
 // per problem.
 //

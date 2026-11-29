@@ -1,7 +1,8 @@
 // Makes lib/publish-excused.json from git, never by hand (CTO rulings 29 Nov 2026): a Care, Pay or
 // Shop page still `review: pending` is excused only when the production ref (`productionRef`, `main`:
-// frontends.yml deploys production from it alone) held the file at the same path in its newest
-// first-parent commit dated before `liveBefore`, with the very text the page has now. Each entry is
+// frontends.yml deploys production from it alone) held the file at the same path when it entered main
+// before `liveBefore` (main's first-parent history, never a commit's own dates: lib/publish-git.mjs
+// `liveBlob`), with the very text the page has now. Each entry is
 // `{ path, excusedOn, reason }`; `excusedOn` is the day before the ruling. check-publish proves each
 // entry again at every run (lib/publish-git.mjs `excuseStands`), so an edit or a hand-made entry
 // never passes.
@@ -15,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 import { parseFrontmatter } from "../lib/frontmatter.ts";
 import { needsReview } from "../lib/publish-gate.ts";
-import { dayBefore, fileBlob, liveBlob, readExcused } from "../lib/publish-git.mjs";
+import { dayBefore, fileBlob, liveBlob, readExcused, RULING } from "../lib/publish-git.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const content = join(app, "content", "docs");
@@ -31,6 +32,12 @@ function files(dir) {
 
 const current = readExcused(listFile);
 const { productionRef: ref, liveBefore } = current;
+if (ref !== RULING.productionRef || liveBefore !== RULING.liveBefore) {
+  console.error(
+    `lib/publish-excused.json says ${ref} / ${liveBefore}, the ruling is ${RULING.productionRef} / ${RULING.liveBefore} (lib/publish-git.mjs RULING)`,
+  );
+  process.exit(1);
+}
 const pages = files(content)
   .filter((f) => f.endsWith(".mdx"))
   .sort()

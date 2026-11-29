@@ -566,6 +566,23 @@ export namespace identity {
         avatar: MemberAvatarWire | null
     }
 
+    export interface MyOperatorRecoveryResponse {
+        /**
+         * The latest request (null: never asked).
+         */
+        request: OperatorRecoveryWire | null
+
+        /**
+         * This session may enrol a new passkey or authenticator app now (an approved request).
+         */
+        canEnrolNow: boolean
+
+        /**
+         * The waiting period in hours (24).
+         */
+        waitHours: number
+    }
+
     export interface MyProfileResponse {
         preferredName: string | null
     }
@@ -578,7 +595,8 @@ export namespace identity {
         totp: boolean
 
         /**
-         * Unused backup codes; null when two-step is off.
+         * Unused backup codes (ACA-2707: identity's own hashed codes, made with any second factor); null
+         * when the account has no second factor at all.
          */
         backupCodesRemaining: number | null
 
@@ -692,6 +710,22 @@ export namespace identity {
         response: NativePasskeyRegistrationWire
     }
 
+    export interface OperatorRecoveryWire {
+        id: string
+        status: RecoveryStatus
+        createdAt: string
+        /**
+         * No approval before this time (ISO): the waiting period, shown to the requester.
+         */
+        waitUntil: string
+
+        decidedAt: string | null
+        /**
+         * An approval can be used until this time (ISO).
+         */
+        usableUntil: string | null
+    }
+
     /**
      * PublicKeyCredentialCreationOptionsJSON (what the platform passkey API takes).
      */
@@ -773,6 +807,11 @@ export namespace identity {
         maxLength: number
         breachCheck: boolean
     }
+
+    /**
+     * Spelled out (Encore's API parser reads this type in the request views).
+     */
+    export type RecoveryStatus = "pending" | "approved" | "declined" | "used" | "lapsed"
 
     export interface RegisterAccountRequest {
         email: string
@@ -1149,6 +1188,7 @@ export namespace identity {
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
+            this.myOperatorRecovery = this.myOperatorRecovery.bind(this)
             this.mySecurity = this.mySecurity.bind(this)
             this.mySecurityEvents = this.mySecurityEvents.bind(this)
             this.mySessionLock = this.mySessionLock.bind(this)
@@ -1165,8 +1205,10 @@ export namespace identity {
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
+            this.reportPasskeyFailure = this.reportPasskeyFailure.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
+            this.requestOperatorRecovery = this.requestOperatorRecovery.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
@@ -1680,6 +1722,15 @@ export namespace identity {
         }
 
         /**
+         * `GET /identity/me/operator-recovery` — the caller's own request and whether they may enrol now.
+         */
+        public async myOperatorRecovery(): Promise<MyOperatorRecoveryResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/operator-recovery`)
+            return await resp.json() as MyOperatorRecoveryResponse
+        }
+
+        /**
          * `GET /identity/me/security` — the caller's factors and the active academy's requirement.
          * `lock-open`: the lock screen asks which factors can unlock (session-lock.ts).
          */
@@ -1888,6 +1939,40 @@ export namespace identity {
         }
 
         /**
+         * `POST /identity/me/step-up/passkey/failed` — the page says a passkey ceremony failed in the
+         * browser and with which error name (ACA-2707: a ceremony that never reaches `verify` was invisible
+         * in the traces). Recorded as a `passkey.ceremony_failed` security event and an info log line with
+         * the name and the relying party id only. Changes nothing for the session and is not a failed
+         * step-up (it never counts against the step-up or code limits). Its own limit keeps the trail
+         * small; a report over it is dropped quietly.
+         */
+        public async reportPasskeyFailure(params: {
+    idempotencyKey?: string
+    /**
+     * The browser's error name (`DOMException.name`).
+     */
+    code: string
+}): Promise<{
+    recorded: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code: params.code,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up/passkey/failed`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    recorded: boolean
+}
+        }
+
+        /**
          * `POST /identity/me/data-export` — queue a copy of the member's data, emailed as a signed link
          * to their account address. Refused (`resource_exhausted`) inside the cooldown.
          */
@@ -1923,6 +2008,23 @@ export namespace identity {
             })
 
             await this.baseClient.callTypedAPI("POST", `/identity/me/deletion`, undefined, {headers})
+        }
+
+        /**
+         * `POST /identity/me/operator-recovery` — ask for recovery. Returns the open request when there is
+         * one (pending or approved and usable), else makes a new pending one with the waiting period.
+         */
+        public async requestOperatorRecovery(params: {
+    idempotencyKey: string
+}): Promise<OperatorRecoveryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/operator-recovery`, undefined, {headers})
+            return await resp.json() as OperatorRecoveryWire
         }
 
         public async resendVerification(params: ResendRequest): Promise<{

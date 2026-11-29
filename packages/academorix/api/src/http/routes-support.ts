@@ -635,6 +635,24 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  // Operator recovery (ACA-2707): `platform_config` decides another operator's request.
+  operatorRecoveryRequests: {
+    service: "support",
+    endpoint: "GET /support/operator/recovery-requests",
+    impl: (c) => async () => wire((await c.enc.support.operatorRecoveryRequests()).requests),
+  },
+  decideOperatorRecovery: {
+    service: "support",
+    endpoint: "PUT /support/operator/recovery-requests/:id/decision",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.decideOperatorRecovery(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          decision: i.decision,
+          reason: i.reason,
+        }),
+      ),
+  },
   markAcademyLive: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/go-live",

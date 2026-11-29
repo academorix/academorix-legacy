@@ -127,6 +127,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
 | MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 | MUST | A locked session shows one lock screen that never prompts by itself; the page behind unmounts | [Lock screen](#lock-screen-console-and-ops) |
+| MUST | Every second step offers "Use another way" with only the factors the account has (from the server, after the first factor); a failed passkey says why in plain words | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
 | SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
 | MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
@@ -1015,14 +1016,28 @@ PIN lock (5f) is a different lock and keeps its own screen.
 - **MUST** What it shows, in this order: the member's `PersonAvatar` (size `xl`), their name, their role
   and the academy (Ops: "Academorix Ops"), the time (the locale's own clock), one primary **Unlock**
   button and a quiet **Sign out**. No navigation, no search, no notifications, no count of anything.
-- **MUST** Unlock is passkey first when the member has one; "Use a code instead" opens the authenticator
-  code (a backup code behind its own link). A member with neither gets the emailed code (the server's
-  rule). Switching to the code path, leaving the screen or unmounting aborts an open passkey prompt
-  (`AbortController`); the code field is never disabled while a prompt is open.
+- **MUST** Unlock is passkey first when the member has one; **"Use another way"** lists every OTHER way the
+  account has: the passkey, the authenticator code, a backup code (only with unused codes) and, for a member
+  with neither factor, the emailed code (the server's rule). The list comes from the server
+  (`GET /identity/me/security`) and only after the first factor; a way the account lacks is never drawn, so no
+  line says "use a code" to an account with none (ACA-2707). One shared piece draws it everywhere a second
+  factor is asked: `SecondFactorPanel` / `OtherWays` in `@academorix/web-ui/lock` (the lock screen, every
+  "Confirm it's you", the console's and Ops's sign-in code step). Switching way, leaving the screen or
+  unmounting aborts an open passkey prompt (`AbortController`); the code field is never disabled while a
+  prompt is open.
 - **MUST** A cancelled or timed-out passkey prompt is not an error: one muted inline line, "Passkey not
-  used. Try again or use a code." (`NotAllowedError`, `AbortError` and a timeout all read this way). Only a
-  real server answer uses the error state, with the `ApiError` message; too many wrong codes says when to
-  try again and keeps **Sign out**.
+  used. Try again." ("…or use another way." only when there is one; `NotAllowedError`, `AbortError` and a
+  timeout all read this way). Other browser failures are one plain danger line, never an error name:
+  `SecurityError` (the relying party ID does not match the address) "This passkey belongs to another
+  Academorix address"; no matching credential (`InvalidStateError`, `NotFoundError`, an empty allow list)
+  "No passkey for this address on this device"; anything else a generic line with "Use another way" opened.
+  The page reports the browser's error name only to the sign-in trail. Only a real server answer uses the
+  error state, with the `ApiError` message; too many wrong codes says when to try again and keeps
+  **Sign out**.
+- **MUST** Ops's sign-in gate adds **"Can't use any of these?"** under the ways: it opens operator recovery
+  (a request another operator with `platform_config` approves after the waiting period shown to the
+  requester; the email link alone never restores access). Backup codes are shown once at every operator
+  enrolment (authenticator or passkey) behind "I saved these codes" before the gate opens.
 - **MUST** It locks by hand (the account menu's "Lock" item, ⌘L / Ctrl+L where the shell owns the key;
   the browser keeps Ctrl+L for its address bar, so the web console adds ⌘⇧L / Ctrl+Shift+L), after idle
   (Ops 10 minutes; the console 15 by default, the academy setting `security.idleLock.minutes`, 5 to 60),
@@ -3725,6 +3740,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 28 Nov 2026 | Product apps on a path, for every product app: the table of apps (Venue at `/venue/*`, the Website editor at `/website/*`, ADR 0079 amendment), the "Open <product> →" entries and the links the console turns into full-document loads, shared parts from a package never copied, one rich-text editor (the platform `RichTextEditor`, CTO ruling 28 Nov) named in 5g.6 too; 5k's anchor is now `#5k-product-apps-on-a-path` (5k, section 2, 5d, "Action links and the new-tab mark"; the Website editor move, ACA-2653) |
 | 28 Nov 2026 | Product apps on a path of the academy host (Venue at `/venue/*`, ADR 0079): the console's look, shell and states, shared parts from `@academorix/web-ui` / `@academorix/console-kit` never copied, the console's one "Open Venue →" entry (5k, section 2, "Action links and the new-tab mark"; ACA-2653) |
 | 28 Nov 2026 | Console no-growth rule until 16 Dec 2026: a train that grows the console total cuts as much in the same train; no budget number or tool changed (5g.13; CTO, ACA-2653) |
+| 29 Nov 2026 | Second factor (ACA-2707): "Use another way" lists every enrolled factor from the server after the first factor, one shared `SecondFactorPanel` / `OtherWays`; a failed passkey in plain words (another Academorix address, no passkey here, generic) with its error name reported; Ops "Can't use any of these?" opens operator recovery; operator enrolment shows the backup codes once before the gate opens ("Lock screen (console and Ops)") |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |

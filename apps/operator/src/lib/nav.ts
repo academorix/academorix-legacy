@@ -321,6 +321,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "operators",
         cap: "roster",
       },
+      // Operator second-factor recovery (ACA-2707): `platform_config` decides another operator's
+      // request (the server answers not_found to anyone else).
+      {
+        id: "recoveryRequests",
+        to: "/recovery-requests",
+        labelKey: "ops.nav.recoveryRequests",
+        icon: "operators",
+        cap: "platform_config",
+      },
     ],
   },
 ];

@@ -525,12 +525,12 @@ export function fromBetterAuthClient(
           { challenge: start.challenge, response, ...(input?.name ? { name: input.name } : {}) },
           { "idempotency-key": idempotencyKey() },
         );
-        return toPasskey(pk);
+        return { ...toPasskey(pk), backupCodes: codesOf(pk) };
       }
       const pk = await unwrap(
         ba.passkey.addPasskey(input?.name ? { name: input.name } : undefined),
       );
-      return toPasskey(pk ?? {});
+      return { ...toPasskey(pk ?? {}), backupCodes: codesOf(pk ?? {}) };
     },
 
     async listPasskeys() {
@@ -573,6 +573,15 @@ export function fromBetterAuthClient(
 
 const idempotencyKey = () =>
   `idem_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * The backup codes identity puts on an enrolment's answer (ACA-2707,
+ * services/platform/identity/backup-codes-plugin.ts); none when it issued none.
+ */
+function codesOf(r: Loose): readonly string[] {
+  const codes = r["backupCodes"];
+  return Array.isArray(codes) ? codes.filter((c): c is string => typeof c === "string") : [];
+}
 
 function toPasskey(r: Loose): PasskeySummary {
   const dt = r["deviceType"];

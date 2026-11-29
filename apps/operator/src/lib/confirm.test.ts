@@ -8,16 +8,46 @@ test("an account with a passkey or an authenticator is asked to confirm, never t
     kind: "confirm",
     passkey: true,
     totp: false,
+    backup: false,
   });
   assert.deepEqual(gatePlan({ passkeys: 0, totp: true }), {
     kind: "confirm",
     passkey: false,
     totp: true,
+    backup: false,
   });
-  assert.deepEqual(gatePlan({ passkeys: 2, totp: true }), {
+  assert.deepEqual(gatePlan({ passkeys: 2, totp: true, backupCodesRemaining: 4 }), {
     kind: "confirm",
     passkey: true,
     totp: true,
+    backup: true,
+  });
+});
+
+test("backup codes are offered only when the account has unused ones, beside a factor (ACA-2707)", () => {
+  // The owner's account on 28 Nov: one passkey, nothing else. No code way at all.
+  assert.deepEqual(gatePlan({ passkeys: 1, totp: false, backupCodesRemaining: null }), {
+    kind: "confirm",
+    passkey: true,
+    totp: false,
+    backup: false,
+  });
+  assert.deepEqual(gatePlan({ passkeys: 1, totp: false, backupCodesRemaining: 0 }), {
+    kind: "confirm",
+    passkey: true,
+    totp: false,
+    backup: false,
+  });
+  // A passkey with codes: the backup code is the other way.
+  assert.deepEqual(gatePlan({ passkeys: 1, totp: false, backupCodesRemaining: 10 }), {
+    kind: "confirm",
+    passkey: true,
+    totp: false,
+    backup: true,
+  });
+  // Codes never stand alone.
+  assert.deepEqual(gatePlan({ passkeys: 0, totp: false, backupCodesRemaining: 10 }), {
+    kind: "enrol",
   });
 });
 

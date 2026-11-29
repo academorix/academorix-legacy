@@ -114,6 +114,15 @@ export interface PasskeySummary {
   deviceType: "singleDevice" | "multiDevice" | null;
 }
 
+/**
+ * A passkey just registered (ACA-2707). `backupCodes`: the account's new backup codes when the
+ * server issued them with this enrolment (an account with no unused codes, or one enrolling after
+ * an approved operator recovery); empty otherwise. Shown once, never stored client-side.
+ */
+export interface RegisteredPasskey extends PasskeySummary {
+  backupCodes: readonly string[];
+}
+
 export interface TwoFactorEnrollment {
   /** otpauth:// URI for the authenticator app's QR code. Shown once. */
   totpURI: string;

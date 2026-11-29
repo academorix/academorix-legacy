@@ -19,6 +19,7 @@ export * from "./generated/settings";
 export * from "./theming";
 export * from "./security";
 export * from "./session-lock";
+export * from "./operator-recovery";
 export * from "./policies";
 export * from "./verification";
 export * from "./workflows";

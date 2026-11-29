@@ -46,6 +46,7 @@ function render(
 const PASSKEY_AND_APP: UnlockFactors = {
   passkey: true,
   totp: true,
+  backup: true,
   passkeyUsable: true,
   emailCode: false,
 };
@@ -57,7 +58,7 @@ describe("lock screen", () => {
     expect(r.html).toContain("Operator · Academorix Ops");
     expect(r.html).toContain("Unlock");
     expect(r.html).toContain("Sign out");
-    expect(r.html).toMatch(/>Use a code instead<\/button>/);
+    expect(r.html).toMatch(/aria-expanded="false"[^>]*>Use another way<\/button>/);
     expect(r.html).toContain('aria-label="Lock screen"');
     expect(r.html).toContain("<time");
     // No prompt is open, no line is shown.
@@ -73,22 +74,49 @@ describe("lock screen", () => {
     const r = render({ ...PASSKEY_AND_APP, passkeyUsable: false });
     expect(r.html).toContain("[code:Code from your authenticator app]");
     expect(r.html).not.toContain("Use your passkey");
-    expect(r.html).toContain("Use a backup code");
+    // The other ways (the backup code) are behind "Use another way".
+    expect(r.html).toMatch(/>Use another way<\/button>/);
   });
 
   it("a passkey-only account on a browser without passkeys: says so, Sign out stays", () => {
-    const r = render({ passkey: true, totp: false, passkeyUsable: false, emailCode: false });
+    const r = render({
+      passkey: true,
+      totp: false,
+      backup: false,
+      passkeyUsable: false,
+      emailCode: false,
+    });
     expect(r.html).toContain("This browser can&#x27;t use a passkey here");
-    // No "Use a code instead" button: there is no code this account may use.
-    expect(r.html).not.toMatch(/>Use a code instead<\/button>/);
+    // No "Use another way": there is no other way this account may use.
+    expect(r.html).not.toContain("Use another way");
+    expect(r.html).not.toMatch(/use a code/i);
     expect(r.html).not.toMatch(/type="submit"/);
     expect(r.html).toContain("Sign out");
   });
 
   it("a member with no factor gets the emailed code", () => {
-    const r = render({ passkey: false, totp: false, passkeyUsable: true, emailCode: true });
+    const r = render({
+      passkey: false,
+      totp: false,
+      backup: false,
+      passkeyUsable: true,
+      emailCode: true,
+    });
     expect(r.html).toContain("[code:Code from your email]");
     expect(r.html).toContain("Email me a code");
+  });
+
+  it("the owner's account (one passkey, nothing else) offers no code it doesn't have (ACA-2707)", () => {
+    const r = render({
+      passkey: true,
+      totp: false,
+      backup: false,
+      passkeyUsable: true,
+      emailCode: false,
+    });
+    expect(r.html).toContain("Unlock");
+    expect(r.html).not.toContain("Use another way");
+    expect(r.html).not.toMatch(/use a code/i);
   });
 
   it("loads quietly before the factors are known", () => {
@@ -101,6 +129,6 @@ describe("lock screen", () => {
     const r = render(PASSKEY_AND_APP, "ar");
     expect(r.html).toContain("فتح القفل");
     expect(r.html).toContain("تسجيل الخروج");
-    expect(r.html).toContain("استخدم رمزًا بدلًا من ذلك");
+    expect(r.html).toContain("استخدم طريقة أخرى");
   });
 });

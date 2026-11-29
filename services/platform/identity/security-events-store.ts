@@ -1,5 +1,6 @@
 import { uuidv7 } from "@academorix/db";
 import { warn } from "encore.dev/log";
+import type { Transaction } from "encore.dev/storage/sqldb";
 
 import { db } from "./db";
 
@@ -32,6 +33,17 @@ export const SECURITY_ACTIONS = [
   "step_up.failed",
   "passkey.added",
   "passkey.removed",
+  // ACA-2707: a passkey ceremony that failed in the browser (the error name only), backup codes
+  // (issued, used: never a code) and operator recovery (requested, decided, refused, used, lapsed).
+  "passkey.ceremony_failed",
+  "backup_codes.issued",
+  "backup_code.used",
+  "operator_recovery.requested",
+  "operator_recovery.approved",
+  "operator_recovery.declined",
+  "operator_recovery.refused",
+  "operator_recovery.used",
+  "operator_recovery.lapsed",
   "sso.connection.saved",
   "sso.connection.tested",
   "sso.domain.added",
@@ -95,4 +107,16 @@ export async function recordSecurityEvent(e: SecurityEventInput): Promise<void> 
       error: err instanceof Error ? err.name : "error",
     });
   }
+}
+
+/**
+ * One event written INSIDE the caller's transaction (ACA-2707 D4: spending an approved recovery and
+ * its `operator_recovery.used` row commit or roll back together). Unlike `recordSecurityEvent` a
+ * failure throws, so the caller's transaction rolls back rather than spending without a record.
+ */
+export async function recordSecurityEventIn(tx: Transaction, e: SecurityEventInput): Promise<void> {
+  await tx.exec`
+    INSERT INTO security_events (id, action, actor_id, subject_id, realm_kind, realm_id, details)
+    VALUES (${uuidv7()}, ${e.action}, ${e.actorId ?? null}, ${e.subjectId ?? null},
+      ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${JSON.stringify(cleanDetails(e.details))}::jsonb)`;
 }

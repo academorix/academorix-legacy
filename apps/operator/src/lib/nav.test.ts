@@ -34,6 +34,10 @@ test("each capability shows exactly its items", () => {
   assert.ok(!roster.includes("invites") && !roster.includes("announcements"));
   const config = ids(["platform_config"]);
   assert.ok(config.includes("announcements"));
+  // Operator recovery requests (ACA-2707): platform_config only.
+  assert.ok(config.includes("recoveryRequests"));
+  assert.ok(!ids(["roster"]).includes("recoveryRequests"));
+  assert.ok(!ids([]).includes("recoveryRequests"));
   assert.ok(!config.includes("operators") && !config.includes("tickets"));
   // `billing` gates actions on an academy's page, not a navigation item.
   assert.deepEqual(ids(["billing"]), ids([]));

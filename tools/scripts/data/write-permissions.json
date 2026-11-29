@@ -62,8 +62,8 @@
     "identity.lockOperatorAuthority": "The caller locks their own operator session (step-up.ts): it only withholds the caller's own operator authority until they prove a factor again.",
     "identity.nativePasskeyOptions": "Passkey registration options for the caller's own account (security.ts): the challenge is bound to the caller and nothing is stored for anyone else.",
     "identity.nativePasskeyVerify": "Registers a passkey on the caller's own account from the signed attestation and the caller's own challenge (security.ts).",
-    "identity.passkeyStepUpOptions": "Passkey step-up options for the caller's own session (step-up-passkey.ts): only the caller's own passkeys are offered (looked up by the session's user id), the challenge is bound to the caller's own session, and a support session or a call without a session is refused; nobody else can be named.",
-    "identity.passkeyStepUpVerify": "The caller proves a passkey on their own session (step-up-passkey.ts): the challenge must be the one issued to this session, the credential is looked up by the caller's own user id and credential id together, and only the caller's own session is stamped; a support session is refused and no other member can be named.",
+    "identity.passkeyStepUpOptions": "Starts a passkey step-up on the caller's own session: a WebAuthn challenge for the caller's own registered passkeys only, bound to this session; nothing else is named or changed.",
+    "identity.passkeyStepUpVerify": "Finishes a passkey step-up on the caller's own session: the signed assertion of one of the caller's own passkeys stamps only this session's second factor (ACA-2707 reports failures separately).",
     "identity.requestDataExport": "The member asks for an export of their own data (data-export.ts): the subject is always the caller's own user id, with a cooldown.",
     "identity.requestDeletion": "The member asks to delete their own account (account-deletion.ts): the subject is always the caller; an operator is refused so the roster cannot lock itself out.",
     "identity.saveMyAppearance": "Saves the caller's own appearance preference (appearance.ts); the subject is always the caller.",
@@ -95,7 +95,9 @@
     "tenancy.removeMyStaffPhoto": "The caller removes their own approved official photo (SP-8, CTO decision 2026-11-26: any time, no reviewer step): the staff record is read from the session, never the request, and only that record's approved file is deleted.",
     "tenancy.reuseMyStaffPhoto": "The caller copies their own approved official photo from another academy they belong to into this academy as their own waiting photo (ACA-1473): the source academy must be one of the caller's own active memberships and the photo is read for the caller's user id only; the person is always the session's user, a staff role here and consent are required (staff-photo-reuse.ts).",
     "tenancy.submitMyStaffPhoto": "The caller sends or withdraws their own official photo: the staff record is the session's user's own (made on a first photo), the file must be the caller's own staff_official_photo upload, and iam must answer that they hold a staff role here (isStaffNow).",
-    "wallet.issueOwnPass": "Issues a wallet pass for the caller themself in the session's academy (their own member card or staff ID); a staff ID needs the caller's own staff role (issue.ts), and no other person can be named."
+    "wallet.issueOwnPass": "Issues a wallet pass for the caller themself in the session's academy (their own member card or staff ID); a staff ID needs the caller's own staff role (issue.ts), and no other person can be named.",
+    "identity.reportPasskeyFailure": "Records that the caller's own passkey ceremony failed in their browser (ACA-2707): only the browser's error name, read back against a fixed list, goes to the caller's own security events; it changes nothing and names nobody else.",
+    "identity.requestOperatorRecovery": "The signed-in operator asks for their own second-factor recovery (ACA-2707): it restores and grants nothing; only another operator holding platform_config can approve it after the waiting period, and the roster is checked (not_found for anyone else)."
   },
   "operator": {
     "ai.tierSmoke": "Ops roster write (ADR-0015): requirePlatformOperator (ai/tier-smoke.ts) answers permission_denied unless the caller is a Platform Operator outside a support session with a second factor on this sign-in; it writes no academy data (one fixed probe per allowed Bedrock model, never metered).",
@@ -202,7 +204,8 @@
     "website.unscheduleWebsitePage": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
     "website.updateWebsiteCatalogueVersion": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
     "website.updateWebsitePromotion": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
-    "website.updateWebsiteRedirect": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor."
+    "website.updateWebsiteRedirect": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
+    "support.decideOperatorRecovery": "Ops roster write (ACA-2707): approving or declining another operator's second-factor recovery needs the roster capability platform_config and a fresh second factor (operatorWith stepUp); identity refuses the requester's own request and an approval before the waiting period."
   },
   "byDesign": [
     {

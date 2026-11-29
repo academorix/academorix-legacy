@@ -47,7 +47,7 @@ CREATE POLICY workforce_devices_migration_bypass ON workforce_devices
   USING (current_setting('app.bypass_rls', true) = 'on')
   WITH CHECK (current_setting('app.bypass_rls', true) = 'on');
 
--- Member account erasure must also find the academies that hold a phone of this person (same function as migration 1, one more
+-- Member account erasure must also find the academies that hold a phone of this person (same function as migrations 1 and 2, one more
 -- union: tenant ids only, bypass on for this single statement and off before it returns).
 CREATE OR REPLACE FUNCTION workforce_tenants_of_user(uid uuid) RETURNS SETOF uuid
 LANGUAGE plpgsql
@@ -64,6 +64,7 @@ BEGIN
     UNION SELECT tenant_id FROM workforce_leave_requests WHERE staff_id = uid OR decided_by = uid
     UNION SELECT tenant_id FROM workforce_leave_balances WHERE staff_id = uid OR set_by = uid
     UNION SELECT tenant_id FROM workforce_clock_events WHERE staff_id = uid OR entered_by = uid
+    UNION SELECT tenant_id FROM workforce_tasks WHERE staff_id = uid OR done_by = uid
     UNION SELECT tenant_id FROM workforce_devices WHERE staff_id = uid OR decided_by = uid
   ) t;
   PERFORM set_config('app.bypass_rls', '', true);

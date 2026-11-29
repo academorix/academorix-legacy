@@ -7,6 +7,9 @@ See `README.md`.
 The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
 
 - Write for the current product only: check the code, the i18n catalogs and the specs before stating anything.
+- Write to `docs/standards/docs.md` (the style guide). `pnpm docs:lint` checks sentence length, banned, internal,
+  sport and sample words, bold labels against that language's catalogue, shot ids and the frontmatter; it runs in
+  this unit's `lint`. A new page has no baseline entry; `lib/style-lint.baseline.json` only comes down.
 - Every article carries the twelve frontmatter v2 fields (`docs/standards/docs-frontmatter.md`; `next build` fails
   without them). `status` and `permission` name a flags.ts module and an iam key: the badge and the "Needs:" line
   are worked out from them (`lib/products.ts`, `lib/page-facts.ts`), never typed on the page. After a flags.ts or

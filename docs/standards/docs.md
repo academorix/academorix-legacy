@@ -1,0 +1,144 @@
+# Help Centre style guide
+
+How to write a Help Centre article (`apps/docs/content/docs/<product>/<section>/<page>.mdx`, and its
+`.ar.mdx` and `.ru.mdx` translations). This page is for writers and for the Docs checker. It is
+section 7 of the docs plan (ACA-2680, ACA-2685). The fields at the top of a page are in
+[docs-frontmatter.md](docs-frontmatter.md). How the site looks is in [ui.md](ui.md).
+
+`pnpm docs:lint` checks what a script can see (see [What the lint checks](#what-the-lint-checks)).
+The Docs checker reads the rest against the code. A page that fails either does not merge.
+
+## Write from the code
+
+- Every claim comes from a file you list in `sources`. If you can't point at the code, leave the
+  claim out.
+- Boards and specs show intent. When the code and a board differ, the page follows the code and
+  you file an issue.
+- Write about the product as it is today. No promises about the future.
+
+## Plain English
+
+- Keep sentences short: about 15 words on average, 25 at most.
+- Write to the reader as "you", in the active voice: "Choose **Save**", not "**Save** should be chosen".
+- Use sentence case in titles and headings: "Refund a payment", not "Refund A Payment".
+- No em dashes, emoji or exclamation marks. Use a full stop or a comma.
+- Don't write "simply", "just", "easily", "obviously" or "please note". If a step is easy, the reader
+  will see.
+- Use one term for one thing. If the product says "invoice", don't switch to "bill".
+- No internal names: no "tenant", "Encore", "RLS", "flags.ts", "Sidekick". Use the words the product
+  shows.
+- Show money as the product shows it: "AED 1,250.00".
+
+## Bold is for labels
+
+- Put an interface label in bold, word for word as that language's catalogue has it
+  (`packages/figentra/i18n/locales/<lang>.json` and `locales/<lang>/`). "Choose **Import CSV**."
+- A path through the menus is bold as a whole, with an arrow: **Settings → Security**. Each step is a
+  label.
+- Don't bold for emphasis. If a sentence matters, put it first or give it a Callout.
+- In Arabic and Russian, the bold text is the label from that language's catalogue, never a
+  translation of the English label.
+
+## Sport-agnostic
+
+- Use the default words from `terminology()` in `@academorix/domain`: session, team, athlete, coach.
+- When a page uses them, add this line once: "Your academy may use other words."
+- No sport words ("pitch", "striker", "belt", "Tennis") unless the page is about sports themselves
+  (listed in `apps/docs/lib/style-words.json`, `sportPages`).
+
+## No names
+
+- Write "your academy". Never a real academy, customer or person.
+- Never name a child in the text.
+- Never use the sample academy's name or a cast member's name in the text. A screenshot caption may
+  say "the sample academy".
+
+## Page shapes
+
+Each page type has its parts in this order (plan section 6).
+
+| Type | Parts |
+| --- | --- |
+| How-to | Title "verb + object" · one-line intro · WhoFor (roles, app, "Needs:", status) · Before you start (if needed) · one H2 per task with 3 to 7 numbered steps, each starting with a verb, labels in bold · the screenshot after the step it proves · What happens next · Callout only for a risk · Related |
+| Overview | What it's for · who can use it · one screenshot · task cards · Related |
+| Concept | What it is · how it works · an example from the sample academy · what it affects · Related |
+| Role path | What you'll do · first-day checklist · daily tasks · who to ask |
+| Reference | Tables generated from the code (permissions, statuses, notifications) |
+| Troubleshooting | The symptom as the title, in the reader's words · Check first · what you see, why, what to do · what to send support |
+| What's new | Date · product · what changed for you · link |
+
+Never type a status badge or a "Needs:" line. They come from `status` and `permission` in the
+frontmatter ([docs-frontmatter.md](docs-frontmatter.md)). A "Coming" product gets no how-to page.
+
+## Languages and right to left
+
+- The Help Centre ships English, Arabic and Russian. English is written first.
+- Arabic is written first-hand in Modern Standard Arabic from
+  [arabic-glossary.md](arabic-glossary.md), not translated word by word. One native reader approves
+  it.
+- Russian is written by a native translator.
+- Arabic, Persian and Urdu run right to left; directional icons are mirrored.
+- Digits are Latin in every language. "Academorix" stays in Latin letters.
+- Nothing is machine-translated. A missing translation shows the English page with a notice.
+
+## Screenshots
+
+- Only the demo academy and its fictional cast, captured by script (`apps/docs/scripts/screenshots.mjs`).
+- A page shows only shots listed in `apps/docs/lib/shots.catalogue.json`. A page that cites a missing
+  shot fails the lint and the build.
+- Crop to the part that proves the step. Never stretch.
+- Frame by subject: a browser for sites, a phone for the app, a tablet for the station, a bare stage
+  for a fragment.
+- Text at least 11 px as rendered (captured at 2x).
+- No words baked into a picture. Captions and alt text are live text in each language.
+- Light and dark versions, and one set per language.
+- Athletes appear as 3D characters, staff with their official photos.
+
+## Video
+
+- Only where motion explains something a picture can't. 90 seconds at most.
+- The demo world only. No words baked in. WebVTT captions in each language and a transcript on the
+  page.
+- No autoplay with sound. Our own hosting, no trackers. Follow `VIDEO-STANDARD.md`.
+- Arabic voice scripts carry full vowels.
+
+## What the lint checks
+
+`pnpm docs:lint` (`apps/docs/scripts/docs-lint.mjs`, rules in `apps/docs/lib/style-lint.ts`) reads
+every article and fails on a new finding. It also runs inside `pnpm --filter @academorix/docs lint`,
+so CI runs it.
+
+| Rule | What fails |
+| --- | --- |
+| `frontmatter` | A missing or wrong frontmatter v2 field ([docs-frontmatter.md](docs-frontmatter.md)). |
+| `shot` | A `<Screenshot id>` or `<Video still>` that is not in the screenshot catalogue. |
+| `sentence-length` | A sentence over 25 words. |
+| `average-length` | A page whose sentences average over 18 words (5 sentences or more). |
+| `punctuation` | An em dash, an exclamation mark or an emoji. |
+| `banned-word` | "simply", "just", "obviously", "easily", "please note". |
+| `internal-name` | "tenant", "Encore", "RLS", "flags.ts", "Sidekick". |
+| `name` | The sample academy's name, a real customer's, or a cast member's first name. |
+| `sport-word` | A sport name from the sport registry, or a sport word from the list, off a sports page. |
+| `terminology-line` | A page that uses session, team, athlete or coach without "Your academy may use other words." |
+| `bold-label` | Bold text that is not a label in that language's catalogue. |
+
+The word lists the code does not hold are in `apps/docs/lib/style-words.json`. Sport names come from
+`packages/academorix/domain/src/sports.ts` and the cast names from `apps/console/public/cast`. The
+Arabic and Russian banned-word lists wait for a native reader.
+
+Run it on your pages while you write:
+
+```bash
+pnpm docs:lint                                         # every article
+node apps/docs/scripts/docs-lint.mjs apps/docs/content/docs/pay/refunds/refunds.mdx
+node apps/docs/scripts/docs-lint.mjs --all             # also the known debt
+```
+
+**The baseline.** The articles written before this guide still break some rules.
+`apps/docs/lib/style-lint.baseline.json` holds how many findings each of them may keep, per rule. It
+only comes down:
+
+- A new page has no entry: it must be clean.
+- An older page may not get worse. One more finding of a rule fails.
+- When you fix an older page, run `pnpm docs:lint --write-baseline` and commit the lower numbers.
+  The script refuses while any page is over its numbers.

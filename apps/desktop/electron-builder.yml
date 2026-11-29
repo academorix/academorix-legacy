@@ -1,0 +1,51 @@
+# Academorix file contract:
+# Purpose: packaging of the Electron desktop app (unsigned until ACA-761): files, fuses, targets, the deep-link scheme.
+# Boundary: no signing identity, credential or update feed URL here; CI passes the channel's id, scheme and feed (plan R3, R5).
+# Runtime: electron-builder (CI only; the box never packages).
+# Governing contract: ADR 0251 (fuses), apps/desktop/README.md ("Building", "Channels").
+
+appId: app.academorix.desktop.staging
+productName: Academorix Staging
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - renderer/**
+  - assets/**
+  - package.json
+asar: true
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  loadBrowserProcessSpecificV8Snapshot: false
+  grantFileProtocolExtraPrivileges: false
+protocols:
+  - name: Academorix Staging
+    schemes:
+      - academorix-staging
+mac:
+  identity: null
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  category: public.app-category.education
+  icon: assets/icon.icns
+  target:
+    - dmg
+    - zip
+win:
+  icon: assets/icon.ico
+  target:
+    - nsis
+linux:
+  icon: assets/icon.png
+  category: Education
+  target:
+    - AppImage
+    - deb
+publish: null

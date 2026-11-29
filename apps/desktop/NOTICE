@@ -1,0 +1,11 @@
+Academorix desktop (apps/desktop)
+
+The local Bridge kind (src/bridges/bridge.kind.ts) and the generated bridge outputs follow the shape of
+Stackra's `Bridge` kind (field names `key`, `windows` in place of `capability`, `handle`), so the swap to
+Stackra's generator (STA-339) is mechanical. No Stackra source file is copied; the shape is taken from:
+
+- Source: Stackra, packages/experience/platform/src/desktop/bases/bridge.base.ts and
+  tools/scaffold/templates/apps/desktop/ (layout and electron-builder fuses list)
+- Commit: dd94258db (24 Nov 2026)
+- Licence: MIT
+- Rule: ADR 0052 decision 2 and 3 (shared platform packages stay local; copies are named here)

@@ -16,6 +16,7 @@ import { iam, notifications, tenancy } from "~encore/clients";
 import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { db } from "./db";
+import { EMAIL_UNDO_DAYS } from "./email-change-rule";
 import { activeMembershipsOf } from "./membership-store";
 import { isLocal } from "./secrets";
 import { SIGN_IN_CODE_TTL_SECONDS } from "./sign-in-code-rule";
@@ -50,7 +51,9 @@ export type AuthEmailKind =
   | "step_up_code"
   | "member_recovery_code"
   | "member_recovery"
-  | "account_change";
+  | "account_change"
+  | "email_change_code"
+  | "email_change_taken";
 
 /**
  * The account-recovery mails of a member who lost every second factor (ACA-2768, member-recovery.ts):
@@ -149,6 +152,38 @@ export type AuthEmail =
       operator: boolean;
       firstName?: string | null;
       /** Dedupes provider retries: the change's claim hash and the recipient's place. */
+      dedupe: string;
+      /**
+       * ACA-2771: the previous address's mail of an address change carries the 7-day undo link as
+       * its "This wasn't me" (it puts the address back, ends every session, opens recovery). A
+       * credential: never logged.
+       */
+      undoUrl?: string | null;
+    }
+  | {
+      /**
+       * ACA-2771: the code that confirms an address change, to the NEW address (email-change.ts). A
+       * credential, never logged. `academyName`: an owner or admin of that academy proposed it.
+       */
+      kind: "email_change_code";
+      to: string;
+      code: string;
+      validFor: { unit: "minutes" | "days"; value: number };
+      academyName: string | null;
+      firstName?: string | null;
+      /** Dedupes provider retries: the change's id. */
+      dedupe: string;
+    }
+  | {
+      /**
+       * ACA-2771: someone asked to move another account to this address, which already has an
+       * account: nothing changed. Never the asker's address, name or account.
+       */
+      kind: "email_change_taken";
+      to: string;
+      at: Date;
+      firstName?: string | null;
+      /** Dedupes provider retries: the change's id. */
       dedupe: string;
     }
   | {
@@ -556,7 +591,26 @@ export function renderAuthEmail(
         reviewUrl: input.operator ? opsPage("/") : consolePage("/me/security"),
         // "This wasn't me": an operator asks for recovery in Ops; a member resets the password,
         // which signs every session out (the self-serve recovery of ACA-2768 takes this link over).
-        recoveryUrl: input.operator ? opsPage("/") : authPage("/forgot-password"),
+        // The previous address of an address change gets the undo link instead (ACA-2771).
+        recoveryUrl:
+          input.undoUrl ?? (input.operator ? opsPage("/") : authPage("/forgot-password")),
+        undoDays: input.undoUrl ? EMAIL_UNDO_DAYS : null,
+        locale,
+      });
+    case "email_change_code":
+      return renderEmail("email-change-code", {
+        code: input.code,
+        validFor: input.validFor,
+        academyName: input.academyName,
+        firstName: input.firstName,
+        locale,
+      });
+    case "email_change_taken":
+      return renderEmail("email-change-taken", {
+        firstName: input.firstName,
+        at: formatChangeAt(input.at, locale),
+        signInUrl: authPage("/sign-in"),
+        resetUrl: authPage("/forgot-password"),
         locale,
       });
     case "factor_added":

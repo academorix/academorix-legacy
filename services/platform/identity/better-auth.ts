@@ -97,6 +97,8 @@ import {
   signInCodePlugin,
 } from "./sign-in-code";
 import { DISABLED_CODE_PATHS } from "./sign-in-code-rule";
+import { CHANGE_EMAIL_PATHS } from "./email-change-rule";
+import { addressHeld } from "./email-change-store";
 import { ACCESS_TOKEN_EXPIRATION } from "./refresh-token-rule";
 import {
   claimOwnVerification,
@@ -315,7 +317,8 @@ function create(
     trustedOrigins: authTrustedOrigins(),
     // ACA-2197: the phone-number password reset is off (no client uses it; reset is by email, password-reset.ts).
     // ACA-2246: of the email-code plugin only the sign-in route is wanted (identity/sign-in-code.ts).
-    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS, ...DISABLED_CODE_PATHS],
+    // ACA-2771: an address changes only through identity's own endpoints (email-change.ts).
+    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS, ...DISABLED_CODE_PATHS, ...CHANGE_EMAIL_PATHS],
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
       // The Platform Minimum's length bounds; the rest of the rule (common list, breach check,
@@ -407,6 +410,14 @@ function create(
             // magic link, social, UAE PASS). Open, anyone may; an invite works either way.
             if (!(await signupAllowed()))
               throw new AuthAPIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
+            // ACA-2771: an address held for another account's undo (email-change-store.ts) is never
+            // a new account's: answered as an existing account, so sign-up mails its reminder to that
+            // address and the caller learns nothing more than for any taken address.
+            if (await addressHeld(user.email))
+              throw new AuthAPIError("UNPROCESSABLE_ENTITY", {
+                code: "USER_ALREADY_EXISTS",
+                message: "User already exists. Use another email.",
+              });
             return { data: { ...user, locale: pendingLocaleOf(user.email) } };
           },
         },

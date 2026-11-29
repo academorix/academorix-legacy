@@ -59,6 +59,12 @@ export interface AccountChangeInput {
   at?: Date;
   /** `email.changed` only: the address before the change, which is told too. */
   previousEmail?: string | null;
+  /**
+   * `email.changed` only (ACA-2771): the 7-day "This wasn't me" link for the PREVIOUS address, which
+   * puts it back (email-change.ts `undoEmailChange`). Only the previous address's mail carries it;
+   * the new address's keeps the recovery link. A credential: never logged.
+   */
+  undoUrl?: string | null;
   /** `sign_in.locked` only: what the "sign-in attempts" mail says. */
   lockout?: { attempts: number; minutes: number };
 }
@@ -200,6 +206,8 @@ export async function recordAccountChange(
             firstName: firstName(account.name),
             dedupe: `${hash}:${i}`,
             locale: account.locale,
+            // The previous address (the second recipient) gets the undo link, when there is one.
+            undoUrl: i > 0 ? (input.undoUrl ?? null) : null,
           }),
         );
     }

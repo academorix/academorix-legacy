@@ -2632,6 +2632,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "security",
   ),
+  // An academy owner or admin proposed a staff member's new sign-in address, or withdrew it (ACA-2771,
+  // services/platform/identity/email-change-proposal.ts): the member's id and when it lapses; never
+  // an address. The address changes only when the member confirms it (`account.email_changed`).
+  "member.email_change_proposed": a(
+    "Staff member's new sign-in email proposed",
+    "access",
+    "user",
+    "create",
+    "security",
+  ),
+  "member.email_change_withdrawn": a(
+    "Proposed sign-in email withdrawn",
+    "access",
+    "user",
+    "delete",
+    "security",
+  ),
   // ACA-2772: a change to a member's own account (identity account-events.ts), written for every
   // academy the account is an active member of. Ids and the event word only: never an address, a
   // credential id, a code, a device or a place.

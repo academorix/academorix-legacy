@@ -92,6 +92,17 @@ export const SECURITY_ACTIONS = [
   "totp.disabled",
   "email.changed",
   "api_key.created",
+  // ACA-2771: the address change before and after it (email-change.ts, email-change-proposal.ts):
+  // asked for, proposed by an owner or admin, withdrawn, cancelled, refused (the refusal's word),
+  // undone from the previous address; a password change refused (the word). Ids and words only:
+  // never an address, a code or a token.
+  "email.change_requested",
+  "email.change_proposed",
+  "email.change_withdrawn",
+  "email.change_cancelled",
+  "email.change_refused",
+  "email.change_undone",
+  "password.change_refused",
   "sso.connection.saved",
   "sso.connection.tested",
   "sso.domain.added",

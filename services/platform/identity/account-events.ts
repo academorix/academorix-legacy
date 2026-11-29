@@ -134,9 +134,10 @@ export const ACCOUNT_EVENTS = {
     audit: "account.email_changed",
     trail: true,
     by: OURS,
-    // Raised by the change-email flow (ACA-2771, the next piece on this branch), which tells the old
-    // address and the new one through `recordAccountChange({ previousEmail })`.
-    wiredIn: [],
+    // Raised by the change-email flow (ACA-2771, email-change.ts): on the confirmed change it tells the
+    // new address and the previous one, which gets the 7-day undo link (`recordAccountChange({
+    // previousEmail, undoUrl })`), and again when "This wasn't me" puts the previous address back.
+    wiredIn: ["email-change.ts"],
   },
   "api_key.created": {
     email: change("api_key_created"),

@@ -25,7 +25,13 @@
  */
 
 /** Why a token was replaced (`requested`: the client asked with no role change pending). */
-export type RotationReason = "step_up" | "tenant_switch" | "role_change" | "requested";
+export type RotationReason =
+  | "step_up"
+  | "tenant_switch"
+  | "role_change"
+  | "requested"
+  // ACA-2771: the account's address changed (email-change.ts); always rotated, like `requested`.
+  | "email_change";
 
 export type RotationCarrier = "cookie" | "token";
 

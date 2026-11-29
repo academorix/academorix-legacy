@@ -118,10 +118,8 @@ describe("the account-event table", () => {
         expect(existsSync(join(HERE, f)), `${key}: ${f}`).toBe(true);
         expect(read(f), `${key} in ${f}`).toContain(`"${key}"`);
       }
-    // Only an event the next piece raises (the change-email flow, ACA-2771) has none yet.
-    expect(ACCOUNT_EVENT_KEYS.filter((k) => accountEvent(k).wiredIn.length === 0)).toEqual([
-      "email.changed",
-    ]);
+    // Every event is raised somewhere (ACA-2771 wired the last one, email.changed).
+    expect(ACCOUNT_EVENT_KEYS.filter((k) => accountEvent(k).wiredIn.length === 0)).toEqual([]);
     const callerOwned = ACCOUNT_EVENT_KEYS.filter((k) => accountEvent(k).by.security === "caller");
     expect(callerOwned.length).toBeGreaterThan(0);
     for (const key of callerOwned)
@@ -177,13 +175,26 @@ describe("the account-event table", () => {
 });
 
 describe("account mail carries no code, link that signs in, or address (grep)", () => {
-  it("the account_change mail takes no url, code or token", () => {
+  it("the account_change mail takes no url, code or token (but the previous address's undo link)", () => {
     const mailer = read("mailer.ts");
     const variant = between(mailer, 'kind: "account_change";', "    }");
     const keys = [...variant.matchAll(/^\s{6}(\w+)\??:/gm)].map((m) => m[1]);
+    // ACA-2771: `undoUrl` is the one link, the 7-day undo of an email change, and only the previous
+    // address's mail carries it (account-change.ts hands it to the second recipient alone).
     expect(keys.sort()).toEqual(
-      ["at", "change", "country", "dedupe", "device", "firstName", "operator", "to"].sort(),
+      [
+        "at",
+        "change",
+        "country",
+        "dedupe",
+        "device",
+        "firstName",
+        "operator",
+        "to",
+        "undoUrl",
+      ].sort(),
     );
+    expect(read("account-change.ts")).toContain("undoUrl: i > 0 ? (input.undoUrl ?? null) : null");
   });
 
   it("the dispatcher never hands the mail a code, a token or a link", () => {

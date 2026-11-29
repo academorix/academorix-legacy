@@ -8,6 +8,7 @@
 
 import { makeRecord, StreamInOut, BaseClient, type CallParameters } from "./base";
 import type { agent } from "./agent";
+import type { connectors } from "./connectors";
 import type { src } from "./src";
 import type { stories } from "./stories";
 import type { walkthroughs } from "./walkthroughs";
@@ -783,13 +784,31 @@ export namespace assistant {
 
     export type ChatOutFrame = agent.AgentOutFrame
 
+    /**
+     * The academy a grant is for: always the session's.
+     */
+    export interface ConnectorAcademyWire {
+        id: string
+        name: string
+    }
+
     export interface ConnectorConsentWire {
         clientId: string
         clientName: string
         /**
-         * What the app may be allowed (the person picks; at least one).
+         * Which catalogue the scopes come from.
+         */
+        catalogue: src.AiConnectorCatalogue
+
+        /**
+         * What the app may be allowed now (the person picks; at least one). Empty = nothing to offer.
          */
         scopes: src.AiConnectorScope[]
+
+        /**
+         * The academy the grant would be for (the session's; switch academy to choose another).
+         */
+        academy: ConnectorAcademyWire
 
         /**
          * The grant lasts this many days.
@@ -797,7 +816,7 @@ export namespace assistant {
         expiresInDays: number
 
         /**
-         * A live grant for this app already exists (Allow replaces it).
+         * A live grant for this app already exists in this academy (Allow replaces it).
          */
         connected: boolean
     }
@@ -814,7 +833,21 @@ export namespace assistant {
         id: string
         clientId: string
         clientName: string
+        /**
+         * What the person allowed (a guardian's earlier grant keeps its v1 scopes).
+         */
         scopes: src.AiConnectorScope[]
+
+        /**
+         * family (`ai.connectors.consent`) or staff (`ai.connectors.staff`).
+         */
+        kind: src.AiConnectorSide
+
+        /**
+         * What is in force now: the overlap of the four layers, decided by the server on this read.
+         */
+        scopesInEffect: src.AiConnectorAreaScope[]
+
         createdAt: string
         expiresAt: string
         lastUsedAt: string | null
@@ -830,6 +863,10 @@ export namespace assistant {
         clientId: string
         clientName?: string
         scopes: string[]
+        /**
+         * legacy (default: a guardian's billing scopes) or area (the v2 area scopes).
+         */
+        catalogue?: string
     }
 
     /**
@@ -1287,6 +1324,7 @@ export namespace assistant {
             this.assistantWorkflows = this.assistantWorkflows.bind(this)
             this.connectorConsent = this.connectorConsent.bind(this)
             this.connectorGrants = this.connectorGrants.bind(this)
+            this.connectorStaffSwitch = this.connectorStaffSwitch.bind(this)
             this.createConnectorGrant = this.createConnectorGrant.bind(this)
             this.createStoryDraft = this.createStoryDraft.bind(this)
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
@@ -1318,6 +1356,7 @@ export namespace assistant {
             this.setAiPreferences = this.setAiPreferences.bind(this)
             this.setAssistantTermDraftStatus = this.setAssistantTermDraftStatus.bind(this)
             this.setAssistantWorkflow = this.setAssistantWorkflow.bind(this)
+            this.setConnectorStaffSwitch = this.setConnectorStaffSwitch.bind(this)
             this.shareAssistantTermDraft = this.shareAssistantTermDraft.bind(this)
             this.sidekickSettings = this.sidekickSettings.bind(this)
             this.storyDrafts = this.storyDrafts.bind(this)
@@ -1650,11 +1689,13 @@ export namespace assistant {
         public async connectorConsent(params: {
     client: string
     name?: string
+    catalogue?: string
 }): Promise<ConnectorConsentWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                client: params.client,
-                name:   params.name,
+                catalogue: params.catalogue,
+                client:    params.client,
+                name:      params.name,
             })
 
             // Now make the actual call to the API
@@ -1672,6 +1713,12 @@ export namespace assistant {
 }
         }
 
+        public async connectorStaffSwitch(): Promise<connectors.StaffSwitchWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/connectors/staff-switch`)
+            return await resp.json() as connectors.StaffSwitchWire
+        }
+
         public async createConnectorGrant(params: CreateGrantRequest): Promise<ConnectorGrantCreated> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -1680,6 +1727,7 @@ export namespace assistant {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                catalogue:  params.catalogue,
                 clientId:   params.clientId,
                 clientName: params.clientName,
                 scopes:     params.scopes,
@@ -2159,6 +2207,22 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/workflows/${encodeURIComponent(kind)}`, JSON.stringify(body), {headers})
             return await resp.json() as workflows.AssistantWorkflowWire
+        }
+
+        public async setConnectorStaffSwitch(params: connectors.SetStaffSwitchRequest): Promise<connectors.StaffSwitchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on: params.on,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/connectors/staff-switch`, JSON.stringify(body), {headers})
+            return await resp.json() as connectors.StaffSwitchWire
         }
 
         public async shareAssistantTermDraft(id: string, params: {

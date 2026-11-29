@@ -15,7 +15,8 @@ import type { DraftChecks } from "./checks";
 /*
  * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
  * (2_ai_drafts.up.sql), saved conversations (4_assistant_threads.up.sql), scheduled workflow
- * opt-ins and runs (5_workflow_runs.up.sql), outside assistant consents (7_connector_grants.up.sql),
+ * opt-ins and runs (5_workflow_runs.up.sql), outside assistant consents (7_connector_grants.up.sql,
+ * 21_connector_grants_v2.up.sql: kind, area scopes, the academy's staff switch),
  * saved AI guides (9_saved_guides.up.sql), Match Day reports (10_match_reports.up.sql), auto
  * story drafts (11_story_drafts.up.sql), the academy's chat channel providers
  * (17_channel_providers.up.sql), channel consent records and channel links
@@ -196,7 +197,10 @@ export const AssistantWorkflowRunRow = defineEntity({
   },
 });
 
-/** A member's consent for one outside assistant (7_connector_grants.up.sql; token stored hashed). */
+/**
+ * A member's consent for one outside assistant in one academy (7_connector_grants.up.sql, v2 in
+ * 21_connector_grants_v2.up.sql; token stored hashed).
+ */
 export const AssistantConnectorGrantRow = defineEntity({
   name: "AssistantConnectorGrantRow",
   tableName: "assistant_connector_grants",
@@ -207,8 +211,10 @@ export const AssistantConnectorGrantRow = defineEntity({
     userId: publicIdRef("user"),
     clientId: p.text(),
     clientName: p.text(),
-    /** ⊂ billing.read | bookings.with_confirmation */
+    /** Area scopes (v2) or, on a guardian's earlier grant, billing.read | bookings.with_confirmation. */
     scopes: p.array().columnType("text[]"),
+    /** family (`ai.connectors.consent`) | staff (`ai.connectors.staff`: the flag and the owner's switch) */
+    kind: p.text().default("family"),
     /** SHA-256 hex of the connector token (the token itself is shown once, never stored). */
     tokenHash: p.text(),
     createdAt: ts(),
@@ -289,6 +295,19 @@ export const AssistantChannelLinkRow = defineEntity({
     lastUsedAt: ts().nullable(),
     revokedAt: ts().nullable(),
     revokedReason: p.text().nullable(),
+  },
+});
+
+/** The academy's switch for staff connector grants (21_connector_grants_v2.up.sql; no row = off). */
+export const AssistantConnectorSwitchRow = defineEntity({
+  name: "AssistantConnectorSwitchRow",
+  tableName: "assistant_connector_switches",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    staffOn: p.boolean().default(false),
+    changedAt: ts(),
   },
 });
 
@@ -422,6 +441,7 @@ export const ENTITIES = [
   AssistantChannelProviderRow,
   AssistantChannelConsentRow,
   AssistantChannelLinkRow,
+  AssistantConnectorSwitchRow,
   AssistantSavedGuideRow,
   AssistantPlatformGuideRow,
   MatchReportRow,

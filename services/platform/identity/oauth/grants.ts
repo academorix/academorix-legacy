@@ -141,7 +141,8 @@ const inactive = (refusal: IntrospectRefusal): OAuthIntrospection => ({
  * Whether an access token may be used at `resource` now. Signature, issuer, type and expiry; the
  * audience equals the resource exactly (RFC 8707: a token for another resource, or one naming two,
  * is refused); the token was not revoked; its grant is live for its own academy (standing.ts). The
- * academy comes from the grant, never from the request.
+ * academy comes from the grant, never from the request. The scopes answered are the overlap of the
+ * four layers (ACA-2716): the token's and grant's scopes within what is in force for the member now.
  */
 export async function introspectToken(
   token: string,
@@ -159,6 +160,9 @@ export async function introspectToken(
   if (grant && grant.tenantId !== claims.tid) return inactive("wrong_academy");
   const standing = await grantStanding(grant, now);
   if (!grant || !standing.ok) return inactive(standing.ok ? "consent_missing" : standing.refusal);
+  // Layer 4 within layers 1 to 3 (ACA-2716): the token's scopes, held by the grant, that are in
+  // force for the member now. Unreadable layers leave none in force, never more.
+  const inEffect = new Set(await oauthDeps.scopesInEffect(standing.a).catch(() => []));
   return {
     active: true,
     refusal: null,
@@ -166,7 +170,9 @@ export async function introspectToken(
     tenantId: grant.tenantId,
     grantId: grant.id,
     clientId: grant.clientId,
-    scopes: claims.scope.split(" ").filter((s) => s !== "" && grant.scopes.includes(s)),
+    scopes: claims.scope
+      .split(" ")
+      .filter((s) => s !== "" && grant.scopes.includes(s) && inEffect.has(s)),
     expiresAt: new Date(claims.exp * 1000).toISOString(),
     authData: standing.a,
   };

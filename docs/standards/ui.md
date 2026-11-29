@@ -2499,6 +2499,23 @@ Allow.
   `error` drawing; an academy that has not switched outside assistants on is the `StatePage` with the `onboarding` drawing
   and Cancel only. Neither ever sends the browser back to the app on its own.
 - The page sends the request's query string to the server as it came and follows only the redirect the server answers.
+- **MUST** (ACA-2716) Each scope's label is the area scope's own message key (`auth.oauth.scope.<area>`: "See the
+  schedule", "Mark attendance for your sessions, after you approve the marks" …), never the raw scope id; the list is exactly what
+  the server offered for this person in this academy now (the four layers), never a list the page builds. Allow sends the
+  academy id the screen showed; when the session's academy changed in another tab the server refuses
+  (`identity_oauth_academy_changed`), the switches reset, the screen is read again and the danger line above the buttons
+  (`role="alert"`) says the academy changed, so the person looks and presses Allow again.
+
+#### Outside assistants for staff (Sidekick settings → Academy, ACA-2716)
+
+- **MUST** A bordered section (`rounded-surface border border-separator`, heading, one muted line) with one labelled
+  `Switch` "Staff may connect outside assistants" and a status line under it saying on or off in words (colour is never
+  the only signal). It shows only while the server answers the switch (`ai.connectors.staff` on, and the caller manages
+  the academy's AI); not_found or a refusal hides it.
+- **MUST** Only the academy's owner changes it (`canChange`, the server's answer): for everyone else the switch is
+  disabled and a muted line says only the owner can change it. A save confirms with a success toast; an error is the
+  `ApiError` sentence in a danger toast. Turning it off stops every staff grant at once, so no confirm dialog is added
+  on top.
 
 ### Settings, split in two
 
@@ -3622,6 +3639,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
 | 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |

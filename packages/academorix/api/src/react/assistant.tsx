@@ -79,6 +79,7 @@ export const assistantKeys = {
   aiDataFlow: ["assistant", "ai", "data-flow"] as const,
   /** The caller's own Assistant switches per channel (ACA-2755). */
   aiChannelConsents: ["assistant", "ai", "channel-consents"] as const,
+  connectorStaffSwitch: ["assistant", "connectors", "staff-switch"] as const,
   savedGuides: (app: string) => ["assistant", "guides", app] as const,
   /** The platform scope of the guides store: the apps' read (per app) and Ops' full list. */
   platformGuides: (app: string) => ["assistant", "guides", "platform", app] as const,
@@ -619,6 +620,35 @@ export function useUnlinkAiChannel() {
   return useMutation({
     mutationFn: (channel: AiAssistantChannel) => api.unlinkAiChannel({ channel }),
     onSuccess: (v) => qc.setQueryData(assistantKeys.aiChannelConsents, v),
+  });
+}
+
+/**
+ * The academy's switch for staff outside assistants (`ai.connectors.staff`; ACA-2716). not_found
+ * while the flag is off, permission_denied for anyone who doesn't manage the academy's AI: both
+ * mean "don't show it" (no retry).
+ */
+export function useConnectorStaffSwitch(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.connectorStaffSwitch,
+    queryFn: () => api.connectorStaffSwitch(),
+    enabled,
+    retry: false,
+  });
+}
+
+/** Turn staff outside assistants on or off (the academy's owner only; the server decides). */
+export function useSetConnectorStaffSwitch() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) => api.setConnectorStaffSwitch(withIdempotencyKey({ on })),
+    onSuccess: (data) => {
+      qc.setQueryData(assistantKeys.connectorStaffSwitch, data);
+      void qc.invalidateQueries({ queryKey: assistantKeys.connectorGrants });
+      void qc.invalidateQueries({ queryKey: assistantKeys.connectorConsents });
+    },
   });
 }
 

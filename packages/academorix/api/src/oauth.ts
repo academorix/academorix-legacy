@@ -52,6 +52,11 @@ export interface OAuthApi {
     query: string;
     allow: boolean;
     scopes?: string[];
+    /**
+     * The academy the screen showed (`academy.id`), Allow only: it confirms the session's academy
+     * is still that one and never chooses it (a switch in another tab refuses the press).
+     */
+    academyId?: string;
   }): Promise<{ redirectUrl: string }>;
   /** `GET /identity/oauth/grants` — the person's own connected apps. */
   oauthGrants(): Promise<{ grants: OAuthGrant[] }>;

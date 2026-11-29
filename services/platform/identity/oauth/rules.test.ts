@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { AI_CONNECTOR_SCOPES } from "@academorix/domain";
+import { AI_CONNECTOR_AREA_SCOPES, AI_CONNECTOR_SCOPES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { NEVER_TOOL_SERVICES } from "../../../insights/assistant/security/safety-lines";
@@ -725,7 +725,9 @@ describe("where the server lives", () => {
     expect(m.token_endpoint).toBe("https://auth.academorix.com/oauth/token");
     expect(m.registration_endpoint).toBe("https://auth.academorix.com/oauth/register");
     expect(m.client_id_metadata_document_supported).toBe(true);
-    expect(m.scopes_supported).toEqual([...AI_CONNECTOR_SCOPES]);
+    // The area scopes only (ACA-2716): the v1 billing scopes belong to the pasted connector token.
+    expect(m.scopes_supported).toEqual([...AI_CONNECTOR_AREA_SCOPES]);
+    expect(m.scopes_supported).not.toContain("billing.read");
   });
 
   it("production stays dark: no machine endpoint answers there", () => {

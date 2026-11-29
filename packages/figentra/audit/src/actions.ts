@@ -1213,8 +1213,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "ai_settings",
     "update",
   ),
+  // The academy owner let staff connect outside AI apps, or stopped it (ai.connectors.staff): the
+  // switch's before and after only (services/insights/assistant/connectors/staff-switch.ts)
+  "assistant.connectors_staff_changed": a(
+    "Outside AI apps for staff switched",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
   // An outside AI app was connected, disconnected or used a tool with the member's consent: client
-  // name, scopes, expiry and tool name only (services/insights/assistant/connectors.ts)
+  // name, scopes, kind, expiry and tool name only (services/insights/assistant/connectors.ts)
   "assistant.connector_granted": a("AI app connected", "settings", "ai_connector_grant", "create"),
   "assistant.connector_revoked": a(
     "AI app disconnected",

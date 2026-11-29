@@ -96,15 +96,18 @@ export const THREATS: readonly Threat[] = [
       "security/red-team.test.ts",
       "../../platform/identity/oauth/rules.test.ts",
       "../../platform/identity/oauth/oauth.test.ts",
+      "connectors/connectors-v2.test.ts",
     ],
     // ACA-2714: the authorization server (redirects and resources in its rules, the audience at
-    // introspection, the refresh's resource at the token endpoint).
+    // introspection, the refresh's resource at the token endpoint). ACA-2716: one academy per
+    // connector grant (each use and each revoke checks the grant's academy against the session's).
     wiredIn: [
       "../../platform/identity/oauth/rules",
       "../../platform/identity/oauth/grants",
       "../../platform/identity/oauth/token",
+      "connectors",
     ],
-    nextIn: ["ACA-2715", "ACA-2716", "ACA-2725", "ACA-2726"],
+    nextIn: ["ACA-2715", "ACA-2725", "ACA-2726"],
   },
   {
     id: "SA",
@@ -173,9 +176,15 @@ export const THREATS: readonly Threat[] = [
       { module: "security/deputy-rules", export: "undeclaredArguments" },
       { module: "security/deputy-rules", export: "grantAcademyMatches" },
     ],
-    tests: ["security/deputy-rules.test.ts", "security/red-team.test.ts", "mcp.test.ts"],
-    wiredIn: ["mcp"],
-    nextIn: ["ACA-2716", "ACA-2717", "ACA-2721", "ACA-2725"],
+    tests: [
+      "security/deputy-rules.test.ts",
+      "security/red-team.test.ts",
+      "mcp.test.ts",
+      "connectors/connectors-v2.test.ts",
+    ],
+    // ACA-2716: a connector grant's academy is the session's, never a request field.
+    wiredIn: ["mcp", "connectors"],
+    nextIn: ["ACA-2717", "ACA-2721", "ACA-2725"],
   },
   {
     id: "SL",

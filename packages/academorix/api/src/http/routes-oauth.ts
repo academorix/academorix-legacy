@@ -18,6 +18,7 @@ export const OAUTH_ROUTES: HttpRoutes = {
         query: input.query,
         allow: input.allow,
         ...(input.scopes ? { scopes: [...input.scopes] } : {}),
+        ...(input.academyId ? { academyId: input.academyId } : {}),
       }),
   },
   oauthGrants: {

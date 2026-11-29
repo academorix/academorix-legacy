@@ -1274,6 +1274,15 @@ export const CAPABILITY_FLAGS = {
   "ai.channels.email": offEverywhere("Academorix AI: the Assistant by email", true),
   "ai.channels.apple": offEverywhere("Academorix AI: the Assistant on Apple Messages", true),
   "ai.morningBrief": offEverywhere("Academorix AI: the morning brief", true),
+  /**
+   * Connector grants v2 for staff (ACA-2716, services/insights/assistant/connectors): coaches,
+   * owners and admins, finance and front desk may connect an outside assistant with the staff area
+   * scopes (attendance.write, people.read, finance.read, finance.remind, reports.read,
+   * drafts.write). Needs this flag AND the academy owner's own switch (off by default). Off in every
+   * environment and out of every all-on list; staging turns it on for the demo academy only.
+   * Production waits for the switch-on gates. Read on every use: off = every staff scope stops.
+   */
+  "ai.connectors.staff": offEverywhere("Academorix AI: staff connect outside assistants", true),
   /** Persona additions (§2, phase 4 column): one switch per persona. */
   "ai.personas.coach": onFromLaunch("Academorix AI: coach additions (phase 4)", true),
   "ai.personas.family": onFromLaunch("Academorix AI: family additions (phase 4)", true),

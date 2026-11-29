@@ -32,6 +32,7 @@ export * from "../legal-gates";
 export * from "../cities";
 export * from "../ai-hints";
 export * from "../ai-permissions";
+export * from "../ai-connector-scopes";
 export * from "../risk";
 export * from "../signup";
 export * from "../trademarks";

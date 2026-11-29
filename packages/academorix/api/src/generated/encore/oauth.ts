@@ -78,6 +78,15 @@ export namespace oauth {
          * The scopes the person kept (Allow only): at least one, each offered on the screen.
          */
         scopes?: string[]
+
+        /**
+         * The academy the screen showed (`OAuthConsentView.academy.id`; Allow only). It never chooses
+         * the academy (the session does, AGENTS.md rule 10): it only confirms that the session's academy
+         * is still the one the person saw, so switching academy in another tab after the screen was drawn
+         * can't bind the grant to an academy they never looked at (ACA-2716: one academy per grant,
+         * chosen on the consent screen).
+         */
+        academyId?: string
     }
 
     export interface OAuthGrantWire {

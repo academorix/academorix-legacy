@@ -51,6 +51,7 @@
   },
   "own": {
     "assistant.createConnectorGrant": "A family member connects an outside assistant to their own billing tools: the grant row is keyed to the caller's own user id (one live grant per app, replaced in place), only its token hash is kept, and only a family member of the active academy may mint it (connectors.ts); nobody else can be named.",
+    "assistant.revokeConnectorGrant": "A member revokes their own connector grant: the row is looked up by its id and the caller's own user id (another member's or another academy's grant answers not_found), the grant's academy must match the session academy, and the read runs under the session tenant's RLS (connectors.ts); the area layers it reads only shape the scopes shown back, never who may revoke.",
     "assistant.setAiChannelConsent": "Records the caller's own Assistant switch for one chat channel or the morning brief: the consent record is keyed to the caller's own user id in the session's academy (RLS), no user or tenant id is taken, a yes only under the academy's ceiling and for a member AI is for, a no always (consent-channels.ts, ACA-2755).",
     "assistant.setAiPermissions": "Saves the caller's own AI permission choice as a user-scope setting (settings.putValue scope \"user\", key assistant permissions); the academy ceiling and the caller's grants still bound what it allows, and no other member's setting can be named (permissions.ts).",
     "assistant.setAssistantWorkflow": "Opts the caller themself in or out of an assistant workflow: the opt-in row is read and written by the caller's own user id only (AssistantWorkflowOptInRow userId = caller), and an opt-in is refused when the workflow is not available to them (workflows/api.ts).",
@@ -220,7 +221,6 @@
     "assistant.generateMatchReports",
     "assistant.renameAssistantThread",
     "assistant.resetAiHints",
-    "assistant.revokeConnectorGrant",
     "assistant.setAcademyAiFeatures",
     "assistant.setAiPreferences",
     "assistant.setAssistantTermDraftStatus",

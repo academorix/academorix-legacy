@@ -51,7 +51,10 @@ import { createGrant, getClient, grantsOfUser, insertCode, randomSecret } from "
  *
  * The academy is the session's active academy (AGENTS.md rule 10): the person changes it with the
  * academy switcher on the screen (`useSwitchTenant`), never with a request parameter, and the
- * grant is bound to it alone.
+ * grant is bound to it alone. Allow names the academy the screen showed; when the session's academy
+ * is no longer that one (switched in another tab), Allow is refused and the screen is read again
+ * (ACA-2716). The scopes offered are the assistant's area scopes in force for the person in that
+ * academy (`connectorConsent`, the four layers).
  */
 
 /** Whether this environment serves the authorization server at all (tests stand in for production). */
@@ -295,6 +298,14 @@ export interface OAuthDecisionRequest {
   allow: boolean;
   /** The scopes the person kept (Allow only): at least one, each offered on the screen. */
   scopes?: string[];
+  /**
+   * The academy the screen showed (`OAuthConsentView.academy.id`; Allow only). It never chooses
+   * the academy (the session does, AGENTS.md rule 10): it only confirms that the session's academy
+   * is still the one the person saw, so switching academy in another tab after the screen was drawn
+   * can't bind the grant to an academy they never looked at (ACA-2716: one academy per grant,
+   * chosen on the consent screen).
+   */
+  academyId?: string;
 }
 
 /** The decision, apart from the endpoint so tests can pass the Origin. */
@@ -318,6 +329,11 @@ export async function oauthDecisionFor(
     throw coded.failedPrecondition(
       "identity_oauth_off",
       "connecting outside apps is not switched on for this academy",
+    );
+  if (req.academyId !== d.tenantID)
+    throw coded.failedPrecondition(
+      "identity_oauth_academy_changed",
+      "the academy changed since this screen was shown; look at it again",
     );
   const chosen = chosenScopes(req.scopes ?? [], e.offered);
   if (!chosen.ok)

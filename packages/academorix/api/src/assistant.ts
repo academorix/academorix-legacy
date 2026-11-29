@@ -16,7 +16,10 @@
 import {
   isDeniedAssistantKind,
   type AiAcademyFeatures,
+  type AiConnectorAreaScope,
+  type AiConnectorCatalogue,
   type AiConnectorScope,
+  type AiConnectorSide,
   type AiHintKind,
   type AiHintState,
   type AiNeverAction,
@@ -565,11 +568,19 @@ export interface AssistantApi extends AiCreditsApi {
   academyAiFeatures(): Promise<{ features: AiAcademyFeatures }>;
   /** Switch areas of Academorix AI on or off for the whole academy (owners / admins; audited). */
   setAcademyAiFeatures(input: SetAcademyAiFeaturesInput): Promise<{ features: AiAcademyFeatures }>;
-  /** Outside assistant consent screen (`ai.connectors.consent`; not_found while off). */
-  connectorConsent(input: { client: string; name?: string }): Promise<ConnectorConsent>;
-  /** Allow: a scoped grant for 90 days; the connector token is returned once. */
+  /**
+   * Outside assistant consent screen (`ai.connectors.consent`; the area catalogue also through
+   * `ai.connectors.staff`; not_found while off): what the server offers this person in the session
+   * academy now (the four layers of ACA-2716), never a list the client builds.
+   */
+  connectorConsent(input: {
+    client: string;
+    name?: string;
+    catalogue?: AiConnectorCatalogue;
+  }): Promise<ConnectorConsent>;
+  /** Allow: a scoped grant for 90 days in the session academy; the connector token is returned once. */
   createConnectorGrant(input: CreateConnectorGrantInput): Promise<ConnectorGrantCreated>;
-  /** Connected apps: the caller's live grants. */
+  /** Connected apps: the caller's live grants in this academy, each with what is in force now. */
   connectorGrants(): Promise<{ grants: readonly ConnectorGrant[] }>;
   /** Revoke one of the caller's grants (another's is not_found). */
   revokeConnectorGrant(input: { id: string }): Promise<{ grant: ConnectorGrant }>;
@@ -598,6 +609,13 @@ export interface AssistantApi extends AiCreditsApi {
   setAiChannelConsent(input: SetAiChannelConsentInput): Promise<AiChannelConsents>;
   /** Unlink a chat channel: its live links are revoked and its consent withdrawn (never refused). */
   unlinkAiChannel(input: { channel: AiAssistantChannel }): Promise<AiChannelConsents>;
+  /**
+   * The academy's switch for staff outside assistants (`ai.connectors.staff`, ACA-2716): owners and
+   * admins read it; not_found while the flag is off. `canChange` is the server's answer.
+   */
+  connectorStaffSwitch(): Promise<ConnectorStaffSwitch>;
+  /** Turn staff outside assistants on or off for the academy: its owner only; audited. */
+  setConnectorStaffSwitch(input: SetConnectorStaffSwitchInput): Promise<ConnectorStaffSwitch>;
   /**
    * The academy's saved AI guides for one app (`ai.guides`; not_found while off), each narrowed to
    * the caller by the server (steps they may not take are dropped; `stale` = anchors gone).
@@ -701,9 +719,14 @@ export interface SetAcademyAiFeaturesInput {
 export interface ConnectorConsent {
   clientId: string;
   clientName: string;
+  /** Which catalogue the scopes come from: legacy (a guardian's billing scopes) or area. */
+  catalogue: AiConnectorCatalogue;
+  /** What the server offers now (empty = nothing to offer this person here). */
   scopes: readonly AiConnectorScope[];
+  /** The academy the grant would be for: always the session's (switch academy to choose another). */
+  academy: { id: string; name: string };
   expiresInDays: number;
-  /** A live grant for this app exists (Allow replaces it). */
+  /** A live grant for this app exists in this academy (Allow replaces it). */
   connected: boolean;
 }
 
@@ -711,7 +734,12 @@ export interface ConnectorGrant {
   id: string;
   clientId: string;
   clientName: string;
+  /** What the person allowed (an earlier guardian grant keeps its billing scopes). */
   scopes: readonly AiConnectorScope[];
+  /** family (`ai.connectors.consent`) or staff (`ai.connectors.staff`). */
+  kind: AiConnectorSide;
+  /** What is in force now: the server's overlap of the four layers, never recomputed here. */
+  scopesInEffect: readonly AiConnectorAreaScope[];
   createdAt: Iso;
   expiresAt: Iso;
   lastUsedAt: Iso | null;
@@ -836,6 +864,21 @@ export interface CreateConnectorGrantInput {
   clientId: string;
   clientName?: string;
   scopes: readonly AiConnectorScope[];
+  /** legacy (default) or area. */
+  catalogue?: AiConnectorCatalogue;
+}
+
+export interface ConnectorStaffSwitch {
+  on: boolean;
+  /** When it last changed; null = never set (off). */
+  changedAt: Iso | null;
+  /** The caller is the academy's owner, who alone may change it (the server's answer). */
+  canChange: boolean;
+}
+
+export interface SetConnectorStaffSwitchInput {
+  idempotencyKey: string;
+  on: boolean;
 }
 
 export interface ConnectorGrantCreated {

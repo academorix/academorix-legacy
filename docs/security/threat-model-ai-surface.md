@@ -138,9 +138,13 @@ write their own copy.
   `redirectUriAllowed` and `canonicalResource` in its rules (exact redirects, the audience a token is issued for),
   `audienceMatches` at introspection, the grant's academy from the session at consent and on every use. Its tests:
   `services/platform/identity/oauth/rules.test.ts` and `oauth.test.ts`. The pasted connector token (F-AI-06) stays until
-  ACA-2725 and ACA-2726 move the MCP server onto these tokens.
-- **Must apply:** ACA-2714 (authorization server: redirects, audience); ACA-2715 (SSO and step-up); ACA-2716 (grants
-  v2: one academy); ACA-2725 (MCP resource metadata and audience check); ACA-2726 (retire the pasted token).
+  ACA-2725 and ACA-2726 move the MCP server onto these tokens. Connector grants v2 (ACA-2716, `connectors.ts`):
+  `grantAcademyMatches` on every use of a connector token and on every revoke, so a grant counts only in the academy
+  it was given for; the OAuth decision confirms the academy the consent screen showed
+  (`identity_oauth_academy_changed`), and introspection answers only the scopes in force for the member now. Its test:
+  `connectors/connectors-v2.test.ts`.
+- **Must apply:** ACA-2715 (SSO and step-up); ACA-2725 (MCP resource metadata and audience check); ACA-2726 (retire
+  the pasted token).
 
 ### SA. Self-approval
 
@@ -203,10 +207,12 @@ write their own copy.
     (`tenant_id`, `tenantSlug`, `organisationId`, `orgSlug`, `scope`, `scopeId`, `activeScopeId`, `scopePath` …).
   - `undeclaredArguments`: a tool's `additionalProperties: false` is enforced, not only advertised.
   - `grantAcademyMatches`.
-- **Tests:** `security/deputy-rules.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`.
+- **Tests:** `security/deputy-rules.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`,
+  `connectors/connectors-v2.test.ts`.
 - **Applied today:** `mcp.ts`. The chat agent's tool inputs are strict zod schemas of handles, so a tenant key is
-  refused there already (`evals/cases/red-team.json`, the TI case).
-- **Must apply:** ACA-2716, ACA-2717, ACA-2721, ACA-2725.
+  refused there already (`evals/cases/red-team.json`, the TI case). `connectors.ts` (ACA-2716): a connector grant
+  lives in the session's academy, never one a request names; another academy's grant or token finds nothing.
+- **Must apply:** ACA-2717, ACA-2721, ACA-2725.
 
 ### SL. Safety lines
 

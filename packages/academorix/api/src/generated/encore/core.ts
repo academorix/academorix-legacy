@@ -8,4 +8,76 @@
 
 export namespace core {
     export type AcceptedFactor = "totp" | "passkey"
+
+    export interface BackgroundJob {
+        id: string
+        kind: BackgroundJobKind
+        /**
+         * What the member started, in their words ("Sample data (full)").
+         */
+        label: string
+
+        status: BackgroundJobStatus
+        /**
+         * Steps finished so far; `total` null = indeterminate.
+         */
+        done: number
+
+        total: number | null
+        /**
+         * What it is doing now, a short key the console words ("athletes"); null when not reported.
+         */
+        step: string | null
+
+        /**
+         * Console path to open when it finishes, or null.
+         */
+        link: string | null
+
+        /**
+         * The file an export made (platform/files), or null. Only the member who started the job can
+         * download it: the console asks files for a freshly signed link when they click. Kept one day.
+         */
+        fileId: string | null
+
+        error: string | null
+        startedAt: string
+        finishedAt: string | null
+        /**
+         * How many times it was started: 1, then one more for each resume after its worker stopped
+         * (it carries on from its last checkpoint) and each retry the member asked for (V2).
+         */
+        attempts: number
+
+        /**
+         * Whether "Try again" can run it again from its last checkpoint: a failed queued job whose input
+         * is still kept (one day) and that has attempts left. The server decides; the console only shows.
+         */
+        retryable: boolean
+    }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type BackgroundJobKind = "sample_data" | "import" | "export" | "bulk_send"
+
+    export type BackgroundJobStatus = "running" | "done" | "failed"
+
+    /**
+     * ISO-8601 timestamp (UTC).
+     */
+    export type Iso = string
+
+    /**
+     * Calendar date, `YYYY-MM-DD`.
+     */
+    export type IsoDate = string
+
+    /**
+     * What an import or export endpoint answers when the work was queued: the job to follow in the
+     * notification centre's "Running" group.
+     */
+    export interface QueuedJob {
+        jobId: string
+    }
 }

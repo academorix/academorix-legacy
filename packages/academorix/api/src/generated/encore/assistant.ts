@@ -7,9 +7,11 @@
 /*jslint-disable*/
 
 import { makeRecord, StreamInOut, BaseClient, type CallParameters } from "./base";
+import type { ai } from "./ai";
 import type { agent } from "./agent";
-import type { src } from "./src";
+import type { billing } from "./billing";
 import type { stories } from "./stories";
+import type { ui } from "./ui";
 import type { walkthroughs } from "./walkthroughs";
 import type { workflows } from "./workflows";
 
@@ -116,15 +118,15 @@ export namespace assistant {
     export type AiLength = "short" | "detailed"
 
     export interface AiPermissionGroupWire {
-        id: src.AiPermissionGroupId
+        id: ai.AiPermissionGroupId
         allowed: number
         total: number
         permissions: AiPermissionRowWire[]
     }
 
     export interface AiPermissionRowWire {
-        id: src.AiPermissionId
-        kind: src.AiPermissionKind
+        id: ai.AiPermissionId
+        kind: ai.AiPermissionKind
         /**
          * The person's own choice.
          */
@@ -142,7 +144,7 @@ export namespace assistant {
     }
 
     export interface AiPermissionsWire {
-        preset: src.AiPermissionPreset
+        preset: ai.AiPermissionPreset
         groups: AiPermissionGroupWire[]
         allowed: number
         total: number
@@ -154,7 +156,7 @@ export namespace assistant {
         /**
          * Never on any setting (the "Never on any setting" line).
          */
-        never: src.AiNeverAction[]
+        never: ai.AiNeverAction[]
     }
 
     export interface AiPreferencesWire {
@@ -179,7 +181,7 @@ export namespace assistant {
         kind: "pay_invoice"
         invoiceId: string
         number: string
-        amountDue: src.Money
+        amountDue: billing.Money
     }
 
     /**
@@ -216,7 +218,7 @@ export namespace assistant {
         invoiceId?: string
 
         number?: string
-        amountDue?: src.Money
+        amountDue?: billing.Money
         /**
          * open_record; studio_proposal (the board, kind "board")
          */
@@ -258,7 +260,7 @@ export namespace assistant {
         /**
          * Integer minor units; clients show it with formatMoney.
          */
-        money?: src.Money
+        money?: billing.Money
 
         unit?: string
         delta?: number
@@ -614,7 +616,7 @@ export namespace assistant {
         /**
          * What the app may be allowed (the person picks; at least one).
          */
-        scopes: src.AiConnectorScope[]
+        scopes: ai.AiConnectorScope[]
 
         /**
          * The grant lasts this many days.
@@ -639,7 +641,7 @@ export namespace assistant {
         id: string
         clientId: string
         clientName: string
-        scopes: src.AiConnectorScope[]
+        scopes: ai.AiConnectorScope[]
         createdAt: string
         expiresAt: string
         lastUsedAt: string | null
@@ -984,7 +986,7 @@ export namespace assistant {
 
     export interface SavedGuideWire {
         id: string
-        app: src.UiApp
+        app: ui.UiApp
         title: string
         guide: GuideWire
         /**

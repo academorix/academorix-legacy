@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { src } from "./src";
+import type { core } from "./core";
 
 /**
  * finance — expenses (four eyes, VAT reclaim), vendors and categories, pay profiles, pay runs
@@ -922,7 +922,7 @@ export namespace finance {
     from: string
     to: string
     format?: string
-}): Promise<src.QueuedJob> {
+}): Promise<core.QueuedJob> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 format: params.format,
@@ -932,7 +932,7 @@ export namespace finance {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/finance/ledger/export`, undefined, {query})
-            return await resp.json() as src.QueuedJob
+            return await resp.json() as core.QueuedJob
         }
 
         /**
@@ -946,7 +946,7 @@ export namespace finance {
         public async exportPayRun(id: string, params: {
     idempotencyKey: string
     format: "bank_csv" | "wps_sif"
-}): Promise<src.QueuedJob> {
+}): Promise<core.QueuedJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -959,7 +959,7 @@ export namespace finance {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/finance/pay-runs/${encodeURIComponent(id)}/export`, JSON.stringify(body), {headers})
-            return await resp.json() as src.QueuedJob
+            return await resp.json() as core.QueuedJob
         }
 
         public async financeOverview(params: {

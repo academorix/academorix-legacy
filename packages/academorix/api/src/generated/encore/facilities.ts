@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient, type CallParameters } from "./base";
-import type { src } from "./src";
+import type { planning } from "./planning";
 
 /**
  * facilities — spaces on top of scheduling's resources: opening hours, pricing, public
@@ -873,7 +873,7 @@ export namespace facilities {
     }
 
     export interface VenueLiveSpaceWire {
-        status: src.VenueLiveStatus
+        status: planning.VenueLiveStatus
         /**
          * A team / group name or a fixed word ("Session", "Held", "Hired"); never a title or a hirer's name.
          */

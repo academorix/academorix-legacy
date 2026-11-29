@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { StreamInOut, BaseClient } from "./base";
-import type { src } from "./src";
+import type { protocol } from "./protocol";
 
 /**
  * site-sync — the academy website's shared live draft (plan sites-builder-2026-11-12 §18, Stage
@@ -25,7 +25,7 @@ export namespace site_sync {
         t: string
         sv?: string
         update?: string
-        cursor?: src.CursorWire | null
+        cursor?: protocol.CursorWire | null
         selection?: string[]
     }
 
@@ -39,8 +39,8 @@ export namespace site_sync {
         colour?: number
         update?: string
         sv?: string
-        peer?: src.PeerWire
-        cursor?: src.CursorWire | null
+        peer?: protocol.PeerWire
+        cursor?: protocol.CursorWire | null
         selection?: string[]
         key?: string
         mode?: string

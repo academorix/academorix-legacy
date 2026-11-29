@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { src } from "./src";
+import type { coaching } from "./coaching";
 
 /**
  * mediaday — AI studio portraits of athletes (Media day, ACA-1068 row MD-1): the portrait job, a
@@ -37,7 +37,7 @@ export namespace mediaday {
     export interface PortraitWire {
         id: string
         athleteId: string
-        status: src.PortraitStatus
+        status: coaching.PortraitStatus
         provider: string
         method: string
         /**

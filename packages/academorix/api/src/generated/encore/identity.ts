@@ -10,7 +10,7 @@ import { BROWSER, makeRecord, mustBeSet, BaseClient, type CallParameters } from 
 import type { contracts } from "./contracts";
 import type { core } from "./core";
 import type { lib } from "./lib";
-import type { src } from "./src";
+import type { platform } from "./platform";
 
 /**
  * identity — Better Auth (authentication only: credentials, sessions, passkeys, 2FA, magic
@@ -23,7 +23,7 @@ export namespace identity {
          */
         optedIn: boolean
 
-        policy: src.SignInPolicy
+        policy: platform.SignInPolicy
     }
 
     export interface AcademySignInWire {
@@ -172,7 +172,7 @@ export namespace identity {
         idempotencyKey: string
         role?: string
         admin?: boolean
-        reach?: src.AuthorityReach
+        reach?: platform.AuthorityReach
         status?: "active" | "suspended"
     }
 
@@ -1516,7 +1516,7 @@ export namespace identity {
     email: string
     role: string
     admin?: boolean
-    reach: src.AuthorityReach
+    reach: platform.AuthorityReach
     idempotencyKey: string
 }): Promise<InvitationCreated> {
             // Convert our params into the objects we need for the request

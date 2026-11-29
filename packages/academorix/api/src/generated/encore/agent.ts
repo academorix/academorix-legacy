@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import type { assistant } from "./assistant";
-import type { src } from "./src";
+import type { billing } from "./billing";
 
 export namespace agent {
     /**
@@ -123,7 +123,7 @@ export namespace agent {
         /**
          * What the write charges, in integer minor units (clients show it with formatMoney).
          */
-        amount?: src.Money | null
+        amount?: billing.Money | null
     }
 
     /**

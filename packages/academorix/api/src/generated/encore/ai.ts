@@ -7,7 +7,11 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { src } from "./src";
+import type { studio } from "./studio";
+import type { reports } from "./reports";
+import type { finance } from "./finance";
+import type { billing } from "./billing";
+import type { platform } from "./platform";
 
 /**
  * ai — the platform AI engine (os tier, docs/adr/0007-ai-engine.md). Product-agnostic: it knows
@@ -127,6 +131,30 @@ export namespace ai {
          */
         video: VideoMeterWire | null
     }
+
+    /**
+     * What an outside assistant may be granted. Paying is never a scope.
+     */
+    export type AiConnectorScope = "billing.read" | "bookings.with_confirmation"
+
+    /**
+     * Never on any setting: the AI points to the control and the person presses it.
+     */
+    export type AiNeverAction = "pay" | "delete" | "send_for_you" | "change_permissions"
+
+    export type AiPermissionGroupId = "answers" | "schedule" | "athletes" | "messages" | "billing" | "finance" | "studio" | "reports" | "setup" | "app" | "web" | "briefs"
+
+    /**
+     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
+     */
+    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
+
+    /**
+     * read = answers from records; draft = text the person reviews; act = an action (approval card).
+     */
+    export type AiPermissionKind = "read" | "draft" | "act"
+
+    export type AiPermissionPreset = "read_only" | "ask_first" | "custom"
 
     export interface AiProviderCheckWire {
         /**
@@ -654,12 +682,12 @@ export namespace ai {
         /**
          * The tiers whose allow-list names it.
          */
-        tiers: src.ModelTier[]
+        tiers: platform.ModelTier[]
 
         /**
          * The tiers whose flag runs it now.
          */
-        inEffectFor: src.ModelTier[]
+        inEffectFor: platform.ModelTier[]
 
         status: TierSmokeStatus
         /**
@@ -688,7 +716,7 @@ export namespace ai {
     export type TierSmokeStatus = "pass" | "fail" | "skipped"
 
     export interface TierSmokeTier {
-        tier: src.ModelTier
+        tier: platform.ModelTier
         /**
          * The model the tier's flag runs now; null when the stored value is refused.
          */

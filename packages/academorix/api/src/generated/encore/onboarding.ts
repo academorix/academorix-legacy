@@ -7,7 +7,6 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { src } from "./src";
 
 /**
  * onboarding — spec 045. The journey runs (a member's personal setup, an academy's first run),
@@ -27,7 +26,7 @@ export namespace onboarding {
 
     export interface ArrivalSummaryWire {
         steps: string[]
-        journey: src.JourneyId
+        journey: JourneyId
         runId: string | null
         status: "not_started" | "in_progress" | "complete"
         nextStep: string | null
@@ -87,7 +86,7 @@ export namespace onboarding {
      * `JourneyFunnel` with plain step ids (Encore's parser can't read `StepId`).
      */
     export interface JourneyFunnelWire {
-        journey: src.JourneyId
+        journey: JourneyId
         runs: number
         notStarted: number
         inProgress: number
@@ -96,7 +95,7 @@ export namespace onboarding {
         completionRate: number
         steps: {
             stepId: string
-            type: src.StepType
+            type: StepType
             reached: number
             completed: number
             skipped: number
@@ -104,10 +103,12 @@ export namespace onboarding {
         }[]
     }
 
+    export type JourneyId = "personal" | "academy" | "arrival"
+
     export interface JourneyRunWire {
         id: string
-        journey: src.JourneyId
-        status: src.RunStatus
+        journey: JourneyId
+        status: RunStatus
         currentStep: string | null
         /**
          * The step the member last had on screen (resume); null until one is recorded.
@@ -135,7 +136,7 @@ export namespace onboarding {
     }
 
     export interface JourneySummaryWire {
-        journey: src.JourneyId
+        journey: JourneyId
         runId: string | null
         status: "not_started" | "in_progress" | "complete"
         nextStep: string | null
@@ -169,7 +170,7 @@ export namespace onboarding {
 
     export interface LoadRequest {
         idempotencyKey: string
-        size: src.SampleSize
+        size: SampleSize
     }
 
     export interface OnboardingSummaryWire {
@@ -205,8 +206,15 @@ export namespace onboarding {
         idempotencyKey: string
     }
 
+    export type RunStatus = "not_started" | "in_progress" | "complete"
+
+    /**
+     * `docs/runbooks/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these.
+     */
+    export type SampleSize = "none" | "minimal" | "full"
+
     export interface SampleStateWire {
-        status: src.SampleStatus
+        status: SampleStatus
         size: "minimal" | "full" | null
         loadId: string | null
         counts: { [key: string]: number }
@@ -216,14 +224,21 @@ export namespace onboarding {
         error: string | null
     }
 
+    export type SampleStatus = "none" | "loading" | "loaded" | "failed" | "removed"
+
     export interface StartRequest {
-        journey: src.JourneyId
+        journey: JourneyId
         idempotencyKey: string
     }
 
     export interface StepRequest {
         idempotencyKey: string
     }
+
+    /**
+     * What a step asks of the member — the renderer picks the screen shape from it.
+     */
+    export type StepType = "choice" | "form" | "action" | "info"
 
     export class ServiceClient {
         private baseClient: BaseClient

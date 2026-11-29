@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { src } from "./src";
+import type { core } from "./core";
 
 /**
  * reports — attendance analytics and the report catalog (revenue, arrears, retention, coach
@@ -923,7 +923,7 @@ export namespace reports {
     filters: ReportFiltersWire
     groupBy?: string
     idempotencyKey: string
-}): Promise<src.QueuedJob> {
+}): Promise<core.QueuedJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -938,7 +938,7 @@ export namespace reports {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/reports/export`, JSON.stringify(body), {headers})
-            return await resp.json() as src.QueuedJob
+            return await resp.json() as core.QueuedJob
         }
 
         /**

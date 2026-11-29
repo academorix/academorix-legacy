@@ -1525,6 +1525,15 @@ export namespace people {
         conversion: number | null
     }
 
+    export type StaffAssignmentRole = "head_coach" | "coach" | "assistant_coach" | "front_desk" | "admin"
+
+    /**
+     * What the academy does about staff without an approved photo (`staff.officialPhoto.missing`).
+     */
+    export type StaffPhotoMode = "warn" | "block"
+
+    export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
+
     export interface StatusActionOptionWire {
         action: string
         blockedReason: string | null
@@ -1571,6 +1580,8 @@ export namespace people {
         approverRoles: string[]
         canRequest: boolean
     }
+
+    export type TransferStatus = "requested" | "approved" | "rejected" | "completed" | "cancelled"
 
     export interface TransferViewWire {
         id: string

@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { StreamInOut, BaseClient } from "./base";
-import type { src } from "./src";
+import type { protocol } from "./protocol";
 
 /**
  * studio-sync — Live Boards (spec 047 Phase 2): Coach Studio boards edited together as a Yjs
@@ -24,17 +24,17 @@ export namespace studio_sync {
         t: string
         sv?: string
         update?: string
-        cursor?: src.CursorWire | null
+        cursor?: protocol.CursorWire | null
         selection?: string[]
         /**
          * aware: the Member's AI part (ADR 0039).
          */
-        ai?: src.AiAwareWire | null
+        ai?: protocol.AiAwareWire | null
 
         /**
          * aware: the step and viewport the Member has in view (Follow).
          */
-        view?: src.ViewWire | null
+        view?: protocol.ViewWire | null
     }
 
     export interface DocOutFrame {
@@ -44,8 +44,8 @@ export namespace studio_sync {
         colour?: number
         update?: string
         sv?: string
-        peer?: src.PeerWire
-        cursor?: src.CursorWire | null
+        peer?: protocol.PeerWire
+        cursor?: protocol.CursorWire | null
         selection?: string[]
         key?: string
         mode?: string
@@ -58,12 +58,12 @@ export namespace studio_sync {
         /**
          * aware: the sender's AI, while it works (ADR 0039).
          */
-        ai?: src.AiAwareWire | null
+        ai?: protocol.AiAwareWire | null
 
         /**
          * aware: the sender's step and viewport (Follow).
          */
-        view?: src.ViewWire | null
+        view?: protocol.ViewWire | null
     }
 
     export class ServiceClient {

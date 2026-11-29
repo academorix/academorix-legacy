@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: replays `academorix structure apps --apply` on a scratch clone of the base commit and compares the result with the committed tree, so the restructure is proved reproducible by the CLI and its layout alone (every one-off pass and hand edit is a fixup or a regeneration step in apps-layout.json, or the tip is not the replay).
+// Purpose: replays `academorix structure apps --apply` on a scratch clone of the base commit and compares the result with the committed tree, so the restructure is proved reproducible by the CLI and its layout alone (every one-off pass and hand edit is a fixup or a regeneration step in apps-layout.json, or the tip is not the replay; the hand-written unit files of the standard, AGENTS.md and the like, are the layout's `authored` list: the tip owns them, the replay lays them over the base).
 // Boundary: works only in a scratch folder that is new or empty (never the repository, never a folder that holds files); reads the repository with git and writes nothing in it; the replay runs the scratch clone's own CLI after the tip's CLI, tests and plan are laid over the base; installs only from the offline store, without lifecycle scripts.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
@@ -15,6 +15,9 @@ export const OVERLAY = [
   "packages/academorix/cli/__tests__/structure",
   ".generated/structure/apps.json",
 ];
+
+/** The committed layout, which names each app's hand-written unit files (`authored`). */
+export const LAYOUT_FILE = "packages/academorix/cli/src/config/structure/apps-layout.json";
 
 const git = (cwd, ...args) =>
   execFileSync("git", args, {
@@ -33,6 +36,28 @@ const holds = (cwd, ref, path) => {
     return false;
   }
 };
+
+/**
+ * The hand-written files of the apps at `ref`: the `authored` list of each app in the layout committed there
+ * (`["AGENTS.md"]` for `apps/cms` is `apps/cms/AGENTS.md`), none when that commit has no layout. The move does not
+ * make them and does not touch them; the tip owns them, as it owns the CLI.
+ */
+export function authoredPaths(repoRoot, ref) {
+  let text;
+  try {
+    text = git(repoRoot, "show", `${ref}:${LAYOUT_FILE}`);
+  } catch {
+    return [];
+  }
+  const apps = JSON.parse(text).apps ?? {};
+  return Object.entries(apps).flatMap(([name, app]) =>
+    (app.authored ?? []).map((file) => {
+      if (typeof file !== "string" || file === "" || file.includes("/") || file.startsWith("."))
+        throw new Error(`apps/${name}: an authored file is a name at the app's top, not "${file}"`);
+      return `apps/${name}/${file}`;
+    }),
+  );
+}
 
 /**
  * A scratch folder is an absolute path that does not exist or is empty, and is neither the repository, a folder
@@ -123,8 +148,9 @@ export function replayApps({
     if (!holds(dir, tip, "")) git(dir, "fetch", "--quiet", repoRoot, tip);
     git(dir, "config", "core.autocrlf", "false");
     git(dir, "checkout", "--quiet", "--detach", base);
-    // the tip's CLI, its structure tests and the plan are laid over the base, so the replay runs what the tip would run
-    for (const path of overlay) {
+    // the tip's CLI, its structure tests and the plan are laid over the base, so the replay runs what the tip would run;
+    // the hand-written unit files the layout names (`authored`) come from the tip too
+    for (const path of [...overlay, ...authoredPaths(repoRoot, tip)]) {
       if (holds(dir, base, path)) git(dir, "rm", "-rq", "--", path);
       if (holds(dir, tip, path)) git(dir, "checkout", tip, "--", path);
     }

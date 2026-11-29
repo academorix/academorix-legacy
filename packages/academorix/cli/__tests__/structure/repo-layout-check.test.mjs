@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  E2E_UNITS,
   KINDS,
   RULES,
   analyse,
@@ -224,6 +225,77 @@ test("unit files: missing ones, turbo.json to rename, LICENSE only in packages, 
   assert.match(byPath["services/academy/attendance/LICENSE"], /this is a service/);
   // a service is never asked for its own package.json, turbo or tsconfig
   assert.ok(!Object.keys(byPath).some((p) => /attendance\/(package|turbo|tsconfig)/.test(p)));
+});
+
+test("vitest.config.ts is asked for only from a unit whose scripts call Vitest (when the package.json can be read)", () => {
+  const manifests = {
+    "apps/edge/package.json": '{ "scripts": { "test": "node --test src/__tests__/*.test.ts" } }',
+    "apps/mobile/package.json": '{ "scripts": { "test": "vitest run" } }',
+    "apps/ops/package.json":
+      '{ "devDependencies": { "vitest": "catalog:" }, "scripts": { "test": "node --test" } }',
+    "apps/odd/package.json": "not json",
+  };
+  const files = [];
+  for (const a of ["edge", "mobile", "ops", "odd"])
+    files.push(...unit(`apps/${a}`), `apps/${a}/src/__tests__/a.function.test.ts`);
+  const readText = (path) => manifests[path] ?? null;
+  const asked = (findings) =>
+    findings.filter((x) => x.path.endsWith("vitest.config.ts")).map((x) => x.path);
+  // node:test, jiti and Playwright units need no Vitest config; a Vitest unit and an unreadable manifest do
+  assert.deepEqual(asked(analyse(files, { readText })), [
+    "apps/mobile/vitest.config.ts",
+    "apps/odd/vitest.config.ts",
+  ]);
+  // without a reader every unit with tests is asked (the path-only mode)
+  assert.equal(asked(analyse(files)).length, 4);
+  // a Vitest unit that has the file is clean
+  assert.deepEqual(asked(analyse([...files, "apps/mobile/vitest.config.ts"], { readText })), [
+    "apps/odd/vitest.config.ts",
+  ]);
+});
+
+test("tsconfig.json is asked for only from a unit with TypeScript of its own", () => {
+  const base = (dir) => [
+    `${dir}/package.json`,
+    `${dir}/turbo.jsonc`,
+    `${dir}/README.md`,
+    `${dir}/AGENTS.md`,
+    `${dir}/CHANGELOG.md`,
+  ];
+  const f = analyse([
+    ...base("apps/wordpress-plugin"),
+    "apps/wordpress-plugin/academorix-widgets/a.php",
+    "apps/wordpress-plugin/tools/po2mo.mjs",
+    // its TypeScript belongs to the nested package, which has a package.json and a tsconfig of its own
+    ...base("apps/shopify-app"),
+    "apps/shopify-app/academorix-app/package.json",
+    "apps/shopify-app/academorix-app/tsconfig.json",
+    "apps/shopify-app/academorix-app/src/index.ts",
+    ...base("apps/edge"),
+    "apps/edge/src/index.ts",
+    "apps/edge/src/env.d.ts",
+    ...base("apps/declared"),
+    "apps/declared/src/env.d.ts",
+  ]);
+  assert.deepEqual(of(f, "unit-file"), ["apps/edge/tsconfig.json"]);
+});
+
+test("the e2e unit's specs sit in their journey's folder; every other unit's tests need __tests__/", () => {
+  assert.deepEqual([...E2E_UNITS], ["apps/e2e"]);
+  const f = analyse([
+    "apps/e2e/package.json",
+    "apps/e2e/api/isolation.spec.ts",
+    "apps/e2e/console/deep/home.spec.ts",
+    "apps/e2e/support/dev-session-guard.unit.mjs",
+    "apps/console/package.json",
+    "apps/console/e2e/home.spec.ts",
+    "apps/e2e-tools/package.json",
+    "apps/e2e-tools/a.spec.ts",
+  ]);
+  assert.deepEqual(of(f, "test-location"), [
+    "apps/console/e2e/home.spec.ts",
+    "apps/e2e-tools/a.spec.ts",
+  ]);
 });
 
 test("tests outside __tests__/ are reported; fixtures and other roots are skipped", () => {

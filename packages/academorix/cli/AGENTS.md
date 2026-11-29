@@ -13,6 +13,8 @@
 - **The apps restructure is replayable.** Every one-off pass is recorded in
   `src/config/structure/apps-layout.json`: `rules`, `fixups` (exact text, written against what the engine leaves
   before the formatter runs) and `regenerate` steps (a generated file a move makes stale, rebuilt by its own tool).
+  The hand-written unit files of an app (AGENTS.md, CHANGELOG.md, README.md, turbo.jsonc: files the standard asks for that a move
+  does not make) are its `authored` list: the tip owns them and the replay lays them over the base.
   No hand edit stays outside it. `structure apps-replay --base <commit>` replays `--apply` on a scratch clone of the
   base and exits 1 unless the result equals the tip byte for byte; run it after any change to the layout or the engine.
   A layout change that sends an already moved file on is planned with `structure apps --plan --app <name> --from <base>`

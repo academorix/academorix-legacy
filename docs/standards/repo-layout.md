@@ -33,9 +33,9 @@ A unit is an app, a service, a package or a worker. Each has at its top:
 |---|---|
 | `package.json` | always |
 | `turbo.jsonc` | always, with exactly one tier tag |
-| `tsconfig.json` | always, extending one preset |
+| `tsconfig.json` | if it has TypeScript of its own, extending one preset (a PHP plugin or a static deck has none; a package nested inside an app keeps its own) |
 | `README.md`, `AGENTS.md` (with its PII table), `CHANGELOG.md` | always |
-| `vitest.config.ts` | if it has tests; services also `vitest.int.config.ts` |
+| `vitest.config.ts` | if its tests run on Vitest (a `vitest` call in its `package.json` scripts); services also `vitest.int.config.ts`. A unit whose tests run on `node --test`, jiti or Playwright has no such file |
 | `runway.yaml` | if it is deployed |
 | `LICENSE` | packages only |
 
@@ -112,6 +112,10 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 - **Each file opens with the four-line file contract:** Purpose, Boundary, Runtime, Governing contract.
 - **Tests sit in `__tests__/` beside their subject,** named after it (`create-grant.action.test.ts`). The tier goes
   in the name: `.int.test.ts`, `.contract.test.ts`, `.e2e.test.ts`.
+- **The e2e unit is the exception to "beside their subject".** `apps/e2e` holds only Playwright journeys, and a spec
+  sits in the folder of its journey (`console/`, `api/`, `smoke/`, `journeys/` …), with the helpers in `support/`. It
+  is not in `__tests__/`, and the layout check does not report it as a test outside `__tests__/`. Every other unit
+  keeps the rule.
 - **`index.ts` is the only barrel name, and it never uses `export *`.**
 
 ## 8. Repo-level homes
@@ -139,8 +143,8 @@ inventory, an unchanged generated client and green tests.
 
 ## 10. Open points (for the lead)
 
-- `tests/` (cross-app Playwright journeys) is a root folder today and is not in the section 1 list: where it goes is
-  decided before stage 1 (my recommendation: `tests/` becomes the `apps/e2e` unit). `policy.yaml` and `policy/` are
+- `tests/` (cross-app Playwright journeys) was a root folder outside the section 1 list; it is now the `apps/e2e`
+  unit (decided in the apps move, ACA-2841). `policy.yaml` and `policy/` are
   gone: their rules live in `runway.yaml`, and machine-written repo-level files live in `.generated/`.
 - Migrations: Encore wants them under the service; `database/migrations/` needs Encore's migrations path to accept
   it (checked in the stage 2 dry run before anything moves).

@@ -22,8 +22,12 @@
 //   kind-folder     a `<name>.<kind>.ts` file outside the folder of its kind (KINDS below); only files
 //                   that already use the `<name>.<kind>` form are read, nothing is guessed from content
 //   unit-file       a unit misses a section 2 file, has `turbo.json` (rename to `turbo.jsonc`), or has
-//                   a LICENSE while it is not a package
-//   test-location   a `*.test.*` / `*.spec.*` file outside a `__tests__/` folder (fixtures skipped)
+//                   a LICENSE while it is not a package. `tsconfig.json` is asked for when the unit has
+//                   TypeScript of its own (a PHP plugin or a static deck has none); `vitest.config.ts`
+//                   when its tests run on Vitest (a `vitest` call in its package.json scripts), and
+//                   only then: a unit whose tests run on `node --test`, jiti or Playwright has no such file
+//   test-location   a `*.test.*` / `*.spec.*` file outside a `__tests__/` folder (fixtures skipped; the
+//                   e2e unit, apps/e2e, is skipped: its specs sit in the folder of their journey)
 //
 // What a unit is (decided from how the repo is laid out on 19 Nov 2026):
 //   - an app: `apps/<name>` with a package.json (a package.json deeper inside an app, such as
@@ -41,7 +45,8 @@
 //   tests/, infra/, tools/ and ci/ hold no units here: tests/ and ci/ are root-folder findings, infra/
 //   and tools/ are not units in the standard.
 import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Rule ids, their summary labels and what each one reports. */
@@ -162,7 +167,11 @@ const UNIT_FILES = [
 ];
 const SERVICE_FILES = ["README.md", "AGENTS.md", "CHANGELOG.md"];
 
+/** The units whose whole job is tests: a spec sits in the folder of its journey, not in `__tests__/` (section 7). */
+export const E2E_UNITS = new Set(["apps/e2e"]);
+
 const BANNED = new Set(["lib", "utils", "helpers"]);
+const TS_FILE = /\.[cm]?tsx?$/;
 const CODE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const CODE_ROOTS = new Set(["apps", "packages", "workers", "services"]);
@@ -191,8 +200,22 @@ export function findUnits(files) {
   return units.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/** Every finding for a list of tracked paths (repo-relative, forward slashes). */
-export function analyse(files) {
+/** True when a unit's package.json runs its tests on Vitest (a script calls `vitest`). Unreadable text counts as yes. */
+function runsOnVitest(text) {
+  if (text === null || text === undefined) return true;
+  try {
+    return Object.values(JSON.parse(text).scripts ?? {}).some((s) => /\bvitest\b/.test(String(s)));
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Every finding for a list of tracked paths (repo-relative, forward slashes). `readText(path)` returns a tracked
+ * file's text (or null); with it, `vitest.config.ts` is asked for only from a unit whose scripts call Vitest, without
+ * it every unit with tests is asked for one.
+ */
+export function analyse(files, { readText = null } = {}) {
   const set = new Set(files);
   const out = [];
   const add = (rule, path, message) => out.push({ rule, path, message });
@@ -266,6 +289,15 @@ export function analyse(files) {
   // (c) the files at each unit's top
   const units = findUnits(files);
   const packageUnits = units.filter((u) => u.kind !== "service");
+  // the unit that owns each TypeScript file: its nearest folder with a package.json (a nested package is its own)
+  const packageDirs = new Set(files.filter((f) => baseOf(f) === "package.json").map(dirOf));
+  const typeScriptOwners = new Set();
+  for (const f of files) {
+    if (!TS_FILE.test(f) || f.endsWith(".d.ts")) continue;
+    let d = dirOf(f);
+    while (d !== "" && !packageDirs.has(d)) d = dirOf(d);
+    typeScriptOwners.add(d);
+  }
   const testedUnits = new Set();
   for (const f of files) {
     if (!TEST_FILE.test(f)) continue;
@@ -281,11 +313,16 @@ export function analyse(files) {
     } else {
       for (const name of UNIT_FILES) {
         if (has(name)) continue;
+        if (name === "tsconfig.json" && !typeScriptOwners.has(u.path)) continue; // no TypeScript of its own
         if (name === "turbo.jsonc" && has("turbo.json"))
           add("unit-file", at("turbo.json"), "rename to turbo.jsonc");
         else add("unit-file", at(name), `${u.kind} misses ${name} (section 2)`);
       }
-      if (testedUnits.has(u.path) && !has("vitest.config.ts")) {
+      if (
+        testedUnits.has(u.path) &&
+        !has("vitest.config.ts") &&
+        (readText === null || runsOnVitest(readText(at("package.json"))))
+      ) {
         const other = ["vite.config.ts", "vitest.config.mts", "vitest.config.js"].find(has);
         add(
           "unit-file",
@@ -308,6 +345,7 @@ export function analyse(files) {
     const dirs = dirOf(f).split("/");
     if (dirs.includes("__tests__") || dirs.includes("fixtures") || dirs.includes("__fixtures__"))
       continue;
+    if (E2E_UNITS.has(nearest(packageUnits, f)?.path)) continue; // a journey's spec sits in its journey's folder
     add("test-location", f, "test outside a __tests__/ folder beside its subject");
   }
 
@@ -397,7 +435,14 @@ function main() {
   const root = opts.root
     ? resolve(opts.root)
     : resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
-  let findings = analyse(trackedFiles(root));
+  const readText = (path) => {
+    try {
+      return readFileSync(join(root, path), "utf8");
+    } catch {
+      return null;
+    }
+  };
+  let findings = analyse(trackedFiles(root), { readText });
   if (opts.unit) findings = limitTo(findings, opts.unit);
   console.log(opts.json ? JSON.stringify(findings, null, 2) : summary(findings));
   process.exit(opts.strict && findings.length > 0 ? 1 : 0);

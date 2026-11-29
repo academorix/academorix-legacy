@@ -34,10 +34,12 @@
           "from": "  const sources = readdirSync(import.meta.dirname).filter(\n    (f) => f.endsWith(\".ts\") && !f.endsWith(\".test.ts\") && !f.endsWith(\".d.ts\"),\n  );\n  assert.ok(sources.includes(\"index.ts\") && sources.includes(\"table.ts\"), \"the Worker's sources\");\n  for (const file of sources) {\n    const src = readFileSync(join(import.meta.dirname, file), \"utf8\");\n",
           "to": "  const srcDir = join(import.meta.dirname, \"..\");\n  const sources = readdirSync(srcDir, { recursive: true, encoding: \"utf8\" }).filter(\n    (f) =>\n      f.endsWith(\".ts\") &&\n      !f.endsWith(\".test.ts\") &&\n      !f.endsWith(\".d.ts\") &&\n      !f.startsWith(\"__tests__\"),\n  );\n  assert.ok(\n    sources.includes(\"index.ts\") && sources.includes(\"functions/table.ts\"),\n    \"the Worker's sources\",\n  );\n  for (const file of sources) {\n    const src = readFileSync(join(srcDir, file), \"utf8\");\n"
         }
-      ]
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md", "README.md"]
     },
     "pitch": {
-      "rules": []
+      "rules": [],
+      "authored": ["AGENTS.md", "CHANGELOG.md"]
     },
     "wordpress-plugin": {
       "rules": [
@@ -58,7 +60,8 @@
           "from": "checked by apps/wordpress-plugin/tests.",
           "to": "checked by apps/wordpress-plugin/__tests__."
         }
-      ]
+      ],
+      "authored": ["AGENTS.md", "turbo.jsonc"]
     },
     "shopify-app": {
       "rules": [
@@ -130,7 +133,8 @@
           "from": "node --test tests/               # schemas",
           "to": "node --test __tests__/           # schemas"
         }
-      ]
+      ],
+      "authored": ["AGENTS.md", "README.md", "turbo.jsonc"]
     },
     "cms": {
       "rules": [
@@ -202,7 +206,8 @@
           "from": "apps/landing/lib/sanity and two apps/console files",
           "to": "apps/landing/src/functions/sanity and two apps/console files"
         }
-      ]
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md"]
     },
     "oversight-mobile": {
       "rules": [
@@ -272,7 +277,8 @@
           "from": "  \"apps/oversight-mobile/components\",\n  \"apps/oversight-mobile/lib\",\n",
           "to": "  \"apps/oversight-mobile/src\",\n"
         }
-      ]
+      ],
+      "authored": ["CHANGELOG.md"]
     },
     "docs": {
       "rules": [
@@ -393,7 +399,8 @@
           "from": "states: [{ name: \"StatePage\", prop: \"illustration\", def: \"src/components/state-page.tsx\" }],",
           "to": "states: [\n      { name: \"StatePage\", prop: \"illustration\", def: \"src/components/state-page/state-page.tsx\" },\n    ],"
         }
-      ]
+      ],
+      "authored": ["CHANGELOG.md"]
     },
     "oversight": {
       "rules": [
@@ -454,7 +461,8 @@
           "from": "@heroui/react outside lib/notify,",
           "to": "@heroui/react outside components/notify,"
         }
-      ]
+      ],
+      "authored": ["CHANGELOG.md"]
     },
     "sites": {
       "rules": [
@@ -739,7 +747,8 @@
           "from": "/apps\\/sites\\/lib\\/offers\\.ts: 1 intl site/",
           "to": "/apps\\/sites\\/src\\/functions\\/offers\\.ts: 1 intl site/"
         }
-      ]
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md"]
     },
     "landing": {
       "rules": [
@@ -1206,7 +1215,8 @@
             "--write"
           ]
         }
-      ]
+      ],
+      "authored": ["CHANGELOG.md"]
     },
     "mobile": {
       "rules": [
@@ -1521,7 +1531,8 @@
           "to": "from\\s*\"(?:@\\/src\\/components\\/ai|\\.\\.?)\\/read-failed\""
         }
       ],
-      "testsInto": ["scripts/", "store/", "walkthroughs/"]
+      "testsInto": ["scripts/", "store/", "walkthroughs/"],
+      "authored": ["AGENTS.md", "CHANGELOG.md"]
     },
     "e2e": {
       "rules": [
@@ -1537,7 +1548,8 @@
           "from": "testDir: \".\",",
           "to": "testDir: \"../a11y\","
         }
-      ]
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md", "README.md"]
     },
     "console": {
       "rules": [
@@ -1658,7 +1670,8 @@
           "from": "/repo/apps/console/src/lib/x.ts",
           "to": "/repo/apps/console/src/functions/x.ts"
         }
-      ]
+      ],
+      "authored": ["AGENTS.md", "CHANGELOG.md"]
     }
   }
 }

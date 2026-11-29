@@ -12,6 +12,8 @@ import { after, test } from "node:test";
 import { applyApp } from "../../src/core/structure/functions/apps-apply.function.mjs";
 import { buildAppsPlan } from "../../src/core/structure/functions/apps-plan.function.mjs";
 import {
+  LAYOUT_FILE,
+  authoredPaths,
   checkScratch,
   replayApps,
 } from "../../src/core/structure/functions/apps-replay.function.mjs";
@@ -171,6 +173,40 @@ test("the overlay lays the tip's own files over the base before the apply", () =
   });
   assert.equal(seen, "tip cli\n");
   assert.equal(r.identical, true);
+});
+
+test("the files the layout names as authored come from the tip; an unnamed hand-written file is still named as a difference", () => {
+  const h = history();
+  mkdirSync(join(h.repo, dirname(LAYOUT_FILE)), { recursive: true });
+  const layout = (authored) => JSON.stringify({ apps: { demo: { ...CONFIG, authored } } });
+  writeFileSync(join(h.repo, LAYOUT_FILE), layout(["AGENTS.md"]));
+  writeFileSync(join(h.repo, "apps/demo/AGENTS.md"), "# apps/demo\n");
+  writeFileSync(join(h.repo, "apps/demo/NOTES.md"), "not named\n");
+  git(h.repo, "add", "-A");
+  git(h.repo, "commit", "-q", "-m", "hand-written unit files");
+  assert.deepEqual(authoredPaths(h.repo, "HEAD"), ["apps/demo/AGENTS.md"]);
+  assert.deepEqual(authoredPaths(h.repo, h.base), []);
+  // the layout is part of what the tip owns (the real one sits in the CLI's src), AGENTS.md is named, NOTES.md is not
+  const open = replay(h, CONFIG, { overlay: [LAYOUT_FILE] }).r;
+  assert.equal(open.identical, false);
+  assert.deepEqual(open.differs, ["apps/demo/NOTES.md"]);
+  writeFileSync(join(h.repo, LAYOUT_FILE), layout(["AGENTS.md", "NOTES.md"]));
+  git(h.repo, "add", "-A");
+  git(h.repo, "commit", "-q", "-m", "name it");
+  const closed = replay(h, CONFIG, { overlay: [LAYOUT_FILE] }).r;
+  assert.equal(closed.identical, true, closed.differs.join(", "));
+});
+
+test("an authored name is a file at the app's top, never a path", () => {
+  const h = history();
+  mkdirSync(join(h.repo, dirname(LAYOUT_FILE)), { recursive: true });
+  writeFileSync(
+    join(h.repo, LAYOUT_FILE),
+    JSON.stringify({ apps: { demo: { ...CONFIG, authored: ["src/main.tsx"] } } }),
+  );
+  git(h.repo, "add", "-A");
+  git(h.repo, "commit", "-q", "-m", "a path");
+  assert.throws(() => authoredPaths(h.repo, "HEAD"), /authored file is a name at the app's top/);
 });
 
 test("checkScratch: an absolute path that is new or empty, away from the repository, the home folder and the disk root", () => {

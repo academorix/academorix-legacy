@@ -1,9 +1,9 @@
 /**
- * Purpose: `portContractCases`, the shared port test: the checks every driver of the six ports must pass, whatever the
+ * Purpose: `portContractCases`, the shared port test: the checks every driver of the seven ports must pass, whatever the
  *          platform. A present device answers `ok` with plain data that crosses a process boundary unchanged; a missing
  *          or switched-off device resolves the typed refusal of its port's capability and never throws; a printed
- *          result names its job back; a paired card terminal answers exactly its id, provider and state (no card
- *          data); a scanner stops delivering once its listener stops; a desk whose cash drawer is off never opens it,
+ *          result names its job back; a paired card terminal answers exactly its id, provider and state, and a card
+ *          collect exactly its payment id, amount and outcome (no card data); a scanner stops delivering once its listener stops; a desk whose cash drawer is off never opens it,
  *          not even through the receipt printer it hands out.
  * Boundary: framework-free: it builds the cases, the caller runs them (`for (const c of cases) it(c.name, c.run)`). It
  *           touches no device beyond the harness's drivers.
@@ -330,6 +330,86 @@ export function portContractCases(harness: PortContractHarness): readonly PortCo
         "status",
       );
     });
+  }
+
+  const payments = harness.cardPayment;
+  if (payments !== undefined) {
+    const request = { orderId: "ord_0042", amount: { amountMinor: 50_000, currency: "AED" } };
+    add(
+      "CardPayment: a present terminal tells Tap to Pay, connects, collects and cancels",
+      async () => {
+        const payment = payments.make();
+        const supported = await payment.supportsTapToPay();
+        check(supported.ok, `supportsTapToPay should succeed, got ${canonical(supported)}`);
+        if (supported.ok)
+          check(typeof supported.data === "boolean", "supportsTapToPay should answer a boolean");
+        expectPlain(supported, "supportsTapToPay");
+        const collected = await payment.collect(request);
+        check(collected.ok, `collect should succeed, got ${canonical(collected)}`);
+        if (!collected.ok) return;
+        check(
+          collected.data.outcome === "succeeded",
+          `collect should succeed, got ${collected.data.outcome}`,
+        );
+        check(collected.data.paymentId !== "", "collect should name the payment");
+        check(
+          canonical(collected.data.amount) === canonical(request.amount),
+          "collect should answer the amount asked for",
+        );
+        expectPlain(collected, "collect");
+        expectDone(await payment.cancel(), "cancel");
+        expectDone(await payment.cancel(), "a second cancel");
+      },
+    );
+    add(
+      "CardPayment: a collect answers its payment id, amount and outcome only (no card data)",
+      async () => {
+        const payment = payments.make();
+        const collected = await payment.collect(request);
+        check(collected.ok, `collect should succeed, got ${canonical(collected)}`);
+        if (collected.ok) {
+          check(
+            canonical(Object.keys(collected.data).sort()) ===
+              canonical(["amount", "outcome", "paymentId"]),
+            `a collect should answer paymentId, amount and outcome only, got ${canonical(Object.keys(collected.data))}`,
+          );
+          check(
+            canonical(Object.keys(collected.data.amount).sort()) ===
+              canonical(["amountMinor", "currency"]),
+            "a collect's amount should be minor units and a currency only",
+          );
+        }
+        const connected = await payment.connectTapToPay();
+        if (connected.ok)
+          check(
+            canonical(Object.keys(connected.data).sort()) ===
+              canonical(["provider", "state", "terminalId"]),
+            "Tap to Pay should answer terminalId, provider and state only",
+          );
+      },
+    );
+    add(
+      "CardPayment: an absent terminal refuses with card_terminal and starts no payment",
+      async () => {
+        const payment = payments.makeAbsent();
+        expectRefusal(
+          await settles(() => payment.supportsTapToPay(), "supportsTapToPay"),
+          PeripheralCapability.CardTerminal,
+          "supportsTapToPay",
+        );
+        expectRefusal(
+          await settles(() => payment.connectTapToPay(), "connectTapToPay"),
+          PeripheralCapability.CardTerminal,
+          "connectTapToPay",
+        );
+        expectRefusal(
+          await settles(() => payment.collect(request), "collect"),
+          PeripheralCapability.CardTerminal,
+          "collect",
+        );
+        expectDone(await settles(() => payment.cancel(), "cancel"), "cancel");
+      },
+    );
   }
 
   const displays = harness.customerDisplay;

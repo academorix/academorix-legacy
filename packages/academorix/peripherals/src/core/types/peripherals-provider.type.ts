@@ -9,6 +9,7 @@
  * Governing contract: ACA-2792 (one factory; drivers only behind the bridge or in native modules).
  */
 import type { BarcodeScanner } from "../../contracts/ports/barcode-scanner.port";
+import type { CardPayment } from "../../contracts/ports/card-payment.port";
 import type { CardTerminal } from "../../contracts/ports/card-terminal.port";
 import type { CashDrawer } from "../../contracts/ports/cash-drawer.port";
 import type { CustomerDisplay } from "../../contracts/ports/customer-display.port";
@@ -26,5 +27,7 @@ export interface PeripheralsProvider {
   cashDrawer?(config: DeviceConfigs["cashDrawer"]): CashDrawer;
   barcodeScanner?(config: DeviceConfigs["barcodeScanner"]): BarcodeScanner;
   cardTerminal?(config: DeviceConfigs["cardTerminal"]): CardTerminal;
+  /** The card terminal's payments (wave h5), built under the card terminal's switches and config. */
+  cardPayment?(config: DeviceConfigs["cardTerminal"]): CardPayment;
   customerDisplay?(config: DeviceConfigs["customerDisplay"]): CustomerDisplay;
 }

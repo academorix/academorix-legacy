@@ -25,3 +25,7 @@
   Expo modules (`apps/mobile/modules/receipt-printer`, `apps/mobile/modules/cash-drawer`) build the native side of
   `createPeripherals`; the import check gains a `native-lookup` rule that refuses the desk Expo module names
   (`DeskReceiptPrinter`, `DeskCashDrawer`, `DeskCardTerminal`, `DeskCustomerDisplay`) outside a driver home.
+- Wave h5: the `CardPayment` port (`supportsTapToPay`, `connectTapToPay`, `collect`, `cancel`) with its memory and
+  switched-off drivers and the shared port test's card payment cases; `createPeripherals` builds it under the card
+  terminal's switches, config and platform (`provider.cardPayment`). A collect names the order and the amount shown
+  and answers only the payment id, the amount and the outcome; no card field and no secret cross the port.

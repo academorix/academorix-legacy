@@ -29,6 +29,7 @@ describe("the entries of @academorix/peripherals", () => {
     ]);
     expect(Object.keys(await import("../memory/index")).sort()).toEqual([
       "MemoryBarcodeScannerDriver",
+      "MemoryCardPaymentDriver",
       "MemoryCardTerminalDriver",
       "MemoryCashDrawerDriver",
       "MemoryCustomerDisplayDriver",

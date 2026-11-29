@@ -1,5 +1,5 @@
 /**
- * Purpose: the `.` entry of @academorix/peripherals, the only one screens and services import: the six ports and the
+ * Purpose: the `.` entry of @academorix/peripherals, the only one screens and services import: the ports and the
  *          types their calls name, the refusal shape, the zod device configs and input schemas, the scan parsers, the
  *          text guards and the platform factory `createPeripherals`.
  * Boundary: names each re-export and declares nothing. No driver and no encoder is exported here: drivers live behind
@@ -12,6 +12,7 @@ export { LabelFormat } from "./contracts/enums/label-format.enum";
 export { PeripheralCapability } from "./contracts/enums/peripheral-capability.enum";
 export { TerminalState } from "./contracts/enums/terminal-state.enum";
 export type { BarcodeScanner } from "./contracts/ports/barcode-scanner.port";
+export type { CardPayment } from "./contracts/ports/card-payment.port";
 export type { CardTerminal } from "./contracts/ports/card-terminal.port";
 export type { CashDrawer } from "./contracts/ports/cash-drawer.port";
 export type { CustomerDisplay } from "./contracts/ports/customer-display.port";
@@ -19,6 +20,11 @@ export type { LabelPrinter } from "./contracts/ports/label-printer.port";
 export type { ReceiptPrinter } from "./contracts/ports/receipt-printer.port";
 export type { CapabilityRefusal } from "./contracts/types/capability-refusal.type";
 export type { CapabilityResult } from "./contracts/types/capability-result.type";
+export type { CardPaymentRequest } from "./contracts/types/card-payment-request.type";
+export type {
+  CardPaymentOutcome,
+  CollectedPayment,
+} from "./contracts/types/collected-payment.type";
 export type { CustomerDisplayLine } from "./contracts/types/customer-display-line.type";
 export type { CustomerDisplayView } from "./contracts/types/customer-display-view.type";
 export type { DrawerPin } from "./contracts/types/drawer-pin.type";

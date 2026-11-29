@@ -18,6 +18,10 @@ main, the browser or the mobile app through it.
   `extends Driver(Port)` (no container, no DI); Enum.of values became frozen objects; casts, non-null assertions and
   a lint disable were rewritten away; the raster is sent in bands of at most 255 rows; the customer display carries
   money in integer minor units; device paths are limited to /dev and Windows printer shares.
+- Re-stated (wave h5): the collect, cancel and Tap to Pay calls of Stackra's StripeTerminalBridge
+  (packages/commerce/payments/src/contracts, same commit) as the CardPayment port, so no @stackra/payments is pulled;
+  the client secret stays behind the driver (the driver asks our server for the payment) instead of crossing the port,
+  and a collect answers our payment id, the amount and an outcome instead of the provider's intent.
 - Rule: ADR 0052 decisions 2 and 3; ACA-2792.
 
 MIT License

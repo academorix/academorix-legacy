@@ -4,6 +4,7 @@ import { portContractCases } from "../../../testing/port-contract-cases.function
 import { createPeripherals } from "../../functions/create-peripherals.function";
 import { deviceConfigsSchema } from "../../schemas/device-configs.schema";
 import { MemoryBarcodeScannerDriver } from "../memory-barcode-scanner.driver";
+import { MemoryCardPaymentDriver } from "../memory-card-payment.driver";
 import { MemoryCardTerminalDriver } from "../memory-card-terminal.driver";
 import { MemoryCashDrawerDriver } from "../memory-cash-drawer.driver";
 import { MemoryCustomerDisplayDriver } from "../memory-customer-display.driver";
@@ -28,7 +29,13 @@ const terminal = (isReachable: boolean) => {
   return driver;
 };
 
-describe("the six ports on the memory drivers (the shared port test)", () => {
+const payments = (isReachable: boolean) => {
+  const driver = new MemoryCardPaymentDriver();
+  driver.isReachable = isReachable;
+  return driver;
+};
+
+describe("the seven ports on the memory drivers (the shared port test)", () => {
   const cases = portContractCases({
     receiptPrinter: {
       make: () => new MemoryReceiptPrinterDriver(),
@@ -44,6 +51,7 @@ describe("the six ports on the memory drivers (the shared port test)", () => {
     },
     barcodeScanner: { make: () => scanner(true), makeAbsent: () => scanner(false) },
     cardTerminal: { make: () => terminal(true), makeAbsent: () => terminal(false) },
+    cardPayment: { make: () => payments(true), makeAbsent: () => payments(false) },
     customerDisplay: {
       make: () => new MemoryCustomerDisplayDriver(),
       makeAbsent: () => present(new MemoryCustomerDisplayDriver(), false),

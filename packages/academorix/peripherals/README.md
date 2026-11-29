@@ -2,7 +2,7 @@
 
 The desk hardware layer (ACA-2792): the QR and barcode scanner, the receipt and label printers, the cash drawer, the
 card terminal and the customer display, for the Electron desktop app and phones and tablets. Screens and services talk
-to six **ports** and nothing else; one **factory** picks the drivers for the platform.
+to seven **ports** and nothing else; one **factory** picks the drivers for the platform.
 
 It is a local copy of Stackra's peripherals core (`@stackra/peripherals` `src/core` and `src/contracts` at
 `a652bc60`, MIT; see `NOTICE`). Nothing here depends on `@stackra/*` (ADR 0052): a dependency would pull
@@ -36,6 +36,7 @@ mobile home `apps/mobile/peripherals/` with the copied Expo modules `apps/mobile
 | `CashDrawer` | `probe`, `open` | `print` (it opens through a printer) |
 | `BarcodeScanner` | `probe`, `onScan(listener)` | `scanner` |
 | `CardTerminal` | `pair`, `status`, `unpair` (no payment, no card data) | `card_terminal` |
+| `CardPayment` | `supportsTapToPay`, `connectTapToPay`, `collect({ orderId, amount })`, `cancel` (wave h5: built under the card terminal's switches; answers payment id, amount and outcome only) | `card_terminal` |
 | `CustomerDisplay` | `probe`, `show(view)`, `clear` | `window` |
 
 Every call resolves a `CapabilityResult`: `{ ok: true, data }` or `{ ok: false, error: { code, capability } }` with
@@ -69,7 +70,10 @@ Arabic use `zplRaster` (`^GFA`) or a raster label.
 
 The customer display takes `MinorMoney` (`amountMinor` + `currency`, the shape of `Money` in `@academorix/domain`) and
 formats it with `formatMoney` on the display. Receipt lines arrive formatted by the caller. The card terminal port only
-pairs and reports: the payment and every card detail stay inside Stripe Terminal (wave h5). `receiptSchema` and
+pairs and reports. `CardPayment.collect` (wave h5) names the order and the amount the desk shows; the driver asks our
+server for the payment (its client secret goes to Stripe Terminal's SDK only), refuses to touch a card when the
+server's amount differs (`amount_changed`), and answers our payment id, the amount and the outcome: every card detail
+stays inside Stripe Terminal, and no secret crosses the port. `receiptSchema` and
 `customerDisplayViewSchema` refuse text that holds a full card number.
 
 ## Threat model (wave h1)

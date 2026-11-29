@@ -64,6 +64,62 @@ describe("createPeripherals", () => {
       ok: false,
       error: { code: "unavailable", capability: "window" },
     });
+    // Card payments live under the card terminal's switches: off with it, and no payment is started.
+    expect(
+      await peripherals.cardPayment.collect({
+        orderId: "ord_1",
+        amount: { amountMinor: 500, currency: "AED" },
+      }),
+    ).toEqual({ ok: false, error: { code: "unavailable", capability: "card_terminal" } });
+    expect(await peripherals.cardPayment.supportsTapToPay()).toEqual({
+      ok: false,
+      error: { code: "unavailable", capability: "card_terminal" },
+    });
+  });
+
+  it("builds card payments under the card terminal's switches, config and platform", async () => {
+    const devices = enabled();
+    const on = createPeripherals({
+      platform: "memory",
+      devices,
+      academySwitches: { cardTerminal: true },
+      provider: null,
+    });
+    expect(on.status.cardTerminal).toBe("on");
+    expect(await on.cardPayment.supportsTapToPay()).toEqual({ ok: true, data: true });
+    const academyOff = createPeripherals({
+      platform: "memory",
+      devices,
+      academySwitches: { receiptPrinter: true },
+      provider: null,
+    });
+    expect(await academyOff.cardPayment.connectTapToPay()).toEqual({
+      ok: false,
+      error: { code: "unavailable", capability: "card_terminal" },
+    });
+    const deviceOff = createPeripherals({
+      platform: "memory",
+      devices: deviceConfigsSchema.parse({ cardTerminal: { enabled: false, driver: "memory" } }),
+      academySwitches: { cardTerminal: true },
+      provider: null,
+    });
+    expect(deviceOff.status.cardTerminal).toBe("device_off");
+    expect(await deviceOff.cardPayment.supportsTapToPay()).toEqual({
+      ok: false,
+      error: { code: "unavailable", capability: "card_terminal" },
+    });
+    // A native provider without a card payment driver: refused, never a fallback.
+    const noDriver = createPeripherals({
+      platform: "native",
+      devices: enabled({ cardTerminal: "stripe_terminal" }),
+      academySwitches: { cardTerminal: true },
+      provider: { platform: "native" },
+    });
+    expect(noDriver.status.cardTerminal).toBe("no_driver");
+    expect(await noDriver.cardPayment.supportsTapToPay()).toEqual({
+      ok: false,
+      error: { code: "unavailable", capability: "card_terminal" },
+    });
   });
 
   it("needs the academy's Ops switch as true: false or missing is off", () => {

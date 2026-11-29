@@ -10,6 +10,7 @@
  * Governing contract: ACA-2792 (one shared test runs every port).
  */
 import type { BarcodeScanner } from "../contracts/ports/barcode-scanner.port";
+import type { CardPayment } from "../contracts/ports/card-payment.port";
 import type { CardTerminal } from "../contracts/ports/card-terminal.port";
 import type { CashDrawer } from "../contracts/ports/cash-drawer.port";
 import type { CustomerDisplay } from "../contracts/ports/customer-display.port";
@@ -36,6 +37,8 @@ export interface PortContractHarness {
     readonly emit: (code: string) => void;
   }>;
   readonly cardTerminal?: PortMaker<CardTerminal>;
+  /** Card payments (wave h5): `make` collects with the amounts agreeing and the outcome `succeeded`. */
+  readonly cardPayment?: PortMaker<CardPayment>;
   readonly customerDisplay?: PortMaker<CustomerDisplay>;
   readonly desk?: {
     /** The ports of a desk whose receipt printer is on and whose cash drawer is switched off. */

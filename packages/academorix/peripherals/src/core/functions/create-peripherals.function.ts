@@ -8,12 +8,14 @@
  *           the memory platform. A missing provider method is a refusing port (`no_driver`), never a fallback. A
  *           provider for another platform is a programming error (`TypeError`). The receipt printer it hands out never
  *           pulses the drawer (`DrawerlessReceiptPrinterDriver`): the drawer opens only through `cashDrawer`, so the
- *           drawer's own switches stay the only way to a pulse.
+ *           drawer's own switches stay the only way to a pulse. Card payments (`cardPayment`) are built under the card
+ *           terminal's switches, config and platform, and refuse whenever the card terminal does.
  * Runtime: isomorphic
  * Governing contract: ACA-2792 (one factory; an Ops switch per academy per device, off by default; no driver in the web
  *                     console); root AGENTS.md rule 5.
  */
 import type { BarcodeScanner } from "../../contracts/ports/barcode-scanner.port";
+import type { CardPayment } from "../../contracts/ports/card-payment.port";
 import type { CardTerminal } from "../../contracts/ports/card-terminal.port";
 import type { CashDrawer } from "../../contracts/ports/cash-drawer.port";
 import type { CustomerDisplay } from "../../contracts/ports/customer-display.port";
@@ -22,12 +24,14 @@ import type { ReceiptPrinter } from "../../contracts/ports/receipt-printer.port"
 import { DRIVER_PLATFORMS } from "../constants/driver-platforms.constant";
 import { DrawerlessReceiptPrinterDriver } from "../drivers/drawerless-receipt-printer.driver";
 import { MemoryBarcodeScannerDriver } from "../drivers/memory-barcode-scanner.driver";
+import { MemoryCardPaymentDriver } from "../drivers/memory-card-payment.driver";
 import { MemoryCardTerminalDriver } from "../drivers/memory-card-terminal.driver";
 import { MemoryCashDrawerDriver } from "../drivers/memory-cash-drawer.driver";
 import { MemoryCustomerDisplayDriver } from "../drivers/memory-customer-display.driver";
 import { MemoryLabelPrinterDriver } from "../drivers/memory-label-printer.driver";
 import { MemoryReceiptPrinterDriver } from "../drivers/memory-receipt-printer.driver";
 import { OffBarcodeScannerDriver } from "../drivers/off-barcode-scanner.driver";
+import { OffCardPaymentDriver } from "../drivers/off-card-payment.driver";
 import { OffCardTerminalDriver } from "../drivers/off-card-terminal.driver";
 import { OffCashDrawerDriver } from "../drivers/off-cash-drawer.driver";
 import { OffCustomerDisplayDriver } from "../drivers/off-customer-display.driver";
@@ -121,6 +125,11 @@ export function createPeripherals(input: CreatePeripheralsInput): Peripherals {
       ? new MemoryCardTerminalDriver()
       : provider?.cardTerminal?.(devices.cardTerminal),
   );
+  const payment = build<CardPayment>(decide("cardTerminal"), new OffCardPaymentDriver(), () =>
+    devices.cardTerminal.driver === "memory"
+      ? new MemoryCardPaymentDriver()
+      : provider?.cardPayment?.(devices.cardTerminal),
+  );
   const display = build<CustomerDisplay>(
     decide("customerDisplay"),
     new OffCustomerDisplayDriver(),
@@ -136,6 +145,7 @@ export function createPeripherals(input: CreatePeripheralsInput): Peripherals {
     cashDrawer: drawer.port,
     barcodeScanner: scanner.port,
     cardTerminal: terminal.port,
+    cardPayment: payment.port,
     customerDisplay: display.port,
     status: Object.freeze({
       receiptPrinter: receipt.status,

@@ -7,6 +7,7 @@
  * Governing contract: ACA-2792; ADR 0052 (copied from Stackra's memory drivers, see NOTICE).
  */
 export { MemoryBarcodeScannerDriver } from "../core/drivers/memory-barcode-scanner.driver";
+export { MemoryCardPaymentDriver } from "../core/drivers/memory-card-payment.driver";
 export { MemoryCardTerminalDriver } from "../core/drivers/memory-card-terminal.driver";
 export { MemoryCashDrawerDriver } from "../core/drivers/memory-cash-drawer.driver";
 export { MemoryCustomerDisplayDriver } from "../core/drivers/memory-customer-display.driver";

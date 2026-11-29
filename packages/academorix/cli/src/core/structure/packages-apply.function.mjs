@@ -119,6 +119,46 @@ export function rewritePathStrings(repoRoot, oldToNew, packageRoots) {
   return changed;
 }
 
+const URL_LITERAL = /new URL\(\s*(["'`])(\.{1,2}\/[^"'`$\n]*)/g;
+
+/**
+ * `new URL("../x/", import.meta.url)` (also a template that starts with a path) in a file that moved: the path is kept pointing at the same place, from the new folder.
+ * Only a path that exists (or sits in an existing folder, a generated file) is touched. Idempotent.
+ * @param moves - `[{ from, to }]` repo-relative; only moves already applied (source gone, target there) are repaired.
+ * @returns the repo-relative files rewritten.
+ */
+export function repairMovedPaths(repoRoot, moves) {
+  const table = new Map(moves.map((m) => [resolve(repoRoot, m.from), resolve(repoRoot, m.to)]));
+  const changed = [];
+  for (const [from, to] of table) {
+    if (existsSync(from) || !existsSync(to) || dirname(from) === dirname(to)) continue;
+    const text = readText(to);
+    if (!text || !text.includes("import.meta.url")) continue;
+    const edits = [];
+    for (const m of text.matchAll(URL_LITERAL)) {
+      const path = m[2];
+      const end = m.index + m[0].length;
+      if (!text.slice(end, end + 300).includes("import.meta.url")) continue;
+      const old = resolve(dirname(from), path);
+      const target = table.get(old) ?? old;
+      // a folder prefix must exist; a file may not exist yet (a generated one) when its folder does
+      if (!existsSync(target) && (path.endsWith("/") || !existsSync(dirname(target)))) continue;
+      let next = posixPath(relative(dirname(to), target));
+      if (next === "") next = ".";
+      if (!/^\.\.?(\/|$)/.test(next)) next = `./${next}`;
+      if (path.endsWith("/") && !next.endsWith("/")) next = `${next}/`;
+      if (next !== path) edits.push({ start: end - path.length, length: path.length, next });
+    }
+    if (!edits.length) continue;
+    let out = text;
+    for (const e of edits.sort((a, b) => b.start - a.start))
+      out = out.slice(0, e.start) + e.next + out.slice(e.start + e.length);
+    writeFileSync(to, out);
+    changed.push(posixPath(relative(repoRoot, to)));
+  }
+  return changed;
+}
+
 /**
  * Applies the pending moves of a plan.
  * @returns what changed, for the command to print.
@@ -161,6 +201,7 @@ export function applyPackageMoves(repoRoot, plan) {
   const oldToNew = new Map(pending.map((m) => [m.from, m.to]));
   const roots = [...new Set(pending.map((m) => m.from.split("/").slice(0, 3).join("/")))];
   const strings = rewritePathStrings(repoRoot, oldToNew, roots);
+  const urls = repairMovedPaths(repoRoot, pending);
   const finalOf = (f) => moves.get(f) ?? f;
   const touched = [
     ...new Set([...engine.edits.map((e) => finalOf(e.file)), ...moves.values()]),
@@ -171,6 +212,7 @@ export function applyPackageMoves(repoRoot, plan) {
     specifiersRewritten: engine.summary.specifiersRewritten,
     literalsRewritten: [...extra.values()].reduce((n, l) => n + l.length, 0),
     stringFilesRewritten: strings.length,
+    urlsRepaired: urls.length,
     folderReaders: engine.folderReaders,
     unresolvedInMovedFiles: engine.unresolved,
     broken,

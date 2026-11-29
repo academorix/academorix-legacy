@@ -9,7 +9,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
-import { applyPackageMoves } from "../../src/core/structure/packages-apply.function.mjs";
+import {
+  applyPackageMoves,
+  repairMovedPaths,
+} from "../../src/core/structure/packages-apply.function.mjs";
 import {
   appliedState,
   buildPackagesPlan,
@@ -69,6 +72,12 @@ before(() => {
   put(
     `${PKG}/src/__tests__/read-json.test.ts`,
     'import { alpha } from "../alpha";\nexport const url = new URL("../alpha.ts", import.meta.url);\nvoid alpha;\n',
+  );
+  put(`${PKG}/src/fixtures/data.json`, "{}\n");
+  put(`${PKG}/src/generated/.gitkeep`, "");
+  put(
+    `${PKG}/src/__tests__/data.test.ts`,
+    'import { alpha } from "../alpha";\nexport const a = new URL(`../fixtures/${alpha}.json`, import.meta.url);\nexport const b = new URL("../generated/out.html", import.meta.url);\n',
   );
   put(`${PKG}/README.md`, "The code is in `src/alpha.ts` and `src/beta.ts`.\n");
   put(
@@ -168,4 +177,21 @@ test("a second apply changes nothing", () => {
   assert.equal(pendingMoves(repo, recorded).length, 0);
   assert.equal(appliedState(repo, recorded), "done");
   assert.equal(applyPackageMoves(repo, recorded).moved, 0);
+});
+
+test("new URL paths of a moved test keep pointing at the same place", () => {
+  const moved = `${PKG}/src/core/__tests__/data.test.ts`;
+  const text = read(moved);
+  assert.ok(text.includes("new URL(`../../fixtures/${alpha}.json`, import.meta.url)"), text);
+  assert.ok(
+    text.includes('new URL("../../generated/out.html", import.meta.url)'),
+    "a file that does not exist yet",
+  );
+  const done = [
+    {
+      from: `${PKG}/src/__tests__/data.test.ts`,
+      to: moved,
+    },
+  ];
+  assert.deepEqual(repairMovedPaths(repo, done), [], "a second repair changes nothing");
 });

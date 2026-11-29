@@ -527,11 +527,11 @@ describe("failures", () => {
     const before = Number((await ownCampaigns())[0]?.n ?? 0);
     let stopped = false;
     // The hourly check (or a disconnect) stops the launch half way, while Meta builds the advert.
-    setMetaAdsFetchForTests(async (input, init) => {
+    setMetaAdsFetchForTests(async (address, init) => {
       if (
         !stopped &&
         (init?.method ?? "GET") === "POST" &&
-        new URL(input).pathname.endsWith("/ads")
+        new URL(address).pathname.endsWith("/ads")
       ) {
         stopped = true;
         await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
@@ -541,7 +541,7 @@ describe("failures", () => {
           ),
         );
       }
-      return fake.fetch(input, init);
+      return fake.fetch(address, init);
     });
     try {
       expect(

@@ -56,7 +56,7 @@ export function MoreMenu({
       >
         <ProductMark product={current?.product ?? "more"} />
         {current ? current.title : words.more}
-        <LineIcon className="help-tab-chev" name="chevronDown" size={12} strokeWidth={2.6} />
+        <LineIcon className="help-tab-chev" name="chevronDown" />
       </PopoverTrigger>
       <PopoverContent align="start" className="help-more" sideOffset={8}>
         <div className="help-more-head">
@@ -76,7 +76,7 @@ export function MoreMenu({
                 onClick={() => setOpen(false)}
               >
                 <span className="help-pic" data-size="lg">
-                  <ProductMark product={item.product} size={24} />
+                  <ProductMark product={item.product} />
                 </span>
                 <span className="help-prod-text">
                   <span className="help-prod-name">
@@ -103,7 +103,7 @@ export function MoreMenu({
                 href={b.url}
                 onClick={() => setOpen(false)}
               >
-                <ProductMark product={b.product} size={14} />
+                <ProductMark product={b.product} />
                 {b.title}
               </Link>
             ))}

@@ -96,10 +96,7 @@ export function SearchPage({ lang, copy }: { lang: Lang; copy: SearchPageCopy })
                 </li>
               ) : (
                 <li key={item.id}>
-                  <Link
-                    className="help-row block py-2.5 ps-[7.5rem] pe-4 focus-visible:outline-2 focus-visible:outline-fd-ring"
-                    href={item.url}
-                  >
+                  <Link className="help-row help-result-sub" href={item.url}>
                     <span className="text-sm text-fd-muted-foreground">{item.content}</span>
                   </Link>
                 </li>

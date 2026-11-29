@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "fumadocs-core/link";
 import { useStaticSearch } from "fumadocs-core/search/client/orama-static";
 import type { SharedProps, TagItem } from "fumadocs-ui/contexts/search";
 import {
@@ -17,14 +18,28 @@ import {
   TagsListItem,
   type SearchItemType,
 } from "fumadocs-ui/components/dialog/search";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-import { CHROME } from "@/lib/chrome-copy";
+import { CHROME, fill } from "@/lib/chrome-copy";
 import { guideVisual } from "@/lib/guides";
+import { groupByProduct, type GroupHead } from "@/lib/search-groups";
 
 import { GuideFrame } from "./guide-frame";
+import { LineIcon } from "./line-icons";
 import { ProductMark } from "./product-mark";
+import { useSearchStart } from "./search-start";
 import { useHelpLang } from "./use-help-lang";
+
+/** A product group's head (Help canvas v3 `.hp-dlg-grp`): its mark, its name, its page count. */
+function GroupHeading({ head, label }: { head: GroupHead; label: string }) {
+  return (
+    <div className="help-dlg-grp" role="presentation" title={label}>
+      <ProductMark product={head.product} />
+      {head.name}
+      <span className="help-dlg-grp-n">{head.count}</span>
+    </div>
+  );
+}
 
 /**
  * A result row (ACA-2351). A guide leads with its 96 px thumbnail, its section above its title;
@@ -40,9 +55,9 @@ function ResultItem({ item, onClick }: { item: SearchItemType; onClick: () => vo
   return (
     <SearchDialogListItem className="help-row help-result" item={item} onClick={onClick}>
       <GuideFrame kind={visual.frame} name={visual.picture} size="thumb" />
-      <span className="flex min-w-0 flex-col">
-        {section ? <span className="text-xs text-fd-muted-foreground">{section}</span> : null}
-        <span className="font-medium">
+      <span className="help-result-text">
+        {section ? <span className="help-result-section">{section}</span> : null}
+        <span className="help-result-title">
           {typeof item.content === "string" ? item.content : null}
         </span>
       </span>
@@ -54,19 +69,29 @@ function ResultItem({ item, onClick }: { item: SearchItemType; onClick: () => vo
  * The help centre search (⌘K / Ctrl K): Fumadocs' built-in static search. The index is one JSON
  * file written at build (`/api/search`, app/api/search/route.ts) and searched in the browser,
  * filtered to the page's language and, with Fumadocs' `TagsList`, to one product (Help canvas v3
- * search board: "All products" first). No search service; no query leaves the browser, and the
- * footer says so. A guide's result shows its thumbnail (ACA-2351). The product tags arrive as
- * Fumadocs' own `tags` dialog option (`RootProvider search.options`, app/[lang]/layout.tsx): one per
- * product folder of the language's menu.
+ * search board: "All products" first, text-only pills). Results are grouped by product, each group
+ * headed by its name and page count (lib/search-groups.ts); with nothing typed the dialog shows
+ * "Start here by role" and "Popular" (lib/start-lists.ts, the 404's lists, through
+ * components/search-start.tsx). No search service; no query leaves the browser, and the footer says
+ * so. The product tags arrive as Fumadocs' own `tags` dialog option (`RootProvider search.options`,
+ * app/[lang]/layout.tsx).
  */
 export default function HelpSearchDialog({
   tags = [],
   ...props
 }: SharedProps & { tags?: TagItem[] }) {
   const lang = useHelpLang();
+  const start = useSearchStart();
   const words = CHROME[lang].search;
   const [tag, setTag] = useState<string | undefined>();
   const search = useStaticSearch({ from: "/api/search", locale: lang, tag });
+  const typed = search.search.trim() !== "";
+  const names = useMemo(() => Object.fromEntries(tags.map((t) => [t.value, t.name])), [tags]);
+  const grouped = useMemo(
+    () => (search.data ? groupByProduct(search.data.items, names) : undefined),
+    [search.data, names],
+  );
+  const close = () => props.onOpenChange(false);
   return (
     <SearchDialog {...search} {...props}>
       <SearchDialogOverlay />
@@ -101,12 +126,64 @@ export default function HelpSearchDialog({
               tabIndex={0}
               value={t.value}
             >
-              <ProductMark product={t.value} size={14} />
               {t.name}
             </TagsListItem>
           ))}
         </TagsList>
-        <SearchDialogList Item={ResultItem} />
+        {!typed && start ? (
+          <div className="help-dlg-start">
+            <nav aria-label={words.startByRole}>
+              <p className="help-dlg-start-h">{words.startByRole}</p>
+              <ul className="help-tags">
+                {start.roles.map((r) => (
+                  <li key={r.url}>
+                    <Link className="help-pill help-row" href={r.url} onClick={close}>
+                      {r.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <nav aria-label={words.popular}>
+              <p className="help-dlg-start-h">{words.popular}</p>
+              <ul className="help-dlg-popular">
+                {start.popular.map((p) => (
+                  <li key={p.url}>
+                    <Link className="help-srow help-row" href={p.url} onClick={close}>
+                      <span className="help-pic" data-size="sm">
+                        <ProductMark product={p.product} />
+                      </span>
+                      <span className="help-srow-title">
+                        <span className="help-result-title">{p.title}</span>
+                        <span className="help-result-section">
+                          {names[p.product] ?? p.product} · {p.section}
+                        </span>
+                      </span>
+                      <LineIcon className="help-srow-chev" name="chevronEnd" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+        ) : null}
+        <SearchDialogList
+          Item={({ item, onClick }) => {
+            const head = grouped?.heads.get(item.id);
+            return (
+              <>
+                {head ? (
+                  <GroupHeading
+                    head={head}
+                    label={fill(words.groupLabel, { product: head.name, n: head.count })}
+                  />
+                ) : null}
+                <ResultItem item={item} onClick={onClick} />
+              </>
+            );
+          }}
+          items={typed ? grouped?.items : null}
+        />
         <SearchDialogFooter className="help-search-foot">
           <span className="help-search-keys">
             <kbd>↑</kbd>

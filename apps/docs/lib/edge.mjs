@@ -11,7 +11,8 @@
  *   script-src 'unsafe-inline'  Next writes page data and the theme bootstrap as inline scripts
  *   style-src 'unsafe-inline'   Fumadocs sets layout variables in style attributes
  *   img-src data:               small inline images in the UI kit
- *   connect-src 'self'          the static search index (/api/search) only
+ *   connect-src 'self'          the static search index (/api/search) and the feedback store
+ *                               (/api/feedback, lib/feedback.mjs), both on this host
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",

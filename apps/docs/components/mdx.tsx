@@ -8,6 +8,7 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import type { AnchorHTMLAttributes, ComponentProps, ReactNode, TableHTMLAttributes } from "react";
 
+import { AgentHandoff } from "@/components/agent-handoff";
 import { AppliesTo, type AppliesToFacts } from "@/components/applies-to";
 import {
   BeforeYouStart,
@@ -67,7 +68,8 @@ function resolveRolePath(lang: Lang, entries: readonly RolePathEntry[]) {
  * `/academorix/settings-and-roles/roles`; an Arabic reader goes to
  * `/ar/academorix/settings-and-roles/roles`), and the Help Centre's own parts, each taking its words
  * from the catalogue: Callout (the feedback family, replacing Fumadocs' default), BeforeYouStart,
- * AppliesTo (and its older name WhoFor), Status, Screenshot, Video, GuideFrame and RolePath.
+ * AppliesTo (and its older name WhoFor), Status, Screenshot, Video, GuideFrame, RolePath and
+ * AgentHandoff (a question to copy and ask the Assistant in the app).
  */
 export function getMDXComponents(
   lang: Lang,
@@ -118,6 +120,9 @@ export function getMDXComponents(
     ),
     RolePath: (props: { role: HelpRole; steps: RolePathEntry[] }) => (
       <RolePath lang={lang} role={props.role} steps={resolveRolePath(lang, props.steps)} />
+    ),
+    AgentHandoff: (props: { prompt: string; note?: string; children?: ReactNode }) => (
+      <AgentHandoff lang={lang} {...props} />
     ),
     Card: ({ href, ...props }: CardProps) => <Card href={localiseHref(href, lang)} {...props} />,
     GuideFrame,

@@ -12,7 +12,8 @@ import { StatusBadge, UpdatedBadge } from "@/components/status-badge";
 import { COPY } from "@/lib/copy";
 import { pageFacts } from "@/lib/page-facts";
 import { blocksProduction, parseStanding } from "@/lib/publish-gate";
-import { INDEXABLE } from "@/lib/site";
+import { absoluteUrl, BUILD_DAY, CONSOLE_URL, INDEXABLE } from "@/lib/site";
+import { readingMinutes } from "@/lib/reading";
 import { guideVisual, isProduct } from "@/lib/guides";
 import { isLang, LANGS, type Lang } from "@/lib/i18n";
 import { SectionCards, SectionIndex, sectionTitle } from "@/components/section-cards";
@@ -115,8 +116,21 @@ export default async function HelpPage({ params }: Props) {
       full={home}
       tableOfContent={{
         enabled: !home,
-        // The rail under "On this page": Updated, then the page's feedback slot (Help canvas v3).
-        footer: home ? undefined : <PageRail lang={lang} updated={page.data.updated} />,
+        // The rail under "On this page" (Help canvas v3): Updated, Checked, the reading time, the
+        // Shortcuts and "Was this page helpful?" (ACA-2690).
+        footer: home ? undefined : (
+          <PageRail
+            facts={{
+              page: page.url,
+              address: absoluteUrl(page.url),
+              updated: page.data.updated,
+              checked: BUILD_DAY,
+              minutes: readingMinutes(page.data.structuredData),
+              explain: `${CONSOLE_URL}/?assistant=open`,
+            }}
+            lang={lang}
+          />
+        ),
       }}
       toc={page.data.toc}
     >

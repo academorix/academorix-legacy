@@ -1,33 +1,89 @@
-import type { ReactNode } from "react";
+import { BookOpen, FileText, LayoutCellsLarge } from "@gravity-ui/icons";
+import { useId } from "react";
 
-import { CHROME, fill, formatDay } from "@/lib/chrome-copy";
+import { CHROME, fill, formatDay, formatShortDay, readTime } from "@/lib/chrome-copy";
 import type { Lang } from "@/lib/i18n";
 
+import { AiMark } from "./ai-mark";
+import { CopyButton } from "./copy-button";
+import { FeedbackWidget } from "./feedback-widget";
 import { LineIcon } from "./line-icons";
 
-/**
- * The rail under "On this page" (Fumadocs `tableOfContent.footer`; Help canvas v3 `.hp-meta`): the
- * day the page last changed, then the page's feedback slot. The feedback widget itself (no cookie,
- * no stored id, no personal data) arrives with its store in ACA-2690 and mounts as `feedback`.
- */
-export function PageRail({
-  lang,
-  updated,
-  feedback,
-}: {
-  lang: Lang;
+/** What the rail says about one page (worked out by the page route). */
+export interface RailFacts {
+  /** The page's own path, `/<lang>/<product>/…`. */
+  page: string;
+  /** Its full address, for "Copy page link". */
+  address: string;
+  /** The day the page last changed what it says, `YYYY-MM-DD`. */
   updated: string;
-  feedback?: ReactNode;
-}) {
+  /** The day this build checked the page against the code (frontmatter v2), `YYYY-MM-DD`. */
+  checked: string;
+  /** Reading time in whole minutes. */
+  minutes: number;
+  /** Where "Explain this page" opens the Assistant. */
+  explain: string;
+}
+
+/**
+ * The rail under "On this page" (Fumadocs `tableOfContent.footer`; Help canvas v3 `.hp-meta`,
+ * `.hp-short`, `.hp-fb`): Updated, "Checked against the product on …" and the reading time; the
+ * Shortcuts (View as Markdown: the page's own `.md`; Explain this page; Copy page link); then
+ * "Was this page helpful?" (ACA-2690).
+ */
+export function PageRail({ lang, facts }: { lang: Lang; facts: RailFacts }) {
+  const words = CHROME[lang].rail;
+  const id = useId();
   return (
     <div className="help-rail">
-      <p className="help-meta">
-        <LineIcon name="clock" size={14} strokeWidth={2.3} />
-        <time dateTime={updated}>
-          {fill(CHROME[lang].rail.updated, { date: formatDay(updated, lang) })}
-        </time>
-      </p>
-      {feedback ?? null}
+      <ul className="help-meta-list">
+        <li className="help-meta">
+          <LineIcon name="clock" />
+          <time dateTime={facts.updated}>
+            {fill(words.updated, { date: formatDay(facts.updated, lang) })}
+          </time>
+        </li>
+        <li className="help-meta">
+          <LineIcon name="check" />
+          <time dateTime={facts.checked}>
+            {fill(words.checked, { date: formatShortDay(facts.checked, lang) })}
+          </time>
+        </li>
+        <li className="help-meta">
+          <BookOpen aria-hidden className="help-ic" />
+          {readTime(facts.minutes, lang)}
+        </li>
+      </ul>
+      <section aria-labelledby={`${id}-short`}>
+        <p className="help-rail-head" id={`${id}-short`}>
+          <LayoutCellsLarge aria-hidden className="help-ic" />
+          {words.shortcuts}
+        </p>
+        <ul className="help-short">
+          <li>
+            <a className="help-short-item" href={`${facts.page}.md`} type="text/markdown">
+              <FileText aria-hidden className="help-ic" />
+              {words.markdown}
+            </a>
+          </li>
+          <li>
+            <a className="help-short-item" href={facts.explain}>
+              <AiMark />
+              {words.explain}
+            </a>
+          </li>
+          <li>
+            <CopyButton
+              copied={words.linkCopied}
+              failed={words.copyFailed}
+              label={words.copyLink}
+              value={facts.address}
+              variant="row"
+            />
+          </li>
+        </ul>
+      </section>
+      <FeedbackWidget lang={lang} page={facts.page} />
     </div>
   );
 }

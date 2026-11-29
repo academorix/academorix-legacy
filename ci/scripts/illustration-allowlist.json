@@ -32,6 +32,7 @@
   "apps/console/src/components/studio/video-export.ts": "Coach Studio video export",
   "apps/console/src/components/website/design-tab.tsx": "website style preset thumbnails (a schematic of each layout, drawn in theme tokens)",
   "apps/docs/components/brand-illustration.tsx": "renderer of the brand illustration set",
+  "apps/docs/components/ai-mark.tsx": "the Academorix AI mark drawn from @academorix/brand/ai-mark (a brand mark, like the logo), not an illustration",
   "apps/docs/components/icons.tsx": "the help centre's small UI line icons (globe, sun, moon, chevron, check, play), not illustrations",
   "apps/docs/components/line-icons.tsx": "the Help canvas v3 small UI line icons (badges, callouts, rail, tabs, top bar), not illustrations",
   "apps/docs/components/pictogram.tsx": "renderer of the brand pictogram set (nav and part icons), not illustrations",

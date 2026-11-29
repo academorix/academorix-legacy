@@ -129,7 +129,7 @@ export function RolePath({
                 type="button"
                 onClick={() => toggle(s.url)}
               >
-                {ticked ? <LineIcon name="check" size={18} strokeWidth={2.6} /> : i + 1}
+                {ticked ? <LineIcon name="check" /> : i + 1}
               </button>
               <Link className="help-pstep-link" href={s.url}>
                 <span className="help-pstep-t">{s.title}</span>
@@ -146,7 +146,7 @@ export function RolePath({
                   </Badge>
                 ) : null}
                 <span className="help-pstep-min">
-                  <LineIcon name="clock" size={13} strokeWidth={2.3} />
+                  <LineIcon name="clock" />
                   {fill(words.minutes, { n: s.minutes })}
                 </span>
               </span>

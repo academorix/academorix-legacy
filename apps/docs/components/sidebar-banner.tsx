@@ -21,7 +21,7 @@ export function SidebarBanner() {
   return (
     <div className="help-side-head">
       <span className="help-pic">
-        <ProductMark product={product} size={22} />
+        <ProductMark product={product} />
       </span>
       <span className="help-side-title">{root.name}</span>
     </div>

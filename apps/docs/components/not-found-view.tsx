@@ -7,17 +7,14 @@ import { usePathname } from "next/navigation";
 import { CHROME } from "@/lib/chrome-copy";
 import { COPY } from "@/lib/copy";
 import { isLang, type Lang } from "@/lib/i18n";
+import type { StartLists } from "@/lib/start-lists";
 
 import { GuideFrame } from "./guide-frame";
 import { LineIcon } from "./line-icons";
 import { ProductMark } from "./product-mark";
 
-export interface NotFoundData {
-  home: string;
-  contact: string;
-  roles: { title: string; url: string }[];
-  popular: { title: string; url: string; product: string }[];
-}
+/** The 404's lists: the role pages and the Popular list (lib/start-lists.ts). */
+export type NotFoundData = StartLists;
 
 /**
  * The branded 404 (Help canvas v3 "page not found"), in the language of the address: the error
@@ -55,15 +52,15 @@ export function NotFoundView({ data }: { data: Record<Lang, NotFoundData> }) {
           <p className="help-lede">{words.lede}</p>
           {enabled ? (
             <button className="help-bigsearch" type="button" onClick={() => setOpenSearch(true)}>
-              <LineIcon name="search" size={22} strokeWidth={2.2} />
+              <LineIcon name="search" />
               <span className="help-bigsearch-hint">{copy.searchPlaceholder}</span>
               <kbd>⌘</kbd>
               <kbd>K</kbd>
             </button>
           ) : null}
           <div className="help-404-actions">
-            <Link className="help-cta gap-2" href={lists.home}>
-              <LineIcon name="back" size={16} strokeWidth={2.4} />
+            <Link className="help-cta" href={lists.home}>
+              <LineIcon name="back" />
               {copy.backHome}
             </Link>
             <Link className="help-button" href={lists.contact}>
@@ -94,10 +91,10 @@ export function NotFoundView({ data }: { data: Record<Lang, NotFoundData> }) {
               <li key={p.url}>
                 <Link className="help-srow help-row" href={p.url}>
                   <span className="help-pic" data-size="sm">
-                    <ProductMark product={p.product} size={16} />
+                    <ProductMark product={p.product} />
                   </span>
-                  <span className="min-w-0 flex-1">{p.title}</span>
-                  <LineIcon className="text-fd-muted-foreground" name="chevronEnd" size={14} />
+                  <span className="help-srow-title">{p.title}</span>
+                  <LineIcon className="help-srow-chev" name="chevronEnd" />
                 </Link>
               </li>
             ))}

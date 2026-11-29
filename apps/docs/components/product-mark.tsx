@@ -1,4 +1,4 @@
-import { PICTOGRAMS, UI_PICTOGRAMS, strokeForSize } from "@academorix/brand/pictograms";
+import { PICTOGRAMS, UI_PICTOGRAMS } from "@academorix/brand/pictograms";
 import { createElement, type ReactNode } from "react";
 
 import { productMark } from "@/lib/help-nav";
@@ -13,25 +13,18 @@ function shapes(list: readonly Shape[]): ReactNode[] {
 /**
  * A product's mark (Help canvas v3): its brand-family glyph, filled in `currentColor`; the brand
  * pictogram for Start here (`ui-home`) and Academorix (the symbol); the boards' line marks for the
- * App, More and Developers. Decorative: the product's name always sits beside it.
+ * App, More and Developers. Decorative: the product's name always sits beside it. Its size, and a
+ * line mark's stroke (stepped with size, as the brand's `strokeForSize`), live in the help
+ * stylesheet (`.help-mark` and the part it sits in).
  */
-export function ProductMark({
-  product,
-  size = 16,
-  className,
-}: {
-  product: string;
-  size?: number;
-  className?: string;
-}) {
+export function ProductMark({ product, className }: { product: string; className?: string }) {
   const mark = productMark(product);
-  const box = { "aria-hidden": true, className, height: size, width: size, focusable: false };
-  const line = {
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: strokeForSize(size),
-    viewBox: "0 0 24 24",
+  const box = {
+    "aria-hidden": true,
+    className: ["help-mark", className].filter(Boolean).join(" "),
+    focusable: false,
   };
+  const line = { fill: "none", stroke: "currentColor", viewBox: "0 0 24 24", "data-line": true };
   switch (mark.kind) {
     case "glyph": {
       const glyph: readonly GlyphShape[] = PRODUCT_GLYPHS[mark.name];

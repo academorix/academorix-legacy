@@ -34,7 +34,7 @@ export function Badge({
   const { tone: look, icon } = TONES[tone];
   return (
     <span className="help-badge" data-size={small ? "sm" : undefined} data-tone={look}>
-      <LineIcon name={icon} size={13} strokeWidth={2.6} />
+      <LineIcon name={icon} />
       {children}
     </span>
   );

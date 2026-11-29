@@ -34,6 +34,11 @@ const nextConfig = {
   async redirects() {
     return helpRedirects();
   },
+  // "View as Markdown": `/<lang>/<page>.md` is the page's Markdown (app/md/[lang]/[...slug]/route.ts).
+  // A path with a dot never matches the language redirect, so this runs after it untouched.
+  async rewrites() {
+    return [{ source: "/:lang(en|ar|ru)/:path*.md", destination: "/md/:lang/:path*" }];
+  },
   // The same headers are set again by the Worker entry on every answer. Not under `next dev`:
   // its hot reload needs eval and a websocket the policy refuses.
   async headers() {

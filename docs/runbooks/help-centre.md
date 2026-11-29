@@ -10,10 +10,31 @@ GitHub Environment approval. Nothing below needs a secret value from an agent.
 
 ## What the Help Centre needs in Cloudflare
 
-Only the Worker and its two Custom Domains. No KV namespace, no D1 database, no R2 bucket, no Worker
-secret: every page is prerendered at build and served from the Worker's own static assets
-(`apps/docs/open-next.config.ts`). The Worker's one variable, `ACADEMORIX_APP_ENV`, is in
-`apps/docs/wrangler.jsonc` per environment.
+The Worker, its two Custom Domains, and the two bindings of the "Was this page helpful?" store
+(ACA-2690): a Workers Analytics Engine dataset (`HELP_FEEDBACK`; Cloudflare creates it on the first
+write and keeps each data point three months) and a Workers Rate Limiting counter
+(`HELP_FEEDBACK_LIMITER`, namespaces 3001-3004). Both are declared per environment in
+`apps/docs/wrangler.jsonc`, so a deploy makes them; nobody creates anything by hand. No KV
+namespace, no D1 database, no R2 bucket, no Worker secret: every page is prerendered at build and
+served from the Worker's own static assets (`apps/docs/open-next.config.ts`). The Worker's one
+variable, `ACADEMORIX_APP_ENV`, is in `apps/docs/wrangler.jsonc` per environment.
+
+### Reading the feedback
+
+Support reads the answers with the Analytics Engine SQL API (an account token with "Account
+Analytics: Read", held by the owner; never in this repo). One row per answer: `index1` the product,
+`blob1` the page path, `blob2` the language, `blob3` `yes` / `no`, `blob4` the note (e-mail
+addresses, links and numbers already taken out), `double1` 1 for yes. For example:
+
+```sql
+SELECT blob1 AS page, sum(double1) AS yes, count() - sum(double1) AS no
+FROM academorix_help_feedback
+WHERE timestamp > now() - INTERVAL '30' DAY
+GROUP BY page ORDER BY no DESC
+```
+
+Treat a note as possibly personal (a reader can still type a name): read it in place, never copy it
+into a ticket, a chat or a sheet.
 
 | Environment | Worker | Custom Domain |
 | --- | --- | --- |

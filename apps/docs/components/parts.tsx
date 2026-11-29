@@ -78,7 +78,7 @@ export function Callout({
       data-kind={resolved}
       role={resolved === "warning" || resolved === "danger" ? "note" : undefined}
     >
-      <LineIcon className="help-callout-icon" name={ICONS[resolved]} size={20} strokeWidth={2.2} />
+      <LineIcon className="help-callout-icon" name={ICONS[resolved]} />
       <div className="help-callout-body">
         <p className="help-callout-title">{title ?? calloutWord(lang, resolved)}</p>
         {children}
@@ -90,12 +90,12 @@ export function Callout({
 /** The "Before you start" box at the top of a how-to: a list of what the reader needs. */
 export function BeforeYouStart({ lang, children }: { lang: Lang; children: ReactNode }) {
   return (
-    <section className="my-6 rounded-[6px] border border-fd-border bg-(--surface) p-4">
-      <h2 className="mt-0 mb-2 flex items-center gap-2 text-base font-semibold">
-        <CircleCheck aria-hidden className="size-4 text-(--mark)" />
+    <section className="help-box help-before">
+      <h2 className="help-box-title">
+        <CircleCheck aria-hidden className="help-ic help-box-mark" />
         {COPY[lang].parts.beforeYouStart}
       </h2>
-      <div className="text-sm [&>:last-child]:mb-0">{children}</div>
+      <div className="help-box-body">{children}</div>
     </section>
   );
 }
@@ -201,26 +201,23 @@ export function ShotFigure({
       <span className="help-frame" data-kind={plan.frame} data-shot="">
         {plan.light ? (
           <>
-            <span className={`${holder} dark:hidden`} data-theme="light">
+            <span className={holder} data-theme="light">
               <span className="help-frame-screen">{capture("light")}</span>
             </span>
             {plan.dark ? (
-              <span className={`${holder} hidden dark:flex`} data-theme="dark">
+              <span className={holder} data-theme="dark">
                 <span className="help-frame-screen">{capture("dark")}</span>
               </span>
             ) : (
-              <span
-                className="hidden size-full items-center justify-center dark:flex"
-                data-theme="dark"
-              >
-                <BrandIllustration className="w-[40%] max-w-48" name={picture} />
+              <span className="help-frame-fallback" data-theme="dark">
+                <BrandIllustration className="help-frame-drawing" name={picture} />
                 <span className="sr-only">{alt}</span>
               </span>
             )}
           </>
         ) : (
-          <span className="flex items-center justify-center gap-2 p-10 text-sm text-fd-muted-foreground">
-            <Pictogram name="ui-info" size={16} />
+          <span className="help-frame-missing">
+            <Pictogram name="ui-info" />
             {COPY[lang].parts.screenshotMissing}
           </span>
         )}
@@ -259,50 +256,55 @@ export function Video({
   const parts = COPY[lang].parts;
   const shot: ShotSpec = SHOTS[still];
   const shotLang: Lang = shotExists(lang, "light", still) ? lang : "en";
+  const light = shotExists(shotLang, "light", still);
+  // The dark still shows only once its own capture exists (the guide-frame rule); until then the
+  // dark theme shows the "coming soon" card on the plain surface, never the light capture.
+  const dark = shotExists(shotLang, "dark", still);
   return (
-    <figure className="my-6">
-      <div className="relative overflow-hidden rounded-[6px] border border-fd-border bg-(--surface) shadow-(--surface-shadow,0_1px_2px_rgb(0_0_0/0.06))">
+    <figure className="help-video">
+      <div className="help-video-card">
         {src ? (
           <video
-            className="m-0 block h-auto w-full"
+            className="help-video-film"
             controls
             poster={`/shots/${shotLang}/light/${still}.png`}
             preload="none"
             src={src}
           />
         ) : (
-          <div className="relative" style={{ aspectRatio: `${shot.width} / ${shot.height}` }}>
-            {shotExists(shotLang, "light", still) ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered capture */}
-                <img
-                  alt=""
-                  className="m-0 block h-full w-full object-cover opacity-60 dark:hidden"
-                  loading="lazy"
-                  src={`/shots/${shotLang}/light/${still}.png`}
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element -- a prerendered capture */}
-                <img
-                  alt=""
-                  className="m-0 hidden h-full w-full object-cover opacity-60 dark:block"
-                  loading="lazy"
-                  src={`/shots/${shotLang}/dark/${still}.png`}
-                />
-              </>
+          <div
+            className="help-video-still"
+            style={{ aspectRatio: `${shot.width} / ${shot.height}` }}
+          >
+            {light ? (
+              <img
+                alt=""
+                className="help-video-img"
+                data-theme="light"
+                loading="lazy"
+                src={`/shots/${shotLang}/light/${still}.png`}
+              />
             ) : null}
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-              <span className="flex size-12 items-center justify-center rounded-full bg-(--accent) text-(--accent-foreground)">
-                <Play aria-hidden className="size-5 rtl:-scale-x-100" />
+            {dark ? (
+              <img
+                alt=""
+                className="help-video-img"
+                data-theme="dark"
+                loading="lazy"
+                src={`/shots/${shotLang}/dark/${still}.png`}
+              />
+            ) : null}
+            <div className="help-video-soon">
+              <span className="help-video-play">
+                <Play aria-hidden className="help-ic" data-dir="" />
               </span>
-              <span className="rounded-sm border border-fd-border bg-(--surface) px-2 py-1 text-xs font-semibold">
-                {parts.videoSoon}
-              </span>
+              <span className="help-video-tag">{parts.videoSoon}</span>
             </div>
           </div>
         )}
-        <div className="flex items-center justify-between gap-3 border-t border-fd-border px-4 py-2 text-sm">
-          <span className="min-w-0 flex-1">{caption}</span>
-          <span className="shrink-0 tabular-nums text-fd-muted-foreground" dir="ltr">
+        <div className="help-video-foot">
+          <span className="help-video-caption">{caption}</span>
+          <span className="help-video-time" dir="ltr">
             {duration}
           </span>
         </div>

@@ -1,0 +1,395 @@
+// `pnpm --filter @academorix/docs test`: "Was this page helpful?" (ACA-2690), HIGH (privacy).
+// Threat model (CTO 29 Nov): no cookie, no analytics id, no personal data stored or logged,
+// rate-limited, and abuse of the store cannot identify a person.
+//   - the store keeps the page, product, language, yes / no and a scrubbed note: never the address,
+//     the user agent, the country, a cookie or an id; it answers 204 with no body and no Set-Cookie
+//   - it refuses another origin, another type, a big body, an unknown key, a note with a yes, a
+//     page path that is not one; over the limit it answers 429; it never logs what was typed
+//   - the Worker entry hands it the request without credentials and strips Set-Cookie
+//   - the widget sends no credentials, keeps nothing in the browser and says what it does
+import "./tsx-hooks.mjs";
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import * as edge from "../lib/edge.mjs";
+import * as store from "../lib/feedback.mjs";
+import { ENTRY, workerEntryProblems } from "./check-worker-entry.mjs";
+
+const client = await import("../lib/feedback-client.ts");
+const { FeedbackWidget } = await import("../components/feedback-widget.tsx");
+const { PageRail } = await import("../components/page-rail.tsx");
+const { AgentHandoff } = await import("../components/agent-handoff.tsx");
+const { groupByProduct } = await import("../lib/search-groups.ts");
+const { readingMinutes } = await import("../lib/reading.ts");
+const { markdownOf } = await import("../lib/markdown.ts");
+const { readTime } = await import("../lib/chrome-copy.ts");
+
+const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const SITE = "https://help.academorix.com";
+const ADDRESS = "203.0.113.7";
+const AGENT = "Mozilla/5.0 (test agent)";
+
+/** A fake Analytics Engine dataset and rate limiter that remember what they were given. */
+function fakeEnv({ allow = true, limiterThrows = false } = {}) {
+  const points = [];
+  const keys = [];
+  return {
+    points,
+    keys,
+    HELP_FEEDBACK: { writeDataPoint: (p) => points.push(p) },
+    HELP_FEEDBACK_LIMITER: {
+      limit: async ({ key }) => {
+        keys.push(key);
+        if (limiterThrows) throw new Error("down");
+        return { success: allow };
+      },
+    },
+  };
+}
+
+function post(body, headers = {}) {
+  const text = typeof body === "string" ? body : JSON.stringify(body);
+  return new Request(`${SITE}/api/feedback`, {
+    method: "POST",
+    body: text,
+    headers: {
+      origin: SITE,
+      "content-type": "application/json",
+      "cf-connecting-ip": ADDRESS,
+      "user-agent": AGENT,
+      cookie: "__Secure-better-auth.session_token=secret",
+      ...headers,
+    },
+  });
+}
+
+const PAGE = "/en/academorix/attendance/registers";
+
+test("a yes is kept as page, product, language and yes: nothing about the reader", async () => {
+  store.resetHits();
+  const env = fakeEnv();
+  const res = await store.handleFeedback(post({ page: PAGE, lang: "en", helpful: true }), env);
+  assert.equal(res.status, 204);
+  assert.equal(await res.text(), "", "nothing typed is echoed back");
+  assert.equal(res.headers.get("set-cookie"), null);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.deepEqual(env.points, [
+    { indexes: ["academorix"], blobs: [PAGE, "en", "yes", ""], doubles: [1] },
+  ]);
+  const kept = JSON.stringify(env.points);
+  for (const secret of [ADDRESS, AGENT, "session_token", "secret"])
+    assert.ok(!kept.includes(secret), `the store never keeps ${secret}`);
+  // The rate-limit key is a hash: the address is never handed to the edge counter either.
+  assert.equal(env.keys.length, 1);
+  assert.match(env.keys[0], /^[0-9a-f]{32}$/);
+  assert.ok(!env.keys[0].includes(ADDRESS));
+});
+
+test("a no keeps its note with e-mail addresses, links and numbers taken out", async () => {
+  store.resetHits();
+  const env = fakeEnv();
+  const note =
+    "Call me on +971 50 123 4567 or mail sara.k@example.com, see https://x.example/a?b=1 — id 784199012345671";
+  const res = await store.handleFeedback(
+    post({ page: "/ar/care/overview/who-can-see-what", lang: "ar", helpful: false, note }),
+    env,
+  );
+  assert.equal(res.status, 204);
+  const [point] = env.points;
+  assert.equal(point.blobs[2], "no");
+  assert.equal(point.indexes[0], "care");
+  const kept = point.blobs[3];
+  assert.doesNotMatch(kept, /@|example\.com|https?:|\d{3,}/);
+  assert.match(kept, /\[number\]/);
+  assert.match(kept, /\[email\]/);
+  assert.match(kept, /\[link\]/);
+  assert.ok(kept.length <= store.NOTE_MAX);
+  assert.equal(store.scrubNote("a".repeat(900)).length, store.NOTE_MAX);
+  assert.equal(store.scrubNote("line\u0000one‮two"), "line one two");
+});
+
+test("the store refuses what the widget never sends", async () => {
+  const cases = [
+    [post({ page: PAGE, lang: "en", helpful: true }, { origin: "https://evil.example" }), 403],
+    [post({ page: PAGE, lang: "en", helpful: true }, { origin: "null" }), 403],
+    [post({ page: PAGE, lang: "en", helpful: true }, { "content-type": "text/plain" }), 415],
+    [post({ page: PAGE, lang: "en", helpful: true, email: "a@b.c" }), 400],
+    [post({ page: PAGE, lang: "en", helpful: true, uid: "x" }), 400],
+    [post({ page: PAGE, lang: "en", helpful: true, note: "nice" }), 400],
+    [post({ page: PAGE, lang: "ar", helpful: true }), 400],
+    [post({ page: "https://evil.example/x", lang: "en", helpful: true }), 400],
+    [post({ page: "/en/<script>", lang: "en", helpful: true }), 400],
+    [post({ page: PAGE, lang: "en", helpful: "yes" }), 400],
+    [post("not json"), 400],
+    [post(JSON.stringify({ page: PAGE, lang: "en", helpful: false, note: "x".repeat(4000) })), 413],
+    [new Request(`${SITE}/api/feedback`, { headers: { origin: SITE } }), 405],
+  ];
+  for (const [req, status] of cases) {
+    store.resetHits();
+    const env = fakeEnv();
+    const res = await store.handleFeedback(req, env);
+    assert.equal(res.status, status, `${req.method} ${status}`);
+    assert.equal(env.points.length, 0, "a refused answer is never kept");
+  }
+});
+
+test("too many answers from one network are refused, at the edge and in the isolate", async () => {
+  store.resetHits();
+  const env = fakeEnv();
+  const answers = [];
+  for (let i = 0; i <= store.NETWORK_RULE.limit; i++) {
+    answers.push(
+      (await store.handleFeedback(post({ page: PAGE, lang: "en", helpful: true }), env)).status,
+    );
+  }
+  assert.deepEqual(answers.slice(0, -1), Array(store.NETWORK_RULE.limit).fill(204));
+  assert.equal(answers.at(-1), 429);
+  assert.equal(env.points.length, store.NETWORK_RULE.limit);
+  // Another network still gets through.
+  const other = await store.handleFeedback(
+    post({ page: PAGE, lang: "en", helpful: true }, { "cf-connecting-ip": "198.51.100.2" }),
+    env,
+  );
+  assert.equal(other.status, 204);
+  // The edge counter saying no is a 429; the edge counter being down leaves the isolate's window.
+  store.resetHits();
+  const edgeNo = fakeEnv({ allow: false });
+  assert.equal(
+    (await store.handleFeedback(post({ page: PAGE, lang: "en", helpful: true }), edgeNo)).status,
+    429,
+  );
+  assert.equal(edgeNo.points.length, 0);
+  store.resetHits();
+  const edgeDown = fakeEnv({ limiterThrows: true });
+  assert.equal(
+    (await store.handleFeedback(post({ page: PAGE, lang: "en", helpful: true }), edgeDown)).status,
+    204,
+  );
+});
+
+test("without its dataset the store says it is unavailable, and it never logs a word", async () => {
+  store.resetHits();
+  const lines = [];
+  const saved = { log: console.log, warn: console.warn, error: console.error, info: console.info };
+  for (const k of Object.keys(saved)) console[k] = (...a) => lines.push(a.join(" "));
+  try {
+    const res = await store.handleFeedback(
+      post({ page: PAGE, lang: "en", helpful: false, note: "secret words" }),
+      {},
+    );
+    assert.equal(res.status, 503);
+    const broken = await store.handleFeedback(post({ page: PAGE, lang: "en", helpful: true }), {
+      HELP_FEEDBACK: {
+        writeDataPoint: () => {
+          throw new Error("down");
+        },
+      },
+    });
+    assert.equal(broken.status, 503);
+  } finally {
+    Object.assign(console, saved);
+  }
+  assert.deepEqual(lines, []);
+  const source = readFileSync(join(app, "lib", "feedback.mjs"), "utf8");
+  assert.doesNotMatch(source, /console\./, "the store has no log line");
+});
+
+test("the Worker entry answers feedback without credentials and without Set-Cookie", () => {
+  const wrangler = readFileSync(join(app, "wrangler.jsonc"), "utf8");
+  const entry = readFileSync(join(app, ENTRY), "utf8");
+  assert.deepEqual(workerEntryProblems(wrangler, entry), []);
+  const leaky = entry.replace(
+    "handleFeedback(withoutCredentials(request)",
+    "handleFeedback(request",
+  );
+  assert.ok(workerEntryProblems(wrangler, leaky).some((p) => p.includes("credentials")));
+  const noBinding = wrangler.replace(
+    '"binding": "HELP_FEEDBACK", "dataset": "academorix_help_feedback_dev"',
+    '"binding": "OTHER", "dataset": "academorix_help_feedback_dev"',
+  );
+  assert.ok(workerEntryProblems(noBinding, entry).some((p) => p.includes("HELP_FEEDBACK")));
+  // What the entry does to the request and the answer.
+  const stripped = edge.withoutCredentials(post({ page: PAGE, lang: "en", helpful: true }));
+  assert.equal(stripped.headers.get("cookie"), null);
+  assert.equal(store.isFeedbackRequest(stripped), true);
+  assert.equal(store.isFeedbackRequest(new Request(`${SITE}/en/api/feedback`)), false);
+  assert.equal(store.FEEDBACK_PATH, client.FEEDBACK_PATH, "widget and store agree on the path");
+  assert.equal(store.NOTE_MAX, client.NOTE_MAX, "widget and store agree on the note's length");
+});
+
+test("the widget sends exactly the answer, without credentials, and keeps nothing", async () => {
+  const calls = [];
+  const fakeFetch = async (url, init) => {
+    calls.push({ url, init });
+    return new Response(null, { status: 204 });
+  };
+  assert.equal(
+    await client.sendFeedback(
+      { page: PAGE, lang: "en", helpful: true, note: "ignored" },
+      fakeFetch,
+    ),
+    true,
+  );
+  assert.equal(
+    await client.sendFeedback(
+      { page: PAGE, lang: "en", helpful: false, note: "  missing  " },
+      fakeFetch,
+    ),
+    true,
+  );
+  const [yes, no] = calls;
+  assert.equal(yes.url, "/api/feedback");
+  assert.equal(yes.init.credentials, "omit");
+  assert.equal(yes.init.cache, "no-store");
+  assert.deepEqual(JSON.parse(yes.init.body), { page: PAGE, lang: "en", helpful: true });
+  assert.deepEqual(JSON.parse(no.init.body), {
+    page: PAGE,
+    lang: "en",
+    helpful: false,
+    note: "missing",
+  });
+  // Every body the widget makes passes the store's own check.
+  for (const c of calls) assert.ok(store.parseFeedback(JSON.parse(c.init.body)));
+  // A failure is a false, never a throw.
+  assert.equal(
+    await client.sendFeedback({ page: PAGE, lang: "en", helpful: true }, async () => {
+      throw new Error("offline");
+    }),
+    false,
+  );
+  // No cookie, no storage, no id: the widget's code never touches them.
+  for (const file of ["components/feedback-widget.tsx", "lib/feedback-client.ts"]) {
+    // The code, not its comments (which say what it never does).
+    const source = readFileSync(join(app, file), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    assert.doesNotMatch(
+      source,
+      /document\.cookie|localStorage|sessionStorage|indexedDB|crypto\.randomUUID|navigator\.sendBeacon/,
+      file,
+    );
+  }
+});
+
+test("the widget asks, says it is anonymous, and draws no cookie banner or id", () => {
+  for (const [lang, question, privacy] of [
+    [
+      "en",
+      "Was this page helpful?",
+      "Anonymous. No cookies. Your answer goes to our support team.",
+    ],
+    [
+      "ar",
+      "هل كانت هذه الصفحة مفيدة؟",
+      "دون اسم ودون ملفات تعريف ارتباط. يصل جوابك إلى فريق الدعم.",
+    ],
+  ]) {
+    const markup = renderToStaticMarkup(h(FeedbackWidget, { lang, page: PAGE }));
+    assert.match(markup, new RegExp(question.replace("?", "\\?")));
+    assert.ok(markup.includes(privacy), `${lang} privacy line`);
+    assert.equal((markup.match(/aria-pressed="false"/g) ?? []).length, 2, "Yes and No, unpressed");
+    assert.match(markup, /aria-labelledby="[^"]+"/);
+    assert.doesNotMatch(markup, /<input[^>]*type="hidden"|data-(?:uid|visitor|session)=/i);
+    // Every icon is decorative: the words carry the meaning.
+    for (const svg of markup.match(/<svg[^>]*>/g) ?? []) assert.match(svg, /aria-hidden="true"/);
+  }
+});
+
+test("the rail: Updated, Checked, reading time, the shortcuts and the feedback widget", () => {
+  const markup = renderToStaticMarkup(
+    h(PageRail, {
+      lang: "en",
+      facts: {
+        page: PAGE,
+        address: `${SITE}${PAGE}`,
+        updated: "2026-11-27",
+        checked: "2026-11-29",
+        minutes: 5,
+        explain: "https://console.academorix.com/?assistant=open",
+      },
+    }),
+  );
+  const words = markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  assert.match(words, /Updated 27 Nov 2026/);
+  assert.match(words, /Checked against the product on 29 Nov/);
+  assert.match(words, /5 min read/);
+  assert.match(markup, new RegExp(`href="${PAGE}\\.md"`));
+  assert.match(words, /View as Markdown/);
+  assert.match(markup, /href="https:\/\/console\.academorix\.com\/\?assistant=open"/);
+  assert.match(words, /Explain this page/);
+  assert.match(words, /Copy page link/);
+  assert.match(words, /Was this page helpful\?/);
+  // Icon sizes live in the stylesheet: our icons carry no size or stroke (the Gravity icons keep
+  // their library default, which the stylesheet's .help-ic size overrides), and all are decorative.
+  assert.doesNotMatch(markup, /stroke-width=/);
+  assert.doesNotMatch(markup, /<svg(?=[^>]*viewBox="0 0 24 24")[^>]*\swidth=/);
+  for (const svg of markup.match(/<svg[^>]*>/g) ?? []) assert.match(svg, /aria-hidden="true"/);
+  assert.equal(readTime(1, "ar"), "قراءة في دقيقة واحدة");
+  assert.equal(readTime(2, "ar"), "قراءة في دقيقتين");
+  assert.equal(readTime(5, "ar"), "قراءة في 5 دقائق");
+  assert.equal(readTime(12, "ar"), "قراءة في 12 دقيقة");
+  assert.equal(readingMinutes({ headings: [], contents: [{ content: "word ".repeat(401) }] }), 3);
+  assert.equal(readingMinutes({ headings: [], contents: [] }), 1);
+});
+
+test("the Agent hand-off draws the page's prompt with a Copy button and its note", () => {
+  const markup = renderToStaticMarkup(
+    h(
+      AgentHandoff,
+      {
+        lang: "en",
+        prompt: "Which athletes on my teams missed two or more sessions in a row?",
+        note: "The Assistant can't take a register for you.",
+      },
+      "Copy this and ask it in the app.",
+    ),
+  );
+  assert.match(markup, /aria-label="Hand off to your Assistant"/);
+  assert.match(markup, /missed two or more sessions/);
+  assert.match(markup, /aria-label="Copy"/);
+  assert.match(markup, /can&#x27;t take a register/);
+  const page = readFileSync(
+    join(app, "content", "docs", "academorix", "attendance", "registers.mdx"),
+    "utf8",
+  );
+  assert.match(page, /<AgentHandoff/);
+  assert.match(page, /missed two or more sessions/, "the CTO's missed-sessions example");
+});
+
+test("search results are grouped by product, with the product's page count", () => {
+  const items = [
+    { id: "a", type: "page", url: "/en/academorix/attendance/registers" },
+    { id: "a1", type: "heading", url: "/en/academorix/attendance/registers#correct" },
+    { id: "b", type: "page", url: "/en/app/coach/register" },
+    { id: "c", type: "page", url: "/en/academorix/attendance/corrections" },
+  ];
+  const { items: out, heads } = groupByProduct(items, { academorix: "Academorix", app: "App" });
+  assert.deepEqual(
+    out.map((i) => i.id),
+    ["a", "a1", "c", "b"],
+  );
+  assert.deepEqual(heads.get("a"), { product: "academorix", name: "Academorix", count: 2 });
+  assert.deepEqual(heads.get("b"), { product: "app", name: "App", count: 1 });
+  assert.equal(heads.size, 2);
+});
+
+test("View as Markdown is the page's title, description and Markdown, nothing internal", () => {
+  const md = markdownOf({
+    title: "Taking attendance",
+    description: "Mark who came.",
+    text: "## Take\n\nBody.\n",
+  });
+  assert.equal(md, "# Taking attendance\n\nMark who came.\n\n## Take\n\nBody.\n");
+  const config = readFileSync(join(app, "source.config.ts"), "utf8");
+  assert.match(config, /includeProcessedMarkdown: true/);
+  const next = readFileSync(join(app, "next.config.mjs"), "utf8");
+  assert.match(
+    next,
+    /source: "\/:lang\(en\|ar\|ru\)\/:path\*\.md", destination: "\/md\/:lang\/:path\*"/,
+  );
+});

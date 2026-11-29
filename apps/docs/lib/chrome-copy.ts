@@ -49,6 +49,11 @@ export interface ChromeCopy {
     open: string;
     close: string;
     private: string;
+    /** Nothing typed yet: the role pages, then the editor's Popular list. */
+    startByRole: string;
+    popular: string;
+    /** A product group's count; `{n}` results, `{product}` its name (the group's accessible name). */
+    groupLabel: string;
   };
   notFound: {
     eyebrow: string;
@@ -72,7 +77,35 @@ export interface ChromeCopy {
   };
   /** Callout words when an article gives no title (the feedback family's statuses). */
   callout: { success: string; danger: string };
-  rail: { updated: string };
+  rail: {
+    updated: string;
+    /** `{date}`: the day this build checked every page against the code (frontmatter v2). */
+    checked: string;
+    /** Reading time by plural form; `{n}` minutes. */
+    minutes: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+    shortcuts: string;
+    markdown: string;
+    explain: string;
+    copyLink: string;
+    linkCopied: string;
+    copyFailed: string;
+  };
+  /** The "Was this page helpful?" widget (ACA-2690; Help canvas v3 HelpStates §5). */
+  feedback: {
+    question: string;
+    yes: string;
+    no: string;
+    privacy: string;
+    noteLabel: string;
+    send: string;
+    sending: string;
+    noteWarning: string;
+    thanks: string;
+    thanksBody: string;
+    failed: string;
+  };
+  /** The Agent hand-off part (MDX `<AgentHandoff>`). */
+  handoff: { title: string; copy: string; copied: string };
 }
 
 export const CHROME: Record<Lang, ChromeCopy> = {
@@ -127,6 +160,9 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       open: "to open",
       close: "to close",
       private: "Search runs in your browser. Nothing you type is sent.",
+      startByRole: "Start here by role",
+      popular: "Popular",
+      groupLabel: "{product}, results: {n}",
     },
     notFound: {
       eyebrow: "Error 404",
@@ -146,7 +182,31 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       mark: "Step {n}, {title}: mark as done",
     },
     callout: { success: "Done", danger: "Important" },
-    rail: { updated: "Updated {date}" },
+    rail: {
+      updated: "Updated {date}",
+      checked: "Checked against the product on {date}",
+      minutes: { one: "1 min read", other: "{n} min read" },
+      shortcuts: "Shortcuts",
+      markdown: "View as Markdown",
+      explain: "Explain this page",
+      copyLink: "Copy page link",
+      linkCopied: "Link copied",
+      copyFailed: "Couldn't copy. Copy the address from the address bar.",
+    },
+    feedback: {
+      question: "Was this page helpful?",
+      yes: "Yes",
+      no: "No",
+      privacy: "Anonymous. No cookies. Your answer goes to our support team.",
+      noteLabel: "What was missing? (optional)",
+      send: "Send",
+      sending: "Sending…",
+      noteWarning: "Don't include a child's name or health details.",
+      thanks: "Thanks. Your answer reached our support team.",
+      thanksBody: "We read every note. We don't reply here: for help, contact support.",
+      failed: "Your answer wasn't sent. Try again in a minute.",
+    },
+    handoff: { title: "Hand off to your Assistant", copy: "Copy", copied: "Copied" },
   },
   ar: {
     nav: {
@@ -199,6 +259,9 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       open: "للفتح",
       close: "للإغلاق",
       private: "يجري البحث في متصفحك. لا يُرسل شيء مما تكتبه.",
+      startByRole: "ابدأ من هنا حسب دورك",
+      popular: "الأكثر زيارة",
+      groupLabel: "{product}، عدد النتائج: {n}",
     },
     notFound: {
       eyebrow: "خطأ 404",
@@ -218,7 +281,36 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       mark: "الخطوة {n}، {title}: علّمها مكتملة",
     },
     callout: { success: "تم", danger: "مهم" },
-    rail: { updated: "حُدّثت في {date}" },
+    rail: {
+      updated: "حُدّثت في {date}",
+      checked: "رُوجعت مع المنتج في {date}",
+      minutes: {
+        one: "قراءة في دقيقة واحدة",
+        two: "قراءة في دقيقتين",
+        few: "قراءة في {n} دقائق",
+        other: "قراءة في {n} دقيقة",
+      },
+      shortcuts: "اختصارات",
+      markdown: "عرض بصيغة Markdown",
+      explain: "اشرح هذه الصفحة",
+      copyLink: "نسخ رابط الصفحة",
+      linkCopied: "نُسخ الرابط",
+      copyFailed: "تعذّر النسخ. انسخ العنوان من شريط العنوان.",
+    },
+    feedback: {
+      question: "هل كانت هذه الصفحة مفيدة؟",
+      yes: "نعم",
+      no: "لا",
+      privacy: "دون اسم ودون ملفات تعريف ارتباط. يصل جوابك إلى فريق الدعم.",
+      noteLabel: "ما الذي كان ناقصًا؟ (اختياري)",
+      send: "إرسال",
+      sending: "جارٍ الإرسال…",
+      noteWarning: "لا تكتب اسم طفل ولا أي تفاصيل صحية.",
+      thanks: "شكرًا. وصل جوابك إلى فريق الدعم.",
+      thanksBody: "نقرأ كل ملاحظة، ولا نردّ هنا: للمساعدة، تواصل مع الدعم.",
+      failed: "لم يُرسل جوابك. حاول مرة أخرى بعد دقيقة.",
+    },
+    handoff: { title: "سلّم المهمة إلى المساعد", copy: "نسخ", copied: "نُسخ" },
   },
   ru: {
     nav: {
@@ -271,6 +363,9 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       open: "открыть",
       close: "закрыть",
       private: "Поиск идёт в вашем браузере. Ничего из набранного не отправляется.",
+      startByRole: "Начните со своей роли",
+      popular: "Популярное",
+      groupLabel: "{product}, результатов: {n}",
     },
     notFound: {
       eyebrow: "Ошибка 404",
@@ -290,7 +385,32 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       mark: "Шаг {n}, {title}: отметить как пройденный",
     },
     callout: { success: "Готово", danger: "Важно" },
-    rail: { updated: "Обновлено {date}" },
+    rail: {
+      updated: "Обновлено {date}",
+      checked: "Сверено с продуктом {date}",
+      minutes: { other: "{n} мин чтения" },
+      shortcuts: "Быстрые действия",
+      markdown: "Открыть как Markdown",
+      explain: "Объяснить эту страницу",
+      copyLink: "Скопировать ссылку",
+      linkCopied: "Ссылка скопирована",
+      copyFailed: "Не удалось скопировать. Скопируйте адрес из адресной строки.",
+    },
+    feedback: {
+      question: "Эта страница помогла?",
+      yes: "Да",
+      no: "Нет",
+      privacy: "Анонимно. Без cookie. Ваш ответ получит наша поддержка.",
+      noteLabel: "Чего не хватило? (необязательно)",
+      send: "Отправить",
+      sending: "Отправляем…",
+      noteWarning: "Не указывайте имя ребёнка и сведения о здоровье.",
+      thanks: "Спасибо. Ваш ответ получила наша поддержка.",
+      thanksBody:
+        "Мы читаем каждый отзыв, но не отвечаем здесь: за помощью обратитесь в поддержку.",
+      failed: "Ответ не отправлен. Попробуйте ещё раз через минуту.",
+    },
+    handoff: { title: "Передайте задачу Ассистенту", copy: "Скопировать", copied: "Скопировано" },
   },
 };
 
@@ -310,6 +430,25 @@ export function formatDay(day: string, lang: Lang): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
+}
+
+/** A day as the rail writes it, without the year: "27 Nov", "27 نوفمبر". */
+export function formatShortDay(day: string, lang: Lang): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return day;
+  const locale = lang === "ar" ? "ar-u-nu-latn" : lang === "ru" ? "ru-RU" : "en-GB";
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: lang === "en" ? "short" : "long",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/** "5 min read" in the reader's language, with its plural form. */
+export function readTime(minutes: number, lang: Lang): string {
+  const forms = CHROME[lang].rail.minutes;
+  const form = forms[new Intl.PluralRules(lang).select(minutes)] ?? forms.other;
+  return fill(form, { n: minutes });
 }
 
 /** A list as the strip writes it: the first word as written, the rest lower case in en and ru. */

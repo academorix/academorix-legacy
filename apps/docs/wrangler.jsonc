@@ -4,7 +4,11 @@
 // staging on push to main (`--env staging`), production by workflow_dispatch behind the
 // `production` GitHub environment (a human approves).
 // NEXT_PUBLIC_* values are inlined at build time, so each environment needs its own build.
-// The help centre holds no secret and no binding besides its own assets.
+// The help centre holds no secret. Besides its own assets it has two bindings, both for the
+// "Was this page helpful?" store (lib/feedback.mjs, ACA-2690): HELP_FEEDBACK, a Workers Analytics
+// Engine dataset (created on the first write; Cloudflare keeps a data point three months), and
+// HELP_FEEDBACK_LIMITER, a Workers Rate Limiting counter per network. Neither holds an address, a
+// cookie or an id. wrangler does not inherit bindings, so every environment names its own.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "academorix-docs",
@@ -29,6 +33,18 @@
     },
   ],
   "vars": { "ACADEMORIX_APP_ENV": "production" },
+  // The feedback store (lib/feedback.mjs). Rate-limit namespaces 3001-3004 are this Worker's
+  // (the landing's forms use 2001-2005).
+  "analytics_engine_datasets": [
+    { "binding": "HELP_FEEDBACK", "dataset": "academorix_help_feedback" },
+  ],
+  "ratelimits": [
+    {
+      "name": "HELP_FEEDBACK_LIMITER",
+      "namespace_id": "3001",
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
   "observability": { "enabled": true },
   // help.academorix.com is the Help Centre; docs.academorix.com answers a 301 to it (custom-worker.mjs)
   // until a public API reference exists (ADR 0014 gives `docs.` to that reference). Both are custom
@@ -54,6 +70,16 @@
         },
       ],
       "vars": { "ACADEMORIX_APP_ENV": "staging" },
+      "analytics_engine_datasets": [
+        { "binding": "HELP_FEEDBACK", "dataset": "academorix_help_feedback_staging" },
+      ],
+      "ratelimits": [
+        {
+          "name": "HELP_FEEDBACK_LIMITER",
+          "namespace_id": "3002",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
     // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
@@ -73,6 +99,16 @@
         },
       ],
       "vars": { "ACADEMORIX_APP_ENV": "staging" },
+      "analytics_engine_datasets": [
+        { "binding": "HELP_FEEDBACK", "dataset": "academorix_help_feedback_staging_aws" },
+      ],
+      "ratelimits": [
+        {
+          "name": "HELP_FEEDBACK_LIMITER",
+          "namespace_id": "3003",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
     },
     // Dev (tracks integrate/launch): https://academorix-docs-dev.academorix.workers.dev only.
     "dev": {
@@ -83,6 +119,16 @@
       "routes": [],
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-docs-dev" }],
       "vars": { "ACADEMORIX_APP_ENV": "staging" },
+      "analytics_engine_datasets": [
+        { "binding": "HELP_FEEDBACK", "dataset": "academorix_help_feedback_dev" },
+      ],
+      "ratelimits": [
+        {
+          "name": "HELP_FEEDBACK_LIMITER",
+          "namespace_id": "3004",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
     },
   },
 }

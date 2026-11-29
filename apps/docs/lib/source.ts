@@ -23,12 +23,12 @@ export const source = loader({
           const name = key
             ? (PAGE_ICONS[key] ?? folderIcon(key.split("/").slice(0, -1).join("/")))
             : undefined;
-          if (name) node.icon = createElement(Pictogram, { name, size: 16 });
+          if (name) node.icon = createElement(Pictogram, { name });
           return node;
         },
         folder(node, folderPath) {
           const name = folderIcon(folderPath);
-          if (name) node.icon = createElement(Pictogram, { name, size: 16 });
+          if (name) node.icon = createElement(Pictogram, { name });
           return node;
         },
       },

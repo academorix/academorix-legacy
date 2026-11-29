@@ -3,6 +3,7 @@
  * path for path from the boards (badges, callouts, the rail, the tab row and the top bar). Always
  * decorative: the word beside the icon carries the meaning, so colour or shape is never the only
  * signal. `dir` icons (arrows, chevrons pointing along the line) mirror in right-to-left pages.
+ * Size and stroke live in the help stylesheet (`.help-ic` and the part it sits in), never here.
  */
 export const LINE_ICONS = {
   check: "M5 12l5 5 9-10",
@@ -34,31 +35,18 @@ export type LineIconName = keyof typeof LINE_ICONS;
 /** Icons that point along the reading line and so mirror in Arabic. */
 const DIRECTIONAL: ReadonlySet<LineIconName> = new Set(["next", "back", "chevronEnd"]);
 
-export function LineIcon({
-  name,
-  size = 16,
-  strokeWidth = 2.25,
-  className,
-}: {
-  name: LineIconName;
-  size?: number;
-  strokeWidth?: number;
-  className?: string;
-}) {
-  const flip = DIRECTIONAL.has(name) ? "rtl:-scale-x-100" : "";
+export function LineIcon({ name, className }: { name: LineIconName; className?: string }) {
   return (
     <svg
       aria-hidden
-      className={[flip, className].filter(Boolean).join(" ") || undefined}
+      className={["help-ic", className].filter(Boolean).join(" ")}
+      data-dir={DIRECTIONAL.has(name) || undefined}
       fill="none"
       focusable="false"
-      height={size}
       stroke="currentColor"
       strokeLinecap="square"
       strokeLinejoin="miter"
-      strokeWidth={strokeWidth}
       viewBox="0 0 24 24"
-      width={size}
     >
       <path d={LINE_ICONS[name]} />
     </svg>

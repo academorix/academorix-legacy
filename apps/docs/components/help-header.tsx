@@ -66,14 +66,15 @@ export function HelpHeader(props: ComponentProps<"header">) {
         : [],
     )
     .sort((a, b) => MORE.indexOf(a.product) - MORE.indexOf(b.product));
-  const barItems = bar.map(({ product, tab }) => ({ product, url: tab.url, title: tab.title }));
+  // The More footer repeats the tab row, Developers last (Help canvas v3 HelpMoreGrid).
+  const barItems = [...bar, ...(developers ? [developers] : [])].map(({ product, tab }) => ({
+    product,
+    url: tab.url,
+    title: tab.title,
+  }));
 
   return (
-    <header
-      id="nd-subnav"
-      {...props}
-      className="help-header sticky top-(--fd-docs-row-1) z-10 flex flex-col bg-fd-background [grid-area:header] layout:[--fd-header-height:100px] md:layout:[--fd-header-height:112px]"
-    >
+    <header id="nd-subnav" {...props} className="help-header">
       <div className="help-top">
         {slots.navTitle ? <slots.navTitle className="help-brand" /> : null}
         {slots.searchTrigger ? (
@@ -85,9 +86,7 @@ export function HelpHeader(props: ComponentProps<"header">) {
               <LinkItem key={i} className="help-link" item={item}>
                 {item.icon}
                 {item.text}
-                {item.external ? (
-                  <LineIcon className="help-link-ext" name="external" size={12} strokeWidth={2.4} />
-                ) : null}
+                {item.external ? <LineIcon className="help-link-ext" name="external" /> : null}
               </LinkItem>
             ),
           )}
@@ -96,7 +95,7 @@ export function HelpHeader(props: ComponentProps<"header">) {
           {slots.searchTrigger ? <slots.searchTrigger.sm className="p-2" hideIfDisabled /> : null}
           {slots.sidebar ? (
             <slots.sidebar.trigger aria-label={words.openMenu} className="help-iconbutton">
-              <LineIcon name="list" size={18} />
+              <LineIcon name="list" />
             </slots.sidebar.trigger>
           ) : null}
         </div>

@@ -97,17 +97,14 @@ export function HomeLists({ copy, lang }: { copy: HelpCopy; lang: Lang }) {
  */
 export function HelpBand({ copy, lang }: { copy: HelpCopy; lang: Lang }) {
   return (
-    <section
-      aria-labelledby="help-band"
-      className="not-prose mt-12 flex flex-wrap items-center justify-between gap-4 rounded-[6px] border border-fd-border bg-fd-card p-5"
-    >
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="help-display text-xl font-semibold" id="help-band">
+    <section aria-labelledby="help-band" className="help-band not-prose">
+      <div className="help-band-text">
+        <h2 className="help-display help-band-title" id="help-band">
           {copy.guides.needHelpTitle}
         </h2>
-        <p className="m-0 text-sm text-fd-muted-foreground">{copy.guides.needHelpBody}</p>
+        <p className="help-band-body">{copy.guides.needHelpBody}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="help-band-actions">
         <a className="help-button" href={STATUS_URL}>
           {copy.status}
         </a>

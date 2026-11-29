@@ -17,7 +17,7 @@ Access application.
 
 **What the code already does (ACA-2140).** The Ops Worker has no `workers.dev` address and no preview URLs in
 any environment (`apps/ops/wrangler.jsonc`: `workers_dev: false`, `preview_urls: false`), so the hosts
-above are the only way in. The edge test (`apps/edge/src/edge.test.ts`, "ACA-2140") proves that only
+above are the only way in. The edge test (`apps/edge/src/__tests__/edge.test.ts`, "ACA-2140") proves that only
 `ops.academorix.com` (production) and `staging.ops.academorix.com` (staging) reach the Ops binding, and that
 look-alike hosts (`ops-x.`, `a.ops.`, a `workers.dev` host, an IP address) do not. The dev environment has no
 Ops address at all.

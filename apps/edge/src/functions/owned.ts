@@ -1,5 +1,5 @@
 // The route patterns the edge Worker OWNS on the zone, per environment (ACA-2088). Each entry must
-// be a `pattern` of ROUTES in src/table.ts.
+// be a `pattern` of ROUTES in src/functions/table.ts.
 //
 // Moving one host = adding its pattern here (one line, one change, one deploy). Rolling it back =
 // taking the line out: the next edge deploy hands the route back to its `fallback`

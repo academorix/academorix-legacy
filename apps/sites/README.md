@@ -192,7 +192,7 @@ Worker smoke and `apps/e2e/journeys/sites-revamp-06-soft-navigation.spec.ts`.
 Slug hosts are on the interim apex under `academorix.com` (owner decision 2026-11-11):
 `<slug>.sites.academorix.com` (production) and `<slug>-sites-staging.academorix.com` (staging, one
 label under the zone so Universal SSL covers it, ACA-2171; through the edge Worker), by the zone
-routes in `wrangler.jsonc` and `apps/edge/src/owned.ts`. `<slug>-sites-staging.academorix.com` is
+routes in `wrangler.jsonc` and `apps/edge/src/functions/owned.ts`. `<slug>-sites-staging.academorix.com` is
 staging's primary host (CTO ruling 27 Nov): the API names it as `primaryHost`, and the retiring
 `<slug>.academorix.online` previews redirect to it, never the reverse. Production's console session cookie is
 `Domain=academorix.com`, so browsers send it to these hosts. The Worker entry

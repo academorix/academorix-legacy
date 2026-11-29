@@ -4,7 +4,7 @@
 //
 // Staging and production differ only in which table they read (`EDGE_ENV` in wrangler.jsonc).
 // Which hosts the edge actually OWNS on the zone is a separate, per-environment list
-// (src/owned.ts): a host is moved to the edge by adding its route pattern there, and moved back by
+// (src/functions/owned.ts): a host is moved to the edge by adding its route pattern there, and moved back by
 // taking it out.
 //
 // Erasable TypeScript only (no enums, no parameter properties): Node runs this file as it is.
@@ -287,7 +287,7 @@ export function resolveHost(rawHost: string, table: HostTable): Resolution {
 
 /**
  * A zone route the edge can own, with what it falls back to when the host is taken off the edge
- * (src/owned.ts): `fallback: null` = a route with NO Worker, so the app's own Custom Domain serves
+ * (src/functions/owned.ts): `fallback: null` = a route with NO Worker, so the app's own Custom Domain serves
  * the host again (the ACA-2032 exclusion); a Worker name = that Worker gets the route back.
  * `probe` is the host the post-move check requests; `expect` what it must answer.
  */
@@ -299,7 +299,7 @@ export interface EdgeRoute {
   /**
    * A route the edge must never own again (ACA-2171: a host no certificate covers). It stays listed
    * only so packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs hands it back to `fallback` if it still points at the
-   * edge; src/owned.ts never names it.
+   * edge; src/functions/owned.ts never names it.
    */
   readonly retired?: true;
 }
@@ -414,7 +414,7 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
       expect: "below-500",
     },
     // Retired by ACA-2171: two levels deep, no certificate covers it (the TLS handshake fails).
-    // Never owned again (src/owned.ts); listed so cf-edge-routes hands the route back to the sites
+    // Never owned again (src/functions/owned.ts); listed so cf-edge-routes hands the route back to the sites
     // Worker instead of leaving it on the edge. The owner deletes the route (docs/runbooks/edge.md).
     {
       pattern: "*.sites-staging.academorix.com/*",

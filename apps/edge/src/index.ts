@@ -1,5 +1,5 @@
-// The edge Worker (ACA-2088): owns the zone's routes that src/owned.ts lists, resolves each
-// request's host with the table in src/table.ts and hands the request, unchanged, to the app's
+// The edge Worker (ACA-2088): owns the zone's routes that src/functions/owned.ts lists, resolves each
+// request's host with the table in src/functions/table.ts and hands the request, unchanged, to the app's
 // Worker through its service binding. The app sees the original URL, headers and body; nothing is
 // read, logged or stored here. Reserved and unknown hosts answer 404 from the edge itself.
 // Runbook: docs/runbooks/edge.md.
@@ -10,7 +10,7 @@ import {
   normaliseHost,
   resolveHost,
   TABLES,
-} from "./table.ts";
+} from "./functions/table.ts";
 
 /** A service binding (Cloudflare `Fetcher`); only `fetch` is used. */
 export interface Fetcher {

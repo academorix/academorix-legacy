@@ -4,8 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { EDGE_HEADER, type Env, handle, sitesResolveLookup } from "./index.ts";
-import { OWNED } from "./owned.ts";
+import { EDGE_HEADER, type Env, handle, sitesResolveLookup } from "../index.ts";
+import { OWNED } from "../functions/owned.ts";
 import {
   type AppKey,
   BINDINGS,
@@ -18,9 +18,9 @@ import {
   resolveHost,
   ROUTES,
   TABLES,
-} from "./table.ts";
+} from "../functions/table.ts";
 
-const appsDir = join(import.meta.dirname, "..", "..");
+const appsDir = join(import.meta.dirname, "..", "..", "..");
 
 /** JSONC → JSON: comments out (strings respected), trailing commas out. */
 function parseJsonc(text: string): any {
@@ -505,7 +505,7 @@ for (const e of EDGE_ENVS) {
     assert.deepEqual(
       c.routes,
       [],
-      "zone routes are set by packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs from src/owned.ts",
+      "zone routes are set by packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs from src/functions/owned.ts",
     );
     assert.equal(c.workers_dev, false);
     const t = TABLES[e];
@@ -544,12 +544,20 @@ test("edge logging is off in every wrangler block: no log keeps a full URL (?cod
   }
   // Every source file on the request path (index.ts, table.ts, owned.ts and any added later), not
   // only the entry point: a log in a helper is a log of the Worker (ACA-2152 item 3).
-  const sources = readdirSync(import.meta.dirname).filter(
-    (f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"),
+  const srcDir = join(import.meta.dirname, "..");
+  const sources = readdirSync(srcDir, { recursive: true, encoding: "utf8" }).filter(
+    (f) =>
+      f.endsWith(".ts") &&
+      !f.endsWith(".test.ts") &&
+      !f.endsWith(".d.ts") &&
+      !f.startsWith("__tests__"),
   );
-  assert.ok(sources.includes("index.ts") && sources.includes("table.ts"), "the Worker's sources");
+  assert.ok(
+    sources.includes("index.ts") && sources.includes("functions/table.ts"),
+    "the Worker's sources",
+  );
   for (const file of sources) {
-    const src = readFileSync(join(import.meta.dirname, file), "utf8");
+    const src = readFileSync(join(srcDir, file), "utf8");
     assert.doesNotMatch(
       src,
       /\bconsole\s*\.\s*(log|info|warn|error|debug|trace|dir|table|assert)\s*\(/,

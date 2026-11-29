@@ -6,7 +6,7 @@
   "description": "Academorix edge Worker (ACA-2088): one Worker owns the academorix.com routes and hands each host to its app Worker through a service binding.",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --no-warnings --test src/*.test.ts",
+    "test": "node --no-warnings --test src/__tests__/*.test.ts",
     "lint": "oxlint -c ../../.oxlintrc.jsonc .",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",

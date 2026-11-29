@@ -1,0 +1,29 @@
+{
+  "layout": "docs/standards/repo-layout.md section 4",
+  "apps": {
+    "edge": {
+      "moves": [
+        {
+          "from": "src/detach.ts",
+          "to": "src/functions/detach.ts"
+        },
+        {
+          "from": "src/edge.test.ts",
+          "to": "src/__tests__/edge.test.ts"
+        },
+        {
+          "from": "src/owned.ts",
+          "to": "src/functions/owned.ts"
+        },
+        {
+          "from": "src/table.ts",
+          "to": "src/functions/table.ts"
+        }
+      ],
+      "notes": []
+    }
+  },
+  "summary": {
+    "edge": 4
+  }
+}

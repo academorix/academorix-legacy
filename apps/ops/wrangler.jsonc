@@ -7,7 +7,7 @@
 // (docs/runbooks/ops-access.md). So no environment has a workers.dev address
 // (`workers_dev: false`) or version preview URLs (`preview_urls: false`): both would be a way in
 // that Access does not stand in front of. wrangler does not inherit either key, so every env
-// repeats them; apps/edge/src/edge.test.ts pins this.
+// repeats them; apps/edge/src/__tests__/edge.test.ts pins this.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "academorix-operator",

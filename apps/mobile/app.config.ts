@@ -213,6 +213,43 @@ const DESK_LOCAL_NETWORK_USAGE = {
   ar: "يتصل Academorix بطابعة الإيصالات على شبكة أكاديميتك لطباعة إيصالات مكتب الاستقبال.",
   ru: "Academorix подключается к принтеру чеков в сети вашей академии, чтобы печатать чеки на стойке.",
 };
+/**
+ * The card terminal (ACA-2792 wave h5): Stripe Terminal is linked only when `ACADEMORIX_DESK_CARD_TERMINAL=1` (the
+ * `development-card-terminal` EAS profile); every other build, production included, leaves the plugin out, so the
+ * `DeskCardTerminal` module compiles its off half and links no Stripe SDK. The Tap to Pay on iPhone entitlement is
+ * written only with `ACADEMORIX_TAP_TO_PAY=1` and works only once Apple grants it to the bundle (an owner step,
+ * ACA-479). Usage strings: English base, Arabic and Russian. Even linked, the card terminal stays off until the
+ * academy's Ops switch is on, Stripe offers Terminal in the academy's country (not the UAE or Qatar today) and this
+ * phone's own setting is on.
+ */
+const DESK_CARD_TERMINAL_USAGE = {
+  en: {
+    bluetooth: "Academorix uses Bluetooth to connect to the academy's card reader.",
+    location:
+      "Academorix uses your location so card payments at the desk are accepted where they happen.",
+  },
+  ar: {
+    bluetooth: "يستخدم Academorix البلوتوث للاتصال بقارئ البطاقات في الأكاديمية.",
+    location: "يستخدم Academorix موقعك لقبول المدفوعات بالبطاقة في مكتب الاستقبال حيث تتم.",
+  },
+  ru: {
+    bluetooth: "Academorix использует Bluetooth для подключения к кард-ридеру академии.",
+    location:
+      "Academorix использует геолокацию, чтобы оплаты картой на стойке принимались там, где они проходят.",
+  },
+};
+const cardTerminalPlugin = (): NonNullable<ExpoConfig["plugins"]> =>
+  process.env.ACADEMORIX_DESK_CARD_TERMINAL === "1"
+    ? [
+        [
+          "./modules/card-terminal/app.plugin.js",
+          {
+            usage: DESK_CARD_TERMINAL_USAGE,
+            isTapToPayEnabled: process.env.ACADEMORIX_TAP_TO_PAY === "1",
+          },
+        ] satisfies [string, unknown],
+      ]
+    : [];
 const deskHardwarePlugins = (): NonNullable<ExpoConfig["plugins"]> => {
   const printers = deskList("ACADEMORIX_DESK_PRINTER_VENDORS");
   const drawers = deskList("ACADEMORIX_DESK_DRAWER_VENDORS");
@@ -282,6 +319,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         ...googleSignIn(),
         ...intercomPlugin(),
         ...deskHardwarePlugins(),
+        ...cardTerminalPlugin(),
       ],
       ios: {
         ...app.ios,

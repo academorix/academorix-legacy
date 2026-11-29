@@ -39,6 +39,17 @@
         "buildType": "apk"
       }
     },
+    "development-card-terminal": {
+      "extends": "development-device",
+      "channel": "development-card-terminal",
+      "env": {
+        "ACADEMORIX_DESK_CARD_TERMINAL": "1",
+        "ACADEMORIX_TAP_TO_PAY": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "preview": {
       "extends": "base",
       "distribution": "internal",

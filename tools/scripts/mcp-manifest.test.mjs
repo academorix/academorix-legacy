@@ -27,8 +27,10 @@ import {
   MAX_DESCRIPTION,
   outputFieldNames,
   readHandTools,
+  refusedFields,
   refusedRows,
   render,
+  tenantInputPaths,
   toolHints,
   unknownEffects,
   wireInputSchema,
@@ -360,7 +362,7 @@ test("cleanDoc: first paragraph, no tags, no wire line, no team references, shor
   );
   assert.equal(
     cleanDoc("/** `POST /events/:id/bookings` — one athlete takes a seat on the session. */"),
-    "one athlete takes a seat on the session.",
+    "One athlete takes a seat on the session.",
   );
   assert.equal(
     cleanDoc("/** Correct one mark on a register (spec 058 E.13), with a reason (2.61). */"),
@@ -473,6 +475,8 @@ test("buildManifest: an eligible read becomes a row with every field the manifes
       idempotentHint: true,
       openWorldHint: false,
     },
+    fields: ["capacity"],
+    outputSource: "derived",
   });
   assert.equal(doc.member, "academorix");
   assert.equal(doc.jsonSchemaDialect, "https://json-schema.org/draft/2020-12/schema");
@@ -679,11 +683,12 @@ test("refusedRows catches a hand edit that adds a refused or unknown row", () =>
   const ok = row();
   const l3 = row({ name: "pay", risk: "L3", write: true });
   const catalogue = { actions: [ok, l3] };
+  const input = { type: "object", properties: {}, additionalProperties: false };
   const doc = {
     actions: [
-      { key: ok.key, source: "generated", tool: { default: false } },
-      { key: l3.key, source: "generated", tool: { default: false } },
-      { key: "ghost.row", source: "generated", tool: { default: false } },
+      { key: ok.key, source: "generated", input, tool: { default: false, fields: [] } },
+      { key: l3.key, source: "generated", input, tool: { default: false, fields: [] } },
+      { key: "ghost.row", source: "generated", input, tool: { default: false, fields: [] } },
       { key: "assistant.mcp.x", source: "hand", tool: { default: false } },
     ],
   };
@@ -691,8 +696,197 @@ test("refusedRows catches a hand edit that adds a refused or unknown row", () =>
     { key: l3.key, refusal: "risk_never" },
     { key: "ghost.row", refusal: "not_in_catalogue" },
   ]);
-  const on = { actions: [{ key: ok.key, source: "generated", tool: { default: true } }] };
+  const on = {
+    actions: [{ key: ok.key, source: "generated", input, tool: { default: true, fields: [] } }],
+  };
   assert.deepEqual(refusedRows(on, catalogue), [{ key: ok.key, refusal: "on_by_default" }]);
+});
+
+test("refusedRows catches a tenant argument, a missing allow-list and a field that crosses a line", () => {
+  const ok = row();
+  const catalogue = { actions: [ok] };
+  const input = { type: "object", properties: { id: { type: "string" } } };
+  const one = (a) =>
+    refusedRows({ actions: [{ key: ok.key, source: "generated", ...a }] }, catalogue);
+  assert.deepEqual(one({ input, tool: { default: false, fields: ["id"] } }), []);
+  assert.deepEqual(
+    one({
+      input: {
+        type: "object",
+        properties: { filter: { type: "object", properties: { scopeId: {} } } },
+      },
+      tool: { default: false, fields: [] },
+    }),
+    [{ key: ok.key, refusal: "tenant_argument" }],
+  );
+  assert.deepEqual(one({ input, tool: { default: false } }), [
+    { key: ok.key, refusal: "fields_missing" },
+  ]);
+  for (const added of ["guardians[].email", "athleteName", "lines[].note", "photoUrl", "token"])
+    assert.deepEqual(
+      one({ input, tool: { default: false, fields: ["id", added] } }),
+      [{ key: ok.key, refusal: "field_refused" }],
+      added,
+    );
+  // With the inventory, a field the answer schema does not give is refused too.
+  const inventory = {
+    endpoints: [wireOf(ok, [], { type: "object", properties: { id: { type: "string" } } })],
+  };
+  const doc = (fields) => ({
+    actions: [{ key: ok.key, source: "generated", input, tool: { default: false, fields } }],
+  });
+  assert.deepEqual(refusedRows(doc(["id"]), catalogue, {}, inventory), []);
+  assert.deepEqual(refusedRows(doc(["id", "capacity"]), catalogue, {}, inventory), [
+    { key: ok.key, refusal: "field_refused" },
+  ]);
+});
+
+// ---- output allow-lists and tenant arguments (ACA-2721) -------------------------------------
+
+test("tenantInputPaths finds a tenant, academy or scope argument at any depth", () => {
+  assert.deepEqual(
+    tenantInputPaths({ type: "object", properties: { id: { type: "string" } } }),
+    [],
+  );
+  assert.deepEqual(
+    tenantInputPaths({
+      type: "object",
+      properties: {
+        scopePath: { type: "string" },
+        filter: { type: "object", properties: { academyId: { type: "string" } } },
+        rows: { type: "array", items: { type: "object", properties: { tenant_id: {} } } },
+      },
+    }),
+    ["scopePath", "filter.academyId", "rows[].tenant_id"],
+  );
+});
+
+test("refusedFields names each path whose key crosses a line", () => {
+  assert.deepEqual(refusedFields(["sessions[].id", "sessions[].title", "count"]), []);
+  assert.deepEqual(
+    refusedFields(["people[].firstName", "author.email", "notes", "x.passwordHash", ""]),
+    [
+      { field: "people[].firstName", refusal: "person_name" },
+      { field: "author.email", refusal: "contact" },
+      { field: "notes", refusal: "free_text" },
+      { field: "x.passwordHash", refusal: "secret" },
+      { field: "", refusal: "not_a_path" },
+    ],
+  );
+  const special = { special: new Set(["allergies"]), personal: new Set(["homeTown"]) };
+  assert.deepEqual(refusedFields(["kids[].allergies", "homeTown"], special), [
+    { field: "kids[].allergies", refusal: "special" },
+    { field: "homeTown", refusal: "personal" },
+  ]);
+});
+
+test("buildManifest: a row whose arguments name a tenant or scope is refused, never a tool", () => {
+  const scoped = row({ name: "scoped" });
+  const declared = row({
+    name: "declared",
+    tool: { name: "x_declared", default: false, fields: [] },
+  });
+  const arg = (name) => [{ name, in: "query", required: false, schema: { type: "string" } }];
+  const { doc, errors } = build([row(), scoped, declared], {
+    wires: [wireOf(row()), wireOf(scoped, arg("scopeId")), wireOf(declared, arg("academy"))],
+  });
+  assert.deepEqual(
+    doc.actions.map((a) => a.key),
+    ["facilities.listThings"],
+  );
+  assert.equal(doc.summary.refused.tenant_argument, 2);
+  assert.deepEqual(
+    errors.map((e) => [e.key, e.rule]),
+    [["facilities.declared", "denylist"]],
+  );
+});
+
+test("buildManifest: each row's output allow-list leaves out names, contacts, free text and secrets", () => {
+  const r = row();
+  const response = {
+    type: "object",
+    properties: {
+      sessions: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            title: { type: "string" },
+            startsAt: { type: "string" },
+            priceMinor: { type: "integer" },
+            coachNote: { type: "string" },
+            athleteName: { type: "string" },
+            athletes: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  athleteId: { type: "string" },
+                  name: { type: "string" },
+                  dateOfBirth: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+      },
+      payer: {
+        type: "object",
+        properties: { email: { type: "string" }, userId: { type: "string" } },
+      },
+      photoUrl: { type: "string" },
+      inviteToken: { type: "string" },
+      allergies: { type: "string" },
+      blob: { type: "object", truncated: true, ref: "Blob" },
+    },
+  };
+  const { doc, errors } = build([r], { wires: [wireOf(r, [], response)] });
+  assert.deepEqual(errors, []);
+  assert.deepEqual(doc.actions[0].tool.fields, [
+    "payer.userId",
+    "sessions[].athletes[].athleteId",
+    "sessions[].id",
+    "sessions[].priceMinor",
+    "sessions[].startsAt",
+    "sessions[].title",
+  ]);
+  assert.equal(doc.actions[0].tool.outputSource, "derived");
+  assert.deepEqual(doc.summary.outputDropped, {
+    contact: 2,
+    free_text: 1,
+    health: 1,
+    media: 1,
+    person_name: 2,
+    secret: 1,
+    unknown: 1,
+  });
+});
+
+test("buildManifest: a declared allow-list may narrow the derived one, never widen it", () => {
+  const response = {
+    type: "object",
+    properties: { id: { type: "string" }, count: { type: "number" }, email: { type: "string" } },
+  };
+  const narrow = row({
+    name: "narrow",
+    tool: { name: "f_narrow", default: false, fields: ["id"] },
+  });
+  const wide = row({
+    name: "wide",
+    tool: { name: "f_wide", default: false, fields: ["id", "email"] },
+  });
+  const { doc, errors } = build([narrow, wide], {
+    wires: [wireOf(narrow, [], response), wireOf(wide, [], response)],
+  });
+  assert.deepEqual(
+    doc.actions.map((a) => [a.key, a.tool.fields, a.tool.outputSource]),
+    [["facilities.narrow", ["id"], "declared"]],
+  );
+  assert.deepEqual(
+    errors.map((e) => [e.key, e.rule]),
+    [["facilities.wide", "field_refused"]],
+  );
 });
 
 // ---- meta.input loading ----------------------------------------------------------------------
@@ -759,11 +953,16 @@ test("the repository's manifest builds with no refusal, and every row is a tool 
       "openWorldHint",
       "readOnlyHint",
     ]);
-    if (a.source === "generated") assert.equal(toolRowRefusal(byKey.get(a.key)), null, a.key);
+    if (a.source === "generated") {
+      assert.equal(toolRowRefusal(byKey.get(a.key)), null, a.key);
+      assert.ok(Array.isArray(a.tool.fields), a.key);
+      assert.deepEqual(tenantInputPaths(a.input), [], a.key);
+    }
   }
   const fieldClasses = JSON.parse(readFileSync(join(root, FIELD_CLASSES_PATH), "utf8"));
+  const inventory = JSON.parse(readFileSync(join(root, "tests/e2e/api/inventory.json"), "utf8"));
   const committed = JSON.parse(readFileSync(join(root, MANIFEST_PATH), "utf8"));
-  assert.deepEqual(refusedRows(committed, catalogue, fieldClasses), []);
+  assert.deepEqual(refusedRows(committed, catalogue, fieldClasses, inventory), []);
   assert.equal(typeof render(doc), "string");
   assert.ok(pathToFileURL(join(root, MANIFEST_PATH)).href.endsWith("mcp-manifest.json"));
 });

@@ -41,15 +41,30 @@
 //   tool.hints    derived, never written by hand: readOnlyHint (a query at L0-L1), destructiveHint
 //                 (L4 or `irreversible`), idempotentHint (a query, or an Idempotency-Key the
 //                 endpoint requires), openWorldHint (`external_communication`)
+//   tool.fields   the output allow-list (ACA-2721): the dotted leaf paths of the answer the model
+//                 may read (`sessions[].id`), derived from the endpoint's answer schema by
+//                 `outputAllowList` (services/insights/assistant/security/tool-output.ts): no
+//                 special, secret or personal field, no person's name, contact, free text, secret,
+//                 link, picture or health word, nothing the schema can't show. A declaration's own
+//                 `tool.fields` may only narrow it (`outputSource` says which).
+//
+// A row whose arguments name a tenant, an academy or a scope (`scopeId`, `scopePath`, `academy` …,
+// the deputy rule `tenantArgumentPaths`) is refused as `tenant_argument`: the academy and scope
+// always come from the person's sign-in (AGENTS.md rule 10), so such a row can never be a tool.
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { tenantArgumentPaths } from "../../services/insights/assistant/security/deputy-rules.ts";
 import {
   rowService,
   toolKind,
   toolRowRefusal,
 } from "../../services/insights/assistant/security/safety-lines.ts";
+import {
+  outputAllowList,
+  outputFieldRefusal,
+} from "../../services/insights/assistant/security/tool-output.ts";
 import { CATALOGUE_PATH, parseRiskTable } from "./action-catalogue.mjs";
 import { declaredIndex, readDeclarations } from "./lib/declaration-facts.mjs";
 import { loadTypeScript } from "./lib/handler-facts.mjs";
@@ -370,10 +385,56 @@ export function cleanDoc(text) {
     .replace(/\s*\(\d+\.\d+[a-z]?\)/g, "")
     .trim();
   if (s.length < MIN_DESCRIPTION) return null;
-  if (s.length <= MAX_DESCRIPTION) return s;
-  const cut = s.slice(0, MAX_DESCRIPTION);
+  // A JSDoc whose wire line was stripped starts mid-sentence ("release the seat …").
+  const t = s.charAt(0).toUpperCase() + s.slice(1);
+  if (t.length <= MAX_DESCRIPTION) return t;
+  const cut = t.slice(0, MAX_DESCRIPTION);
   const end = cut.lastIndexOf(". ");
   return end >= 40 ? cut.slice(0, end + 1) : `${cut.slice(0, MAX_DESCRIPTION - 1).trimEnd()}…`;
+}
+
+// ---- output allow-lists and tenant arguments (ACA-2721) ------------------------------------
+
+/**
+ * The argument paths of an input schema that name a tenant, an academy or a scope, at any depth
+ * (the deputy rule `tenantArgumentPaths` over the schema's property names). Pure.
+ */
+export function tenantInputPaths(schema) {
+  const skeleton = (s, depth) => {
+    if (!isObject(s) || depth > 8) return 1;
+    if (isObject(s.properties))
+      return Object.fromEntries(
+        Object.entries(s.properties).map(([k, v]) => [k, skeleton(v, depth + 1)]),
+      );
+    if (s.items !== undefined) return [skeleton(s.items, depth + 1)];
+    for (const k of ["anyOf", "oneOf", "allOf"])
+      if (Array.isArray(s[k]))
+        return Object.assign({}, ...s[k].map((x) => skeleton(x, depth + 1)).filter(isObject));
+    return 1;
+  };
+  return tenantArgumentPaths(skeleton(schema, 0));
+}
+
+/**
+ * The fields of an allow-list that cross a line on their own: a path with a key `outputFieldRefusal`
+ * refuses (without the place an answer schema would add). Pure; `classes` as `fieldClassSets`.
+ */
+export function refusedFields(fields, classes = EMPTY_CLASSES) {
+  const out = [];
+  for (const f of fields) {
+    if (typeof f !== "string" || !f) {
+      out.push({ field: String(f), refusal: "not_a_path" });
+      continue;
+    }
+    for (const key of f.replace(/\[\]/g, "").split(".")) {
+      const r = outputFieldRefusal(key, classes);
+      if (r) {
+        out.push({ field: f, refusal: r });
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 /** A description from the row's name, for a row nothing describes yet. */
@@ -513,6 +574,7 @@ const EMPTY_CLASSES = { special: new Set(), personal: new Set() };
  *   hand            a hand tool that can't be described (missing entry, unknown call, …)
  *   hint            a hand tool's written annotation that disagrees with the derived hint
  *   duplicate       two rows with one tool name
+ *   field_refused   a declaration's `tool.fields` names a field outside the derived allow-list
  * Inputs:
  *   catalogue     the parsed docs/api/actions.json
  *   inventory     the parsed tests/e2e/api/inventory.json (wire fields and answers)
@@ -545,6 +607,7 @@ export function buildManifest({
   const classes = fieldClassSets(fieldClasses);
   const byKey = new Map(catalogue.actions.map((a) => [a.key, a]));
   const refused = {};
+  const outputDropped = {};
   let notToolKind = 0;
   const actions = [];
 
@@ -616,6 +679,37 @@ export function buildManifest({
       input = wireInputSchema(wire?.fields ?? []);
       inputSource = "wire";
     }
+    const tenantPaths = tenantInputPaths(input);
+    if (tenantPaths.length) {
+      refused.tenant_argument = (refused.tenant_argument ?? 0) + 1;
+      if (declaresTool)
+        fail(
+          row.key,
+          "denylist",
+          `${row.key} declares an AI tool but its arguments name a tenant or scope (${tenantPaths.join(", ")}): the academy and scope come from the sign-in.`,
+        );
+      continue;
+    }
+
+    const allow = outputAllowList(wire?.response, sets);
+    for (const [why, n] of Object.entries(allow.dropped))
+      outputDropped[why] = (outputDropped[why] ?? 0) + n;
+    let fields = allow.fields;
+    let outputSource = "derived";
+    if (Array.isArray(row.tool?.fields)) {
+      const derived = new Set(allow.fields);
+      const outside = row.tool.fields.filter((f) => !derived.has(f));
+      if (outside.length) {
+        fail(
+          row.key,
+          "field_refused",
+          `${row.key}: tool.fields names ${outside.join(", ")}, outside its output allow-list (a refused, unknown or missing answer field).`,
+        );
+        continue;
+      }
+      fields = [...row.tool.fields].sort(byCodePoint);
+      outputSource = "declared";
+    }
 
     const fromMeta =
       typeof meta.tool?.description === "string" ? meta.tool.description : row.tool?.description;
@@ -652,7 +746,8 @@ export function buildManifest({
         name: row.tool.name,
         default: false,
         hints: toolHints({ kind, risk: row.risk, effects, idempotency: row.idempotency }),
-        ...(Array.isArray(row.tool?.fields) ? { fields: [...row.tool.fields] } : {}),
+        fields,
+        outputSource,
       },
       toolKind: tk,
     });
@@ -691,6 +786,14 @@ export function buildManifest({
         byRisk: tally("risk"),
         inputBySource: tally("inputSource"),
         descriptionBySource: tally("descriptionSource"),
+        outputBySource: Object.fromEntries(
+          [...new Set(actions.filter((a) => a.tool.outputSource).map((a) => a.tool.outputSource))]
+            .sort(byCodePoint)
+            .map((v) => [v, count((a) => a.tool.outputSource === v)]),
+        ),
+        outputDropped: Object.fromEntries(
+          Object.entries(outputDropped).sort(([a], [b]) => byCodePoint(a, b)),
+        ),
         notToolKind,
         refused: Object.fromEntries(Object.entries(refused).sort(([a], [b]) => byCodePoint(a, b))),
         on: count((a) => a.tool.default !== false),
@@ -837,11 +940,17 @@ function handRows({ hand, handSpecs, byKey, fail }) {
 
 /**
  * The rows of a manifest (the committed file, say) that the catalogue and the safety lines would
- * not let be tools: a hand edit that adds a refused row, or a row left behind. Pure.
+ * not let be tools: a hand edit that adds a refused row, or a row left behind; a row whose
+ * arguments name a tenant or scope; a row without an output allow-list, or one naming a field that
+ * crosses a line, or (with `inventory`) a field outside the allow-list its answer schema gives.
+ * Pure.
  */
-export function refusedRows(doc, catalogue, fieldClasses = {}) {
+export function refusedRows(doc, catalogue, fieldClasses = {}, inventory = null) {
   const byKey = new Map(catalogue.actions.map((a) => [a.key, a]));
   const classes = fieldClassSets(fieldClasses);
+  const wireByKey = inventory
+    ? new Map((inventory.endpoints ?? []).map((e) => [`${e.service}.${e.endpoint}`, e]))
+    : null;
   const out = [];
   for (const a of doc?.actions ?? []) {
     if (a.source === "hand") continue;
@@ -850,10 +959,20 @@ export function refusedRows(doc, catalogue, fieldClasses = {}) {
       out.push({ key: a.key, refusal: "not_in_catalogue" });
       continue;
     }
-    const r = toolRowRefusal(row, (classes.get(rowService(row)) ?? EMPTY_CLASSES).special);
+    const sets = classes.get(rowService(row)) ?? EMPTY_CLASSES;
+    const r = toolRowRefusal(row, sets.special);
     if (r) out.push({ key: a.key, refusal: r });
     else if (toolKind(row) === null) out.push({ key: a.key, refusal: "not_tool_kind" });
     else if (a.tool?.default !== false) out.push({ key: a.key, refusal: "on_by_default" });
+    else if (tenantInputPaths(a.input).length) out.push({ key: a.key, refusal: "tenant_argument" });
+    else if (!Array.isArray(a.tool?.fields)) out.push({ key: a.key, refusal: "fields_missing" });
+    else if (refusedFields(a.tool.fields, sets).length)
+      out.push({ key: a.key, refusal: "field_refused" });
+    else if (wireByKey) {
+      const allowed = new Set(outputAllowList(wireByKey.get(a.key)?.response, sets).fields);
+      if (a.tool.fields.some((f) => !allowed.has(f)))
+        out.push({ key: a.key, refusal: "field_refused" });
+    }
   }
   return out;
 }
@@ -991,7 +1110,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (cur) {
       const committed = JSON.parse(cur);
       const catalogue = readJson(join(root, CATALOGUE_PATH));
-      const bad = refusedRows(committed, catalogue, readJson(join(root, FIELD_CLASSES_PATH), {}));
+      const bad = refusedRows(
+        committed,
+        catalogue,
+        readJson(join(root, FIELD_CLASSES_PATH), {}),
+        readJson(join(root, INVENTORY_PATH), null),
+      );
       for (const b of bad)
         console.error(`refused row in ${MANIFEST_PATH}: ${b.key} (${b.refusal})`);
       if (bad.length) process.exit(1);

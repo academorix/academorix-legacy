@@ -493,7 +493,7 @@ the xcresult bundles.
 
 **A finding.** Fix it in the app. When a finding is reviewed and must wait, park it in
 `apps/mobile/device-qa/allow.json` (`platform`, `check`, `element`, a Linear `issue` and a `reason`;
-`scripts/lib/device-qa-allow.mjs` refuses an entry without them) in a pull request a reviewer reads.
+`scripts/functions/device-qa-allow.mjs` refuses an entry without them) in a pull request a reviewer reads.
 
 **Baselines.** A screenshot without a baseline fails the diff, so the first run is red by design. A
 person downloads the run's artefact, looks at every shot (English at both text sizes, Arabic for

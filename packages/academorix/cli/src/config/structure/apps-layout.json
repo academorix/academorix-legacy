@@ -1236,6 +1236,11 @@
       ],
       "fixups": [
         {
+          "file": "docs/runbooks/mobile-release.md",
+          "from": "`scripts/lib/device-qa-allow.mjs` refuses",
+          "to": "`scripts/functions/device-qa-allow.mjs` refuses"
+        },
+        {
           "file": "apps/mobile/package.json",
           "from": "check query-keys app lib components",
           "to": "check query-keys app src"

@@ -3,13 +3,15 @@ import {
   CATALOGUE_CURRENCIES,
   PLAN_CATALOGUE,
   SELF_SERVE_PLANS,
+  STACKING_EXCEPTION_MAX_DAYS,
+  stackingExceptionDaysOk,
   stackingOffer,
   stackingOffers,
   type AcademyPlanId,
   type CatalogueCurrency,
   type StackingOffer,
 } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Query } from "encore.dev/api";
 
@@ -32,7 +34,17 @@ import { subscriptionRow } from "./subscription-row";
  *                                                can show before the purchase. Self-serve plans only.
  *   POST /internal/tenancy/add-ons/stacking      the same for one academy, for Ops (support's
  *                                                operator console), every higher plan including
- *                                                Enterprise at its "from" price
+ *                                                Enterprise at its "from" price, with the Ops
+ *                                                exception in force (ACA-2492)
+ *   POST /internal/tenancy/add-ons/stacking/exception
+ *                                                Ops excuses one academy from the comparison for
+ *                                                1–365 days (`days`), or clears it (`days: null`);
+ *                                                the Support Service's operator gate calls it and
+ *                                                audits it (ACA-2492)
+ *
+ * While an exception runs, the academy's own read answers no comparison: Settings > Plan and
+ * checkout show no line. Ops still reads the full comparison. A lapsed exception counts for
+ * nothing (`add_on_stacking_exceptions`, migration 70).
  *
  * Prices are the academy's own quote (its price book and currency, the figures checkout charges);
  * add-on prices are the catalogue's in that currency. Display only: nothing is refused here. An
@@ -67,6 +79,59 @@ export interface AddOnStackingWire {
 }
 
 const NONE: AddOnStackingWire = { plan: null, offer: null, offers: [] };
+
+/** An Ops exception in force for one academy (ACA-2492). */
+export interface StackingExceptionWire {
+  /** The operator's own words. */
+  reason: string;
+  /** When it lapses (ISO). */
+  endsAt: string;
+  /** usr_… of the operator who set it. */
+  setBy: string;
+  /** When it was set (ISO). */
+  setAt: string;
+}
+
+/** One academy's comparison as Ops reads it: every higher plan, and the exception in force. */
+export interface AddOnStackingOpsWire extends AddOnStackingWire {
+  /** The Ops exception in force (the academy's own read shows no comparison), or null. */
+  exception: StackingExceptionWire | null;
+}
+
+/** The longest reason the table keeps (the platform's operator reason rule tops out here). */
+const MAX_REASON = 2000;
+
+const iso = (d: Date | string): string => new Date(d).toISOString();
+
+interface ExceptionRow {
+  reason: string;
+  ends_at: Date | string;
+  set_by: string;
+  set_at: Date | string;
+}
+
+const exceptionWire = (r: ExceptionRow): StackingExceptionWire => ({
+  reason: r.reason,
+  endsAt: iso(r.ends_at),
+  setBy: r.set_by,
+  setAt: iso(r.set_at),
+});
+
+/**
+ * The Ops exception in force for the academy `em` is bound to (RLS) and `tenantId` names, or null.
+ * A lapsed row counts for nothing.
+ */
+export async function stackingExceptionOf(
+  em: EntityManager,
+  tenantId: string,
+): Promise<StackingExceptionWire | null> {
+  const [r] = await em.execute<ExceptionRow[]>(
+    `SELECT reason, ends_at, set_by, set_at FROM add_on_stacking_exceptions
+      WHERE tenant_id = ?::uuid AND ends_at > now()`,
+    [fromPublicId("tenant", tenantId)],
+  );
+  return r ? exceptionWire(r) : null;
+}
 
 const asCurrency = (c: string): CatalogueCurrency | null => {
   const up = c.toUpperCase();
@@ -146,18 +211,91 @@ export const academyAddOnStacking = api(
       if (adding.length > MAX_ADDING)
         throw coded.invalidArgument("tenancy_unknown_add_on", "too many add-ons named");
       const addOns = await heldPlus(a.tenantID, adding);
-      return withTenant(await getOrm(), a, (em) => stackingOf(em, addOns, SELF_SERVE_PLANS));
+      return withTenant(await getOrm(), a, async (em) =>
+        // ACA-2492: while Ops has excused the academy, its own read has nothing to compare.
+        (await stackingExceptionOf(em, a.tenantID))
+          ? NONE
+          : stackingOf(em, addOns, SELF_SERVE_PLANS),
+      );
     }),
 );
 
-/** `POST /internal/tenancy/add-ons/stacking` — one academy's comparison, for Ops (every plan). */
+/**
+ * `POST /internal/tenancy/add-ons/stacking` — one academy's comparison, for Ops (every plan), with
+ * the Ops exception in force. The comparison is shown whether or not an exception runs.
+ */
 export const academyAddOnStackingInternal = api(
   { expose: false, method: "POST", path: "/internal/tenancy/add-ons/stacking" },
-  async (req: { tenantId: string }): Promise<AddOnStackingWire> =>
+  async (req: { tenantId: string }): Promise<AddOnStackingOpsWire> =>
     guard(async () => {
       const addOns = await heldPlus(req.tenantId, []);
-      return withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
-        stackingOf(em, addOns, ACADEMY_PLAN_IDS),
-      );
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => ({
+        ...(await stackingOf(em, addOns, ACADEMY_PLAN_IDS)),
+        exception: await stackingExceptionOf(em, req.tenantId),
+      }));
+    }),
+);
+
+export interface SetStackingExceptionRequest {
+  tenantId: string;
+  /** 1–365 days from now, or null to clear the exception. */
+  days: number | null;
+  /** The operator's reason (the Support Service checked it against the live rule). */
+  reason: string;
+  /** usr_… of the operator. */
+  operatorId: string;
+}
+
+export interface SetStackingExceptionResponse {
+  /** The exception in force after the call, or null when cleared. */
+  exception: StackingExceptionWire | null;
+  /** The exception in force before the call, or null. */
+  before: StackingExceptionWire | null;
+  /** False only when clearing an academy that had none in force (nothing to record). */
+  changed: boolean;
+}
+
+/**
+ * `POST /internal/tenancy/add-ons/stacking/exception` — set (a new end `days` from now, replacing
+ * any earlier one) or clear (`days: null`) one academy's Ops stacking exception (ACA-2492). Only
+ * the Support Service calls it, behind its operator gate, and it records the audit and the trail.
+ * The tenant id is the academy the operator opened, checked by the Support Service; never client
+ * input of the academy itself.
+ */
+export const opsSetStackingException = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/add-ons/stacking/exception" },
+  async (req: SetStackingExceptionRequest): Promise<SetStackingExceptionResponse> =>
+    guard(async () => {
+      const reason = (req.reason ?? "").trim();
+      const operatorId = (req.operatorId ?? "").trim();
+      if (req.days !== null && !stackingExceptionDaysOk(req.days))
+        throw coded.invalidArgument(
+          "tenancy_stacking_exception_days",
+          `days must be 1–${STACKING_EXCEPTION_MAX_DAYS}, or null to clear`,
+        );
+      if (req.days !== null && (!reason || reason.length > MAX_REASON || !operatorId))
+        throw coded.invalidArgument(
+          "tenancy_stacking_exception_reason",
+          "an exception needs the operator and a reason",
+        );
+      const tenant = fromPublicId("tenant", req.tenantId);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const before = await stackingExceptionOf(em, req.tenantId);
+        if (req.days === null) {
+          await em.execute(`DELETE FROM add_on_stacking_exceptions WHERE tenant_id = ?::uuid`, [
+            tenant,
+          ]);
+          return { exception: null, before, changed: before !== null };
+        }
+        await em.execute(
+          `INSERT INTO add_on_stacking_exceptions (tenant_id, reason, ends_at, set_by, set_at)
+             VALUES (?::uuid, ?, now() + make_interval(days => ?), ?, now())
+           ON CONFLICT (tenant_id) DO UPDATE
+             SET reason = EXCLUDED.reason, ends_at = EXCLUDED.ends_at,
+                 set_by = EXCLUDED.set_by, set_at = EXCLUDED.set_at`,
+          [tenant, reason, req.days, operatorId],
+        );
+        return { exception: await stackingExceptionOf(em, req.tenantId), before, changed: true };
+      });
     }),
 );

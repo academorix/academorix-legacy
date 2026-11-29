@@ -16,6 +16,7 @@ import { JsonLd } from "../util/json-ld";
 import { SiteCopyProvider } from "../util/site-copy";
 import { SliderLocale } from "../util/slider-locale";
 import { AnnouncementBar } from "./announcement-bar";
+import { ConsoleNotice } from "./console-notice";
 import { LandFooter } from "./footer";
 import { FontPreload } from "./font-preload";
 import { LandHeader, type HeaderPage } from "./header";
@@ -152,6 +153,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                 />
                 <HelpChat />
                 <MotionRuntime />
+                <ConsoleNotice locale={meta.htmlLang} />
                 <JsonLd data={organizationLd(settings, areaServed)} />
                 <JsonLd
                   data={websiteLd({

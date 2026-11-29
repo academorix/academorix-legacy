@@ -42,6 +42,7 @@ import { installBackend } from "./lib/api";
 import { installDesktopFeel } from "./lib/desktop-feel";
 import { initErrorReporting } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
+import { startConsoleNotice } from "./lib/console-notice";
 import { captureInstallPrompt } from "./lib/install-prompt";
 import { reloadOnStaleChunk } from "./lib/stale-chunk";
 import { dropRetiredKeys } from "./lib/storage-housekeeping";
@@ -66,6 +67,8 @@ function boot() {
       </Providers>
     </StrictMode>,
   );
+  // The DevTools warning, the desktop app's window included (ACA-2865): production builds only.
+  startConsoleNotice(import.meta.env.PROD);
 }
 
 /**

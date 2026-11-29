@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import "@/styles/globals.css";
 
+import { ConsoleNotice } from "@/components/console-notice";
 import { Logo } from "@/components/logo";
 import { SidebarFoot } from "@/components/preferences";
 import HelpSearchDialog from "@/components/search-dialog";
@@ -123,6 +124,7 @@ export default async function LangLayout({ children, params }: Props) {
             {children}
           </DocsLayout>
         </RootProvider>
+        <ConsoleNotice locale={lang} />
       </body>
     </html>
   );

@@ -17,6 +17,7 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
 import { loadApi } from "./lib/backend";
+import { startConsoleNotice } from "./lib/console-notice";
 import { mustStop } from "./lib/config-failure";
 import { installGlobalErrorReporting } from "./lib/error-reporting";
 import { buildId, config, configProblems, isDemo } from "./lib/mode";
@@ -42,6 +43,9 @@ if (mustStop(configProblems, config.mode)) {
       <App api={api} />
     </StrictMode>,
   );
+
+  // The DevTools warning (ACA-2865): a production build that is not the demo, as for the worker below.
+  startConsoleNotice(!isDemo && !import.meta.env.DEV);
 
   // The offline worker (production build only; `lib/pwa.ts`): after the first paint, never in its way.
   void registerWorker({

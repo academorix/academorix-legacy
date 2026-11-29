@@ -89,6 +89,7 @@ const nextConfig = {
   transpilePackages: [
     "@academorix/api",
     "@academorix/brand",
+    "@academorix/console-notice",
     "@academorix/domain",
     "@academorix/ui",
   ],

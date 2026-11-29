@@ -15,9 +15,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
+import { startConsoleNotice } from "./lib/console-notice";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
+
+// The DevTools warning (ACA-2865): production builds only.
+startConsoleNotice(import.meta.env.PROD);

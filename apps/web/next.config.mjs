@@ -228,6 +228,7 @@ const nextConfig = {
     "@academorix/api",
     "@academorix/domain",
     "@academorix/brand",
+    "@academorix/console-notice",
     "@academorix/forms",
     "@academorix/i18n",
     "@academorix/analytics",

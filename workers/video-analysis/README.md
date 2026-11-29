@@ -107,6 +107,31 @@ no track took) in; blurred MP4 clips, one joined reel per player and a `Highligh
 .venv/bin/python -m worker.highlights_main --job spec.json --video match.mp4 --boxes boxes.json --out-dir out/
 ```
 
+## Tracking store and recompute (`worker/tracking/`, ADR 0080, ACA-2834)
+
+- **The tracking file.** With `trackingStore: true` in the job spec (the service sends it only while
+  the academy's `video.analysis.dataPlatform` flag is on and the job runs remotely), the analysis also
+  writes every track's position per analysed frame as one Parquet file (`--tracking-out`; the Doha
+  CPU job and the EU GPU job upload it as `tracking.parquet` beside the result). Columns: `track_id`,
+  `frame`, `t_ms`, `x_m`, `y_m`, `team_side`, `role`, plus the `academorix.tracking` metadata (rate,
+  frame count, length, pitch). No other column, ever: a file with one is refused (`store.py`).
+- **Recompute** (`python -m worker.tracking_main --job spec.json --in tracking.parquet --out result.json`,
+  kind `tracking`, the Doha CPU job only, no weights, no video): DuckDB rebuilds the paths and the same
+  stage functions give the same numbers per period (`tests/test_tracking_recompute.py` proves parity);
+  DuckDB SQL adds the 5-minute windows and who was on the pitch with whom; `network.py` adds the pass
+  network's numbers. Only `keepTracks` are reported; `dropTracks` are never read.
+- **Rewrite** (`op: rewrite`, `--parquet-out`): the file again without `dropTracks` (approval keeps
+  only the ball and consented players; a consent withdrawal drops that child's tracks). The result
+  names what it dropped and the new file's track ids; both sides refuse a file that still holds one.
+- **Results** are `TrackingResultV1` (`tracking/schema.py`, mirrored by the domain's `tracking.ts`):
+  track ids and numbers only, every model strict.
+- **Fake results** for the service's fake path: `python -m worker.tracking.fixture --out-dir
+  ../../packages/academorix/domain/src/video/fixtures` (`tests/test_tracking_fixture.py` keeps them
+  in step with the code).
+- Dependencies: `pyarrow` (Apache-2.0) and `duckdb` (MIT), in-process only (the CPU image; the GPU
+  image has `pyarrow` only). Never Kafka, a graph database or a vector database
+  (`ci/scripts/check-ai-deps.mjs`).
+
 ## Contract
 
 - Input: a job spec (`tests/job-spec-v1.json` is the fixture): job id, private object key, duration,

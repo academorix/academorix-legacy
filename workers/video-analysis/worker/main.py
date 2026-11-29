@@ -151,6 +151,9 @@ class JobSpec(_Spec):
     paths: Optional[PathsSpec] = None
     # Only while the academy's `video.analysis.matchData` flag is on (ACA-2829).
     match_data: Optional[MatchDataSpec] = Field(default=None, alias="matchData")
+    # Only while the academy's `video.analysis.dataPlatform` flag is on and the job runs remotely
+    # (ADR 0080): every track's positions are also written as the tracking file (Parquet).
+    tracking_store: bool = Field(default=False, alias="trackingStore")
 
 
 def _paths(tracks, h, total_frames: int):
@@ -181,21 +184,46 @@ def _paths(tracks, h, total_frames: int):
     return paths, numbered
 
 
+def write_tracking_file(spec: JobSpec, numbered, ball_frames, ball_xy, total_frames: int, duration_ms: int, sink: Optional[str]) -> None:
+    """The tracking file (ADR 0080), only when the job asked for it and the caller gave a path."""
+    if not spec.tracking_store or not sink:
+        return
+    from .tracking.store import TrackingMeta, from_run, write_tracking
+
+    meta = TrackingMeta(
+        fps=float(spec.analysis_fps),
+        total_frames=int(total_frames),
+        duration_ms=int(duration_ms),
+        pitch_length_m=float(spec.pitch.length_m),
+        pitch_width_m=float(spec.pitch.width_m),
+    )
+    write_tracking(from_run(numbered, ball_frames, ball_xy, meta), sink)
+
+
 def run_job(
     raw_spec: dict,
     report=None,
     weights_path: Optional[str] = None,
     boxes_sink: Optional[dict] = None,
+    tracking_sink: Optional[str] = None,
 ) -> dict:
     """One analysis. With ``boxes_sink`` the run also leaves every person box it saw there
-    (``boxes_sink["boxes"]``, ``TrackBoxes`` wire): a clip job's re-run on the Doha CPU job."""
+    (``boxes_sink["boxes"]``, ``TrackBoxes`` wire): a clip job's re-run on the Doha CPU job. With
+    ``tracking_sink`` and ``trackingStore`` in the spec, every track's positions are written there as
+    the tracking file (Parquet, ADR 0080)."""
     spec = JobSpec.model_validate(raw_spec)
     if spec.detector == "rf-detr":
         if not spec.video_path:
             raise NotConfigured("the rf-detr detector needs a staged local video (videoPath)")
         from .real import run_real
 
-        return run_real(spec, weights_path=weights_path, report=report, boxes_sink=boxes_sink)
+        return run_real(
+            spec,
+            weights_path=weights_path,
+            report=report,
+            boxes_sink=boxes_sink,
+            tracking_sink=tracking_sink,
+        )
     if spec.detector != "fake":
         raise NotConfigured(f"detector {spec.detector!r} is not configured (ADR 0042)")
     if spec.frame is None or spec.duration_s is None:
@@ -234,6 +262,9 @@ def run_job(
     ball_xy[:, 1] -= 0.15  # the ball box's foot point is its bottom edge; use the centre
     outfield = [p for p, (_tid, t, _f, _xy) in zip(paths, numbered) if t.role != "referee"]
     ball_path = BallPath(ball_frames, ball_xy)
+    write_tracking_file(
+        spec, numbered, ball_frames, ball_xy, tracked.total_frames, spec.duration_s * 1000, tracking_sink
+    )
     match_data = spec.match_data
     events = []
     for p in outfield:
@@ -315,6 +346,10 @@ def cli(argv: Optional[list[str]] = None) -> int:
         "--boxes-out",
         help="where to write every person box the run saw (TrackBoxes JSON, for the clip step)",
     )
+    ap.add_argument(
+        "--tracking-out",
+        help="where to write the tracking file (Parquet) when the spec asks for it (ADR 0080)",
+    )
     args = ap.parse_args(argv)
     with open(args.job, encoding="utf-8") as fh:
         spec = json.load(fh)
@@ -325,7 +360,7 @@ def cli(argv: Optional[list[str]] = None) -> int:
         report = RunReport()
     sink: Optional[dict] = {} if args.boxes_out else None
     try:
-        result = run_job(spec, report=report, boxes_sink=sink)
+        result = run_job(spec, report=report, boxes_sink=sink, tracking_sink=args.tracking_out)
     except NotConfigured as e:
         print(f"not configured: {e}", file=sys.stderr)
         return 3
@@ -348,4 +383,4 @@ if __name__ == "__main__":
     raise SystemExit(cli())
 
 
-__all__ = ["run_job", "cli", "JobSpec", "AWAY_KIT"]
+__all__ = ["run_job", "cli", "JobSpec", "AWAY_KIT", "write_tracking_file"]

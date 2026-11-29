@@ -241,8 +241,10 @@ def run_real(
     weights_path: Optional[str] = None,
     report: Optional[RunReport] = None,
     boxes_sink: Optional[dict] = None,
+    tracking_sink: Optional[str] = None,
 ) -> dict:
-    """Run the real pipeline over ``spec.video_path``; returns the result (wire dict)."""
+    """Run the real pipeline over ``spec.video_path``; returns the result (wire dict). With
+    ``tracking_sink`` and ``trackingStore`` in the spec, the tracking file is written there (ADR 0080)."""
     import supervision as sv
 
     from .detectors.ocr import PaddleShirtReader, PrecomputedReader, number_crop
@@ -410,6 +412,10 @@ def run_real(
     outfield = [p for p, (_tid, t, _f, _xy) in zip(paths, numbered) if t.role != "referee"]
     roles = {tid: t.role for tid, t, _f, _xy in numbered}
     duration_ms = int(info.duration_s * 1000)
+    # The positions the numbers below are measured from (smoothed), so a recompute gives the same.
+    from .main import write_tracking_file
+
+    write_tracking_file(spec, numbered, ball_frames, ball_xy, n, duration_ms, tracking_sink)
     events, metrics, matched = derive_events_and_numbers(
         spec, outfield, roles, ball_path, fps, length, width, duration_ms
     )

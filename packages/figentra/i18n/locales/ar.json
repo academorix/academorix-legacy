@@ -33437,6 +33437,7 @@
   "ops.requirements.doc.panelOf": "مراجعة مستند: {document}، {name}",
   "ops.desc.starterPolicies": "نصوص الشروط والاسترداد والخصوصية التي تبدأ منها الأكاديميات. يعتمد المستشار القانوني النص خارج لوحة التشغيل، ويسجّل مشغّل آخر هذا الاعتماد هنا، وعندها فقط تحصل عليه الأكاديميات. إلى ذلك الحين تحصل على النص المضمّن.",
   "console.video.events.kind.press": "ضغط",
+  "console.video.events.kind.set_piece": "كرة ثابتة",
   "console.video.events.loading": "جارٍ تحميل الأحداث",
   "console.pricing.allowance.mode.weekly_frequency": "عدد في كل أسبوع",
   "console.video.events.source.coach_added": "أضفته أنت",

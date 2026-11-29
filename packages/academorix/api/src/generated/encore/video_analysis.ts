@@ -613,7 +613,7 @@ export namespace video_analysis {
     export interface VideoEventWire {
         id: string
         /**
-         * sprint | pass | shot | possession | press
+         * sprint | pass | shot | possession | press | goal | save | set_piece
          */
         kind: string
 
@@ -640,6 +640,59 @@ export namespace video_analysis {
         source: string
 
         editedAt: string | null
+        /**
+         * confirmed (a coach added or corrected it) | needs_review (a guess a coach confirms: a goal,
+         * save, press or set piece, or anything under the family floor) | detected (found by the run, at
+         * or above the floor, untouched). Server-set from the event's kind, source and confidences.
+         */
+        reviewState: VideoReviewStateWire
+
+        /**
+         * ours | theirs | unknown: whose event it is; null before the pipeline knew.
+         */
+        side: "ours" | "theirs" | "unknown" | null
+
+        /**
+         * The half / quarter the event falls in (1-based); null between periods or unknown.
+         */
+        period: number | null
+
+        /**
+         * A pass's receiver: a track of our side (never an opponent).
+         */
+        receiverTrackId: string | null
+
+        /**
+         * Where a pass went.
+         */
+        endXM: number | null
+
+        endYM: number | null
+        /**
+         * A pass's length in metres (start to end), derived.
+         */
+        lengthM: number | null
+
+        /**
+         * forward | backward | lateral against the team's attacking direction; null when not known.
+         */
+        direction: "forward" | "backward" | "lateral" | null
+
+        /**
+         * A pass: complete | incomplete. A set piece: retained | lost | shot.
+         */
+        outcome: string | null
+
+        setPiece: VideoSetPieceWire | null
+        /**
+         * A press: how many players closed the carrier down.
+         */
+        pressers: number | null
+
+        /**
+         * The confidence of the match-data fields above (`confidence` is the event's own).
+         */
+        detailConfidence: number | null
     }
 
     export interface VideoEventsWire {
@@ -665,7 +718,7 @@ export namespace video_analysis {
         removed: {
             id: string
             /**
-             * sprint | pass | shot | possession | press
+             * sprint | pass | shot | possession | press | goal | save | set_piece
              */
             kind: string
 
@@ -692,6 +745,60 @@ export namespace video_analysis {
             source: string
 
             editedAt: string | null
+            /**
+             * confirmed (a coach added or corrected it) | needs_review (a guess a coach confirms: a goal,
+             * save, press or set piece, or anything under the family floor) | detected (found by the run, at
+             * or above the floor, untouched). Server-set from the event's kind, source and confidences.
+             */
+            reviewState: VideoReviewStateWire
+
+            /**
+             * ours | theirs | unknown: whose event it is; null before the pipeline knew.
+             */
+            side: "ours" | "theirs" | "unknown" | null
+
+            /**
+             * The half / quarter the event falls in (1-based); null between periods or unknown.
+             */
+            period: number | null
+
+            /**
+             * A pass's receiver: a track of our side (never an opponent).
+             */
+            receiverTrackId: string | null
+
+            /**
+             * Where a pass went.
+             */
+            endXM: number | null
+
+            endYM: number | null
+            /**
+             * A pass's length in metres (start to end), derived.
+             */
+            lengthM: number | null
+
+            /**
+             * forward | backward | lateral against the team's attacking direction; null when not known.
+             */
+            direction: "forward" | "backward" | "lateral" | null
+
+            /**
+             * A pass: complete | incomplete. A set piece: retained | lost | shot.
+             */
+            outcome: string | null
+
+            setPiece: VideoSetPieceWire | null
+            /**
+             * A press: how many players closed the carrier down.
+             */
+            pressers: number | null
+
+            /**
+             * The confidence of the match-data fields above (`confidence` is the event's own).
+             */
+            detailConfidence: number | null
+
             removedAt: string | null
         }[]
 
@@ -786,6 +893,109 @@ export namespace video_analysis {
         credits: number
         errorCode: string | null
         finishedAt: string | null
+    }
+
+    export interface VideoLibraryWire {
+        matchId: string
+        sportKey: string
+        /**
+         * Tags and playlists can be changed (the match is in review or approved).
+         */
+        editable: boolean
+
+        /**
+         * The match video is still kept (30 days): its moments can be played.
+         */
+        videoKept: boolean
+
+        /**
+         * The sport's suggested tags.
+         */
+        presets: {
+            key: string
+            colour: VideoTagColourWire
+        }[]
+
+        tags: VideoTagWire[]
+        marks: VideoTagMarkWire[]
+        playlists: VideoPlaylistWire[]
+        /**
+         * Our side's tracks a mark may name; `name` only for a track linked to a still-consented player.
+         */
+        tracks: {
+            trackId: string
+            shirtNumber: number | null
+            name: string | null
+        }[]
+    }
+
+    /**
+     * What the pipeline produces for a sport (`videoMatchDataSupport`); anything else "needs the pipeline".
+     */
+    export interface VideoMatchDataSupportWire {
+        passDetail: boolean
+        side: boolean
+        periods: {
+            count: number
+            minutes: number | null
+        }
+        press: boolean
+        setPieces: VideoSetPieceWire[]
+        goalsSaves: boolean
+        tags: boolean
+        /**
+         * Expected goals is never produced: no model with measured error exists.
+         */
+        expectedGoals: false
+    }
+
+    export interface VideoMatchDataWire {
+        matchId: string
+        sportKey: string
+        /**
+         * Our side in the fixture: home | away.
+         */
+        teamSide: string
+
+        durationS: number | null
+        /**
+         * What the pipeline produces for this sport; anything else "needs the pipeline".
+         */
+        support: VideoMatchDataSupportWire
+
+        periods: VideoPeriodWire[]
+        /**
+         * The periods can be marked (the match is in review).
+         */
+        periodsEditable: boolean
+
+        /**
+         * Periods are known but their per-period numbers are not (a coach marked them after the run): a
+         * new analysis recomputes them. The whole-match numbers (period 0) are always there.
+         */
+        periodMetricsPending: boolean
+
+        /**
+         * Our side's tracks the numbers are for; `name` only for a track linked to a still-consented player.
+         */
+        tracks: {
+            trackId: string
+            shirtNumber: number | null
+            name: string | null
+        }[]
+
+        playerMetrics: VideoPeriodMetricWire[]
+        teams: VideoTeamFiguresWire[]
+        passEdges: VideoPassEdgeWire[]
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoMatchWire {
@@ -964,6 +1174,78 @@ export namespace video_analysis {
         recent: VideoRunWire[]
         rates: VideoRunsRatesWire
     }
+
+    /**
+     * Completed passes between two of our tracks in a period (0: the whole match): the pass network.
+     */
+    export interface VideoPassEdgeWire {
+        fromTrackId: string
+        toTrackId: string
+        period: number
+        count: number
+    }
+
+    /**
+     * One per-player number for a period (1..n) or the whole match (0).
+     */
+    export interface VideoPeriodMetricWire {
+        trackId: string
+        period: number
+        metric: string
+        value: number
+        confidence: number
+        /**
+         * At or above the family threshold.
+         */
+        confident: boolean
+    }
+
+    /**
+     * A half / quarter of the match in video time.
+     */
+    export interface VideoPeriodWire {
+        /**
+         * 1-based, in order.
+         */
+        index: number
+
+        startMs: number
+        endMs: number
+        /**
+         * coach (marked by a coach, or the marks the worker was told) | detected (the worker found the break).
+         */
+        source: "coach" | "detected"
+
+        confidence: number
+        /**
+         * A detected break waits for a coach to confirm it by marking the periods.
+         */
+        reviewState: "confirmed" | "needs_review"
+    }
+
+    export interface VideoPlaylistWire {
+        id: string
+        title: string
+        note: string | null
+        /**
+         * The playlist's tagged moments in order.
+         */
+        items: {
+            markId: string
+            note: string | null
+        }[]
+
+        createdAt: string
+        updatedAt: string
+    }
+
+    /**
+     * * The match-data types below are written out in full (no `(typeof LIST)[number]` from the domain
+     * * package): Encore's parser reads these signatures and cannot resolve an indexed access type. The
+     * * domain's closed lists (`VIDEO_SET_PIECE_TYPES`, `VIDEO_REVIEW_STATES`, `VIDEO_TAG_COLOURS`) are the
+     * * source of truth; a test (wire-types.test.ts) keeps these unions equal to them.
+     */
+    export type VideoReviewStateWire = "confirmed" | "needs_review" | "detected"
 
     export interface VideoRosterEntryWire {
         athleteId: string
@@ -1254,6 +1536,8 @@ export namespace video_analysis {
         totals: VideoSamplePurgeCountsWire
     }
 
+    export type VideoSetPieceWire = "corner" | "free_kick" | "throw_in" | "penalty" | "goal_kick" | "kick_off"
+
     export interface VideoSummaryAthleteWire {
         athleteId: string
         firstName: string
@@ -1285,6 +1569,65 @@ export namespace video_analysis {
         }[]
     }
 
+    export type VideoTagColourWire = "default" | "accent" | "success" | "warning" | "danger"
+
+    /**
+     * A tag on a moment of the match: a clip window from `tMs`, optionally on an event and one of our tracks.
+     */
+    export interface VideoTagMarkWire {
+        id: string
+        tagId: string
+        tMs: number
+        durationMs: number
+        eventId: string | null
+        /**
+         * A track of our side or null; never an athlete id.
+         */
+        trackId: string | null
+
+        note: string | null
+        createdAt: string
+    }
+
+    export interface VideoTagWire {
+        id: string
+        /**
+         * A sport's suggested tag (its words come from the apps' catalogs), or null for a coach's own.
+         */
+        presetKey: string | null
+
+        /**
+         * The coach's own name (1..40 plain characters), or null for a preset.
+         */
+        name: string | null
+
+        colour: VideoTagColourWire
+    }
+
+    /**
+     * Counts of one side's events in a period (0: the whole match); an opponent's events are anonymous.
+     */
+    export interface VideoTeamFiguresWire {
+        side: "ours" | "theirs"
+        /**
+         * 0 = the whole match.
+         */
+        period: number
+
+        passesComplete: number
+        passesIncomplete: number
+        shots: number
+        presses: number
+        setPieces: {
+            type: VideoSetPieceWire
+            count: number
+        }[]
+        /**
+         * Events of this side still waiting for a coach's check.
+         */
+        needsReview: number
+    }
+
     export interface VideoUploadStartWire {
         fileId: string
         uploadId: string
@@ -1312,6 +1655,7 @@ export namespace video_analysis {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addVideoEvent = this.addVideoEvent.bind(this)
+            this.addVideoTagMark = this.addVideoTagMark.bind(this)
             this.approveHighlight = this.approveHighlight.bind(this)
             this.approveMatch = this.approveMatch.bind(this)
             this.assessTrialVideo = this.assessTrialVideo.bind(this)
@@ -1320,10 +1664,13 @@ export namespace video_analysis {
             this.createSkillChallenge = this.createSkillChallenge.bind(this)
             this.createTrialVideo = this.createTrialVideo.bind(this)
             this.createVideoMatch = this.createVideoMatch.bind(this)
+            this.createVideoPlaylist = this.createVideoPlaylist.bind(this)
+            this.createVideoTag = this.createVideoTag.bind(this)
             this.cutMatchHighlights = this.cutMatchHighlights.bind(this)
             this.deleteSkillAttempt = this.deleteSkillAttempt.bind(this)
             this.deleteTrialVideo = this.deleteTrialVideo.bind(this)
             this.deleteVideoMatch = this.deleteVideoMatch.bind(this)
+            this.deleteVideoPlaylist = this.deleteVideoPlaylist.bind(this)
             this.fixtureHighlightReels = this.fixtureHighlightReels.bind(this)
             this.highlightQueue = this.highlightQueue.bind(this)
             this.highlightReview = this.highlightReview.bind(this)
@@ -1337,6 +1684,7 @@ export namespace video_analysis {
             this.playTrialClipLink = this.playTrialClipLink.bind(this)
             this.rejectHighlight = this.rejectHighlight.bind(this)
             this.removeVideoEvent = this.removeVideoEvent.bind(this)
+            this.removeVideoTagMark = this.removeVideoTagMark.bind(this)
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
             this.requestSkillUpload = this.requestSkillUpload.bind(this)
             this.requestTrialVideoUpload = this.requestTrialVideoUpload.bind(this)
@@ -1345,6 +1693,7 @@ export namespace video_analysis {
             this.reviewSkillAttempt = this.reviewSkillAttempt.bind(this)
             this.saveTrialVideoSettings = this.saveTrialVideoSettings.bind(this)
             this.setMatchCalibration = this.setMatchCalibration.bind(this)
+            this.setMatchPeriods = this.setMatchPeriods.bind(this)
             this.setTrackIdentity = this.setTrackIdentity.bind(this)
             this.setTrialTrack = this.setTrialTrack.bind(this)
             this.skillChallenge = this.skillChallenge.bind(this)
@@ -1357,8 +1706,11 @@ export namespace video_analysis {
             this.trialVideoUploaded = this.trialVideoUploaded.bind(this)
             this.trialistVideo = this.trialistVideo.bind(this)
             this.updateVideoEvent = this.updateVideoEvent.bind(this)
+            this.updateVideoPlaylist = this.updateVideoPlaylist.bind(this)
             this.videoEvents = this.videoEvents.bind(this)
+            this.videoLibrary = this.videoLibrary.bind(this)
             this.videoMatch = this.videoMatch.bind(this)
+            this.videoMatchData = this.videoMatchData.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
             this.videoSummary = this.videoSummary.bind(this)
             this.videoWorkerCallback = this.videoWorkerCallback.bind(this)
@@ -1378,6 +1730,20 @@ export namespace video_analysis {
     xM?: number | null
 
     yM?: number | null
+    /**
+     * A set piece's type (`video.analysis.matchData`; required for a set piece).
+     */
+    setPiece?: string | null
+
+    /**
+     * A pass: complete | incomplete. A set piece: retained | lost | shot (`video.analysis.matchData`).
+     */
+    outcome?: string | null
+
+    /**
+     * A pass's receiver: a track of our side (`video.analysis.matchData`).
+     */
+    receiverTrackId?: string | null
 }): Promise<VideoEventWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -1386,16 +1752,52 @@ export namespace video_analysis {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                kind:    params.kind,
-                tMs:     params.tMs,
-                trackId: params.trackId,
-                xM:      params.xM,
-                yM:      params.yM,
+                kind:            params.kind,
+                outcome:         params.outcome,
+                receiverTrackId: params.receiverTrackId,
+                setPiece:        params.setPiece,
+                tMs:             params.tMs,
+                trackId:         params.trackId,
+                xM:              params.xM,
+                yM:              params.yM,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/events`, JSON.stringify(body), {headers})
             return await resp.json() as VideoEventWire
+        }
+
+        /**
+         * Tag a moment: a clip window (`durationMs`, 1 to 60 seconds, 10 by default) from `tMs`, optionally on
+         * an event of the match and on one of our tracks, with a short note.
+         */
+        public async addVideoTagMark(id: string, params: {
+    idempotencyKey: string
+    tagId: string
+    tMs: number
+    durationMs?: number | null
+    eventId?: string | null
+    trackId?: string | null
+    note?: string | null
+}): Promise<VideoTagMarkWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                durationMs: params.durationMs,
+                eventId:    params.eventId,
+                note:       params.note,
+                tMs:        params.tMs,
+                tagId:      params.tagId,
+                trackId:    params.trackId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/tag-marks`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoTagMarkWire
         }
 
         /**
@@ -1556,6 +1958,63 @@ export namespace video_analysis {
         }
 
         /**
+         * Build a playlist of tagged moments: `markIds` in the order given, or every moment tagged with `tagId`
+         * in time order. A title of at most 60 characters and an optional note.
+         */
+        public async createVideoPlaylist(id: string, params: {
+    idempotencyKey: string
+    title: string
+    note?: string | null
+    markIds?: string[] | null
+    tagId?: string | null
+}): Promise<VideoPlaylistWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                markIds: params.markIds,
+                note:    params.note,
+                tagId:   params.tagId,
+                title:   params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/playlists`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoPlaylistWire
+        }
+
+        /**
+         * Add a tag for the academy's sport: one of the sport's suggestions (`presetKey`) or the coach's own
+         * name (1 to 40 plain characters), with a theme colour. The same label again answers the tag that
+         * is already there.
+         */
+        public async createVideoTag(id: string, params: {
+    idempotencyKey: string
+    presetKey?: string | null
+    name?: string | null
+    colour?: string | null
+}): Promise<VideoTagWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                colour:    params.colour,
+                name:      params.name,
+                presetKey: params.presetKey,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/tags`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoTagWire
+        }
+
+        /**
          * Cut (or cut again, for players without a live reel) the reels of an approved match.
          */
         public async cutMatchHighlights(id: string, params: {
@@ -1628,6 +2087,26 @@ export namespace video_analysis {
             const resp = await this.baseClient.callTypedAPI("DELETE", `/video/matches/${encodeURIComponent(id)}`, undefined, {headers})
             return await resp.json() as {
     ok: boolean
+}
+        }
+
+        /**
+         * Delete a playlist (its tagged moments stay).
+         */
+        public async deleteVideoPlaylist(id: string, playlistId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    ok: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/video/matches/${encodeURIComponent(id)}/playlists/${encodeURIComponent(playlistId)}`, undefined, {headers})
+            return await resp.json() as {
+    ok: true
 }
         }
 
@@ -1794,6 +2273,26 @@ export namespace video_analysis {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/video/matches/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`, undefined, {headers})
+            return await resp.json() as {
+    ok: true
+}
+        }
+
+        /**
+         * Take a tag off a moment (it leaves every playlist it was in).
+         */
+        public async removeVideoTagMark(id: string, markId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    ok: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/video/matches/${encodeURIComponent(id)}/tag-marks/${encodeURIComponent(markId)}`, undefined, {headers})
             return await resp.json() as {
     ok: true
 }
@@ -1980,6 +2479,34 @@ export namespace video_analysis {
         }
 
         /**
+         * A coach marks the periods (halves, quarters) of the match video: in order, inside the video, no
+         * overlap. Replaces the periods (a detected break included), works out every event's period again and
+         * drops the per-period numbers made against the old marks (the whole-match numbers stay; a new
+         * analysis, which is told the marks, recomputes them). Only while the match is in review.
+         */
+        public async setMatchPeriods(id: string, params: {
+    idempotencyKey: string
+    periods: {
+        startMs: number
+        endMs: number
+    }[]
+}): Promise<VideoMatchDataWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                periods: params.periods,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/video/matches/${encodeURIComponent(id)}/periods`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoMatchDataWire
+        }
+
+        /**
          * The coach confirms who a track is (or clears it). Only a roster athlete of our team with a
          * current video analysis consent can be assigned, to one track of our side at a time.
          */
@@ -2161,6 +2688,13 @@ export namespace video_analysis {
     xM?: number | null
 
     yM?: number | null
+    /**
+     * Match data (`video.analysis.matchData`): a set piece's type, an outcome, a pass's receiver.
+     */
+    setPiece?: string | null
+
+    outcome?: string | null
+    receiverTrackId?: string | null
 }): Promise<VideoEventWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2169,16 +2703,49 @@ export namespace video_analysis {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                kind:    params.kind,
-                tMs:     params.tMs,
-                trackId: params.trackId,
-                xM:      params.xM,
-                yM:      params.yM,
+                kind:            params.kind,
+                outcome:         params.outcome,
+                receiverTrackId: params.receiverTrackId,
+                setPiece:        params.setPiece,
+                tMs:             params.tMs,
+                trackId:         params.trackId,
+                xM:              params.xM,
+                yM:              params.yM,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/video/matches/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`, JSON.stringify(body), {headers})
             return await resp.json() as VideoEventWire
+        }
+
+        /**
+         * Change a playlist: its title or note, and/or its moments (the list given replaces them, in that
+         * order, each with its own note).
+         */
+        public async updateVideoPlaylist(id: string, playlistId: string, params: {
+    idempotencyKey: string
+    title?: string
+    note?: string | null
+    items?: {
+        markId: string
+        note?: string | null
+    }[]
+}): Promise<VideoPlaylistWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                items: params.items,
+                note:  params.note,
+                title: params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/video/matches/${encodeURIComponent(id)}/playlists/${encodeURIComponent(playlistId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoPlaylistWire
         }
 
         /**
@@ -2190,10 +2757,28 @@ export namespace video_analysis {
             return await resp.json() as VideoEventsWire
         }
 
+        /**
+         * The match's tags, marks and playlists, and the sport's suggested tags.
+         */
+        public async videoLibrary(id: string): Promise<VideoLibraryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/library`)
+            return await resp.json() as VideoLibraryWire
+        }
+
         public async videoMatch(id: string): Promise<VideoMatchWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}`)
             return await resp.json() as VideoMatchWire
+        }
+
+        /**
+         * The periods, per-player numbers per period, both teams' counts and the pass network of a match.
+         */
+        public async videoMatchData(id: string): Promise<VideoMatchDataWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/match-data`)
+            return await resp.json() as VideoMatchDataWire
         }
 
         /**

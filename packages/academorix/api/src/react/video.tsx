@@ -19,6 +19,8 @@ export const videoKeys = {
   match: (id: string) => ["video", "match", id] as const,
   identities: (id: string) => ["video", "identities", id] as const,
   events: (id: string) => ["video", "events", id] as const,
+  matchData: (id: string) => ["video", "match-data", id] as const,
+  library: (id: string) => ["video", "library", id] as const,
   operatorRuns: (days: number) => ["video", "operator-runs", days] as const,
   summary: (fixtureId: string) => ["video", "summary", fixtureId] as const,
   calibration: (id: string) => ["video", "calibration", id] as const,
@@ -97,6 +99,31 @@ export const useVideoEvents = (id: Id<"videoMatch"> | undefined, enabled = true)
   });
 };
 
+/**
+ * Periods, per-player numbers per period, us against them and the pass network of a match (screens
+ * behind `video.analysis.matchData`: the server answers not_found while it is off).
+ */
+export const useVideoMatchData = (id: Id<"videoMatch"> | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.matchData(id ?? ""),
+    queryFn: () => api.videoMatchData(id!),
+    enabled: enabled && !!id,
+    retry: false,
+  });
+};
+
+/** A match's coach tags, tagged moments and playlists, and the sport's suggested tags (`video.analysis.matchData`). */
+export const useVideoLibrary = (id: Id<"videoMatch"> | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.library(id ?? ""),
+    queryFn: () => api.videoLibrary(id!),
+    enabled: enabled && !!id,
+    retry: false,
+  });
+};
+
 /** Approved numbers for the caller's persona (own child; adult athlete self; the coach's team). */
 export const useVideoSummary = (fixtureId: Id<"fixture"> | undefined, enabled = true) => {
   const api = useApi();
@@ -152,6 +179,13 @@ function useVideoWrite<
     | "restoreVideoEvent"
     | "deleteVideoMatch"
     | "setMatchCalibration"
+    | "setMatchPeriods"
+    | "createVideoTag"
+    | "addVideoTagMark"
+    | "removeVideoTagMark"
+    | "createVideoPlaylist"
+    | "updateVideoPlaylist"
+    | "deleteVideoPlaylist"
     | "openMomentInStudio",
 >(method: K, roots: readonly string[] = []) {
   return useEndpointMutation(
@@ -179,6 +213,15 @@ export const useRetryMatchAnalysis = () => useVideoWrite("retryMatchAnalysis");
 export const useDeleteVideoMatch = () => useVideoWrite("deleteVideoMatch");
 /** Save the venue's calibration (later analyses at that venue use it). */
 export const useSetMatchCalibration = () => useVideoWrite("setMatchCalibration");
+/** A coach marks the periods (review only); the per-period numbers wait for a new analysis. */
+export const useSetMatchPeriods = () => useVideoWrite("setMatchPeriods");
+/** Coach tags and playlists (`video.analysis.matchData`). */
+export const useCreateVideoTag = () => useVideoWrite("createVideoTag");
+export const useAddVideoTagMark = () => useVideoWrite("addVideoTagMark");
+export const useRemoveVideoTagMark = () => useVideoWrite("removeVideoTagMark");
+export const useCreateVideoPlaylist = () => useVideoWrite("createVideoPlaylist");
+export const useUpdateVideoPlaylist = () => useVideoWrite("updateVideoPlaylist");
+export const useDeleteVideoPlaylist = () => useVideoWrite("deleteVideoPlaylist");
 /** "Open this moment in Coach Studio": a new board for the team (also refreshes Studio's lists). */
 export const useOpenMomentInStudio = () => useVideoWrite("openMomentInStudio", ["studio"]);
 

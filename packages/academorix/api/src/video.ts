@@ -1,4 +1,13 @@
-import type { Id, Iso } from "@academorix/domain";
+import type {
+  Id,
+  Iso,
+  VideoEventOutcome,
+  VideoMatchDataSupport,
+  VideoPassDirection,
+  VideoReviewState,
+  VideoSetPieceType,
+  VideoTagColour,
+} from "@academorix/domain";
 import type { ActivityJob } from "./assistant";
 
 import type { Idempotent } from "./idempotency";
@@ -162,8 +171,11 @@ export interface VideoOperatorRuns {
 /** One event on the review timeline. */
 export interface VideoEventView {
   id: string;
-  /** `goal` and `save` count only once a coach confirmed them (goals-saves.ts). */
-  kind: "sprint" | "pass" | "shot" | "possession" | "press" | "goal" | "save";
+  /**
+   * `goal` and `save` count only once a coach confirmed them (goals-saves.ts); `press` and
+   * `set_piece` are guesses below the family floor that a coach confirms (match-data.ts).
+   */
+  kind: "sprint" | "pass" | "shot" | "possession" | "press" | "goal" | "save" | "set_piece";
   tMs: number;
   /** A track of our side, or null (team level): never an athlete. */
   trackId: string | null;
@@ -174,6 +186,31 @@ export interface VideoEventView {
   confidence: number;
   source: "detected" | "coach_corrected" | "coach_added";
   editedAt: Iso | null;
+  /** Server-set from the kind, source and confidences: a screen never works it out. */
+  reviewState: VideoReviewState;
+  /*
+   * Match data (`video.analysis.matchData`): every field is null while the flag is off and for an
+   * event with none. "Needs the pipeline" is the board's word for a null a sport can't produce
+   * (`VideoMatchDataView.support`).
+   */
+  /** Whose event it is: ours, the opponent's (anonymous: no track), or not known. */
+  side: "ours" | "theirs" | "unknown" | null;
+  /** The half / quarter the event falls in (1-based). */
+  period: number | null;
+  /** A pass's receiver: a track of our side. */
+  receiverTrackId: string | null;
+  endXM: number | null;
+  endYM: number | null;
+  /** A pass's length in metres (start to end). */
+  lengthM: number | null;
+  direction: VideoPassDirection | null;
+  /** A pass: complete | incomplete. A set piece: retained | lost | shot. */
+  outcome: VideoEventOutcome | null;
+  setPiece: VideoSetPieceType | null;
+  /** A press: how many players closed the carrier down. */
+  pressers: number | null;
+  /** The confidence of the match-data fields above; `confidence` is the event's own. */
+  detailConfidence: number | null;
 }
 
 /** A match's events and what a coach may tie them to. */
@@ -381,6 +418,116 @@ export interface VideoMomentBoard {
   leftOut: number;
 }
 
+// --- match data (video.analysis.matchData, ACA-2829) -------------------------------------------
+
+/** A half / quarter in video time. A detected break waits for a coach to confirm it by marking the periods. */
+export interface VideoPeriodView {
+  index: number;
+  startMs: number;
+  endMs: number;
+  source: "coach" | "detected";
+  confidence: number;
+  reviewState: "confirmed" | "needs_review";
+}
+
+/** One per-player number for a period (1..n) or the whole match (0). */
+export interface VideoPeriodMetricView {
+  trackId: string;
+  period: number;
+  metric: string;
+  value: number;
+  confidence: number;
+  confident: boolean;
+}
+
+/** One side's counts in a period (0: the whole match); the opponent's are counts with no track. */
+export interface VideoTeamFiguresView {
+  side: "ours" | "theirs";
+  period: number;
+  passesComplete: number;
+  passesIncomplete: number;
+  shots: number;
+  presses: number;
+  setPieces: readonly { type: VideoSetPieceType; count: number }[];
+  /** Events of this side still waiting for a coach's check. */
+  needsReview: number;
+}
+
+/** Completed passes between two of our tracks in a period (0: the whole match): the pass network. */
+export interface VideoPassEdgeView {
+  fromTrackId: string;
+  toTrackId: string;
+  period: number;
+  count: number;
+}
+
+export interface VideoMatchDataView {
+  matchId: Id<"videoMatch">;
+  sportKey: string;
+  teamSide: "home" | "away";
+  durationS: number | null;
+  /** What the pipeline produces for this sport; anything else is "needs the pipeline", never an empty chart. */
+  support: VideoMatchDataSupport;
+  periods: readonly VideoPeriodView[];
+  /** The periods can be marked (the match waits for review). */
+  periodsEditable: boolean;
+  /** Periods are known, their per-period numbers are not (marked after the run): a new analysis recomputes them. */
+  periodMetricsPending: boolean;
+  /** Our side's tracks; `name` only for a track linked to a player who still has a video consent. */
+  tracks: readonly { trackId: string; shirtNumber: number | null; name: string | null }[];
+  playerMetrics: readonly VideoPeriodMetricView[];
+  teams: readonly VideoTeamFiguresView[];
+  passEdges: readonly VideoPassEdgeView[];
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
+}
+
+/** A coach's tag: a sport's suggestion (its words come from the app's catalog) or the coach's own name. */
+export interface VideoTagView {
+  id: string;
+  presetKey: string | null;
+  name: string | null;
+  colour: VideoTagColour;
+}
+
+/** A tag on a moment: a clip window from `tMs`, optionally on an event and on one of our tracks. */
+export interface VideoTagMarkView {
+  id: string;
+  tagId: string;
+  tMs: number;
+  durationMs: number;
+  eventId: string | null;
+  trackId: string | null;
+  note: string | null;
+  createdAt: Iso;
+}
+
+export interface VideoPlaylistView {
+  id: string;
+  title: string;
+  note: string | null;
+  /** The tagged moments in order. */
+  items: readonly { markId: string; note: string | null }[];
+  createdAt: Iso;
+  updatedAt: Iso;
+}
+
+export interface VideoLibraryView {
+  matchId: Id<"videoMatch">;
+  sportKey: string;
+  /** Tags and playlists can be changed (the analysis is ready for review or shared). */
+  editable: boolean;
+  /** The match video is still kept (30 days): its moments can be played. */
+  videoKept: boolean;
+  presets: readonly { key: string; colour: VideoTagColour }[];
+  tags: readonly VideoTagView[];
+  marks: readonly VideoTagMarkView[];
+  playlists: readonly VideoPlaylistView[];
+  tracks: readonly { trackId: string; shirtNumber: number | null; name: string | null }[];
+}
+
 export interface VideoAnalysisApi {
   /**
    * The video work the caller started (match analyses, highlight reel builds, skills attempts),
@@ -411,6 +558,10 @@ export interface VideoAnalysisApi {
       /** Both or neither; without a spot the event counts but has none on the heat map. */
       xM?: number | null;
       yM?: number | null;
+      /** Match data (`video.analysis.matchData`): a set piece's type (required for a set piece), an outcome, a pass's receiver. */
+      setPiece?: VideoSetPieceType | null;
+      outcome?: VideoEventOutcome | null;
+      receiverTrackId?: string | null;
     },
   ): Promise<VideoEventView>;
   /** Correct an event's kind, time, track or position (review only). */
@@ -424,6 +575,9 @@ export interface VideoAnalysisApi {
       /** A number sets the spot, null clears it. Both together. */
       xM?: number | null;
       yM?: number | null;
+      setPiece?: VideoSetPieceType | null;
+      outcome?: VideoEventOutcome | null;
+      receiverTrackId?: string | null;
     },
   ): Promise<VideoEventView>;
   /** Bring back an event removed in the last 30 days (Undo). */
@@ -460,6 +614,65 @@ export interface VideoAnalysisApi {
       pitch?: { lengthM: number; widthM: number } | null;
     },
   ): Promise<VideoCalibration>;
+  /** Periods, per-player numbers per period, us against them and the pass network (not_found while `video.analysis.matchData` is off). */
+  videoMatchData(id: Id<"videoMatch">): Promise<VideoMatchDataView>;
+  /** A coach marks the periods (halves, quarters) of the match video; review only. Per-period numbers wait for a new analysis. */
+  setMatchPeriods(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      periods: readonly { startMs: number; endMs: number }[];
+    },
+  ): Promise<VideoMatchDataView>;
+  /** The match's coach tags, tagged moments and playlists, and the sport's suggested tags. */
+  videoLibrary(id: Id<"videoMatch">): Promise<VideoLibraryView>;
+  /** A tag for the sport: one of its suggestions (`presetKey`) or the coach's own `name`. */
+  createVideoTag(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      presetKey?: string | null;
+      name?: string | null;
+      colour?: VideoTagColour | null;
+    },
+  ): Promise<VideoTagView>;
+  /** Tag a moment: a clip window of 1 to 60 seconds (10 by default), optionally on an event and one of our tracks. */
+  addVideoTagMark(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      tagId: string;
+      tMs: number;
+      durationMs?: number | null;
+      eventId?: string | null;
+      trackId?: string | null;
+      note?: string | null;
+    },
+  ): Promise<VideoTagMarkView>;
+  /** Take a tag off a moment (it leaves every playlist it was in). */
+  removeVideoTagMark(
+    input: Idempotent & { id: Id<"videoMatch">; markId: string },
+  ): Promise<{ ok: boolean }>;
+  /** A playlist of tagged moments: the given `markIds` in order, or every moment with `tagId`. */
+  createVideoPlaylist(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      title: string;
+      note?: string | null;
+      markIds?: readonly string[] | null;
+      tagId?: string | null;
+    },
+  ): Promise<VideoPlaylistView>;
+  /** Change a playlist's title or note and/or replace its moments (in the order given). */
+  updateVideoPlaylist(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      playlistId: string;
+      title?: string;
+      note?: string | null;
+      items?: readonly { markId: string; note?: string | null }[];
+    },
+  ): Promise<VideoPlaylistView>;
+  deleteVideoPlaylist(
+    input: Idempotent & { id: Id<"videoMatch">; playlistId: string },
+  ): Promise<{ ok: boolean }>;
   /** Who is where at `tMs` of the match (the team's coach; `video.studioMoment`). */
   matchMoment(input: { id: Id<"videoMatch">; tMs: number }): Promise<VideoMoment>;
   /** A new Coach Studio board for the team with everyone at that moment (`title`: the app's words). */

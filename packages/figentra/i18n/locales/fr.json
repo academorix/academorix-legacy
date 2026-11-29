@@ -34171,6 +34171,7 @@
   "console.setup.requirements.documents.kind.background_check": "Vérification des antécédents",
   "ops.video.runs.runner.rfdetr": "Machine de développement",
   "console.video.events.kind.press": "Pressing",
+  "console.video.events.kind.set_piece": "Coup de pied arrêté",
   "console.video.calibration.checkAllFit": "tous correspondent",
   "console.setup.requirements.documents.referenceError": "Utilisez jusqu’à {max} lettres, chiffres, espaces, points, tirets ou barres obliques, en commençant par une lettre ou un chiffre.",
   "console.video.events.locked": "Lecture seule : cette analyse a été partagée, ses événements ne peuvent donc plus être modifiés.",

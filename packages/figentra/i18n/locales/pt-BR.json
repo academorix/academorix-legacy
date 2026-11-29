@@ -33617,6 +33617,7 @@
   "ops.requirements.academyStatus.in_review": "Em análise",
   "console.video.calibration.checkMetres": "{metres} m",
   "console.video.events.kind.press": "Pressão",
+  "console.video.events.kind.set_piece": "Bola parada",
   "console.video.calibration.checkBiggest": "Maior desvio",
   "console.video.events.marks": "Eventos ao longo do vídeo",
   "console.setup.requirements.documents.inReviewNote": "Este documento está em análise. Não há nada a fazer até a decisão.",

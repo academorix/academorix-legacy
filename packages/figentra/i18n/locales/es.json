@@ -33729,6 +33729,7 @@
   "ops.requirements.decided.nextPage": "Página siguiente",
   "console.video.calibration.checkFits": "Encaja",
   "console.video.events.kind.press": "Presión",
+  "console.video.events.kind.set_piece": "Balón parado",
   "console.video.events.noSpot": "Este evento no tiene punto en el campo. Solo posiciones, nunca una imagen.",
   "console.video.upload.resume": "Reanudar la subida",
   "console.setup.requirements.documents.fact.sent": "Último envío",

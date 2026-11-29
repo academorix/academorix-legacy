@@ -33491,6 +33491,7 @@
   "setting.video.teamAccess.ownerAdminView.description": "By default the academy's owners and admins can also open a team's match video: every view is logged and shown to the child's family in their access log. Choose \"Coaches and families only\" to keep it to the team's coaches and the families.",
   "ops.requirements.firstPageDocs": "Showing the oldest 100 documents; the rest follow as these are decided.",
   "console.video.events.kind.press": "Pressing",
+  "console.video.events.kind.set_piece": "Set piece",
   "console.video.upload.refused.type": "Only MP4 or MOV videos can be uploaded. Choose another file.",
   "ops.settings.needsRole": "You can read every value. Changing platform settings needs the platform configuration role.",
   "ops.requirements.view.decided": "Decided",

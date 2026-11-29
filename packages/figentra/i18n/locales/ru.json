@@ -33624,6 +33624,7 @@
   "setting.files.cleanup.stuckAttempts": "Неудачные удаления до пометки файла",
   "setting.option.documentType.birth_certificate": "Свидетельство о рождении",
   "console.video.events.kind.press": "Прессинг",
+  "console.video.events.kind.set_piece": "Стандартное положение",
   "ops.requirements.doc.open": "Открыть документ",
   "ops.starter.switchNote": "Академиям предлагаются шаблоны только пока включена настройка платформы «Шаблоны политик» (Настройки платформы).",
   "ops.settings.recent.title": "Последние изменения",

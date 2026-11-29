@@ -16,7 +16,9 @@ import {
   pendingMoves,
   replacePathTokens,
   rewriteRelativeRefs,
+  literalRefs,
   rootRefs,
+  withoutOverlaps,
   urlRefs,
 } from "../../src/core/structure/apps-apply.function.mjs";
 import {
@@ -299,6 +301,38 @@ test('rootRefs maps segments joined to a root variable from that root, and new U
     /new URL\(`\.\.\/\.\.\/README-\$\{lang\}\.md`, import\.meta\.url\)|new URL\(`\.\.\/\.\.\/README-/,
   );
   assert.equal(r.changed, 5);
+});
+
+test("literalRefs maps bare path strings from the one base they name, never import specifiers", () => {
+  const repo = join(base, `refs${(n += 1)}`);
+  mkdirSync(join(repo, "src/functions/__tests__"), { recursive: true });
+  mkdirSync(join(repo, "src/components/panel"), { recursive: true });
+  writeFileSync(join(repo, "src/components/panel/panel.tsx"), "");
+  writeFileSync(join(repo, "src/app.tsx"), "");
+  const moved = new Map([
+    [join(repo, "src/components/panel.tsx"), join(repo, "src/components/panel/panel.tsx")],
+    [join(repo, "src/lib/x.test.ts"), join(repo, "src/functions/__tests__/x.test.ts")],
+  ]);
+  const back = new Map([...moved].map(([a, b]) => [b, a]));
+  const newOf = (abs) => moved.get(abs);
+  const oldExists = (abs) => moved.has(abs) || (existsSync(abs) && !back.has(abs));
+  const text =
+    'import { a } from "../app.tsx";\nconst read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");\nread("../app.tsx");\nread("../components/panel.tsx");\nconst at = (p) => new URL(`../${p}`, import.meta.url);\nat("components/panel.tsx");\nread("../nowhere/x.ts");\n';
+  const oldDir = join(repo, "src/lib");
+  const newDir = join(repo, "src/functions/__tests__");
+  const refs = (t) =>
+    withoutOverlaps([
+      ...urlRefs(t),
+      ...rootRefs(t, oldDir, newOf),
+      ...literalRefs(t, oldDir, newDir, newOf, oldExists),
+    ]);
+  const r = rewriteRelativeRefs(text, refs, oldDir, newDir, newOf);
+  assert.match(r.text, /import \{ a \} from "\.\.\/app\.tsx"/);
+  assert.match(r.text, /read\("\.\.\/\.\.\/app\.tsx"\)/);
+  assert.match(r.text, /read\("\.\.\/\.\.\/components\/panel\/panel\.tsx"\)/);
+  assert.match(r.text, /new URL\(`\.\.\/\.\.\/\$\{p\}`/);
+  assert.match(r.text, /at\("components\/panel\/panel\.tsx"\)/);
+  assert.match(r.text, /read\("\.\.\/nowhere\/x\.ts"\)/);
 });
 
 test("cssRefs finds @import, @source and url()", () => {

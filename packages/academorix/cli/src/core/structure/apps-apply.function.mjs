@@ -82,6 +82,7 @@ export function rewriteRelativeRefs(text, refs, oldDir, newDir, newOf) {
     }
     let next = relativeRef(toDir, now, head.endsWith("/"));
     if (tail) next = `${next.replace(/\/$/, "")}/${tail}`;
+    if (r.bare) next = next.replace(/^\.\//, "");
     if (next !== r.spec && next !== `./${r.spec}`) edits.push({ ...r, next });
   }
   let out = text;
@@ -207,6 +208,66 @@ export function rootRefs(text, oldDir, newOf) {
   return out;
 }
 
+/** The folders a file's bare path strings may be written from: its own folder, root variables, template URL prefixes. */
+function literalBases(text, oldDir, newDir, newOf) {
+  const bases = [{ old: oldDir, now: newDir }];
+  for (const r of rootRefs(text, oldDir, newOf).filter((x) => x.baseOld))
+    if (!bases.some((b) => b.old === r.baseOld)) bases.push({ old: r.baseOld, now: r.baseNew });
+  const self = selfNames(text).join("|");
+  const def = new RegExp(
+    `\\b(?:const|let)\\s+\\w+\\s*=\\s*(?:(?:join|resolve)\\(\\s*(?:${self})((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)\\s*\\)|fileURLToPath\\(\\s*new\\s+URL\\(\\s*(["'])(\\.\\.(?:\\/[^"'\\n]*)?)\\3\\s*,\\s*import\\.meta\\.url\\s*\\)\\s*\\))`,
+    "g",
+  );
+  for (const m of text.matchAll(def)) {
+    const parts = m[1] ? stringArgs(m[1]) : [m[4]];
+    if (!parts) continue;
+    const old = resolve(oldDir, ...parts);
+    if (!bases.some((b) => b.old === old)) bases.push({ old, now: newOf(old) ?? old });
+  }
+  for (const m of text.matchAll(/new\s+URL\(\s*`(\.\.?\/(?:[^`$]*\/)?)\$\{/g)) {
+    const old = resolve(oldDir, m[1]);
+    if (!bases.some((b) => b.old === old)) bases.push({ old, now: newOf(old) ?? old });
+  }
+  return bases;
+}
+
+/**
+ * Bare path strings handed to a reader (`read("../app.tsx")`, `read("components/panel.tsx")`): a string with a folder and a
+ * file extension that names a file of the tree before the move from exactly one of the file's bases (`literalBases`). Import
+ * specifiers are left to the move engine. `oldExists(abs)` says whether a file was there before the move.
+ */
+export function literalRefs(text, oldDir, newDir, newOf, oldExists) {
+  const bases = literalBases(text, oldDir, newDir, newOf);
+  const out = [];
+  const re =
+    /(["'`])((?:\.\.?\/)*[\w@[\]().-]+(?:\/[\w@[\]().-]+)+\.(?:[cm]?tsx?|[cm]?jsx?|css|json|jsonc|html|md|mdx))\1/g;
+  for (const m of text.matchAll(re)) {
+    const before = text.slice(Math.max(0, m.index - 40), m.index);
+    if (/(?:\bfrom|\bimport|\brequire|\.mock|\bexport\s*\*\s*from)\s*\(?\s*$/.test(before))
+      continue;
+    const hits = bases.filter((b) => oldExists(resolve(b.old, m[2])));
+    if (hits.length !== 1) continue;
+    out.push({
+      start: m.index + 1,
+      length: m[2].length,
+      spec: m[2],
+      baseOld: hits[0].old,
+      baseNew: hits[0].now,
+      bare: !/^\.\.?\//.test(m[2]),
+    });
+  }
+  return out;
+}
+
+/** References found by more than one pass: the first one found keeps its place. */
+export function withoutOverlaps(refs) {
+  const kept = [];
+  for (const r of refs)
+    if (!kept.some((k) => r.start < k.start + k.length && k.start < r.start + r.length))
+      kept.push(r);
+  return kept;
+}
+
 /** Relative paths in CSS: @import, @source, @plugin, @config, @reference and url(). */
 export function cssRefs(text) {
   const out = [];
@@ -322,6 +383,8 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
         }
       }
     }
+    // a file of the tree before the move: a moved file's old place, or a file that is there and was not moved in
+    const oldExists = (abs) => newOfAbs.has(abs) || (isFile(abs) && !oldOfAbs.has(abs));
     const newOf = (abs) => {
       const hit = newOfAbs.get(abs);
       if (hit) return hit;
@@ -340,7 +403,14 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       const old = oldOfAbs.get(file) ?? file;
       const text = readFileSync(file, "utf8");
       const isCss = /\.(?:css|scss)$/.test(file);
-      const refs = isCss ? cssRefs : (t) => [...urlRefs(t), ...rootRefs(t, dirname(old), newOf)];
+      const refs = isCss
+        ? cssRefs
+        : (t) =>
+            withoutOverlaps([
+              ...urlRefs(t),
+              ...rootRefs(t, dirname(old), newOf),
+              ...literalRefs(t, dirname(old), dirname(file), newOf, oldExists),
+            ]);
       if (!refs(text).length) continue;
       const r = rewriteRelativeRefs(text, refs, dirname(old), dirname(file), newOf);
       for (const m of r.missing) report.missing.push(`${posix(relative(repoRoot, file))}: ${m}`);

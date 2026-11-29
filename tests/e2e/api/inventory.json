@@ -63063,12 +63063,17 @@
         "name": {
          "type": "string",
          "nullable": true
+        },
+        "kind": {
+         "type": "string",
+         "nullable": true
         }
        },
        "required": [
         "userId",
         "at",
-        "name"
+        "name",
+        "kind"
        ],
        "name": "BlockedWire"
       }
@@ -63078,7 +63083,7 @@
      "blocked"
     ]
    },
-   "source": "services/comms/community/api-social.ts:463"
+   "source": "services/comms/community/api-social.ts:470"
   },
   {
    "service": "community",
@@ -63140,12 +63145,17 @@
         "name": {
          "type": "string",
          "nullable": true
+        },
+        "kind": {
+         "type": "string",
+         "nullable": true
         }
        },
        "required": [
         "userId",
         "at",
-        "name"
+        "name",
+        "kind"
        ],
        "name": "BlockedWire"
       }
@@ -63155,7 +63165,7 @@
      "blocked"
     ]
    },
-   "source": "services/comms/community/api-social.ts:476"
+   "source": "services/comms/community/api-social.ts:483"
   },
   {
    "service": "community",
@@ -70147,7 +70157,7 @@
      "version"
     ]
    },
-   "source": "services/comms/community/api-social.ts:518"
+   "source": "services/comms/community/api-social.ts:525"
   },
   {
    "service": "community",

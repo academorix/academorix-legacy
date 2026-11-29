@@ -294,6 +294,8 @@ export interface CommunityBlockedMember {
    * initial); null when they never posted or commented here.
    */
   name: string | null;
+  /** What they posted or commented as then; null when there is no name. */
+  kind: CommunityAuthorKind | null;
 }
 
 /**

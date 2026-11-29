@@ -68,6 +68,11 @@ export namespace community {
          * The caller's own list only (ACA-881).
          */
         name: string | null
+
+        /**
+         * What they posted or commented as then: staff, guardian or athlete; null with no name.
+         */
+        kind: string | null
     }
 
     export interface CommentWire {

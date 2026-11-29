@@ -267,9 +267,14 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
   channel approves; typed "yes" never does). `services/platform/notifications/whatsapp.ts` and
   `services/platform/notifications/text-suppressions.ts` (the sender, the 24-hour window, STOP). The old inbound relay
   (`services/comms/messaging/whatsapp-inbound.ts`) routes a reply to the person last messaged on a number; the
-  assistant never uses it (threat model F-AI-08).
-- **Control in code, built by the issue named:** ACA-2733 (the assistant sender, kept apart from academy
-  messaging threads, which are safeguarding evidence); ACA-2718 (linking: the person messages first; a sign-in
+  assistant never uses it (threat model F-AI-08). The assistant sender, kept apart from academy messaging threads
+  (ACA-2733): its own Phone Number ID per environment (`services/lib/env-config.ts`, set by the owner; production is
+  owner step ACA-2758), its own token (`WhatsAppAssistantAccessToken`, a name only), and `whatsappSenderFor`
+  (`security/channel-rules.ts`) routing each event of the shared signed webhook by the number it was sent to, so a
+  message to the assistant reaches only the assistant channel adapter and a reply to the academy never reaches the
+  assistant (`services/platform/notifications/whatsapp-interactive.ts`). The assistant number's STOP list and
+  24-hour window keep only the keyed HMAC of the number, with no person or academy.
+- **Control in code, built by the issue named:** ACA-2718 (linking: the person messages first; a sign-in
   link on `auth.academorix.com` and a 6-digit code typed back; the sender's number must match the verified
   `user.phoneNumber`; an owner of several academies picks one; unlinked senders get one fixed reply and no data;
   the number stored only as a hash; step-up before writes and after 12 idle hours); ACA-2734 (interactive messages,

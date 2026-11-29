@@ -212,15 +212,21 @@ export const THREATS: readonly Threat[] = [
     id: "CS",
     title: "Channel spoofing",
     boundary: "A forged webhook or an unlinked sender reaches the agent",
-    holds: "Signed webhooks, linked senders only; an unknown sender gets the linking reply.",
+    holds:
+      "Signed webhooks, linked senders only; an unknown sender gets the linking reply. The assistant's WhatsApp sender is never the academy messaging number, and neither sender's message reaches the other.",
     controls: [
       { module: "security/channel-rules", export: "verifyHmacSha256" },
       { module: "security/channel-rules", export: "secretTokenMatches" },
       { module: "security/channel-rules", export: "linkedSender" },
+      { module: "security/channel-rules", export: "whatsappSenderFor" },
     ],
-    tests: ["security/channel-rules.test.ts", "security/red-team.test.ts"],
-    wiredIn: [],
-    nextIn: ["ACA-2717", "ACA-2718", "ACA-2733", "ACA-2735", "ACA-2737", "ACA-2738", "ACA-2739"],
+    tests: [
+      "security/channel-rules.test.ts",
+      "security/red-team.test.ts",
+      "../../platform/notifications/whatsapp-interactive.test.ts",
+    ],
+    wiredIn: ["../../platform/notifications/whatsapp"],
+    nextIn: ["ACA-2717", "ACA-2718", "ACA-2735", "ACA-2737", "ACA-2738", "ACA-2739"],
   },
   {
     id: "RP",
@@ -239,8 +245,9 @@ export const THREATS: readonly Threat[] = [
       "mcp.test.ts",
       "mcp/server.test.ts",
       "agent/tools/generated.test.ts",
+      "../../platform/notifications/whatsapp-interactive.test.ts",
     ],
-    wiredIn: ["confirmations"],
+    wiredIn: ["confirmations", "../../platform/notifications/whatsapp-interactive"],
     nextIn: ["ACA-2717", "ACA-2723", "ACA-2735"],
   },
   {

@@ -297,9 +297,17 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
   - `secretTokenMatches`: Telegram's secret token header.
   - `linkedSender`: one live, verified, unexpired, unrevoked link for exactly this channel and sender id. Two live
     links count as ambiguous and are refused.
-- **Tests:** `security/channel-rules.test.ts`, `security/red-team.test.ts`.
-- **Applied today:** none. No assistant channel exists yet.
-- **Must apply:** ACA-2717, ACA-2718 (linking), ACA-2733, ACA-2735, ACA-2737, ACA-2738, ACA-2739.
+  - `whatsappSenderFor` (ACA-2733): the assistant has its own WhatsApp number, never the academy messaging number.
+    Both share one signed webhook; after the one signature check each event is routed by the number it was sent to.
+    The assistant number's inbound goes only to the assistant channel adapter (`assistant-whatsapp-inbound`), never
+    to the messaging relay or a staff-family thread; the messaging number's events never reach the assistant; an
+    event for neither number, or naming none once the assistant number exists, is dropped. An assistant id equal
+    to the messaging id is never an assistant sender. STOP on one number never stops the other.
+- **Tests:** `security/channel-rules.test.ts`, `security/red-team.test.ts`,
+  `services/platform/notifications/whatsapp-interactive.test.ts`.
+- **Applied today:** `services/platform/notifications/whatsapp.ts` routes every WhatsApp webhook event by
+  `whatsappSenderFor`; `whatsapp-interactive.ts` is the assistant sender (config, dedupe, STOP, sends).
+- **Must apply:** ACA-2717, ACA-2718 (linking), ACA-2735, ACA-2737, ACA-2738, ACA-2739.
 
 ### RP. Replay
 
@@ -310,10 +318,12 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
   - `replayVerdict` (`security/channel-rules.ts`): message id plus `REPLAY_WINDOW_MS`.
   - `confirmationMatches` (`confirm-rule.ts`): channel, tool, exact arguments, resolved write, question and tool call,
     expiry. `consumeConfirmation` takes the token atomically.
-- **Tests:** `security/channel-rules.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`.
+- **Tests:** `security/channel-rules.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`,
+  `services/platform/notifications/whatsapp-interactive.test.ts`.
 - **Applied today:** `confirmations.ts`; `approvals/outside-store.ts` (ACA-2723): an approval is taken by one
   conditional update, an elicitation id by `getAndDelete`, a channel button's id is cleared by the take, and an
-  approval lasts ten minutes, never past its confirmation.
+  approval lasts ten minutes, never past its confirmation; `services/platform/notifications/whatsapp-interactive.ts`
+  (each message to the assistant's WhatsApp number once per Meta message id, and only within `REPLAY_WINDOW_MS`).
 - **Must apply:** ACA-2717, ACA-2735.
 
 ### TI. Tenant and scope injection
@@ -568,7 +578,7 @@ The read covered:
 | F-AI-05 | PI | Staff-written labels reach the model: session titles, team, venue and plan names, invoice line descriptions. | Yes | — | **Accepted by the model** (section 3). They are short catalogue labels written by the academy's own staff, the controller, not by a third party. Hidden characters are stripped. Runbook note R-3. |
 | F-AI-06 | CD | Today's MCP sign-in is the person's session plus a pasted connector token (`X-Academorix-Connector`). It is a bearer value, not audience-bound. | Yes | MEDIUM | **Fixed where OAuth is on.** The OAuth MCP server (ACA-2725, `mcp/endpoint.ts` at `mcp.<apex>/mcp`) takes audience-bound OAuth tokens only (ACA-2714 issues them). ACA-2726 retires the pasted token there (`connectors/retirement.ts`): none is minted, one minted before works only through its live grant until it expires (90 days at most) or is revoked, the session alone never reaches the tools, and then the header path is gone. The phone sheet is the OAuth consent screen. Where OAuth is off (production until the switch-on) the session endpoint is unchanged; its code is deleted 90 days after the production switch-on. |
 | F-AI-07 | EX | No per-grant rate limit on MCP today, only the body cap and the per-request tool cap. | Yes | MEDIUM | **Fixed.** ACA-2746 counts every MCP tool call on both endpoints (`mcp/legacy.ts`, `mcp/server.ts`) per grant (or the person's session), per academy and per client, and every channel message per link and academy (`takeAiCall`, `limits.ts`), with five kill switches read per request. |
-| F-AI-08 | CS | The existing WhatsApp inbound relay routes a reply to "the person we last messaged on this number" (plan §6). | Yes | HIGH for the assistant | **Never used by the assistant.** Channels require `linkedSender` (ACA-2717, ACA-2733, ACA-2735). The relay stays in messaging for academy threads only. |
+| F-AI-08 | CS | The existing WhatsApp inbound relay routes a reply to "the person we last messaged on this number" (plan §6). | Yes | HIGH for the assistant | **Never used by the assistant.** The assistant has its own number; `whatsappSenderFor` keeps its messages out of the relay and the relay's out of the assistant (ACA-2733, built). Channels require `linkedSender` (ACA-2717, ACA-2735). The relay stays in messaging for academy threads only. |
 
 Confirmed as holding, with no change needed:
 

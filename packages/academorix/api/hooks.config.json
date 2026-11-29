@@ -337,7 +337,7 @@
       }
     },
     "cameras": {
-      "resources": ["venueCameras", "recorderCodes"],
+      "resources": ["venueCameras", "recorderCodes", "liveViews"],
       "legacyInvalidates": ["audit"],
       "endpoints": {
         "facilities.venueCameras": {
@@ -382,6 +382,25 @@
         },
         "facilities.setSessionRecording": {
           "hooks": [{ "name": "useSetSessionRecordingMutation", "call": "setSessionRecording" }]
+        },
+        "facilities.liveViewCameras": {
+          "hooks": [
+            {
+              "name": "useLiveViewCameras",
+              "call": "liveViewCameras",
+              "gate": true,
+              "refetchInterval": 30000
+            }
+          ]
+        },
+        "facilities.openLiveView": {
+          "hooks": [{ "name": "useOpenLiveViewMutation", "call": "openLiveView" }]
+        },
+        "facilities.renewLiveView": {
+          "hooks": [{ "name": "useRenewLiveViewMutation", "call": "renewLiveView" }]
+        },
+        "facilities.endLiveView": {
+          "hooks": [{ "name": "useEndLiveViewMutation", "call": "endLiveView" }]
         }
       }
     },

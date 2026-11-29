@@ -278,6 +278,31 @@ export const endpointSpecs = {
       idempotent: true,
       sensitive: true,
     },
+    /** `POST /facilities/live-views/:viewId/end` (facilities.endLiveView) */
+    endLiveView: {
+      resource: "liveViews",
+      op: "action",
+      method: "POST",
+      params: ["viewId"],
+      invalidates: ["liveViews", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/live-views` (facilities.liveViewCameras) */
+    liveViewCameras: {
+      resource: "liveViews",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /facilities/cameras/:cameraId/live-view` (facilities.openLiveView) */
+    openLiveView: {
+      resource: "liveViews",
+      op: "action",
+      method: "POST",
+      params: ["cameraId"],
+      invalidates: ["liveViews", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
     /** `GET /facilities/recorder-codes/:codeId` (facilities.recorderCode) */
     recorderCode: {
       resource: "recorderCodes",
@@ -293,6 +318,16 @@ export const endpointSpecs = {
       params: ["cameraId"],
       invalidates: ["venueCameras", "audit"],
       idempotent: true,
+    },
+    /** `POST /facilities/live-views/:viewId/renew` (facilities.renewLiveView) */
+    renewLiveView: {
+      resource: "liveViews",
+      op: "action",
+      method: "POST",
+      params: ["viewId"],
+      invalidates: ["liveViews", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `PUT /facilities/sessions/:eventId/recording` (facilities.setSessionRecording) */
     setSessionRecording: {
@@ -3585,6 +3620,7 @@ export const endpointKeys = {
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
   },
   cameras: {
+    liveViewCameras: () => endpointKey(endpointSpecs.cameras.liveViewCameras),
     recorderCode: (codeId: unknown) => endpointKey(endpointSpecs.cameras.recorderCode, { codeId }),
     venueCameras: (venueId: unknown) => endpointKey(endpointSpecs.cameras.venueCameras, { venueId }),
   },
@@ -3812,6 +3848,7 @@ export const resourceRoots = {
   hireQuotes: ["hireQuotes"],
   hireTerms: ["hireTerms"],
   invites: ["invites"],
+  liveViews: ["liveViews"],
   matchLive: ["matchLive"],
   matchLog: ["matchLog"],
   matchReports: ["matchReports"],

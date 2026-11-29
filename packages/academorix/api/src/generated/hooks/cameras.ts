@@ -8,7 +8,7 @@ import { recorderCodeWaiting } from "../../cameras";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * cameras: hooks for 9 registry endpoint(s). Tenant and scope are never parameters
+ * cameras: hooks for 13 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -27,6 +27,18 @@ export const useCancelRecorderCodeMutation = (options?: EndpointMutationOptions)
 export const useCreateRecorderCodeMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.createRecorderCode, (api, input: In<"createRecorderCode">) => api.createRecorderCode(input), options);
 
+/** `POST /facilities/live-views/:viewId/end` (facilities.endLiveView); the idempotency key is added here. Refreshes: liveViews, audit. */
+export const useEndLiveViewMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.endLiveView, (api, input: In<"endLiveView">) => api.endLiveView(input), options);
+
+/** `GET /facilities/live-views` (facilities.liveViewCameras). Idle while `enabled` is false. */
+export const useLiveViewCameras = (enabled = true) =>
+  useEndpointQuery(E.liveViewCameras, {}, (api) => api.liveViewCameras(), { enabled, refetchInterval: 30000 });
+
+/** `POST /facilities/cameras/:cameraId/live-view` (facilities.openLiveView); the idempotency key is added here. Refreshes: liveViews, audit. */
+export const useOpenLiveViewMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.openLiveView, (api, input: In<"openLiveView">) => api.openLiveView(input), options);
+
 /** `GET /facilities/recorder-codes/:codeId` (facilities.recorderCode). Pass null (or undefined) until ready. Idle while `enabled` is false. Polls every 2000 ms while recorderCodeWaiting(data). */
 export const useRecorderCode = (codeId: In<"recorderCode"> | null | undefined, enabled = true) =>
   useEndpointQuery(E.recorderCode, { codeId }, (api) => api.recorderCode(codeId as In<"recorderCode">), { enabled: codeId != null && enabled, refetchInterval: (data) => (recorderCodeWaiting(data) ? 2000 : false) });
@@ -34,6 +46,10 @@ export const useRecorderCode = (codeId: In<"recorderCode"> | null | undefined, e
 /** `POST /facilities/cameras/:cameraId/remove` (facilities.removeVenueCamera); the idempotency key is added here. Refreshes: venueCameras, audit. */
 export const useRemoveVenueCameraMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.removeVenueCamera, (api, input: In<"removeVenueCamera">) => api.removeVenueCamera(input), options);
+
+/** `POST /facilities/live-views/:viewId/renew` (facilities.renewLiveView); the idempotency key is added here. Refreshes: liveViews, audit. */
+export const useRenewLiveViewMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.renewLiveView, (api, input: In<"renewLiveView">) => api.renewLiveView(input), options);
 
 /** `PUT /facilities/sessions/:eventId/recording` (facilities.setSessionRecording); the idempotency key is added here. Refreshes: venueCameras, audit. */
 export const useSetSessionRecordingMutation = (options?: EndpointMutationOptions) =>

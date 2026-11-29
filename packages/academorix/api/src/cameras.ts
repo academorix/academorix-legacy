@@ -10,7 +10,15 @@
  * once, works for 10 minutes and once, for that venue only). Nothing here names a person: states, counts, the
  * academy's own words (camera, recorder, space names) and team names.
  *
- * The box's own calls (pair, report, uploads) are not part of this contract: only the recorder makes them.
+ * The box's own calls (pair, report, uploads, the live view ticket check) are not part of this contract: only the
+ * recorder makes them.
+ *
+ * The coach live view (ACA-2833, ADR 0081), behind `venue.cameras.liveView` too: `cameras.live.view` is restricted and
+ * held by coaches on their own teams only (never families, never public, never in a support session). A camera opens
+ * only while its session is armed by the consent gate, as a two-minute view the app renews every
+ * `renewAfterSeconds`; a refused renewal (`facilities_live_view_held`) means the view has ended. The ways to play come
+ * venue first: a WHEP address on the venue's network with a one-time ticket (`Authorization: Bearer <ticket>`), then
+ * a provider WHEP address. Never store, share or send a way's address or ticket.
  */
 
 import type { Idempotent } from "./idempotency";
@@ -113,6 +121,60 @@ export interface AddRecorderCamera {
   spaceId: string;
 }
 
+/** venue: from the recorder over the venue's network; remote: WHEP from the streaming provider. */
+export type LiveViewWayKind = "venue" | "remote";
+
+/** Why a camera can't be watched now (a word, never a name; always shown with a word, never colour alone). */
+export type LiveViewHoldWord =
+  | "switched_off"
+  | "no_session"
+  | "recording_off"
+  | "camera_offline"
+  | "nobody_checked_in"
+  | "consent_missing"
+  | "unknown"
+  | "no_way";
+
+/** A camera in front of one of the caller's own sessions now. */
+export interface LiveViewCameraView {
+  cameraId: string;
+  cameraName: string;
+  venueName: string;
+  spaceName: string;
+  sessionId: string;
+  teamName: string | null;
+  startsAt: string;
+  endsAt: string;
+  open: boolean;
+  hold: LiveViewHoldWord | null;
+  ways: readonly LiveViewWayKind[];
+}
+
+export interface LiveViewCamerasView {
+  cameras: readonly LiveViewCameraView[];
+  at: string;
+}
+
+/** One way to play (venue: send `ticket` as a Bearer token, once, before `expiresAt`). */
+export interface LiveViewWayView {
+  way: LiveViewWayKind;
+  url: string;
+  ticket: string | null;
+  expiresAt: string;
+}
+
+/** An open live view: renew it every `renewAfterSeconds`; end it when the player closes. */
+export interface LiveViewView {
+  viewId: string;
+  cameraId: string;
+  cameraName: string;
+  sessionId: string;
+  teamName: string | null;
+  validUntil: string;
+  renewAfterSeconds: number;
+  ways: readonly LiveViewWayView[];
+}
+
 /** Still waiting for the recorder: the Pair dialog polls the code while this holds. */
 export const recorderCodeWaiting = (c: RecorderCodeView | undefined): boolean =>
   c?.state === "waiting";
@@ -146,4 +208,12 @@ export interface CamerasApi {
   setSessionRecording(
     input: Idempotent & { eventId: string; on: boolean },
   ): Promise<{ sessionId: string; recordingOn: boolean }>;
+  /** The cameras in front of the caller's own sessions now, each open or held with a reason (coaches only). */
+  liveViewCameras(): Promise<LiveViewCamerasView>;
+  /** Open a live view of one camera (coaches of the session's team, while it is armed). */
+  openLiveView(input: Idempotent & { cameraId: string }): Promise<LiveViewView>;
+  /** Renew an open live view for two more minutes; refused once a hold has ended it. */
+  renewLiveView(input: Idempotent & { viewId: string }): Promise<LiveViewView>;
+  /** End a live view (the player closed). */
+  endLiveView(input: Idempotent & { viewId: string }): Promise<{ viewId: string; ended: boolean }>;
 }

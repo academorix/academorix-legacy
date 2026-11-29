@@ -45,6 +45,51 @@ export const createRecorderCodeFixture: Res<facilities.ServiceClient, "createRec
   recorderId: null,
 };
 
+/** `POST /facilities/live-views/:viewId/end` (facilities.endLiveView) */
+export const endLiveViewFixture: Res<facilities.ServiceClient, "endLiveView"> = {
+  viewId: "viewId",
+  ended: false,
+};
+
+/** `GET /facilities/live-views` (facilities.liveViewCameras) */
+export const liveViewCamerasFixture: Res<facilities.ServiceClient, "liveViewCameras"> = {
+  cameras: [
+    {
+      cameraId: "cameraId",
+      cameraName: "cameraName",
+      venueName: "venueName",
+      spaceName: "spaceName",
+      sessionId: "sessionId",
+      teamName: null,
+      startsAt: "startsAt",
+      endsAt: "endsAt",
+      open: false,
+      hold: null,
+      ways: ["venue"],
+    },
+  ],
+  at: "at",
+};
+
+/** `POST /facilities/cameras/:cameraId/live-view` (facilities.openLiveView) */
+export const openLiveViewFixture: Res<facilities.ServiceClient, "openLiveView"> = {
+  viewId: "viewId",
+  cameraId: "cameraId",
+  cameraName: "cameraName",
+  sessionId: "sessionId",
+  teamName: null,
+  validUntil: "validUntil",
+  renewAfterSeconds: 1,
+  ways: [
+    {
+      way: "venue",
+      url: "url",
+      ticket: null,
+      expiresAt: "expiresAt",
+    },
+  ],
+};
+
 /** `GET /facilities/recorder-codes/:codeId` (facilities.recorderCode) */
 export const recorderCodeFixture: Res<facilities.ServiceClient, "recorderCode"> = {
   codeId: "codeId",
@@ -58,6 +103,25 @@ export const recorderCodeFixture: Res<facilities.ServiceClient, "recorderCode"> 
 /** `POST /facilities/cameras/:cameraId/remove` (facilities.removeVenueCamera) */
 export const removeVenueCameraFixture: Res<facilities.ServiceClient, "removeVenueCamera"> = {
   removed: false,
+};
+
+/** `POST /facilities/live-views/:viewId/renew` (facilities.renewLiveView) */
+export const renewLiveViewFixture: Res<facilities.ServiceClient, "renewLiveView"> = {
+  viewId: "viewId",
+  cameraId: "cameraId",
+  cameraName: "cameraName",
+  sessionId: "sessionId",
+  teamName: null,
+  validUntil: "validUntil",
+  renewAfterSeconds: 1,
+  ways: [
+    {
+      way: "venue",
+      url: "url",
+      ticket: null,
+      expiresAt: "expiresAt",
+    },
+  ],
 };
 
 /** `PUT /facilities/sessions/:eventId/recording` (facilities.setSessionRecording) */
@@ -141,8 +205,12 @@ export const camerasFixtures = {
   "facilities.addRecorderCameras": { method: "POST", path: "/facilities/recorders/:recorderId/cameras", response: addRecorderCamerasFixture },
   "facilities.cancelRecorderCode": { method: "POST", path: "/facilities/recorder-codes/:codeId/cancel", response: cancelRecorderCodeFixture },
   "facilities.createRecorderCode": { method: "POST", path: "/facilities/venues/:venueId/recorder-codes", response: createRecorderCodeFixture },
+  "facilities.endLiveView": { method: "POST", path: "/facilities/live-views/:viewId/end", response: endLiveViewFixture },
+  "facilities.liveViewCameras": { method: "GET", path: "/facilities/live-views", response: liveViewCamerasFixture },
+  "facilities.openLiveView": { method: "POST", path: "/facilities/cameras/:cameraId/live-view", response: openLiveViewFixture },
   "facilities.recorderCode": { method: "GET", path: "/facilities/recorder-codes/:codeId", response: recorderCodeFixture },
   "facilities.removeVenueCamera": { method: "POST", path: "/facilities/cameras/:cameraId/remove", response: removeVenueCameraFixture },
+  "facilities.renewLiveView": { method: "POST", path: "/facilities/live-views/:viewId/renew", response: renewLiveViewFixture },
   "facilities.setSessionRecording": { method: "PUT", path: "/facilities/sessions/:eventId/recording", response: setSessionRecordingFixture },
   "facilities.unpairRecorder": { method: "POST", path: "/facilities/recorders/:recorderId/unpair", response: unpairRecorderFixture },
   "facilities.updateVenueCamera": { method: "PUT", path: "/facilities/cameras/:cameraId", response: updateVenueCameraFixture },

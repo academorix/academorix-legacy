@@ -2,7 +2,7 @@ import type { AcademorixClient } from "../client";
 import type { HttpRoute } from "./routes";
 
 /*
- * Venue cameras and the venue recorder (ACA-2832; `../cameras`, services/academy/facilities `recorder-staff.ts`) —
+ * Venue cameras, the venue recorder and the coach live view (ACA-2832, ACA-2833; `../cameras`, services/academy/facilities `recorder-staff.ts`) —
  * spread into `HTTP_ROUTES`. Path ids go in the path only; the body is built field by field so nothing else is sent.
  * The contract's shapes are the endpoints' wire shapes (plain ids, the same unions), so each answer is returned as it
  * comes, with no conversion.
@@ -68,6 +68,29 @@ export const CAMERAS_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         idempotencyKey: i.idempotencyKey,
         version: i.version,
       }),
+  },
+  liveViewCameras: {
+    service: "facilities",
+    endpoint: "GET /facilities/live-views",
+    impl: (c) => () => c.enc.facilities.liveViewCameras(),
+  },
+  openLiveView: {
+    service: "facilities",
+    endpoint: "POST /facilities/cameras/:cameraId/live-view",
+    impl: (c) => (i) =>
+      c.enc.facilities.openLiveView(i.cameraId, { idempotencyKey: i.idempotencyKey }),
+  },
+  renewLiveView: {
+    service: "facilities",
+    endpoint: "POST /facilities/live-views/:viewId/renew",
+    impl: (c) => (i) =>
+      c.enc.facilities.renewLiveView(i.viewId, { idempotencyKey: i.idempotencyKey }),
+  },
+  endLiveView: {
+    service: "facilities",
+    endpoint: "POST /facilities/live-views/:viewId/end",
+    impl: (c) => (i) =>
+      c.enc.facilities.endLiveView(i.viewId, { idempotencyKey: i.idempotencyKey }),
   },
   setSessionRecording: {
     service: "facilities",

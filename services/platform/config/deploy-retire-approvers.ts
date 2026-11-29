@@ -14,10 +14,11 @@
  * makes the whole list unusable (r5, r7); so does a key outside the prime-order subgroup (A + T with T of small order,
  * which A's own scalar signs for). Two different keys of ONE person cannot be told apart by any code: that
  * rests on the reviewer of this file, who checks that each entry is a different human and that a hardware-key entry
- * really is one (runbook 8a). Changing this list is a reviewed commit that the CTO approves, and it takes effect only
+ * really is one (runbook 8a). Changing this list is a reviewed commit that the owner and Qossai approve, and it takes
+ * effect only
  * with the release that carries it, so a deploy-token holder cannot add a name.
  *
- * Empty until the owner and the CTO add the first approvers (an owner step, runbook 8a): while it holds fewer than two
+ * Empty until the owner and Qossai add the first approvers (an owner step, runbook 8a): while it holds fewer than two
  * people, every retire is refused.
  */
 

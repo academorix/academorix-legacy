@@ -52,7 +52,8 @@ import {
  * removes a retire, and the table refuses it (migration 5); no token is in an answer or an audit line. That a retire can
  * never make an unapplied file pass is proved on the guard side (ci/scripts/migration-retire.test.mjs).
  *
- * r5 (CTO Idris 29 Nov 2026): no path lets one key count twice. A key is its canonical key material (r7, below: the 32
+ * r5 (the canonical key rule, ACA-2851 round 5): no path lets one key count twice. A key is its canonical key material
+ * (r7, below: the 32
  * bytes with the sign bit cleared): the same private key signs as `ssh-ed25519` AND as `sk-ssh-ed25519@openssh.com` (any
  * application), so listing it twice under two names and two type prefixes must not make two people. The list refuses
  * that when it loads, a retire with one key material on both sides is refused again, only one encoding of a key is

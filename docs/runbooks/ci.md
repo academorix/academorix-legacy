@@ -489,14 +489,16 @@ retired record and says so.
   key type is accepted); the private key never leaves their machine or hardware key. The server checks both
   signatures against the public keys in
   `services/platform/config/deploy-retire-approvers.ts`, a file of the release: adding or removing an approver is a
-  reviewed commit the CTO approves, and it takes effect only with the release that carries it, so a token holder alone
+  reviewed commit the owner and Qossai approve, and it takes effect only with the release that carries it, so a token
+  holder alone
   can neither sign nor add a name. No shared secret is in a file and no new secret is introduced. The sk-ed25519
   "touched" check proves only that the flag was set; hardware-key assurance rests on the reviewer of the approver list.
   (The flag is a byte inside the signed data: whoever holds the private key can set it in software, so code cannot tell
   a hardware key from a plain one, nor two keys of one person from two people. The reviewer of
   `deploy-retire-approvers.ts` checks that each entry is a different human and that a key listed as hardware-backed
   really lives on that person's hardware key.) While the list holds
-  fewer than two people every retire is refused. The approvers are the owner and the CTO, plus whoever they add.
+  fewer than two people every retire is refused. The approvers are the owner and Qossai, two humans, plus whoever they
+  add; the CTO persona never holds a key.
 - *How to retire a record.*
   1. Find it. The guard names an unreadable record (`the deployed build cannot read ledger record #<id> (digest
      <sha256>)`); for any other record, read its digest:
@@ -605,7 +607,8 @@ guard can read anything and before the flip:
   Encore refuses to deploy a release that declares a secret with no value, so `DeployGuardToken` must exist in every
   Encore environment before this release rolls out (a throw-away value shorter than 32 characters keeps the endpoint
   closed: it answers `404`);
-- the first two retire approvers (owner and CTO): each adds their SSH PUBLIC key line (`~/.ssh/<key>.pub`, Ed25519 or
+- the first two retire approvers (the owner and Qossai): each adds their SSH PUBLIC key line (`~/.ssh/<key>.pub`,
+  Ed25519 or
   `sk-ssh-ed25519` only: an ECDSA, RSA, DSA or certificate line makes the list unusable) to
   `services/platform/config/deploy-retire-approvers.ts` in one reviewed commit (round 4). A key is its canonical key
   material, the 32 bytes with the sign bit masked, so a key and its negation are one person (round 7). A public key is

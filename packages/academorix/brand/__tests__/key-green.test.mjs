@@ -6,15 +6,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { KEY_GREEN, KEY_GREEN_COPIES } from "./key-green.ts";
-import { SPLASH_CSS } from "./splash.ts";
+import { KEY_GREEN, KEY_GREEN_COPIES } from "../key-green.ts";
+import { SPLASH_CSS } from "../splash.ts";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const repo = (p) => read(`../../../${p}`);
+const repo = (p) => read(`../../../../${p}`);
 
 /** Declarations per mode from tokens.css: light = `:root` / `.light` blocks, dark = light + `.dark`. */
 function declarations() {
-  const css = read("./tokens.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const css = read("../tokens.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const light = new Map();
   const dark = new Map();
   for (const [, head, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

@@ -11,9 +11,9 @@ import {
   toOklch,
   VENDORED_PRESETS,
   type ColorMode,
-} from "../src";
-import { cssVariables, MANAGED_VARS } from "../src/web";
-import { defs, randomInput, rng } from "./fixtures";
+} from "../../src";
+import { cssVariables, MANAGED_VARS } from "../../src/web";
+import { defs, randomInput, rng } from "../fixtures";
 
 /*
  * WCAG 1.4.11 for the one field look (docs/plans/radius-and-field-unification.md 2.1, 3.5; moved
@@ -28,7 +28,7 @@ import { defs, randomInput, rng } from "./fixtures";
 const MIN = 3;
 const MODES: readonly ColorMode[] = ["light", "dark"];
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-const roles = readFileSync(at("../css/roles.css"), "utf8");
+const roles = readFileSync(at("../../css/roles.css"), "utf8");
 
 describe("roles.css: the one field", () => {
   it("every field has a 1 px edge, in both themes", () => {
@@ -56,12 +56,12 @@ describe("roles.css: the one field", () => {
   });
 
   it("css/theme.css and css/native.css draw the same 1 px edge for the landing and the app (C4)", () => {
-    for (const file of ["../css/theme.css", "../css/native.css"]) {
+    for (const file of ["../../css/theme.css", "../../css/native.css"]) {
       const css = readFileSync(at(file), "utf8");
       expect(css, file).toContain("--field-border-width: 1px;");
       expect(css, file).not.toContain("--field-border-width: 0px;");
     }
-    const theme = readFileSync(at("../css/theme.css"), "utf8");
+    const theme = readFileSync(at("../../css/theme.css"), "utf8");
     expect(theme).not.toContain("--field-radius: var(--radius)");
   });
 });

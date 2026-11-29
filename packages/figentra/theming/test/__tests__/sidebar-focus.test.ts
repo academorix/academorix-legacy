@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
  * item; Pro's ring is a box-shadow too, so a focused current item draws both. The rule K1 guards
  * still holds in both directions: nothing roles.css sets on the current item may hide the ring.
  */
-const roles = readFileSync(new URL("../css/roles.css", import.meta.url), "utf8");
+const roles = readFileSync(new URL("../../css/roles.css", import.meta.url), "utf8");
 
 /** Innermost rules (selector, body) of the generated sheet; @media and @layer wrappers are skipped. */
 const rules = [...roles.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({

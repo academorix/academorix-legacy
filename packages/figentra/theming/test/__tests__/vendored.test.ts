@@ -3,20 +3,20 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { presetsFromCss, renderPresetJson } from "../src/build/presets-source";
-import { UPSTREAM_TO_PRODUCT } from "../src/presets/map";
-import { VENDORED_PRESETS } from "../src";
+import { presetsFromCss, renderPresetJson } from "../../src/build/presets-source";
+import { UPSTREAM_TO_PRODUCT } from "../../src/presets/map";
+import { VENDORED_PRESETS } from "../../src";
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string) => readFileSync(at(p), "utf8");
 
 describe("Property 10: vendored presets are faithful and clean (9.1, 9.3, 9.4)", () => {
-  const regenerated = presetsFromCss(read("../vendor/heroui/theme-presets.css"));
+  const regenerated = presetsFromCss(read("../../vendor/heroui/theme-presets.css"));
 
   it("regenerating from the vendored upstream is byte-identical (drift test)", () => {
     expect(regenerated.map((p) => p.id).sort()).toEqual(VENDORED_PRESETS.map((p) => p.id).sort());
     for (const p of regenerated)
-      expect(read(`../src/presets/generated/${p.id}.json`), p.id).toBe(renderPresetJson(p));
+      expect(read(`../../src/presets/generated/${p.id}.json`), p.id).toBe(renderPresetJson(p));
   });
 
   it("no radius or field-radius key in any preset file", () => {
@@ -31,8 +31,8 @@ describe("Property 10: vendored presets are faithful and clean (9.1, 9.3, 9.4)",
   it("no upstream product name in a generated file name, swatch name or app string", () => {
     const upstream = Object.keys(UPSTREAM_TO_PRODUCT).filter((k) => UPSTREAM_TO_PRODUCT[k] !== k);
     const names = [
-      ...readdirSync(at("../src/presets/generated")),
-      ...readdirSync(at("../assets/swatches")),
+      ...readdirSync(at("../../src/presets/generated")),
+      ...readdirSync(at("../../assets/swatches")),
     ];
     for (const u of upstream) for (const n of names) expect(n.toLowerCase()).not.toContain(u);
     // Shipped app sources and the shared catalogue never name an upstream preset.
@@ -47,13 +47,13 @@ describe("Property 10: vendored presets are faithful and clean (9.1, 9.3, 9.4)",
       return out;
     };
     const files = [
-      ...scan(at("../../../../apps/console/src/components/appearance")),
-      ...scan(at("../../../../apps/console/src/components/dashboard/settings")),
-      ...scan(at("../../../../apps/mobile/components/appearance")),
-      at("../../i18n/locales/en.json"),
-      at("../../i18n/locales/ar.json"),
-      at("../../i18n/locales/ru.json"),
-      at("../../analytics/src/core/events.ts"),
+      ...scan(at("../../../../../apps/console/src/components/appearance")),
+      ...scan(at("../../../../../apps/console/src/components/dashboard/settings")),
+      ...scan(at("../../../../../apps/mobile/components/appearance")),
+      at("../../../i18n/locales/en.json"),
+      at("../../../i18n/locales/ar.json"),
+      at("../../../i18n/locales/ru.json"),
+      at("../../../analytics/src/core/events.ts"),
     ].filter(existsSync);
     for (const f of files) {
       const text = readFileSync(f, "utf8").toLowerCase();
@@ -64,10 +64,10 @@ describe("Property 10: vendored presets are faithful and clean (9.1, 9.3, 9.4)",
 
 describe("licence-files (9.2)", () => {
   it("ships the Apache-2.0 text and a NOTICE with attribution and a modification statement", () => {
-    const licence = read("../LICENSES/heroui-presets-APACHE-2.0.txt");
+    const licence = read("../../LICENSES/heroui-presets-APACHE-2.0.txt");
     expect(licence).toContain("Apache License");
     expect(licence).toContain("NextUI Inc.");
-    const notice = read("../LICENSES/NOTICE");
+    const notice = read("../../LICENSES/NOTICE");
     expect(notice).toContain("HeroUI");
     expect(notice).toContain("NextUI Inc.");
     expect(notice).toMatch(/modified/i);
@@ -90,7 +90,7 @@ describe("literals (module-boundary factories rule)", () => {
           files.push(p);
       }
     };
-    walk(at("../src"));
+    walk(at("../../src"));
     const banned = [
       /academorix\.com/i,
       /"figentra"/i,

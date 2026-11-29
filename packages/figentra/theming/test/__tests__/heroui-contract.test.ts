@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { EXTRA_COLOUR_NAMES, GLASS_VARIABLE_NAMES, TOKEN_NAMES } from "../src";
+import { EXTRA_COLOUR_NAMES, GLASS_VARIABLE_NAMES, TOKEN_NAMES } from "../../src";
 
 /*
  * Gate: the contract with HeroUI (docs/standards/theming.md section 6; R1-38g).
@@ -57,14 +57,14 @@ const NOT_A_THEME_COLOUR: ReadonlySet<string> = new Set([
 ]);
 
 const consoleRequire = createRequire(
-  new URL("../../../../apps/console/package.json", import.meta.url),
+  new URL("../../../../../apps/console/package.json", import.meta.url),
 );
 const variablesPath = join(
   dirname(consoleRequire.resolve("@heroui/styles/package.json")),
   "dist/themes/default/variables.css",
 );
 const heroui = readFileSync(variablesPath, "utf8");
-const ours = readFileSync(new URL("../css/theme.css", import.meta.url), "utf8");
+const ours = readFileSync(new URL("../../css/theme.css", import.meta.url), "utf8");
 
 const names = (css: string) =>
   new Set([...css.matchAll(/^\s*--([a-z0-9-]+)\s*:/gm)].map((m) => m[1]!));

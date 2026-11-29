@@ -8,7 +8,7 @@ import {
   renderWebRolesCss,
   renderWebRolesFile,
   renderWebThemeCss,
-} from "../src/build/theme-css";
+} from "../../src/build/theme-css";
 import {
   BASE_RADIUS,
   BRAND_PRIMITIVES,
@@ -22,10 +22,10 @@ import {
   toOklch,
   VENDORED_PRESETS,
   type ColorMode,
-} from "../src";
-import { FIELD_FILL_MIN_DL } from "../src/core/derive";
-import { defs, randomInput, rng } from "./fixtures";
-import { CONSOLE_FONT_STACKS, VETTED_FONTS } from "./vetted-fonts";
+} from "../../src";
+import { FIELD_FILL_MIN_DL } from "../../src/core/derive";
+import { defs, randomInput, rng } from "../fixtures";
+import { CONSOLE_FONT_STACKS, VETTED_FONTS } from "../vetted-fonts";
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string) => readFileSync(at(p), "utf8");
@@ -33,20 +33,20 @@ const MODES: readonly ColorMode[] = ["light", "dark"];
 
 describe("one semantic theme for every app (drift)", () => {
   it("css/theme.css (console + landing) is the generator's output", () => {
-    expect(read("../css/theme.css")).toBe(renderWebThemeCss());
+    expect(read("../../css/theme.css")).toBe(renderWebThemeCss());
   });
 
   it("css/native.css (mobile) is the generator's output", () => {
-    expect(read("../css/native.css")).toBe(renderNativeThemeCss());
+    expect(read("../../css/native.css")).toBe(renderNativeThemeCss());
   });
 
   it("css/roles.css (console + Ops) is the generator's output", () => {
-    expect(read("../css/roles.css")).toBe(renderWebRolesFile(VETTED_FONTS, CONSOLE_FONT_STACKS));
+    expect(read("../../css/roles.css")).toBe(renderWebRolesFile(VETTED_FONTS, CONSOLE_FONT_STACKS));
   });
 
   it("web and native carry the same value for every token in both modes", () => {
-    const web = read("../css/theme.css");
-    const native = read("../css/native.css");
+    const web = read("../../css/theme.css");
+    const native = read("../../css/native.css");
     const [webLight, webDark] = web.split(/\n\.dark,/);
     const [nativeLight, nativeDark] = native.split("@variant dark");
     for (const [w, n, mode] of [
@@ -64,9 +64,9 @@ describe("one semantic theme for every app (drift)", () => {
 
   it("the apps consume the generated files", () => {
     for (const f of [
-      "../../../../apps/console/src/styles.css",
-      "../../../../apps/ops/src/styles.css",
-      "../../../../apps/landing/styles/globals.css",
+      "../../../../../apps/console/src/styles.css",
+      "../../../../../apps/ops/src/styles.css",
+      "../../../../../apps/landing/styles/globals.css",
     ])
       expect(read(f), f).toContain('@import "@academorix/theming/theme.css";');
     // The console, Ops and the landing import roles.css straight after theme.css (only comments
@@ -74,21 +74,21 @@ describe("one semantic theme for every app (drift)", () => {
     // question 3); the component language of 17 Nov (ui.md C4, C9: one field look, 4 px controls,
     // 6 px surfaces) moved it onto the one control look (d82314f104).
     for (const f of [
-      "../../../../apps/console/src/styles.css",
-      "../../../../apps/ops/src/styles.css",
-      "../../../../apps/landing/styles/globals.css",
+      "../../../../../apps/console/src/styles.css",
+      "../../../../../apps/ops/src/styles.css",
+      "../../../../../apps/landing/styles/globals.css",
     ])
       expect(read(f), f).toMatch(
         /@import "@academorix\/theming\/theme\.css";\s*(\/\*[\s\S]*?\*\/\s*)?@import "@academorix\/theming\/roles\.css";/,
       );
-    expect(read("../../../../apps/mobile/global.css")).toContain(
+    expect(read("../../../../../apps/mobile/global.css")).toContain(
       '@import "@academorix/theming/native.css";',
     );
   });
 
   it("web and mobile declare the same extra colours in both modes, and the apps declare none (R1-38b, rule 9)", () => {
-    const web = read("../css/theme.css");
-    const native = read("../css/native.css");
+    const web = read("../../css/theme.css");
+    const native = read("../../css/native.css");
     const [webLight, webDark] = web.split(/\n\.dark,/);
     const [nativeLight, nativeDark] = native.split("@variant dark");
     for (const [w, n, mode] of [
@@ -103,8 +103,8 @@ describe("one semantic theme for every app (drift)", () => {
         expect(n, `${mode} native --${name}`).toContain(`--${name}: var(--color-${name});`);
       }
     for (const f of [
-      "../../../../apps/console/src/styles.css",
-      "../../../../apps/ops/src/styles.css",
+      "../../../../../apps/console/src/styles.css",
+      "../../../../../apps/ops/src/styles.css",
     ]) {
       const css = read(f);
       for (const name of [
@@ -134,7 +134,7 @@ describe("one semantic theme for every app (drift)", () => {
   });
 
   it("brand primitives match @academorix/brand/tokens.css", () => {
-    const brand = read("../../../academorix/brand/tokens.css");
+    const brand = read("../../../../academorix/brand/tokens.css");
     for (const [name, value] of Object.entries(BRAND_PRIMITIVES))
       expect(brand, name).toContain(`--${name}: ${value};`);
   });

@@ -8,8 +8,8 @@ import {
   VENDORED_PRESETS,
   type TokenMap,
   type TokenName,
-} from "../src";
-import { defs, randomInput, rng } from "./fixtures";
+} from "../../src";
+import { defs, randomInput, rng } from "../fixtures";
 
 /*
  * The neutral band (owner, 19 Nov: "why is there a reddish background?"; lead: K approved). Grounds,
@@ -96,9 +96,9 @@ describe("neutral tokens stay in the warm band, never red to pink", () => {
   it("every shipped stylesheet's neutral tokens are inside the band (theme, brand, landing)", async () => {
     const { readFileSync } = await import("node:fs");
     const files = [
-      "../css/theme.css",
-      "../../../academorix/brand/tokens.css",
-      "../../../../apps/landing/styles/land.css",
+      "../../css/theme.css",
+      "../../../../academorix/brand/tokens.css",
+      "../../../../../apps/landing/styles/land.css",
     ];
     const bad: string[] = [];
     for (const f of files) {

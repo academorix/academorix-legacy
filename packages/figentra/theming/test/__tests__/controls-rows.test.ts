@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  * controls-clarifications.test.ts, which reads only the files on its own piece).
  */
 // controls-rows.css is this piece's file; controls.css (the first half) is read where present.
-const rules = ["../css/controls.css", "../css/controls-rows.css"]
+const rules = ["../../css/controls.css", "../../css/controls-rows.css"]
   .map((f) => new URL(f, import.meta.url))
   .filter((u) => existsSync(u))
   .map((u) => readFileSync(u, "utf8"))

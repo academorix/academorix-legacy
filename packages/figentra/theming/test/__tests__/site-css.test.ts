@@ -11,12 +11,12 @@ import { describe, expect, it } from "vitest";
  * console or Ops and a theme change reaches the site's parts.
  */
 
-const dir = new URL("../css/site/", import.meta.url);
+const dir = new URL("../../css/site/", import.meta.url);
 const sheets = readdirSync(dir)
   .filter((f) => f.endsWith(".css"))
   .sort();
 const read = (f: string) => readFileSync(new URL(f, dir), "utf8");
-const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as {
   exports: Record<string, unknown>;
 };
 

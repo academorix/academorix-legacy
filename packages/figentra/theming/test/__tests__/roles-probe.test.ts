@@ -8,10 +8,10 @@ import {
   HEROUI_PRO_RADIUS_RULES,
   HEROUI_RADIUS_RULES,
   type RadiusRole,
-} from "../src/build/radius-role-map";
-import { renderWebRolesFile } from "../src/build/theme-css";
-import { AVATAR_RADIUS, RADIUS_ROLES } from "../src";
-import { CONSOLE_FONT_STACKS, VETTED_FONTS } from "./vetted-fonts";
+} from "../../src/build/radius-role-map";
+import { renderWebRolesFile } from "../../src/build/theme-css";
+import { AVATAR_RADIUS, RADIUS_ROLES } from "../../src";
+import { CONSOLE_FONT_STACKS, VETTED_FONTS } from "../vetted-fonts";
 import {
   installedStylesheets,
   isNeutralRadius,
@@ -20,7 +20,7 @@ import {
   radiusDeclarations,
   splitSelectors,
   tailwindNode,
-} from "./css-rules";
+} from "../css-rules";
 
 /*
  * docs/plans/radius-and-field-unification.md 8.1: a probe of the built stylesheet. The console's
@@ -31,7 +31,7 @@ import {
  */
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-const consoleDir = at("../../../../apps/console/");
+const consoleDir = at("../../../../../apps/console/");
 const consoleRequire = createRequire(`${consoleDir}package.json`);
 
 /** The two calls of `@tailwindcss/node` the probe makes (the package is the console's, not ours). */
@@ -54,7 +54,7 @@ const VALUE: Record<RadiusRole, string | null> = {
 };
 
 describe("css/roles.css as written", () => {
-  const roles = readFileSync(at("../css/roles.css"), "utf8");
+  const roles = readFileSync(at("../../css/roles.css"), "utf8");
 
   it("is the generator's output", () => {
     expect(roles).toBe(renderWebRolesFile(VETTED_FONTS, CONSOLE_FONT_STACKS));

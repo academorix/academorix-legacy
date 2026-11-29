@@ -10,12 +10,12 @@ import { describe, expect, it } from "vitest";
 // The C look is one file split in two (controls.css, then controls-rows.css): read as one. The
 // rows half arrives in a later theme piece, so it is read only where it exists (a piece's test
 // reads the files on its own tip).
-const css = ["../css/controls.css", "../css/controls-rows.css"]
+const css = ["../../css/controls.css", "../../css/controls-rows.css"]
   .map((f) => new URL(f, import.meta.url))
   .filter((u) => existsSync(u))
   .map((u) => readFileSync(u, "utf8"))
   .join("\n");
-const native = readFileSync(new URL("../css/native.css", import.meta.url), "utf8");
+const native = readFileSync(new URL("../../css/native.css", import.meta.url), "utf8");
 const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 describe("controls.css follows L1 to L13", () => {

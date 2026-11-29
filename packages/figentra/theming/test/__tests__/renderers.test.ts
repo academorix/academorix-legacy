@@ -10,10 +10,10 @@ import {
   toOklch,
   contrastRatio,
   RuntimeApplyError,
-} from "../src";
-import { fontsCss } from "../src/build/fonts-css";
-import { toEmailPalette } from "../src/email";
-import { applyNativeTheme, NATIVE_TEXT_SIZES, toNativeVariables } from "../src/native";
+} from "../../src";
+import { fontsCss } from "../../src/build/fonts-css";
+import { toEmailPalette } from "../../src/email";
+import { applyNativeTheme, NATIVE_TEXT_SIZES, toNativeVariables } from "../../src/native";
 import {
   applyTheme,
   createThemeStorage,
@@ -25,8 +25,8 @@ import {
   prePaintScript,
   themeColor,
   type RootLike,
-} from "../src/web";
-import { defs, PRESET_IDS, randomInput, rng } from "./fixtures";
+} from "../../src/web";
+import { defs, PRESET_IDS, randomInput, rng } from "../fixtures";
 
 /** A fake documentElement that records what was applied. */
 function fakeRoot() {
@@ -200,7 +200,7 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
 
   it("the console's index.html inlines exactly this script", () => {
     const html = readFileSync(
-      fileURLToPath(new URL("../../../../apps/console/index.html", import.meta.url)),
+      fileURLToPath(new URL("../../../../../apps/console/index.html", import.meta.url)),
       "utf8",
     );
     const expected = prePaintScript({

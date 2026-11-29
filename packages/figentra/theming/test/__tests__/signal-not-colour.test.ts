@@ -15,8 +15,8 @@ import {
   VENDORED_PRESETS,
   type ColorMode,
   type TokenMap,
-} from "../src";
-import { defs, randomInput, rng } from "./fixtures";
+} from "../../src";
+import { defs, randomInput, rng } from "../fixtures";
 
 /*
  * R1-22: colour is never the only signal (docs/standards/ui.md; plan 14.1). Three things in the
@@ -26,9 +26,9 @@ import { defs, randomInput, rng } from "./fixtures";
 
 const MODES: readonly ColorMode[] = ["light", "dark"];
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-const roles = readFileSync(at("../css/roles.css"), "utf8");
-const theme = readFileSync(at("../css/theme.css"), "utf8");
-const brand = readFileSync(at("../../../academorix/brand/tokens.css"), "utf8");
+const roles = readFileSync(at("../../css/roles.css"), "utf8");
+const theme = readFileSync(at("../../css/theme.css"), "utf8");
+const brand = readFileSync(at("../../../../academorix/brand/tokens.css"), "utf8");
 
 const ratio = (t: TokenMap, fg: keyof TokenMap, bg: keyof TokenMap) =>
   contrastRatio(toOklch(t[fg]), toOklch(t[bg]), toOklch(t.background));

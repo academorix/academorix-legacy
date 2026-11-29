@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const roles = readFileSync(new URL("../css/roles.css", import.meta.url), "utf8");
+const roles = readFileSync(new URL("../../css/roles.css", import.meta.url), "utf8");
 
 describe("console look rules (generated roles.css)", () => {
   it("the sidebar rows keep the standard's 4 px gap", () => {

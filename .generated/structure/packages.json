@@ -8,10 +8,10 @@
     "src/testing/<name>-test-kit.ts": "test kits"
   },
   "summary": {
-    "packages": 17,
-    "moves": 536,
+    "packages": 19,
+    "moves": 556,
     "source": 321,
-    "tests": 212,
+    "tests": 232,
     "testKits": 3,
     "pinned": 40,
     "undecided": 0
@@ -637,6 +637,16 @@
           "from": "packages/academorix/api/src/workforce-board.ts",
           "to": "packages/academorix/api/src/academy/workforce-board.ts",
           "kind": "source"
+        }
+      ]
+    },
+    "packages/academorix/brand": {
+      "pinned": [],
+      "moves": [
+        {
+          "from": "packages/academorix/brand/key-green.test.mjs",
+          "to": "packages/academorix/brand/__tests__/key-green.test.mjs",
+          "kind": "test"
         }
       ]
     },
@@ -2720,7 +2730,103 @@
           "reason": "named in the exports map"
         }
       ],
-      "moves": []
+      "moves": [
+        {
+          "from": "packages/figentra/theming/test/console-look-rules.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/console-look-rules.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/controls-clarifications.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/controls-clarifications.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/controls-contrast.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/controls-contrast.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/controls-css.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/controls-css.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/controls-rows.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/controls-rows.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/field-contrast.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/field-contrast.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/font-cascade.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/font-cascade.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/glass.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/glass.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/heroui-contract.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/heroui-contract.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/neutral-band.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/neutral-band.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/renderers.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/renderers.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/roles-probe.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/roles-probe.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/selected-ring.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/selected-ring.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/semantic.drift.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/semantic.drift.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/sidebar-focus.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/sidebar-focus.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/signal-not-colour.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/signal-not-colour.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/site-css.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/site-css.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/surface-ladder.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/surface-ladder.test.ts",
+          "kind": "test"
+        },
+        {
+          "from": "packages/figentra/theming/test/vendored.test.ts",
+          "to": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+          "kind": "test"
+        }
+      ]
     },
     "packages/figentra/workflows": {
       "pinned": [

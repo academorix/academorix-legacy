@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { baselineTokens, contrastRatio, toOklch, type ColorMode, type Oklch } from "../src";
+import { baselineTokens, contrastRatio, toOklch, type ColorMode, type Oklch } from "../../src";
 
 /*
  * WCAG 1.4.11 for the key edges of css/controls.css (c-lists/console-revamp-theme-layer.md item
@@ -19,7 +19,7 @@ import { baselineTokens, contrastRatio, toOklch, type ColorMode, type Oklch } fr
 
 const MIN = 3;
 // The C look is one file split in two (controls.css, then controls-rows.css): read as one.
-const css = ["../css/controls.css", "../css/controls-rows.css"]
+const css = ["../../css/controls.css", "../../css/controls-rows.css"]
   .map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
   .join("\n");
 

@@ -12,8 +12,8 @@ import {
   type Oklch,
   type TenantThemeInput,
   type TokenMap,
-} from "../src";
-import { defs } from "./fixtures";
+} from "../../src";
+import { defs } from "../fixtures";
 
 /*
  * The selected / current ring (ui.md 5e "Selected / current", C2; owner test round 27 Nov 2026, CTO
@@ -34,7 +34,7 @@ import { defs } from "./fixtures";
  * weight or its mark fails here.
  */
 
-const css = readFileSync(new URL("../css/controls.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../css/controls.css", import.meta.url), "utf8");
 
 /** The `--name: value;` lines of the first block whose selector list starts with `head`. */
 function block(head: string): Record<string, string> {
@@ -189,10 +189,13 @@ describe("a colour preset keeps the selected segment pair (C2/C3, NOT_NEUTRAL)",
 
 /** The shared stylesheets in the order the console imports them, so a later rule wins. */
 const SHARED_CSS = ["roles.css", "controls.css", "controls-rows.css"]
-  .map((f) => readFileSync(new URL(`../css/${f}`, import.meta.url), "utf8"))
+  .map((f) => readFileSync(new URL(`../../css/${f}`, import.meta.url), "utf8"))
   .join("\n");
 const consoleSource = (path: string) =>
-  readFileSync(new URL(`../../../../apps/console/src/components/${path}`, import.meta.url), "utf8");
+  readFileSync(
+    new URL(`../../../../../apps/console/src/components/${path}`, import.meta.url),
+    "utf8",
+  );
 
 interface Rule {
   selector: string;

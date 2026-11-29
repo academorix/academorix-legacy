@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { baselineTokens, contrastRatio, toOklch, type TokenMap } from "../src";
+import { baselineTokens, contrastRatio, toOklch, type TokenMap } from "../../src";
 
 /*
  * The surface ladder (owner request, lead approved, 19 Nov 2026; docs/standards/ui.md "Surfaces").
@@ -54,7 +54,7 @@ describe("the ground and the surface (measured)", () => {
 });
 
 describe("surfaces.css: Card and Table by default", () => {
-  const css = readFileSync(new URL("../css/surfaces.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../css/surfaces.css", import.meta.url), "utf8");
   const rule = (selector: string): string => {
     const at = css.indexOf(`${selector} {`);
     expect(at, `a rule for ${selector}`).toBeGreaterThan(-1);

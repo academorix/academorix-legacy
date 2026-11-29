@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { installedStylesheets } from "./css-rules";
+import { installedStylesheets } from "../css-rules";
 
 /*
  * css/controls.css (the C look, rules C1 to C10) styles the library's own parts and states. Every
@@ -12,7 +12,7 @@ import { installedStylesheets } from "./css-rules";
  */
 
 // The C look is one file split in two (controls.css, then controls-rows.css): read as one.
-const controls = ["../css/controls.css", "../css/controls-rows.css"]
+const controls = ["../../css/controls.css", "../../css/controls-rows.css"]
   .map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
   .join("\n")
   .replace(/\/\*[\s\S]*?\*\//g, "");

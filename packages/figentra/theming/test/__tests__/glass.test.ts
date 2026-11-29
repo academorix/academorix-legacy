@@ -15,7 +15,7 @@ import {
   mixOklab,
   toOklch,
   type ColorMode,
-} from "../src";
+} from "../../src";
 
 /*
  * The glass of the floating tier (docs/standards/ui.md 5e "Glass, on the floating tier only"; mockup
@@ -35,9 +35,9 @@ import {
  */
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-const theme = read("../css/theme.css");
-const native = read("../css/native.css");
-const roles = read("../css/roles.css");
+const theme = read("../../css/theme.css");
+const native = read("../../css/native.css");
+const roles = read("../../css/roles.css");
 const MODES: readonly ColorMode[] = ["light", "dark"];
 
 const webBlocks = (): Record<ColorMode, string> => {
@@ -235,7 +235,7 @@ describe("text on glass", () => {
  * token, which is text on its own solid fill (`bg-accent text-accent-foreground`), never on the glass.
  */
 describe("the text colours glass parts draw", () => {
-  const repo = fileURLToPath(new URL("../../../../", import.meta.url));
+  const repo = fileURLToPath(new URL("../../../../../", import.meta.url));
   const ROOTS = ["apps/console/src", "apps/ops/src", "apps/oversight/src"];
   /** A string literal that holds the class `glass`, or a stylesheet's `@apply glass`. */
   const WRITES_GLASS = /["'`](?:[^"'`\n]*\s)?glass(?:\s[^"'`\n]*)?["'`]|@apply glass\b/;

@@ -205,7 +205,7 @@ export async function after({ root, dry, moves, changed = [] }) {
           report.push(`    ${f}:${l.line}  ${l.was}  ->  ${l.now}`);
     } else writeFileSync(path, next);
   }
-  // The placement table (tools/scripts/data/product-units.json) and the two per-folder tables (policy/cast-baseline.json,
+  // The placement table (tools/scripts/data/product-units.json) and the two per-folder tables (.generated/cast-baseline.json,
   // docs/api/measures.json) are re-keyed by the pass above. The product map is generated from the tree and the placement
   // table, so its own tool makes it again (after the table), never a hand edit.
   const regen = [["tools/scripts/data/product-map.json", "tools/scripts/product-map.mjs"]];

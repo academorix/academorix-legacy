@@ -172,7 +172,7 @@ test("a package name is renamed only when it follows @academorix/<folder>", () =
 test("JSON keys are renamed and a sorted table stays sorted; JSON it cannot write back is left to the text rewrite", () => {
   const table =
     JSON.stringify({ "apps/console": 1, "apps/mobile": 2, "apps/web": 3 }, null, 1) + "\n";
-  const out = rewriteJson(table, renames, "policy/cast-baseline.json");
+  const out = rewriteJson(table, renames, ".generated/cast-baseline.json");
   assert.deepEqual(Object.keys(JSON.parse(out.text)), [
     "apps/console",
     "apps/landing",

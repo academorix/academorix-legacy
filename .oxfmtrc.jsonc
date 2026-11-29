@@ -29,7 +29,7 @@
     "docs/api/*.json",
     "docs/privacy/*.json",
     "tools/scripts/data/product-map.json",
-    "policy/cast-baseline.json",
+    ".generated/**",
     "apps/e2e/api/report/**",
     "apps/pitch/public/**",
     // the sites v3 stylesheet is committed minified (a bundled asset, like apps/pitch/public)

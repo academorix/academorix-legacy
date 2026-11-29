@@ -302,7 +302,7 @@ function InstallSteps({ q }: { q: AddOnInstallQuoteView }) {
               in both themes), its glyph in the illustration primary, one inset ring. */}
           <span
             aria-hidden
-            className="dark inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-app-tile)] bg-(--illustration-panel) text-(--illustration-primary) ring-1 ring-(--illustration-primary)/35 ring-inset"
+            className="dark inline-flex size-11 shrink-0 items-center justify-center rounded-surface bg-(--illustration-panel) text-(--illustration-primary) ring-1 ring-(--illustration-primary)/35 ring-inset"
           >
             <CategoryIcon className="size-6" />
           </span>
@@ -489,7 +489,7 @@ function PriceBlock({ q, price }: { q: AddOnInstallQuoteView; price: PriceParts 
       </h3>
       {big ? (
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-heading text-3xl tabular-nums">{formatMoney(big)}</span>
+          <span className="type-title tabular-nums">{formatMoney(big)}</span>
           <span className="type-small text-muted">{periodLine}</span>
         </p>
       ) : null}

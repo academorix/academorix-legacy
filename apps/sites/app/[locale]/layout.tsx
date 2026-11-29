@@ -33,14 +33,6 @@ const V2_STYLESHEET = "/v3/site.css?v=1";
  * so a page loads the fonts and type rules of its own script and no other.
  */
 
-/**
- * Whether the DevTools warning carries the Academorix mark: every site and holding page says "Powered
- * by Academorix" today (frame.tsx, hub.tsx), and the site's server data carries no white-label signal
- * yet, so every site is branded. A white-label academy passes `brand={false}` (the warning only) once
- * `/sites/resolve` answers that signal; it is never worked out here (ACA-2865).
- */
-const NOTICE_BRANDED = true;
-
 /** The one root layout: `<html lang dir>` in the visited language, the academy's brand colour. */
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
@@ -132,7 +124,7 @@ function RevampedRoot({
         ))}
         {children}
         <RouteEffects locale={locale} />
-        <ConsoleNotice brand={NOTICE_BRANDED} locale={locale} />
+        <ConsoleNotice locale={locale} />
       </body>
     </html>
   );
@@ -228,7 +220,7 @@ export default async function SiteRootLayout({ children, params }: Props) {
     <html dir={dirFor(locale)} lang={locale} style={style}>
       <body>
         {children}
-        <ConsoleNotice brand={NOTICE_BRANDED} locale={locale} />
+        <ConsoleNotice locale={locale} />
       </body>
     </html>
   );

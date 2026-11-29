@@ -214,6 +214,31 @@ describe("single sign-on (OIDC, end to end)", () => {
     expect(testPassed).toBe(true);
   });
 
+  it("stores the attribute map, group reach and test steps as values SQL reads (ACA-2640)", async () => {
+    // Bound as JSON text straight to jsonb they were stored as jsonb strings; now they are an
+    // object, an object and an array, read by key in SQL.
+    const conn = await db.queryRow<{
+      map_kind: string;
+      steps_kind: string;
+      email: string | null;
+      first_step: string | null;
+    }>`
+      SELECT jsonb_typeof(attribute_map) AS map_kind, jsonb_typeof(last_test_steps) AS steps_kind,
+             attribute_map->>'email' AS email, last_test_steps->0->>'step' AS first_step
+      FROM sso_connections WHERE realm_id = ${A.id}`;
+    expect(conn).toEqual({
+      map_kind: "object",
+      steps_kind: "array",
+      email: "email",
+      first_step: "reachable",
+    });
+    const groups = await db.queryAll<{ group_name: string; kind: string; ids: string | null }>`
+      SELECT g.group_name, jsonb_typeof(g.reach) AS kind, jsonb_typeof(g.reach->'academyIds') AS ids
+      FROM sso_group_roles g JOIN sso_connections c ON c.id = g.connection_id
+      WHERE c.realm_id = ${A.id}`;
+    expect(groups).toEqual([{ group_name: "Coaches", kind: "object", ids: "null" }]);
+  });
+
   it("signs a new person in just in time with the mapped role, once", async () => {
     const { verified } = await signIn({
       sub: "u-1",

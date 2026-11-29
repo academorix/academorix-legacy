@@ -23394,6 +23394,8 @@
   "scope.team.other": "Equipes",
   "setting.ai.academy.features": "Recursos de IA da academia",
   "setting.ai.academy.features.description": "Áreas da IA da Academorix ativadas para todos nesta academia.",
+  "setting.ai.academy.tools": "Ferramentas para assistentes externos",
+  "setting.ai.academy.tools.description": "Quais ferramentas da Academorix os assistentes externos (Claude, ChatGPT e outros) podem usar nesta academia.",
   "setting.ai.credits.memberCap": "Créditos de IA por membro a cada mês",
   "setting.ai.credits.memberCap.description": "Quantos créditos de IA cada membro pode usar em um mês do calendário, ou 0 para nenhum limite por membro. Você pode definir outro número para um membro. Créditos comprados nunca aumentam esse limite.",
   "setting.ai.academyKey.anthropic": "Sua própria chave da API do Claude",

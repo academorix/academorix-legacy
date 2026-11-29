@@ -10,7 +10,7 @@ import {
 
 /*
  * Threats PI and EX (docs/security/threat-model-ai-surface.md): the gate every tool result passes
- * before the model reads it, in the chat agent (agent/turn.ts) and the MCP server (mcp.ts).
+ * before the model reads it, in the chat agent (agent/turn.ts) and the MCP server (mcp/billing-tools.ts, mcp/agent-tools.ts).
  */
 
 describe("free text written by others never reaches the model", () => {

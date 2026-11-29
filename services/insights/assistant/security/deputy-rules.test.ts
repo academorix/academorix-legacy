@@ -13,7 +13,7 @@ import {
 
 /*
  * Threats CD and TI (docs/security/threat-model-ai-surface.md). The OAuth server (ACA-2714), grants
- * v2 (ACA-2716) and the MCP module (ACA-2725) build on these rules; mcp.ts applies the argument
+ * v2 (ACA-2716) and the MCP module (ACA-2725, mcp/) build on these rules; mcp/server.ts applies the argument
  * rule today.
  */
 

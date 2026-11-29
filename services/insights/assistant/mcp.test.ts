@@ -10,7 +10,7 @@ import { BOOKING_NOT_FOUND, cancelSubject, runCancel } from "./agent/tools/billi
 import { canonicalArgs } from "./confirm-rule";
 import { consumeConfirmation, issueConfirmation, pressConfirmation } from "./confirmations";
 import { AI_CONSENT_MISSING } from "./ai-consent";
-import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp";
+import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp/legacy";
 import { ARGUMENT_REFUSED } from "./security/deputy-rules";
 import { flagStoreUnreachableForTest } from "../../platform/config/store";
 

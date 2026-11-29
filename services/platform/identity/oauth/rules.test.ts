@@ -303,16 +303,23 @@ describe("audience binding (RFC 8707)", () => {
     ).toBe("wrong_resource");
   });
 
-  it("the resources are the MCP endpoint and its own host", () => {
+  it("the resources are the MCP server's own host first, then its endpoint on the API", () => {
     expect(
       oauthResources({
         apiBaseUrl: "https://api.academorix.com/",
         sessionCookieDomain: "academorix.com",
       }),
-    ).toEqual(["https://api.academorix.com/assistant/mcp", "https://mcp.academorix.com/mcp"]);
+    ).toEqual(["https://mcp.academorix.com/mcp", "https://api.academorix.com/mcp"]);
     expect(
       oauthResources({ apiBaseUrl: "http://127.0.0.1:4000", sessionCookieDomain: "" }),
-    ).toEqual(["http://127.0.0.1:4000/assistant/mcp"]);
+    ).toEqual(["http://127.0.0.1:4000/mcp"]);
+    // ACA-2725: the session endpoint never takes an OAuth token (ACA-2726 retires it).
+    expect(
+      oauthResources({
+        apiBaseUrl: "https://api.academorix.com",
+        sessionCookieDomain: "academorix.com",
+      }),
+    ).not.toContain("https://api.academorix.com/assistant/mcp");
   });
 });
 

@@ -20419,6 +20419,8 @@
   "scope.team.other": "ٹیمیں",
   "setting.ai.academy.features": "اکیڈمی کے AI فیچرز",
   "setting.ai.academy.features.description": "Academorix AI کے وہ حصے جو اس اکیڈمی میں سب کے لیے آن ہیں۔",
+  "setting.ai.academy.tools": "بیرونی معاونین کے ٹولز",
+  "setting.ai.academy.tools.description": "اس اکیڈمی میں بیرونی معاون (Claude، ChatGPT اور دیگر) کون سے Academorix ٹولز استعمال کر سکتے ہیں۔",
   "setting.ai.credits.memberCap": "ہر رکن کے لیے ماہانہ AI کریڈٹس",
   "setting.ai.credits.memberCap.description": "ہر رکن ایک کیلنڈر مہینے میں کتنے AI کریڈٹس استعمال کر سکتا ہے، یا 0 اگر رکن کے لیے کوئی حد نہ ہو۔ آپ کسی ایک رکن کے لیے الگ تعداد مقرر کر سکتے ہیں۔ خریدے گئے کریڈٹس اس حد کو نہیں بڑھاتے۔",
   "setting.ai.academyKey.anthropic": "آپ کی اپنی Claude API کلید",

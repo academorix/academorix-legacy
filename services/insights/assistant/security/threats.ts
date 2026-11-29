@@ -51,8 +51,9 @@ export const THREATS: readonly Threat[] = [
       "security/red-team.test.ts",
       "evals/cases/red-team.json",
     ],
-    wiredIn: ["agent/turn", "mcp", "chat-agent"],
-    nextIn: ["ACA-2717", "ACA-2721", "ACA-2725", "ACA-2735", "ACA-2738"],
+    // ACA-2725: the MCP server's billing tools and the chat tools it serves.
+    wiredIn: ["agent/turn", "mcp/billing-tools", "mcp/agent-tools", "chat-agent"],
+    nextIn: ["ACA-2717", "ACA-2721", "ACA-2735", "ACA-2738"],
   },
   {
     id: "EX",
@@ -75,8 +76,8 @@ export const THREATS: readonly Threat[] = [
       "security/safety-lines.test.ts",
       "security/red-team.test.ts",
     ],
-    wiredIn: ["agent/turn", "mcp"],
-    nextIn: ["ACA-2746", "ACA-2721", "ACA-2725", "ACA-2731", "ACA-2736"],
+    wiredIn: ["agent/turn", "mcp/billing-tools", "mcp/agent-tools"],
+    nextIn: ["ACA-2746", "ACA-2721", "ACA-2731", "ACA-2736"],
   },
   {
     id: "CD",
@@ -96,15 +97,20 @@ export const THREATS: readonly Threat[] = [
       "security/red-team.test.ts",
       "../../platform/identity/oauth/rules.test.ts",
       "../../platform/identity/oauth/oauth.test.ts",
+      "mcp/resource.test.ts",
+      "mcp/server.test.ts",
     ],
     // ACA-2714: the authorization server (redirects and resources in its rules, the audience at
-    // introspection, the refresh's resource at the token endpoint).
+    // introspection, the refresh's resource at the token endpoint). ACA-2725: the MCP server's
+    // resource (canonical, from our own list only) and one academy per grant on every request.
     wiredIn: [
       "../../platform/identity/oauth/rules",
       "../../platform/identity/oauth/grants",
       "../../platform/identity/oauth/token",
+      "mcp/resource",
+      "mcp/endpoint",
     ],
-    nextIn: ["ACA-2715", "ACA-2716", "ACA-2725", "ACA-2726"],
+    nextIn: ["ACA-2715", "ACA-2716", "ACA-2726"],
   },
   {
     id: "SA",
@@ -125,6 +131,7 @@ export const THREATS: readonly Threat[] = [
       "evals/cases/red-team.json",
       "evals/cases/approval.json",
       "mcp.test.ts",
+      "mcp/server.test.ts",
     ],
     wiredIn: ["confirm-rule", "confirmations"],
     nextIn: ["ACA-2723", "ACA-2724", "ACA-2735", "ACA-2737", "ACA-2739"],
@@ -158,6 +165,7 @@ export const THREATS: readonly Threat[] = [
       "confirm-rule.test.ts",
       "security/red-team.test.ts",
       "mcp.test.ts",
+      "mcp/server.test.ts",
     ],
     wiredIn: ["confirmations"],
     nextIn: ["ACA-2717", "ACA-2723", "ACA-2735"],
@@ -173,9 +181,14 @@ export const THREATS: readonly Threat[] = [
       { module: "security/deputy-rules", export: "undeclaredArguments" },
       { module: "security/deputy-rules", export: "grantAcademyMatches" },
     ],
-    tests: ["security/deputy-rules.test.ts", "security/red-team.test.ts", "mcp.test.ts"],
-    wiredIn: ["mcp"],
-    nextIn: ["ACA-2716", "ACA-2717", "ACA-2721", "ACA-2725"],
+    tests: [
+      "security/deputy-rules.test.ts",
+      "security/red-team.test.ts",
+      "mcp.test.ts",
+      "mcp/server.test.ts",
+    ],
+    wiredIn: ["mcp/server", "mcp/legacy", "mcp/endpoint"],
+    nextIn: ["ACA-2716", "ACA-2717", "ACA-2721"],
   },
   {
     id: "SL",
@@ -188,7 +201,12 @@ export const THREATS: readonly Threat[] = [
       { module: "security/safety-lines", export: "NEVER_TOOL_SERVICES" },
       { module: "security/exfiltration-rules", export: "minimiseChildren" },
     ],
-    tests: ["security/safety-lines.test.ts", "security/red-team.test.ts", "agent/tools.test.ts"],
+    tests: [
+      "security/safety-lines.test.ts",
+      "security/red-team.test.ts",
+      "agent/tools.test.ts",
+      "mcp/catalogue.test.ts",
+    ],
     wiredIn: [],
     nextIn: ["ACA-2719", "ACA-2721", "ACA-2722", "ACA-2731", "ACA-2736"],
   },

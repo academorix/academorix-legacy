@@ -1254,6 +1254,15 @@ export const CAPABILITY_FLAGS = {
    * token and refresh for that academy is refused at once (threat model R-6).
    */
   "ai.oauth": offEverywhere("Academorix AI: outside assistants connect with OAuth", true),
+  /**
+   * The MCP server for outside assistants at mcp.<apex>/mcp (ACA-2725,
+   * services/insights/assistant/mcp): Claude, ChatGPT, Cursor and Codex call every role's tools
+   * with an OAuth token for that resource. Off in every environment and out of every all-on list;
+   * staging turns it on for the demo academy only (a tenant override). Production also stays dark
+   * in code (`MCP_SERVER_ON`) until the switch-on gates (Oryx live, legal v1.0.2, the role-gate
+   * fixes, the privacy sign-off). Read on every message: off = 403 for that academy at once.
+   */
+  "ai.mcp.server": offEverywhere("Academorix AI: MCP server for outside assistants", true),
   /** Persona additions (§2, phase 4 column): one switch per persona. */
   "ai.personas.coach": onFromLaunch("Academorix AI: coach additions (phase 4)", true),
   "ai.personas.family": onFromLaunch("Academorix AI: family additions (phase 4)", true),

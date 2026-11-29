@@ -515,7 +515,7 @@ export const AI_CONNECTOR_SCOPES: readonly AiConnectorScope[] = [
 /** A grant lasts this long, then the person connects again. */
 export const AI_CONNECTOR_GRANT_DAYS = 90;
 
-/** The billing MCP tools (services/insights/assistant/mcp.ts) → the scope each needs. */
+/** The billing MCP tools (services/insights/assistant/mcp/billing-tools.ts) → the scope each needs. */
 export const AI_CONNECTOR_TOOL_SCOPE: Readonly<Record<string, AiConnectorScope>> = {
   child_balances: "billing.read",
   explain_charges: "billing.read",

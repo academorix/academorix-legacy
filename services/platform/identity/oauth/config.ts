@@ -15,9 +15,11 @@ import type { EnvConfig } from "../../../lib/env-config";
  *
  * Local runs and `encore test` have no Worker in front: there the issuer is the API itself.
  *
- * The audiences (RFC 8707) are the MCP server's resource addresses: today's endpoint on the API
- * (`/assistant/mcp`) and its own host once ACA-2725 moves it (`mcp.<apex>/mcp`). A token names
- * exactly one of them and is refused everywhere else, the rest of the API included.
+ * The audiences (RFC 8707) are the MCP server's resource addresses (ACA-2725,
+ * services/insights/assistant/mcp/): its own host `mcp.<apex>/mcp`, where the environment has an
+ * apex, and the same endpoint on the API (`<api>/mcp`: local runs, `encore test`, staging). A token
+ * names exactly one of them and is refused everywhere else, the rest of the API included. The
+ * session endpoint `/assistant/mcp` never takes these tokens (ACA-2726 retires it).
  */
 
 /** The environments whose machine endpoints (metadata, registration, keys) answer at all. */
@@ -48,12 +50,13 @@ export function oauthIssuer(env: Pick<EnvConfig, "name" | "authUrl" | "apiBaseUr
 export const authorizationEndpoint = (env: Pick<EnvConfig, "authUrl">): string =>
   `${trim(env.authUrl)}/oauth/authorize`;
 
-/** The resources a token may be issued for, primary first. */
+/** The resources a token may be issued for, primary first (the MCP host where there is one). */
 export function oauthResources(
   env: Pick<EnvConfig, "apiBaseUrl" | "sessionCookieDomain">,
 ): string[] {
-  const out = [`${trim(env.apiBaseUrl)}/assistant/mcp`];
+  const out: string[] = [];
   if (env.sessionCookieDomain) out.push(`https://mcp.${env.sessionCookieDomain}/mcp`);
+  out.push(`${trim(env.apiBaseUrl)}/mcp`);
   return out;
 }
 

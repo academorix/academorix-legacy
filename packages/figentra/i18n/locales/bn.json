@@ -20025,6 +20025,8 @@
   "ops.tenants.title": "একাডেমি",
   "setting.ai.academy.features": "একাডেমির AI ফিচার",
   "setting.ai.academy.features.description": "এই একাডেমির সবার জন্য চালু থাকা Academorix AI-এর ক্ষেত্রগুলো।",
+  "setting.ai.academy.tools": "বাইরের সহকারীদের টুল",
+  "setting.ai.academy.tools.description": "এই একাডেমিতে বাইরের সহকারীরা (Claude, ChatGPT ও অন্যান্য) কোন Academorix টুল ব্যবহার করতে পারবে।",
   "setting.ai.credits.memberCap": "প্রতি সদস্যের মাসিক AI ক্রেডিট",
   "setting.ai.credits.memberCap.description": "প্রতিটি সদস্য এক ক্যালেন্ডার মাসে কতগুলো AI ক্রেডিট ব্যবহার করতে পারেন, অথবা সদস্যপ্রতি কোনো সীমা না চাইলে 0। কোনো একজন সদস্যের জন্য আলাদা সংখ্যা দিতে পারেন। কেনা ক্রেডিট এই সীমা কখনো বাড়ায় না।",
   "setting.ai.academyKey.anthropic": "আপনার নিজস্ব Claude API কী",

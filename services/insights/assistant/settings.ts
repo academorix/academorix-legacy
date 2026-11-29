@@ -8,6 +8,8 @@ import {
 } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
+import { DEFAULT_ACADEMY_TOOL_POLICY, validateAcademyToolPolicy } from "./mcp/catalogue";
+
 /*
  * assistant's settings (spec 049 Definitions File: data and pure validators only, never an Encore
  * primitive; the Settings Service's registry and `pnpm settings:gen` import it).
@@ -34,6 +36,10 @@ import { defineSettings } from "@academorix/settings";
  *
  *   ai.academy.features      the academy's AI ceiling: chat & page drafts, family billing help,
  *                            Studio drafts, scheduled briefs, web search, UI tools, guides (§14)
+ *   ai.academy.tools         the MCP server's tool switch for outside assistants (ACA-2725,
+ *                            mcp/tool-policy.ts): `{ on, off }`: generated tools the academy
+ *                            switched on (off by default, ADR 0054) and hand-written ones it
+ *                            switched off; read on every message
  *   stories.autoPublishScoreCards   auto stories (plan ai-full-scope §17, read by
  *                            stories/generator.ts): a score card with no child in it (no tag, no
  *                            photo, no name) posts to the team's community stories without waiting
@@ -62,6 +68,8 @@ export const PREFERENCE_KEYS = {
 
 /** The academy's AI ceiling (tenant scope). */
 export const ACADEMY_FEATURES_KEY = "ai.academy.features";
+/** The academy's tool switch for outside assistants (tenant scope, ACA-2725). */
+export const ACADEMY_TOOLS_KEY = "ai.academy.tools";
 
 const oneOf =
   (allowed: readonly string[], what: string) =>
@@ -235,6 +243,24 @@ export default defineSettings("assistant", {
     },
     keywords: ["ai", "academy", "features", "web search", "studio", "briefs"],
     order: 8,
+    ui: { customPage: "sidekick" },
+  },
+  [ACADEMY_TOOLS_KEY]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "academy",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "json",
+    default: DEFAULT_ACADEMY_TOOL_POLICY,
+    validate: validateAcademyToolPolicy,
+    i18n: {
+      label: "setting.ai.academy.tools",
+      description: "setting.ai.academy.tools.description",
+    },
+    keywords: ["ai", "academy", "tools", "mcp", "claude", "chatgpt", "outside assistants"],
+    order: 10,
     ui: { customPage: "sidekick" },
   },
   "stories.autoPublishScoreCards": {

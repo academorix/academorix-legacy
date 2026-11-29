@@ -1,7 +1,7 @@
 /*
  * Threats CD (confused deputy) and TI (tenant injection), docs/security/threat-model-ai-surface.md.
  * Pure rules the OAuth server (ACA-2714, identity/oauth), the grants (ACA-2716) and the MCP server
- * (ACA-2725, today's mcp.ts) apply:
+ * (ACA-2725, mcp/) apply:
  *
  * - a token is audience-bound (RFC 8707): exactly one audience, our canonical resource URI, so a
  *   token minted for another resource is refused here and ours is useless anywhere else;

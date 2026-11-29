@@ -1,0 +1,163 @@
+import { AI_TOOL_PERMISSION, formatMoney } from "@academorix/domain";
+import { z } from "zod";
+
+import type { AuthData } from "../../../lib/auth-data";
+import { profileOf } from "../agent/profile";
+import { toolsFor } from "../agent/tools";
+import { UNKNOWN_HANDLE } from "../agent/turn";
+import type { ApprovalPreview, ReadTool, ToolContext, WriteTool } from "../agent/types";
+import { agentWrites, personaFlags } from "../chat-agent";
+import { aiPermissionsFor } from "../permissions";
+import { APPROVE_IN_ACADEMORIX } from "../security/approval-source";
+import { guardModelFacts } from "../security/tool-output";
+import { mcpDescription, mcpInputSchema, structured, toolTitle } from "./agent-tools-rule";
+import { askToConfirm, isBillingTool, mcpApproval, waitingResult } from "./billing-tools";
+import { agentToolEligible, MCP_AGENT_TOOL_SCOPE, type McpToolDef } from "./catalogue";
+import { resolveHandles, sealHandles, type HandleOwner } from "./handles";
+import { toolError, toolText, type ToolResult } from "./protocol";
+
+/*
+ * Every role's tools for outside assistants (ACA-2725): the chat agent's own tools, the same
+ * objects the in-app Assistant runs (agent/tools), offered by the same rules (`toolsFor`: the
+ * person's grants, their persona flags, `ai.agent.writeTools`, their AI permissions), then narrowed
+ * to the ones with a connector scope and off the never list (catalogue.ts). Nothing is copied: a
+ * fix to a chat tool is a fix here.
+ *
+ * A read runs as the person and answers its allow-listed model facts, with records named by sealed
+ * handles (handles.ts) and through `guardModelFacts`. A write previews as the person and parks a
+ * single-use confirmation in the store the chat's approval card uses (confirmations.ts), bound to
+ * this tool, these exact arguments and the resolved write; it runs only after the person approved
+ * it from a control the model can't operate, exactly as the billing writes do (billing-tools.ts).
+ */
+
+type Caller = AuthData & { tenantID: string; userID: string };
+
+type RunnableTool = ReadTool | WriteTool;
+
+/** An adapted tool: its catalogue definition and the chat tool behind it. */
+export interface AgentMcpTool {
+  def: McpToolDef;
+  tool: RunnableTool;
+}
+
+const LOCALE = "en";
+
+function jsonSchemaOf(tool: RunnableTool): unknown {
+  try {
+    return z.toJSONSchema(tool.input, { io: "input", unrepresentable: "any" });
+  } catch {
+    return { type: "object", properties: {} };
+  }
+}
+
+/** The definition of one eligible chat tool, or null (no AI permission for it: never offered). */
+export function adaptAgentTool(tool: RunnableTool): AgentMcpTool | null {
+  const scope = Object.hasOwn(MCP_AGENT_TOOL_SCOPE, tool.name)
+    ? MCP_AGENT_TOOL_SCOPE[tool.name]
+    : undefined;
+  const permission = Object.hasOwn(AI_TOOL_PERMISSION, tool.name)
+    ? AI_TOOL_PERMISSION[tool.name]
+    : undefined;
+  if (!scope || !permission || !agentToolEligible(tool.name)) return null;
+  const write = tool.kind === "write";
+  return {
+    tool,
+    def: {
+      name: tool.name,
+      title: toolTitle(tool.name),
+      description: mcpDescription(tool.description, write),
+      inputSchema: mcpInputSchema(jsonSchemaOf(tool), write),
+      annotations: write
+        ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+        : { readOnlyHint: true, openWorldHint: false },
+      kind: write ? "write" : "read",
+      scope,
+      permission,
+      audiences: tool.audiences,
+      optIn: false,
+    },
+  };
+}
+
+/**
+ * The chat tools this person is offered, adapted. The billing tools are served by their
+ * hand-written MCP versions (record ids, not handles), so their chat twins are left out.
+ */
+export async function agentToolsFor(a: Caller): Promise<AgentMcpTool[]> {
+  const profile = profileOf(a);
+  const personas = await personaFlags(a, profile);
+  const writes = await agentWrites(a, profile, personas);
+  const allowed = (await aiPermissionsFor(a))?.allowed ?? null;
+  const offered = toolsFor(a, profile, writes, {
+    studio: false,
+    video: false,
+    videoAsk: false,
+    allowed,
+    personas,
+  });
+  const out: AgentMcpTool[] = [];
+  for (const t of offered) {
+    if (t.kind === "ui" || isBillingTool(t.name)) continue;
+    const adapted = adaptAgentTool(t);
+    if (adapted) out.push(adapted);
+  }
+  return out;
+}
+
+const messageOf = (e: unknown): string => (e instanceof Error ? e.message : "The request failed");
+
+/** A preview as text: the server's title, lines and amount (never the model's words). */
+function previewText(p: ApprovalPreview): string {
+  const amount = p.amount ? [formatMoney(p.amount)] : [];
+  return [p.title, ...p.lines, ...amount].join("\n");
+}
+
+/**
+ * One call of an adapted chat tool, as the person. Product errors become a tool error (the client
+ * may correct the call); nothing here throws for a refused input.
+ */
+export async function callAgentTool(
+  a: Caller,
+  owner: HandleOwner,
+  t: AgentMcpTool,
+  args: Record<string, unknown>,
+): Promise<ToolResult> {
+  const input = Object.fromEntries(Object.entries(args).filter(([k]) => k !== "confirmationToken"));
+  const resolved = await resolveHandles(owner, input);
+  if (!resolved.ok)
+    return toolError(
+      resolved.reason === "unknown_handle"
+        ? UNKNOWN_HANDLE
+        : "Too many records in one call: name at most 50.",
+    );
+  const parsed = z.safeParse(t.tool.input, resolved.input);
+  if (!parsed.success) return toolError(`Invalid input for ${t.def.name}.`);
+  const ctx: ToolContext = { handles: resolved.handles, locale: LOCALE };
+  const answer = async (model: unknown): Promise<ToolResult> => {
+    const facts = guardModelFacts(
+      await sealHandles(owner, resolved.handles, resolved.sealed, model),
+    ).value;
+    return toolText(JSON.stringify(facts), structured(facts));
+  };
+  try {
+    if (t.tool.kind === "read") {
+      const out = await t.tool.run(parsed.data, ctx);
+      return answer(out.model);
+    }
+    const tool = t.tool;
+    const p = await tool.preview(parsed.data, ctx);
+    const ask = previewText(p.preview);
+    const yes = await mcpApproval(a, tool.name, args, p.subject);
+    if (yes === "waiting")
+      return waitingResult(
+        typeof args.confirmationToken === "string" ? args.confirmationToken : "",
+        `${ask}\n\nStill waiting. ${APPROVE_IN_ACADEMORIX}`,
+        p.preview,
+      );
+    if (!yes) return askToConfirm(a, tool.name, args, p.subject, ask, p.preview);
+    const out = await tool.run(yes, p.subject, ctx);
+    return answer(out.model);
+  } catch (e) {
+    return toolError(messageOf(e));
+  }
+}

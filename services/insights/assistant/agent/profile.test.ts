@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import type { AuthData } from "../../../lib/auth-data";
 import { CAPABILITIES } from "../capabilities";
 import { CAPABILITY as CHAT_CAPABILITY } from "../chat-agent";
-import { MCP_TOOLS } from "../mcp";
+import { MCP_TOOLS } from "../mcp/billing-tools";
 import { audiencesOf } from "../permissions";
 import { TITLE_CAPABILITY } from "../title";
 import { WORKFLOW_CAPABILITY } from "../workflows/rules";

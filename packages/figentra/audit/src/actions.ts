@@ -1220,6 +1220,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   "assistant.connector_used": a("AI app used a tool", "settings", "ai_connector_grant", "view"),
+  // An outside assistant connected with OAuth called a tool on the MCP server, or was refused one
+  // (services/insights/assistant/mcp/server.ts, ACA-2725): the tool name, its kind or the refusal
+  // code and the grant only; never an argument, a result or a token
+  "assistant.mcp_tool_called": a("Outside app used a tool", "settings", "oauth_grant", "view"),
+  "assistant.mcp_tool_refused": a(
+    "Outside app refused a tool",
+    "settings",
+    "oauth_grant",
+    "transition",
+  ),
   // The assistant saved an app guide for the member: app and step count only (guides.ts)
   "assistant.guide_saved": a("AI guide saved", "settings", "ai_saved_guide", "create"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity

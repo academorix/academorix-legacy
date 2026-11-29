@@ -323,7 +323,7 @@ export async function draftAcademyNameFor(a: Caller): Promise<string | null> {
  * `ai.agent.writeTools` on, and their AI permissions allow it (Read only removes it; flag off =
  * allowed). The approval itself always stays server-side.
  */
-async function agentWrites(
+export async function agentWrites(
   a: Caller,
   profile: ReturnType<typeof profileOf>,
   personas: Readonly<Record<PersonaKey, boolean>> = NO_PERSONAS,

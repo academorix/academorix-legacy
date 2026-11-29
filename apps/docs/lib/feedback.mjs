@@ -61,29 +61,85 @@ const PAGE = /^\/(en|ar|ru)(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){1,5}$/;
 const PAGES = new Map(Object.entries(known.pages));
 
 /**
- * A run of digits, in any script (Arabic-Indic, Persian, Devanagari … as well as 0-9), that may be
- * split by spaces, brackets, dots, slashes, underscores, commas, colons or dashes.
+ * A run of digits (CTO ruling, 29 Nov): any digit in any script (\p{N}: 0-9, Arabic-Indic, Persian,
+ * Devanagari, Thai … and the number signs NFKC does not fold, such as ❶), joined by ANY run of
+ * characters that are not letters. A letter is \p{Lu} \p{Ll} \p{Lt} \p{Lo}; a modifier letter
+ * (\p{Lm}: ː, the Arabic tatweel ـ) counts as a separator, since it reads as punctuation. So every
+ * separator is covered without a list: space, / _ , . : ( ) - – — ‐ − | * # ~ ' · + ; = and the
+ * spaced forms ("05 - 01 - 23"). The ruling's example allows up to three separators between two
+ * digits; the gap here has no length limit, because "05 -- 01 -- 23 -- 45 -- 67" (four) would
+ * otherwise split a phone number into harmless-looking pairs. The two classes share no character,
+ * so the match is linear however long the note is.
+ *
+ * Deliberate pass: digits with LETTERS between them are not one run. "05a01b23c45d67" stays as
+ * typed, "o5 o1 23 45 67" keeps "o5 o" (the seven digits after the last letter go), and
+ * "born 5 Jan 15" stays. A letter cannot be told from a word, so a number spelled or disguised
+ * with letters is the one form the scrub accepts; the widget asks for no personal details instead.
  */
-const DIGIT_RUN = /\+?\p{Nd}(?:[\s()./_,،٫٬:-]*\p{Nd})*/gu;
+const DIGIT_RUN = /\+?\p{N}(?:[^\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{N}]*\p{N})*/gu;
 
 /** Whether a digit run could name or reach a person: four digits or more, or three together. */
-const isIdentifying = (run) => (run.match(/\p{Nd}/gu) ?? []).length >= 4 || /\p{Nd}{3}/u.test(run);
+const isIdentifying = (run) => (run.match(/\p{N}/gu) ?? []).length >= 4 || /\p{N}{3}/u.test(run);
+
+/** Characters that draw nothing: format marks and every default-ignorable code point (U+3164). */
+const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+
+/** "[at]", "(at)", "{ AT }", "<at>": an @ spelled out in brackets. */
+const BRACKETED_AT = /[[({<]\s*at\s*[\])}>]/giu;
+
+const hasLetterOrDigit = (text) => /[\p{L}\p{N}]/u.test(text);
 
 /**
- * A note with what could name or reach a person taken out: e-mail addresses (spaces around the @
- * too), links, phone numbers, dates and any other run of four or more digits in any script (an id,
- * a date of birth), control characters, invisible format characters (bidi overrides, zero-width
- * marks: deleted, so they cannot split an address or a number), extra spaces. A name typed in
- * plain words cannot be told from other words, so the widget asks for none ("Don't include a
- * child's name or health details.").
+ * Take out every e-mail address: each word holding an @, and, when the @ has nothing but
+ * punctuation on a side ("john @ gmail.com", "john - @ - gmail.com"), the punctuation there and
+ * the first word with a letter or a digit beyond it. The words taken out together become one
+ * "[email]".
+ */
+function scrubEmails(text) {
+  const parts = text.split(/(\s+)/u);
+  const gone = new Set();
+  const reach = (from, step) => {
+    for (let at = from + step; at >= 0 && at < parts.length; at += step) {
+      gone.add(at);
+      if (hasLetterOrDigit(parts[at])) return;
+    }
+  };
+  for (let at = 0; at < parts.length; at += 2) {
+    const word = parts[at];
+    if (!word.includes("@")) continue;
+    gone.add(at);
+    if (!hasLetterOrDigit(word.slice(0, word.indexOf("@")))) reach(at, -2);
+    if (!hasLetterOrDigit(word.slice(word.lastIndexOf("@") + 1))) reach(at, 2);
+  }
+  let out = "";
+  for (let at = 0; at < parts.length; at += 1) {
+    const between = at % 2 === 1;
+    if (between) {
+      if (!(gone.has(at - 1) && gone.has(at + 1))) out += parts[at];
+    } else if (!gone.has(at)) out += parts[at];
+    else if (!gone.has(at - 2)) out += "[email]";
+  }
+  return out;
+}
+
+/**
+ * A note with what could name or reach a person taken out: e-mail addresses (spaces, punctuation
+ * or a bracketed "at" around the @ too), links, phone numbers, dates, ids, IBANs and any other run
+ * of four or more digits in any script (see DIGIT_RUN), control characters, invisible characters
+ * (bidi overrides, zero-width marks, Hangul fillers: deleted, so they cannot split an address or a
+ * number), extra spaces. NFKC first folds fullwidth, superscript, circled and mathematical digits
+ * and the small and fullwidth @ to their plain forms. A name typed in plain words cannot be told
+ * from other words, so the widget asks for none ("Don't include a child's name or health
+ * details.").
  */
 export function scrubNote(raw) {
   if (typeof raw !== "string") return "";
-  const clean = raw
+  const folded = raw
     .normalize("NFKC")
-    .replace(/\p{Cf}/gu, "")
+    .replace(INVISIBLE, "")
     .replace(/\p{Cc}/gu, " ")
-    .replace(/\S+\s*@\s*\S+/gu, "[email]")
+    .replace(BRACKETED_AT, "@");
+  const clean = scrubEmails(folded)
     .replace(/\b(?:https?:\/\/|www\.)\S+/giu, "[link]")
     .replace(DIGIT_RUN, (run) => (isIdentifying(run) ? "[number]" : run))
     .replace(/\s+/gu, " ")

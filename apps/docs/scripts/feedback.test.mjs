@@ -3,8 +3,10 @@
 // rate-limited, and abuse of the store cannot identify a person.
 //   - the store keeps the page, product, language, yes / no and a scrubbed note: never the address,
 //     the user agent, the country, a cookie or an id; it answers 204 with no body and no Set-Cookie
-//   - the scrub takes out numbers in any script's digits, dates, e-mail addresses with spaces or
-//     invisible marks around the @, and links
+//   - the scrub takes out numbers in any script's digits, split by any run of non-letters (every
+//     separator, however long), dates, ids, IBANs, e-mail addresses with spaces, punctuation,
+//     invisible marks or a bracketed "at" around the @, and links; digits with letters between
+//     them are the one disguise it accepts (CTO 29 Nov)
 //   - it refuses another origin, another type, a big body, an unknown key, a note with a yes, a
 //     page the site does not have, a section the page does not declare; over the limit it answers
 //     429 (one IPv6 /64 is one network; a full counter refuses, never resets); it never logs
@@ -152,6 +154,183 @@ test("the scrub takes out numbers in every script, dates, and e-mail addresses h
     ["step 12 is wrong, steps 1, 2 and 3 too", "step 12 is wrong, steps 1, 2 and 3 too"],
   ])
     assert.equal(store.scrubNote(typed), kept, JSON.stringify(typed));
+});
+
+/** The parts of a phone number (05 01 23 45 67) joined by one separator. */
+const PHONE = ["05", "01", "23", "45", "67"];
+const phoneWith = (sep) => PHONE.join(sep);
+
+/** What the note path stores for a no with this note (the probes go through parseFeedback). */
+const storedNote = (note) =>
+  store.parseFeedback(
+    { page: "/en/academorix/people/athletes", lang: "en", helpful: false, note },
+    new Map([["academorix/people/athletes", []]]),
+  )?.note;
+
+/**
+ * Whether a stored note still holds a number that could name or reach a person: a stretch with no
+ * letter (\p{Lu} \p{Ll} \p{Lt} \p{Lo}) in it holding four digits, or three together.
+ */
+function leaksNumber(note) {
+  for (const stretch of note.normalize("NFKC").split(/[\p{Lu}\p{Ll}\p{Lt}\p{Lo}]+/u)) {
+    if ((stretch.match(/\p{N}/gu) ?? []).length >= 4 || /\p{N}{3}/u.test(stretch)) return true;
+  }
+  return false;
+}
+
+test("any run of non-letters between digits is a separator: 05 01 23 45 67 with each one", () => {
+  const separators = [
+    // The CTO's list (29 Nov).
+    ["en dash", "–"],
+    ["em dash", "—"],
+    ["U+2010 hyphen", "‐"],
+    ["U+2212 minus", "−"],
+    ["bar", "|"],
+    ["star", "*"],
+    ["hash", "#"],
+    ["tilde", "~"],
+    ["apostrophe", "'"],
+    ["middle dot", "·"],
+    ["plus", "+"],
+    ["semicolon", ";"],
+    ["equals", "="],
+    ["spaced hyphen", " - "],
+    ["spaced en dash", " – "],
+    ["spaced em dash", " — "],
+    // The set the scrub already had.
+    ["slash", "/"],
+    ["underscore", "_"],
+    ["comma", ","],
+    ["dot", "."],
+    ["space", " "],
+    ["hyphen", "-"],
+    ["colon", ":"],
+    ["brackets", ")("],
+    ["Arabic comma", "،"],
+    ["Arabic decimal separator", "٫"],
+    ["Arabic thousands separator", "٬"],
+    // Others: no list to fall outside of.
+    ["backslash", "\\"],
+    ["quote", '"'],
+    ["backtick", "`"],
+    ["caret", "^"],
+    ["percent", "%"],
+    ["ampersand", "&"],
+    ["exclamation", "!"],
+    ["question", "?"],
+    ["no-break space", " "],
+    ["figure dash", "‒"],
+    ["bullet", "•"],
+    ["ideographic full stop", "。"],
+    ["arrow", "→"],
+    ["emoji", "\u{1f4de}"],
+    ["modifier letter colon", "ː"],
+    ["Arabic tatweel", "ـ"],
+    ["combining mark", "́"],
+    // Longer gaps: padding cannot split a number into harmless pairs.
+    ["four characters", " -- "],
+    ["many spaces", "     "],
+    ["mixed run", " ~|~ "],
+    ["tab and newline", "\t\n"],
+  ];
+  for (const [name, sep] of separators) {
+    const typed = phoneWith(sep);
+    assert.equal(store.scrubNote(typed), "[number]", `${name}: ${JSON.stringify(typed)}`);
+    assert.equal(storedNote(typed), "[number]", `${name} through parseFeedback`);
+    assert.equal(
+      store.scrubNote(`call ${typed} please`),
+      "call [number] please",
+      `${name} inside words`,
+    );
+  }
+  // The CTO's own spaced example.
+  assert.equal(store.scrubNote("05 - 01 - 23 - 45 - 67"), "[number]");
+});
+
+test("the earlier bypasses stay caught, through the note path", () => {
+  for (const [typed, kept] of [
+    ["call ٠٥٠١٢٣٤٥٦٧", "call [number]"],
+    ["۰۵۰۱۲۳۴۵۶۷", "[number]"],
+    ["०५०१२३४५६७", "[number]"],
+    ["０５０１２３４５", "[number]"],
+    ["05/01/23/45/67", "[number]"],
+    ["05_01_23_45_67", "[number]"],
+    ["05,01,23,45,67", "[number]"],
+    ["dob 12/05/19", "dob [number]"],
+    ["john @gmail.com", "[email]"],
+    ["john@ gmail.com", "[email]"],
+    ["john​@gmail.com", "[email]"],
+    ["mail john﹫gmail.com", "mail [email]"],
+    ["john＠gmail.com", "[email]"],
+    ["john ＠ gmail . com", "[email] . com"],
+    ["a‮@b.co", "[email]"],
+  ])
+    assert.equal(storedNote(typed), kept, JSON.stringify(typed));
+});
+
+test("the verifier's forms: folded digits, ids and IBANs go; e-mail in disguise goes", () => {
+  for (const [typed, kept] of [
+    // NFKC folds superscript, circled and mathematical digits; Thai digits are \p{Nd} already.
+    ["⁰⁵⁰¹²³⁴⁵⁶⁷", "[number]"],
+    ["⓪⑤⓪①②③④⑤⑥⑦", "[number]"],
+    [
+      "\u{1d7ce}\u{1d7d3}\u{1d7ce}\u{1d7cf}\u{1d7d0}\u{1d7d1}\u{1d7d2}\u{1d7d3}\u{1d7d4}\u{1d7d5}",
+      "[number]",
+    ],
+    ["๐๕๐๑๒๓๔๕๖๗", "[number]"],
+    // Number signs NFKC leaves alone are still digits (\p{N}).
+    ["❶❷❸❹", "[number]"],
+    // The Emirates ID shape and an IBAN (its country letters stay, the digits go).
+    ["784-1990-1234567-1", "[number]"],
+    ["id 784-1990-1234567-1 thanks", "id [number] thanks"],
+    ["AE07 0331 2345 6789 0123 456", "AE[number]"],
+    ["+971 (50) 123-4567", "[number]"],
+    // Invisible letters (Hangul fillers) cannot split a number: they are deleted.
+    [phoneWith("ㅤ"), "[number]"],
+    [phoneWith("ﾠ"), "[number]"],
+    [phoneWith("ᅟ"), "[number]"],
+    // E-mail with punctuation or a bracketed "at" around the @.
+    ["john - @ - gmail.com", "[email]"],
+    ["mail me: john @ gmail.com thanks", "mail me: [email] thanks"],
+    ["john[at]gmail.com", "[email]"],
+    ["john (AT) gmail.com", "[email]"],
+    ["john { at } gmail.com", "[email]"],
+    ["john <at> gmail.com", "[email]"],
+    ["john [ @ ] gmail.com", "[email]"],
+    ["write to sara.k@example.com, thanks", "write to [email] thanks"],
+  ])
+    assert.equal(storedNote(typed), kept, JSON.stringify(typed));
+});
+
+test("digits with letters between them stay: the one disguise the scrub accepts", () => {
+  // Deliberate (CTO 29 Nov): a letter cannot be told from a word, so a number broken up by
+  // letters is not one run. The widget asks for no personal details instead.
+  for (const [typed, kept] of [
+    ["05a01b23c45d67", "05a01b23c45d67"],
+    ["o5 o1 23 45 67", "o5 o[number]"],
+    ["born 5 Jan 15", "born 5 Jan 15"],
+    ["step 12 is wrong, steps 1, 2 and 3 too", "step 12 is wrong, steps 1, 2 and 3 too"],
+  ])
+    assert.equal(storedNote(typed), kept, JSON.stringify(typed));
+  // A run with no letter in it is one number however it is split, so two short numbers
+  // side by side read as one (the price of no gap limit).
+  assert.equal(store.scrubNote("pages 12, 13"), "pages [number]");
+});
+
+test("no character between the digits of a phone number lets it through", () => {
+  // Every code point up to U+FFFF (not surrogates), and the astral planes' first block of
+  // symbols: whatever it is, the stored note holds no letter-free stretch with a number in it.
+  const points = [];
+  for (let cp = 0; cp <= 0xffff; cp += 1) if (cp < 0xd800 || cp > 0xdfff) points.push(cp);
+  for (let cp = 0x1f000; cp <= 0x1faff; cp += 1) points.push(cp);
+  for (let cp = 0xe0000; cp <= 0xe007f; cp += 1) points.push(cp);
+  for (const cp of points) {
+    const sep = String.fromCodePoint(cp);
+    for (const typed of [phoneWith(sep), phoneWith(` ${sep} `), phoneWith(sep.repeat(5))]) {
+      const kept = store.scrubNote(typed);
+      assert.ok(!leaksNumber(kept), `U+${cp.toString(16)}: ${JSON.stringify(typed)} → ${kept}`);
+    }
+  }
 });
 
 test("the store refuses what the widget never sends", async () => {

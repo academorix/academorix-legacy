@@ -4061,6 +4061,79 @@
           ]
         }
       }
+    },
+    "staff-admin": {
+      "resources": ["staffAdmin"],
+      "endpoints": {
+        "iam.staffInvites": {
+          "hooks": [{ "name": "useStaffInvites", "key": ["admin", "staff-invites"] }]
+        },
+        "tenancy.branchStaff": {
+          "hooks": [
+            {
+              "name": "useBranchStaffFor",
+              "arg": { "kind": "object" },
+              "key": ["admin", "branch-staff"]
+            }
+          ]
+        },
+        "iam.pendingStaffInvite": {
+          "hooks": [
+            {
+              "name": "usePendingStaffInvite",
+              "arg": { "kind": "none" },
+              "gate": true,
+              "staleTime": 0,
+              "retry": false,
+              "key": ["invite", "pending"]
+            }
+          ]
+        },
+        "tenancy.upsertTeam": {
+          "hooks": [
+            {
+              "name": "useSaveTeamMutation",
+              "call": "saveTeam",
+              "legacyInvalidates": ["admin", "myTeams", "team"]
+            }
+          ]
+        },
+        "tenancy.saveBranchNotes": {
+          "hooks": [{ "name": "useSaveBranchNotesMutation", "legacyInvalidates": ["admin"] }]
+        },
+        "tenancy.setStaffPhoto": {
+          "hooks": [
+            { "name": "useSetStaffPhotoMutation", "legacyInvalidates": ["admin", "staffPhoto"] }
+          ]
+        },
+        "tenancy.submitMyStaffPhoto": {
+          "hooks": [
+            {
+              "name": "useSubmitMyStaffPhotoMutation",
+              "legacyInvalidates": ["staffPhoto", "admin"]
+            }
+          ]
+        },
+        "tenancy.reviewStaffPhoto": {
+          "hooks": [
+            { "name": "useReviewStaffPhotoMutation", "legacyInvalidates": ["staffPhoto", "admin"] }
+          ]
+        },
+        "tenancy.updateStaff": {
+          "hooks": [{ "name": "useUpdateStaffMutation", "legacyInvalidates": ["admin", "team"] }]
+        },
+        "iam.revokeStaffInvite": {
+          "hooks": [{ "name": "useRevokeStaffInviteMutation", "legacyInvalidates": ["admin"] }]
+        },
+        "iam.importStaffInvites": {
+          "hooks": [
+            { "name": "useImportStaffInvitesMutation", "legacyInvalidates": ["admin", "audit"] }
+          ]
+        },
+        "iam.acceptStaffInvite": {
+          "hooks": [{ "name": "useAcceptStaffInviteMutation", "refreshAll": true }]
+        }
+      }
     }
   }
 }

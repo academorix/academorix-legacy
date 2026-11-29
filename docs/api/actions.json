@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 742,
+  "withResource": 754,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -38682,8 +38682,10 @@
    "audit": [
     "grant.given"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staffAdmin",
+   "invalidates": [
+    "staffAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -39279,8 +39281,11 @@
    "audit": [
     "staff_invite.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staffAdmin",
+   "invalidates": [
+    "staffAdmin",
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -39588,7 +39593,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "staffAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -39901,8 +39906,10 @@
    "audit": [
     "staff_invite.revoked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staffAdmin",
+   "invalidates": [
+    "staffAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -40041,7 +40048,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "staffAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -90259,7 +90266,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "staffAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -96650,8 +96657,10 @@
     "staff_photo.approved",
     "staff_photo.rejected"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staffAdmin",
+   "invalidates": [
+    "staffAdmin"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -97114,8 +97123,10 @@
    "audit": [
     "branch.notes_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staffAdmin",
+   "invalidates": [
+    "staffAdmin"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -98535,8 +98546,10 @@
     "staff_photo.approved",
     "staff_photo.removed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staffAdmin",
+   "invalidates": [
+    "staffAdmin"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -100044,8 +100057,10 @@
     "staff_photo.submitted",
     "staff_photo.withdrawn"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staffAdmin",
+   "invalidates": [
+    "staffAdmin"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -100904,8 +100919,10 @@
    "audit": [
     "staff.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staffAdmin",
+   "invalidates": [
+    "staffAdmin"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -101096,8 +101113,10 @@
     "team.created",
     "team.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "staffAdmin",
+   "invalidates": [
+    "staffAdmin"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,

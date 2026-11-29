@@ -5693,6 +5693,124 @@ export const endpointSpecs = {
       key: ["skills", "team"],
     },
   },
+  staffAdmin: {
+    /** `POST /iam/invites/accept` (iam.acceptStaffInvite) */
+    acceptStaffInvite: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "POST",
+      params: ["cookie"],
+      invalidates: ["staffAdmin", "invite", "admin"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `POST /iam/invites/import` (iam.importStaffInvites) */
+    importStaffInvites: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "POST",
+      params: ["csv", "dryRun"],
+      invalidates: ["staffAdmin", "invite", "admin", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /iam/invites/pending` (iam.pendingStaffInvite) */
+    pendingStaffInvite: {
+      resource: "staffAdmin",
+      op: "list",
+      method: "GET",
+      params: ["cookie"],
+      key: ["invite", "pending"],
+    },
+    /** `PUT /iam/invites/:inviteId/revoke` (iam.revokeStaffInvite) */
+    revokeStaffInvite: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["inviteId"],
+      invalidates: ["staffAdmin", "invite", "admin"],
+      idempotent: true,
+    },
+    /** `GET /iam/invites` (iam.staffInvites) */
+    staffInvites: {
+      resource: "staffAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "staff-invites"],
+    },
+    /** `GET /tenancy/branches/:branchId/staff` (tenancy.branchStaff) */
+    branchStaffFor: {
+      resource: "staffAdmin",
+      op: "list",
+      method: "GET",
+      params: ["branchId"],
+      key: ["admin", "branch-staff"],
+    },
+    /** `POST /tenancy/staff/:staffId/photo/review` (tenancy.reviewStaffPhoto) */
+    reviewStaffPhoto: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "decision", "pendingFileId", "reason"],
+      invalidates: ["staffAdmin", "invite", "admin", "staffPhoto"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/branches/:branchId/notes` (tenancy.saveBranchNotes) */
+    saveBranchNotes: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["branchId", "notes"],
+      invalidates: ["staffAdmin", "invite", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/staff/:staffId/photo` (tenancy.setStaffPhoto) */
+    setStaffPhoto: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["staffId", "fileId"],
+      invalidates: ["staffAdmin", "invite", "admin", "staffPhoto"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/staff/me/photo` (tenancy.submitMyStaffPhoto) */
+    submitMyStaffPhoto: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["fileId"],
+      invalidates: ["staffAdmin", "invite", "admin", "staffPhoto"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/staff/:staffId` (tenancy.updateStaff) */
+    updateStaff: {
+      resource: "staffAdmin",
+      op: "update",
+      method: "PUT",
+      params: ["staffId", "name", "title"],
+      invalidates: ["staffAdmin", "invite", "admin", "team"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/teams` (tenancy.upsertTeam) */
+    saveTeam: {
+      resource: "staffAdmin",
+      op: "action",
+      method: "POST",
+      params: [
+        "ageGroup",
+        "branchScopeId",
+        "capacity",
+        "coaches",
+        "level",
+        "name",
+        "seasonId",
+        "sportKey",
+        "status",
+        "teamId",
+      ],
+      invalidates: ["staffAdmin", "invite", "admin", "myTeams", "team"],
+      idempotent: true,
+    },
+  },
   support: {
     /** `GET /support/api-keys/:keyId/requests` (support.apiKeyRequests) */
     apiKeyRequestList: {
@@ -7755,6 +7873,11 @@ export const endpointKeys = {
     skillTeams: () => endpointKey(endpointSpecs.skills.skillTeams),
     teamSkillChallenges: (teamId: unknown) => endpointKey(endpointSpecs.skills.teamSkillChallenges, { teamId }),
   },
+  staffAdmin: {
+    pendingStaffInvite: () => endpointKey(endpointSpecs.staffAdmin.pendingStaffInvite),
+    staffInvites: () => endpointKey(endpointSpecs.staffAdmin.staffInvites),
+    branchStaffFor: (params: object = {}) => endpointKey(endpointSpecs.staffAdmin.branchStaffFor, params),
+  },
   support: {
     apiKeyRequestList: (params: object = {}) => endpointKey(endpointSpecs.support.apiKeyRequestList, params),
     infiniteApiKeyRequestList: (params: object = {}) => infiniteKey(endpointSpecs.support.apiKeyRequestList, params),
@@ -7947,6 +8070,7 @@ export const resourceRoots = {
   "settings-fw": ["settings-fw"],
   shares: ["shares"],
   skills: ["skills"],
+  staffAdmin: ["admin", "invite"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
   support: ["support"],

@@ -52,6 +52,7 @@ export * from "./session-lock";
 export * from "./settings-fw";
 export * from "./shares";
 export * from "./skills";
+export * from "./staff-admin";
 export * from "./support";
 export * from "./tenancy";
 export * from "./theming";

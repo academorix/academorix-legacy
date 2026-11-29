@@ -6392,5 +6392,107 @@
     "resource": "frontDesk",
     "invalidates": ["frontDesk"],
     "idempotent": true
+  },
+  "iam.staffInvites": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/iam/invites",
+    "resource": "staffAdmin"
+  },
+  "tenancy.branchStaff": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/branches/:branchId/staff",
+    "resource": "staffAdmin"
+  },
+  "iam.pendingStaffInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/iam/invites/pending",
+    "resource": "staffAdmin"
+  },
+  "tenancy.upsertTeam": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/teams",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.saveBranchNotes": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/branches/:branchId/notes",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.setStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff/:staffId/photo",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.submitMyStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff/me/photo",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.reviewStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/staff/:staffId/photo/review",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "tenancy.updateStaff": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/staff/:staffId",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "iam.revokeStaffInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/iam/invites/:inviteId/revoke",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
+  },
+  "iam.importStaffInvites": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/iam/invites/import",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin", "notifications"],
+    "idempotent": true
+  },
+  "iam.acceptStaffInvite": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/iam/invites/accept",
+    "resource": "staffAdmin",
+    "invalidates": ["staffAdmin"],
+    "idempotent": true
   }
 }

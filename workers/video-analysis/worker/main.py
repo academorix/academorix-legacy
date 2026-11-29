@@ -24,9 +24,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__
 from .detectors.fake import AWAY_KIT, HOME_KIT, FakeDetector, FakeShirtReader
-from .schema import VideoResultV1
+from .schema import SetPieceType, VideoResultV1
 from .stages.detect import detect_all
 from .stages.events import BallPath, PlayerPath, ball_events, sprint_events
+from .stages.matchdata import (
+    completed_only,
+    event_wire,
+    period_metrics_wire,
+    periods_wire,
+    run_match_data,
+)
 from .stages.frames import FrameSpec, NotConfigured, video_frames
 from .stages.identity import identify
 from .stages.metrics import player_metrics
@@ -87,6 +94,41 @@ class Calibration(_Spec):
     points: list[CalibrationPoint] = Field(min_length=4, max_length=12)
 
 
+class PeriodMark(_Spec):
+    """A coach's mark of a half / quarter in video time (milliseconds from the start)."""
+
+    start_ms: int = Field(alias="startMs", ge=0)
+    end_ms: int = Field(alias="endMs", ge=1)
+
+
+class PressSpec(_Spec):
+    """Pressing (``sportMatchData(key).press``): who closes a ball carrier down, and for how long."""
+
+    radius_m: float = Field(alias="radiusM", gt=0, le=30)
+    min_s: float = Field(alias="minS", gt=0, le=30)
+    min_pressers: int = Field(alias="minPressers", ge=1, le=11)
+
+
+class SetPieceGeometrySpec(_Spec):
+    penalty_mark_m: float = Field(alias="penaltyMarkM", gt=0, le=30)
+    goal_area_depth_m: float = Field(alias="goalAreaDepthM", gt=0, le=30)
+    goal_area_half_width_m: float = Field(alias="goalAreaHalfWidthM", gt=0, le=30)
+
+
+class MatchDataSpec(_Spec):
+    """Match data (``video.analysis.matchData``, ACA-2829): the service sends it only while the
+    academy's flag is on. Periods come from the coach's marks, or the worker finds the breaks (and
+    ``expectedPeriods``, the sport's usual count, only picks which breaks to keep); ``setPieces`` are
+    the set pieces the sport looks for (none: none are searched); ``press`` the sport's pressing rule
+    (absent: no press events). Numbers only: never an athlete id."""
+
+    periods: Optional[list[PeriodMark]] = Field(default=None, max_length=8)
+    expected_periods: int = Field(default=2, alias="expectedPeriods", ge=1, le=8)
+    set_pieces: list[SetPieceType] = Field(default_factory=list, alias="setPieces", max_length=6)
+    set_piece_geometry: Optional[SetPieceGeometrySpec] = Field(default=None, alias="setPieceGeometry")
+    press: Optional[PressSpec] = None
+
+
 class JobSpec(_Spec):
     job_id: str = Field(alias="jobId", min_length=1, max_length=64)
     object_key: str = Field(alias="objectKey", min_length=1, max_length=256)
@@ -107,6 +149,8 @@ class JobSpec(_Spec):
     class_thresholds: Optional[dict[str, float]] = Field(default=None, alias="classThresholds")
     # Only while the academy's `video.studioMoment` flag is on (positions for Coach Studio).
     paths: Optional[PathsSpec] = None
+    # Only while the academy's `video.analysis.matchData` flag is on (ACA-2829).
+    match_data: Optional[MatchDataSpec] = Field(default=None, alias="matchData")
 
 
 def _paths(tracks, h, total_frames: int):
@@ -189,15 +233,35 @@ def run_job(
     ball_xy = apply_homography(h, np.array([o.detection.foot_point for o in tracked.ball], dtype=float))
     ball_xy[:, 1] -= 0.15  # the ball box's foot point is its bottom edge; use the centre
     outfield = [p for p, (_tid, t, _f, _xy) in zip(paths, numbered) if t.role != "referee"]
+    ball_path = BallPath(ball_frames, ball_xy)
+    match_data = spec.match_data
     events = []
     for p in outfield:
         events.extend(sprint_events(p, spec.analysis_fps))
-    events.extend(ball_events(outfield, BallPath(ball_frames, ball_xy), spec.analysis_fps, length, width))
+    events.extend(
+        ball_events(outfield, ball_path, spec.analysis_fps, length, width, detail=match_data is not None)
+    )
     events.sort(key=lambda e: (e.t_ms, e.kind, e.track_id or ""))
+    matched = None
+    if match_data is not None:
+        matched = run_match_data(
+            match_data,
+            outfield,
+            ball_path,
+            {tid: t.role for tid, t, _f, _xy in numbered},
+            events,
+            spec.analysis_fps,
+            length,
+            width,
+            spec.duration_s * 1000,
+            spec.speeds.high_speed_mps,
+            spec.speeds.involvement_radius_m,
+        )
+        events = matched.events
 
     metrics = []
     for p in outfield:
-        metrics.extend(player_metrics(p, events, spec.analysis_fps))
+        metrics.extend(player_metrics(p, completed_only(events), spec.analysis_fps))
 
     result = {
         "schemaVersion": 1,
@@ -220,10 +284,7 @@ def run_job(
             }
             for tid, t, f, xy in numbered
         ],
-        "events": [
-            {"kind": e.kind, "tMs": e.t_ms, "trackId": e.track_id, "xM": e.x_m, "yM": e.y_m, "confidence": e.confidence}
-            for e in events
-        ],
+        "events": [event_wire(e) for e in events],
         "metrics": [
             {"trackId": m.track_id, "metric": m.metric, "value": m.value, "confidence": m.confidence}
             for m in metrics
@@ -238,6 +299,9 @@ def run_job(
             spec.paths.step_ms,
             spec.duration_s,
         )
+    if matched is not None:
+        result["periods"] = periods_wire(matched.periods)
+        result["periodMetrics"] = period_metrics_wire(matched.metrics)
     # The result is checked against the shared schema before it leaves the worker.
     return VideoResultV1.model_validate(result).to_wire()
 

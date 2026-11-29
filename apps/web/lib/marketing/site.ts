@@ -26,11 +26,24 @@ export const CONSOLE_AVAILABLE = CONSOLE_ORIGIN !== undefined;
 /** The academy console. Sign in lives there; the demo request while it isn't available. */
 export const CONSOLE_URL = CONSOLE_ORIGIN ?? "/demo";
 
+/** The one indexable origin: the production apex. `www` is not an indexable host. */
+const INDEXABLE_ORIGIN = "https://academorix.com";
+
 /**
- * Only the production origin is indexable: staging and PR previews (any other
+ * Whether an origin may be indexed: only the apex `https://academorix.com` (ACA-2487). `www`
+ * redirects to the apex (`next.config.mjs`), so a build whose `NEXT_PUBLIC_SITE_URL` names
+ * `www.academorix.com` answers `noindex` like staging does, and the apex stays the only host
+ * that search engines and AI crawlers are told to index. A trailing slash is ignored.
+ */
+export function isIndexableOrigin(origin: string): boolean {
+  return origin.replace(/\/$/, "") === INDEXABLE_ORIGIN;
+}
+
+/**
+ * Only the production apex origin is indexable: `www`, staging and PR previews (any other
  * `NEXT_PUBLIC_SITE_URL`) answer `noindex` in robots.txt and in every page's meta robots.
  */
-export const INDEXABLE = /^https:\/\/(www\.)?academorix\.com$/.test(SITE_URL);
+export const INDEXABLE = isIndexableOrigin(SITE_URL);
 
 export const SITE_NAME = "Academorix";
 

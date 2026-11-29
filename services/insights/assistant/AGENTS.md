@@ -90,6 +90,13 @@
   the control. `security/dpia-surface.test.ts` checks the text against the code. A new channel, connector scope or
   generated-tool batch gets its row (or a changed row) in that file before its flag is switched on anywhere; never mark
   the addendum signed.
+- AI legal wording and consent texts (ACA-2753, `docs/legal/drafts/v1.0.2-outside-assistants-and-chat-channels.md` and
+  `docs/policies/ai-consent-texts.md` part D, both drafts: counsel reviews, the owner approves): the sub-processor rows for
+  Meta, Telegram, the Apple messaging service provider and the inbound mail provider, the DPA and Terms lines for outside
+  assistants and staff connections, and one consent text per channel. `security/legal-wording.test.ts` keeps them drafts
+  and ties them to the code. A new channel gets its consent text and its provider row there before its flag is switched
+  on anywhere; never mark them approved, and never move `LEGAL_VERSION` without deciding the family consent re-ask
+  (`FAMILY_CONSENT_VERSION` is built from it).
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —
   the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
   own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card

@@ -113,8 +113,8 @@ export interface CredentialsLike {
 
 /** A DOMException-like error, so callers map it like the browser's own. */
 export class PasskeyCeremonyError extends Error {
-  override readonly name: "NotAllowedError" | "NotSupportedError";
-  constructor(name: "NotAllowedError" | "NotSupportedError") {
+  override readonly name: "NotAllowedError" | "NotSupportedError" | "NotFoundError";
+  constructor(name: "NotAllowedError" | "NotSupportedError" | "NotFoundError") {
     super(name);
     this.name = name;
   }
@@ -122,7 +122,9 @@ export class PasskeyCeremonyError extends Error {
 
 /**
  * One assertion. Rejects with the browser's own error (NotAllowedError when the person closed the
- * sheet or it timed out, AbortError when `signal` fired), or a PasskeyCeremonyError.
+ * sheet or it timed out, AbortError when `signal` fired), or a PasskeyCeremonyError: NotFoundError
+ * when the server named no passkey this account could use (an empty `allowCredentials`, the one
+ * "no matching credential" the page can see before the browser's sheet; ACA-2707).
  */
 export async function getPasskeyAssertion(
   options: PasskeyRequestOptions,
@@ -132,6 +134,8 @@ export async function getPasskeyAssertion(
     : null,
 ): Promise<PasskeyAssertion> {
   if (!credentials) throw new PasskeyCeremonyError("NotSupportedError");
+  if (Array.isArray(options.allowCredentials) && options.allowCredentials.length === 0)
+    throw new PasskeyCeremonyError("NotFoundError");
   signal.throwIfAborted();
   const credential = await credentials.get({
     publicKey: requestOptionsFromJSON(options),

@@ -6,7 +6,9 @@ import {
   createUnlockFlow,
   firstMode,
   isPasskeyNotUsed,
+  otherWays,
   unlockNoticeOf,
+  waysOf,
   type UnlockActions,
   type UnlockFactors,
 } from "./unlock-flow";
@@ -18,7 +20,22 @@ import {
  * error, with its message.
  */
 
-const ALL: UnlockFactors = { passkey: true, totp: true, passkeyUsable: true, emailCode: false };
+const ALL: UnlockFactors = {
+  passkey: true,
+  totp: true,
+  backup: true,
+  passkeyUsable: true,
+  emailCode: false,
+};
+
+/** The owner's account on 28 Nov (ACA-2707): one passkey, no app, no backup codes. */
+const PASSKEY_ONLY: UnlockFactors = {
+  passkey: true,
+  totp: false,
+  backup: false,
+  passkeyUsable: true,
+  emailCode: false,
+};
 
 const domError = (name: string) => Object.assign(new Error(name), { name });
 
@@ -46,6 +63,7 @@ function setup(factors = ALL) {
     }),
     code: vi.fn<UnlockActions["code"]>(() => Promise.resolve()),
     sendEmailCode: vi.fn(() => Promise.resolve({ sentTo: "l•••@example.test" })),
+    reportPasskeyFailure: vi.fn<NonNullable<UnlockActions["reportPasskeyFailure"]>>(),
   };
   const onUnlocked = vi.fn();
   let timeout: (() => void) | null = null;
@@ -165,13 +183,69 @@ describe("unlock flow", () => {
   });
 
   it("a member with no factor gets the emailed code; sending says where it went", async () => {
-    const t = setup({ passkey: false, totp: false, passkeyUsable: true, emailCode: true });
+    const t = setup({
+      passkey: false,
+      totp: false,
+      backup: false,
+      passkeyUsable: true,
+      emailCode: true,
+    });
     expect(t.flow.state().mode).toBe("email");
     t.flow.sendEmailCode();
     await tick();
     expect(t.flow.state().notice).toEqual({ kind: "email_sent", address: "l•••@example.test" });
     t.flow.submitCode("654321");
     expect(t.actions.code).toHaveBeenCalledWith("email", "654321");
+  });
+
+  it("Use another way switches to an enrolled way and refuses one the account lacks", async () => {
+    const t = setup({ ...PASSKEY_ONLY, backup: true });
+    t.flow.unlock();
+    t.flow.switchTo("totp");
+    // No authenticator app: nothing changes and the prompt stays open.
+    expect(t.flow.state()).toMatchObject({ mode: "passkey", busy: "passkey" });
+    t.flow.switchTo("backup");
+    expect(t.signals[0]?.aborted).toBe(true);
+    expect(t.flow.state()).toMatchObject({ mode: "backup", busy: null });
+    await tick();
+    expect(t.flow.state().notice).toBeNull();
+    // A quiet abort is the person moving on: not reported.
+    expect(t.actions.reportPasskeyFailure).not.toHaveBeenCalled();
+    t.flow.submitCode("abcd-efgh-ij");
+    expect(t.actions.code).toHaveBeenCalledWith("backup", "abcd-efgh-ij");
+  });
+
+  it("a passkey-only account has no code to switch to", () => {
+    const t = setup(PASSKEY_ONLY);
+    t.flow.useCode();
+    t.flow.toggleBackup();
+    expect(t.flow.state().mode).toBe("passkey");
+  });
+
+  it("reports each browser failure by its name only, never a server refusal", async () => {
+    const t = setup();
+    t.flow.unlock();
+    t.settle().reject(domError("NotAllowedError"));
+    await tick();
+    t.flow.unlock();
+    t.settle().reject(domError("SecurityError"));
+    await tick();
+    expect(t.flow.state().notice).toEqual({ kind: "passkey_failed", failure: "other_address" });
+    t.flow.unlock();
+    t.settle().reject(Object.assign(new Error("private detail"), { name: "Strange" }));
+    await tick();
+    t.flow.unlock();
+    t.settle().reject(new ApiError("permission_denied", "that passkey couldn't"));
+    await tick();
+    t.flow.unlock();
+    t.fireTimeout();
+    await tick();
+    expect(t.actions.reportPasskeyFailure.mock.calls).toEqual([
+      ["NotAllowedError"],
+      ["SecurityError"],
+      ["other"],
+      ["TimeoutError"],
+    ]);
   });
 
   it("the backup code is behind its own switch", () => {
@@ -189,9 +263,9 @@ describe("unlock flow rules", () => {
     expect(firstMode({ ...ALL, passkeyUsable: false })).toBe("totp");
     expect(firstMode({ ...ALL, passkey: false, totp: false, emailCode: true })).toBe("email");
     // A passkey-only account on a browser that can't use it: the screen says so (Sign out stays).
-    expect(firstMode({ passkey: true, totp: false, passkeyUsable: false, emailCode: false })).toBe(
-      "passkey",
-    );
+    expect(firstMode({ ...PASSKEY_ONLY, passkeyUsable: false })).toBe("passkey");
+    // A passkey this browser can't use, with backup codes: the backup code.
+    expect(firstMode({ ...PASSKEY_ONLY, passkeyUsable: false, backup: true })).toBe("backup");
   });
 
   it("maps the browser's cancel, abort and timeout to not used", () => {
@@ -200,6 +274,39 @@ describe("unlock flow rules", () => {
       expect(unlockNoticeOf(domError(n), "passkey")).toEqual({ kind: "passkey_not_used" });
     }
     expect(isPasskeyNotUsed(new ApiError("permission_denied", "no"))).toBe(false);
+  });
+
+  it("maps the other browser failures to plain words (ACA-2707)", () => {
+    expect(unlockNoticeOf(domError("SecurityError"), "passkey")).toEqual({
+      kind: "passkey_failed",
+      failure: "other_address",
+    });
+    for (const n of ["InvalidStateError", "NotFoundError"])
+      expect(unlockNoticeOf(domError(n), "passkey")).toEqual({
+        kind: "passkey_failed",
+        failure: "none_here",
+      });
+    for (const n of ["NotSupportedError", "UnknownError", "Weird"])
+      expect(unlockNoticeOf(domError(n), "passkey")).toEqual({
+        kind: "passkey_failed",
+        failure: "failed",
+      });
+  });
+
+  it("offers only the ways the account has, from the server's answer", () => {
+    expect(waysOf(ALL)).toEqual(["passkey", "totp", "backup"]);
+    expect(otherWays(ALL, "passkey")).toEqual(["totp", "backup"]);
+    // The owner's account: no fallback at all, so no "use a code" text anywhere.
+    expect(waysOf(PASSKEY_ONLY)).toEqual(["passkey"]);
+    expect(otherWays(PASSKEY_ONLY, "passkey")).toEqual([]);
+    // A passkey with backup codes: the backup code is the other way.
+    expect(otherWays({ ...PASSKEY_ONLY, backup: true }, "passkey")).toEqual(["backup"]);
+    // Backup codes never stand alone (an account with neither factor).
+    expect(waysOf({ ...PASSKEY_ONLY, passkey: false, backup: true })).toEqual([]);
+    // The emailed code: only for a member the app says has no factor.
+    expect(
+      waysOf({ passkey: false, totp: false, backup: false, passkeyUsable: true, emailCode: true }),
+    ).toEqual(["email"]);
   });
 
   it("a passkey the server refused is an error with its message; a lost connection is network", () => {

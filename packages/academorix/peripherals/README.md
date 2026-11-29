@@ -27,7 +27,7 @@ and provider (wave h4).
 
 | Port | Calls | Refuses with |
 | --- | --- | --- |
-| `ReceiptPrinter` | `probe`, `print(receipt)`, `kickDrawer(pin)` | `print` |
+| `ReceiptPrinter` | `probe`, `print(receipt)`, `kickDrawer(pin)` (drivers only: the port `createPeripherals` hands out refuses it) | `print` |
 | `LabelPrinter` | `probe`, `print(label)` (ZPL or raster) | `print` |
 | `CashDrawer` | `probe`, `open` | `print` (it opens through a printer) |
 | `BarcodeScanner` | `probe`, `onScan(listener)` | `scanner` |
@@ -71,11 +71,11 @@ pairs and reports: the payment and every card detail stay inside Stripe Terminal
 
 | Threat | Mitigation here |
 | --- | --- |
-| A page or caller sends printer commands through text (open the drawer, cut, reset) | text encoders print printable ASCII only; schemas refuse control characters; ZPL must be one label with no `~` or `^J` command |
+| A page or caller sends printer commands through text (open the drawer, cut, reset) | text encoders print printable ASCII only; schemas refuse control characters; ZPL must be one label (`^XA` first, `^XZ` last and nowhere else) of allow-listed label commands, matched without regard to case: no `~`, no prefix change (`^CC`, `^CD`, `^CT`), no setup, save, storage or network command |
 | Card data reaches our code, a printer or a display | no port carries card data; strict schemas refuse unknown keys; full card numbers are refused in receipt and display text; a pairing answers only id, provider and state (shared port test) |
-| The cash drawer opens, or a device runs, without the academy's consent | every device off by default; the academy's Ops switch and the desk's switch must both be on; no memory driver outside the memory platform |
+| The cash drawer opens, or a device runs, without the academy's consent | every device off by default; the academy's Ops switch and the desk's switch must both be on; no memory driver outside the memory platform; the receipt printer `createPeripherals` hands out never pulses the drawer, so it opens only through `cashDrawer` (shared port test `desk` case) |
 | Oversized input exhausts main or the printer | bounded schemas (Stackra's limits: 64-character ids, 1000 × 256 lines, 999 copies, 64 KiB ZPL, 1 MiB rasters; 512-character scans) |
-| A configured address makes main write to a file | device paths only under `/dev` (no `..`) or a Windows printer share |
+| A configured address makes main write to a file | device paths name a printer device only (`lp`, `usblp`, `usb/lp`, `ttyUSB`, `ttyACM`, `ttyS`, `rfcomm`, macOS `cu.` / `tty.`), never another file under `/dev`; or a Windows printer share |
 | A Stackra dependency pulls `@stackra/platform` into Electron main | copied, not depended on; the import check refuses `@stackra/peripherals`, `@stackra/platform`, `@stackra/native-*` |
 | A screen talks to a driver or a native module directly | the import check: ports only outside the driver homes |
 | Secrets in files | none: configs hold device-local settings only; Stripe tokens come from our server in wave h5 |

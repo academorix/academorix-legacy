@@ -12,3 +12,7 @@
 - `createPeripherals`: every device off unless the academy's Ops switch and the desk's switch are both on; memory
   drivers only on the memory platform; nothing but the keystroke scanner on the web.
 - Input schemas with Stackra's bridge limits, a card-number and control-character guard, and a ZPL command guard.
+- Fix round (ACA-2792 verify D1 to D3): the receipt printer `createPeripherals` hands out never pulses the drawer
+  (`DrawerlessReceiptPrinterDriver`), so the drawer opens only through `cashDrawer`; the shared port test gains a `desk`
+  case. ZPL labels are checked against an allow-list of label commands (`isZplLabel`, `ZPL_LABEL_COMMANDS`), without
+  regard to case, with `^XZ` only at the end. Printer device paths name a printer device only.

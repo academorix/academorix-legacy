@@ -1,0 +1,2494 @@
+{
+  "area": "docs",
+  "note": "Window B (ACA-2841): the root docs/ folder moves into apps/docs/src/internal, a collection the public Help Centre build excludes; docs/plans and docs/history are deleted (Linear holds the plans, git keeps the history) except what a tool or a test reads; duplicates merge. A reference to a deleted document is written <removedAt>:<path>, which git show reads.",
+  "removedAt": "cbc6fc6270",
+  "internalRoot": "apps/docs/src/internal",
+  "publicRoot": "apps/docs/content/docs",
+  "summary": {
+    "files": 754,
+    "moved": 335,
+    "rescued": 44,
+    "merged": 2,
+    "deleted": 373
+  },
+  "collections": {
+    "adr": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/adr",
+      "purpose": "architecture decision records",
+      "files": 74,
+      "moved": 74,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "api": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/api",
+      "purpose": "the generated API catalogues (actions, events, measures, add-ons, residency) and the release baseline",
+      "files": 6,
+      "moved": 6,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "blueprints": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/blueprints",
+      "purpose": "generic how-tos that are not Academorix-specific",
+      "files": 1,
+      "moved": 1,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "domain-connect": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/domain-connect",
+      "purpose": "the Domain Connect template for custom domains",
+      "files": 2,
+      "moved": 2,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "guides": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/guides",
+      "purpose": "the pilot guides handed to academy staff (not the Help Centre)",
+      "files": 3,
+      "moved": 3,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "history": {
+      "kind": "deleted",
+      "home": null,
+      "purpose": "Linear holds the plans; git keeps the history",
+      "files": 288,
+      "moved": 0,
+      "rescued": 0,
+      "merged": 1,
+      "deleted": 287
+    },
+    "integrations": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/integrations",
+      "purpose": "provider contracts and onboarding notes",
+      "files": 3,
+      "moved": 3,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "oversight": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/oversight",
+      "purpose": "Oversight conformance and inspection records",
+      "files": 10,
+      "moved": 10,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "plans": {
+      "kind": "deleted",
+      "home": null,
+      "purpose": "Linear holds the plans; git keeps the history",
+      "files": 130,
+      "moved": 0,
+      "rescued": 44,
+      "merged": 0,
+      "deleted": 86
+    },
+    "policies": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/policies",
+      "purpose": "legal texts (hash-pinned), DPIAs, retention and the processor register",
+      "files": 69,
+      "moved": 69,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "privacy": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/privacy",
+      "purpose": "the generated field classes",
+      "files": 1,
+      "moved": 1,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "product": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/product",
+      "purpose": "design references and sales material",
+      "files": 48,
+      "moved": 48,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "release": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/release",
+      "purpose": "release notes and store answers",
+      "files": 2,
+      "moved": 2,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "runbooks": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/runbooks",
+      "purpose": "operating procedures",
+      "files": 57,
+      "moved": 56,
+      "rescued": 0,
+      "merged": 1,
+      "deleted": 0
+    },
+    "security": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/security",
+      "purpose": "the threat model, the pen-test pack and security audits",
+      "files": 2,
+      "moved": 2,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "specs": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/specs",
+      "purpose": "product specifications",
+      "files": 32,
+      "moved": 32,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    },
+    "standards": {
+      "kind": "internal",
+      "home": "apps/docs/src/internal/standards",
+      "purpose": "engineering, UI and content standards",
+      "files": 26,
+      "moved": 26,
+      "rescued": 0,
+      "merged": 0,
+      "deleted": 0
+    }
+  },
+  "rescues": [
+    {
+      "from": "docs/plans/member-standard-maps",
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps",
+      "why": "tool data: structure check-maps, move-unit, move-wave, module-readmes and product-move read the module maps"
+    },
+    {
+      "from": "docs/plans/member-standard-2026-11.md",
+      "to": "apps/docs/src/internal/standards/member-standard-2026-11.md",
+      "why": "the unit standard (version 2): the governing contract the file-contract headers name"
+    },
+    {
+      "from": "docs/plans/member-standard-inventory-2026-11.md",
+      "to": "apps/docs/src/internal/standards/member-standard-inventory-2026-11.md",
+      "why": "the counts the unit standard cites; `units inventory --doc` writes its tables"
+    },
+    {
+      "from": "docs/plans/structure-inventory.md",
+      "to": "apps/docs/src/internal/standards/structure-inventory.md",
+      "why": "written by `structure inventory`, the read-only layout scan docs/standards/repository.md names"
+    },
+    {
+      "from": "docs/plans/mobile-parity-screenshot-list-2026-11-17.md",
+      "to": "apps/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md",
+      "why": "written by apps/mobile scripts/parity-list.mjs from the route inventory of spec 050"
+    },
+    {
+      "from": "docs/plans/landing-analytics-audit-2026-11-17.md",
+      "to": "apps/docs/src/internal/security/landing-analytics-audit-2026-11-17.md",
+      "why": "a privacy audit that apps/landing scripts/landing-ui-pins.test.mjs pins (row F3, its residual risk)"
+    }
+  ],
+  "merges": [
+    {
+      "from": "docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md",
+      "into": "docs/blueprints/mobile-app-publishing.md",
+      "why": "a three-line pointer: the generic EAS how-to is the publishing blueprint"
+    },
+    {
+      "from": "docs/history/MOBILE-RELEASE.md",
+      "into": "docs/runbooks/mobile-release.md",
+      "why": "a three-line pointer to the mobile release runbook"
+    }
+  ],
+  "files": {
+    "docs/adr/0001-delegation-to-opencode.md": {
+      "to": "apps/docs/src/internal/adr/0001-delegation-to-opencode.md"
+    },
+    "docs/adr/0002-alternate-app-icons.md": {
+      "to": "apps/docs/src/internal/adr/0002-alternate-app-icons.md"
+    },
+    "docs/adr/0003-whatsapp-cloud-api.md": {
+      "to": "apps/docs/src/internal/adr/0003-whatsapp-cloud-api.md"
+    },
+    "docs/adr/0004-malware-scanning-guardduty.md": {
+      "to": "apps/docs/src/internal/adr/0004-malware-scanning-guardduty.md"
+    },
+    "docs/adr/0005-native-passkeys-react-native-passkey.md": {
+      "to": "apps/docs/src/internal/adr/0005-native-passkeys-react-native-passkey.md"
+    },
+    "docs/adr/0006-academorix-pay-and-subscription-billing.md": {
+      "to": "apps/docs/src/internal/adr/0006-academorix-pay-and-subscription-billing.md"
+    },
+    "docs/adr/0006-research-pay-go-live-checks.md": {
+      "to": "apps/docs/src/internal/adr/0006-research-pay-go-live-checks.md"
+    },
+    "docs/adr/0007-ai-engine.md": {
+      "to": "apps/docs/src/internal/adr/0007-ai-engine.md"
+    },
+    "docs/adr/0008-sentry-mobile-errors.md": {
+      "to": "apps/docs/src/internal/adr/0008-sentry-mobile-errors.md"
+    },
+    "docs/adr/0009-native-social-sign-in-and-app-auth-links.md": {
+      "to": "apps/docs/src/internal/adr/0009-native-social-sign-in-and-app-auth-links.md"
+    },
+    "docs/adr/0010-package-and-service-structure.md": {
+      "to": "apps/docs/src/internal/adr/0010-package-and-service-structure.md"
+    },
+    "docs/adr/0011-uae-pass-in-identity.md": {
+      "to": "apps/docs/src/internal/adr/0011-uae-pass-in-identity.md"
+    },
+    "docs/adr/0012-identity-verification-service.md": {
+      "to": "apps/docs/src/internal/adr/0012-identity-verification-service.md"
+    },
+    "docs/adr/0013-desktop-app-scope.md": {
+      "to": "apps/docs/src/internal/adr/0013-desktop-app-scope.md"
+    },
+    "docs/adr/0014-domain-map-and-tenant-hosts.md": {
+      "to": "apps/docs/src/internal/adr/0014-domain-map-and-tenant-hosts.md"
+    },
+    "docs/adr/0015-ops-console.md": {
+      "to": "apps/docs/src/internal/adr/0015-ops-console.md"
+    },
+    "docs/adr/0016-durable-workflows-engine.md": {
+      "to": "apps/docs/src/internal/adr/0016-durable-workflows-engine.md"
+    },
+    "docs/adr/0017-provider-fakes.md": {
+      "to": "apps/docs/src/internal/adr/0017-provider-fakes.md"
+    },
+    "docs/adr/0018-api-hooks-generator.md": {
+      "to": "apps/docs/src/internal/adr/0018-api-hooks-generator.md"
+    },
+    "docs/adr/0019-define-endpoint-and-registry.md": {
+      "to": "apps/docs/src/internal/adr/0019-define-endpoint-and-registry.md"
+    },
+    "docs/adr/0020-session-entitlements-and-pricing-in-commerce.md": {
+      "to": "apps/docs/src/internal/adr/0020-session-entitlements-and-pricing-in-commerce.md"
+    },
+    "docs/adr/0021-academy-website.md": {
+      "to": "apps/docs/src/internal/adr/0021-academy-website.md"
+    },
+    "docs/adr/0022-outbound-webhooks.md": {
+      "to": "apps/docs/src/internal/adr/0022-outbound-webhooks.md"
+    },
+    "docs/adr/0023-wallet-passes-service.md": {
+      "to": "apps/docs/src/internal/adr/0023-wallet-passes-service.md"
+    },
+    "docs/adr/0024-ocr-document-processing.md": {
+      "to": "apps/docs/src/internal/adr/0024-ocr-document-processing.md"
+    },
+    "docs/adr/0026-shared-platform-packages-home-and-scopes.md": {
+      "to": "apps/docs/src/internal/adr/0026-shared-platform-packages-home-and-scopes.md"
+    },
+    "docs/adr/0027-tenant-form-builder-service.md": {
+      "to": "apps/docs/src/internal/adr/0027-tenant-form-builder-service.md"
+    },
+    "docs/adr/0028-expo-insights-no-observe.md": {
+      "to": "apps/docs/src/internal/adr/0028-expo-insights-no-observe.md"
+    },
+    "docs/adr/0029-coach-studio-operations-and-board-comments.md": {
+      "to": "apps/docs/src/internal/adr/0029-coach-studio-operations-and-board-comments.md"
+    },
+    "docs/adr/0030-organizations-above-academies.md": {
+      "to": "apps/docs/src/internal/adr/0030-organizations-above-academies.md"
+    },
+    "docs/adr/0031-document-template-body-format.md": {
+      "to": "apps/docs/src/internal/adr/0031-document-template-body-format.md"
+    },
+    "docs/adr/0032-custom-roles.md": {
+      "to": "apps/docs/src/internal/adr/0032-custom-roles.md"
+    },
+    "docs/adr/0033-academy-community-service.md": {
+      "to": "apps/docs/src/internal/adr/0033-academy-community-service.md"
+    },
+    "docs/adr/0034-video-provider-interface.md": {
+      "to": "apps/docs/src/internal/adr/0034-video-provider-interface.md"
+    },
+    "docs/adr/0035-community-client-dependencies.md": {
+      "to": "apps/docs/src/internal/adr/0035-community-client-dependencies.md"
+    },
+    "docs/adr/0036-kiosk-pin-lock-in-the-webview.md": {
+      "to": "apps/docs/src/internal/adr/0036-kiosk-pin-lock-in-the-webview.md"
+    },
+    "docs/adr/0037-ai-client-ui-tools.md": {
+      "to": "apps/docs/src/internal/adr/0037-ai-client-ui-tools.md"
+    },
+    "docs/adr/0038-ai-credits-ledger.md": {
+      "to": "apps/docs/src/internal/adr/0038-ai-credits-ledger.md"
+    },
+    "docs/adr/0039-ai-live-board-participant.md": {
+      "to": "apps/docs/src/internal/adr/0039-ai-live-board-participant.md"
+    },
+    "docs/adr/0040-background-job-resume-and-locks.md": {
+      "to": "apps/docs/src/internal/adr/0040-background-job-resume-and-locks.md"
+    },
+    "docs/adr/0041-video-analysis-pipeline.md": {
+      "to": "apps/docs/src/internal/adr/0041-video-analysis-pipeline.md"
+    },
+    "docs/adr/0042-object-detector-licence.md": {
+      "to": "apps/docs/src/internal/adr/0042-object-detector-licence.md"
+    },
+    "docs/adr/0043-ai-model-routing-and-prompt-caching.md": {
+      "to": "apps/docs/src/internal/adr/0043-ai-model-routing-and-prompt-caching.md"
+    },
+    "docs/adr/0044-platform-infrastructure-self-hosted-ops.md": {
+      "to": "apps/docs/src/internal/adr/0044-platform-infrastructure-self-hosted-ops.md"
+    },
+    "docs/adr/0045-video-worker-deployment.md": {
+      "to": "apps/docs/src/internal/adr/0045-video-worker-deployment.md"
+    },
+    "docs/adr/0046-regional-cells-data-residency.md": {
+      "to": "apps/docs/src/internal/adr/0046-regional-cells-data-residency.md"
+    },
+    "docs/adr/0047-apps-built-in-add-on-connection-pack.md": {
+      "to": "apps/docs/src/internal/adr/0047-apps-built-in-add-on-connection-pack.md"
+    },
+    "docs/adr/0048-modules-thin-services-logic-in-packages.md": {
+      "to": "apps/docs/src/internal/adr/0048-modules-thin-services-logic-in-packages.md"
+    },
+    "docs/adr/0049-add-on-boundary-and-manifest.md": {
+      "to": "apps/docs/src/internal/adr/0049-add-on-boundary-and-manifest.md"
+    },
+    "docs/adr/0050-api-catalogue-from-code.md": {
+      "to": "apps/docs/src/internal/adr/0050-api-catalogue-from-code.md"
+    },
+    "docs/adr/0050-website-revamp-exceptions.md": {
+      "to": "apps/docs/src/internal/adr/0050-website-revamp-exceptions.md"
+    },
+    "docs/adr/0051-service-and-package-structure.md": {
+      "to": "apps/docs/src/internal/adr/0051-service-and-package-structure.md"
+    },
+    "docs/adr/0052-shared-platform-packages-stay-local.md": {
+      "to": "apps/docs/src/internal/adr/0052-shared-platform-packages-stay-local.md"
+    },
+    "docs/adr/0053-apps-catalogue-row-and-gate.md": {
+      "to": "apps/docs/src/internal/adr/0053-apps-catalogue-row-and-gate.md"
+    },
+    "docs/adr/0054-ai-agent-tools-and-approvals-as-built.md": {
+      "to": "apps/docs/src/internal/adr/0054-ai-agent-tools-and-approvals-as-built.md"
+    },
+    "docs/adr/0055-support-stack-chatwoot-twenty.md": {
+      "to": "apps/docs/src/internal/adr/0055-support-stack-chatwoot-twenty.md"
+    },
+    "docs/adr/0056-realm-registry-and-sign-in-context.md": {
+      "to": "apps/docs/src/internal/adr/0056-realm-registry-and-sign-in-context.md"
+    },
+    "docs/adr/0057-authority-principal.md": {
+      "to": "apps/docs/src/internal/adr/0057-authority-principal.md"
+    },
+    "docs/adr/0058-venue-shape-model-and-3d-engine.md": {
+      "to": "apps/docs/src/internal/adr/0058-venue-shape-model-and-3d-engine.md"
+    },
+    "docs/adr/0060-oversight-own-contract-package.md": {
+      "to": "apps/docs/src/internal/adr/0060-oversight-own-contract-package.md"
+    },
+    "docs/adr/0061-oversight-privacy-levels-and-suppression.md": {
+      "to": "apps/docs/src/internal/adr/0061-oversight-privacy-levels-and-suppression.md"
+    },
+    "docs/adr/0062-oversight-route-table-source-of-truth.md": {
+      "to": "apps/docs/src/internal/adr/0062-oversight-route-table-source-of-truth.md"
+    },
+    "docs/adr/0063-oversight-wire-protocol.md": {
+      "to": "apps/docs/src/internal/adr/0063-oversight-wire-protocol.md"
+    },
+    "docs/adr/0064-oversight-jurisdiction-profile-and-languages.md": {
+      "to": "apps/docs/src/internal/adr/0064-oversight-jurisdiction-profile-and-languages.md"
+    },
+    "docs/adr/0065-oversight-authority-audit-and-governed-writes.md": {
+      "to": "apps/docs/src/internal/adr/0065-oversight-authority-audit-and-governed-writes.md"
+    },
+    "docs/adr/0066-oversight-regional-cells-and-apps-catalogue.md": {
+      "to": "apps/docs/src/internal/adr/0066-oversight-regional-cells-and-apps-catalogue.md"
+    },
+    "docs/adr/0067-landing-architecture-and-delivery.md": {
+      "to": "apps/docs/src/internal/adr/0067-landing-architecture-and-delivery.md"
+    },
+    "docs/adr/0068-landing-languages.md": {
+      "to": "apps/docs/src/internal/adr/0068-landing-languages.md"
+    },
+    "docs/adr/0069-generated-live-shot-frames.md": {
+      "to": "apps/docs/src/internal/adr/0069-generated-live-shot-frames.md"
+    },
+    "docs/adr/0070-ops-website-control.md": {
+      "to": "apps/docs/src/internal/adr/0070-ops-website-control.md"
+    },
+    "docs/adr/0071-console-base-components-stackra-ui.md": {
+      "to": "apps/docs/src/internal/adr/0071-console-base-components-stackra-ui.md"
+    },
+    "docs/adr/0072-one-layout-for-every-repo.md": {
+      "to": "apps/docs/src/internal/adr/0072-one-layout-for-every-repo.md"
+    },
+    "docs/adr/0073-video-analysis-cpu-doha.md": {
+      "to": "apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md"
+    },
+    "docs/adr/README.md": {
+      "to": "apps/docs/src/internal/adr/README.md"
+    },
+    "docs/api/actions.json": {
+      "to": "apps/docs/src/internal/api/actions.json"
+    },
+    "docs/api/addons.json": {
+      "to": "apps/docs/src/internal/api/addons.json"
+    },
+    "docs/api/baseline/release.json": {
+      "to": "apps/docs/src/internal/api/baseline/release.json"
+    },
+    "docs/api/events.json": {
+      "to": "apps/docs/src/internal/api/events.json"
+    },
+    "docs/api/measures.json": {
+      "to": "apps/docs/src/internal/api/measures.json"
+    },
+    "docs/api/residency.json": {
+      "to": "apps/docs/src/internal/api/residency.json"
+    },
+    "docs/blueprints/mobile-app-publishing.md": {
+      "to": "apps/docs/src/internal/blueprints/mobile-app-publishing.md"
+    },
+    "docs/domain-connect/README.md": {
+      "to": "apps/docs/src/internal/domain-connect/README.md"
+    },
+    "docs/domain-connect/academorix.com.custom-domain.json": {
+      "to": "apps/docs/src/internal/domain-connect/academorix.com.custom-domain.json"
+    },
+    "docs/guides/README.md": {
+      "to": "apps/docs/src/internal/guides/README.md"
+    },
+    "docs/guides/pilot-guardian-guide.en.md": {
+      "to": "apps/docs/src/internal/guides/pilot-guardian-guide.en.md"
+    },
+    "docs/guides/pilot-staff-guide.en.md": {
+      "to": "apps/docs/src/internal/guides/pilot-staff-guide.en.md"
+    },
+    "docs/history/HANDOVER.md": {
+      "delete": true
+    },
+    "docs/history/MOBILE-RELEASE.md": {
+      "mergeInto": "docs/runbooks/mobile-release.md"
+    },
+    "docs/history/MOBILE-UI-AUDIT.md": {
+      "delete": true
+    },
+    "docs/history/OPENCODE-PROMPTS.md": {
+      "delete": true
+    },
+    "docs/history/REMAINING-TASKS.md": {
+      "delete": true
+    },
+    "docs/history/analysis/heroui-pro-native-adoption-analysis.md": {
+      "delete": true
+    },
+    "docs/history/archive/2026/055-academy-community-tasks.md": {
+      "delete": true
+    },
+    "docs/history/archive/2026/phase2-status.md": {
+      "delete": true
+    },
+    "docs/history/archive/2026/setup-prompt.md": {
+      "delete": true
+    },
+    "docs/history/archive/2026/sync-report-2026-10-18.md": {
+      "delete": true
+    },
+    "docs/history/archive/2026/worklist-later-2026-10-19.md": {
+      "delete": true
+    },
+    "docs/history/archive/2026/worklist-v1-0-launch-pilot-2026-10-19.md": {
+      "delete": true
+    },
+    "docs/history/archive/2026/worklist-v1.1-2026-10-19.md": {
+      "delete": true
+    },
+    "docs/history/archive/2026/worklist-v1.2-2026-10-19.md": {
+      "delete": true
+    },
+    "docs/history/audits/api-findings-2026-10-10.md": {
+      "delete": true
+    },
+    "docs/history/audits/console-ui-polish.md": {
+      "delete": true
+    },
+    "docs/history/audits/console-wiring.md": {
+      "delete": true
+    },
+    "docs/history/audits/mobile-visual-athlete.md": {
+      "delete": true
+    },
+    "docs/history/audits/mobile-visual-coach.md": {
+      "delete": true
+    },
+    "docs/history/audits/mobile-visual-family.md": {
+      "delete": true
+    },
+    "docs/history/audits/mobile-visual-staff.md": {
+      "delete": true
+    },
+    "docs/history/audits/rls-prod-2026-10-17.md": {
+      "delete": true
+    },
+    "docs/history/audits/rls-staging-2026-10-13.md": {
+      "delete": true
+    },
+    "docs/history/handover/check-4.md": {
+      "delete": true
+    },
+    "docs/history/handover/state-2026-11-18/check-4.md": {
+      "delete": true
+    },
+    "docs/history/launch-2026-10/README.md": {
+      "delete": true
+    },
+    "docs/history/launch-2026-10/copy-audit-2026-10-23.md": {
+      "delete": true
+    },
+    "docs/history/launch-2026-10/launch-feedback-2026-10-23.md": {
+      "delete": true
+    },
+    "docs/history/review-packs/arabic-screens/README.md": {
+      "delete": true
+    },
+    "docs/history/review-packs/arabic-screens/SUMMARY.md": {
+      "delete": true
+    },
+    "docs/history/review-packs/arabic-screens/fix-rows.mjs": {
+      "delete": true
+    },
+    "docs/history/review-packs/arabic-screens/make.mjs": {
+      "delete": true
+    },
+    "docs/history/review-packs/arabic-screens/screens.json": {
+      "delete": true
+    },
+    "docs/history/review-packs/arabic-screens/sheet-ar.csv": {
+      "delete": true
+    },
+    "docs/history/review-packs/printer-proof/README.md": {
+      "delete": true
+    },
+    "docs/history/review-packs/printer-proof/colours.json": {
+      "delete": true
+    },
+    "docs/history/review-packs/printer-proof/colours.md": {
+      "delete": true
+    },
+    "docs/history/review-packs/printer-proof/make.mjs": {
+      "delete": true
+    },
+    "docs/history/review-packs/printer-proof/make.test.mjs": {
+      "delete": true
+    },
+    "docs/history/review-packs/printer-proof/pick-form.csv": {
+      "delete": true
+    },
+    "docs/history/review-packs/printer-proof/printer-email.md": {
+      "delete": true
+    },
+    "docs/history/review-packs/printer-proof/proof-sheet.pdf": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-inference-counsel-2026-11-26/counsel-summary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-native-read-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-native-read-2026-11-26/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-native-read-2026-11-26/sheet.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-privacy-notice-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-privacy-notice-2026-11-26/live-ai-wording.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-privacy-notice-2026-11-26/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-privacy-notice-2026-11-26/privacy-policy-ai-text.md": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md": {
+      "delete": true
+    },
+    "docs/history/reviews/ai-sign-pack-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/assistant-special-terms-fa/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/assistant-special-terms-fa/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/assistant-special-terms-fa/pack-fa.md": {
+      "delete": true
+    },
+    "docs/history/reviews/assistant-special-terms-fa/sheet.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/assistant-special-terms-fa/tests.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-athlete-minor-comments-read-only-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-athlete-minor-feed-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-athlete-minor-home-not-found-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-athlete-minor-live-list-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-athlete-minor-live-paused-for-review-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-comment-actions-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-comment-posted-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-comments-sheet-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-compose-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-feed-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-feed-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-feed-immersive-clip-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-feed-immersive-photo-post-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-feed-immersive-share-text-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-feed-list-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-feed-list-reacted-fixed-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-feed-paused-no-notice-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-feed-paused-notice-fixed-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-go-live-consent-count-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-go-live-stream-details-key-redacted-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-home-strip-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-home-strip-empty-paused-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-home-strip-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-home-strip-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-immersive-reacted-video-control-overlap-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-live-broadcaster-room-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-live-broadcaster-room-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-live-list-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-live-room-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-post-actions-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-post-detail-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-posted-text-under-rail-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-reaction-tray-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-report-sent-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-report-sheet-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-settings-community-sounds-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-story-clip-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-story-photo-cropped-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-story-photo-whole-fixed-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-coach-text-post-clear-of-rail-fixed-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-dsl-feed-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-dsl-live-room-render-error-arrival-pending-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-dsl-post-actions-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-dsl-queue-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-dsl-resumed-on-one-tap-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-moderator-queue-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-comment-posted-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-comments-sheet-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-feed-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-feed-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-feed-list-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-feed-member-text-fixed-ar-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-feed-reacted-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-feed-second-item-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-home-strip-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-home-strip-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-live-list-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-live-report-child-safety-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-live-report-sent-arabic-fixed-ar-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-live-report-sent-english-in-arabic-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-live-room-after-child-safety-report-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-live-room-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-live-room-gone-after-report-fixed-ar-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-live-room-member-text-fixed-ar-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-post-actions-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-report-sheet-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/app-parent-story-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-dsl-community-feed-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-dsl-live-session-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-dsl-moderation-queue-paused-stream-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-dsl-oversight-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-dsl-paused-stream-review-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-moderator-community-feed-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-moderator-moderation-item-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-moderator-moderation-queue-en-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-comments-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-community-feed-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-community-feed-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-community-feed-member-text-fixed-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-community-paused-no-contact-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-community-paused-notice-fixed-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-live-list-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-live-list-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-live-session-paused-no-notice-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-live-session-paused-notice-fixed-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-moderation-queue-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-moderation-queue-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-moderation-queue-paused-stream-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-oversight-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-oversight-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-post-menu-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-privacy-moderation-contact-field-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-privacy-readiness-missing-en-light.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-2026-11-11/console-owner-privacy-readiness-ready-ar-dark.png": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/pack-ar.md": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/pack-en.md": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/pack-ru.md": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/terms-ar.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/terms-en.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/terms-ru.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/tests-ar.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/tests-en.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/community-word-lists/tests-ru.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/consumer-protection-matrix-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/encore-partnership-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/encore-partnership-2026-11-26/email.md": {
+      "delete": true
+    },
+    "docs/history/reviews/footbar-consent/footbar-consent-review.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/footbar-consent/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/footbar-consent/sheet-counsel.md": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/ar.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/bn.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/de.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/es.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/fa.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/fil.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/fr.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/hi.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/ml.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/pt-BR.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/ru.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/tr.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/ur.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l06-sites/sheets/zh-Hans.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l09-landing/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l09-landing/dead-keys.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-l09-landing/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary.json": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/ar.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/bn.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/de.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/es.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/fa.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/fil.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/fr.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/hi.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/ml.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/pt-BR.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/ru.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/tr.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/ur.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/glossary/zh-Hans.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/lib.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/lang-native-read/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/apply.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/extra/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/lib.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/ops-record-spec.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/risk.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/SUMMARY-beta.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/SUMMARY.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ar/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ar/tier1-medical-safeguarding-consent.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ar/tier2-money-privacy-security-legal.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/bn/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/bn/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/de/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/de/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/es/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/es/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/fa/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/fa/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/fil/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/fil/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/fr/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/fr/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/hi/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/hi/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ml/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ml/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/pt-BR/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/pt-BR/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ru/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ru/tier1-medical-safeguarding-consent.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ru/tier2-money-privacy-security-legal.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/tr/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/tr/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ur/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/ur/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/zh-Hans/glossary.md": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/sheets/zh-Hans/priority.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/language-review/terms.json": {
+      "delete": true
+    },
+    "docs/history/reviews/media-day-strings-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/media-day-strings-2026-11-26/hints.json": {
+      "delete": true
+    },
+    "docs/history/reviews/media-day-strings-2026-11-26/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/media-day-strings-2026-11-26/media-day-strings.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/media-day-strings-2026-11-26/media-day-strings.test.ts.txt": {
+      "delete": true
+    },
+    "docs/history/reviews/media-day-strings-2026-11-26/sheet-ar.md": {
+      "delete": true
+    },
+    "docs/history/reviews/media-day-strings-2026-11-26/sheet-ru.md": {
+      "delete": true
+    },
+    "docs/history/reviews/one-time-link-confirm-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/one-time-link-confirm-2026-11-26/hints.json": {
+      "delete": true
+    },
+    "docs/history/reviews/one-time-link-confirm-2026-11-26/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/one-time-link-confirm-2026-11-26/sheet.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/one-time-link-confirm-2026-11-26/sheet.md": {
+      "delete": true
+    },
+    "docs/history/reviews/pilot-dpia-2026-11-26/review-cover.md": {
+      "delete": true
+    },
+    "docs/history/reviews/staff-clock-notice/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/staff-clock-notice/sheet.md": {
+      "delete": true
+    },
+    "docs/history/reviews/staff-clock-notice/staff-clock-notice.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/staff-clock-notice/strings.json": {
+      "delete": true
+    },
+    "docs/history/reviews/subprocessor-notice-2026-11-26/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/subprocessor-notice-2026-11-26/notified-record.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/subprocessor-notice-2026-11-26/recipients.sql": {
+      "delete": true
+    },
+    "docs/history/reviews/subprocessor-notice-2026-11-26/wording-check.md": {
+      "delete": true
+    },
+    "docs/history/reviews/testimonials/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/testimonials/arabic-review.csv": {
+      "delete": true
+    },
+    "docs/history/reviews/testimonials/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/testimonials/publishing-checklist.md": {
+      "delete": true
+    },
+    "docs/history/reviews/testimonials/request-message.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-consent-counsel-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-dry-run-oryx-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-dry-run-oryx-2026-11-26/consent-form.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-dry-run-oryx-2026-11-26/filming-guidance.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-dry-run-oryx-2026-11-26/results-template.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-dry-run-oryx-2026-11-26/upload-steps.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-model-evaluation-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-model-evaluation-2026-11-26/dropped-class-note.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-model-evaluation-2026-11-26/oryx-footage-request.md": {
+      "delete": true
+    },
+    "docs/history/reviews/video-model-licences-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/wallet-pass-wording-2026-11-26/README.md": {
+      "delete": true
+    },
+    "docs/history/reviews/wallet-pass-wording-2026-11-26/hints.json": {
+      "delete": true
+    },
+    "docs/history/reviews/wallet-pass-wording-2026-11-26/make.mjs": {
+      "delete": true
+    },
+    "docs/history/reviews/wallet-pass-wording-2026-11-26/sheet-ar.md": {
+      "delete": true
+    },
+    "docs/history/reviews/wallet-pass-wording-2026-11-26/sheet-ru.md": {
+      "delete": true
+    },
+    "docs/history/reviews/wallet-pass-wording-2026-11-26/wallet-pass-wording.csv": {
+      "delete": true
+    },
+    "docs/integrations/CONNECT-CONTRACT.md": {
+      "to": "apps/docs/src/internal/integrations/CONNECT-CONTRACT.md"
+    },
+    "docs/integrations/kyc-kyb-vendor-diligence.md": {
+      "to": "apps/docs/src/internal/integrations/kyc-kyb-vendor-diligence.md"
+    },
+    "docs/integrations/uae-pass-onboarding.md": {
+      "to": "apps/docs/src/internal/integrations/uae-pass-onboarding.md"
+    },
+    "docs/oversight/BACKEND-BRIEF.md": {
+      "to": "apps/docs/src/internal/oversight/BACKEND-BRIEF.md"
+    },
+    "docs/oversight/CONFORMANCE-STATUS.md": {
+      "to": "apps/docs/src/internal/oversight/CONFORMANCE-STATUS.md"
+    },
+    "docs/oversight/FINAL-PASS-LIST.md": {
+      "to": "apps/docs/src/internal/oversight/FINAL-PASS-LIST.md"
+    },
+    "docs/oversight/HANDOFF-NOTE.md": {
+      "to": "apps/docs/src/internal/oversight/HANDOFF-NOTE.md"
+    },
+    "docs/oversight/INSPECTION-WAVE-1.md": {
+      "to": "apps/docs/src/internal/oversight/INSPECTION-WAVE-1.md"
+    },
+    "docs/oversight/INSPECTION-WAVE-3.md": {
+      "to": "apps/docs/src/internal/oversight/INSPECTION-WAVE-3.md"
+    },
+    "docs/oversight/INSPECTION-WAVE-4.md": {
+      "to": "apps/docs/src/internal/oversight/INSPECTION-WAVE-4.md"
+    },
+    "docs/oversight/INSPECTION-WAVE-5.md": {
+      "to": "apps/docs/src/internal/oversight/INSPECTION-WAVE-5.md"
+    },
+    "docs/oversight/INSPECTION-WAVE-6.md": {
+      "to": "apps/docs/src/internal/oversight/INSPECTION-WAVE-6.md"
+    },
+    "docs/oversight/INSPECTION-WAVE-7.md": {
+      "to": "apps/docs/src/internal/oversight/INSPECTION-WAVE-7.md"
+    },
+    "docs/plans/aca-2132-ai-provider-default-2026-11-24.md": {
+      "delete": true
+    },
+    "docs/plans/ai-analytics-events.md": {
+      "delete": true
+    },
+    "docs/plans/ai-assistant-phases-2026-11-11.md": {
+      "delete": true
+    },
+    "docs/plans/ai-claims-audit-2026-11-25.md": {
+      "delete": true
+    },
+    "docs/plans/ai-credits-proposal.md": {
+      "delete": true
+    },
+    "docs/plans/ai-full-scope-2026-11-11.md": {
+      "delete": true
+    },
+    "docs/plans/ai-video-runner-2026-11-25.md": {
+      "delete": true
+    },
+    "docs/plans/api-hooks-generator.md": {
+      "delete": true
+    },
+    "docs/plans/c11-idempotency-caller-keying-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/c12-file-deletion-failures-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/console-client-split-2026-11-12.md": {
+      "delete": true
+    },
+    "docs/plans/console-revamp-2026-11-13.md": {
+      "delete": true
+    },
+    "docs/plans/console-revamp-map-2026-11-16.md": {
+      "delete": true
+    },
+    "docs/plans/define-app-example.md": {
+      "delete": true
+    },
+    "docs/plans/define-app.md": {
+      "delete": true
+    },
+    "docs/plans/deploy-units-2026-11-16.md": {
+      "delete": true
+    },
+    "docs/plans/deploy-units-report-2026-11-16.md": {
+      "delete": true
+    },
+    "docs/plans/emergency-fanout-option-b-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/encore-declaration-format-2026-11.md": {
+      "delete": true
+    },
+    "docs/plans/encore-generator-decision-2026-11.md": {
+      "delete": true
+    },
+    "docs/plans/encore-generator-study-2026-11.md": {
+      "delete": true
+    },
+    "docs/plans/gap-audit-2026-10-17.md": {
+      "delete": true
+    },
+    "docs/plans/help-centre-visuals-2026-11-25.md": {
+      "delete": true
+    },
+    "docs/plans/hooks-domains-for-owner-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/identity-verification-kyc-kyb.md": {
+      "delete": true
+    },
+    "docs/plans/kyc-phase-0-decisions.md": {
+      "delete": true
+    },
+    "docs/plans/landing-analytics-audit-2026-11-17.md": {
+      "to": "apps/docs/src/internal/security/landing-analytics-audit-2026-11-17.md"
+    },
+    "docs/plans/landing-boundaries-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-coming-inventory-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-css-duplicates-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-form-adoption-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-heading-structure-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-kit-sweep-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-lint-warnings-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-ops-website-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-review-backlog-status-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-sections-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-shell-states-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-states-pickers-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-token-pages-states-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-triage-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/landing-words-in-components-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/member-standard-2026-11.md": {
+      "to": "apps/docs/src/internal/standards/member-standard-2026-11.md"
+    },
+    "docs/plans/member-standard-inventory-2026-11.md": {
+      "to": "apps/docs/src/internal/standards/member-standard-inventory-2026-11.md"
+    },
+    "docs/plans/member-standard-maps/academy-attendance.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/academy-attendance.json"
+    },
+    "docs/plans/member-standard-maps/academy-calendar-sync.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/academy-calendar-sync.json"
+    },
+    "docs/plans/member-standard-maps/academy-competition.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/academy-competition.json"
+    },
+    "docs/plans/member-standard-maps/academy-front-desk.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/academy-front-desk.json"
+    },
+    "docs/plans/member-standard-maps/academy-people.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/academy-people.json"
+    },
+    "docs/plans/member-standard-maps/academy-structure.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/academy-structure.json"
+    },
+    "docs/plans/member-standard-maps/apps-docs.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/apps-docs.json"
+    },
+    "docs/plans/member-standard-maps/care-documents.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/care-documents.json"
+    },
+    "docs/plans/member-standard-maps/care-medical.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/care-medical.json"
+    },
+    "docs/plans/member-standard-maps/care-safety.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/care-safety.json"
+    },
+    "docs/plans/member-standard-maps/coaching-studio-sync.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/coaching-studio-sync.json"
+    },
+    "docs/plans/member-standard-maps/coaching-studio.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/coaching-studio.json"
+    },
+    "docs/plans/member-standard-maps/coaching-wearables.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/coaching-wearables.json"
+    },
+    "docs/plans/member-standard-maps/comms-community.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/comms-community.json"
+    },
+    "docs/plans/member-standard-maps/comms-marketing.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/comms-marketing.json"
+    },
+    "docs/plans/member-standard-maps/comms-messaging.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/comms-messaging.json"
+    },
+    "docs/plans/member-standard-maps/comms-site-sync.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/comms-site-sync.json"
+    },
+    "docs/plans/member-standard-maps/insights-assistant.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/insights-assistant.json"
+    },
+    "docs/plans/member-standard-maps/insights-reports.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/insights-reports.json"
+    },
+    "docs/plans/member-standard-maps/money-finance.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/money-finance.json"
+    },
+    "docs/plans/member-standard-maps/platform-activity.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-activity.json"
+    },
+    "docs/plans/member-standard-maps/platform-audit.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-audit.json"
+    },
+    "docs/plans/member-standard-maps/platform-config.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-config.json"
+    },
+    "docs/plans/member-standard-maps/platform-files.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-files.json"
+    },
+    "docs/plans/member-standard-maps/platform-forms.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-forms.json"
+    },
+    "docs/plans/member-standard-maps/platform-iam.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-iam.json"
+    },
+    "docs/plans/member-standard-maps/platform-live.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-live.json"
+    },
+    "docs/plans/member-standard-maps/platform-ocr.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-ocr.json"
+    },
+    "docs/plans/member-standard-maps/platform-onboarding.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-onboarding.json"
+    },
+    "docs/plans/member-standard-maps/platform-person-registry.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-person-registry.json"
+    },
+    "docs/plans/member-standard-maps/platform-presence.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-presence.json"
+    },
+    "docs/plans/member-standard-maps/platform-settings.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-settings.json"
+    },
+    "docs/plans/member-standard-maps/platform-support.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-support.json"
+    },
+    "docs/plans/member-standard-maps/platform-verification.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-verification.json"
+    },
+    "docs/plans/member-standard-maps/platform-wallet.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-wallet.json"
+    },
+    "docs/plans/member-standard-maps/platform-webhooks.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-webhooks.json"
+    },
+    "docs/plans/member-standard-maps/platform-website.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/platform-website.json"
+    },
+    "docs/plans/member-standard-maps/venue-facilities.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/venue-facilities.json"
+    },
+    "docs/plans/member-standard-maps/vision-video-analysis.json": {
+      "to": "packages/academorix/cli/src/config/structure/member-standard-maps/vision-video-analysis.json"
+    },
+    "docs/plans/mobile-board-comparison-checklist-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-data-calls-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-device-look-list-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-kit-guide-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-look-for-ui-md-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-parity-screenshot-list-2026-11-17.md": {
+      "to": "apps/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md"
+    },
+    "docs/plans/mobile-pilot-states-audit-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-pilot-states-audit-round2-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-revamp-inventory-2026-11-25.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-revamp-map-2026-11-16.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-revamp-parked-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/mobile-server-gaps-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/modules-and-addons-plan.md": {
+      "delete": true
+    },
+    "docs/plans/onboarding-journeys-map-2026-11-11.md": {
+      "delete": true
+    },
+    "docs/plans/owner-asks-2026-10-17.md": {
+      "delete": true
+    },
+    "docs/plans/platform-foundations-2026-11-16.md": {
+      "delete": true
+    },
+    "docs/plans/platform-packages-plan.md": {
+      "delete": true
+    },
+    "docs/plans/product-move-dry-run-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/provider-fakes.md": {
+      "delete": true
+    },
+    "docs/plans/radius-and-field-unification.md": {
+      "delete": true
+    },
+    "docs/plans/regions-phase1.md": {
+      "delete": true
+    },
+    "docs/plans/repo-tidy-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/requirements-aca-2165-2026-11-24.md": {
+      "delete": true
+    },
+    "docs/plans/runway-standard-design-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/runway-standard-implementation-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/runway-switches-ready-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/runway-switches-spec-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/settings-findings-2026-11-13.md": {
+      "delete": true
+    },
+    "docs/plans/settings-inventory-2026-11-13.md": {
+      "delete": true
+    },
+    "docs/plans/settings-magento-audit-2026-10-18.md": {
+      "delete": true
+    },
+    "docs/plans/signin-by-realm-2026-11-16.md": {
+      "delete": true
+    },
+    "docs/plans/sites-builder-2026-11-12.md": {
+      "delete": true
+    },
+    "docs/plans/stackra-and-brand-engine-recommendation.md": {
+      "delete": true
+    },
+    "docs/plans/structure-inventory.md": {
+      "to": "apps/docs/src/internal/standards/structure-inventory.md"
+    },
+    "docs/plans/structure-v2.md": {
+      "delete": true
+    },
+    "docs/plans/ui-component-map-2026-11-11.md": {
+      "delete": true
+    },
+    "docs/plans/ux-backlog-2026-11-10.md": {
+      "delete": true
+    },
+    "docs/plans/venue-income-backend-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/venue-scheduling-boundary-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/video-athlete-id-map-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/video-cost-and-credits-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/video-day1-report-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/video-eval-doha-2026-11-27.md": {
+      "delete": true
+    },
+    "docs/plans/video-gpu-setup-gaps-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/video-model-finding-2026-11-17.md": {
+      "delete": true
+    },
+    "docs/plans/video-phase-research-2026-11-12.md": {
+      "delete": true
+    },
+    "docs/plans/workflows.md": {
+      "delete": true
+    },
+    "docs/policies/ad-pixels-wording-2026-11-25.md": {
+      "to": "apps/docs/src/internal/policies/ad-pixels-wording-2026-11-25.md"
+    },
+    "docs/policies/ai-acceptable-use.md": {
+      "to": "apps/docs/src/internal/policies/ai-acceptable-use.md"
+    },
+    "docs/policies/ai-consent-texts.md": {
+      "to": "apps/docs/src/internal/policies/ai-consent-texts.md"
+    },
+    "docs/policies/ai-retention.md": {
+      "to": "apps/docs/src/internal/policies/ai-retention.md"
+    },
+    "docs/policies/dpa-v1.1-draft.md": {
+      "to": "apps/docs/src/internal/policies/dpa-v1.1-draft.md"
+    },
+    "docs/policies/dpia-academy-community.md": {
+      "to": "apps/docs/src/internal/policies/dpia-academy-community.md"
+    },
+    "docs/policies/dpia-ai-agent-addendum.md": {
+      "to": "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md"
+    },
+    "docs/policies/dpia-ai-us-inference-addendum-2026-11-25.md": {
+      "to": "apps/docs/src/internal/policies/dpia-ai-us-inference-addendum-2026-11-25.md"
+    },
+    "docs/policies/dpia-brand-import-context-dev.md": {
+      "to": "apps/docs/src/internal/policies/dpia-brand-import-context-dev.md"
+    },
+    "docs/policies/dpia-footbar-minors.md": {
+      "to": "apps/docs/src/internal/policies/dpia-footbar-minors.md"
+    },
+    "docs/policies/dpia-oversight.md": {
+      "to": "apps/docs/src/internal/policies/dpia-oversight.md"
+    },
+    "docs/policies/dpia-pilot-child-data.md": {
+      "to": "apps/docs/src/internal/policies/dpia-pilot-child-data.md"
+    },
+    "docs/policies/dpia-sites-forms-bot-check.md": {
+      "to": "apps/docs/src/internal/policies/dpia-sites-forms-bot-check.md"
+    },
+    "docs/policies/dpia-stylised-avatars.md": {
+      "to": "apps/docs/src/internal/policies/dpia-stylised-avatars.md"
+    },
+    "docs/policies/dpia-video-analysis.md": {
+      "to": "apps/docs/src/internal/policies/dpia-video-analysis.md"
+    },
+    "docs/policies/draft-video-ask-consent-wording-2026-11-17.md": {
+      "to": "apps/docs/src/internal/policies/draft-video-ask-consent-wording-2026-11-17.md"
+    },
+    "docs/policies/legal/cloudflare-stream-region-request.md": {
+      "to": "apps/docs/src/internal/policies/legal/cloudflare-stream-region-request.md"
+    },
+    "docs/policies/legal/company-facts.md": {
+      "to": "apps/docs/src/internal/policies/legal/company-facts.md"
+    },
+    "docs/policies/legal/drafts/dpo-appointment-aca-2014.md": {
+      "to": "apps/docs/src/internal/policies/legal/drafts/dpo-appointment-aca-2014.md"
+    },
+    "docs/policies/legal/drafts/v1.1-processing-addendum.md": {
+      "to": "apps/docs/src/internal/policies/legal/drafts/v1.1-processing-addendum.md"
+    },
+    "docs/policies/legal/esri-imagery-tracing-request.md": {
+      "to": "apps/docs/src/internal/policies/legal/esri-imagery-tracing-request.md"
+    },
+    "docs/policies/legal/inspection-counsel-questions.md": {
+      "to": "apps/docs/src/internal/policies/legal/inspection-counsel-questions.md"
+    },
+    "docs/policies/legal/marketing-messaging/README.md": {
+      "to": "apps/docs/src/internal/policies/legal/marketing-messaging/README.md"
+    },
+    "docs/policies/legal/marketing-messaging/consent-and-opt-in.md": {
+      "to": "apps/docs/src/internal/policies/legal/marketing-messaging/consent-and-opt-in.md"
+    },
+    "docs/policies/legal/marketing-messaging/make.mjs": {
+      "to": "apps/docs/src/internal/policies/legal/marketing-messaging/make.mjs"
+    },
+    "docs/policies/legal/marketing-messaging/sms-sender-id.md": {
+      "to": "apps/docs/src/internal/policies/legal/marketing-messaging/sms-sender-id.md"
+    },
+    "docs/policies/legal/marketing-messaging/stop-keywords.md": {
+      "to": "apps/docs/src/internal/policies/legal/marketing-messaging/stop-keywords.md"
+    },
+    "docs/policies/legal/marketing-messaging/texts.csv": {
+      "to": "apps/docs/src/internal/policies/legal/marketing-messaging/texts.csv"
+    },
+    "docs/policies/legal/marketing-messaging/whatsapp-templates.md": {
+      "to": "apps/docs/src/internal/policies/legal/marketing-messaging/whatsapp-templates.md"
+    },
+    "docs/policies/legal/pilot-agreement.md": {
+      "to": "apps/docs/src/internal/policies/legal/pilot-agreement.md"
+    },
+    "docs/policies/legal/review-pack-aca-2326.md": {
+      "to": "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md"
+    },
+    "docs/policies/legal/staff-clock-location-counsel-note.md": {
+      "to": "apps/docs/src/internal/policies/legal/staff-clock-location-counsel-note.md"
+    },
+    "docs/policies/legal/subprocessor-notice-2026-11-sentry-fcm-apns.md": {
+      "to": "apps/docs/src/internal/policies/legal/subprocessor-notice-2026-11-sentry-fcm-apns.md"
+    },
+    "docs/policies/legal/testimonial-consent.ar.md": {
+      "to": "apps/docs/src/internal/policies/legal/testimonial-consent.ar.md"
+    },
+    "docs/policies/legal/testimonial-consent.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/testimonial-consent.en.md"
+    },
+    "docs/policies/legal/v1.0.1/CHANGES.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0.1/CHANGES.md"
+    },
+    "docs/policies/legal/v1.0.1/SHA256SUMS": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0.1/SHA256SUMS"
+    },
+    "docs/policies/legal/v1.0.1/dpa.ar.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0.1/dpa.ar.md"
+    },
+    "docs/policies/legal/v1.0.1/dpa.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0.1/dpa.en.md"
+    },
+    "docs/policies/legal/v1.0.1/privacy.ar.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0.1/privacy.ar.md"
+    },
+    "docs/policies/legal/v1.0.1/privacy.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0.1/privacy.en.md"
+    },
+    "docs/policies/legal/v1.0.1/terms.ar.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0.1/terms.ar.md"
+    },
+    "docs/policies/legal/v1.0.1/terms.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0.1/terms.en.md"
+    },
+    "docs/policies/legal/v1.0/CHANGES.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0/CHANGES.md"
+    },
+    "docs/policies/legal/v1.0/SHA256SUMS": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0/SHA256SUMS"
+    },
+    "docs/policies/legal/v1.0/dpa.ar.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0/dpa.ar.md"
+    },
+    "docs/policies/legal/v1.0/dpa.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0/dpa.en.md"
+    },
+    "docs/policies/legal/v1.0/privacy.ar.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0/privacy.ar.md"
+    },
+    "docs/policies/legal/v1.0/privacy.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0/privacy.en.md"
+    },
+    "docs/policies/legal/v1.0/terms.ar.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0/terms.ar.md"
+    },
+    "docs/policies/legal/v1.0/terms.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v1.0/terms.en.md"
+    },
+    "docs/policies/legal/v2.2/CHANGES.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/CHANGES.md"
+    },
+    "docs/policies/legal/v2.2/README.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/README.md"
+    },
+    "docs/policies/legal/v2.2/SHA256SUMS": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/SHA256SUMS"
+    },
+    "docs/policies/legal/v2.2/child-safety.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/child-safety.en.md"
+    },
+    "docs/policies/legal/v2.2/cookies.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/cookies.en.md"
+    },
+    "docs/policies/legal/v2.2/delete-account.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/delete-account.en.md"
+    },
+    "docs/policies/legal/v2.2/dpa.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/dpa.en.md"
+    },
+    "docs/policies/legal/v2.2/end-user-terms.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/end-user-terms.en.md"
+    },
+    "docs/policies/legal/v2.2/privacy.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/privacy.en.md"
+    },
+    "docs/policies/legal/v2.2/responsible-ai.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/responsible-ai.en.md"
+    },
+    "docs/policies/legal/v2.2/terms.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/terms.en.md"
+    },
+    "docs/policies/legal/v2.2/trust.en.md": {
+      "to": "apps/docs/src/internal/policies/legal/v2.2/trust.en.md"
+    },
+    "docs/policies/processor-register.md": {
+      "to": "apps/docs/src/internal/policies/processor-register.md"
+    },
+    "docs/policies/reply-by-email-privacy-note.md": {
+      "to": "apps/docs/src/internal/policies/reply-by-email-privacy-note.md"
+    },
+    "docs/policies/retention-windows.md": {
+      "to": "apps/docs/src/internal/policies/retention-windows.md"
+    },
+    "docs/policies/sub-processors.md": {
+      "to": "apps/docs/src/internal/policies/sub-processors.md"
+    },
+    "docs/policies/tenant-erasure.md": {
+      "to": "apps/docs/src/internal/policies/tenant-erasure.md"
+    },
+    "docs/policies/third-party-models.md": {
+      "to": "apps/docs/src/internal/policies/third-party-models.md"
+    },
+    "docs/privacy/field-classes.json": {
+      "to": "apps/docs/src/internal/privacy/field-classes.json"
+    },
+    "docs/product/design/ai-look/Athlete.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Athlete.dc.html"
+    },
+    "docs/product/design/ai-look/Coach.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Coach.dc.html"
+    },
+    "docs/product/design/ai-look/CoachReport.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/CoachReport.dc.html"
+    },
+    "docs/product/design/ai-look/Drive.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Drive.dc.html"
+    },
+    "docs/product/design/ai-look/Guide.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Guide.dc.html"
+    },
+    "docs/product/design/ai-look/LiveScore.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/LiveScore.dc.html"
+    },
+    "docs/product/design/ai-look/Main.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Main.dc.html"
+    },
+    "docs/product/design/ai-look/MatchMode.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/MatchMode.dc.html"
+    },
+    "docs/product/design/ai-look/Parent.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Parent.dc.html"
+    },
+    "docs/product/design/ai-look/ParentMatch.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/ParentMatch.dc.html"
+    },
+    "docs/product/design/ai-look/Permissions.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Permissions.dc.html"
+    },
+    "docs/product/design/ai-look/README.md": {
+      "to": "apps/docs/src/internal/product/design/ai-look/README.md"
+    },
+    "docs/product/design/ai-look/Settings.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Settings.dc.html"
+    },
+    "docs/product/design/ai-look/Sidekick.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Sidekick.dc.html"
+    },
+    "docs/product/design/ai-look/Sports.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Sports.dc.html"
+    },
+    "docs/product/design/ai-look/Stories.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Stories.dc.html"
+    },
+    "docs/product/design/ai-look/Studio.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Studio.dc.html"
+    },
+    "docs/product/design/ai-look/Usage.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-look/Usage.dc.html"
+    },
+    "docs/product/design/ai-look/canvas.json": {
+      "to": "apps/docs/src/internal/product/design/ai-look/canvas.json"
+    },
+    "docs/product/design/ai-sources/AcademyKeyNightAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/AcademyKeyNightAr.dc.html"
+    },
+    "docs/product/design/ai-sources/AcademyKeyNightEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/AcademyKeyNightEn.dc.html"
+    },
+    "docs/product/design/ai-sources/AcademyKeyPaperAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/AcademyKeyPaperAr.dc.html"
+    },
+    "docs/product/design/ai-sources/AcademyKeyPaperEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/AcademyKeyPaperEn.dc.html"
+    },
+    "docs/product/design/ai-sources/OpsSwitchNightAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/OpsSwitchNightAr.dc.html"
+    },
+    "docs/product/design/ai-sources/OpsSwitchNightEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/OpsSwitchNightEn.dc.html"
+    },
+    "docs/product/design/ai-sources/OpsSwitchPaperAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/OpsSwitchPaperAr.dc.html"
+    },
+    "docs/product/design/ai-sources/OpsSwitchPaperEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/OpsSwitchPaperEn.dc.html"
+    },
+    "docs/product/design/ai-sources/PhoneAcademyAiNightAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/PhoneAcademyAiNightAr.dc.html"
+    },
+    "docs/product/design/ai-sources/PhoneAcademyAiNightEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/PhoneAcademyAiNightEn.dc.html"
+    },
+    "docs/product/design/ai-sources/PhoneAcademyAiPaperAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/PhoneAcademyAiPaperAr.dc.html"
+    },
+    "docs/product/design/ai-sources/PhoneAcademyAiPaperEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/PhoneAcademyAiPaperEn.dc.html"
+    },
+    "docs/product/design/ai-sources/README.md": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/README.md"
+    },
+    "docs/product/design/ai-sources/SourcesConsoleNightAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/SourcesConsoleNightAr.dc.html"
+    },
+    "docs/product/design/ai-sources/SourcesConsoleNightEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/SourcesConsoleNightEn.dc.html"
+    },
+    "docs/product/design/ai-sources/SourcesConsolePaperAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/SourcesConsolePaperAr.dc.html"
+    },
+    "docs/product/design/ai-sources/SourcesConsolePaperEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/SourcesConsolePaperEn.dc.html"
+    },
+    "docs/product/design/ai-sources/SourcesPhoneNightAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/SourcesPhoneNightAr.dc.html"
+    },
+    "docs/product/design/ai-sources/SourcesPhoneNightEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/SourcesPhoneNightEn.dc.html"
+    },
+    "docs/product/design/ai-sources/SourcesPhonePaperAr.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/SourcesPhonePaperAr.dc.html"
+    },
+    "docs/product/design/ai-sources/SourcesPhonePaperEn.dc.html": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/SourcesPhonePaperEn.dc.html"
+    },
+    "docs/product/design/ai-sources/canvas.json": {
+      "to": "apps/docs/src/internal/product/design/ai-sources/canvas.json"
+    },
+    "docs/product/sales/README.md": {
+      "to": "apps/docs/src/internal/product/sales/README.md"
+    },
+    "docs/product/sales/athletes-import-template.csv": {
+      "to": "apps/docs/src/internal/product/sales/athletes-import-template.csv"
+    },
+    "docs/product/sales/case-study-template.md": {
+      "to": "apps/docs/src/internal/product/sales/case-study-template.md"
+    },
+    "docs/product/sales/child-safety-faq.md": {
+      "to": "apps/docs/src/internal/product/sales/child-safety-faq.md"
+    },
+    "docs/product/sales/demo-cheat-sheet.md": {
+      "to": "apps/docs/src/internal/product/sales/demo-cheat-sheet.md"
+    },
+    "docs/product/sales/pricing-sheet.md": {
+      "to": "apps/docs/src/internal/product/sales/pricing-sheet.md"
+    },
+    "docs/product/sales/whatsapp-clips.md": {
+      "to": "apps/docs/src/internal/product/sales/whatsapp-clips.md"
+    },
+    "docs/release/ai-store-answers.md": {
+      "to": "apps/docs/src/internal/release/ai-store-answers.md"
+    },
+    "docs/release/v1.0.0.md": {
+      "to": "apps/docs/src/internal/release/v1.0.0.md"
+    },
+    "docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md": {
+      "mergeInto": "docs/blueprints/mobile-app-publishing.md"
+    },
+    "docs/runbooks/OWNER-STEPS-PLUGINS.md": {
+      "to": "apps/docs/src/internal/runbooks/OWNER-STEPS-PLUGINS.md"
+    },
+    "docs/runbooks/TESTING.md": {
+      "to": "apps/docs/src/internal/runbooks/TESTING.md"
+    },
+    "docs/runbooks/ai-incidents.md": {
+      "to": "apps/docs/src/internal/runbooks/ai-incidents.md"
+    },
+    "docs/runbooks/ai-operator.md": {
+      "to": "apps/docs/src/internal/runbooks/ai-operator.md"
+    },
+    "docs/runbooks/ai-provider-per-environment.md": {
+      "to": "apps/docs/src/internal/runbooks/ai-provider-per-environment.md"
+    },
+    "docs/runbooks/api-waf.md": {
+      "to": "apps/docs/src/internal/runbooks/api-waf.md"
+    },
+    "docs/runbooks/backups-and-restore.md": {
+      "to": "apps/docs/src/internal/runbooks/backups-and-restore.md"
+    },
+    "docs/runbooks/bots.md": {
+      "to": "apps/docs/src/internal/runbooks/bots.md"
+    },
+    "docs/runbooks/breach-procedure.md": {
+      "to": "apps/docs/src/internal/runbooks/breach-procedure.md"
+    },
+    "docs/runbooks/ci-fallback.md": {
+      "to": "apps/docs/src/internal/runbooks/ci-fallback.md"
+    },
+    "docs/runbooks/ci.md": {
+      "to": "apps/docs/src/internal/runbooks/ci.md"
+    },
+    "docs/runbooks/cloudflare-stream-setup.md": {
+      "to": "apps/docs/src/internal/runbooks/cloudflare-stream-setup.md"
+    },
+    "docs/runbooks/console-branding.md": {
+      "to": "apps/docs/src/internal/runbooks/console-branding.md"
+    },
+    "docs/runbooks/demo-booking.md": {
+      "to": "apps/docs/src/internal/runbooks/demo-booking.md"
+    },
+    "docs/runbooks/domains.md": {
+      "to": "apps/docs/src/internal/runbooks/domains.md"
+    },
+    "docs/runbooks/edge.md": {
+      "to": "apps/docs/src/internal/runbooks/edge.md"
+    },
+    "docs/runbooks/email-deliverability.md": {
+      "to": "apps/docs/src/internal/runbooks/email-deliverability.md"
+    },
+    "docs/runbooks/email-sending-domain.md": {
+      "to": "apps/docs/src/internal/runbooks/email-sending-domain.md"
+    },
+    "docs/runbooks/figentra-ops-cloudflare-access.md": {
+      "to": "apps/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md"
+    },
+    "docs/runbooks/figentra-ops-cost.md": {
+      "to": "apps/docs/src/internal/runbooks/figentra-ops-cost.md"
+    },
+    "docs/runbooks/file-cleanup.md": {
+      "to": "apps/docs/src/internal/runbooks/file-cleanup.md"
+    },
+    "docs/runbooks/gcp-chatwoot.md": {
+      "to": "apps/docs/src/internal/runbooks/gcp-chatwoot.md"
+    },
+    "docs/runbooks/gcp-glitchtip.md": {
+      "to": "apps/docs/src/internal/runbooks/gcp-glitchtip.md"
+    },
+    "docs/runbooks/gcp-infra.md": {
+      "to": "apps/docs/src/internal/runbooks/gcp-infra.md"
+    },
+    "docs/runbooks/gcp-ops-cost.md": {
+      "to": "apps/docs/src/internal/runbooks/gcp-ops-cost.md"
+    },
+    "docs/runbooks/gcp-twenty.md": {
+      "to": "apps/docs/src/internal/runbooks/gcp-twenty.md"
+    },
+    "docs/runbooks/gcp-vision.md": {
+      "to": "apps/docs/src/internal/runbooks/gcp-vision.md"
+    },
+    "docs/runbooks/glitchtip-errors.md": {
+      "to": "apps/docs/src/internal/runbooks/glitchtip-errors.md"
+    },
+    "docs/runbooks/help-centre.md": {
+      "to": "apps/docs/src/internal/runbooks/help-centre.md"
+    },
+    "docs/runbooks/incident.md": {
+      "to": "apps/docs/src/internal/runbooks/incident.md"
+    },
+    "docs/runbooks/infra-platform.md": {
+      "to": "apps/docs/src/internal/runbooks/infra-platform.md"
+    },
+    "docs/runbooks/integrations-and-secrets.md": {
+      "to": "apps/docs/src/internal/runbooks/integrations-and-secrets.md"
+    },
+    "docs/runbooks/legal-gates.md": {
+      "to": "apps/docs/src/internal/runbooks/legal-gates.md"
+    },
+    "docs/runbooks/merging-generated-files.md": {
+      "to": "apps/docs/src/internal/runbooks/merging-generated-files.md"
+    },
+    "docs/runbooks/mobile-release.md": {
+      "to": "apps/docs/src/internal/runbooks/mobile-release.md"
+    },
+    "docs/runbooks/ops-access.md": {
+      "to": "apps/docs/src/internal/runbooks/ops-access.md"
+    },
+    "docs/runbooks/ops-integrations-uae.md": {
+      "to": "apps/docs/src/internal/runbooks/ops-integrations-uae.md"
+    },
+    "docs/runbooks/oryx-import-rehearsal.md": {
+      "to": "apps/docs/src/internal/runbooks/oryx-import-rehearsal.md"
+    },
+    "docs/runbooks/owner-checklist-2026-10-24.md": {
+      "to": "apps/docs/src/internal/runbooks/owner-checklist-2026-10-24.md"
+    },
+    "docs/runbooks/owner-decisions-2026-10-11.md": {
+      "to": "apps/docs/src/internal/runbooks/owner-decisions-2026-10-11.md"
+    },
+    "docs/runbooks/owner-decisions-2026-10-18.md": {
+      "to": "apps/docs/src/internal/runbooks/owner-decisions-2026-10-18.md"
+    },
+    "docs/runbooks/owner-decisions-2026-11-10.md": {
+      "to": "apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md"
+    },
+    "docs/runbooks/platform-generators.md": {
+      "to": "apps/docs/src/internal/runbooks/platform-generators.md"
+    },
+    "docs/runbooks/pre-import-production-checks.md": {
+      "to": "apps/docs/src/internal/runbooks/pre-import-production-checks.md"
+    },
+    "docs/runbooks/preview-matrix.md": {
+      "to": "apps/docs/src/internal/runbooks/preview-matrix.md"
+    },
+    "docs/runbooks/privacy-lead.md": {
+      "to": "apps/docs/src/internal/runbooks/privacy-lead.md"
+    },
+    "docs/runbooks/review-loop.md": {
+      "to": "apps/docs/src/internal/runbooks/review-loop.md"
+    },
+    "docs/runbooks/secrets-sync.md": {
+      "to": "apps/docs/src/internal/runbooks/secrets-sync.md"
+    },
+    "docs/runbooks/staging.md": {
+      "to": "apps/docs/src/internal/runbooks/staging.md"
+    },
+    "docs/runbooks/store-ugc-answers.md": {
+      "to": "apps/docs/src/internal/runbooks/store-ugc-answers.md"
+    },
+    "docs/runbooks/uae-environment-checklist.md": {
+      "to": "apps/docs/src/internal/runbooks/uae-environment-checklist.md"
+    },
+    "docs/runbooks/venue-wall.md": {
+      "to": "apps/docs/src/internal/runbooks/venue-wall.md"
+    },
+    "docs/runbooks/video-storage.md": {
+      "to": "apps/docs/src/internal/runbooks/video-storage.md"
+    },
+    "docs/runbooks/video-worker.md": {
+      "to": "apps/docs/src/internal/runbooks/video-worker.md"
+    },
+    "docs/runbooks/vision-pilot.md": {
+      "to": "apps/docs/src/internal/runbooks/vision-pilot.md"
+    },
+    "docs/runbooks/website-control.md": {
+      "to": "apps/docs/src/internal/runbooks/website-control.md"
+    },
+    "docs/security/pen-test-pack-pilot.md": {
+      "to": "apps/docs/src/internal/security/pen-test-pack-pilot.md"
+    },
+    "docs/security/threat-model-pilot.md": {
+      "to": "apps/docs/src/internal/security/threat-model-pilot.md"
+    },
+    "docs/specs/050-mobile-e2e/design.md": {
+      "to": "apps/docs/src/internal/specs/050-mobile-e2e/design.md"
+    },
+    "docs/specs/050-mobile-e2e/inventory.generated.md": {
+      "to": "apps/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md"
+    },
+    "docs/specs/050-mobile-e2e/requirements.md": {
+      "to": "apps/docs/src/internal/specs/050-mobile-e2e/requirements.md"
+    },
+    "docs/specs/051-console-canonical-ux-ia/audit.md": {
+      "to": "apps/docs/src/internal/specs/051-console-canonical-ux-ia/audit.md"
+    },
+    "docs/specs/051-console-canonical-ux-ia/design.md": {
+      "to": "apps/docs/src/internal/specs/051-console-canonical-ux-ia/design.md"
+    },
+    "docs/specs/051-console-canonical-ux-ia/plan.md": {
+      "to": "apps/docs/src/internal/specs/051-console-canonical-ux-ia/plan.md"
+    },
+    "docs/specs/051-console-canonical-ux-ia/ux-architecture-revision.md": {
+      "to": "apps/docs/src/internal/specs/051-console-canonical-ux-ia/ux-architecture-revision.md"
+    },
+    "docs/specs/051-console-canonical-ux-ia/workflow.md": {
+      "to": "apps/docs/src/internal/specs/051-console-canonical-ux-ia/workflow.md"
+    },
+    "docs/specs/052-athlete-invite/plan.md": {
+      "to": "apps/docs/src/internal/specs/052-athlete-invite/plan.md"
+    },
+    "docs/specs/053-walkthrough-stories/design.md": {
+      "to": "apps/docs/src/internal/specs/053-walkthrough-stories/design.md"
+    },
+    "docs/specs/053-walkthrough-stories/requirements.md": {
+      "to": "apps/docs/src/internal/specs/053-walkthrough-stories/requirements.md"
+    },
+    "docs/specs/053-walkthrough-stories/stories.md": {
+      "to": "apps/docs/src/internal/specs/053-walkthrough-stories/stories.md"
+    },
+    "docs/specs/054-mobile-staff-mode/decisions.md": {
+      "to": "apps/docs/src/internal/specs/054-mobile-staff-mode/decisions.md"
+    },
+    "docs/specs/054-mobile-staff-mode/design.md": {
+      "to": "apps/docs/src/internal/specs/054-mobile-staff-mode/design.md"
+    },
+    "docs/specs/054-mobile-staff-mode/requirements.md": {
+      "to": "apps/docs/src/internal/specs/054-mobile-staff-mode/requirements.md"
+    },
+    "docs/specs/055-academy-community/decisions.md": {
+      "to": "apps/docs/src/internal/specs/055-academy-community/decisions.md"
+    },
+    "docs/specs/055-academy-community/design.md": {
+      "to": "apps/docs/src/internal/specs/055-academy-community/design.md"
+    },
+    "docs/specs/055-academy-community/requirements.md": {
+      "to": "apps/docs/src/internal/specs/055-academy-community/requirements.md"
+    },
+    "docs/specs/056-console-ux-standard/brief.md": {
+      "to": "apps/docs/src/internal/specs/056-console-ux-standard/brief.md"
+    },
+    "docs/specs/056-console-ux-standard/decisions.md": {
+      "to": "apps/docs/src/internal/specs/056-console-ux-standard/decisions.md"
+    },
+    "docs/specs/057-app-icons-branding-persona-settings/brief.md": {
+      "to": "apps/docs/src/internal/specs/057-app-icons-branding-persona-settings/brief.md"
+    },
+    "docs/specs/058-session-entitlements-billing/ac-map.md": {
+      "to": "apps/docs/src/internal/specs/058-session-entitlements-billing/ac-map.md"
+    },
+    "docs/specs/058-session-entitlements-billing/brief.md": {
+      "to": "apps/docs/src/internal/specs/058-session-entitlements-billing/brief.md"
+    },
+    "docs/specs/058-session-entitlements-billing/decisions.md": {
+      "to": "apps/docs/src/internal/specs/058-session-entitlements-billing/decisions.md"
+    },
+    "docs/specs/058-session-entitlements-billing/gap-analysis.md": {
+      "to": "apps/docs/src/internal/specs/058-session-entitlements-billing/gap-analysis.md"
+    },
+    "docs/specs/058-session-entitlements-billing/open-tasks.md": {
+      "to": "apps/docs/src/internal/specs/058-session-entitlements-billing/open-tasks.md"
+    },
+    "docs/specs/059-showcase/decisions.md": {
+      "to": "apps/docs/src/internal/specs/059-showcase/decisions.md"
+    },
+    "docs/specs/059-showcase/requirements.md": {
+      "to": "apps/docs/src/internal/specs/059-showcase/requirements.md"
+    },
+    "docs/specs/ANALYTICS.md": {
+      "to": "apps/docs/src/internal/specs/ANALYTICS.md"
+    },
+    "docs/specs/oversight-api.md": {
+      "to": "apps/docs/src/internal/specs/oversight-api.md"
+    },
+    "docs/specs/oversight-api.openapi.json": {
+      "to": "apps/docs/src/internal/specs/oversight-api.openapi.json"
+    },
+    "docs/specs/oversight-error-codes.md": {
+      "to": "apps/docs/src/internal/specs/oversight-error-codes.md"
+    },
+    "docs/standards/AI.md": {
+      "to": "apps/docs/src/internal/standards/AI.md"
+    },
+    "docs/standards/DEMO-ACCOUNTS.md": {
+      "to": "apps/docs/src/internal/standards/DEMO-ACCOUNTS.md"
+    },
+    "docs/standards/EMAILS.md": {
+      "to": "apps/docs/src/internal/standards/EMAILS.md"
+    },
+    "docs/standards/SHARE-SURFACES.md": {
+      "to": "apps/docs/src/internal/standards/SHARE-SURFACES.md"
+    },
+    "docs/standards/addons.md": {
+      "to": "apps/docs/src/internal/standards/addons.md"
+    },
+    "docs/standards/ai-quality-bar.md": {
+      "to": "apps/docs/src/internal/standards/ai-quality-bar.md"
+    },
+    "docs/standards/ai-voice-and-tone.md": {
+      "to": "apps/docs/src/internal/standards/ai-voice-and-tone.md"
+    },
+    "docs/standards/arabic-glossary.md": {
+      "to": "apps/docs/src/internal/standards/arabic-glossary.md"
+    },
+    "docs/standards/backend-events.md": {
+      "to": "apps/docs/src/internal/standards/backend-events.md"
+    },
+    "docs/standards/console-conventions.md": {
+      "to": "apps/docs/src/internal/standards/console-conventions.md"
+    },
+    "docs/standards/console-pr-checklist.md": {
+      "to": "apps/docs/src/internal/standards/console-pr-checklist.md"
+    },
+    "docs/standards/device-checklist.md": {
+      "to": "apps/docs/src/internal/standards/device-checklist.md"
+    },
+    "docs/standards/event-versioning.md": {
+      "to": "apps/docs/src/internal/standards/event-versioning.md"
+    },
+    "docs/standards/modules.md": {
+      "to": "apps/docs/src/internal/standards/modules.md"
+    },
+    "docs/standards/oversight-languages.md": {
+      "to": "apps/docs/src/internal/standards/oversight-languages.md"
+    },
+    "docs/standards/package.md": {
+      "to": "apps/docs/src/internal/standards/package.md"
+    },
+    "docs/standards/player-card.md": {
+      "to": "apps/docs/src/internal/standards/player-card.md"
+    },
+    "docs/standards/release-smoke-checklist.md": {
+      "to": "apps/docs/src/internal/standards/release-smoke-checklist.md"
+    },
+    "docs/standards/repo-layout.md": {
+      "to": "apps/docs/src/internal/standards/repo-layout.md"
+    },
+    "docs/standards/repository-preset.md": {
+      "to": "apps/docs/src/internal/standards/repository-preset.md"
+    },
+    "docs/standards/repository.md": {
+      "to": "apps/docs/src/internal/standards/repository.md"
+    },
+    "docs/standards/service-declaration.md": {
+      "to": "apps/docs/src/internal/standards/service-declaration.md"
+    },
+    "docs/standards/staff-mode-pr-checklist.md": {
+      "to": "apps/docs/src/internal/standards/staff-mode-pr-checklist.md"
+    },
+    "docs/standards/theming.md": {
+      "to": "apps/docs/src/internal/standards/theming.md"
+    },
+    "docs/standards/ui.md": {
+      "to": "apps/docs/src/internal/standards/ui.md"
+    },
+    "docs/standards/walkthrough-story-checklist.md": {
+      "to": "apps/docs/src/internal/standards/walkthrough-story-checklist.md"
+    }
+  }
+}

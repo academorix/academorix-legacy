@@ -102,7 +102,7 @@ Turn it on in production only after every gate item is ticked:
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the evidence
-retention cron, the four generated endpoints). `node tools/scripts/gen-service.mjs platform/verification` turns it into
+retention cron, the four generated endpoints). `pnpm academorix gen service platform/verification` turns it into
 `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `erasure.ts`, `cron.ts` and `api.ts`; add
 `--check` to verify them (exit 1 if one is stale, missing or edited by hand). These eight files are generated: edit
 the declaration, never them. The handlers of `myCases`, `getCase`, `recordConsent` and `appealCase` are in `cases.ts`,

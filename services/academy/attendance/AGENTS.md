@@ -46,7 +46,7 @@
 ## Generated files
 
 - The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
-  `node tools/scripts/gen-service.mjs academy/attendance` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `pnpm academorix gen service academy/attendance` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
   `audit-publish.ts`, `support-recorder.ts` and `erasure.ts`; `--check` exits 1 when one is stale, missing or edited by
   hand. **Never edit those seven files**: change the declaration and run the command.
 - No endpoint is generated: all 24 `api(` exports stay hand-written where they are (`api.ts`, `credentials.ts`,

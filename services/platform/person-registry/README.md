@@ -33,7 +33,7 @@ before it leaves (`views.ts`). Nothing is read across academies before the famil
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, gate, the link-expiry cron,
-the four generated endpoints). `node tools/scripts/gen-service.mjs platform/person-registry` turns it into
+the four generated endpoints). `pnpm academorix gen service platform/person-registry` turns it into
 `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `cron.ts` and `api.ts`; add
 `--check` to verify them (exit 1 if one is stale, missing or edited by hand). These eight files are generated: edit the
 declaration, never them. `registerPerson`, `sentLinks`, `decideLinkRequest` and `endLinkRequest` are generated; their handlers

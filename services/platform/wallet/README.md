@@ -14,7 +14,7 @@ revocable token; only its SHA-256 is stored.
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the two
-generated endpoints). `node tools/scripts/gen-service.mjs platform/wallet` turns it into `encore.service.ts`, `db.ts`,
+generated endpoints). `pnpm academorix gen service platform/wallet` turns it into `encore.service.ts`, `db.ts`,
 `orm.ts`, `cache.ts`, `audit-publish.ts`, `erasure.ts` and `api.ts`; add `--check` to verify them (exit 1 if one is
 stale, missing or edited by hand). These seven files are generated: edit the declaration, never them. The handlers of
 `listPasses` and `revokePass` are in `passes.ts`; `issuePass` (`issue.ts`) and `resolvePass` (`resolve.ts`) are written

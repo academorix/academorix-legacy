@@ -20,7 +20,7 @@ limit, one audit entry (`attendance_register.saved`, source `history_import`, co
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, database, idempotency keyspace, audit recorder, standard
-erasure, the eight topics of `events.ts`). `node tools/scripts/gen-service.mjs academy/attendance` turns it into
+erasure, the eight topics of `events.ts`). `pnpm academorix gen service academy/attendance` turns it into
 `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts` and `erasure.ts`; add `--check`
 to verify them (exit 1 if one is stale, missing or edited by hand). These seven files are generated: edit the declaration,
 never them. The 24 endpoints are written by hand and listed under `handWritten` (durable idempotency, cross-service reads

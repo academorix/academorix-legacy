@@ -33,7 +33,7 @@ Tests: `documents.test.ts` (6, incl. isolation), `migrations.test.ts` (2), `orde
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the six read
-endpoints and the expiry-reminders cron). `node tools/scripts/gen-service.mjs
+endpoints and the expiry-reminders cron). `pnpm academorix gen service
 care/documents` turns it into `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`,
 `support-recorder.ts`, `erasure.ts`, `api.ts` and `cron.ts`; add `--check` to verify them (exit 1 if
 one is stale, missing or edited by hand). These nine files are generated: edit the declaration, never them. The read

@@ -26,7 +26,7 @@ pnpm --filter @academorix/backend test  # includes structure.*
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the five
-exposed endpoints). `node tools/scripts/gen-service.mjs academy/structure` turns it into `encore.service.ts`,
+exposed endpoints). `pnpm academorix gen service academy/structure` turns it into `encore.service.ts`,
 `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts` and `api.ts`; add
 `--check` to verify them (exit 1 if one is stale, missing or edited by hand). These eight files are generated:
 edit the declaration, never them. Endpoint bodies are the handlers in `tree.ts` and `custom-attributes.ts`.

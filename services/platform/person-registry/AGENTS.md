@@ -25,7 +25,7 @@
 ## Generated files
 
 - The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
-  `node tools/scripts/gen-service.mjs platform/person-registry` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `pnpm academorix gen service platform/person-registry` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
   `audit-publish.ts`, `support-recorder.ts`, `cron.ts` and `api.ts`; `--check` exits 1 when one is stale, missing or edited by
   hand. **Never edit those eight files**: change the declaration and run the command. `erasure.ts` is hand-written
   (`erasure: { mode: "hand" }`: three explicit DELETEs on global tables) and stays.

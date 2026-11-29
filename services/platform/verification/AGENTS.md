@@ -35,7 +35,7 @@ Product-agnostic: it returns a result, the domain service decides what it permit
 ## Generated files
 
 - The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
-  `node tools/scripts/gen-service.mjs platform/verification` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `pnpm academorix gen service platform/verification` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
   `audit-publish.ts` (both recorders), `erasure.ts`, `cron.ts` (the evidence-retention cron, which replaces `jobs.ts`)
   and `api.ts`; `--check` exits 1 when one is stale, missing or edited by hand.
   **Never edit those eight files**: change the declaration and run the command.

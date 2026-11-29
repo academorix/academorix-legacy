@@ -29,7 +29,7 @@
 ## Generated files
 
 - The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
-  `node tools/scripts/gen-service.mjs coaching/wearables` writes `encore.service.ts` (middlewares and the
+  `pnpm academorix gen service coaching/wearables` writes `encore.service.ts` (middlewares and the
   edge-proof block, which names `EdgeWorkerSharedSecret` and never a value), `db.ts`, `orm.ts`, `cache.ts`
   (the idempotency keyspace), `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`, `subscriptions.ts` and `api.ts`;
   `--check` exits 1 when one is stale, missing or edited by hand. **Never edit those nine files**: change the

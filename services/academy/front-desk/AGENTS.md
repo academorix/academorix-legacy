@@ -20,7 +20,7 @@
 ## Generated files
 
 - The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
-  `node tools/scripts/gen-service.mjs academy/front-desk` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
+  `pnpm academorix gen service academy/front-desk` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
   `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`, `cron.ts` and `api.ts`; `--check` exits 1
   when one is stale, missing or edited by hand. **Never edit those nine files**: change the declaration and run the command.
 - Generated endpoints: the six reads `dayPassVenues`, `dayPasses`, `tillState`, `tillDay`, `tillReceipt` and `approvals`

@@ -63,7 +63,7 @@ via commerce, approvals, isolation), `migrations.test.ts`.
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the
-retention cron and the seven generated endpoints). `node tools/scripts/gen-service.mjs academy/front-desk`
+retention cron and the seven generated endpoints). `pnpm academorix gen service academy/front-desk`
 turns it into `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`,
 `cron.ts` and `api.ts`; add `--check` to verify them (exit 1 if one is stale, missing or edited by hand).
 These nine files are generated: edit the declaration, never them. The six subscriptions are written by hand at the

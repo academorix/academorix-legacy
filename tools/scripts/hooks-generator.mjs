@@ -633,7 +633,7 @@ export function buildModel({ registry, client, config }) {
         arg,
         key: h.key ?? null,
         keepPrevious: Boolean(h.keepPrevious),
-        gate: Boolean(h.gate),
+        gate: h.gate === "opts" ? "opts" : Boolean(h.gate),
         refreshAll: Boolean(h.refreshAll),
         refetchInterval: h.refetchInterval,
         refetchOnFocus: h.refetchOnFocus,
@@ -832,7 +832,7 @@ function emitQueryKeys(model, paths) {
 /** `staleTime` as code: milliseconds, or "Infinity" (a read that never goes stale on its own). */
 const staleTimeOf = (h) => (h.staleTime === "Infinity" ? "Infinity" : JSON.stringify(h.staleTime));
 
-function emitHooks(d, paths) {
+export function emitHooks(d, paths) {
   const file = join(paths.outDir, "hooks", `${d.name}.ts`);
   const C = paths.clientType;
   const used = new Set();
@@ -869,9 +869,17 @@ function emitHooks(d, paths) {
     const opts = [];
     const ready = [];
     if (h.arg.nullable) ready.push(`${h.arg.kind === "scalar" ? h.arg.name : "params"} != null`);
-    if (h.gate) ready.push("enabled");
+    // `gate: true` is a trailing `enabled = true`; `gate: "opts"` the `opts: { enabled?: boolean } = {}`
+    // the hand-written hooks took (a caller passes `{ enabled }`).
+    const gateOpts = h.gate === "opts";
+    if (h.gate)
+      ready.push(
+        gateOpts ? (ready.length ? "(opts.enabled ?? true)" : "opts.enabled ?? true") : "enabled",
+      );
     if (ready.length)
-      opts.push(ready.length === 1 && h.gate ? "enabled" : `enabled: ${ready.join(" && ")}`);
+      opts.push(
+        ready.length === 1 && h.gate && !gateOpts ? "enabled" : `enabled: ${ready.join(" && ")}`,
+      );
     if (h.keepPrevious) opts.push("keepPrevious: true");
     if (h.staleTime !== undefined) opts.push(`staleTime: ${staleTimeOf(h)}`);
     if (h.retry !== undefined) opts.push(`retry: ${JSON.stringify(h.retry)}`);
@@ -882,11 +890,12 @@ function emitHooks(d, paths) {
       opts.push(
         `refetchInterval: (data) => (${h.pollWhile.name}(data) ? ${JSON.stringify(h.pollWhile.ms)} : false)`,
       );
-    const gate = h.gate ? ", enabled = true" : "";
+    const gate =
+      h.gate === "opts" ? ", opts: { enabled?: boolean } = {}" : h.gate ? ", enabled = true" : "";
     const optArg = opts.length ? `, { ${opts.join(", ")} }` : "";
     const sensitive = h.entry.sensitive ? " Never cached (gcTime 0)." : "";
     body.push(
-      `${doc}.${sensitive}${h.arg.nullable ? " Pass null (or undefined) until ready." : ""}${h.gate ? " Idle while `enabled` is false." : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
+      `${doc}.${sensitive}${h.arg.nullable ? " Pass null (or undefined) until ready." : ""}${h.gate ? (gateOpts ? " Idle while `opts.enabled` is false." : " Idle while `enabled` is false.") : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
     );
     if (h.arg.kind === "none") {
       body.push(
@@ -923,7 +932,7 @@ function emitHooks(d, paths) {
       const q = h.arg.optional ? "?" : "";
       const value = h.arg.optional ? "params ?? {}" : "params";
       const pageOpts = [
-        ...(h.gate ? ["enabled"] : []),
+        ...(h.gate ? [gateOpts ? "enabled: opts.enabled ?? true" : "enabled"] : []),
         ...(h.staleTime !== undefined ? [`staleTime: ${staleTimeOf(h)}`] : []),
       ];
       const pageOptArg = pageOpts.length ? `, { ${pageOpts.join(", ")} }` : "";

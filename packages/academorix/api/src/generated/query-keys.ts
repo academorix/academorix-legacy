@@ -2802,6 +2802,245 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  support: {
+    /** `GET /support/api-keys/:keyId/requests` (support.apiKeyRequests) */
+    apiKeyRequestList: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["keyId", "cursor", "limit"],
+      paginated: "cursor",
+      key: ["support", "apiKeyRequests"],
+    },
+    /** `POST /support/tickets` (support.createTicket) */
+    createSupportTicket: {
+      resource: "support",
+      op: "create",
+      method: "POST",
+      params: [
+        "appVersion",
+        "category",
+        "locale",
+        "message",
+        "route",
+        "screenshotRef",
+        "surface",
+      ],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `GET /support/tickets/:id` (support.getTicket) */
+    supportTicket: {
+      resource: "support",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["support", "ticket"],
+    },
+    /** `GET /support/grants/:id/activity` (support.grantActivity) */
+    supportGrantActivity: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["support", "activity"],
+    },
+    /** `GET /support/help` (support.help) */
+    helpFor: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["locale", "route"],
+      key: ["support", "help"],
+    },
+    /** `GET /support/intercom/identity` (support.intercomIdentity) */
+    intercomIdentityFor: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["locale"],
+      key: ["support", "intercom"],
+    },
+    /** `GET /support/grants` (support.listGrants) */
+    supportGrants: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "grants"],
+    },
+    /** `GET /support/tickets` (support.listTickets) */
+    supportTicketList: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "status"],
+      paginated: "cursor",
+      key: ["support", "tickets"],
+    },
+    /** `GET /support/operator/announcement` (support.operatorAnnouncement) */
+    operatorAnnouncement: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorAnnouncement"],
+    },
+    /** `GET /support/operator/flags` (support.operatorFlags) */
+    operatorFlags: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorFlags"],
+    },
+    /** `GET /support/operator/grants` (support.operatorGrants) */
+    operatorGrants: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorGrants"],
+    },
+    /** `GET /support/operator/growth` (support.operatorGrowth) */
+    operatorGrowth: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorGrowth"],
+    },
+    /** `GET /support/operator/health` (support.operatorHealth) */
+    operatorHealth: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorHealth"],
+    },
+    /** `GET /support/operator/health/history` (support.operatorHealthHistory) */
+    operatorHealthFor: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["support", "operatorHealthHistory"],
+    },
+    /** `GET /support/operator/leads` (support.operatorLeads) */
+    operatorLeads: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorLeads"],
+    },
+    /** `GET /support/operator/payments` (support.operatorPayments) */
+    operatorPayments: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorPayments"],
+    },
+    /** `GET /support/operator/subscriptions` (support.operatorSubscriptions) */
+    operatorSubscriptions: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorSubscriptions"],
+    },
+    /** `GET /support/operator/tenants/:id` (support.operatorTenant) */
+    operatorTenant: {
+      resource: "support",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["support", "operatorTenant"],
+    },
+    /** `GET /support/operator/tenants` (support.operatorTenants) */
+    operatorTenants: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "operatorTenants"],
+    },
+    /** `GET /support/operator/users/:userId/flags` (support.operatorUserFlags) */
+    operatorUserFlags: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["userId"],
+      key: ["support", "operatorUserFlags"],
+    },
+    /** `POST /support/tickets/:id/messages` (support.postTicketMessage) */
+    postSupportTicketMessage: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id", "body", "fileRefs"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `POST /support/operator/tenants/:id/billing-review` (support.resolveCountryReview) */
+    resolveCountryReview: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id", "action", "country", "reason"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `POST /support/tickets/:id/file-requests/:requestId/send` (support.sendRequestedFile) */
+    sendRequestedFile: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id", "requestId", "fileId"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/announcement` (support.setAnnouncement) */
+    setAnnouncement: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["message", "reason", "state", "until"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/flags` (support.setGlobalFlag) */
+    setGlobalFlag: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["key", "reason", "value"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /support/operator/users/:userId/flags` (support.setUserFlag) */
+    setUserFlag: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["userId", "key", "reason", "value"],
+      invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `GET /support/chat/identity` (support.supportChatIdentity) */
+    supportChatIdentityFor: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["locale"],
+      key: ["support", "chat"],
+    },
+    /** `GET /support/routing` (support.supportRouting) */
+    supportRouting: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "routing"],
+    },
+    /** `GET /support/session` (support.supportSession) */
+    supportSession: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      key: ["support", "session"],
+    },
+  },
   tenancy: {
     /** `POST /tenancy/staff/:staffId/assignments` (tenancy.assignStaff) */
     assignStaff: {
@@ -4091,6 +4330,32 @@ export const endpointKeys = {
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
   },
+  support: {
+    apiKeyRequestList: (params: object = {}) => endpointKey(endpointSpecs.support.apiKeyRequestList, params),
+    infiniteApiKeyRequestList: (params: object = {}) => infiniteKey(endpointSpecs.support.apiKeyRequestList, params),
+    supportTicket: (id: unknown) => endpointKey(endpointSpecs.support.supportTicket, { id }),
+    supportGrantActivity: (id: unknown) => endpointKey(endpointSpecs.support.supportGrantActivity, { id }),
+    helpFor: (params: object = {}) => endpointKey(endpointSpecs.support.helpFor, params),
+    intercomIdentityFor: (params: object = {}) => endpointKey(endpointSpecs.support.intercomIdentityFor, params),
+    supportGrants: () => endpointKey(endpointSpecs.support.supportGrants),
+    supportTicketList: (params: object = {}) => endpointKey(endpointSpecs.support.supportTicketList, params),
+    infiniteSupportTicketList: (params: object = {}) => infiniteKey(endpointSpecs.support.supportTicketList, params),
+    operatorAnnouncement: () => endpointKey(endpointSpecs.support.operatorAnnouncement),
+    operatorFlags: () => endpointKey(endpointSpecs.support.operatorFlags),
+    operatorGrants: () => endpointKey(endpointSpecs.support.operatorGrants),
+    operatorGrowth: () => endpointKey(endpointSpecs.support.operatorGrowth),
+    operatorHealth: () => endpointKey(endpointSpecs.support.operatorHealth),
+    operatorHealthFor: (days: unknown) => endpointKey(endpointSpecs.support.operatorHealthFor, { days }),
+    operatorLeads: () => endpointKey(endpointSpecs.support.operatorLeads),
+    operatorPayments: () => endpointKey(endpointSpecs.support.operatorPayments),
+    operatorSubscriptions: () => endpointKey(endpointSpecs.support.operatorSubscriptions),
+    operatorTenant: (id: unknown) => endpointKey(endpointSpecs.support.operatorTenant, { id }),
+    operatorTenants: () => endpointKey(endpointSpecs.support.operatorTenants),
+    operatorUserFlags: (userId: unknown) => endpointKey(endpointSpecs.support.operatorUserFlags, { userId }),
+    supportChatIdentityFor: (params: object = {}) => endpointKey(endpointSpecs.support.supportChatIdentityFor, params),
+    supportRouting: () => endpointKey(endpointSpecs.support.supportRouting),
+    supportSession: () => endpointKey(endpointSpecs.support.supportSession),
+  },
   tenancy: {
     closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
@@ -4212,6 +4477,7 @@ export const resourceRoots = {
   shares: ["shares"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
+  support: ["support"],
   tenancy: ["tenancy"],
   trials: ["trials"],
   verification: ["verification"],

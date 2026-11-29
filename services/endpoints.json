@@ -2802,22 +2802,6 @@
     "invalidates": ["enrollment"],
     "idempotent": true
   },
-  "workforce.insightToday": {
-    "expose": true,
-    "auth": true,
-    "method": "GET",
-    "path": "/workforce/insight/today",
-    "resource": "workforceBoard",
-    "permission": "workforce.view"
-  },
-  "workforce.insightPeriod": {
-    "expose": true,
-    "auth": true,
-    "method": "GET",
-    "path": "/workforce/insight/period",
-    "resource": "workforceBoard",
-    "permission": "workforce.view"
-  },
   "commerce.wallet": {
     "expose": true,
     "auth": true,
@@ -3270,6 +3254,239 @@
     "path": "/account/entities",
     "resource": "businessEntities",
     "invalidates": ["businessEntities"],
+    "idempotent": true
+  },
+  "workforce.insightToday": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/insight/today",
+    "resource": "workforceBoard",
+    "permission": "workforce.view"
+  },
+  "workforce.insightPeriod": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/insight/period",
+    "resource": "workforceBoard",
+    "permission": "workforce.view"
+  },
+  "support.supportSession": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/session",
+    "resource": "support"
+  },
+  "support.listGrants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/grants",
+    "resource": "support"
+  },
+  "support.grantActivity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/grants/:id/activity",
+    "resource": "support"
+  },
+  "support.help": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/help",
+    "resource": "support"
+  },
+  "support.listTickets": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/tickets",
+    "resource": "support"
+  },
+  "support.getTicket": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/tickets/:id",
+    "resource": "support"
+  },
+  "support.apiKeyRequests": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/api-keys/:keyId/requests",
+    "resource": "support"
+  },
+  "support.supportRouting": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/routing",
+    "resource": "support"
+  },
+  "support.intercomIdentity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/intercom/identity",
+    "resource": "support"
+  },
+  "support.supportChatIdentity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/chat/identity",
+    "resource": "support"
+  },
+  "support.operatorTenants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tenants",
+    "resource": "support"
+  },
+  "support.operatorSubscriptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/subscriptions",
+    "resource": "support"
+  },
+  "support.operatorGrowth": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/growth",
+    "resource": "support"
+  },
+  "support.operatorPayments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/payments",
+    "resource": "support"
+  },
+  "support.operatorGrants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/grants",
+    "resource": "support"
+  },
+  "support.operatorTenant": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tenants/:id",
+    "resource": "support"
+  },
+  "support.operatorLeads": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/leads",
+    "resource": "support"
+  },
+  "support.operatorFlags": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/flags",
+    "resource": "support"
+  },
+  "support.operatorAnnouncement": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/announcement",
+    "resource": "support"
+  },
+  "support.operatorHealthHistory": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/health/history",
+    "resource": "support"
+  },
+  "support.operatorHealth": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/health",
+    "resource": "support"
+  },
+  "support.operatorUserFlags": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/users/:userId/flags",
+    "resource": "support"
+  },
+  "support.createTicket": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/tickets",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.postTicketMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/tickets/:id/messages",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.sendRequestedFile": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/tickets/:id/file-requests/:requestId/send",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.resolveCountryReview": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/operator/tenants/:id/billing-review",
+    "resource": "support",
+    "invalidates": ["support", "opsTrail"],
+    "idempotent": true
+  },
+  "support.setGlobalFlag": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/flags",
+    "resource": "support",
+    "invalidates": ["support", "opsTrail"],
+    "idempotent": true
+  },
+  "support.setAnnouncement": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/announcement",
+    "resource": "support",
+    "invalidates": ["support", "opsTrail"],
+    "idempotent": true
+  },
+  "support.setUserFlag": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/operator/users/:userId/flags",
+    "resource": "support",
+    "invalidates": ["support", "opsTrail"],
     "idempotent": true
   }
 }

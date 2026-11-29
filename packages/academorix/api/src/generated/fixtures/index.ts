@@ -33,6 +33,7 @@ export * from "./scheduling";
 export * from "./search";
 export * from "./security";
 export * from "./shares";
+export * from "./support";
 export * from "./tenancy";
 export * from "./trials";
 export * from "./verification";

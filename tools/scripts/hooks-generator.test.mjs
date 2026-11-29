@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildRefineMap } from "./hooks-generator.mjs";
+import { buildModel, buildRefineMap, emitHooks } from "./hooks-generator.mjs";
 
 const ep = (method, path, params) => ({ method, path, pathParams: [], params, paramsArg: null });
 const client = {
@@ -89,4 +89,85 @@ test("refuses what one endpoint call cannot serve", () => {
     { things: { getList: { endpoint: "people.listThings", call: "x", rowz: "a" } } },
     /unknown key/,
   );
+});
+
+// --- gate: "opts" (ACA-183): the `opts: { enabled?: boolean } = {}` the hand-written hooks took ---
+
+const readClient = {
+  services: {
+    things: {
+      methods: {
+        status: {
+          method: "GET",
+          path: "/things/status",
+          pathParams: [],
+          params: [],
+          paramsArg: null,
+          paramsType: null,
+          returns: "Status",
+          stream: null,
+        },
+        thing: {
+          method: "GET",
+          path: "/things/:id",
+          pathParams: ["id"],
+          params: ["id"],
+          paramsArg: null,
+          paramsType: null,
+          returns: "Thing",
+          stream: null,
+        },
+      },
+      types: { Status: "{ ok: boolean }", Thing: "{ id: string }" },
+    },
+  },
+};
+const readRegistry = {
+  "things.status": { method: "GET", path: "/things/status", resource: "things" },
+  "things.thing": { method: "GET", path: "/things/:id", resource: "things" },
+};
+const emit = (hooks) => {
+  const config = {
+    domains: {
+      things: {
+        resources: ["things"],
+        endpoints: {
+          "things.status": { hooks: [{ name: "useStatus", gate: hooks.status }] },
+          "things.thing": { hooks: [{ name: "useThing", nullable: true, gate: hooks.thing }] },
+        },
+      },
+    },
+  };
+  const model = buildModel({ registry: readRegistry, client: readClient, config });
+  const paths = {
+    outDir: "/out",
+    configDir: "/out",
+    client: "/out/client.ts",
+    clientModule: "/out/client.ts",
+    clientType: "AcademorixClient",
+    hooks: "/out/hooks.ts",
+    rules: "/out/rules.ts",
+    registryLabel: "registry",
+    clientLabel: "client",
+    configLabel: "config",
+  };
+  return emitHooks(model.domains[0], paths).text;
+};
+
+test('gate "opts" is a trailing opts object and idles the read while opts.enabled is false', () => {
+  const text = emit({ status: "opts", thing: "opts" });
+  assert.match(text, /export const useStatus = \(opts: \{ enabled\?: boolean \} = \{\}\) =>/);
+  assert.match(text, /\{ enabled: opts\.enabled \?\? true \}/);
+  assert.match(
+    text,
+    /export const useThing = \(id: In<"thing"> \| null \| undefined, opts: \{ enabled\?: boolean \} = \{\}\)/,
+  );
+  assert.match(text, /enabled: id != null && \(opts\.enabled \?\? true\)/);
+});
+
+test("gate true stays a trailing enabled = true", () => {
+  const text = emit({ status: true, thing: true });
+  assert.match(text, /export const useStatus = \(enabled = true\) =>/);
+  assert.match(text, /\{ enabled \}/);
+  assert.doesNotMatch(text, /opts/);
 });

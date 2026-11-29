@@ -8,7 +8,7 @@
     "ready), \"keepPrevious\", \"staleTime\" (ms or \"Infinity\"), \"retry\", \"refetchOnFocus\": false,",
     "\"infinite\": false, \"arg\" (override the derived",
     "argument), \"open\" (a stream's realtime adapter: { module, name }), \"gate\" (a trailing",
-    "`enabled = true` argument), \"refetchInterval\" (ms), \"pollWhile\" ({ module, name, ms }: poll",
+    "`enabled = true` argument; \"opts\": a trailing `opts: { enabled?: boolean } = {}`), \"refetchInterval\" (ms), \"pollWhile\" ({ module, name, ms }: poll",
     "while a predicate holds on the last result), \"key\" ([resource, name]: a read's own key when",
     "[resource, op] is another read's; two reads never share one), \"refreshAll\" (a write that",
     "changes what the caller may see at all: every read is refreshed).",
@@ -1925,6 +1925,248 @@
             }
           ]
         }
+      }
+    },
+    "support": {
+      "resources": ["support"],
+      "endpoints": {
+        "support.supportSession": {
+          "hooks": [
+            {
+              "name": "useSupportSession",
+              "gate": "opts",
+              "key": ["support", "session"],
+              "staleTime": 30000,
+              "retry": false,
+              "refetchInterval": 60000
+            }
+          ]
+        },
+        "support.listGrants": {
+          "hooks": [
+            {
+              "name": "useSupportGrants",
+              "call": "supportGrants",
+              "gate": true,
+              "key": ["support", "grants"],
+              "staleTime": 0
+            }
+          ]
+        },
+        "support.grantActivity": {
+          "hooks": [
+            {
+              "name": "useSupportGrantActivity",
+              "call": "supportGrantActivity",
+              "nullable": true,
+              "key": ["support", "activity"],
+              "staleTime": 0
+            }
+          ]
+        },
+        "support.help": {
+          "hooks": [
+            {
+              "name": "useHelpFor",
+              "call": "helpForRoute",
+              "arg": { "kind": "object", "optional": false },
+              "gate": "opts",
+              "key": ["support", "help"],
+              "staleTime": 300000
+            }
+          ]
+        },
+        "support.listTickets": {
+          "hooks": [
+            {
+              "name": "useSupportTicketList",
+              "call": "supportTickets",
+              "gate": "opts",
+              "key": ["support", "tickets"],
+              "staleTime": 0
+            }
+          ]
+        },
+        "support.getTicket": {
+          "hooks": [
+            {
+              "name": "useSupportTicket",
+              "call": "supportTicket",
+              "nullable": true,
+              "key": ["support", "ticket"],
+              "staleTime": 0
+            }
+          ]
+        },
+        "support.apiKeyRequests": {
+          "hooks": [
+            {
+              "name": "useApiKeyRequestList",
+              "gate": true,
+              "key": ["support", "apiKeyRequests"],
+              "staleTime": 0
+            }
+          ]
+        },
+        "support.supportRouting": {
+          "hooks": [
+            {
+              "name": "useSupportRouting",
+              "gate": "opts",
+              "key": ["support", "routing"],
+              "staleTime": 300000
+            }
+          ]
+        },
+        "support.intercomIdentity": {
+          "hooks": [
+            {
+              "name": "useIntercomIdentityFor",
+              "gate": "opts",
+              "key": ["support", "intercom"],
+              "staleTime": 600000,
+              "retry": false
+            }
+          ]
+        },
+        "support.supportChatIdentity": {
+          "hooks": [
+            {
+              "name": "useSupportChatIdentity",
+              "gate": "opts",
+              "key": ["support", "chat"],
+              "staleTime": 600000,
+              "retry": false
+            }
+          ]
+        },
+        "support.operatorTenants": {
+          "hooks": [
+            {
+              "name": "useOperatorTenants",
+              "gate": "opts",
+              "key": ["support", "operatorTenants"],
+              "staleTime": 30000
+            }
+          ]
+        },
+        "support.operatorSubscriptions": {
+          "hooks": [
+            {
+              "name": "useOperatorSubscriptions",
+              "gate": "opts",
+              "key": ["support", "operatorSubscriptions"],
+              "staleTime": 60000
+            }
+          ]
+        },
+        "support.operatorGrowth": {
+          "hooks": [
+            {
+              "name": "useOperatorGrowth",
+              "gate": "opts",
+              "key": ["support", "operatorGrowth"],
+              "staleTime": 60000
+            }
+          ]
+        },
+        "support.operatorPayments": {
+          "hooks": [
+            {
+              "name": "useOperatorPayments",
+              "gate": "opts",
+              "key": ["support", "operatorPayments"],
+              "staleTime": 60000
+            }
+          ]
+        },
+        "support.operatorGrants": {
+          "hooks": [
+            {
+              "name": "useOperatorGrants",
+              "gate": "opts",
+              "key": ["support", "operatorGrants"],
+              "staleTime": 0,
+              "refetchInterval": 30000
+            }
+          ]
+        },
+        "support.operatorTenant": {
+          "hooks": [
+            {
+              "name": "useOperatorTenant",
+              "nullable": true,
+              "key": ["support", "operatorTenant"],
+              "staleTime": 0
+            }
+          ]
+        },
+        "support.operatorLeads": {
+          "hooks": [
+            { "name": "useOperatorLeads", "key": ["support", "operatorLeads"], "staleTime": 60000 }
+          ]
+        },
+        "support.operatorFlags": {
+          "hooks": [
+            { "name": "useOperatorFlags", "key": ["support", "operatorFlags"], "staleTime": 0 }
+          ]
+        },
+        "support.operatorAnnouncement": {
+          "hooks": [
+            {
+              "name": "useOperatorAnnouncement",
+              "key": ["support", "operatorAnnouncement"],
+              "staleTime": 0
+            }
+          ]
+        },
+        "support.operatorHealthHistory": {
+          "hooks": [
+            {
+              "name": "useOperatorHealthFor",
+              "arg": { "kind": "scalar", "name": "days" },
+              "key": ["support", "operatorHealthHistory"],
+              "staleTime": 300000,
+              "refetchInterval": 600000
+            }
+          ]
+        },
+        "support.operatorHealth": {
+          "hooks": [
+            {
+              "name": "useOperatorHealth",
+              "key": ["support", "operatorHealth"],
+              "staleTime": 0,
+              "refetchInterval": 60000
+            }
+          ]
+        },
+        "support.operatorUserFlags": {
+          "hooks": [
+            {
+              "name": "useOperatorUserFlags",
+              "nullable": true,
+              "key": ["support", "operatorUserFlags"],
+              "staleTime": 0,
+              "retry": false
+            }
+          ]
+        },
+        "support.createTicket": {
+          "hooks": [{ "name": "useCreateSupportTicketMutation", "call": "createSupportTicket" }]
+        },
+        "support.postTicketMessage": {
+          "hooks": [
+            { "name": "usePostSupportTicketMessageMutation", "call": "postSupportTicketMessage" }
+          ]
+        },
+        "support.sendRequestedFile": { "hooks": [{ "name": "useSendRequestedFileMutation" }] },
+        "support.resolveCountryReview": {
+          "hooks": [{ "name": "useResolveCountryReviewMutation" }]
+        },
+        "support.setGlobalFlag": { "hooks": [{ "name": "useSetGlobalFlagMutation" }] },
+        "support.setAnnouncement": { "hooks": [{ "name": "useSetAnnouncementMutation" }] },
+        "support.setUserFlag": { "hooks": [{ "name": "useSetUserFlagMutation" }] }
       }
     }
   }

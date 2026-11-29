@@ -28,7 +28,7 @@ import {
   rootRefs,
   withoutOverlaps,
   urlRefs,
-} from "../../src/core/structure/apps-apply.function.mjs";
+} from "../../src/core/structure/functions/apps-apply.function.mjs";
 import { readLayout } from "../../src/commands/structure/apps.command.mjs";
 import {
   buildAppsPlan,
@@ -37,7 +37,7 @@ import {
   stemOf,
   subjectOf,
   typesOnly,
-} from "../../src/core/structure/apps-plan.function.mjs";
+} from "../../src/core/structure/functions/apps-plan.function.mjs";
 
 const base = mkdtempSync(join(tmpdir(), "apps-layout-"));
 after(() => rmSync(base, { recursive: true, force: true }));

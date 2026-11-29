@@ -12,8 +12,8 @@ import {
   pendingFixups,
   pendingMoves,
   pendingRegenerations,
-} from "../../core/structure/apps-apply.function.mjs";
-import { buildAppsPlan } from "../../core/structure/apps-plan.function.mjs";
+} from "../../core/structure/functions/apps-apply.function.mjs";
+import { buildAppsPlan } from "../../core/structure/functions/apps-plan.function.mjs";
 import { planFile, runStructure, structureOptions } from "../../core/structure-plan.function.mjs";
 
 const layoutFile = join(

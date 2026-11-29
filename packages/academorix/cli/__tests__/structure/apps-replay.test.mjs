@@ -9,8 +9,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { applyApp } from "../../src/core/structure/apps-apply.function.mjs";
-import { buildAppsPlan } from "../../src/core/structure/apps-plan.function.mjs";
+import { applyApp } from "../../src/core/structure/functions/apps-apply.function.mjs";
+import { buildAppsPlan } from "../../src/core/structure/functions/apps-plan.function.mjs";
 import {
   checkScratch,
   replayApps,

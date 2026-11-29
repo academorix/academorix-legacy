@@ -337,7 +337,8 @@ export namespace assistant {
         permissions: boolean
 
         /**
-         * Outside assistant consent and Connected apps (`ai.connectors.consent`).
+         * Outside assistant consent and Connected apps (`ai.connectors.consent`, or `ai.oauth` where this
+         * environment serves the OAuth server: Connected apps then lists the OAuth grants, ACA-2726).
          */
         connectors: boolean
 
@@ -625,6 +626,12 @@ export namespace assistant {
          * A live grant for this app already exists (Allow replaces it).
          */
         connected: boolean
+
+        /**
+         * The academy connects outside assistants with OAuth (ACA-2726): Allow here mints no pasted
+         * token any more; the person adds Academorix in the assistant and approves it there instead.
+         */
+        pastedTokenRetired: boolean
     }
 
     export interface ConnectorGrantCreated {

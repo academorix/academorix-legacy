@@ -3788,7 +3788,7 @@
    },
    "output": {
     "type": "ConnectorConsentWire",
-    "hash": "a585577a9b30"
+    "hash": "feb50721071a"
    },
    "source": "services/insights/assistant/connectors.ts"
   },

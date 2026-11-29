@@ -6722,7 +6722,7 @@
     ],
     "name": "AssistantAvailabilityWire"
    },
-   "source": "services/insights/assistant/api.ts:298"
+   "source": "services/insights/assistant/api.ts:306"
   },
   {
    "service": "assistant",
@@ -6801,6 +6801,9 @@
      },
      "connected": {
       "type": "boolean"
+     },
+     "pastedTokenRetired": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -6808,11 +6811,12 @@
      "clientName",
      "scopes",
      "expiresInDays",
-     "connected"
+     "connected",
+     "pastedTokenRetired"
     ],
     "name": "ConnectorConsentWire"
    },
-   "source": "services/insights/assistant/connectors.ts:121"
+   "source": "services/insights/assistant/connectors.ts:155"
   },
   {
    "service": "assistant",
@@ -6893,7 +6897,7 @@
      "grant"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:261"
+   "source": "services/insights/assistant/connectors.ts:302"
   },
   {
    "service": "assistant",
@@ -6965,7 +6969,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:244"
+   "source": "services/insights/assistant/connectors.ts:285"
   },
   {
    "service": "assistant",
@@ -7079,7 +7083,7 @@
     ],
     "name": "ConnectorGrantCreated"
    },
-   "source": "services/insights/assistant/connectors.ts:151"
+   "source": "services/insights/assistant/connectors.ts:186"
   },
   {
    "service": "assistant",
@@ -8395,7 +8399,7 @@
     ],
     "name": "AssistantInterestWire"
    },
-   "source": "services/insights/assistant/api.ts:48"
+   "source": "services/insights/assistant/api.ts:50"
   },
   {
    "service": "assistant",
@@ -8947,7 +8951,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/insights/assistant/mcp/legacy.ts:223"
+   "source": "services/insights/assistant/mcp/legacy.ts:237"
   },
   {
    "service": "assistant",
@@ -10891,7 +10895,7 @@
      "requests"
     ]
    },
-   "source": "services/insights/assistant/api.ts:136"
+   "source": "services/insights/assistant/api.ts:138"
   },
   {
    "service": "assistant",
@@ -13673,7 +13677,7 @@
      "notifying"
     ]
    },
-   "source": "services/insights/assistant/api.ts:117"
+   "source": "services/insights/assistant/api.ts:119"
   },
   {
    "service": "assistant",
@@ -13840,7 +13844,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:376"
+   "source": "services/insights/assistant/connectors.ts:417"
   },
   {
    "service": "assistant",
@@ -13882,7 +13886,7 @@
      "grants"
     ]
    },
-   "source": "services/insights/assistant/connectors.ts:342"
+   "source": "services/insights/assistant/connectors.ts:383"
   },
   {
    "service": "assistant",
@@ -147659,7 +147663,7 @@
     ],
     "name": "OAuthConsentView"
    },
-   "source": "services/platform/identity/oauth/authorize.ts:368"
+   "source": "services/platform/identity/oauth/authorize.ts:401"
   },
   {
    "service": "identity",
@@ -147719,7 +147723,7 @@
      "redirectUrl"
     ]
    },
-   "source": "services/platform/identity/oauth/authorize.ts:374"
+   "source": "services/platform/identity/oauth/authorize.ts:407"
   },
   {
    "service": "identity",

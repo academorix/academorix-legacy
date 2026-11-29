@@ -651,7 +651,7 @@ export const useSetGlobalFlag = () => {
       reason: string;
       /** An attestation flag switched on (ACA-2587): the statement version confirmed. */
       attestedVersion?: string;
-    }) => api.setGlobalFlag({ ...i, idempotencyKey: newIdempotencyKey() }),
+    }) => api.setGlobalFlag(withIdempotencyKey(i)),
     onSuccess: () => refresh(qc, opsWriteRefreshes("globalFlag")),
   });
 };

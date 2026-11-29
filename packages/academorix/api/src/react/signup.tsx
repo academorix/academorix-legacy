@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { newIdempotencyKey } from "../idempotency";
 import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 
-import type { EndpointSpec } from "../endpoint-registry";
+import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { useEndpointMutation } from "./endpoint-hooks";
 
 import {
@@ -149,7 +149,7 @@ export const useCreateAcademy = () => {
   const api = useApi();
   return useMutation({
     mutationFn: (input: Omit<CreateAcademyInput, "idempotencyKey"> & { idempotencyKey?: string }) =>
-      api.createAcademy({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+      api.createAcademy(withIdempotencyKey(input)),
   });
 };
 

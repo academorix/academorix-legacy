@@ -44,11 +44,15 @@ export const useMyTrialVideoConsents = (enabled = true) => {
 export const useSetMyTrialVideoConsent = () =>
   usePageWrite("setMyTrialVideoConsent", ["trials", "trial-video"]);
 
+/** The trial video paper form's scan link, one per trialist. */
+export const trialVideoPaperFormFileKey = (candidateId: string) =>
+  ["trials", "paperFormFile", candidateId] as const;
+
 /** The trial video paper form's scan: a 5-minute signed link, never cached, re-signed in time. */
 export const useTrialVideoPaperFormFileUrl = (candidateId: TrialCandidateId | null) => {
   const api = useApi();
   return useQuery({
-    queryKey: ["trials", "paperFormFile", candidateId ?? ""] as const,
+    queryKey: trialVideoPaperFormFileKey(candidateId ?? ""),
     queryFn: () =>
       candidateId
         ? api.trialVideoPaperFormFileUrl(candidateId)

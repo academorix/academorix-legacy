@@ -167,6 +167,14 @@ export const useCancelOperatorErasure = () =>
     api.cancelOperatorErasure(i),
   );
 
+/** A signed-link ask that is itself on the trail: settling refreshes the trail only. */
+const opsTrailedLinkAsk: EndpointSpec = {
+  resource: "opsTrail",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsTrail"],
+};
+
 /**
  * The written deletion confirmation's link, asked for when the operator presses Download (each
  * ask is on the trail, so it is never fetched on its own). The link lives five minutes: the
@@ -178,7 +186,10 @@ export const useOperatorErasureConfirmation = () => {
   return useMutation<{ url: string; expiresAt: string }, Error, string>({
     mutationFn: (id) => api.operatorErasureConfirmation(id),
     gcTime: 0,
-    onSettled: () => qc.invalidateQueries({ queryKey: ["opsTrail"] }),
+    onSettled: () =>
+      Promise.all(
+        invalidationKeys(opsTrailedLinkAsk).map((queryKey) => qc.invalidateQueries({ queryKey })),
+      ),
   });
 };
 
@@ -205,7 +216,10 @@ export const useOperatorRequestedFile = () => {
   return useMutation<{ url: string; expiresAt: string }, Error, { id: string; requestId: string }>({
     mutationFn: (i) => api.operatorRequestedFile(i),
     gcTime: 0,
-    onSettled: () => qc.invalidateQueries({ queryKey: ["opsTrail"] }),
+    onSettled: () =>
+      Promise.all(
+        invalidationKeys(opsTrailedLinkAsk).map((queryKey) => qc.invalidateQueries({ queryKey })),
+      ),
   });
 };
 

@@ -1254,6 +1254,13 @@ export const CAPABILITY_FLAGS = {
    * token and refresh for that academy is refused at once (threat model R-6).
    */
   "ai.oauth": offEverywhere("Academorix AI: outside assistants connect with OAuth", true),
+  /**
+   * The academy admin's AI policies (ACA-2744) and where AI data goes (ACA-2747,
+   * services/insights/assistant/policy/residency-api.ts: the data-flow view and the chat channel
+   * provider records). Off in every environment and out of every all-on list; staging turns it on
+   * for the demo academy only. The residency CHECK is never behind this flag.
+   */
+  "ai.policies": offEverywhere("Academorix AI: AI policies and where AI data goes", true),
   /** Persona additions (§2, phase 4 column): one switch per persona. */
   "ai.personas.coach": onFromLaunch("Academorix AI: coach additions (phase 4)", true),
   "ai.personas.family": onFromLaunch("Academorix AI: family additions (phase 4)", true),

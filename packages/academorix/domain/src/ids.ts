@@ -310,6 +310,8 @@ export const ID_PREFIX = {
   aiConnectorGrant: "acg",
   /** Assistant (AI guides): one curated walkthrough staff saved from an AI guide after review. */
   aiSavedGuide: "agd",
+  /** Assistant (AI data residency): the provider one chat channel passes through, per academy. */
+  aiChannelProvider: "acp",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */

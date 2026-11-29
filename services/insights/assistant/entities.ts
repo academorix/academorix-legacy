@@ -17,7 +17,8 @@ import type { DraftChecks } from "./checks";
  * (2_ai_drafts.up.sql), saved conversations (4_assistant_threads.up.sql), scheduled workflow
  * opt-ins and runs (5_workflow_runs.up.sql), outside assistant consents (7_connector_grants.up.sql),
  * saved AI guides (9_saved_guides.up.sql), Match Day reports (10_match_reports.up.sql), auto
- * story drafts (11_story_drafts.up.sql) and the platform tours Ops manages (15_platform_guides.up.sql;
+ * story drafts (11_story_drafts.up.sql), the academy's chat channel providers
+ * (17_channel_providers.up.sql) and the platform tours Ops manages (15_platform_guides.up.sql;
  * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts).
  */
 
@@ -211,6 +212,28 @@ export const AssistantConnectorGrantRow = defineEntity({
   },
 });
 
+/**
+ * The provider one assistant chat channel passes through, recorded by the academy
+ * (17_channel_providers.up.sql; ACA-2747 residency). One row per academy and channel.
+ */
+export const AssistantChannelProviderRow = defineEntity({
+  name: "AssistantChannelProviderRow",
+  tableName: "assistant_channel_providers",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiChannelProvider"),
+    ...tenantColumns(),
+    /** whatsapp | telegram | email | apple */
+    channel: p.text(),
+    /** The processor register key (PROCESSOR_CATALOGUE) recorded. */
+    processorKey: p.text(),
+    /** The register's place when recorded (residency.ts `placeOf`). */
+    place: p.text(),
+    recordedBy: publicIdRef("user").nullable(),
+    recordedAt: ts(),
+  },
+});
+
 export const AssistantSavedGuideRow = defineEntity({
   name: "AssistantSavedGuideRow",
   tableName: "assistant_saved_guides",
@@ -338,6 +361,7 @@ export const ENTITIES = [
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
   AssistantConnectorGrantRow,
+  AssistantChannelProviderRow,
   AssistantSavedGuideRow,
   AssistantPlatformGuideRow,
   MatchReportRow,

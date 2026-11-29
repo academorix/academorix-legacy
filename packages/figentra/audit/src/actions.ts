@@ -1220,6 +1220,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   "assistant.connector_used": a("AI app used a tool", "settings", "ai_connector_grant", "view"),
+  // An owner or admin recorded (or removed) the provider an assistant chat channel passes through:
+  // the channel, the processor register key and its place only (insights/assistant/policy/residency-api.ts)
+  "assistant.channel_provider_recorded": a(
+    "AI chat channel provider recorded",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  "assistant.channel_provider_removed": a(
+    "AI chat channel provider removed",
+    "settings",
+    "ai_settings",
+    "delete",
+  ),
   // The assistant saved an app guide for the member: app and step count only (guides.ts)
   "assistant.guide_saved": a("AI guide saved", "settings", "ai_saved_guide", "create"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity

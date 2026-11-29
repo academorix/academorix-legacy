@@ -109,6 +109,25 @@ describe("community isolation", () => {
     );
   });
 
+  it("spaces and pins (ACA-881): B can't list, open, read or pin A's spaces or posts", async () => {
+    await community.setPostPin(
+      { idempotencyKey: idem(), postId: postA, on: true },
+      { authData: A.owner },
+    );
+    const b = { authData: B.owner };
+    const listed = (await community.communitySpaces(b)).spaces.map((s) => s.scopePath);
+    for (const p of [A.rootPath, A.branch.path, A.u10.path]) expect(listed).not.toContain(p);
+    expect(await code(community.communitySpace({ scopePath: A.rootPath }, b))).toBe("not_found");
+    const feed = await community.communityFeed({ scopePath: A.rootPath }, b);
+    expect(feed.items.map((p) => p.id)).not.toContain(postA);
+    expect(feed.pinned.map((p) => p.id)).not.toContain(postA);
+    expect(
+      await code(community.setPostPin({ idempotencyKey: idem(), postId: postA, on: false }, b)),
+    ).toBe("not_found");
+    const still = await community.communityPost({ postId: postA }, { authData: A.guardian });
+    expect(still.pinned).toBe(true);
+  });
+
   it("an athlete of another academy can't be tagged", async () => {
     expect(await code(post(B.owner, B.rootPath, { taggedAthleteIds: [A.adam] }))).toBe("not_found");
   });

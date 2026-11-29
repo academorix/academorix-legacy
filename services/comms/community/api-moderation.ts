@@ -953,7 +953,14 @@ export interface OversightPostWire {
   comments: CommentWire[];
   actions: { action: string; reason: string; actorName: string; at: string }[];
   /** What the post said before each edit, oldest first (the safeguarding lead only). */
-  versions: { body: string; taggedAthletes: number; state: string; replacedAt: string }[];
+  versions: {
+    body: string;
+    /** The poster headline it carried then; null when it had none (ACA-881). */
+    posterTitle: string | null;
+    taggedAthletes: number;
+    state: string;
+    replacedAt: string;
+  }[];
 }
 
 /**
@@ -1041,6 +1048,7 @@ export const communityOversightPost = api(
           post: view!,
           versions: versions.map((v) => ({
             body: v.body,
+            posterTitle: v.posterTitle ?? null,
             taggedAthletes: v.taggedAthleteIds.length,
             state: v.state,
             replacedAt: v.replacedAt.toISOString(),

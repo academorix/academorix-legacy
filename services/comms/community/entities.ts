@@ -55,6 +55,12 @@ export const PostRow = defineEntity({
     retainUntil: ts().nullable(),
     mediaPurgeAt: ts().nullable(),
     mediaPurgedAt: ts().nullable(),
+    /** Pinned on its space (its own node) by a moderator; in force until `pinnedUntil`, if set. */
+    pinnedAt: ts().nullable(),
+    pinnedUntil: ts().nullable(),
+    pinnedBy: publicIdRef("user").nullable(),
+    /** A poster post's headline (staff, posts only): post text, kept and versioned like the body. */
+    posterTitle: p.text().nullable(),
   },
 });
 
@@ -194,6 +200,8 @@ export const PostVersionRow = defineEntity({
       .defaultRaw("'{}'")
       .fieldName("tagged_athlete_ids"),
     state: p.text(),
+    /** The poster headline the post carried then (null: none). */
+    posterTitle: p.text().nullable().fieldName("poster_title"),
     replacedAt: ts().fieldName("replaced_at"),
     replacedBy: publicIdRef("user").fieldName("replaced_by"),
   },

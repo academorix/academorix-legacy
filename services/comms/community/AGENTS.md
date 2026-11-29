@@ -112,6 +112,19 @@
     `{ contactDetails: … }` to `screenCommunityText`.
   - **Switched off = nothing running** (F6): `onFlagOverrideChanged` ends every live stream
     (`endLiveSessions`) and closes the academy's stream connections (`hub.closeTenant`).
+- Spaces, pins and posters (ACA-881, CTO ruling 26 Nov, `api-spaces.ts`): a **space is a scope
+  node the member can already see** (academy, branch or team), never an entity with its own
+  membership. The list and the header open only nodes inside `communitySpaceVisible` (the feed's
+  audience rule); anything else is `not_found`. A space's feed and album are `communityFeed` /
+  `communityAlbum` with `scopePath` — the feed's own read, so a space never returns a post the
+  feed would not. Node names come from `tenancy.scopeNodes` (RLS-confined to the caller's academy).
+  Pins: `community.moderate` on the post's own node, published posts only (no story, no share), at
+  most `COMMUNITY_PINS_PER_SPACE` in force per node, counted under `lockPins` (a per-node advisory
+  lock); an end date is at most 30 days ahead; a removed post drops its pin (`removePost`). Poster
+  headline: staff posts only, screened with the body by `screenCommunityText` and kept in
+  `post_versions` on an edit; never in audit (a boolean only). The blocked list names each member by
+  the name they were last shown under in this academy (`author_name` of their newest post or
+  comment), for the caller's own list only — never a lookup in identity.
 - The stream (`stream.ts`) sends ids only, never text, a name or an emoji; who hears a frame is
   decided per connection with `communityVisible`, the same rule as the lists.
 
@@ -119,16 +132,16 @@
 
 | Data | Table | Class | Notes |
 | --- | --- | --- | --- |
-| Post / story text, author name, audience, tagged athlete ids | `posts` | pii / **safeguarding evidence** | members in the audience and the tagged child's guardians; removed items kept 7y (minor involved) / 2y; stories gone after 24 h |
+| Post / story text, poster headline, author name, audience, tagged athlete ids; pin (who pinned, when, until) | `posts` | pii / **safeguarding evidence** | members in the audience and the tagged child's guardians; removed items kept 7y (minor involved) / 2y; stories gone after 24 h; the pinner's id is internal (shown to nobody) |
 | Photos (file slots), clip and replay references | `posts.media`, `live_sessions`; bytes in files / the video provider | pii (images of children) | photo consent required; derived EXIF-free copy, 5-minute signed URL; removed media purged after 30 days unless a report is open |
 | Comment text, author name | `comments` | pii / **safeguarding evidence** | same audience as the item; no private replies; kept like posts |
 | Reactions (member, emoji) | `reactions` | internal | counts shown, never who |
 | Reports (reporter, reason, note, safety concern reference) | `reports` | **special** (safeguarding) | moderators see reasons and notes, never the reporter; the reporter can't read the outcome |
 | Moderation trail (actor, action, reason) | `moderation_actions` | internal | moderators and the DSL; actor name anonymised on account erasure |
-| Blocks, follows, story views, rules acceptance | `blocks`, `follows`, `story_views`, `rules_acceptances` | internal | the member's own; a story's view count to its poster only |
+| Blocks, follows, story views, rules acceptance | `blocks`, `follows`, `story_views`, `rules_acceptances` | internal | the member's own; a story's view count to its poster only; the blocked list shows each blocked member's last shown `author_name` to the blocker only |
 | Athlete facts (name, date of birth, node, team enrolments, photo consent, own login, Consent Centre photo / video / marketing answers) | `athlete_facts` | pii | from `people.athlete-updated` and `safety.consent-changed` (backfill `people.athleteFacts` + `safety.mediaConsents`; both re-read every 15 minutes); the strictest answer wins (`communityMediaConsent`); names shown to staff tagging and to the child's own family only; copied only while the community is on and deleted when the academy's flag is switched off |
 | Live session (title, starter, camera confirmation: who + when + count) | `live_sessions` | pii | no stream key is ever stored; starter name anonymised on account erasure |
-| Previous versions of an edited post (text, tagged athlete ids, state, who replaced it, when) | `post_versions` | pii / **safeguarding evidence** | the safeguarding lead only (oversight); a restrictive RLS policy refuses a read without `app.community_oversight` (set only by `communityOversightPost` and tenant erasure; review S4); deleted with the post, never before |
+| Previous versions of an edited post (text, poster headline, tagged athlete ids, state, who replaced it, when) | `post_versions` | pii / **safeguarding evidence** | the safeguarding lead only (oversight); a restrictive RLS policy refuses a read without `app.community_oversight` (set only by `communityOversightPost` and tenant erasure; review S4); deleted with the post, never before |
 | Posts shared to social channels (post id, provider, channel id + name, mode, state, tagged athlete ids at send time, sender id + name and their "names no untagged athlete" confirmation, when, when the take-down notice went; no text, media or token) | `external_publications` | pii (sender name) | owners / admins (`community.publish_external`) and settings viewers; sender name anonymised on account erasure; **kept after the post is deleted** (the text is still on the channel, and a later consent withdrawal must find it), deleted on academy erasure |
 | The academy's Buffer API key | `services/platform/settings` `secret_values` (sealed under the academy data key) | **secret** | write-only: never returned, logged or audited; read by this service only, per request |
 | Issued clip uploads (provider video id, uploader, issued / used, post) | `clip_uploads` | internal | binds a clip to its uploader and academy, once; unposted uploads deleted at the provider after a day and on erasure |

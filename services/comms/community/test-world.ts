@@ -136,6 +136,7 @@ interface PostOver {
   commentsOff?: boolean;
   clipAssetRef?: string;
   fileIds?: string[];
+  posterTitle?: string;
 }
 
 /** A text post by `authData` to `scopePath`. */

@@ -12,6 +12,7 @@ import {
   onlyPackage,
   pendingMoves,
   replacePackage,
+  withPackageTests,
 } from "../../core/structure/packages-plan.function.mjs";
 import { planFile, runStructure, structureOptions } from "../../core/structure-plan.function.mjs";
 import { existsSync, readFileSync } from "node:fs";
@@ -50,7 +51,10 @@ export default defineCommand({
     const state = committed ? appliedState(ctx.repoRoot, committed) : "none";
     // Once some moves are applied (and the tree still matches the plan) the committed plan is the record of what was applied.
     const record = state === "partial" || state === "done";
-    const built = record ? committed : buildPackagesPlan(ctx.repoRoot);
+    // a package-level test still loose (outside src) is added to the record
+    const built = record
+      ? withPackageTests(committed, ctx.repoRoot)
+      : buildPackagesPlan(ctx.repoRoot);
     // --plan --package <path>: re-plan one package while the others stay as they were applied
     const fresh =
       ctx.options.plan && typeof ctx.options.package === "string" && committed

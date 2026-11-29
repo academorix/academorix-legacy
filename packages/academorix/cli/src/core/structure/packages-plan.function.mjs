@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: builds the reviewable map of the packages layout move (ACA-2841): which flat file at a package's src root goes to which concern folder, which tests follow their subject into __tests__/, and which *-test-kit files go to testing/.
-// Boundary: reads the working tree and the hand-kept concern map only; deterministic (sorted); never writes (the command does). A file named by the package exports map, a build entry, a generator or an ambient declaration stays where it is and is listed as pinned.
+// Boundary: reads the working tree and the hand-kept concern map only; deterministic (sorted); never writes (the command does). A file named by the package exports map, a build entry, a generator or an ambient declaration stays where it is and is listed as pinned. Tests outside src (at a package root or in its test/ folder) go to a __tests__ folder beside them.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -46,6 +46,68 @@ export function listPackages(repoRoot, concerns = loadConcerns()) {
     }
   }
   return out.sort();
+}
+
+/** Every package that has a package.json (with or without a src folder), as repo-relative posix paths, sorted. */
+export function listPackageDirs(repoRoot, concerns = loadConcerns()) {
+  const out = [];
+  const root = join(repoRoot, "packages");
+  for (const family of readdirSync(root, { withFileTypes: true })) {
+    if (!family.isDirectory() || family.name === "node_modules") continue;
+    for (const pkg of readdirSync(join(root, family.name), { withFileTypes: true })) {
+      if (!pkg.isDirectory()) continue;
+      const rel = `packages/${family.name}/${pkg.name}`;
+      if (concerns.skipPackages.includes(rel)) continue;
+      if (existsSync(join(repoRoot, rel, "package.json"))) out.push(rel);
+    }
+  }
+  return out.sort();
+}
+
+/** Folders outside src whose loose tests move into a __tests__ folder of their own: the package root and a test/ or tests/ folder. */
+const PACKAGE_TEST_DIRS = ["", "test", "tests"];
+
+/**
+ * Tests outside src: a test file at a package root or directly in its test/ (tests/) folder goes to `__tests__/` beside it. Test helpers (fixtures, css rules) stay.
+ * @returns `{ [pkgRel]: [{ from, to, kind: "test" }] }`, only for packages that have such a test still loose.
+ */
+export function packageLevelTestMoves(repoRoot, concerns = loadConcerns()) {
+  const out = {};
+  for (const pkgRel of listPackageDirs(repoRoot, concerns)) {
+    const moves = [];
+    for (const sub of PACKAGE_TEST_DIRS) {
+      const dir = sub ? `${pkgRel}/${sub}` : pkgRel;
+      const abs = join(repoRoot, dir);
+      if (!existsSync(abs)) continue;
+      for (const entry of readdirSync(abs, { withFileTypes: true })) {
+        if (!entry.isFile() || !TEST.test(entry.name)) continue;
+        const to = `${dir}/__tests__/${entry.name}`;
+        if (existsSync(join(repoRoot, to))) continue;
+        moves.push({ from: `${dir}/${entry.name}`, to, kind: "test" });
+      }
+    }
+    if (moves.length) out[pkgRel] = moves.sort((a, b) => a.from.localeCompare(b.from));
+  }
+  return out;
+}
+
+/** The plan with the package-level test moves added (idempotent: a move already in the plan is not added twice; packages stay sorted). */
+export function withPackageTests(plan, repoRoot, concerns = loadConcerns()) {
+  const extra = packageLevelTestMoves(repoRoot, concerns);
+  if (!Object.keys(extra).length) return plan;
+  const packages = { ...plan.packages };
+  for (const [pkgRel, moves] of Object.entries(extra)) {
+    const have = packages[pkgRel] ?? { pinned: [], moves: [] };
+    const known = new Set(have.moves.map((m) => m.from));
+    const added = moves.filter((m) => !known.has(m.from));
+    if (!added.length) continue;
+    packages[pkgRel] = {
+      ...have,
+      moves: [...have.moves, ...added].sort((a, b) => a.from.localeCompare(b.from)),
+    };
+  }
+  const sorted = Object.fromEntries(Object.entries(packages).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return { ...plan, packages: sorted, summary: summarize(sorted, plan.undecided) };
 }
 
 /** Every file under a folder, relative to it (posix), without vendored or built folders. */
@@ -217,7 +279,7 @@ export function buildPackagesPlan(repoRoot, concerns = loadConcerns()) {
       moves: list,
     };
   }
-  return {
+  const plan = {
     version: 1,
     note: "Plan for ACA-2841, packages wave. Every move is a git mv; relative imports, re-exports, vi.mock paths and path strings are rewritten by --apply; public specifiers and every package exports map are unchanged (a file named by an exports map or build entry is pinned). The proof is an empty exports-map diff, every public specifier resolving, an unchanged API inventory and generated client, and green typechecks.",
     layout: {
@@ -227,11 +289,14 @@ export function buildPackagesPlan(repoRoot, concerns = loadConcerns()) {
         "a flat file moves into the folder its concern names (packages-concerns.json)",
       "src/<concern>/__tests__/<name>.test.ts": "a test sits beside its subject",
       "src/testing/<name>-test-kit.ts": "test kits",
+      "<package or test>/__tests__/<name>.test.ts":
+        "a test outside src (package root, test/ folder) goes into __tests__ beside it",
     },
     summary: summarize(packages, undecided),
     undecided: undecided.sort(),
     packages,
   };
+  return withPackageTests(plan, repoRoot, concerns);
 }
 
 /** Moves of a plan as one flat list, repo-relative, with absolute paths for the engine. */

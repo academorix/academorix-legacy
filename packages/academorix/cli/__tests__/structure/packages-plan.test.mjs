@@ -24,6 +24,8 @@ import {
   concernFor,
   onlyPackage,
   pendingMoves,
+  packageLevelTestMoves,
+  withPackageTests,
 } from "../../src/core/structure/packages-plan.function.mjs";
 
 const base = mkdtempSync(join(tmpdir(), "packages-plan-"));
@@ -291,4 +293,57 @@ test("a baseline keyed by path follows the moved files, and an applied migration
     read("services/x/migrations/1_init.up.sql"),
     "-- see packages/figentra/demo/src/beta.ts\n",
   );
+});
+
+test("a test outside src (package root, test/ folder) goes into __tests__ beside it; helpers stay", () => {
+  const dir = join(base, "loose");
+  const at = (path, text) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  };
+  const run = (...args) => execFileSync("git", args, { cwd: dir, stdio: "pipe" });
+  const L = "packages/figentra/loose";
+  const B = "packages/figentra/bare";
+  at(`${L}/package.json`, '{ "name": "@academorix/loose" }\n');
+  at(`${L}/src/index.ts`, "export const one = 1;\n");
+  at(`${L}/test/fixtures.ts`, "export const fx = 1;\n");
+  at(
+    `${L}/test/one.test.ts`,
+    'import { one } from "../src";\nimport { fx } from "./fixtures";\nvoid [one, fx];\n',
+  );
+  at(`${L}/test/__tests__/two.test.ts`, 'import { one } from "../../src";\nvoid one;\n');
+  at(`${B}/package.json`, '{ "name": "@academorix/bare" }\n');
+  at(`${B}/key.ts`, "export const key = 1;\n");
+  at(`${B}/key.test.mjs`, 'import { key } from "./key.ts";\nvoid key;\n');
+  run("init", "-q");
+  run("config", "user.email", "t@t.test");
+  run("config", "user.name", "t");
+  run("add", "-A");
+  run("commit", "-q", "-m", "base");
+  const loose = { skipPackages: [], testKit: "testing", packages: {} };
+  const plan = buildPackagesPlan(dir, loose);
+  assert.deepEqual(plan.packages[L].moves, [
+    { from: `${L}/test/one.test.ts`, to: `${L}/test/__tests__/one.test.ts`, kind: "test" },
+  ]);
+  assert.deepEqual(plan.packages[B].moves, [
+    { from: `${B}/key.test.mjs`, to: `${B}/__tests__/key.test.mjs`, kind: "test" },
+  ]);
+  assert.deepEqual(
+    withPackageTests(plan, dir, loose),
+    plan,
+    "adding the same moves twice changes nothing",
+  );
+  applyPackageMoves(dir, plan);
+  const text = (p) => readFileSync(join(dir, p), "utf8");
+  assert.equal(
+    text(`${L}/test/__tests__/one.test.ts`),
+    'import { one } from "../../src";\nimport { fx } from "../fixtures";\nvoid [one, fx];\n',
+  );
+  assert.equal(
+    text(`${B}/__tests__/key.test.mjs`),
+    'import { key } from "../key.ts";\nvoid key;\n',
+  );
+  assert.ok(existsSync(join(dir, `${L}/test/fixtures.ts`)), "a helper stays");
+  // applied: nothing left to add to the record
+  assert.deepEqual(packageLevelTestMoves(dir, loose), {});
 });

@@ -5,6 +5,7 @@ export * from "../reports";
 export * from "../assistant";
 export * from "../assistant-ask";
 export * from "../assistant-attachments";
+export * from "../ai-channel-forms";
 export * from "../assistant-blocks";
 export * from "../ai-mcp-cards";
 export * from "../assistant-view";

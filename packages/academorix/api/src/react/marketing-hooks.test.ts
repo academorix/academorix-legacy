@@ -17,7 +17,7 @@ describe("generated marketing hooks", () => {
   it("every read sits under the marketing root, each under its own name", () => {
     const reads = Object.values(E).filter((s) => s.method === "GET");
     // 20 campaign and consent reads + the website's offer choices and teams page (site-offers.tsx, site-teams.tsx)
-    expect(reads.length).toBe(22);
+    expect(reads.length).toBe(24);
     const prefixes = reads.map((s) => JSON.stringify(endpointKey(s, {}).slice(0, 2)));
     expect(new Set(prefixes).size).toBe(prefixes.length);
     for (const s of reads) expect(endpointKey(s, {})[0]).toBe("marketing");
@@ -56,7 +56,7 @@ describe("generated marketing hooks", () => {
 
   it("the hand file keeps only the hooks that cannot be generated, each with a reason", () => {
     expect(src).toContain("Stays here, with its reason");
-    expect(src.match(/useQuery\(/g)?.length).toBe(4);
+    expect(src.match(/useQuery\(/g)?.length).toBe(2);
     expect(src.match(/useMutation\(/g)?.length).toBe(1);
   });
 });

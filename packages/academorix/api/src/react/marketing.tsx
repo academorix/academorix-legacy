@@ -11,7 +11,11 @@ import type {
 import { useApi } from "./api-context";
 import { useFollowJobs } from "./notifications";
 
-import { useMyInAppMessageFor } from "../generated/hooks/marketing";
+import {
+  useCampaignResultsFor,
+  useInAppResultsFor,
+  useMyInAppMessageFor,
+} from "../generated/hooks/marketing";
 import { endpointKeys } from "../generated/query-keys";
 
 /*
@@ -27,8 +31,6 @@ import { endpointKeys } from "../generated/query-keys";
  * keeps the names and arguments screens import.
  *
  * Stays here, with its reason:
- *   - `useCampaignResults`, `useInAppResults`: the poll (every 30 s) is switched by a `live`
- *     option of the caller, which a generated read cannot take.
  *   - `useMarketingAudiencePreview`: a POST read (the audience filters are the body), which the
  *     registry counts as a write; it keeps the previous count while the filters change.
  *   - `useShortLinkScans`: the client method takes an id and a day count as two arguments.
@@ -41,7 +43,7 @@ export const marketingKeys = {
   overview: endpointKeys.marketing.marketingOverview(),
   campaigns: (q?: CampaignQuery) => endpointKeys.marketing.campaigns(q ?? {}),
   campaign: (id: string) => endpointKeys.marketing.campaign(id),
-  results: (id: string) => ["marketing", "results", id] as const,
+  results: (id: string) => endpointKeys.marketing.campaignResultsFor(id),
   audiences: endpointKeys.marketing.audiences(),
   audienceOptions: endpointKeys.marketing.marketingAudienceOptions(),
   preview: (input: AudiencePreviewInput) => ["marketing", "preview", input] as const,
@@ -59,7 +61,7 @@ export const marketingKeys = {
   shortLinks: endpointKeys.marketing.shortLinks(),
   imports: endpointKeys.marketing.contactImports(),
   inApp: endpointKeys.marketing.inAppCampaigns(),
-  inAppResults: (id: string) => ["marketing", "in-app-results", id] as const,
+  inAppResults: (id: string) => endpointKeys.marketing.inAppResultsFor(id),
   myInApp: (format?: string) => endpointKeys.marketing.myInAppMessageFor(format),
   shortLinkScans: (id: string, days?: number) =>
     ["marketing", "short-link-scans", id, days ?? null] as const,
@@ -121,15 +123,13 @@ export const useMyInAppMessage = (format?: "banner" | "popup", opts: { enabled?:
 export const useCampaignResults = (
   campaignId: Id<"campaign"> | null | undefined,
   opts: { live?: boolean } = {},
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.results(campaignId ?? ""),
-    queryFn: () => api.campaignResults(campaignId!),
-    enabled: !!campaignId,
-    refetchInterval: opts.live ? 30_000 : false,
-  });
-};
+) => useCampaignResultsFor(campaignId, { refetchInterval: opts.live ? 30_000 : false });
+
+/** One in-app campaign's counts; refresh every 30 s while it is showing. */
+export const useInAppResults = (
+  campaignId: Id<"campaign"> | null | undefined,
+  opts: { live?: boolean } = {},
+) => useInAppResultsFor(campaignId, { refetchInterval: opts.live ? 30_000 : false });
 
 /** Live recipient counts for the audience step (2.2). */
 export const useMarketingAudiencePreview = (
@@ -142,20 +142,6 @@ export const useMarketingAudiencePreview = (
     queryFn: () => api.previewMarketingAudience(input!),
     enabled: !!input && (opts.enabled ?? true),
     placeholderData: (prev) => prev,
-  });
-};
-
-/** One in-app campaign's counts; refresh every 30 s while it is showing. */
-export const useInAppResults = (
-  campaignId: Id<"campaign"> | null | undefined,
-  opts: { live?: boolean } = {},
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: marketingKeys.inAppResults(campaignId ?? ""),
-    queryFn: () => api.inAppResults(campaignId!),
-    enabled: !!campaignId,
-    refetchInterval: opts.live ? 30_000 : false,
   });
 };
 

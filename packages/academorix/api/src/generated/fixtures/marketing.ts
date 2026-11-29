@@ -875,6 +875,77 @@ export const campaignFixture: Res<marketing.ServiceClient, "campaign"> = {
   },
 };
 
+/** `GET /marketing/campaigns/:campaignId/results` (marketing.campaignResults) */
+export const campaignResultsFixture: Res<marketing.ServiceClient, "campaignResults"> = {
+  campaignId: "campaignId",
+  state: "state",
+  results: {
+    recipients: 1,
+    sent: 1,
+    delivered: 1,
+    failed: 1,
+    skipped: 1,
+    opened: 1,
+    clicked: 1,
+    unsubscribed: 1,
+    conversions: 1,
+    byChannel: {
+      email: {
+        sent: 1,
+        delivered: 1,
+        failed: 1,
+        skipped: 1,
+        opened: 1,
+        clicked: 1,
+        unsubscribed: 1,
+        conversions: 1,
+      },
+      push: {
+        sent: 1,
+        delivered: 1,
+        failed: 1,
+        skipped: 1,
+        opened: 1,
+        clicked: 1,
+        unsubscribed: 1,
+        conversions: 1,
+      },
+      in_app: {
+        sent: 1,
+        delivered: 1,
+        failed: 1,
+        skipped: 1,
+        opened: 1,
+        clicked: 1,
+        unsubscribed: 1,
+        conversions: 1,
+      },
+      sms: {
+        sent: 1,
+        delivered: 1,
+        failed: 1,
+        skipped: 1,
+        opened: 1,
+        clicked: 1,
+        unsubscribed: 1,
+        conversions: 1,
+      },
+    },
+  },
+  recent: [
+    {
+      id: "id",
+      recipientName: "recipientName",
+      channel: "channel",
+      status: "status",
+      reason: null,
+      at: "at",
+    },
+  ],
+  updatedAt: "updatedAt",
+  ab: null,
+};
+
 /** `GET /marketing/campaigns` (marketing.campaigns) */
 export const campaignsFixture: Res<marketing.ServiceClient, "campaigns"> = {
   items: [
@@ -2028,6 +2099,26 @@ export const inAppCampaignsFixture: Res<marketing.ServiceClient, "inAppCampaigns
       createdAt: "createdAt",
     },
   ],
+};
+
+/** `GET /marketing/campaigns/:campaignId/in-app-results` (marketing.inAppResults) */
+export const inAppResultsFixture: Res<marketing.ServiceClient, "inAppResults"> = {
+  campaignId: "campaignId",
+  format: "format",
+  state: "state",
+  live: false,
+  startsAt: null,
+  endsAt: null,
+  sentAt: null,
+  recipients: 1,
+  delivered: 1,
+  skipped: 1,
+  seen: 1,
+  impressions: 1,
+  clicked: 1,
+  dismissed: 1,
+  countsVisitors: false,
+  updatedAt: "updatedAt",
 };
 
 /** `GET /marketing/consent` (marketing.marketingConsentLedger) */
@@ -4696,6 +4787,7 @@ export const marketingFixtures = {
   "marketing.audiences": { method: "GET", path: "/marketing/audiences", response: audiencesFixture },
   "marketing.automations": { method: "GET", path: "/marketing/automations", response: automationsFixture },
   "marketing.campaign": { method: "GET", path: "/marketing/campaigns/:campaignId", response: campaignFixture },
+  "marketing.campaignResults": { method: "GET", path: "/marketing/campaigns/:campaignId/results", response: campaignResultsFixture },
   "marketing.campaigns": { method: "GET", path: "/marketing/campaigns", response: campaignsFixture },
   "marketing.cancelCampaign": { method: "PUT", path: "/marketing/campaigns/:campaignId/cancel", response: cancelCampaignFixture },
   "marketing.contactImports": { method: "GET", path: "/marketing/imports", response: contactImportsFixture },
@@ -4706,6 +4798,7 @@ export const marketingFixtures = {
   "marketing.createShortLink": { method: "POST", path: "/marketing/short-links", response: createShortLinkFixture },
   "marketing.importContacts": { method: "POST", path: "/marketing/imports", response: importContactsFixture },
   "marketing.inAppCampaigns": { method: "GET", path: "/marketing/in-app", response: inAppCampaignsFixture },
+  "marketing.inAppResults": { method: "GET", path: "/marketing/campaigns/:campaignId/in-app-results", response: inAppResultsFixture },
   "marketing.marketingConsentLedger": { method: "GET", path: "/marketing/consent", response: marketingConsentLedgerFixture },
   "marketing.marketingOverview": { method: "GET", path: "/marketing/overview", response: marketingOverviewFixture },
   "marketing.marketingReport": { method: "GET", path: "/marketing/reports", response: marketingReportFixture },

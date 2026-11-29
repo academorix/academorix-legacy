@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, type EndpointQueryOptions, type WriteVariables, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * academy-admin: hooks for 11 registry endpoint(s). Tenant and scope are never parameters
+ * academy-admin: hooks for 16 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -35,6 +35,18 @@ export const useAthleteDataExportMutation = (options?: EndpointMutationOptions) 
 export const useAddCustomDomainMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.addCustomDomain, (api, input: In<"addCustomDomain">) => api.addCustomDomain(input), options);
 
+/** `POST /tenancy/branding/reply-to/confirm` (tenancy.confirmReplyTo); the idempotency key is added here. Refreshes: academyAdmin, admin, audit. Takes the screen's own `onSuccess`. */
+export const useConfirmReplyToMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"confirmReplyTo">, WriteVariables<In<"confirmReplyTo">>, C>) =>
+  useEndpointMutation<In<"confirmReplyTo">, Out<"confirmReplyTo">, WriteVariables<In<"confirmReplyTo">>, C>(E.confirmReplyTo, (api, input) => api.confirmReplyTo(input), options);
+
+/** `POST /tenancy/sandbox/copy-to-live` (tenancy.copySandboxToLive); the idempotency key is added here. Refreshes: every read. */
+export const useCopySandboxToLiveMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.copySandboxToLive, (api, input: In<"copySandboxToLive">) => api.copySandboxToLive(input), options);
+
+/** `POST /tenancy/sandbox` (tenancy.createSandbox); the idempotency key is added here. Refreshes: academyAdmin, admin. */
+export const useCreateSandboxMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createSandbox, (api, input: In<"createSandbox">) => api.createSandbox(input), options);
+
 /** `GET /tenancy/domains` (tenancy.customDomains). Idle while `enabled` is false. */
 export const useCustomDomains = (enabled = true) =>
   useEndpointQuery(E.customDomains, {}, (api) => api.customDomains(), { enabled });
@@ -51,9 +63,17 @@ export const useEmailCustomDomainStepsMutation = (options?: EndpointMutationOpti
 export const useRemoveCustomDomainMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.removeCustomDomain, (api, input: In<"removeCustomDomain">) => api.removeCustomDomain(input), options);
 
+/** `GET /tenancy/branding/reply-to` (tenancy.replyToVerification). Idle while `enabled` is false. */
+export const useReplyToVerificationFor = (enabled = true, extra: Pick<EndpointQueryOptions<Out<"replyToVerification">>, "refetchInterval"> = {}) =>
+  useEndpointQuery(E.replyToVerificationFor, {}, (api) => api.replyToVerification(), { enabled, ...extra });
+
 /** `GET /tenancy/sandbox` (tenancy.sandboxStatus). Idle while `enabled` is false. */
 export const useSandbox = (enabled = true) =>
   useEndpointQuery(E.sandbox, {}, (api) => api.sandboxStatus(), { enabled });
+
+/** `POST /tenancy/branding/reply-to/code` (tenancy.sendReplyToCode); the idempotency key is added here. Refreshes: academyAdmin, admin, audit. Takes the screen's own `onSuccess`. */
+export const useSendReplyToCodeMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"sendReplyToCode">, WriteVariables<In<"sendReplyToCode">>, C>) =>
+  useEndpointMutation<In<"sendReplyToCode">, Out<"sendReplyToCode">, WriteVariables<In<"sendReplyToCode">>, C>(E.sendReplyToCode, (api, input) => api.sendReplyToCode(input), options);
 
 /** `PUT /tenancy/domains/:domainId/verify` (tenancy.verifyCustomDomain); the idempotency key is added here. Refreshes: academyAdmin, admin. */
 export const useVerifyCustomDomainMutation = (options?: EndpointMutationOptions) =>

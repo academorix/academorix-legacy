@@ -219,6 +219,37 @@ export const addCustomDomainFixture: Res<tenancy.ServiceClient, "addCustomDomain
   health: null,
 };
 
+/** `POST /tenancy/branding/reply-to/confirm` (tenancy.confirmReplyTo) */
+export const confirmReplyToFixture: Res<tenancy.ServiceClient, "confirmReplyTo"> = {
+  address: null,
+  status: "none",
+  codeSentAt: null,
+  codeExpiresAt: null,
+  attemptsLeft: 1,
+  resendAvailableAt: null,
+  verifiedAt: null,
+  codeTtlMinutes: 1,
+  canManage: false,
+};
+
+/** `POST /tenancy/sandbox/copy-to-live` (tenancy.copySandboxToLive) */
+export const copySandboxToLiveFixture: Res<tenancy.ServiceClient, "copySandboxToLive"> = {
+  copied: ["branding"],
+  skipped: ["branding"],
+  settingsCopied: 1,
+  settingsSkipped: 1,
+  plansCopied: 1,
+  packsCopied: 1,
+  priceVersionsCopied: 1,
+};
+
+/** `POST /tenancy/sandbox` (tenancy.createSandbox) */
+export const createSandboxFixture: Res<tenancy.ServiceClient, "createSandbox"> = {
+  tenantId: "tenantId",
+  name: "name",
+  slug: "slug",
+};
+
 /** `GET /tenancy/domains` (tenancy.customDomains) */
 export const customDomainsFixture: Res<tenancy.ServiceClient, "customDomains"> = {
   domains: [
@@ -280,11 +311,37 @@ export const removeCustomDomainFixture: Res<tenancy.ServiceClient, "removeCustom
   removed: false,
 };
 
+/** `GET /tenancy/branding/reply-to` (tenancy.replyToVerification) */
+export const replyToVerificationFixture: Res<tenancy.ServiceClient, "replyToVerification"> = {
+  address: null,
+  status: "none",
+  codeSentAt: null,
+  codeExpiresAt: null,
+  attemptsLeft: 1,
+  resendAvailableAt: null,
+  verifiedAt: null,
+  codeTtlMinutes: 1,
+  canManage: false,
+};
+
 /** `GET /tenancy/sandbox` (tenancy.sandboxStatus) */
 export const sandboxStatusFixture: Res<tenancy.ServiceClient, "sandboxStatus"> = {
   isSandbox: false,
   live: null,
   sandbox: null,
+  canManage: false,
+};
+
+/** `POST /tenancy/branding/reply-to/code` (tenancy.sendReplyToCode) */
+export const sendReplyToCodeFixture: Res<tenancy.ServiceClient, "sendReplyToCode"> = {
+  address: null,
+  status: "none",
+  codeSentAt: null,
+  codeExpiresAt: null,
+  attemptsLeft: 1,
+  resendAvailableAt: null,
+  verifiedAt: null,
+  codeTtlMinutes: 1,
   canManage: false,
 };
 
@@ -331,10 +388,15 @@ export const academyAdminFixtures = {
   "identity.rotateApiKey": { method: "PUT", path: "/identity/api-keys/:keyId/rotate", response: rotateApiKeyFixture },
   "people.athleteDataExport": { method: "POST", path: "/people/athletes/:id/data-export", response: athleteDataExportFixture },
   "tenancy.addCustomDomain": { method: "POST", path: "/tenancy/domains", response: addCustomDomainFixture },
+  "tenancy.confirmReplyTo": { method: "POST", path: "/tenancy/branding/reply-to/confirm", response: confirmReplyToFixture },
+  "tenancy.copySandboxToLive": { method: "POST", path: "/tenancy/sandbox/copy-to-live", response: copySandboxToLiveFixture },
+  "tenancy.createSandbox": { method: "POST", path: "/tenancy/sandbox", response: createSandboxFixture },
   "tenancy.customDomains": { method: "GET", path: "/tenancy/domains", response: customDomainsFixture },
   "tenancy.domainConnectOffer": { method: "GET", path: "/tenancy/domains/:domainId/connect", response: domainConnectOfferFixture },
   "tenancy.emailDomainSteps": { method: "POST", path: "/tenancy/domains/:domainId/email-steps", response: emailDomainStepsFixture },
   "tenancy.removeCustomDomain": { method: "DELETE", path: "/tenancy/domains/:domainId", response: removeCustomDomainFixture },
+  "tenancy.replyToVerification": { method: "GET", path: "/tenancy/branding/reply-to", response: replyToVerificationFixture },
   "tenancy.sandboxStatus": { method: "GET", path: "/tenancy/sandbox", response: sandboxStatusFixture },
+  "tenancy.sendReplyToCode": { method: "POST", path: "/tenancy/branding/reply-to/code", response: sendReplyToCodeFixture },
   "tenancy.verifyCustomDomain": { method: "PUT", path: "/tenancy/domains/:domainId/verify", response: verifyCustomDomainFixture },
 } as const;

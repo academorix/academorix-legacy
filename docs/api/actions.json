@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 1035,
+  "withResource": 1046,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -46309,7 +46309,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -47852,7 +47852,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "marketing",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -84264,8 +84264,10 @@
    "audit": [
     "support_ticket.closed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "support",
+   "invalidates": [
+    "support"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -84582,8 +84584,10 @@
    "audit": [
     "support_session.entered"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "support",
+   "invalidates": [
+    "support"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -88019,8 +88023,10 @@
    "risk": "L4",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "support",
+   "invalidates": [
+    "support"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -91306,8 +91312,10 @@
    "audit": [
     "branding_reply_to.verified"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -91439,8 +91447,10 @@
    "audit": [
     "sandbox.copied_to_live"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -91723,8 +91733,10 @@
    "audit": [
     "sandbox.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -96509,7 +96521,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "academyAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -98390,8 +98402,10 @@
    "audit": [
     "branding_reply_to.code_sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -106903,7 +106917,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "wearables",
    "invalidates": [],
    "app": "wearables",
    "live": false,

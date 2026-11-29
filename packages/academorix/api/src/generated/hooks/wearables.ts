@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, type EndpointQueryOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * wearables: hooks for 9 registry endpoint(s). Tenant and scope are never parameters
+ * wearables: hooks for 10 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -30,6 +30,10 @@ export const useConnectFootbarMutation = (options?: EndpointMutationOptions) =>
 /** `POST /wearables/footbar/disconnect` (wearables.disconnectFootbar); the idempotency key is added here. Refreshes: wearables. */
 export const useDisconnectFootbarMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.disconnectFootbar, (api, input: In<"disconnectFootbar">) => api.disconnectFootbar(input), options);
+
+/** `GET /wearables/epts/timeline/:wearableSessionId` (wearables.eptsTimeline). Pass null (or undefined) until ready. */
+export const useEptsTimelineFor = (wearableSessionId: In<"eptsTimeline"> | null | undefined, extra: Pick<EndpointQueryOptions<Out<"eptsTimeline">>, "refetchInterval"> = {}) =>
+  useEndpointQuery(E.eptsTimelineFor, { wearableSessionId }, (api) => api.eptsTimeline(wearableSessionId as In<"eptsTimeline">), { enabled: wearableSessionId != null, ...extra });
 
 /** `POST /wearables/epts/fetch` (wearables.fetchEpts); the idempotency key is added here. Refreshes: wearables. */
 export const useFetchEptsMutation = (options?: EndpointMutationOptions) =>

@@ -16,7 +16,7 @@ const src = readFileSync(new URL("./wearables.tsx", import.meta.url), "utf8");
 describe("generated wearables hooks", () => {
   it("every read sits under the wearables root, each under its own name", () => {
     const reads = Object.values(E).filter((s) => s.method === "GET");
-    expect(reads.length).toBe(5);
+    expect(reads.length).toBe(6);
     const prefixes = reads.map((s) => JSON.stringify(endpointKey(s, {}).slice(0, 2)));
     expect(new Set(prefixes).size).toBe(prefixes.length);
     for (const s of reads) expect(endpointKey(s, {})[0]).toBe("wearables");
@@ -43,6 +43,6 @@ describe("generated wearables hooks", () => {
 
   it("the hand file keeps only the hooks that cannot be generated, each with a reason", () => {
     expect(src).toContain("Stays here, with its reason");
-    expect(src.match(/useQuery\(/g)?.length).toBe(3);
+    expect(src.match(/useQuery\(/g)?.length).toBe(2);
   });
 });

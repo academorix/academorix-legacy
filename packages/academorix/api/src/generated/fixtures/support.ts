@@ -32,11 +32,38 @@ export const apiKeyRequestsFixture: Res<support.ServiceClient, "apiKeyRequests">
   },
 };
 
+/** `PUT /support/tickets/:id/close` (support.closeTicket) */
+export const closeTicketFixture: Res<support.ServiceClient, "closeTicket"> = {
+  id: "id",
+  status: "status",
+  category: "category",
+  surface: "surface",
+  route: "route",
+  preview: "preview",
+  createdAt: "createdAt",
+  updatedAt: "updatedAt",
+  closedAt: null,
+  mine: false,
+  can: {
+    reply: false,
+    close: false,
+  },
+};
+
 /** `POST /support/tickets` (support.createTicket) */
 export const createTicketFixture: Res<support.ServiceClient, "createTicket"> = {
   id: "id",
   createdAt: "createdAt",
   status: "status",
+};
+
+/** `POST /support/grants/:id/enter` (support.enterGrant) */
+export const enterGrantFixture: Res<support.ServiceClient, "enterGrant"> = {
+  sessionId: "sessionId",
+  token: "token",
+  expiresAt: "expiresAt",
+  grantId: "grantId",
+  memberName: "memberName",
 };
 
 /** `GET /support/tickets/:id` (support.getTicket) */
@@ -532,6 +559,35 @@ export const resolveCountryReviewFixture: Res<support.ServiceClient, "resolveCou
   priceBook: null,
 };
 
+/** `PUT /support/grants/:id/revoke` (support.revokeGrant) */
+export const revokeGrantFixture: Res<support.ServiceClient, "revokeGrant"> = {
+  id: "id",
+  scope: "account",
+  status: "active",
+  reason: "reason",
+  special: false,
+  hours: 1,
+  grantor: {
+    userId: "userId",
+    name: "name",
+  },
+  impersonated: {
+    userId: "userId",
+    name: "name",
+  },
+  tenantId: null,
+  createdAt: "createdAt",
+  expiresAt: "expiresAt",
+  endedAt: null,
+  mine: false,
+  canRevoke: false,
+  activity: {
+    sessions: 1,
+    lastEnteredAt: null,
+    lastActionAt: null,
+  },
+};
+
 /** `POST /support/tickets/:id/file-requests/:requestId/send` (support.sendRequestedFile) */
 export const sendRequestedFileFixture: Res<support.ServiceClient, "sendRequestedFile"> = {
   id: "id",
@@ -588,7 +644,9 @@ export const supportSessionFixture: Res<support.ServiceClient, "supportSession">
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const supportFixtures = {
   "support.apiKeyRequests": { method: "GET", path: "/support/api-keys/:keyId/requests", response: apiKeyRequestsFixture },
+  "support.closeTicket": { method: "PUT", path: "/support/tickets/:id/close", response: closeTicketFixture },
   "support.createTicket": { method: "POST", path: "/support/tickets", response: createTicketFixture },
+  "support.enterGrant": { method: "POST", path: "/support/grants/:id/enter", response: enterGrantFixture },
   "support.getTicket": { method: "GET", path: "/support/tickets/:id", response: getTicketFixture },
   "support.grantActivity": { method: "GET", path: "/support/grants/:id/activity", response: grantActivityFixture },
   "support.help": { method: "GET", path: "/support/help", response: helpFixture },
@@ -609,6 +667,7 @@ export const supportFixtures = {
   "support.operatorUserFlags": { method: "GET", path: "/support/operator/users/:userId/flags", response: operatorUserFlagsFixture },
   "support.postTicketMessage": { method: "POST", path: "/support/tickets/:id/messages", response: postTicketMessageFixture },
   "support.resolveCountryReview": { method: "POST", path: "/support/operator/tenants/:id/billing-review", response: resolveCountryReviewFixture },
+  "support.revokeGrant": { method: "PUT", path: "/support/grants/:id/revoke", response: revokeGrantFixture },
   "support.sendRequestedFile": { method: "POST", path: "/support/tickets/:id/file-requests/:requestId/send", response: sendRequestedFileFixture },
   "support.setAnnouncement": { method: "PUT", path: "/support/operator/announcement", response: setAnnouncementFixture },
   "support.setGlobalFlag": { method: "PUT", path: "/support/operator/flags", response: setGlobalFlagFixture },

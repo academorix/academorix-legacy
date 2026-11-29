@@ -27,9 +27,8 @@ import { useApi } from "./api-context";
  * Stays here, with its reason:
  *   - `useCreateSupportGrant`, `useOperatorChangeHistory`: a `scope` / `tenantId` parameter, which
  *     the tenant-and-scope rule keeps out of a generated hook (a grant's target, an ops filter).
- *   - `useRevokeSupportGrant`, `useEnterSupportGrant`, `useCloseSupportTicket`,
- *     `useExitSupportSession`: `mutate` takes a bare id, which a generated write (an input object)
- *     cannot.
+ *   - `useExitSupportSession`: `mutate` takes a bare id and the server takes no idempotency key
+ *     for it, so it cannot be a generated write.
  *   - `useSetAcademySuspended`, `useOperatorTenantAction`, `useLockOperatorSession`: one hook over
  *     several endpoints, or a `void` input, and a precise refresh list (`opsWriteRefreshes`).
  *   - `useOperatorTenantPayments`: a read that is audited and billed per fetch, never refetched
@@ -68,6 +67,8 @@ export const supportKeys = {
 };
 
 export {
+  useCloseSupportTicketMutation as useCloseSupportTicket,
+  useEnterSupportGrantMutation as useEnterSupportGrant,
   useOperatorAnnouncement,
   useOperatorFlags,
   useOperatorGrants,
@@ -81,6 +82,7 @@ export {
   useOperatorUserFlags,
   usePostSupportTicketMessageMutation as usePostSupportTicketMessage,
   useResolveCountryReviewMutation as useResolveCountryReview,
+  useRevokeSupportGrantMutation as useRevokeSupportGrant,
   useSendRequestedFileMutation as useSendRequestedFile,
   useSetAnnouncementMutation as useSetAnnouncement,
   useSetGlobalFlagMutation as useSetGlobalFlag,
@@ -127,37 +129,6 @@ export const useCreateSupportGrant = () => {
     mutationFn: (input: CreateGrantInput) =>
       api.createSupportGrant({ ...input, idempotencyKey: newIdempotencyKey() }),
     onSuccess: () => qc.invalidateQueries({ queryKey: supportKeys.grants }),
-  });
-};
-
-export const useRevokeSupportGrant = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.revokeSupportGrant({ id, idempotencyKey: newIdempotencyKey() }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["support"] }),
-  });
-};
-
-const ticketChanged = (qc: ReturnType<typeof useQueryClient>, id: string) =>
-  Promise.all([
-    qc.invalidateQueries({ queryKey: supportKeys.ticket(id) }),
-    qc.invalidateQueries({ queryKey: supportKeys.allTickets }),
-  ]);
-
-export const useCloseSupportTicket = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => api.closeSupportTicket({ id, idempotencyKey: newIdempotencyKey() }),
-    onSuccess: (_t, id) => ticketChanged(qc, id),
-  });
-};
-
-export const useEnterSupportGrant = () => {
-  const api = useApi();
-  return useMutation({
-    mutationFn: (id: string) => api.enterSupportGrant({ id, idempotencyKey: newIdempotencyKey() }),
   });
 };
 

@@ -89,6 +89,11 @@ export const disconnectFootbarFixture: Res<wearables.ServiceClient, "disconnectF
   sessionCount: 1,
 };
 
+/** `GET /wearables/epts/timeline/:wearableSessionId` (wearables.eptsTimeline) */
+export const eptsTimelineFixture: Res<wearables.ServiceClient, "eptsTimeline"> = {
+  timeline: null,
+};
+
 /** `POST /wearables/epts/fetch` (wearables.fetchEpts) */
 export const fetchEptsFixture: Res<wearables.ServiceClient, "fetchEpts"> = {
   status: "preparing",
@@ -262,6 +267,7 @@ export const wearablesFixtures = {
   "wearables.confirmFootbarConnect": { method: "POST", path: "/wearables/footbar/confirm", response: confirmFootbarConnectFixture },
   "wearables.connectFootbar": { method: "POST", path: "/wearables/footbar/connect", response: connectFootbarFixture },
   "wearables.disconnectFootbar": { method: "POST", path: "/wearables/footbar/disconnect", response: disconnectFootbarFixture },
+  "wearables.eptsTimeline": { method: "GET", path: "/wearables/epts/timeline/:wearableSessionId", response: eptsTimelineFixture },
   "wearables.fetchEpts": { method: "POST", path: "/wearables/epts/fetch", response: fetchEptsFixture },
   "wearables.footbarIntegration": { method: "GET", path: "/wearables/footbar-integration", response: footbarIntegrationFixture },
   "wearables.footbarStatus": { method: "GET", path: "/wearables/footbar/status/:athleteId", response: footbarStatusFixture },

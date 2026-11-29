@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMuta
 import { endpointSpecs } from "../query-keys";
 
 /*
- * support: hooks for 29 registry endpoint(s). Tenant and scope are never parameters
+ * support: hooks for 32 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -23,9 +23,17 @@ export const useApiKeyRequestList = (params: In<"apiKeyRequests">, enabled = tru
 export const useInfiniteApiKeyRequestList = (params: Omit<NonNullable<In<"apiKeyRequests">>, "cursor">, enabled = true) =>
   useEndpointInfiniteQuery<NonNullable<In<"apiKeyRequests">>, Out<"apiKeyRequests">>(E.apiKeyRequestList, params, (api, p) => api.apiKeyRequests(p), { enabled, staleTime: 0 });
 
+/** `PUT /support/tickets/:id/close` (support.closeTicket); the idempotency key is added here, and `mutate` takes the bare `id`. Refreshes: support. */
+export const useCloseSupportTicketMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.closeSupportTicket, (api, input: In<"closeSupportTicket">) => api.closeSupportTicket(input), options, (id: In<"closeSupportTicket">["id"]) => ({ id }));
+
 /** `POST /support/tickets` (support.createTicket); the idempotency key is added here. Refreshes: support. */
 export const useCreateSupportTicketMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.createSupportTicket, (api, input: In<"createSupportTicket">) => api.createSupportTicket(input), options);
+
+/** `POST /support/grants/:id/enter` (support.enterGrant); the idempotency key is added here, and `mutate` takes the bare `id`. Refreshes: support. */
+export const useEnterSupportGrantMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.enterSupportGrant, (api, input: In<"enterSupportGrant">) => api.enterSupportGrant(input), options, (id: In<"enterSupportGrant">["id"]) => ({ id }));
 
 /** `GET /support/tickets/:id` (support.getTicket). Pass null (or undefined) until ready. */
 export const useSupportTicket = (id: In<"supportTicket"> | null | undefined) =>
@@ -110,6 +118,10 @@ export const usePostSupportTicketMessageMutation = (options?: EndpointMutationOp
 /** `POST /support/operator/tenants/:id/billing-review` (support.resolveCountryReview); the idempotency key is added here. Refreshes: support, opsTrail. */
 export const useResolveCountryReviewMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.resolveCountryReview, (api, input: In<"resolveCountryReview">) => api.resolveCountryReview(input), options);
+
+/** `PUT /support/grants/:id/revoke` (support.revokeGrant); the idempotency key is added here, and `mutate` takes the bare `id`. Refreshes: support. */
+export const useRevokeSupportGrantMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.revokeSupportGrant, (api, input: In<"revokeSupportGrant">) => api.revokeSupportGrant(input), options, (id: In<"revokeSupportGrant">["id"]) => ({ id }));
 
 /** `POST /support/tickets/:id/file-requests/:requestId/send` (support.sendRequestedFile); the idempotency key is added here. Refreshes: support. */
 export const useSendRequestedFileMutation = (options?: EndpointMutationOptions) =>

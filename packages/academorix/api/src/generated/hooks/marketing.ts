@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, type EndpointQueryOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * marketing: hooks for 48 registry endpoint(s). Tenant and scope are never parameters
+ * marketing: hooks for 50 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -38,6 +38,10 @@ export const useMarketingAutomations = () =>
 /** `GET /marketing/campaigns/:campaignId` (marketing.campaign). Pass null (or undefined) until ready. */
 export const useCampaign = (campaignId: In<"campaign"> | null | undefined) =>
   useEndpointQuery(E.campaign, { campaignId }, (api) => api.campaign(campaignId as In<"campaign">), { enabled: campaignId != null });
+
+/** `GET /marketing/campaigns/:campaignId/results` (marketing.campaignResults). Pass null (or undefined) until ready. */
+export const useCampaignResultsFor = (campaignId: In<"campaignResults"> | null | undefined, extra: Pick<EndpointQueryOptions<Out<"campaignResults">>, "refetchInterval"> = {}) =>
+  useEndpointQuery(E.campaignResultsFor, { campaignId }, (api) => api.campaignResults(campaignId as In<"campaignResults">), { enabled: campaignId != null, ...extra });
 
 /** `GET /marketing/campaigns` (marketing.campaigns). */
 export const useCampaigns = (params?: In<"campaigns">) =>
@@ -82,6 +86,10 @@ export const useImportContactsMutation = (options?: EndpointMutationOptions) =>
 /** `GET /marketing/in-app` (marketing.inAppCampaigns). */
 export const useInAppCampaigns = () =>
   useEndpointQuery(E.inAppCampaigns, {}, (api) => api.inAppCampaigns());
+
+/** `GET /marketing/campaigns/:campaignId/in-app-results` (marketing.inAppResults). Pass null (or undefined) until ready. */
+export const useInAppResultsFor = (campaignId: In<"inAppResults"> | null | undefined, extra: Pick<EndpointQueryOptions<Out<"inAppResults">>, "refetchInterval"> = {}) =>
+  useEndpointQuery(E.inAppResultsFor, { campaignId }, (api) => api.inAppResults(campaignId as In<"inAppResults">), { enabled: campaignId != null, ...extra });
 
 /** `GET /marketing/consent` (marketing.marketingConsentLedger). Never cached (gcTime 0). */
 export const useConsentLedger = (params?: In<"marketingConsentLedger">) =>

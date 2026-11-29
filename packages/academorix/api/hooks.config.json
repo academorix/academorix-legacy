@@ -3351,6 +3351,33 @@
               "name": "useSetUserFlagMutation"
             }
           ]
+        },
+        "support.revokeGrant": {
+          "hooks": [
+            {
+              "name": "useRevokeSupportGrantMutation",
+              "call": "revokeSupportGrant",
+              "arg": { "kind": "scalar", "name": "id" }
+            }
+          ]
+        },
+        "support.enterGrant": {
+          "hooks": [
+            {
+              "name": "useEnterSupportGrantMutation",
+              "call": "enterSupportGrant",
+              "arg": { "kind": "scalar", "name": "id" }
+            }
+          ]
+        },
+        "support.closeTicket": {
+          "hooks": [
+            {
+              "name": "useCloseSupportTicketMutation",
+              "call": "closeSupportTicket",
+              "arg": { "kind": "scalar", "name": "id" }
+            }
+          ]
         }
       }
     },
@@ -4335,6 +4362,28 @@
               "key": ["marketing", "site-teams"]
             }
           ]
+        },
+        "marketing.campaignResults": {
+          "hooks": [
+            {
+              "name": "useCampaignResultsFor",
+              "arg": { "kind": "scalar", "name": "campaignId" },
+              "nullable": true,
+              "extra": true,
+              "key": ["marketing", "campaign-results"]
+            }
+          ]
+        },
+        "marketing.inAppResults": {
+          "hooks": [
+            {
+              "name": "useInAppResultsFor",
+              "arg": { "kind": "scalar", "name": "campaignId" },
+              "nullable": true,
+              "extra": true,
+              "key": ["marketing", "in-app-results"]
+            }
+          ]
         }
       }
     },
@@ -4430,6 +4479,38 @@
           "hooks": [
             {
               "name": "useAthleteDataExportMutation",
+              "legacyInvalidates": ["audit"]
+            }
+          ]
+        },
+        "tenancy.replyToVerification": {
+          "hooks": [
+            {
+              "name": "useReplyToVerificationFor",
+              "gate": true,
+              "extra": true,
+              "key": ["admin", "reply-to"]
+            }
+          ]
+        },
+        "tenancy.createSandbox": { "hooks": [{ "name": "useCreateSandboxMutation" }] },
+        "tenancy.copySandboxToLive": {
+          "hooks": [{ "name": "useCopySandboxToLiveMutation", "refreshAll": true }]
+        },
+        "tenancy.sendReplyToCode": {
+          "hooks": [
+            {
+              "name": "useSendReplyToCodeMutation",
+              "callbacks": true,
+              "legacyInvalidates": ["audit"]
+            }
+          ]
+        },
+        "tenancy.confirmReplyTo": {
+          "hooks": [
+            {
+              "name": "useConfirmReplyToMutation",
+              "callbacks": true,
               "legacyInvalidates": ["audit"]
             }
           ]
@@ -5234,6 +5315,17 @@
           "hooks": [
             {
               "name": "useFetchEptsMutation"
+            }
+          ]
+        },
+        "wearables.eptsTimeline": {
+          "hooks": [
+            {
+              "name": "useEptsTimelineFor",
+              "arg": { "kind": "scalar", "name": "wearableSessionId" },
+              "nullable": true,
+              "extra": true,
+              "key": ["wearables", "epts"]
             }
           ]
         }

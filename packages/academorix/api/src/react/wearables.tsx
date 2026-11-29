@@ -5,6 +5,7 @@ import { newIdempotencyKey } from "../idempotency";
 import type { WearableSessionQuery, WearablesClient } from "../wearables";
 import { useApi } from "./api-context";
 
+import { useEptsTimelineFor } from "../generated/hooks/wearables";
 import { endpointKeys } from "../generated/query-keys";
 
 /*
@@ -12,7 +13,7 @@ import { endpointKeys } from "../generated/query-keys";
  * suggestion doesn't write the rating — it pre-fills the coach's assessment form
  * (`approvedSuggestionValues`) — but deciding refreshes "athlete"/"admin" reads too.
  *
- * Generated (ACA-183): 5 reads and 4 writes come from `generated/hooks/wearables.ts`
+ * Generated (ACA-183): 6 reads and 4 writes come from `generated/hooks/wearables.ts`
  * (`pnpm gen:hooks`; resource "wearables" in services/endpoints.json, the "wearables" domain of
  * hooks.config.json). Each read is keyed ["wearables", <name>, params]; a write refreshes
  * "wearables". This file keeps the names and arguments screens import.
@@ -20,8 +21,6 @@ import { endpointKeys } from "../generated/query-keys";
  * Stays here, with its reason:
  *   - `useTeamLoad`, `useEventLoad`: each combines two endpoints (the load and the team or event
  *     it belongs to), which one generated read cannot call.
- *   - `useEptsTimeline`: polls at the interval Footbar asked for (`retryAfterS`) while it prepares
- *     the timeline, decided from the answer.
  *   - `useDecideSuggestion`: its endpoint is the development domain's personal-best decision
  *     (`development.decidePbSuggestion`), which the registry holds once, under "development".
  *   - `useQuoteEpts`: a fresh cost quote each time the confirmation opens, taken on a press.
@@ -35,7 +34,7 @@ export const wearableKeys = {
   eventLoad: (eventId: string) => ["wearables", "eventLoad", eventId] as const,
   suggestions: (q?: { status?: SuggestionStatus; athleteId?: string }) =>
     endpointKeys.wearables.attributeSuggestions(q ?? {}),
-  epts: (sessionId: string) => ["wearables", "epts", sessionId] as const,
+  epts: (sessionId: string) => endpointKeys.wearables.eptsTimelineFor(sessionId),
   integration: endpointKeys.wearables.footbarIntegration(),
 };
 
@@ -50,6 +49,13 @@ export {
   useWearableSession,
   useWearableSessions,
 } from "../generated/hooks/wearables";
+
+/** Polls while Footbar prepares the timeline (it answered 503 + Retry-After): at the interval it asked for. */
+export const useEptsTimeline = (sessionId: Id<"wearableSession"> | undefined) =>
+  useEptsTimelineFor(sessionId, {
+    refetchInterval: (data) =>
+      data?.status === "preparing" ? Math.max(1, data.retryAfterS ?? 3) * 1000 : false,
+  });
 
 const refresh = (qc: QueryClient, ...roots: string[]) =>
   Promise.all(["wearables", ...roots].map((r) => qc.invalidateQueries({ queryKey: [r] })));
@@ -69,20 +75,6 @@ export const useEventLoad = (eventId: Id<"event"> | undefined) => {
     queryKey: wearableKeys.eventLoad(eventId ?? ""),
     queryFn: () => api.eventLoad(eventId!),
     enabled: !!eventId,
-  });
-};
-
-/** Polls while Footbar prepares the timeline (it answered 503 + Retry-After). */
-export const useEptsTimeline = (sessionId: Id<"wearableSession"> | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: wearableKeys.epts(sessionId ?? ""),
-    queryFn: () => api.eptsTimeline(sessionId!),
-    enabled: !!sessionId,
-    refetchInterval: (q) => {
-      const d = q.state.data;
-      return d?.status === "preparing" ? Math.max(1, d.retryAfterS ?? 3) * 1000 : false;
-    },
   });
 };
 

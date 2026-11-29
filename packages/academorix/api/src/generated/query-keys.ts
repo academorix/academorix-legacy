@@ -55,6 +55,32 @@ export const endpointSpecs = {
       invalidates: ["academyAdmin", "admin"],
       idempotent: true,
     },
+    /** `POST /tenancy/branding/reply-to/confirm` (tenancy.confirmReplyTo) */
+    confirmReplyTo: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      params: ["code"],
+      invalidates: ["academyAdmin", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/sandbox/copy-to-live` (tenancy.copySandboxToLive) */
+    copySandboxToLive: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      invalidates: ["academyAdmin", "admin"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `POST /tenancy/sandbox` (tenancy.createSandbox) */
+    createSandbox: {
+      resource: "academyAdmin",
+      op: "create",
+      method: "POST",
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
     /** `GET /tenancy/domains` (tenancy.customDomains) */
     customDomains: {
       resource: "academyAdmin",
@@ -88,12 +114,27 @@ export const endpointSpecs = {
       invalidates: ["academyAdmin", "admin"],
       idempotent: true,
     },
+    /** `GET /tenancy/branding/reply-to` (tenancy.replyToVerification) */
+    replyToVerificationFor: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "reply-to"],
+    },
     /** `GET /tenancy/sandbox` (tenancy.sandboxStatus) */
     sandbox: {
       resource: "academyAdmin",
       op: "list",
       method: "GET",
       key: ["admin", "sandbox"],
+    },
+    /** `POST /tenancy/branding/reply-to/code` (tenancy.sendReplyToCode) */
+    sendReplyToCode: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      invalidates: ["academyAdmin", "admin", "audit"],
+      idempotent: true,
     },
     /** `PUT /tenancy/domains/:domainId/verify` (tenancy.verifyCustomDomain) */
     verifyCustomDomain: {
@@ -4500,6 +4541,14 @@ export const endpointSpecs = {
       params: ["campaignId"],
       key: ["marketing", "campaign"],
     },
+    /** `GET /marketing/campaigns/:campaignId/results` (marketing.campaignResults) */
+    campaignResultsFor: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["campaignId"],
+      key: ["marketing", "campaign-results"],
+    },
     /** `GET /marketing/campaigns` (marketing.campaigns) */
     campaigns: {
       resource: "marketing",
@@ -4595,6 +4644,14 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["marketing", "inApp"],
+    },
+    /** `GET /marketing/campaigns/:campaignId/in-app-results` (marketing.inAppResults) */
+    inAppResultsFor: {
+      resource: "marketing",
+      op: "list",
+      method: "GET",
+      params: ["campaignId"],
+      key: ["marketing", "in-app-results"],
     },
     /** `GET /marketing/consent` (marketing.marketingConsentLedger) */
     consentLedger: {
@@ -7698,6 +7755,15 @@ export const endpointSpecs = {
       paginated: "cursor",
       key: ["support", "apiKeyRequests"],
     },
+    /** `PUT /support/tickets/:id/close` (support.closeTicket) */
+    closeSupportTicket: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["support"],
+      idempotent: true,
+    },
     /** `POST /support/tickets` (support.createTicket) */
     createSupportTicket: {
       resource: "support",
@@ -7712,6 +7778,15 @@ export const endpointSpecs = {
         "screenshotRef",
         "surface",
       ],
+      invalidates: ["support"],
+      idempotent: true,
+    },
+    /** `POST /support/grants/:id/enter` (support.enterGrant) */
+    enterSupportGrant: {
+      resource: "support",
+      op: "action",
+      method: "POST",
+      params: ["id"],
       invalidates: ["support"],
       idempotent: true,
     },
@@ -7866,6 +7941,15 @@ export const endpointSpecs = {
       method: "POST",
       params: ["id", "action", "country", "reason"],
       invalidates: ["support", "opsTrail"],
+      idempotent: true,
+    },
+    /** `PUT /support/grants/:id/revoke` (support.revokeGrant) */
+    revokeSupportGrant: {
+      resource: "support",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["support"],
       idempotent: true,
     },
     /** `POST /support/tickets/:id/file-requests/:requestId/send` (support.sendRequestedFile) */
@@ -8618,6 +8702,14 @@ export const endpointSpecs = {
       params: ["athleteId", "keepImported"],
       invalidates: ["wearables"],
       idempotent: true,
+    },
+    /** `GET /wearables/epts/timeline/:wearableSessionId` (wearables.eptsTimeline) */
+    eptsTimelineFor: {
+      resource: "wearables",
+      op: "get",
+      method: "GET",
+      params: ["wearableSessionId"],
+      key: ["wearables", "epts"],
     },
     /** `POST /wearables/epts/fetch` (wearables.fetchEpts) */
     fetchEpts: {
@@ -10152,6 +10244,7 @@ export const endpointKeys = {
     apiKeys: () => endpointKey(endpointSpecs.academyAdmin.apiKeys),
     customDomains: () => endpointKey(endpointSpecs.academyAdmin.customDomains),
     domainConnectOfferFor: (params: object = {}) => endpointKey(endpointSpecs.academyAdmin.domainConnectOfferFor, params),
+    replyToVerificationFor: () => endpointKey(endpointSpecs.academyAdmin.replyToVerificationFor),
     sandbox: () => endpointKey(endpointSpecs.academyAdmin.sandbox),
   },
   access: {
@@ -10425,10 +10518,12 @@ export const endpointKeys = {
     audiences: () => endpointKey(endpointSpecs.marketing.audiences),
     marketingAutomations: () => endpointKey(endpointSpecs.marketing.marketingAutomations),
     campaign: (campaignId: unknown) => endpointKey(endpointSpecs.marketing.campaign, { campaignId }),
+    campaignResultsFor: (campaignId: unknown) => endpointKey(endpointSpecs.marketing.campaignResultsFor, { campaignId }),
     campaigns: (params: object = {}) => endpointKey(endpointSpecs.marketing.campaigns, params),
     infiniteCampaigns: (params: object = {}) => infiniteKey(endpointSpecs.marketing.campaigns, params),
     contactImports: () => endpointKey(endpointSpecs.marketing.contactImports),
     inAppCampaigns: () => endpointKey(endpointSpecs.marketing.inAppCampaigns),
+    inAppResultsFor: (campaignId: unknown) => endpointKey(endpointSpecs.marketing.inAppResultsFor, { campaignId }),
     consentLedger: (params: object = {}) => endpointKey(endpointSpecs.marketing.consentLedger, params),
     infiniteConsentLedger: (params: object = {}) => infiniteKey(endpointSpecs.marketing.consentLedger, params),
     marketingOverview: () => endpointKey(endpointSpecs.marketing.marketingOverview),
@@ -10720,6 +10815,7 @@ export const endpointKeys = {
   },
   wearables: {
     attributeSuggestions: (params: object = {}) => endpointKey(endpointSpecs.wearables.attributeSuggestions, params),
+    eptsTimelineFor: (wearableSessionId: unknown) => endpointKey(endpointSpecs.wearables.eptsTimelineFor, { wearableSessionId }),
     footbarIntegration: () => endpointKey(endpointSpecs.wearables.footbarIntegration),
     footbarStatus: (athleteId: unknown) => endpointKey(endpointSpecs.wearables.footbarStatus, { athleteId }),
     wearableSession: (id: unknown) => endpointKey(endpointSpecs.wearables.wearableSession, { id }),

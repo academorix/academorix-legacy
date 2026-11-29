@@ -8806,5 +8806,96 @@
     "method": "GET",
     "path": "/identity/me",
     "resource": "me"
+  },
+  "tenancy.replyToVerification": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/branding/reply-to",
+    "resource": "academyAdmin"
+  },
+  "tenancy.createSandbox": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/sandbox",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.copySandboxToLive": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/sandbox/copy-to-live",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.sendReplyToCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/branding/reply-to/code",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.confirmReplyTo": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/branding/reply-to/confirm",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "marketing.campaignResults": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns/:campaignId/results",
+    "resource": "marketing"
+  },
+  "marketing.inAppResults": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/campaigns/:campaignId/in-app-results",
+    "resource": "marketing"
+  },
+  "wearables.eptsTimeline": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/epts/timeline/:wearableSessionId",
+    "resource": "wearables"
+  },
+  "support.revokeGrant": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/grants/:id/revoke",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.enterGrant": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/support/grants/:id/enter",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
+  },
+  "support.closeTicket": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/support/tickets/:id/close",
+    "resource": "support",
+    "invalidates": ["support"],
+    "idempotent": true
   }
 }

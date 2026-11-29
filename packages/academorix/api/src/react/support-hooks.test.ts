@@ -50,7 +50,7 @@ describe("generated support hooks", () => {
   it("the hand file keeps only the hooks that cannot be generated, each with a reason", () => {
     const handWrites =
       src.match(/export const use\w+ = \(\) => \{\s*const api = useApi\(\)/g) ?? [];
-    expect(handWrites.length).toBe(8);
+    expect(handWrites.length).toBe(5);
     expect(src).toContain("Stays here, with its reason");
     expect(src.match(/useQuery\(/g)?.length).toBe(2);
   });

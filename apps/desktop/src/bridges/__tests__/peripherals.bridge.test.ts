@@ -99,6 +99,22 @@ function fakeDesk() {
         }),
         unpair: async () => ({ ok: true, data: undefined }),
       },
+      // No card terminal on the desktop: the card payment port refuses like the terminal (wave h5).
+      cardPayment: {
+        supportsTapToPay: async () => ({
+          ok: false,
+          error: { code: "unavailable", capability: "card_terminal" },
+        }),
+        connectTapToPay: async () => ({
+          ok: false,
+          error: { code: "unavailable", capability: "card_terminal" },
+        }),
+        collect: async () => ({
+          ok: false,
+          error: { code: "unavailable", capability: "card_terminal" },
+        }),
+        cancel: async () => ({ ok: true, data: undefined }),
+      },
       customerDisplay: {
         probe: async () => ({ ok: false, error: { code: "unavailable", capability: "window" } }),
         show: async () => ({ ok: false, error: { code: "unavailable", capability: "window" } }),

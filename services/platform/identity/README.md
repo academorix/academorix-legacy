@@ -151,7 +151,8 @@ with a kill switch). There is no sign-up.
   the gate offers `POST /identity/me/step-up` (an account that has a factor) or enrolment (one that has none).
 - Enrolment (`ENROL_START_PATHS`): an operator may add a passkey or turn on two-step verification only when the
   session already proved a factor, or the account has none and its roster entry is "invited, not yet enrolled"
-  (seven days from an invite or a factor reset). So the inbox alone never gives a factor.
+  (seven days from an invite or an approved factor reset; until an approved recovery's usable time ends). So the
+  inbox alone never gives a factor.
 
 ## Second-factor fallbacks, backup codes and operator recovery (ACA-2707)
 
@@ -206,16 +207,36 @@ holds since:
 - **Operator recovery** (`operator-recovery.ts`, `operator-recovery-rule.ts`; Ops endpoints in
   `support/operator-recovery.ts`). "Can't use any of these?" after the email link files a request
   (`POST /identity/me/operator-recovery`; operators on the roster only; asking again returns the open one). It waits
-  24 hours (a constant: no setting can shorten it). Then ANOTHER operator holding `platform_config` approves or
+  24 hours by default (the platform setting `identity.operatorRecovery.waitHours`, 24 to 168: it can lengthen the
+  wait, never shorten it). The requester may withdraw it while it is pending
+  (`POST /identity/me/operator-recovery/cancel`, recorded). Then ANOTHER operator holding `platform_config` approves or
   declines it (`PUT /support/operator/recovery-requests/:id/decision`, a reason, and their own factor proved in the
   last ten minutes; identity re-reads the roster and re-checks freshness itself). Self-approval, an approver
   without `platform_config` or a fresh factor, and an approval inside the wait are refused and recorded. An approval
-  lets the requester's NEXT sign-in (a session made after it) enrol one passkey or authenticator app within 24
-  hours of the approval (`RECOVERY_USABLE_MS`, a constant), with new backup codes; it stamps no factor and grants no operator authority, and the email alone restores
-  nothing. A pending request waits for a decision; an approval not used in time reads as lapsed, recorded the first
+  clears the requester's factors in the same transaction (passkeys, authenticator, backup codes, code lockout, every
+  session: `resetOperatorFactorIn`, operator-factor-reset.ts) and the Support Service reopens their enrolment window
+  until the approval's usable time (`reopenEnrolment`), so the requester's NEXT sign-in (a session made after it)
+  enrols one passkey or authenticator app within 24 hours of the approval (`RECOVERY_USABLE_MS`, a constant), with
+  new backup codes, even on an account that had a factor it never proved (the wave 0 enrolment deadlock: identity's
+  own recovery check covers the enrol routes even if the window could not be reopened). Until a new factor is proved,
+  that session changes nothing on the account (the account-change guard refuses while a recovery approval is usable).
+  It stamps no factor and grants no operator authority, and the email alone restores nothing. A pending request waits for a decision; an approval not used in time reads as lapsed, recorded the first
   time it is read. The requester and every `platform_config` operator are emailed (no link that signs in, no code, no
   address of anyone else). Every step is a security event in the Ops realm (`operator_recovery.*`) and the decision
   is in the operator trail.
+
+- **"Reset second step" on the roster takes two operators** (ACA-2707 wave 0; `operator-factor-reset-requests.ts`,
+  `operator-factor-reset-rule.ts`, migration 41; Ops endpoints in `support/operator-factor-reset.ts` and
+  `resetOperatorFactor` in `support/ops-platform.ts`). An operator holding `roster` asks, with a reason and a fresh
+  factor of their own (`PUT /support/operator/roster/:userId/reset-factor`; never for themselves, only for someone
+  on the roster; asking again returns the pending request). Nothing is cleared by asking. ANOTHER operator holding
+  `roster` or `platform_config` approves (`PUT /support/operator/factor-resets/:id/decision`, a reason and their own
+  factor proved in the last ten minutes) within 24 hours; the asker approving (single approver) and the target
+  deciding their own reset are refused and recorded. The approval clears the target's factors and sessions in its
+  own transaction and the roster entry goes back to "invited, not yet enrolled" for seven days. Another operator may
+  decline, the asker may withdraw, and a request nobody decides lapses (recorded when read). Every step is an
+  `operator_factor_reset.*` security event and an operator-trail line; the possible approvers are emailed without
+  a name or a link.
 
 Runbook notes (outside the ACA-2707 threat model, or residual by design; one line each):
 
@@ -225,8 +246,10 @@ Runbook notes (outside the ACA-2707 threat model, or residual by design; one lin
   factor. Binding it to the requesting browser is a later decision.
 - Two passkey registrations racing inside one recovery session can both finish (the approval is still spent once,
   with one set of codes); both keys are the session holder's own, so no factor is gained without one.
-- A pending recovery request stays pending if the requester later proves a real factor; an approver should decline
-  it (recorded). It is never closed silently.
+- A pending recovery request stays pending if the requester later proves a real factor; they withdraw it, or an
+  approver declines it (both recorded). It is never closed silently.
+- An approved recovery or reset clears every factor of the target, so a device they still hold stops working too;
+  they set up a new factor (with new codes) on the next sign-in.
 - Wrong codes sent at the same instant can pass the ten-failure lockout by a few (count after check); the step-up
   limiter (5 per 15 minutes) and the sign-in challenge (5 tries) bound it.
 - Oversight's step-up (`apps/oversight/src/components/step-up.tsx`) and the mobile two-step screen still take only a

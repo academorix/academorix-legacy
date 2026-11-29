@@ -45,10 +45,9 @@ test("the matrix is a staging matrix, and every staging host of the table is in 
   assert.equal(byHost.get("apps-staging.academorix.com")?.app, "web");
   assert.deepEqual(PENDING_WORKERS.staging, ["oversight"]);
   assert.equal(byHost.has("oversight-staging.academorix.com"), false);
-  assert.equal(
-    (resolveHost("oversight-staging.academorix.com", TABLES.staging) as { app: string }).app,
-    "oversight",
-  );
+  const hit = resolveHost("oversight-staging.academorix.com", TABLES.staging);
+  assert.equal(hit.kind, "app");
+  assert.equal(hit.kind === "app" ? hit.app : null, "oversight");
 });
 
 test("each matrix host resolves, on the staging edge, to the app the matrix names, and is on the edge", () => {

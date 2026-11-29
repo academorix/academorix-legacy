@@ -9,7 +9,7 @@ import { ai, assistant } from "~encore/clients";
 import type { OperatorFeedbackWire } from "../../../../../../insights/assistant/src/modules/drafts/functions/operator-feedback-wire";
 import { guard } from "#lib/errors";
 import type { AiSpendWire } from "../../../../../ai/src/modules/credits/functions/credits-wire";
-import { operatorFor } from "../../../../operator-console";
+import { operatorFor } from "../../support/actions/operator-console";
 
 /*
  * The operator app's Academorix AI views (plan ai-full-scope §11, ADR 0038; runbook

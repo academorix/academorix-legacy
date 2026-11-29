@@ -6,7 +6,11 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { careFiles } from "../../../files/src/modules/files/services/bucket";
 import { onFileUploaded } from "../../../files/src/modules/files/actions/scan";
-import { askRefusal, OPEN_FILE_REQUESTS_MAX, sendRefusal } from "../../file-request-store";
+import {
+  askRefusal,
+  OPEN_FILE_REQUESTS_MAX,
+  sendRefusal,
+} from "../modules/support/services/file-request-store";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";
 
 /*

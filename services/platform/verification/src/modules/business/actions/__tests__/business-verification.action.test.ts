@@ -3,11 +3,17 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy, verification } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import type { CaseStatus, IndividualVerificationProvider } from "../../../../../domain";
-import { VerificationAttemptRow, VerificationCaseRow } from "../../../../../entities";
-import { getOrm } from "../../../../../orm";
+import type {
+  CaseStatus,
+  IndividualVerificationProvider,
+} from "../../../verification/functions/domain";
+import {
+  VerificationAttemptRow,
+  VerificationCaseRow,
+} from "../../../../database/entities/entities";
+import { getOrm } from "../../../../database/orm";
 import { DEFAULT_VERIFICATION_POLICY, KYB_GATES } from "../../../cases/functions/policy.function";
-import { handleVerificationWebhook } from "../../../../../webhook";
+import { handleVerificationWebhook } from "../../../verification/actions/webhook";
 
 /*
  * KYB (17.4): owner / admin only, isolated per academy, and the business case is verified only

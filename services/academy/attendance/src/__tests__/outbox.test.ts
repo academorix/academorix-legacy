@@ -4,10 +4,10 @@ import { attendance } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
-import { attendanceCorrected, attendanceRecorded } from "../modules/attendance/events/events.event";
-import { getOrm } from "../../orm";
+import { attendanceCorrected, attendanceRecorded } from "../infra/topics";
+import { getOrm } from "../database/orm";
 import { attendanceEventId } from "../modules/attendance/functions/outcomes.function";
-import { flushOutcomes, pendingOutboxTenants } from "../../outbox";
+import { flushOutcomes, pendingOutboxTenants } from "../modules/attendance/actions/outbox";
 
 /*
  * Spec 058 E.13 / E.14 (row 15.17): the outcomes commerce bills by are staged in the register

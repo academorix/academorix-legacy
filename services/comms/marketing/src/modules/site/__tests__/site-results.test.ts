@@ -3,7 +3,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { competition } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { draftFor, world, type World } from "../../../../../../academy/competition/test-world";
+import {
+  draftFor,
+  world,
+  type World,
+} from "../../../../../../academy/competition/src/__tests__/test-world";
 import { latestResultsLive, resultsLive, resultsRefsOf } from "../functions/site-results";
 import { publicKey, wallTime } from "../actions/site-v2";
 

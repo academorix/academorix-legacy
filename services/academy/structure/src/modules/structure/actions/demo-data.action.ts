@@ -13,8 +13,13 @@ import {
   type DemoCoverageRequest,
   type DemoCoverageResponse,
 } from "#lib/seed/tenant-data";
-import { BranchRow, OrganizationRow, RegionRow, TeamProfileRow } from "../../../../entities";
-import { getOrm } from "../../../../orm";
+import {
+  BranchRow,
+  OrganizationRow,
+  RegionRow,
+  TeamProfileRow,
+} from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):

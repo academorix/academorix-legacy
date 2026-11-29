@@ -4,13 +4,17 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { readAppSecret } from "#lib/secrets";
 
 import { envConfig, type EnvConfig } from "#lib/env-config";
 import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "#lib/provider-mode";
 import { previewFootbarFetch } from "../drivers/recorded-footbar.driver";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
+import {
+  footbarClientSecret as clientSecret,
+  footbarTokenEncryptionKey as tokenKey,
+  footbarWebhookPathToken as webhookPathToken,
+} from "../../../infra/secrets";
 
 /*
  * Footbar configuration. Application secrets — names only, a human sets each value per
@@ -28,10 +32,6 @@ import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto"
  * Tests need none of them: local / test fall back to a development keyring and a sandbox
  * client, and the network is replaced by a recorded-fixture fetch (`setFootbarFetchForTests`).
  */
-
-const clientSecret = secret("FootbarClientSecret");
-const tokenKey = secret("FootbarTokenEncryptionKey");
-const webhookPathToken = secret("FootbarWebhookPathToken");
 
 export function isLocal(): boolean {
   const env = appMeta().environment;

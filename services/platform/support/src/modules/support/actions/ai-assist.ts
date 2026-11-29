@@ -1,0 +1,142 @@
+import { withTenant } from "@academorix/db";
+import { api } from "encore.dev/api";
+import { info } from "encore.dev/log";
+import { ai, config, tenancy } from "~encore/clients";
+
+import { coded, guard } from "#lib/errors";
+import {
+  HEALTH_SYSTEM,
+  healthFacts,
+  parseTriage,
+  TRIAGE_SYSTEM,
+  triagePrompt,
+  triageRefusal,
+  type TriageCategory,
+  type TriagePriority,
+} from "../functions/ai-assist-rule";
+import { academyOf, operatorFor } from "./operator-console";
+import { getOrm } from "../../../database/orm";
+import { privilegedTicket, requireSupportOperator, thread } from "./tickets";
+
+/*
+ * Operator assist (plan ai-full-scope §2 "Operator (Figentra)"; pure rules in ai-assist-rule.ts).
+ * Platform operators only (operator flag + second factor; triage also the roster's `support`
+ * capability, like every ticket endpoint), and only while the global `ai.operator.assist` flag is
+ * on — off, both answer `not_found`. Each call is one `ai.generatePlatform` step in the platform
+ * operator bucket (metered there, never in an academy's credits), with no tools. Nothing is
+ * stored, sent or changed: the operator edits the draft and replies through the normal endpoint.
+ *
+ *   POST /support/operator/tickets/:id/ai-triage   category, priority, draft reply; the ticket
+ *                                                  text is untrusted and shares the call with
+ *                                                  no record data. Refused with no model call
+ *                                                  when the thread holds a health / injury /
+ *                                                  safeguarding word, or the ticket's academy
+ *                                                  has Academorix AI off (failed_precondition)
+ *   GET  /support/operator/tenants/:id/ai-health   a short summary from the academy's roll-up
+ *                                                  counts only
+ *
+ * Served by support (not tenancy) because tenant-data services answer an operator `not_found`
+ * outside a support session (impersonationGuard, spec 046 criterion 3.5), like the other
+ * operator AI views (ai-operator.ts).
+ */
+
+export const OPERATOR_ASSIST_FLAG = "ai.operator.assist";
+
+/** `not_found` unless the global `ai.operator.assist` flag is on (also the Ops assistant's gate). */
+export async function assistOn(): Promise<void> {
+  const on = await config
+    .capabilityFlag({ key: OPERATOR_ASSIST_FLAG })
+    .then((r) => r.on)
+    .catch(() => false);
+  if (!on) throw coded.notFound("support_not_found", "not found");
+}
+
+export interface TicketTriageWire {
+  category: TriageCategory;
+  priority: TriagePriority;
+  /** A draft the operator edits; empty when the model gave none. */
+  reply: string;
+  /** False when the model's answer was unusable and the defaults were used. */
+  parsed: boolean;
+  model: string;
+  aiGenerated: boolean;
+}
+
+export const operatorTicketAiTriage = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tickets/:id/ai-triage" },
+  async (req: { id: string }): Promise<TicketTriageWire> =>
+    guard(async () => {
+      const a = await requireSupportOperator();
+      await assistOn();
+      const t = await privilegedTicket(req.id);
+      const messages = await withTenant(await getOrm(), { tenantID: t.tenantId }, (em) =>
+        thread(em, t),
+      );
+      const academyOn = await ai
+        .academyAiOn({ tenantId: t.tenantId })
+        .then((x) => x.on)
+        .catch(() => false);
+      const refused = triageRefusal(messages, academyOn);
+      if (refused) {
+        info("support: operator ai triage refused", { operator: a.userID, reason: refused.code });
+        throw coded.failedPrecondition(refused.code, refused.message);
+      }
+      const r = await ai.generatePlatform({
+        bucket: "operator",
+        capability: "operator.ticket-triage",
+        system: TRIAGE_SYSTEM,
+        prompt: triagePrompt(messages),
+        maxOutputTokens: 600,
+      });
+      const out = parseTriage(r.text);
+      info("support: operator ai triage", { operator: a.userID, parsed: out.parsed });
+      return { ...out, model: r.model, aiGenerated: true };
+    }),
+);
+
+export interface AcademyAiHealthWire {
+  summary: string;
+  /** The counts the summary was written from (integer minor units for money). */
+  counts: {
+    activeAthletes: number;
+    overdueInvoices: number;
+    overdueMinor: number;
+    collected30dMinor: number;
+    currency: string;
+    refreshedAt: string | null;
+  };
+  model: string;
+  aiGenerated: boolean;
+}
+
+export const operatorAcademyAiHealth = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id/ai-health" },
+  async (req: { id: string }): Promise<AcademyAiHealthWire> =>
+    guard(async () => {
+      await operatorFor(false);
+      await assistOn();
+      const academy = await academyOf(req.id);
+      const c = await tenancy.academyHealthCounts({ tenantId: req.id });
+      const facts = healthFacts(c, academy);
+      const r = await ai.generatePlatform({
+        bucket: "operator",
+        capability: "operator.academy-health",
+        system: HEALTH_SYSTEM,
+        prompt: `Counts (JSON): ${JSON.stringify(facts)}`,
+        maxOutputTokens: 300,
+      });
+      return {
+        summary: r.text,
+        counts: {
+          activeAthletes: c.activeAthletes,
+          overdueInvoices: c.overdueInvoices,
+          overdueMinor: c.overdueMinor,
+          collected30dMinor: c.collected30dMinor,
+          currency: c.currency,
+          refreshedAt: c.refreshedAt,
+        },
+        model: r.model,
+        aiGenerated: true,
+      };
+    }),
+);

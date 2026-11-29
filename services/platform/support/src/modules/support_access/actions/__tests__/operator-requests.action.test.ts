@@ -2,9 +2,9 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { support } from "~encore/clients";
 
-import { ImpersonationRequestRow } from "../../../../../entities";
-import { getOrm } from "../../../../../orm";
-import { isSpecialRoute } from "../../../../../policy";
+import { ImpersonationRequestRow } from "../../../../database/entities/entities";
+import { getOrm } from "../../../../database/orm";
+import { isSpecialRoute } from "../../../support/functions/policy";
 import { supportWorld, type SupportWorld } from "../../../../contracts/testing/test-world";
 
 /*

@@ -13,12 +13,17 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import type { ActionContext } from "#lib/kit/action";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
-import { recordAudit } from "../../../../audit-publish";
-import { idempotencyStore } from "../../../../cache";
-import { RequestRow, TemplateRow, VersionRow, type Template } from "../../../../entities";
-import { getOrm } from "../../../../orm";
+import { recordAudit } from "../functions/audit-publish";
+import { idempotencyStore } from "../../../infra/cache";
+import {
+  RequestRow,
+  TemplateRow,
+  VersionRow,
+  type Template,
+} from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
 import { iso, rememberTenant, templateWire, versionOf } from "../services/views.service";
-import type { TemplateVersionWire, TemplateWire } from "../../../../wire";
+import type { TemplateVersionWire, TemplateWire } from "../functions/wire";
 
 /*
  * The template library. `documentTemplates` and `documentTemplateVersions` are generated;

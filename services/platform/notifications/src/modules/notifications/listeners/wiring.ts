@@ -8,14 +8,14 @@ import {
   coachNoteShared,
   type AwardIssuedV1,
   type CoachNoteSharedV1,
-} from "../../../../../../coaching/development/events";
+} from "../../../../../../coaching/development/src/infra/topics";
 import { fileQuarantined, type FileQuarantinedV1 } from "../../../../../files/src/infra/topics";
 import {
   reportDigestRequested,
   weeklyDigestRequested,
   type ReportDigestRequestedV1,
   type WeeklyDigestRequestedV1,
-} from "../../../../../../insights/reports/events";
+} from "../../../../../../insights/reports/src/infra/topics";
 import {
   wearableConnectionChanged,
   type WearableConnectionChangedV1,

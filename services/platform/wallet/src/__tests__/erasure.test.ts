@@ -3,8 +3,8 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../../tenancy/src/infra/topics";
-import { onTenantErasure } from "../../erasure";
-import { getOrm } from "../../orm";
+import { onTenantErasure } from "../modules/wallet/listeners/erasure";
+import { getOrm } from "../database/orm";
 
 /*
  * wallet's tenant-erasure handler: `due` hard-deletes the academy's rows (and only them);

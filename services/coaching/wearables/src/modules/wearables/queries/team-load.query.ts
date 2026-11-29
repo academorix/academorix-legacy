@@ -12,11 +12,11 @@ export const teamLoad = defineQuery({
   doc: "Weekly load per rostered athlete of a team (the coach's load report).",
   endpoint: { method: "GET", path: "/wearables/teams/:teamId/load" },
   permission: "member",
-  prepare: { file: "../../../../sessions", export: "prepareTeamLoad" }, // fromPublicId + the week window (w, now, since)
-  finish: { file: "../../../../sessions", export: "finishTeamLoad" },
+  prepare: { file: "../services/sessions", export: "prepareTeamLoad" }, // fromPublicId + the week window (w, now, since)
+  finish: { file: "../services/sessions", export: "finishTeamLoad" },
   input: "{ teamId: string; weeks?: Query<number> }",
   output: "TeamLoadWire",
-  typeImports: [{ from: "../../../../sessions", names: ["TeamLoadWire"] }],
-  handler: { file: "../../../../sessions", export: "teamLoadHandler" },
+  typeImports: [{ from: "../services/sessions", names: ["TeamLoadWire"] }],
+  handler: { file: "../services/sessions", export: "teamLoadHandler" },
   meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
 });

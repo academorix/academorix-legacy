@@ -4,11 +4,14 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 import type { DocumentExtractionProvider } from "@academorix/domain";
-import { secret } from "encore.dev/config";
 import { config } from "~encore/clients";
 
 import { readAppSecret } from "#lib/secrets";
 import { textractProvider } from "../drivers/textract.driver";
+import {
+  ocrAwsAccessKeyId as keyId,
+  ocrAwsSecretAccessKey as keySecret,
+} from "../../../infra/secrets";
 
 /*
  * The engine adapter (ADR 0024 decision 2): Amazon Textract in eu-west-1 (in-region, ADR 0007),
@@ -23,8 +26,6 @@ import { textractProvider } from "../drivers/textract.driver";
  * is made even when both secrets are set. `submitJob` refuses up front with the same gate.
  */
 const TEXTRACT_REGION = "eu-west-1";
-const keyId = secret("OcrAwsAccessKeyId");
-const keySecret = secret("OcrAwsSecretAccessKey");
 
 export const NOT_CONFIGURED =
   "document scanning not configured: set OcrAwsAccessKeyId and OcrAwsSecretAccessKey (encore secret set)";

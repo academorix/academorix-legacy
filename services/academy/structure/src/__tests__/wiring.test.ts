@@ -21,9 +21,9 @@ describe("structure wiring", () => {
   });
 
   it("exports API endpoints", async () => {
-    const api = await import("../../api");
+    const api = await import("../modules/structure/actions/api");
 
-    const { declaration } = await import("../../service.declaration");
+    const { declaration } = await import("../service.declaration");
 
     expect(api.adminStructure).toBeDefined();
     // `./api` is generated from the declaration and exports only its endpoints. The order is not

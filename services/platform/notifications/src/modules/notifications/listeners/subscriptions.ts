@@ -21,7 +21,7 @@ import {
   type AttendanceRejectedV1,
   type AttendanceSubmittedV1,
   type ConsecutiveAbsenceDetectedV1,
-} from "../../../../../../academy/attendance/src/modules/attendance/events/events.event";
+} from "../../../../../../academy/attendance/src/infra/topics";
 import {
   entitlementNotice,
   invoiceChanged,
@@ -47,7 +47,7 @@ import {
 import {
   fixtureChanged,
   type FixtureChangedV1,
-} from "../../../../../../academy/competition/events";
+} from "../../../../../../academy/competition/src/infra/topics";
 import {
   sessionChanged,
   type SessionChangedV1,

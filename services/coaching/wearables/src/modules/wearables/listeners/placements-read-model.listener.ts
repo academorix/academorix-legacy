@@ -6,8 +6,8 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EnrollmentChangedV1 } from "../../../../../../academy/people/src/infra/topics";
 import type { ScopeChangedV1 } from "../../../../../../platform/tenancy/src/infra/topics";
-import { PlacementRow } from "../../../../entities";
-import { getOrm } from "../../../../orm";
+import { PlacementRow } from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
 import { rebaseParams, rebaseSql } from "#lib/ltree";
 
 /*

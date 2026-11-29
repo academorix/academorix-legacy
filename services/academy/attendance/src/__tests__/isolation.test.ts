@@ -5,8 +5,8 @@ import { attendance, people } from "~encore/clients";
 import { idem } from "#lib/testing";
 import { letters } from "../../../people/src/__tests__/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
-import { MarkRow, RegisterRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { MarkRow, RegisterRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 
 /*
  * Tenant isolation: tenant B gets not_found / zero rows for tenant A's attendance

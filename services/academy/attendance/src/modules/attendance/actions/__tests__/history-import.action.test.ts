@@ -9,8 +9,8 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../scheduling/src/__tests__/test-world";
-import { MarkRow, RegisterRow } from "../../../../../entities";
-import { getOrm } from "../../../../../orm";
+import { MarkRow, RegisterRow } from "../../../../database/entities/entities";
+import { getOrm } from "../../../../database/orm";
 
 /*
  * Backlog J2: the attendance history import (history-import.ts). Marks are written to a

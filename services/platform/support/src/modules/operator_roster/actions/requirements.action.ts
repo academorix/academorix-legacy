@@ -14,7 +14,7 @@ import type {
   OpsRequirementRowWire,
 } from "../../../../../tenancy/src/modules/requirements/actions/requirements-ops";
 import { operatorWith } from "../services/authority.service";
-import { idempotencyStore } from "../../../../cache";
+import { idempotencyStore } from "../../../infra/cache";
 import { logOperatorActionQuietly } from "../services/trail.service";
 
 /*

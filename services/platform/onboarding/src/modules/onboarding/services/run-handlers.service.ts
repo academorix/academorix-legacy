@@ -8,7 +8,7 @@ import { isJourneyId, journeyFunnel, type JourneyId, type StepAnswers } from "@a
 import { can, tenantCaller } from "#lib/authz";
 import { coded } from "#lib/errors";
 import type { ActionContext } from "#lib/kit/action";
-import { JourneyRunRow } from "../../../../entities";
+import { JourneyRunRow } from "../../../database/entities/entities";
 import {
   applyAction,
   applyDraft,
@@ -29,7 +29,7 @@ import type {
   PositionRequest,
   RunRequest,
   StepRequest,
-} from "../../../../wire";
+} from "./wire";
 
 /*
  * The handlers of the eight endpoints the generator writes (the wrappers are in the generated

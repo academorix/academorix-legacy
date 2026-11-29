@@ -1,0 +1,199 @@
+import { defineService } from "../../../lib/kit/declaration";
+
+/*
+ * The declaration of the verification service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never
+ * runs this file) to write encore.service.ts, db.ts, orm.ts, cache.ts, audit-publish.ts,
+ * erasure.ts, cron.ts and api.ts. Literals only. Texts (summary, doc, request, response) are
+ * copied character for character from the source they replace: the typed client copies each doc
+ * and names each request type, and the catalogue records each request text. `doc: null` is an
+ * endpoint with no JSDoc today (adding one would add a comment to the typed client).
+ *
+ * Who may do what is a rule on the caller's role (owner / admin), on the row (the subject) or on
+ * the roster (operators), checked inside the handler or by the hand-written endpoint. Every
+ * generated endpoint is therefore "member". One permission key is named, in a hand-written
+ * endpoint: sending a requirement (requirements.ts submitRequirement) also needs
+ * `settings.tenant.edit` at the academy's root (ACA-2451).
+ * `recordConsent` records no audit line today (`audit: null`) and none is invented; its handler
+ * answers the response itself.
+ *
+ * Written by hand, listed under handWritten (each for the reason in its file's header):
+ * openCase and requestCheck (open.ts: a shared two-transaction helper, the answer read after the
+ * audit), badges (badges.ts: a cross-service call between the checks and the transaction),
+ * createSession (session.ts: two transactions around the provider call), the business (KYB)
+ * endpoints (kyb.ts), the reviewer console (review.ts: operator gate, cross-academy reads), the
+ * public webhook (webhook.ts: raw), the internal cron endpoint (retention.ts) and the requirement
+ * register (requirements.ts, ACA-2444: the review gate, cross-academy reads, signed links and the
+ * audited reveal, as review.ts).
+ */
+export const declaration = defineService({
+  name: "verification",
+  summary: `verification — provider-neutral identity verification orchestration (backlog 17, KYC first):
+cases, attempts, evidence references (never evidence), consent records, a versioned policy
+engine, provider adapters (Didit) and the signed, idempotent provider webhook.
+
+Product-agnostic (placement test). It returns a result; the domain service decides what the
+result permits. \`humanOnly\`: starting a check is a person's act, never an API key's.`,
+  middlewares: [
+    "principalGuard",
+    "readOnlyAuthExposed",
+    "readOnlyAuthInternal",
+    "humanOnly",
+    "suspendedGuard",
+  ],
+  database: {
+    name: "verification",
+    migrations: "./migrations",
+    entities: [
+      "VerificationCaseRow",
+      "VerificationAttemptRow",
+      "VerificationEvidenceRow",
+      "VerificationConsentRow",
+      "VerificationReviewRow",
+      "VerificationPartyRow",
+      "WebhookEventRow",
+      "RequirementRow",
+      "RequirementDecisionRow",
+    ],
+  },
+  idempotency: { keyspace: "idempotencyStore", hours: 24 },
+  audit: { recorders: ["recordAudit", "recordSystemAudit"] },
+  erasure: {
+    mode: "standard",
+    summary: `verification's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`,
+hard-delete every tenant-owned table — verification cases and the append-only reviews (their
+trigger admits the erasure path, migration 4_erasure) are personal data. \`requested\` /
+\`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
+  },
+  resources: {
+    topics: [
+      {
+        name: "verification-case-decided",
+        export: "caseDecided",
+        file: "./modules/cases/events/case-decided.event",
+      },
+    ],
+  },
+  generated: {
+    crons: [
+      {
+        name: "verification-evidence-retention",
+        export: "_evidenceRetention",
+        title: "Identity checks: delete provider-held evidence past its retention deadline",
+        schedule: "30 3 * * *",
+        endpoint: {
+          file: "./modules/cases/actions/evidence-retention.action",
+          export: "evidenceRetentionDaily",
+        },
+      },
+    ],
+  },
+  endpoints: [
+    {
+      kind: "query",
+      name: "myCases",
+      doc: `\`GET /verification/mine\` (17.6): the caller's own identity checks in the active academy —
+what an admin asked of them (staff onboarding, guardian step-up) and their part in the
+academy's business check — newest first, so they can consent and start each one.`,
+      http: { method: "GET", path: "/verification/mine", expose: true, auth: true },
+      permission: "member",
+      request: null,
+      response: "{ items: VerificationCaseWire[] }",
+      typeImports: [
+        { from: "./modules/verification/services/wire", names: ["VerificationCaseWire"] },
+      ],
+      handler: { file: "./modules/verification/services/cases", export: "myCasesHandler" },
+    },
+    {
+      kind: "query",
+      name: "getCase",
+      doc: null,
+      http: { method: "GET", path: "/verification/cases/:id", expose: true, auth: true },
+      permission: "member",
+      request: "{ id: string }",
+      response: "VerificationCaseWire",
+      typeImports: [
+        { from: "./modules/verification/services/wire", names: ["VerificationCaseWire"] },
+      ],
+      handler: { file: "./modules/verification/services/cases", export: "getCaseHandler" },
+    },
+    {
+      kind: "action",
+      name: "recordConsent",
+      doc: null,
+      http: { method: "POST", path: "/verification/cases/:id/consent", expose: true, auth: true },
+      permission: "member",
+      idempotency: { op: "consent:{req.id}" },
+      audit: null,
+      prepare: {
+        file: "./modules/verification/services/cases",
+        export: "prepareConsent",
+        caller: true,
+        async: true,
+      },
+      request: "ConsentRequest",
+      response: "VerificationCaseWire",
+      typeImports: [
+        {
+          from: "./modules/verification/services/wire",
+          names: ["ConsentRequest", "VerificationCaseWire"],
+        },
+      ],
+      handler: { file: "./modules/verification/services/cases", export: "recordConsentHandler" },
+    },
+    {
+      kind: "action",
+      name: "appealCase",
+      doc: `The subject asks a reviewer to look again at a rejection: once per case, within
+APPEAL_WINDOW_DAYS. No free text (it would be unreviewed personal data); the case goes back to
+\`needs_review\` and into the reviewer queue.`,
+      http: { method: "POST", path: "/verification/cases/:id/appeal", expose: true, auth: true },
+      permission: "member",
+      idempotency: { op: "appeal:{req.id}" },
+      audit: { action: "verification_case.appealed" },
+      prepare: {
+        file: "./modules/verification/services/cases",
+        export: "authoriseAppeal",
+        caller: true,
+        async: true,
+      },
+      request: `{ id: string; idempotencyKey: Header<"Idempotency-Key"> }`,
+      response: "VerificationCaseWire",
+      typeImports: [
+        { from: "./modules/verification/services/wire", names: ["VerificationCaseWire"] },
+      ],
+      handler: { file: "./modules/verification/services/cases", export: "appealCaseHandler" },
+    },
+  ],
+  handWritten: {
+    endpoints: [
+      { export: "openCase", file: "./modules/verification/actions/open" },
+      { export: "requestCheck", file: "./modules/verification/actions/open" },
+      { export: "badges", file: "./modules/verification/actions/badges" },
+      { export: "createSession", file: "./modules/verification/actions/session" },
+      { export: "openBusinessCase", file: "./modules/verification/actions/kyb" },
+      { export: "getBusinessCase", file: "./modules/verification/actions/kyb" },
+      { export: "addBusinessParty", file: "./modules/verification/actions/kyb" },
+      { export: "businessVerified", file: "./modules/verification/actions/kyb" },
+      { export: "linkBusinessParty", file: "./modules/verification/actions/kyb" },
+      { export: "reviewQueue", file: "./modules/verification/actions/review" },
+      { export: "reviewUsage", file: "./modules/verification/actions/review" },
+      { export: "reviewCase", file: "./modules/verification/actions/review" },
+      { export: "decideCase", file: "./modules/verification/actions/review" },
+      { export: "diditWebhook", file: "./modules/verification/actions/webhook" },
+      {
+        export: "evidenceRetentionDaily",
+        file: "./modules/cases/actions/evidence-retention.action",
+      },
+      { export: "listRequirements", file: "./modules/verification/actions/requirements" },
+      { export: "submitRequirement", file: "./modules/verification/actions/requirements" },
+      { export: "requirementQueue", file: "./modules/verification/actions/requirements" },
+      { export: "requirementReview", file: "./modules/verification/actions/requirements" },
+      { export: "openRequirementDocument", file: "./modules/verification/actions/requirements" },
+      { export: "requirementOpenings", file: "./modules/verification/actions/requirements" },
+      { export: "revealRequirementReference", file: "./modules/verification/actions/requirements" },
+      { export: "decideRequirementReview", file: "./modules/verification/actions/requirements" },
+      { export: "askRequirement", file: "./modules/verification/actions/requirements" },
+      { export: "decidedRequirements", file: "./modules/verification/actions/requirements" },
+    ],
+  },
+});

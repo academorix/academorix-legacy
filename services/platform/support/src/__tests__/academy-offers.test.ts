@@ -5,8 +5,8 @@ import { support, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../audit/src/infra/topics";
-import { OperatorTenantLogRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { OperatorTenantLogRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";
 
 import { fakeStripeBilling } from "../../../tenancy/src/__tests__/fake-stripe-billing";

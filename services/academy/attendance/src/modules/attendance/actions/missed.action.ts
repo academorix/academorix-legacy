@@ -10,8 +10,8 @@ import { tenantCaller } from "#lib/authz";
 import { guard, coded } from "#lib/errors";
 import { allowedOn } from "#lib/relations";
 import { missedOf, type MissedAthleteWire } from "../functions/missed-rule.function";
-import { MarkRow, RegisterRow } from "../../../../entities";
-import { getOrm } from "../../../../orm";
+import { MarkRow, RegisterRow } from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
 
 /*
  * Missed sessions for Academorix AI (plan ai-full-scope §2, phase 4 coach `missed_sessions`):

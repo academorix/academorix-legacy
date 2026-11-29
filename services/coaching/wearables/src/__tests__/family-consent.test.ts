@@ -8,15 +8,18 @@ import type { ConsentChangedV1 } from "../../../../care/safety/src/infra/topics"
 
 import { idem } from "#lib/testing";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
-import { FAMILY_CONSENT_CALLBACK_ERROR, handleFootbarCallback } from "../../connect";
-import { ConnectionRow, EptsRow, SessionRow } from "../../entities";
-import { FAMILY_CONSENT_SKIPPED, runEptsJob } from "../../epts";
+import {
+  FAMILY_CONSENT_CALLBACK_ERROR,
+  handleFootbarCallback,
+} from "../modules/wearables/actions/connect";
+import { ConnectionRow, EptsRow, SessionRow } from "../database/entities/entities";
+import { FAMILY_CONSENT_SKIPPED, runEptsJob } from "../modules/wearables/actions/epts";
 import {
   FAMILY_WITHDRAWN_REASON,
   onFamilyConsentChanged,
 } from "../modules/wearables/listeners/family-withdrawal.listener";
-import { getOrm } from "../../orm";
-import { importSession } from "../../sessions";
+import { getOrm } from "../database/orm";
+import { importSession } from "../modules/wearables/services/sessions";
 import {
   fakeFootbar,
   scriptedClient,

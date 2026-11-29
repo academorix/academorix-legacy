@@ -11,7 +11,7 @@ import {
   type DemoCoverageRequest,
   type DemoCoverageResponse,
 } from "#lib/seed/tenant-data";
-import { getOrm } from "../../../orm";
+import { getOrm } from "../orm";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):

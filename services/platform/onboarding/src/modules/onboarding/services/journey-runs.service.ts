@@ -29,10 +29,10 @@ import { LockMode } from "@mikro-orm/core";
 import type { AuthData } from "#lib/auth-data";
 import { can } from "#lib/authz";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
-import { JourneyRunRow, type JourneyRun } from "../../../../entities";
-import { getOrm } from "../../../../orm";
+import { JourneyRunRow, type JourneyRun } from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
 import { coded } from "#lib/errors";
-import type { AnswersWire, DraftWire, JourneyRunWire } from "../../../../wire";
+import type { AnswersWire, DraftWire, JourneyRunWire } from "./wire";
 
 /*
  * Journey runs: load-or-create, access, the domain reducer applied under a row lock, and the

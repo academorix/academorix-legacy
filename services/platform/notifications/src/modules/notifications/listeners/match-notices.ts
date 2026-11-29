@@ -3,7 +3,10 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { competition, config, iam, scheduling, settings } from "~encore/clients";
 
-import { matchEvents, type MatchEventsV1 } from "../../../../../../academy/competition/events";
+import {
+  matchEvents,
+  type MatchEventsV1,
+} from "../../../../../../academy/competition/src/infra/topics";
 import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core";
 import { guardiansOf } from "./subscriptions";

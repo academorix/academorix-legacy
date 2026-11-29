@@ -9,8 +9,12 @@ import {
   soonSession,
   type OpsWorld,
 } from "../../../../../../scheduling/src/__tests__/test-world";
-import { AccessCredentialRow, CheckinLogRow, GateRow } from "../../../../../entities";
-import { getOrm } from "../../../../../orm";
+import {
+  AccessCredentialRow,
+  CheckinLogRow,
+  GateRow,
+} from "../../../../database/entities/entities";
+import { getOrm } from "../../../../database/orm";
 
 /*
  * Gate check-in (§13.7): issue → activate → tap marks the athlete present; repeat taps are

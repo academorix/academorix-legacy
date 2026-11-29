@@ -4,9 +4,13 @@ import { ai, competition, config, development, safety } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
-import { draftFor, world, type World } from "../../../../academy/competition/test-world";
+import {
+  draftFor,
+  world,
+  type World,
+} from "../../../../academy/competition/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../../care/safety/src/__tests__/test-world";
-import { seedGuardian } from "../../../../coaching/development/test-world";
+import { seedGuardian } from "../../../../coaching/development/src/__tests__/test-world";
 import { VideoJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

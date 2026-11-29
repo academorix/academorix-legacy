@@ -14,7 +14,7 @@ import {
   type GoalNudgedV1,
   type GoalProposedV1,
   type GoalStatusChangedV1,
-} from "../../../../../../coaching/development/events";
+} from "../../../../../../coaching/development/src/infra/topics";
 import { deliverIntent } from "../services/core";
 import { guardiansOf } from "./subscriptions";
 

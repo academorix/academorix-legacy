@@ -8,8 +8,8 @@ import { iam, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { OperatorRosterRow } from "../../../entities";
-import { getOrm } from "../../../orm";
+import { OperatorRosterRow } from "../../database/entities/entities";
+import { getOrm } from "../../database/orm";
 
 /*
  * A small world for support tests: one academy with an owner, an admin and a coach (real users

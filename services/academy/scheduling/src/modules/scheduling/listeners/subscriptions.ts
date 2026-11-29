@@ -4,7 +4,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
 import { competition } from "~encore/clients";
 
-import { fixtureChanged, type FixtureChangedV1 } from "../../../../../competition/events";
+import { fixtureChanged, type FixtureChangedV1 } from "../../../../../competition/src/infra/topics";
 import { authAs } from "#lib/synthetic-auth";
 import {
   medicalStatusChanged,

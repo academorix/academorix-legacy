@@ -7,13 +7,13 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
-import { handleFootbarCallback } from "../../connect";
-import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "../../entities";
+import { handleFootbarCallback } from "../modules/wearables/actions/connect";
+import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "../database/entities/entities";
 import {
   eptsJobRequested,
   wearableConnectionChanged,
 } from "../modules/wearables/events/wearable-events.event";
-import { getOrm } from "../../orm";
+import { getOrm } from "../database/orm";
 import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";
 
 /*

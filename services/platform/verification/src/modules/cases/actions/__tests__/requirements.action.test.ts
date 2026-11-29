@@ -16,9 +16,9 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../../audit/src/infra/topics";
 import { careFiles } from "../../../../../../files/src/modules/files/services/bucket";
 import { onFileUploaded } from "../../../../../../files/src/modules/files/actions/scan";
-import { RequirementDecisionRow, RequirementRow } from "../../../../../entities";
-import { getOrm } from "../../../../../orm";
-import { DOCUMENT_LINK_CACHE_CONTROL } from "../../../../../requirements";
+import { RequirementDecisionRow, RequirementRow } from "../../../../database/entities/entities";
+import { getOrm } from "../../../../database/orm";
+import { DOCUMENT_LINK_CACHE_CONTROL } from "../../../verification/actions/requirements";
 
 /*
  * The academy requirement register (ACA-2444): tenancy isolation of both tables, an academy never

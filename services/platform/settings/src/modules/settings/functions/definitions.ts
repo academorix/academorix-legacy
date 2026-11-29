@@ -7,13 +7,13 @@ import calendar from "../../../../../../academy/calendar-sync/src/modules/calend
 import commerce from "../../../../../../money/commerce/src/modules/settings/functions/settings-definitions";
 import community from "../../../../../../comms/community/src/modules/community/functions/settings-definitions";
 import config from "../../../../../config/src/modules/flags/functions/settings";
-import facilities from "../../../../../../venue/facilities/settings-definitions";
+import facilities from "../../../../../../venue/facilities/src/modules/bookings/functions/settings-definitions";
 import files from "../../../../../files/src/modules/files/functions/settings-definitions";
-import development from "../../../../../../coaching/development/settings-definitions";
+import development from "../../../../../../coaching/development/src/modules/development/functions/settings-definitions";
 import documents from "../../../../../../care/documents/src/modules/documents/functions/settings-definitions.function";
 import finance from "../../../../../../money/finance/src/modules/finance/functions/settings-definitions";
 import forms from "../../../../../forms/src/modules/forms/functions/settings-definitions.function";
-import frontdesk from "../../../../../../academy/front-desk/settings-definitions";
+import frontdesk from "../../../../../../academy/front-desk/src/modules/reception/functions/settings-definitions";
 import identity from "../../../../../identity/src/modules/identity/functions/settings";
 import marketing from "../../../../../../comms/marketing/src/modules/campaigns/functions/settings-definitions";
 import messaging from "../../../../../../comms/messaging/src/modules/messaging/functions/settings-definitions";
@@ -21,7 +21,7 @@ import notifications from "../../../../../notifications/src/modules/notification
 import people from "../../../../../../academy/people/src/modules/athletes/functions/settings-definitions";
 import safety from "../../../../../../care/safety/src/modules/safety_admin/functions/settings-definitions";
 import scheduling from "../../../../../../academy/scheduling/src/modules/scheduling/functions/settings-definitions";
-import studio from "../../../../../../coaching/studio/settings-definitions";
+import studio from "../../../../../../coaching/studio/src/modules/event_maps/functions/settings-definitions";
 import support from "../../../../../support/src/modules/support_chat/support_chat.settings";
 import tenancy from "../../../../../tenancy/src/modules/tenancy/functions/settings";
 import verification from "../../../../../verification/src/modules/cases/functions/settings-definitions.function";

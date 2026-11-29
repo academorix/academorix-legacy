@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type {
   AttendanceCorrectedV1,
   AttendanceRecordedV1,
-} from "../../../../../../academy/attendance/src/modules/attendance/events/events.event";
+} from "../../../../../../academy/attendance/src/infra/topics";
 import type {
   SessionBookingChangedV1,
   SessionChangedV1,

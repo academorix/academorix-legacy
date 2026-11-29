@@ -6,9 +6,9 @@ import { iam, identity, tenancy, wallet } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../audit/src/infra/topics";
-import { hashToken, newPassToken } from "../../domain";
-import { WalletPassRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { hashToken, newPassToken } from "../modules/wallet/functions/domain";
+import { WalletPassRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 
 /*
  * The order of the revoke write (`PUT /wallet/passes/:id/revoke`) and the list read, pinned through

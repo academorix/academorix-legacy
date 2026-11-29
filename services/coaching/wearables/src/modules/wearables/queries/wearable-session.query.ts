@@ -12,11 +12,11 @@ export const wearableSession = defineQuery({
   doc: "One session with its metrics and EPTS timeline (if fetched).",
   endpoint: { method: "GET", path: "/wearables/sessions/:id" },
   permission: "member",
-  prepare: { file: "../../../../sessions", export: "prepareWearableSessionId" },
-  finish: { file: "../../../../sessions", export: "finishWearableSession" },
+  prepare: { file: "../services/sessions", export: "prepareWearableSessionId" },
+  finish: { file: "../services/sessions", export: "finishWearableSession" },
   input: "{ id: string }",
   output: "WearableSessionDetailWire",
-  typeImports: [{ from: "../../../../sessions", names: ["WearableSessionDetailWire"] }],
-  handler: { file: "../../../../sessions", export: "wearableSessionHandler" },
+  typeImports: [{ from: "../services/sessions", names: ["WearableSessionDetailWire"] }],
+  handler: { file: "../services/sessions", export: "wearableSessionHandler" },
   meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
 });

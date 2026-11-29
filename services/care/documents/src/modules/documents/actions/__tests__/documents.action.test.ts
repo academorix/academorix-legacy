@@ -13,9 +13,9 @@ import {
 } from "../../../../../../../academy/people/src/__tests__/testing";
 import { onDocumentChanged } from "../../listeners/records.listener";
 import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
-import { idempotencyStore } from "../../../../../cache";
-import { DocRow, SignatureRow } from "../../../../../entities";
-import { getOrm } from "../../../../../orm";
+import { idempotencyStore } from "../../../../infra/cache";
+import { DocRow, SignatureRow } from "../../../../database/entities/entities";
+import { getOrm } from "../../../../database/orm";
 
 /* Ported from the retired fixture adapter's documents tests, over people's real records. */
 

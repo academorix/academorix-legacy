@@ -6,15 +6,15 @@
 import { newPublicId, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { info } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
 import { guard } from "#lib/errors";
 import { readAppSecret } from "#lib/secrets";
-import { OperatorRosterChangeRow, OperatorRosterRow } from "../../../../entities";
+import { OperatorRosterChangeRow, OperatorRosterRow } from "../../../database/entities/entities";
 import { OPERATOR_ENROL_WINDOW_MS } from "./internal.action";
-import { getOrm } from "../../../../orm";
+import { getOrm } from "../../../database/orm";
+import { opsBootstrapOperators } from "../../../infra/secrets";
 
 /*
  * The first Ops operators (ACA-2142). The roster is empty on a new environment and only an operator with `roster` can add
@@ -29,8 +29,6 @@ import { getOrm } from "../../../../orm";
  * seven-day enrolment window for their first second factor (`enrolUntil`, set here), and one `operator_roster_changes` row
  * each (the operator trail, `changedBy` null, reason "ops bootstrap"). Nothing here logs an address, only counts.
  */
-
-const opsBootstrapOperators = secret("OpsBootstrapOperators");
 
 export const BOOTSTRAP_CAPABILITIES = ["roster", "support"] as const;
 export const BOOTSTRAP_REASON = "ops bootstrap (OpsBootstrapOperators)";

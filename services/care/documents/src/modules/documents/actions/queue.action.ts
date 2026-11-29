@@ -21,13 +21,13 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import type { ActionContext, Caller } from "#lib/kit/action";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
-import { recordAudit } from "../../../../audit-publish";
-import { idempotencyStore } from "../../../../cache";
-import { DocRow, type Doc } from "../../../../entities";
-import { getOrm } from "../../../../orm";
+import { recordAudit } from "../functions/audit-publish";
+import { idempotencyStore } from "../../../infra/cache";
+import { DocRow, type Doc } from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
 import { uploadedNotices } from "../functions/update-notices.function";
 import { careAthletes, notify, queueRows, today } from "../services/views.service";
-import type { DocumentQueueWire, QueueDocumentWire } from "../../../../wire";
+import type { DocumentQueueWire, QueueDocumentWire } from "../functions/wire";
 
 /*
  * The review queue. `documentQueue` is generated (prepareQueue, documentQueueHandler and finishQueue

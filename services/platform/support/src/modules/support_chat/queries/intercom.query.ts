@@ -18,7 +18,7 @@ import { caller } from "#lib/authz";
 import { guard } from "#lib/errors";
 import { intercomSecret } from "../services/secrets.service";
 import { supportSettings } from "../services/settings-read.service";
-import type { IntercomAttributes, IntercomIdentityWire } from "../../../../wire";
+import type { IntercomAttributes, IntercomIdentityWire } from "../../support/functions/wire";
 
 /*
  * Intercom Messenger identity for console staff (spec 046, criteria 6.7–6.9, 6.11; owner decision

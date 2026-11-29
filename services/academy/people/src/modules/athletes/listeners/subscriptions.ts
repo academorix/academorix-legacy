@@ -12,7 +12,10 @@ import {
   emailVerified,
   type EmailVerifiedV1,
 } from "../../../../../../platform/identity/src/infra/topics";
-import { cardUpdated, type CardUpdatedV1 } from "../../../../../../coaching/development/events";
+import {
+  cardUpdated,
+  type CardUpdatedV1,
+} from "../../../../../../coaching/development/src/infra/topics";
 import {
   medicalStatusChanged,
   type MedicalStatusChangedV1,

@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, scheduling } from "~encore/clients";
 
-import type { FixtureChangedV1 } from "../../../../../../academy/competition/events";
+import type { FixtureChangedV1 } from "../../../../../../academy/competition/src/infra/topics";
 import {
   buildTestWorld,
   type TestWorld,

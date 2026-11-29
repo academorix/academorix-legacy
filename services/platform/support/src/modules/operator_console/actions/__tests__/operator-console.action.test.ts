@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, support, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
-import { dpaOf, leadStage } from "../../../../../operator-console";
+import { dpaOf, leadStage } from "../../../support/actions/operator-console";
 import { supportWorld, type SupportWorld } from "../../../../contracts/testing/test-world";
 
 describe("leadStage", () => {

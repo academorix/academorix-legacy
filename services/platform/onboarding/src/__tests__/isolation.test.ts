@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { onboarding, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { JourneyRunRow, SampleLoadRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { JourneyRunRow, SampleLoadRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 
 /*
  * Tenant isolation: academy B never sees academy A's runs or sample loads (get, write, summary,

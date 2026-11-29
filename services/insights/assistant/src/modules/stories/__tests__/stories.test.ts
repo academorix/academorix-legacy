@@ -12,9 +12,13 @@ import {
   settings,
 } from "~encore/clients";
 
-import { draftFor, world, type World } from "../../../../../../academy/competition/test-world";
+import {
+  draftFor,
+  world,
+  type World,
+} from "../../../../../../academy/competition/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
-import type { MatchEventsV1 } from "../../../../../../academy/competition/events";
+import type { MatchEventsV1 } from "../../../../../../academy/competition/src/infra/topics";
 import type { AuthData } from "#lib/auth-data";
 import { communityFake } from "#lib/contracts/community-fake";
 import { createStoryDraftProblem } from "#lib/contracts/community";

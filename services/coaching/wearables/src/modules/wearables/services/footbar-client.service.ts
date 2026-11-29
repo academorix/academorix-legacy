@@ -28,10 +28,10 @@ import {
   footbarFetch,
   tokenKeyring,
 } from "./footbar-config.service";
-import { ConnectionRow } from "../../../../entities";
+import { ConnectionRow } from "../../../database/entities/entities";
 import { wearableConnectionChanged } from "../events/wearable-events.event";
-import { getOrm } from "../../../../orm";
-import { recordSystemAudit } from "../../../../audit-publish";
+import { getOrm } from "../../../database/orm";
+import { recordSystemAudit } from "../functions/audit-publish";
 
 /*
  * Footbar wiring: the encrypted token store, the cross-instance refresh lock, the per-tenant

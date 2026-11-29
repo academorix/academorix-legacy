@@ -3,8 +3,8 @@ import { fixtureEventFields } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { competition, scheduling } from "~encore/clients";
 
-import { draftFor, world as compWorld } from "../../../../../competition/test-world";
-import type { FixtureChangedV1 } from "../../../../../competition/events";
+import { draftFor, world as compWorld } from "../../../../../competition/src/__tests__/test-world";
+import type { FixtureChangedV1 } from "../../../../../competition/src/infra/topics";
 import { EventRow, RosterRow, RsvpRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { onEnrollmentChanged, onFixtureChanged, onMedicalStatus } from "../listeners/subscriptions";

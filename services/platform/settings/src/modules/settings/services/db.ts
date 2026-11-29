@@ -1,6 +1,6 @@
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 
-export { db } from "../../../database/database";
+export { db } from "../../../infra/database";
 
 /**
  * tenancy's database, READ-ONLY, for scope-node ancestry (ltree `scopes.path`) — the one

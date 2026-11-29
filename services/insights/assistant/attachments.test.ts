@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ai, config, files } from "~encore/clients";
@@ -13,7 +13,8 @@ import { auditRecorded } from "../../platform/audit/events";
 import { FAKE_ATTACHMENT_TOKENS } from "../../platform/ai/engine";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { careFiles } from "../../platform/files/bucket";
-import { onFileUploaded } from "../../platform/files/scan";
+import { getOrm } from "../../platform/files/orm";
+import { enqueueScan, onFileUploaded } from "../../platform/files/scan";
 import { agentSession, setStepOpenerForTests } from "./chat-agent";
 import type { ChatInFrame, ChatOutFrame } from "./chat-dispatch";
 
@@ -71,11 +72,11 @@ const NAME = "sentinel-tactics-board-7c41.pdf";
 const PDF = Buffer.from("%PDF-1.7\n% sentinel-bytes-9d2e attachment body\n%%EOF\n");
 const PNG = Buffer.from("sentinel-png-bytes-5b17");
 
-/** Upload `bytes` as `purpose` for `by`; `scan` runs the scanner (else it stays `scanning`). */
+/** Upload `bytes` as `purpose` for `by` and run the scanner on it. */
 async function upload(
   by: AuthData,
   purpose: string,
-  o: { bytes?: Buffer; mime?: string; name?: string; scan?: boolean; sha?: boolean } = {},
+  o: { bytes?: Buffer; mime?: string; name?: string; sha?: boolean } = {},
 ): Promise<string> {
   const bytes = o.bytes ?? PDF;
   const mime = o.mime ?? "application/pdf";
@@ -93,18 +94,48 @@ async function upload(
   const key = `${fromPublicId("tenant", w.tenantId)}/${fromPublicId("file", up.file.id)}`;
   await careFiles.upload(key, bytes, { contentType: mime });
   await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
-  if (o.scan !== false)
-    await onFileUploaded({
-      version: 1,
-      dedupeKey: up.file.id,
-      tenantId: w.tenantId,
-      fileId: up.file.id,
-      purpose,
-      ownerId: null,
-      mime,
-      sizeBytes: bytes.length,
-      occurredAt: new Date().toISOString(),
-    });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: up.file.id,
+    tenantId: w.tenantId,
+    fileId: up.file.id,
+    purpose,
+    ownerId: null,
+    mime,
+    sizeBytes: bytes.length,
+    occurredAt: new Date().toISOString(),
+  });
+  return up.file.id;
+}
+
+/**
+ * An assistant attachment still `scanning`: the row, queue entry and object `completeUpload`
+ * leaves, without its `file-uploaded` publish. `encore test` delivers that event to the real
+ * `files-virus-scan` subscription, which scans the file clean on its own, so a file left to
+ * `completeUpload` is `scanning` only if the test reads it before that delivery (ACA-2180).
+ */
+async function scanningAttachment(by: AuthData): Promise<string> {
+  const up = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "assistant_attachment",
+      name: NAME,
+      mime: "application/pdf",
+      sizeBytes: PDF.length,
+    },
+    { authData: by },
+  );
+  const [held] = await withTenant(await getOrm(), by, (em) =>
+    em.execute<{ object_key: string; status: string }[]>(
+      `UPDATE files SET status = 'scanning', sha256 = ?, uploaded_at = now()
+        WHERE id = ?::uuid RETURNING object_key, status`,
+      [createHash("sha256").update(PDF).digest("hex"), fromPublicId("file", up.file.id)],
+    ),
+  );
+  if (!held) throw new Error("the attachment row is missing");
+  expect(held.status).toBe("scanning");
+  await careFiles.upload(held.object_key, PDF, { contentType: "application/pdf" });
+  await enqueueScan(w.tenantId, up.file.id, held.object_key);
   return up.file.id;
 }
 
@@ -224,7 +255,7 @@ describe("refusals before any model step", () => {
   });
 
   it("a file not scanned clean yet is refused (assistant_attachment_not_ready)", async () => {
-    const pending = await upload(w.coach, "assistant_attachment", { scan: false });
+    const pending = await scanningAttachment(w.coach);
     const r = await refusedWith(w.coach, ask("What does this say?", [pending]));
     expect(r.error).toMatchObject({ code: "assistant_attachment_not_ready" });
     expect(r.steps).toBe(0);

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
 import { SECURITY_HEADERS } from "./lib/edge.mjs";
 import { standingExcuses } from "./lib/publish-git.mjs";
+import { rolePaths } from "./lib/role-path-facts.mjs";
 import { helpRedirects } from "./lib/redirects.mjs";
 
 /**
@@ -25,6 +26,11 @@ const nextConfig = {
   // git once here (Node only), so a page can show the review-pending banner without git in the Worker.
   env: {
     HELP_EXCUSES_STANDING: standingExcuses(join(import.meta.dirname, "content", "docs")).join(","),
+    // The home's role tiles count each role page's own path ("6 pages · about 26 min"), read here
+    // from the MDX once (lib/role-path-facts.mjs): the Worker has no content files to read.
+    HELP_ROLE_PATHS: JSON.stringify(
+      rolePaths(join(import.meta.dirname, "content", "docs", "start", "choose-your-role")),
+    ),
   },
   // The preview serves `next dev` on 127.0.0.1 and is opened as localhost through a tunnel: let the
   // hot-reload socket through (else the dev badge reports a blocked request).

@@ -107,7 +107,8 @@ test("the home: map and roles from the menu, one lime key to support, no Operato
 });
 
 test("the home's people, role feet and section links follow the HelpV2Home board", async () => {
-  const { rolePathSteps } = await import("../lib/role-path-facts.ts");
+  const { rolePathSteps, rolePaths } = await import("../lib/role-path-facts.mjs");
+  const { parseRolePaths, rolePathFor } = await import("../lib/role-paths.ts");
   const home = readFileSync(join(app, "components", "help-home.tsx"), "utf8");
   // Staff roles show an official photo, the athlete the 3D head, the parent the pictogram only.
   const roles = join(app, "content", "docs", "start", "choose-your-role");
@@ -134,6 +135,16 @@ test("the home's people, role feet and section links follow the HelpV2Home board
     26,
   );
   assert.deepEqual(rolePathSteps("No path here."), []);
+  // next.config.mjs hands every role page's path to the build; the home reads it, never a file.
+  const paths = parseRolePaths(JSON.stringify(rolePaths(roles)));
+  assert.equal(rolePathFor(paths, "coach", "en").length, 6);
+  assert.equal(rolePathFor(paths, "coach", "ar").length, 6, "the Arabic page's own path");
+  assert.deepEqual(rolePathFor(paths, "owner", "en"), [], "no path, no foot");
+  assert.equal(parseRolePaths("not json").size, 0);
+  assert.equal(parseRolePaths('{"coach":[{"href":1}]}').size, 0, "malformed steps are dropped");
+  assert.doesNotMatch(home, /getText\(|readFileSync/, "the Worker reads no content file");
+  const next = readFileSync(join(app, "next.config.mjs"), "utf8");
+  assert.match(next, /HELP_ROLE_PATHS: JSON\.stringify\(/);
   assert.equal(
     `${plural(SHELL.en.home.pages, 6, "en")} · ${plural(SHELL.en.home.aboutMinutes, 26, "en")}`,
     "6 pages · about 26 min",

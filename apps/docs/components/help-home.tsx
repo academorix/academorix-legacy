@@ -7,7 +7,7 @@ import { formatDay } from "@/lib/chrome-copy";
 import { newGuides, POPULAR } from "@/lib/guides";
 import { productBadge } from "@/lib/help-nav";
 import { langPath, type Lang } from "@/lib/i18n";
-import { rolePathSteps } from "@/lib/role-path-facts";
+import { parseRolePaths, rolePathFor } from "@/lib/role-paths";
 import { MAP_GROUPS, plural, SHELL, type MapGroup } from "@/lib/shell-copy";
 import { SUPPORT_URL } from "@/lib/site";
 import { source } from "@/lib/source";
@@ -54,11 +54,12 @@ function RolePicture({ slug }: { slug: string }) {
   );
 }
 
+/** The role pages' paths, read from their own `<RolePath>` at build time (next.config.mjs). */
+const ROLE_PATHS = parseRolePaths(process.env.HELP_ROLE_PATHS);
+
 /** "7 pages · about 45 min" from the role page's own path, or nothing when it has none. */
-async function roleFoot(path: string, lang: Lang): Promise<string | undefined> {
-  const page = source.getPage(path.split("/").filter(Boolean), lang);
-  if (!page) return undefined;
-  const steps = rolePathSteps(await page.data.getText("raw")).filter((s) =>
+function roleFoot(slug: string, lang: Lang): string | undefined {
+  const steps = rolePathFor(ROLE_PATHS, slug, lang).filter((s) =>
     source.getPage(s.href.split("/").filter(Boolean), lang),
   );
   if (steps.length === 0) return undefined;
@@ -155,7 +156,7 @@ const entries = (paths: readonly string[], lang: Lang) =>
  * support, on the Zoho Desk request page. Every word from the catalogues; every look in the help
  * stylesheet.
  */
-export async function HelpHome({ lang }: { lang: Lang }) {
+export function HelpHome({ lang }: { lang: Lang }) {
   const copy = COPY[lang];
   const words = SHELL[lang].home;
   const roles = helpFolder("start/choose-your-role", lang)?.folder.children ?? [];
@@ -172,11 +173,6 @@ export async function HelpHome({ lang }: { lang: Lang }) {
     const entry = guideEntry(path, lang);
     return entry ? [{ entry, date }] : [];
   });
-  const feet = new Map(
-    await Promise.all(
-      roleEntries.map(async (r) => [r.path, await roleFoot(r.path, lang)] as const),
-    ),
-  );
   return (
     <div className="help-home not-prose">
       <section aria-labelledby="help-home-title" className="help-hero">
@@ -254,7 +250,7 @@ export async function HelpHome({ lang }: { lang: Lang }) {
           <ul className="help-roles">
             {roleEntries.map((r) => {
               const slug = r.path.split("/").pop() ?? "";
-              const foot = feet.get(r.path);
+              const foot = roleFoot(slug, lang);
               return (
                 <li key={r.path}>
                   <Link className="help-role" href={r.url}>

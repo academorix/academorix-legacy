@@ -4,7 +4,7 @@
  * text, academy-typed outbound links marked, live data never cached, the classic path untouched.
  */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
@@ -567,30 +567,35 @@ test("the stylesheet build: a comma inside :is(), :not(), brackets or a string n
   );
 });
 
-test("status chips and tags take the common look: pill vs control corner, 28 px, wrap, forced colours", () => {
-  const css = read("public", "v2", "site.css");
-  const rule = (sel) => {
-    const at = css.lastIndexOf(`\n${sel} {`);
-    assert.ok(at >= 0, sel);
-    return css.slice(at, css.indexOf("}", at));
-  };
-  const shared = rule(".v2-chip,\n.v2-tag");
-  assert.match(shared, /min-height: 28px;/);
-  assert.match(shared, /max-width: 100%;/);
-  assert.match(shared, /overflow-wrap: anywhere;/);
-  assert.doesNotMatch(shared, /white-space: nowrap/);
-  // A chip (state) is a pill with a dot; a tag (kind) takes the control corner; they never swap.
-  assert.match(rule(".v2-chip"), /border-radius: var\(--v2-radius-chip\);/);
-  assert.match(rule(".v2-chip::before"), /content: "";/);
-  assert.match(rule(".v2-tag"), /border-radius: var\(--v2-radius-control\);/);
-  const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
-  assert.match(forced, /\.v2-chip,\s*\.v2-tag \{\s*border: 1px solid CanvasText;/);
-  // The page: places and booking are chips, a branch's sports are tags.
-  const view = read("components", "v2", "site.tsx");
-  assert.match(view, /<span className="v2-chip" data-tone=\{item\.availability\}>/);
-  assert.match(view, /<span className="v2-chip">\{ctx\.v2\.bookable\}<\/span>/);
-  assert.match(view, /className="v2-tags">[\s\S]*?<li className="v2-tag" key=\{n\}>/);
-  assert.doesNotMatch(view, /v2-chips/);
+test("the retired v2 view leaves nothing behind: no view, no stylesheet or fonts, nothing links them", () => {
+  // components/site/ draws every revamped page (ACA-1987); the v2 view, its stylesheet and its three
+  // fonts went with it (sites revamp nr-02, ACA-1122). Nothing serves /v2/ any more.
+  assert.equal(existsSync(join(SITES, "components", "v2")), false, "components/v2");
+  assert.equal(existsSync(join(SITES, "public", "v2")), false, "public/v2");
+  const walk = (dir) =>
+    readdirSync(join(SITES, dir), { withFileTypes: true }).flatMap((d) =>
+      d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)],
+    );
+  for (const f of ["app", "components", "lib"].flatMap(walk).filter((x) => /\.tsx?$/.test(x)))
+    assert.doesNotMatch(read(f), /["'`]\/v2\/|components\/v2\//, f);
+  // The Worker smoke still refuses a page that links the old sheet.
+  assert.match(read("scripts", "worker-smoke.mjs"), /res\.body\.includes\("\/v2\/site\.css"\)/);
+  // What the v2 chips said lives on in the kept renderer: a place's availability and "Places open"
+  // are a status chip with a mark and a word (colour is never the only signal), a place's sports are
+  // a labelled list of tags.
+  const kit = read("components", "site", "kit.tsx");
+  assert.match(
+    kit,
+    /<span className=\{a\.cls\}>\s*<Ic name=\{a\.icon\} size=\{14\} \/>\s*\{ctx\.v2\.availability\[value\]\}/,
+  );
+  assert.match(
+    kit,
+    /<span className="st st-ok">\s*<Ic name="check" size=\{14\} \/>\s*\{ctx\.v2\.bookable\}/,
+  );
+  assert.match(
+    read("components", "site", "live", "map.tsx"),
+    /<ul aria-label=\{ctx\.v2\.sports\} className="st-ltags">[\s\S]*?<SportTag ctx=\{ctx\} sportKey=\{k\} \/>/,
+  );
 });
 
 test("one frame (ACA-967): the announcement's words share the edges of the header, sections and footer", () => {

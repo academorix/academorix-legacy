@@ -52,6 +52,8 @@ export const COMMUNITY_ROUTE_SERVES = {
     fits<Serves<Wire<"communityQuickReactions">, Out<"communityQuickReactions">>>(true),
   updateCommunityQuickReactions:
     fits<Serves<Wire<"updateCommunityQuickReactions">, Out<"updateCommunityQuickReactions">>>(true),
+  communityCrestReaction:
+    fits<Serves<Wire<"communityCrestReaction">, Out<"communityCrestReaction">>>(true),
   communityFollows:
     fits<Serves<Wire<"communityFollows">["scopePaths"], Out<"communityFollows">>>(true),
   setFollow: fits<Serves<Wire<"setFollow">["scopePaths"], Out<"setFollow">>>(true),

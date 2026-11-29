@@ -1829,6 +1829,16 @@ export const CAPABILITY_FLAGS = {
    * `communityHome.quickReactions` keeps the standard six. Never in an all-on list.
    */
   "comms.quickReactions": offEverywhere("Comms: academy quick reactions", true),
+  /**
+   * The academy's crest as a reaction (L4, ACA-1840): next to the emoji, members react with their
+   * academy's crest (the logo in its brand settings) in the Community and under messages. Off in
+   * every environment until a Platform Operator turns it on for one academy or for all (ideas
+   * workflow, owner 28 Nov: built behind its own flag, off). The server enforces it:
+   * `community.communityCrestReaction` / `messaging.messagingCrestReaction` refuse while it is off,
+   * and `setReaction` / `reactToMessage` refuse adding `:crest:`. Turn it on only once the reaction
+   * bars that draw the crest have shipped (design first, with ACA-1839). Never in an all-on list.
+   */
+  "comms.crestReaction": offEverywhere("Comms: academy crest as a reaction", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

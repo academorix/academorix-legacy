@@ -108,6 +108,8 @@ export const communityKeys = {
   externalPublications: () => ["community", "external", "publications"] as const,
   /** The academy's three quick reactions (ACA-1839). */
   quickReactions: () => ["community", "quick-reactions"] as const,
+  /** The academy's crest as a reaction (ACA-1840). */
+  crestReaction: () => ["community", "crest-reaction"] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -507,6 +509,24 @@ export const useCommunityQuickReactions = (enabled = true) => {
  */
 export const useUpdateCommunityQuickReactions = () =>
   useCommunityWrite("updateCommunityQuickReactions");
+/**
+ * The academy's crest as a reaction in the Community (ACA-1840): the token, whether the academy
+ * has a crest and its signed image. Pass `enabled = false` unless the `comms.crestReaction` flag is
+ * on: the server refuses while it is off. The image address works for five minutes, so the answer
+ * is fresh for four and read again after that.
+ */
+export const useCommunityCrestReaction = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.crestReaction(),
+    queryFn: () => api.communityCrestReaction(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    enabled,
+  });
+};
 export const useSetFollow = () => useCommunityWrite("setFollow");
 export const useSetBlock = () => useCommunityWrite("setBlock");
 export const useAcceptCommunityRules = () => useCommunityWrite("acceptCommunityRules");

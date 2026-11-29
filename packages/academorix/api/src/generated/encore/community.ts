@@ -605,6 +605,7 @@ export namespace community {
             this.communityAlbum = this.communityAlbum.bind(this)
             this.communityBlocks = this.communityBlocks.bind(this)
             this.communityComments = this.communityComments.bind(this)
+            this.communityCrestReaction = this.communityCrestReaction.bind(this)
             this.communityExternalCheck = this.communityExternalCheck.bind(this)
             this.communityExternalPublications = this.communityExternalPublications.bind(this)
             this.communityExternalStatus = this.communityExternalStatus.bind(this)
@@ -751,6 +752,12 @@ export namespace community {
             return await resp.json() as {
     comments: CommentWire[]
 }
+        }
+
+        public async communityCrestReaction(): Promise<lib.CrestReactionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/crest-reaction`)
+            return await resp.json() as lib.CrestReactionWire
         }
 
         /**
@@ -1337,7 +1344,8 @@ export namespace community {
 
         /**
          * React to a post, a comment or a live session with one emoji; a second reaction replaces the
-         * first; `emoji: null` removes it.
+         * first; `emoji: null` removes it. `emoji: ":crest:"` reacts with the academy's crest (ACA-1840):
+         * only while `comms.crestReaction` is on and the academy has a crest (`crest-reaction.ts`).
          */
         public async setReaction(params: {
     idempotencyKey: string

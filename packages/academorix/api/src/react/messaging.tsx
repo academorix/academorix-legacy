@@ -85,6 +85,8 @@ export const messagingKeys = {
   search: (q: string) => ["messages", "search", q] as const,
   /** The academy's three quick reactions under a message (ACA-1839). */
   quickReactions: () => ["messages", "quick-reactions"] as const,
+  /** The academy's crest as a reaction under a message (ACA-1840). */
+  crestReaction: () => ["messages", "crest-reaction"] as const,
 };
 
 function useMessagingWrite<K extends keyof AcademorixClient>(method: K) {
@@ -196,6 +198,24 @@ export const useMessagingQuickReactions = (enabled = true) => {
 /** Staff with `settings.tenant.edit` set the three (ACA-1839); idempotent, refreshes messages. */
 export const useUpdateMessagingQuickReactions = () =>
   useMessagingWrite("updateMessagingQuickReactions");
+/**
+ * The academy's crest as a reaction under a message (ACA-1840): the token, whether the academy has
+ * a crest and its signed image. Pass `enabled = false` unless the `comms.crestReaction` flag is on:
+ * the server refuses while it is off. The image address works for five minutes, so the answer is
+ * fresh for four and read again after that.
+ */
+export const useMessagingCrestReaction = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: messagingKeys.crestReaction(),
+    queryFn: () => api.messagingCrestReaction(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    enabled,
+  });
+};
 /** The sender edits inside the academy's edit window; the original is kept. */
 export const useEditMessage = () => useMessagingWrite("editMessage");
 export const usePinThread = () => useMessagingWrite("pinThread");

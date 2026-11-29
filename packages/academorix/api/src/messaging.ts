@@ -25,6 +25,7 @@ import type {
   MuteChoice,
   ParticipantKind,
   QuickReactionsView,
+  CrestReactionView,
   ReactionSummary,
   Receipt,
   ReplyQuote,
@@ -244,6 +245,13 @@ export interface MessagingApi {
   updateMessagingQuickReactions(
     input: Idempotent & { reactions: readonly string[] },
   ): Promise<QuickReactionsView>;
+  /**
+   * `GET /messages/crest-reaction` (ACA-1840): the academy's crest as a reaction under a message —
+   * the token to send as `reactToMessage`'s emoji (`:crest:`), whether the academy has a crest and
+   * its image (a signed 5-minute address; read again after `expiresAt`). `failed_precondition`
+   * (`comms_crest_reaction_off`) while `comms.crestReaction` is off.
+   */
+  messagingCrestReaction(): Promise<CrestReactionView>;
   /** The sender rewrites their message inside the edit window; the original is kept. */
   editMessage(input: Idempotent & { messageId: Id<"message">; body: string }): Promise<MessageView>;
   /** Pin / unpin a thread in the caller's own list. */

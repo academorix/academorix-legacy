@@ -65,6 +65,8 @@ export const ENGAGE_ROUTE_SERVES = {
         Out<"updateMessagingQuickReactions">
       >
     >(true),
+  messagingCrestReaction:
+    fits<Serves<Wire<"messaging", "messagingCrestReaction">, Out<"messagingCrestReaction">>>(true),
   editMessage: fits<Serves<Wire<"messaging", "editMessage">, Out<"editMessage">>>(true),
   pinThread: fits<Serves<Wire<"messaging", "pinThread">, Out<"pinThread">>>(true),
   archiveThread: fits<Serves<Wire<"messaging", "archiveThread">, Out<"archiveThread">>>(true),

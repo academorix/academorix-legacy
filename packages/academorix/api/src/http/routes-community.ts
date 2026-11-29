@@ -215,6 +215,11 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  communityCrestReaction: {
+    service: "community",
+    endpoint: "GET /community/crest-reaction",
+    impl: (c) => () => wire(c.enc.community.communityCrestReaction()),
+  },
   communityFollows: {
     service: "community",
     endpoint: "GET /community/follows",

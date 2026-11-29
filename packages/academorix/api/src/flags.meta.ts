@@ -895,4 +895,10 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "academy quick reactions (L3), off until an operator turns them on per academy",
     removal: "ACA-1839",
   },
+  "comms.crestReaction": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "academy crest as a reaction (L4), off until an operator turns it on per academy",
+    removal: "ACA-1840",
+  },
 };

@@ -39,6 +39,31 @@ export namespace lib {
         sports: string[] | null
     }
 
+    /**
+     * The wire shape (explicit unions: the Encore parser reads wire types).
+     */
+    export interface CrestReactionWire {
+        surface: "community" | "messaging"
+        /**
+         * The token to send as the reaction's emoji (`:crest:`), and to find in reaction summaries.
+         */
+        token: string
+
+        /**
+         * The academy has a crest to react with now.
+         */
+        available: boolean
+
+        /**
+         * The crest image while available: a signed 5-minute address, never a public one.
+         */
+        crest: {
+            fileId: string
+            url: string
+            expiresAt: string
+        } | null
+    }
+
     export interface MemberAvatar {
         style: string | null
         head: string | null

@@ -177,6 +177,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  messagingCrestReaction: {
+    service: "messaging",
+    endpoint: "GET /messages/crest-reaction",
+    impl: (c) => () => wire(c.enc.messaging.messagingCrestReaction()),
+  },
   editMessage: {
     service: "messaging",
     endpoint: "PATCH /messages/:messageId",

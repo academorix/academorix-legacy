@@ -9,6 +9,7 @@ import {
   deliveryState,
   extractLinks,
   inThreadFolder,
+  isCrestReaction,
   isGroupKind,
   isMuted,
   isVoiceNote,
@@ -58,6 +59,7 @@ import { allowedOn } from "../../lib/relations";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { requireMessagingCrestAdd } from "./crest-reaction";
 import { messagingUnfurl } from "./events";
 import { announceThreadEvent } from "./fanout";
 import { unarchiveForNewMessage } from "./unarchive";
@@ -1939,7 +1941,11 @@ async function memberMessage(em: Em, a: Caller, messageId: string) {
   return { m, me, members };
 }
 
-/** Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op. */
+/**
+ * Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op. `emoji: ":crest:"` is
+ * the academy's crest (ACA-1840): added only while `comms.crestReaction` is on and the academy has
+ * a crest (`crest-reaction.ts`); taking it back always works.
+ */
 export const reactToMessage = api(
   { expose: true, auth: true, method: "PUT", path: "/messages/:messageId/reactions" },
   async (req: {
@@ -1950,8 +1956,12 @@ export const reactToMessage = api(
   }): Promise<{ reactions: ReactionSummary[] }> =>
     guard(async () => {
       const a = await gatedCaller();
-      const why = validateReaction(req.emoji);
-      if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
+      if (isCrestReaction(req.emoji)) {
+        if (req.on) await requireMessagingCrestAdd(a.tenantID);
+      } else {
+        const why = validateReaction(req.emoji);
+        if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
+      }
       const emoji = req.emoji.trim();
       let event: { threadId: string; recipients: string[] } | null = null;
       const out = await idempotent(

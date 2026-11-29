@@ -36,6 +36,7 @@ import type {
   Id,
   Iso,
   QuickReactionsView,
+  CrestReactionView,
 } from "@academorix/domain";
 
 import type { Idempotent } from "./idempotency";
@@ -503,6 +504,14 @@ export interface CommunityApi {
   updateCommunityQuickReactions(
     input: Idempotent & { reactions: readonly string[] },
   ): Promise<QuickReactionsView>;
+  /**
+   * `GET /community/crest-reaction` (ACA-1840): the academy's crest as a reaction — the token to
+   * send as `setReaction`'s emoji (`:crest:`), whether the academy has a crest and its image (a
+   * signed 5-minute address to the brand logo's 256 px copy; read again after `expiresAt`).
+   * `failed_precondition` (`comms_crest_reaction_off`) while `comms.crestReaction` is off. Reaction
+   * summaries carry the token; `crestShownReactions` hides it while the crest can't be drawn.
+   */
+  communityCrestReaction(): Promise<CrestReactionView>;
 
   communityFollows(): Promise<readonly string[]>;
   setFollow(input: Idempotent & { scopePath: string; on: boolean }): Promise<readonly string[]>;

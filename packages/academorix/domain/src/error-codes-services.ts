@@ -740,6 +740,9 @@ export const SERVICE_ERROR_CODES = [
   // academy quick reactions, community and messaging (lib/quick-reactions.ts, ACA-1839)
   "comms_quick_reactions_invalid",
   "comms_quick_reactions_off",
+  // the academy crest as a reaction, community and messaging (lib/crest-reaction.ts, ACA-1840)
+  "comms_crest_reaction_off",
+  "comms_crest_reaction_unavailable",
   // messaging
   "messaging_api_invalid_input",
   "messaging_api_not_allowed_now",

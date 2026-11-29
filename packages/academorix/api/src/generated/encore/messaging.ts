@@ -297,6 +297,7 @@ export namespace messaging {
             this.messageContacts = this.messageContacts.bind(this)
             this.messageInbox = this.messageInbox.bind(this)
             this.messageThread = this.messageThread.bind(this)
+            this.messagingCrestReaction = this.messagingCrestReaction.bind(this)
             this.messagingQuickReactions = this.messagingQuickReactions.bind(this)
             this.muteThread = this.muteThread.bind(this)
             this.pinThread = this.pinThread.bind(this)
@@ -453,6 +454,12 @@ export namespace messaging {
             return await resp.json() as ThreadDetailWire
         }
 
+        public async messagingCrestReaction(): Promise<lib.CrestReactionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/crest-reaction`)
+            return await resp.json() as lib.CrestReactionWire
+        }
+
         public async messagingQuickReactions(): Promise<lib.QuickReactionsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/messages/quick-reactions`)
@@ -533,7 +540,9 @@ export namespace messaging {
         }
 
         /**
-         * Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op.
+         * Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op. `emoji: ":crest:"` is
+         * the academy's crest (ACA-1840): added only while `comms.crestReaction` is on and the academy has
+         * a crest (`crest-reaction.ts`); taking it back always works.
          */
         public async reactToMessage(messageId: string, params: {
     idempotencyKey: string

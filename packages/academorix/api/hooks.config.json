@@ -2757,6 +2757,126 @@
           "hooks": [{ "name": "useAthleteDataExportMutation", "legacyInvalidates": ["audit"] }]
         }
       }
+    },
+    "finance": {
+      "resources": ["finance"],
+      "endpoints": {
+        "finance.financeSetup": {
+          "hooks": [{ "name": "useFinanceSetup", "key": ["finance", "setup"] }]
+        },
+        "finance.expenses": {
+          "hooks": [
+            {
+              "name": "useExpenses",
+              "call": "adminExpenses",
+              "gate": true,
+              "key": ["finance", "expenses"]
+            }
+          ]
+        },
+        "finance.recurringExpenses": {
+          "hooks": [
+            { "name": "useRecurringExpenses", "gate": true, "key": ["finance", "recurring"] }
+          ]
+        },
+        "finance.payProfiles": {
+          "hooks": [{ "name": "usePayProfiles", "gate": true, "key": ["finance", "profiles"] }]
+        },
+        "finance.payrollPreview": {
+          "hooks": [
+            {
+              "name": "usePayrollPreview",
+              "arg": { "kind": "scalar", "name": "month" },
+              "nullable": true,
+              "key": ["finance", "preview"]
+            }
+          ]
+        },
+        "finance.payRuns": {
+          "hooks": [{ "name": "usePayRuns", "gate": true, "key": ["finance", "runs"] }]
+        },
+        "finance.payRun": {
+          "hooks": [{ "name": "usePayRun", "nullable": true, "key": ["finance", "run"] }]
+        },
+        "finance.financeOverview": {
+          "hooks": [{ "name": "useFinanceOverview", "gate": true, "key": ["finance", "overview"] }]
+        },
+        "finance.budgets": {
+          "hooks": [{ "name": "useBudgetsFor", "gate": true, "key": ["finance", "budgets"] }]
+        },
+        "finance.staffFile": {
+          "hooks": [{ "name": "useStaffFile", "nullable": true, "key": ["finance", "staffFile"] }]
+        },
+        "finance.saveBudget": {
+          "hooks": [{ "name": "useSaveBudgetMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.submitExpense": {
+          "hooks": [{ "name": "useSubmitExpenseMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.decideExpenses": {
+          "hooks": [{ "name": "useDecideExpensesMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.payExpenses": {
+          "hooks": [{ "name": "usePayExpensesMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.saveVendor": {
+          "hooks": [{ "name": "useSaveVendorMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.saveCategory": {
+          "hooks": [
+            {
+              "name": "useSaveExpenseCategoryMutation",
+              "call": "saveExpenseCategory",
+              "legacyInvalidates": ["commerce"]
+            }
+          ]
+        },
+        "finance.saveRecurringExpense": {
+          "hooks": [
+            { "name": "useSaveRecurringExpenseMutation", "legacyInvalidates": ["commerce"] }
+          ]
+        },
+        "finance.savePayProfile": {
+          "hooks": [{ "name": "useSavePayProfileMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.preparePayRun": {
+          "hooks": [{ "name": "usePreparePayRunMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.adjustPayRun": {
+          "hooks": [
+            {
+              "name": "useAddPayAdjustmentMutation",
+              "call": "addPayAdjustment",
+              "legacyInvalidates": ["commerce"]
+            }
+          ]
+        },
+        "finance.approvePayRun": {
+          "hooks": [{ "name": "useApprovePayRunMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.markPayRunPaid": {
+          "hooks": [{ "name": "useMarkPayRunPaidMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.saveStaffDocument": {
+          "hooks": [{ "name": "useSaveStaffDocumentMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.saveStaffExperience": {
+          "hooks": [{ "name": "useSaveStaffExperienceMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.saveStaffBenefit": {
+          "hooks": [{ "name": "useSaveStaffBenefitMutation", "legacyInvalidates": ["commerce"] }]
+        },
+        "finance.saveStaffAchievement": {
+          "hooks": [
+            { "name": "useSaveStaffAchievementMutation", "legacyInvalidates": ["commerce"] }
+          ]
+        },
+        "finance.archiveStaffFileEntry": {
+          "hooks": [
+            { "name": "useArchiveStaffFileEntryMutation", "legacyInvalidates": ["commerce"] }
+          ]
+        }
+      }
     }
   }
 }

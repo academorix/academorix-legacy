@@ -1604,6 +1604,298 @@ export const endpointSpecs = {
       params: ["token"],
     },
   },
+  finance: {
+    /** `POST /finance/pay-runs/:id/adjustments` (finance.adjustPayRun) */
+    addPayAdjustment: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["id", "add", "remove"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `PUT /finance/pay-runs/:id/approve` (finance.approvePayRun) */
+    approvePayRun: {
+      resource: "finance",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `PUT /finance/staff/:staffId/file/:section/:entryId/archive` (finance.archiveStaffFileEntry) */
+    archiveStaffFileEntry: {
+      resource: "finance",
+      op: "action",
+      method: "PUT",
+      params: ["staffId", "section", "entryId"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/budgets` (finance.budgets) */
+    budgetsFor: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["period"],
+      key: ["finance", "budgets"],
+    },
+    /** `POST /finance/expenses/decide` (finance.decideExpenses) */
+    decideExpenses: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["approve", "ids", "note"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/expenses` (finance.expenses) */
+    expenses: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["branchId", "status"],
+      key: ["finance", "expenses"],
+    },
+    /** `GET /finance/overview` (finance.financeOverview) */
+    financeOverview: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["branchId", "from", "to"],
+      key: ["finance", "overview"],
+    },
+    /** `GET /finance/setup` (finance.financeSetup) */
+    financeSetup: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      key: ["finance", "setup"],
+    },
+    /** `PUT /finance/pay-runs/:id/paid` (finance.markPayRunPaid) */
+    markPayRunPaid: {
+      resource: "finance",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/expenses/pay` (finance.payExpenses) */
+    payExpenses: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["ids"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/pay-profiles` (finance.payProfiles) */
+    payProfiles: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      key: ["finance", "profiles"],
+    },
+    /** `GET /finance/pay-runs/:id` (finance.payRun) */
+    payRun: {
+      resource: "finance",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["finance", "run"],
+    },
+    /** `GET /finance/pay-runs` (finance.payRuns) */
+    payRuns: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      key: ["finance", "runs"],
+    },
+    /** `GET /finance/payroll/preview` (finance.payrollPreview) */
+    payrollPreview: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["month"],
+      key: ["finance", "preview"],
+    },
+    /** `POST /finance/pay-runs` (finance.preparePayRun) */
+    preparePayRun: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: ["currency", "month"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/recurring` (finance.recurringExpenses) */
+    recurringExpenses: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      key: ["finance", "recurring"],
+    },
+    /** `POST /finance/budgets` (finance.saveBudget) */
+    saveBudget: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: ["amountMinor", "branchScopeId", "categoryId", "period"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/categories` (finance.saveCategory) */
+    saveExpenseCategory: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["archived", "code", "id", "name", "vatReclaimable"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/pay-profiles` (finance.savePayProfile) */
+    savePayProfile: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: [
+        "active",
+        "allowances",
+        "assistantRateBps",
+        "bank",
+        "branchScopeId",
+        "commissionBps",
+        "currency",
+        "displayName",
+        "endsOn",
+        "id",
+        "perMatchMinor",
+        "perSessionMinor",
+        "salaryMonthlyMinor",
+        "staffId",
+        "startsOn",
+        "userId",
+        "wpsPersonId",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/recurring` (finance.saveRecurringExpense) */
+    saveRecurringExpense: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: [
+        "active",
+        "branchScopeId",
+        "cadence",
+        "categoryId",
+        "description",
+        "documentFileIds",
+        "endsOn",
+        "id",
+        "payee",
+        "startsOn",
+        "totalMinor",
+        "vatRateBps",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/staff/:staffId/achievements` (finance.saveStaffAchievement) */
+    saveStaffAchievement: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "achievedOn", "details", "id", "kind", "teamId", "title"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/staff/:staffId/benefits` (finance.saveStaffBenefit) */
+    saveStaffBenefit: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: [
+        "staffId",
+        "annualMinor",
+        "currency",
+        "id",
+        "kind",
+        "notes",
+        "provider",
+        "quantity",
+        "renewsOn",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/staff/:staffId/documents` (finance.saveStaffDocument) */
+    saveStaffDocument: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: [
+        "staffId",
+        "expiresOn",
+        "fileId",
+        "id",
+        "issuedOn",
+        "kind",
+        "numberLast4",
+        "title",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/staff/:staffId/experience` (finance.saveStaffExperience) */
+    saveStaffExperience: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "endsOn", "id", "organisation", "role", "startsOn", "summary"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `POST /finance/vendors` (finance.saveVendor) */
+    saveVendor: {
+      resource: "finance",
+      op: "action",
+      method: "POST",
+      params: ["archived", "defaultCategoryId", "documentFileIds", "id", "name", "taxNumber"],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+    /** `GET /finance/staff/:staffId/file` (finance.staffFile) */
+    staffFile: {
+      resource: "finance",
+      op: "list",
+      method: "GET",
+      params: ["staffId"],
+      key: ["finance", "staffFile"],
+    },
+    /** `POST /finance/expenses` (finance.submitExpense) */
+    submitExpense: {
+      resource: "finance",
+      op: "create",
+      method: "POST",
+      params: [
+        "branchScopeId",
+        "categoryId",
+        "currency",
+        "description",
+        "incurredOn",
+        "payee",
+        "receipt",
+        "taxInvoice",
+        "totalMinor",
+        "vatRateBps",
+      ],
+      invalidates: ["finance", "commerce"],
+      idempotent: true,
+    },
+  },
   forms: {
     /** `PUT /forms/targets/:target` (forms.assignForm) */
     assignForm: {
@@ -5331,6 +5623,18 @@ export const endpointKeys = {
   familyInvites: {
     familyInvitePreview: (token: unknown) => endpointKey(endpointSpecs.familyInvites.familyInvitePreview, { token }),
   },
+  finance: {
+    budgetsFor: (params: object = {}) => endpointKey(endpointSpecs.finance.budgetsFor, params),
+    expenses: (params: object = {}) => endpointKey(endpointSpecs.finance.expenses, params),
+    financeOverview: (params: object = {}) => endpointKey(endpointSpecs.finance.financeOverview, params),
+    financeSetup: () => endpointKey(endpointSpecs.finance.financeSetup),
+    payProfiles: () => endpointKey(endpointSpecs.finance.payProfiles),
+    payRun: (id: unknown) => endpointKey(endpointSpecs.finance.payRun, { id }),
+    payRuns: () => endpointKey(endpointSpecs.finance.payRuns),
+    payrollPreview: (month: unknown) => endpointKey(endpointSpecs.finance.payrollPreview, { month }),
+    recurringExpenses: () => endpointKey(endpointSpecs.finance.recurringExpenses),
+    staffFile: (staffId: unknown) => endpointKey(endpointSpecs.finance.staffFile, { staffId }),
+  },
   forms: {
     formDraft: (key: unknown) => endpointKey(endpointSpecs.forms.formDraft, { key }),
     publishedForm: (params: object = {}) => endpointKey(endpointSpecs.forms.publishedForm, params),
@@ -5611,6 +5915,7 @@ export const resourceRoots = {
   dataExport: ["dataExport"],
   enrollment: ["enrollment"],
   "family-invites": ["family-invites"],
+  finance: ["finance"],
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],
   goals: ["goals"],

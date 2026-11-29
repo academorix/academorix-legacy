@@ -4490,5 +4490,228 @@
     "resource": "academyAdmin",
     "invalidates": ["academyAdmin"],
     "idempotent": true
+  },
+  "finance.financeSetup": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/setup",
+    "resource": "finance"
+  },
+  "finance.expenses": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/expenses",
+    "resource": "finance"
+  },
+  "finance.recurringExpenses": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/recurring",
+    "resource": "finance"
+  },
+  "finance.payProfiles": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/pay-profiles",
+    "resource": "finance"
+  },
+  "finance.payrollPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/payroll/preview",
+    "resource": "finance"
+  },
+  "finance.payRuns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/pay-runs",
+    "resource": "finance"
+  },
+  "finance.payRun": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/pay-runs/:id",
+    "resource": "finance"
+  },
+  "finance.financeOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/overview",
+    "resource": "finance"
+  },
+  "finance.budgets": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/budgets",
+    "resource": "finance"
+  },
+  "finance.staffFile": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/finance/staff/:staffId/file",
+    "resource": "finance"
+  },
+  "finance.saveBudget": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/budgets",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.submitExpense": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/expenses",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.decideExpenses": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/expenses/decide",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.payExpenses": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/expenses/pay",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveVendor": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/vendors",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveCategory": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/categories",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveRecurringExpense": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/recurring",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.savePayProfile": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/pay-profiles",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.preparePayRun": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/pay-runs",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.adjustPayRun": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/pay-runs/:id/adjustments",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.approvePayRun": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/finance/pay-runs/:id/approve",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.markPayRunPaid": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/finance/pay-runs/:id/paid",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveStaffDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/staff/:staffId/documents",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveStaffExperience": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/staff/:staffId/experience",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveStaffBenefit": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/staff/:staffId/benefits",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.saveStaffAchievement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/finance/staff/:staffId/achievements",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
+  },
+  "finance.archiveStaffFileEntry": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/finance/staff/:staffId/file/:section/:entryId/archive",
+    "resource": "finance",
+    "invalidates": ["finance"],
+    "idempotent": true
   }
 }

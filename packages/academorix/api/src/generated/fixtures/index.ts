@@ -12,6 +12,7 @@ export * from "./competition";
 export * from "./custom-attributes";
 export * from "./enrollment";
 export * from "./family-invites";
+export * from "./finance";
 export * from "./forms";
 export * from "./gate-credentials";
 export * from "./goals";

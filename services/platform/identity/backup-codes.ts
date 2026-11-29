@@ -1,4 +1,5 @@
 import { uuidv7 } from "@academorix/db";
+import type { Transaction } from "encore.dev/storage/sqldb";
 
 import {
   backupCodeHash,
@@ -41,25 +42,38 @@ export async function issueBackupCodes(
   userUuid: string,
   opts: { pending?: boolean } = {},
 ): Promise<string[]> {
+  const tx = await db.begin();
+  try {
+    const codes = await issueBackupCodesIn(tx, userUuid, opts);
+    await tx.commit();
+    return codes;
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
+}
+
+/**
+ * `issueBackupCodes` inside the caller's transaction (ACA-2707 D4: a factor turned on spends the
+ * approved recovery and issues the codes in ONE transaction, operator-recovery-store.ts).
+ */
+export async function issueBackupCodesIn(
+  tx: Transaction,
+  userUuid: string,
+  opts: { pending?: boolean } = {},
+): Promise<string[]> {
   const pending = opts.pending === true;
   const codes = generateBackupCodes();
   const batch = uuidv7();
   const k = key();
-  const tx = await db.begin();
-  try {
-    if (pending) await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid} AND pending`;
-    else await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid}`;
-    for (const code of codes) {
-      const canonical = normalizeBackupCode(code) ?? "";
-      await tx.exec`
-        INSERT INTO backup_codes (id, user_id, code_hash, batch_id, pending)
-        VALUES (${uuidv7()}, ${userUuid}, ${backupCodeHash(userUuid, canonical, k)}, ${batch},
-                ${pending})`;
-    }
-    await tx.commit();
-  } catch (e) {
-    await tx.rollback();
-    throw e;
+  if (pending) await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid} AND pending`;
+  else await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid}`;
+  for (const code of codes) {
+    const canonical = normalizeBackupCode(code) ?? "";
+    await tx.exec`
+      INSERT INTO backup_codes (id, user_id, code_hash, batch_id, pending)
+      VALUES (${uuidv7()}, ${userUuid}, ${backupCodeHash(userUuid, canonical, k)}, ${batch},
+              ${pending})`;
   }
   return codes;
 }
@@ -72,13 +86,7 @@ export async function issueBackupCodes(
 export async function activatePendingBackupCodes(userUuid: string): Promise<number> {
   const tx = await db.begin();
   try {
-    const waiting = await tx.queryRow<{ n: number }>`
-      SELECT count(*)::int AS n FROM backup_codes WHERE user_id = ${userUuid} AND pending`;
-    const n = waiting?.n ?? 0;
-    if (n > 0) {
-      await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid} AND NOT pending`;
-      await tx.exec`UPDATE backup_codes SET pending = false WHERE user_id = ${userUuid} AND pending`;
-    }
+    const n = await activatePendingBackupCodesIn(tx, userUuid);
     await tx.commit();
     return n;
   } catch (e) {
@@ -87,9 +95,32 @@ export async function activatePendingBackupCodes(userUuid: string): Promise<numb
   }
 }
 
+/** `activatePendingBackupCodes` inside the caller's transaction. */
+export async function activatePendingBackupCodesIn(
+  tx: Transaction,
+  userUuid: string,
+): Promise<number> {
+  const waiting = await tx.queryRow<{ n: number }>`
+    SELECT count(*)::int AS n FROM backup_codes WHERE user_id = ${userUuid} AND pending`;
+  const n = waiting?.n ?? 0;
+  if (n > 0) {
+    await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid} AND NOT pending`;
+    await tx.exec`UPDATE backup_codes SET pending = false WHERE user_id = ${userUuid} AND pending`;
+  }
+  return n;
+}
+
 /** How many usable codes the account has left (pending ones are not counted: they prove nothing). */
 export async function unusedBackupCodes(userUuid: string): Promise<number> {
   const row = await db.queryRow<{ n: number }>`
+    SELECT count(*)::int AS n FROM backup_codes
+    WHERE user_id = ${userUuid} AND used_at IS NULL AND NOT pending`;
+  return row?.n ?? 0;
+}
+
+/** `unusedBackupCodes` inside the caller's transaction. */
+export async function unusedBackupCodesIn(tx: Transaction, userUuid: string): Promise<number> {
+  const row = await tx.queryRow<{ n: number }>`
     SELECT count(*)::int AS n FROM backup_codes
     WHERE user_id = ${userUuid} AND used_at IS NULL AND NOT pending`;
   return row?.n ?? 0;

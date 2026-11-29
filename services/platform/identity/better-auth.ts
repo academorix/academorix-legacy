@@ -77,6 +77,7 @@ import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
 import { FACTOR_LOCKOUT } from "./backup-code-rule";
 import { backupCodesPlugin } from "./backup-codes-plugin";
+import { dropStaleTotpSetUp } from "./operator-recovery-store";
 import { sessionLockPlugin } from "./session-lock-plugin";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
@@ -437,6 +438,18 @@ function create(
             await noteSignIn(session);
             // A sign-in with the typed code retires the address's links (a link sign-in retires nothing).
             await retireSibling(session.userId, ctx?.path);
+            // ACA-2707 D4: the next sign-in after an approved operator recovery (and any operator's
+            // new session) drops an authenticator set-up started and never confirmed, so a first code
+            // can only turn on one made in this session, with its backup codes. Not for the session an
+            // authenticator's own first code makes: that IS the set-up being turned on. A failure here
+            // leaves the set-up in place; its first code then still ends with new codes
+            // (backup-codes-plugin.ts), so it never blocks the sign-in.
+            if (ctx?.path !== "/two-factor/verify-totp")
+              await dropStaleTotpSetUp(session.userId, session.createdAt).catch((e: unknown) =>
+                warn("stale authenticator set-up not dropped", {
+                  error: e instanceof Error ? e.name : "error",
+                }),
+              );
             // Sign-in by realm, step f: how the session was made (sign-in-method.ts).
             await recordSecurityEvent({
               action: "sign_in.succeeded",

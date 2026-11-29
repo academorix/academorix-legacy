@@ -11,9 +11,11 @@
  *      the last few minutes on their own session; the requester can never approve their own request,
  *      and an operator without `platform_config` or without a fresh factor is refused;
  *   3. the approval lets the requester's NEXT sign-in (a session made after the approval) enrol a
- *      new passkey or authenticator app, once, within RECOVERY_USABLE_MS; that enrolment issues new
- *      backup codes. The approval itself stamps no factor on any session and grants no operator
- *      authority: Ops opens only after the new factor is really proved.
+ *      new passkey or authenticator app, once, within RECOVERY_USABLE_MS (24 hours from the
+ *      approval); that enrolment issues new backup codes in the same transaction that spends the
+ *      approval. The approval opens only RECOVERY_ENROL_PATHS (deny by default): nothing that reads
+ *      back, re-keys, turns off or removes a factor. It stamps no factor on any session and grants
+ *      no operator authority: Ops opens only after the new factor is really proved.
  *
  * A request never ends by itself without a trace: a pending one waits until an operator decides it
  * (approve or decline, both recorded), and an approval that was not used lapses at `usable_until`,
@@ -22,8 +24,43 @@
 
 /** No approval before the request is this old. */
 export const RECOVERY_WAIT_MS = 24 * 60 * 60_000;
-/** An approval may be used (one enrolment) for this long after it was given. */
-export const RECOVERY_USABLE_MS = 7 * 24 * 60 * 60_000;
+/**
+ * An approval may be used (one enrolment) for this long after it was given: 24 hours (ACA-2707 D4),
+ * a constant like the wait, so no setting can lengthen it.
+ */
+export const RECOVERY_USABLE_MS = 24 * 60 * 60_000;
+
+/**
+ * The only Better Auth routes an approved recovery opens (ACA-2707 D4, deny by default): starting a
+ * NEW authenticator set-up (`/two-factor/enable` makes a new secret and never returns the one an
+ * account has; Better Auth refuses it outright while an authenticator is on) and registering a
+ * passkey. Every other factor or account route needs a proved factor, whatever the recovery says:
+ * `/two-factor/get-totp-uri` returns the account's EXISTING secret, so it is never one of these.
+ * A new path here is a security decision: operator-recovery-rule.test.ts pins this list exactly.
+ */
+export const RECOVERY_ENROL_PATHS: readonly string[] = [
+  "/two-factor/enable",
+  "/passkey/generate-register-options",
+  "/passkey/verify-registration",
+];
+
+/**
+ * The first code of the set-up a recovery session started (`/two-factor/verify-totp` while two-step
+ * is still off): it turns on the NEW secret from `/two-factor/enable`, never an older one (a set-up
+ * left unconfirmed is dropped when the recovery session starts, operator-recovery-store.ts). For an
+ * authenticator already on it is a code check, not enrolment, and a recovery adds nothing to it.
+ */
+export const RECOVERY_CONFIRM_PATH = "/two-factor/verify-totp";
+
+/** Pure: may an approved recovery count for this route (and, for the first code, this state)? */
+export function recoveryCovers(
+  path: string | null | undefined,
+  opts: { twoStepOn?: boolean } = {},
+): boolean {
+  if (typeof path !== "string") return false;
+  if (path === RECOVERY_CONFIRM_PATH) return opts.twoStepOn === false;
+  return RECOVERY_ENROL_PATHS.includes(path);
+}
 
 /** Spelled out (Encore's API parser reads this type in the request views). */
 export type RecoveryStatus = "pending" | "approved" | "declined" | "used" | "lapsed";

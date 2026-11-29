@@ -5,17 +5,16 @@ import { expireCookie, setSessionCookie } from "better-auth/cookies";
 
 import { enrolAllowed, regenerateAllowed } from "./backup-code-rule";
 import {
-  activatePendingBackupCodes,
   consumeBackupCode,
   factorCodesLocked,
   issueBackupCodes,
   recordFactorFailure,
   resetFactorFailures,
-  unusedBackupCodes,
 } from "./backup-codes";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
-import { spendApprovedRecoveries, usableRecoveryFor } from "./operator-recovery-store";
+import { noteTotpTurningOn, settleFactorOn, usableRecoveryFor } from "./operator-recovery-store";
+import { sessionRows } from "./operator-sign-in";
 import { recordSecurityEvent } from "./security-events-store";
 
 /*
@@ -48,6 +47,13 @@ import { recordSecurityEvent } from "./security-events-store";
  *        Enrolment therefore cannot finish without the codes being issued, and Ops shows them
  *        before the gate opens. Either way any approved operator recovery is spent then, by the
  *        account (not by the request's session, which the authenticator's first code replaces).
+ *
+ *        ACA-2707 D4: the request that turns a factor on spends the recovery, records
+ *        `operator_recovery.used` and makes the account's codes in ONE transaction
+ *        (operator-recovery-store.ts `settleFactorOn`; two at once: exactly one spends). For an
+ *        authenticator, "turned on" is THIS request finding two-step off (noted before the route)
+ *        and leaving it on, never "pending codes exist": a set-up whose pending codes are gone (an
+ *        older set-up) still ends with new codes, in the first code's answer.
  *
  * Better Auth's twoFactor is configured to make no codes of its own (better-auth.ts), and its older
  * stored codes are never accepted: the routes above never reach its handlers.
@@ -289,6 +295,16 @@ export function backupCodesPlugin() {
           }),
         },
         {
+          // ACA-2707 D4: note, for every session the request names, that two-step is off and a
+          // set-up waits, so the after-hook knows THIS request turned it on (Better Auth replaces
+          // the session and marks the set-up verified, so nothing afterwards shows the state before).
+          // Every session: the Bearer one is swapped in only after the before-hooks.
+          matcher: (ctx) => ctx.path === "/two-factor/verify-totp",
+          handler: createAuthMiddleware(async (ctx) => {
+            for (const s of await sessionRows(ctx)) await noteTotpTurningOn(s.userId);
+          }),
+        },
+        {
           matcher: (ctx) => ENROL_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
             const s = await sessionFacts(ctx);
@@ -325,43 +341,36 @@ export function backupCodesPlugin() {
           }),
         },
         {
-          // The authenticator's first code turns it on: the codes shown at the set-up become the
-          // account's codes, and any approved recovery is spent. Keyed by the ACCOUNT the route
-          // answered for, never by the request's session: turning two-step on makes Better Auth
-          // replace that session (ACA-2707 D2), so the old one is gone by now.
+          // The authenticator's first code turns it on (ACA-2707 D4): keyed on THIS request having
+          // turned two-step on (noted as off before the route, on now), never on pending rows. In
+          // one transaction: any approved recovery is spent and recorded, and the set-up's pending
+          // codes become the account's codes, or, with none pending (an older set-up), ten new
+          // codes are made and go into this answer. Keyed by the ACCOUNT the route answered for:
+          // turning two-step on makes Better Auth replace the request's session (D2).
           matcher: (ctx) => ctx.path === "/two-factor/verify-totp",
           handler: createAuthMiddleware(async (ctx) => {
-            if (!succeeded(ctx.context.returned)) return;
+            const returned: unknown = ctx.context.returned;
+            if (!succeeded(returned)) return;
             const userUuid = await answeredUserOf(ctx);
             if (!userUuid) return;
-            const activated = await activatePendingBackupCodes(userUuid);
-            if (activated === 0) return; // a code for an app already on: nothing was enrolled
-            const recovered = await spendApprovedRecoveries(userUuid, "totp");
-            await recordSecurityEvent({
-              action: "backup_codes.issued",
-              actorId: toPublicId("user", userUuid),
-              details: { via: recovered.length > 0 ? "recovery" : "enrol_totp", count: activated },
-            });
+            const settled = await settleFactorOn(userUuid, "totp");
+            if (!settled?.codes) return; // nothing enrolled, or the set-up's codes were shown already
+            return ctx.json({ ...returned, backupCodes: settled.codes });
           }),
         },
         {
-          // A passkey is on from its registration: any approved recovery is spent now (by account),
-          // and the answer carries new codes when the account has none left or it came in through
-          // recovery.
+          // A passkey is on from its registration: in one transaction any approved recovery is
+          // spent (by account) and recorded, and new codes are made, carried by this answer, when
+          // the account has none left or it came in through recovery.
           matcher: (ctx) => ctx.path === "/passkey/verify-registration",
           handler: createAuthMiddleware(async (ctx) => {
             const returned: unknown = ctx.context.returned;
             if (!succeeded(returned)) return;
             const userUuid = await answeredUserOf(ctx);
             if (!userUuid) return;
-            const recovered = await spendApprovedRecoveries(userUuid, "passkey");
-            const issue = recovered.length > 0 || (await unusedBackupCodes(userUuid)) === 0;
-            if (!issue) return;
-            const codes = await issueAfterEnrol(
-              userUuid,
-              recovered.length > 0 ? "recovery" : "enrol_passkey",
-            );
-            return ctx.json({ ...returned, backupCodes: codes });
+            const settled = await settleFactorOn(userUuid, "passkey");
+            if (!settled?.codes) return;
+            return ctx.json({ ...returned, backupCodes: settled.codes });
           }),
         },
       ],

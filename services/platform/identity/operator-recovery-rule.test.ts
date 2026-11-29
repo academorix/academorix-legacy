@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  RECOVERY_CONFIRM_PATH,
+  RECOVERY_ENROL_PATHS,
   RECOVERY_USABLE_MS,
   RECOVERY_WAIT_MS,
+  recoveryCovers,
   recoveryDecisionVerdict,
   recoveryLetsSessionEnrol,
   recoveryStatusNow,
@@ -24,9 +27,28 @@ const base = {
 };
 
 describe("the waiting period and the window", () => {
-  it("waits 24 hours (a constant: no setting can shorten it) and lets an approval be used for 7 days", () => {
+  it("waits 24 hours (a constant: no setting can shorten it) and lets an approval be used for 24 hours", () => {
     expect(RECOVERY_WAIT_MS).toBe(24 * 3_600_000);
-    expect(RECOVERY_USABLE_MS).toBe(7 * 24 * 3_600_000);
+    expect(RECOVERY_USABLE_MS).toBe(24 * 3_600_000);
+  });
+
+  it("an approval stops counting 24 hours after it was given (ACA-2707 D4)", () => {
+    const decided = Date.parse("2026-11-28T10:00:00Z");
+    const usableUntil = new Date(decided + RECOVERY_USABLE_MS);
+    const at = (ms: number) =>
+      recoveryLetsSessionEnrol({
+        status: "approved",
+        decidedAt: new Date(decided),
+        usableUntil,
+        sessionCreatedAt: new Date(decided + 60_000),
+        now: ms,
+      });
+    expect(at(decided + 23 * 3_600_000)).toBe(true);
+    expect(at(decided + 24 * 3_600_000)).toBe(false);
+    expect(at(decided + 7 * 24 * 3_600_000 - 1)).toBe(false);
+    expect(
+      recoveryStatusNow({ status: "approved", usableUntil, now: decided + 24 * 3_600_000 }),
+    ).toBe("lapsed");
   });
 });
 
@@ -125,5 +147,56 @@ describe("what an approval allows", () => {
   it("reads an unknown stored status as lapsed (fail closed)", () => {
     expect(recoveryStatusOf("approved")).toBe("approved");
     expect(recoveryStatusOf("whatever")).toBe("lapsed");
+  });
+});
+
+describe("which routes an approval opens (ACA-2707 D4: deny by default)", () => {
+  it("is exactly a new authenticator set-up and a passkey registration (a new path here is a security decision)", () => {
+    expect([...RECOVERY_ENROL_PATHS]).toEqual([
+      "/two-factor/enable",
+      "/passkey/generate-register-options",
+      "/passkey/verify-registration",
+    ]);
+    expect(RECOVERY_CONFIRM_PATH).toBe("/two-factor/verify-totp");
+  });
+
+  it("never opens a route that reads back, re-keys, turns off or removes a factor, or changes the account", () => {
+    const closed = [
+      "/two-factor/get-totp-uri",
+      "/two-factor/generate-backup-codes",
+      "/two-factor/view-backup-codes",
+      "/two-factor/verify-backup-code",
+      "/two-factor/disable",
+      "/two-factor/send-otp",
+      "/two-factor/verify-otp",
+      "/totp/generate",
+      "/passkey/delete-passkey",
+      "/passkey/update-passkey",
+      "/passkey/list-user-passkeys",
+      "/revoke-session",
+      "/revoke-sessions",
+      "/revoke-other-sessions",
+      "/change-email",
+      "/update-user",
+      "/link-social",
+      "/unlink-account",
+      "/delete-user",
+      "/phone-number/verify",
+      "",
+    ];
+    for (const path of closed) {
+      expect(recoveryCovers(path)).toBe(false);
+      expect(recoveryCovers(path, { twoStepOn: false })).toBe(false);
+      expect(recoveryCovers(path, { twoStepOn: true })).toBe(false);
+    }
+    expect(recoveryCovers(null)).toBe(false);
+    expect(recoveryCovers(undefined)).toBe(false);
+  });
+
+  it("opens the enrol routes, and the first code only while two-step is off (unknown: closed)", () => {
+    for (const path of RECOVERY_ENROL_PATHS) expect(recoveryCovers(path)).toBe(true);
+    expect(recoveryCovers(RECOVERY_CONFIRM_PATH, { twoStepOn: false })).toBe(true);
+    expect(recoveryCovers(RECOVERY_CONFIRM_PATH, { twoStepOn: true })).toBe(false);
+    expect(recoveryCovers(RECOVERY_CONFIRM_PATH)).toBe(false);
   });
 });

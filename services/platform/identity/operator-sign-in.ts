@@ -26,6 +26,7 @@ import {
 } from "../../lib/rate-limit";
 import { db } from "./db";
 import { failureCode, holdToFloor, raceToFloor } from "./equal-timing";
+import { recoveryCovers } from "./operator-recovery-rule";
 import { usableRecoveryFor } from "./operator-recovery-store";
 import { sendAuthEmail } from "./mailer";
 import { authSecret } from "./secrets";
@@ -64,6 +65,12 @@ import { codeHash, same, sha256, verifyEmailCode } from "./verify-email-code";
  *   The first authenticator code (`/two-factor/verify-totp` while two-step is off) is judged like
  *   enrolment too, and `get-totp-uri` is an enrolment route: a set-up started inside an invite
  *   window cannot be read back or finished after it lapsed.
+ *
+ *   An approved operator recovery (ACA-2707) counts only on `RECOVERY_ENROL_PATHS`
+ *   (operator-recovery-rule.ts: `/two-factor/enable`, which makes a NEW secret, and the passkey
+ *   registration routes) and on the first code of that new set-up. Never on `get-totp-uri`, which
+ *   returns the account's EXISTING secret, nor on any route that re-keys, turns off or removes a
+ *   factor or changes the account (`recoveryCovers`, deny by default).
  *
  *   Factor-bound routes (`FACTOR_BOUND_PATHS`, ACA-2432): two-factor runs with
  *   `allowPasswordless`, so for an account with no password the routes that reveal or replace
@@ -480,9 +487,12 @@ export async function passwordlessFactorAllowed(userUuid: string): Promise<boole
 }
 
 /**
- * Better Auth routes that start or finish adding a second factor to the signed-in account.
+ * Better Auth routes that start or finish adding a second factor to the signed-in account, judged by
+ * the enrolment answer (a proved factor, or an invited operator with no factor yet).
  * `get-totp-uri` is here too (ACA-2432): it returns the secret of an authenticator set-up that was
- * started and never confirmed, which the first code would then turn on. Ops never calls it.
+ * started and never confirmed, which the first code would then turn on. Ops never calls it. For an
+ * account whose authenticator is ON it returns that live secret, so an approved recovery never
+ * counts for it: recovery counts only where `recoveryCovers` says (ACA-2707 D4).
  */
 export const ENROL_START_PATHS: readonly string[] = [
   "/two-factor/enable",
@@ -560,7 +570,11 @@ export async function enrolmentDecisionFor(
     secondFactor?: string | null;
     createdAt?: Date | string;
   },
-  /** ACA-2707: an approved recovery counts (the enrolment routes only, never account changes). */
+  /**
+   * ACA-2707: an approved recovery may count. Callers pass `recoveryCovers(path)` (a new set-up or
+   * a passkey registration, operator-recovery-rule.ts), never `true` for a route that reads back,
+   * re-keys or removes a factor or changes the account.
+   */
   opts: { recovery?: boolean } = {},
 ): Promise<EnrolmentDecision> {
   let roster: { operator: boolean; enrolUntil: string | null };
@@ -631,7 +645,12 @@ const bearerToken = (c: GenericEndpointContext): string | null =>
     c.context.secret,
   );
 
-type SessionRow = { id: string; userId: string; secondFactor: string | null; createdAt: Date };
+export type SessionRow = {
+  id: string;
+  userId: string;
+  secondFactor: string | null;
+  createdAt: Date;
+};
 
 /**
  * The session the library itself verified for this request (a cookie, or a Bearer token its plugin turned into
@@ -680,7 +699,7 @@ const lookupFailed = () =>
  * would let a harmless cookie session vouch for someone else's Bearer session: each guard refuses if any is refused.
  * Empty when the request names no session (Better Auth answers "no session" itself).
  */
-async function sessionRows(c: GenericEndpointContext): Promise<SessionRow[]> {
+export async function sessionRows(c: GenericEndpointContext): Promise<SessionRow[]> {
   const rows: SessionRow[] = [];
   // Strict (ACA-777): a cookie lookup that fails refuses instead of passing as "no session".
   const verified = await verifiedSessionRow(c, true);
@@ -902,9 +921,12 @@ export function operatorSignInPlugin(opts: {
         {
           matcher: (ctx) => ENROL_START_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
+            // ACA-2707 D4: an approved recovery counts for a NEW set-up and a passkey registration
+            // only; `get-totp-uri` (the account's existing secret) always needs the enrolment answer.
+            const recovery = recoveryCovers(ctx.path);
             // Every session the request names (none: Better Auth answers "no session" itself).
             for (const s of await sessionRows(ctx)) {
-              if ((await enrolmentDecisionFor(s, { recovery: true })) === "allow") continue;
+              if ((await enrolmentDecisionFor(s, { recovery })) === "allow") continue;
               throw new AuthAPIError("FORBIDDEN", {
                 code: "OPERATOR_ENROLMENT_NOT_INVITED",
                 message:
@@ -922,7 +944,11 @@ export function operatorSignInPlugin(opts: {
             // Every session the request names (none: a sign-in's own verify step, no session yet).
             for (const s of await sessionRows(ctx)) {
               if ((await factorsOf(s.userId)).totp) continue;
-              if ((await enrolmentDecisionFor(s, { recovery: true })) === "allow") continue;
+              // Two-step is off here: the first code of a set-up, which a recovery may finish (the
+              // set-up is the new one from `/two-factor/enable`; a stale one was dropped when the
+              // recovery session started, operator-recovery-store.ts `dropStaleTotpSetUp`).
+              const recovery = recoveryCovers(ctx.path, { twoStepOn: false });
+              if ((await enrolmentDecisionFor(s, { recovery })) === "allow") continue;
               throw new AuthAPIError("FORBIDDEN", {
                 code: "OPERATOR_ENROLMENT_NOT_INVITED",
                 message:
@@ -949,11 +975,13 @@ export function operatorSignInPlugin(opts: {
                 hasFactor,
                 sessionFactor: s.secondFactor,
               });
-              // ACA-2707: the next sign-in after an approved recovery enrols a new factor (the
-              // enrolment routes only; nothing is read back, turned off or removed this way).
+              // ACA-2707 D4: the next sign-in after an approved recovery may start a NEW
+              // authenticator set-up or register a passkey (`recoveryCovers`), nothing else: the
+              // existing secret (`get-totp-uri`), the backup codes, turning two-step off and
+              // removing or renaming a passkey still need a proved factor.
               const recovered =
                 decision !== "allow" &&
-                ENROL_START_PATHS.includes(ctx.path ?? "") &&
+                recoveryCovers(ctx.path) &&
                 (await usableRecoveryFor(s.userId, s.createdAt)) !== null;
               if (decision !== "allow" && !recovered)
                 throw new AuthAPIError("FORBIDDEN", {

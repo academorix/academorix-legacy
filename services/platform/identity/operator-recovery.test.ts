@@ -10,8 +10,13 @@ import { authAs, idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
-import { RECOVERY_WAIT_MS } from "./operator-recovery-rule";
-import { spendApprovedRecoveries, usableRecoveryFor } from "./operator-recovery-store";
+import { RECOVERY_USABLE_MS, RECOVERY_WAIT_MS } from "./operator-recovery-rule";
+import {
+  noteTotpTurningOn,
+  settleFactorOn,
+  spendApprovedRecoveries,
+  usableRecoveryFor,
+} from "./operator-recovery-store";
 
 /*
  * ACA-2707: operator recovery end to end (identity/operator-recovery.ts with the Support Service's
@@ -441,5 +446,175 @@ describe("operator recovery", () => {
     expect(
       (await identity.myOperatorRecovery({ authData: old.next.authData })).request?.status,
     ).toBe("lapsed");
+  });
+
+  // --- ACA-2707 D4 -------------------------------------------------------------------------------
+
+  /** Turn the account's authenticator on directly (as an enrolled operator's would be). */
+  async function totpOn(uuid: string) {
+    await db.exec`INSERT INTO "twoFactor" (id, secret, "backupCodes", "userId", verified)
+      VALUES (${`tf-${uuid}`}, ${"not-a-real-secret"}, ${""}, ${uuid}, true)`;
+    await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${uuid}`;
+  }
+
+  const setUpOf = async (uuid: string) =>
+    db.queryRow<{ verified: boolean | null }>`
+      SELECT verified FROM "twoFactor" WHERE "userId" = ${uuid}`;
+
+  const pendingCodes = async (uuid: string) =>
+    (
+      await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM backup_codes WHERE user_id = ${uuid} AND pending`
+    )?.n ?? 0;
+
+  const eventsOf = async (action: string, actor: string) =>
+    db.queryAll<{ details: unknown }>`
+      SELECT details FROM security_events WHERE action = ${action} AND actor_id = ${actor}`;
+
+  it("D4: an approval is usable for 24 hours from the approval, not 7 days", async () => {
+    const { req } = await approvedRequester("rec24h", "Hal Hours");
+    const row = await db.queryRow<{ decided_at: Date; usable_until: Date }>`
+      SELECT decided_at, usable_until FROM operator_recovery_requests WHERE id = ${req.id}::uuid`;
+    const window = (row?.usable_until.getTime() ?? 0) - (row?.decided_at.getTime() ?? 0);
+    expect(Math.abs(window - 24 * 3_600_000)).toBeLessThan(60_000);
+    expect(RECOVERY_USABLE_MS).toBe(24 * 3_600_000);
+  });
+
+  it("D4: get-totp-uri is refused (403) for an approved-recovery session on an account whose authenticator is on", async () => {
+    const who = await operatorAccount("rectotpon", ["support"], "Uri Existing");
+    await totpOn(who.uuid);
+    const asking = await linkSession(who.uuid);
+    const req = await identity.requestOperatorRecovery(
+      { idempotencyKey: idem() },
+      { authData: asking.authData },
+    );
+    await endWait(req.id);
+    expect(await decide(req.id, "approve", operatorAuth(approver))).toEqual({ status: "approved" });
+    const next = await linkSession(who.uuid);
+    expect((await identity.myOperatorRecovery({ authData: next.authData })).canEnrolNow).toBe(true);
+
+    // The existing secret is never read back through a recovery.
+    const uri = await callWith("getTOTPURI", {}, next.headers);
+    expect(uri.status).toBe(403);
+    expect(JSON.stringify(await uri.json())).not.toContain("otpauth");
+    // Nor re-keyed: Better Auth refuses a new set-up while an authenticator is on.
+    expect((await callWith("enableTwoFactor", {}, next.headers)).status).toBe(400);
+    // The backup codes, turning two-step off and the account stay closed too.
+    expect((await callWith("generateBackupCodes", {}, next.headers)).status).toBe(403);
+    expect((await callWith("disableTwoFactor", {}, next.headers)).status).toBe(403);
+    expect((await call("revokeOtherSessions", next.headers)).status).toBe(403);
+    // What a recovery does open: a passkey registration.
+    expect((await call("generatePasskeyRegistrationOptions", next.headers)).status).toBe(200);
+    // Nothing above spent the approval.
+    expect(await statusOf(req.id)).toBe("approved");
+  });
+
+  it("D4: a set-up whose pending codes are gone, turned on through recovery, issues codes, spends the approval and records it", async () => {
+    const { who, req, next } = await approvedRequester("recstale", "Sue Stale");
+    const enable = await callWith("enableTwoFactor", {}, next.headers);
+    expect(enable.status).toBe(200);
+    const enabled: unknown = await enable.json();
+    const secret = new URL(String(fieldOf(enabled, "totpURI"))).searchParams.get("secret") ?? "";
+    // An older set-up: its pending codes are gone (made before pending codes existed, or lost).
+    await db.exec`DELETE FROM backup_codes WHERE user_id = ${who.uuid} AND pending`;
+    expect(await pendingCodes(who.uuid)).toBe(0);
+
+    const verify = await callWith("verifyTOTP", { code: totpNow(secret) }, next.headers);
+    expect(verify.status).toBe(200);
+    // Keyed on "this request turned two-step on", not on pending rows: new codes in the answer.
+    const codes = stringsOf(fieldOf(await verify.json(), "backupCodes"));
+    expect(codes).toHaveLength(10);
+    expect(await statusOf(req.id)).toBe("used");
+    const used = await db.queryAll<{ details: unknown }>`
+      SELECT details FROM security_events
+      WHERE action = 'operator_recovery.used' AND details->>'request' = ${req.id}`;
+    expect(used.map((e) => fieldOf(e.details, "factor"))).toEqual(["totp"]);
+    const issued = await eventsOf("backup_codes.issued", who.userId);
+    expect(issued.map((e) => fieldOf(e.details, "via"))).toEqual(["recovery"]);
+
+    // The codes in that answer are the account's codes.
+    const later = await linkSession(who.uuid);
+    await identity.stepUp(
+      { idempotencyKey: idem(), code: codes[0] ?? "" },
+      { authData: later.authData },
+    );
+    expect((await resolveAuth({ authorization: `Bearer ${later.token}` })).secondFactor).toBe(
+      "backup_code",
+    );
+  });
+
+  it("D4: the next sign-in after an approval drops a set-up left unconfirmed, so it can't be turned on without codes", async () => {
+    const { who, req, next } = await approvedRequester("recdrop", "Dot Dropped");
+    const enable = await callWith("enableTwoFactor", {}, next.headers);
+    expect(enable.status).toBe(200);
+    const secret =
+      new URL(String(fieldOf(await enable.json(), "totpURI"))).searchParams.get("secret") ?? "";
+    expect((await setUpOf(who.uuid))?.verified).toBe(false);
+    expect(await pendingCodes(who.uuid)).toBe(10);
+
+    // A new recovery session starts: the unconfirmed set-up and its pending codes are gone.
+    const again = await linkSession(who.uuid);
+    expect(await setUpOf(who.uuid)).toBeNull();
+    expect(await pendingCodes(who.uuid)).toBe(0);
+    // Its first code turns nothing on; the approval stays usable for a fresh set-up.
+    const verify = await callWith("verifyTOTP", { code: totpNow(secret) }, again.headers);
+    expect(verify.status).toBe(400);
+    const on = await db.queryRow<{ on: boolean | null }>`
+      SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${who.uuid}`;
+    expect(on?.on ?? false).toBe(false);
+    expect(await statusOf(req.id)).toBe("approved");
+  });
+
+  it("D4: an invited operator's new session drops a stale set-up too", async () => {
+    // devAddOperator puts them on the roster, invited (no factor yet, inside the window).
+    const invited = await operatorAccount("recinvstale", ["support"], "Ivy Invited");
+    const first = await linkSession(invited.uuid);
+    const enable = await callWith("enableTwoFactor", {}, first.headers);
+    expect(enable.status).toBe(200);
+    const secret =
+      new URL(String(fieldOf(await enable.json(), "totpURI"))).searchParams.get("secret") ?? "";
+    await linkSession(invited.uuid);
+    expect(await setUpOf(invited.uuid)).toBeNull();
+    expect(await pendingCodes(invited.uuid)).toBe(0);
+    expect((await callWith("verifyTOTP", { code: totpNow(secret) }, first.headers)).status).toBe(
+      400,
+    );
+  });
+
+  it("D4: two requests turning a passkey on at once spend the approval exactly once, codes once", async () => {
+    const { who, req } = await approvedRequester("recrace", "Ray Race");
+    const both = await Promise.all([
+      settleFactorOn(who.uuid, "passkey"),
+      settleFactorOn(who.uuid, "passkey"),
+    ]);
+    expect(both.map((r) => r?.recovered.length ?? 0).sort()).toEqual([0, 1]);
+    expect(both.filter((r) => r?.codes).map((r) => r?.codes?.length)).toEqual([10]);
+    expect(await statusOf(req.id)).toBe("used");
+    const used = await db.queryAll<{ id: string }>`
+      SELECT id FROM security_events
+      WHERE action = 'operator_recovery.used' AND details->>'request' = ${req.id}`;
+    expect(used).toHaveLength(1);
+    expect(await eventsOf("backup_codes.issued", who.userId)).toHaveLength(1);
+  });
+
+  it("D4: two first codes at once settle once (the turning-on note is claimed by one)", async () => {
+    const { who, req, next } = await approvedRequester("recrace2", "Ria Race");
+    expect((await callWith("enableTwoFactor", {}, next.headers)).status).toBe(200);
+    // Both requests found two-step off before the route ...
+    await noteTotpTurningOn(who.uuid);
+    await noteTotpTurningOn(who.uuid);
+    // ... and the route turned it on (what Better Auth does with a right first code).
+    await db.exec`UPDATE "twoFactor" SET verified = true WHERE "userId" = ${who.uuid}`;
+    await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${who.uuid}`;
+    const both = await Promise.all([
+      settleFactorOn(who.uuid, "totp"),
+      settleFactorOn(who.uuid, "totp"),
+    ]);
+    const settled = both.filter((r) => r !== null);
+    expect(settled).toHaveLength(1);
+    expect(settled[0]).toMatchObject({ recovered: [req.id], activated: 10, codes: null });
+    expect(await statusOf(req.id)).toBe("used");
+    // A later code for the authenticator (now on) settles nothing.
+    expect(await settleFactorOn(who.uuid, "totp")).toBeNull();
   });
 });

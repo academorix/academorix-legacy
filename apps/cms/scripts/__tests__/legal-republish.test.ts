@@ -1,7 +1,7 @@
 /**
  * The legal republish's mapping, offline (no network, no token): `jiti scripts/__tests__/legal-republish.test.ts`
  * (part of `pnpm --filter @academorix/cms test`). It builds the 18 documents from the repo as
- * the command does (`./republish-legal-from-repo.ts`) and checks what they hold, the per-field
+ * the command does (`../republish-legal-from-repo.ts`) and checks what they hold, the per-field
  * diff and the transaction the write would commit.
  */
 import assert from "node:assert/strict";

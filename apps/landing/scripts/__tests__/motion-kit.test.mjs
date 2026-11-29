@@ -202,7 +202,7 @@ describe("the kit's one entry", () => {
     assert.match(entry, /export \* from "\.\/motion-tokens"/);
   });
   it("Presence's CSS reads the tokens, never a typed time", () => {
-    const css = readFileSync(join(KIT, "..", "..", "..", "styles", "land", "motion.css"), "utf8");
+    const css = readFileSync(join(KIT, "../../../styles/land/motion.css"), "utf8");
     const at = css.indexOf(".mk-presence {");
     assert.ok(at > 0, "no .mk-presence block");
     const block = css.slice(at, css.indexOf(".mk-presence-in", at));

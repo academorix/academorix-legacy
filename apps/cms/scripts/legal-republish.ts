@@ -2,7 +2,7 @@
  * The legal republish, without the network: which documents it writes, what each one must hold,
  * how that differs from the live copy, and the mutations that bring the live copy in line. The
  * command (`./republish-legal-from-repo.ts`, run by the owner) reads the dataset and commits; this
- * module only computes, so `./legal-republish.test.ts` checks it offline.
+ * module only computes, so `./__tests__/legal-republish.test.ts` checks it offline.
  *
  * Why it exists: the site never serves a legal document or the /legal index from the dataset
  * (`apps/landing/src/constants/marketing/content/legal-pin.ts`), so the dataset's copies stay stale until someone

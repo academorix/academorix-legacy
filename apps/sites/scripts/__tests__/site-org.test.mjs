@@ -72,8 +72,8 @@ test("the map's question names the provider twice and says where the choice is k
 });
 
 test("hub page: server component, published facts only, nothing sent or stored", () => {
-  const hub = code(read("src/components/site/org/hub.tsx"));
-  const page = code(read("src/components/site/generated/org.tsx"));
+  const hub = code(read("src", "components", "site", "org", "hub.tsx"));
+  const page = code(read("src", "components", "site", "generated", "org.tsx"));
   for (const src of [hub, page]) {
     assert.equal(/"use client"/.test(src), false);
     assert.equal(/<script|<form|fetch\(|cookie|localStorage/i.test(src), false);
@@ -87,8 +87,8 @@ test("hub page: server component, published facts only, nothing sent or stored",
 });
 
 test("map with consent: nothing outside before the yes, no cookie, device memory guarded", () => {
-  const consent = code(read("src/components/site/live/map-consent.tsx"));
-  const choice = code(read("src/components/site/org/map-choice.tsx"));
+  const consent = code(read("src", "components", "site", "live", "map-consent.tsx"));
+  const choice = code(read("src", "components", "site", "org", "map-choice.tsx"));
   // Off entirely while no provider is approved.
   assert.match(consent, /if \(!provider \|\| !children\) return children;/);
   for (const src of [consent, choice]) {

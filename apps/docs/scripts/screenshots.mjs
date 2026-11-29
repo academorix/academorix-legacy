@@ -22,9 +22,9 @@ import { chromium } from "playwright";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const catalogue = JSON.parse(
-  readFileSync(join(root, "src/constants/shots.catalogue.json"), "utf8"),
+  readFileSync(join(root, "src", "constants", "shots.catalogue.json"), "utf8"),
 );
-const manifestPath = join(root, "src/constants/shots.generated.json");
+const manifestPath = join(root, "src", "constants", "shots.generated.json");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 
 const base = process.env.CONSOLE_URL ?? "http://localhost:3200";

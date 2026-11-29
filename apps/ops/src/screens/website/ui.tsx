@@ -49,7 +49,7 @@ import { Loading, PageHeader, StatusNote, SummaryTable, type SummaryColumn } fro
  *                      ApprovalDialog (approve / reject preset), WriteError
  *   Frames             FrameEmpty, FrameError, FrameNoPermission, ReadOnlyNote, and QueryGate,
  *                      which picks the right frame for a react-query result (loading is the
- *                      shared `Loading` of `@/ui`)
+ *                      shared `Loading` of `@/components/ui`)
  *   Placeholder        ScreenPlaceholder (the stub every screen starts as)
  *
  * Step-up ("Confirm it's you", a passkey or app code) is NOT built here: the HTTP client asks
@@ -421,7 +421,7 @@ export function WriteError({ error }: { error: unknown }) {
 }
 
 /**
- * A confirm dialog for a Website write. Kept beside the shared `ReasonDialog` (`@/ui`) for real
+ * A confirm dialog for a Website write. Kept beside the shared `ReasonDialog` (`@/components/ui`) for real
  * differences: the reason may be required, optional or absent, a "you will be asked to confirm
  * it's you" note (`stepUp`), a subject line, a wide size, the ApiError-aware `WriteError` (aborted,
  * step-up declined) and the Website bundle's words. Same behaviour otherwise: an optional body (a
@@ -578,7 +578,7 @@ export function ApprovalDialog({
 
 /**
  * Nothing here yet: a title, the sentence that says what it is for, and the first action. Kept
- * beside the shared `Empty` (`@/ui`) because that one is a single line with a fixed icon; the
+ * beside the shared `Empty` (`@/components/ui`) because that one is a single line with a fixed icon; the
  * boards give every Website list a title, a sentence and a first action (or an illustration).
  */
 export function FrameEmpty({
@@ -607,7 +607,7 @@ export function FrameEmpty({
 /**
  * A read that failed (board "did not load"): says what, that nothing was changed, the server's
  * own line when it gave one, Try again and a way to Health. Kept beside the shared `LoadError`
- * (`@/ui`), which is one generic line in the `ops.*` catalogue and has no `what`, no server line
+ * (`@/components/ui`), which is one generic line in the `ops.*` catalogue and has no `what`, no server line
  * and no Health link; this one speaks the Website bundle's words (en / ar) like its siblings here.
  */
 export function FrameError({

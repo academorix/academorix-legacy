@@ -254,7 +254,7 @@ test("a holding mode is never listed: robots.txt closed, the sitemap empty, llms
 });
 
 test("an unlocked password-mode site is drawn as don't index, and never kept for anyone else", () => {
-  const src = read("src/functions/site.ts");
+  const src = read("src", "functions", "site.ts");
   assert.match(src, /noIndex: true/);
   assert.match(src, /raw = unlisted\(unlocked\)/);
   // The unlocked answer is fetched outside the per-host cache and never stored as the host's
@@ -280,7 +280,7 @@ test("the holding page says noindex and is drawn on every path", () => {
   assert.ok(
     held > 0 && held < page.lastIndexOf("const view = await notFoundView(params, searchParams);"),
   );
-  const holding = read("src/components/site/holding.tsx");
+  const holding = read("src", "components", "site", "holding.tsx");
   assert.match(holding, /seo: \{ noIndex: true \}/);
   // The password goes only to the Worker's route, by POST; the notify form is the site's own form.
   assert.match(holding, /<form action=\{SITE_ACCESS_PATH\} className="st-form" method="post">/);
@@ -422,7 +422,7 @@ test("pictures and files carry the visitor's access value to the API, like a pag
 });
 
 test("a site that stops being live never serves its old public copy in an outage", () => {
-  const src = read("src/functions/site.ts");
+  const src = read("src", "functions", "site.ts");
   // Forgotten when the API says the host is not live (a miss; a holding page) and on a purge.
   const lookedUp = src.indexOf(
     "raw = await withOutageCopy(lastGood, host, stamp, lookup, (e) => !(e instanceof NoSite));",

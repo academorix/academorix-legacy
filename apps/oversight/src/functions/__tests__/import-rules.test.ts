@@ -93,7 +93,7 @@ describe("check-no-fixtures sees every spelling of the demo-grade proofs", () =>
       [],
     );
     assert.match(
-      lineFindings(SCREEN, 'import { proofs } from "@/demo/device-proofs";')[0] ?? "",
+      lineFindings(SCREEN, 'import { proofs } from "@/functions/demo/device-proofs";')[0] ?? "",
       /device proofs/,
     );
   });

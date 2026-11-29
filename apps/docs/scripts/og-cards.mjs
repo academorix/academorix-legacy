@@ -75,7 +75,7 @@ p{margin-top:28px;max-width:${lang === "ru" ? 980 : 880}px;color:${COLORS.muted}
 </div></body></html>`;
 }
 
-const need = createRequire(here("../../../apps/e2e/package.json"));
+const need = createRequire(here("../../e2e/package.json"));
 const { chromium } = need("@playwright/test");
 
 const out = here("../public/og/");

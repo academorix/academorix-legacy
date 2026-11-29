@@ -158,7 +158,7 @@ test("L10: a section that holds the main button in its actions tells the phone's
 });
 
 test("L10: the header's button steps back to the flat secondary when the page opens with its own main", () => {
-  const frame = read("src/components/site/frame.tsx");
+  const frame = read("src", "components", "site", "frame.tsx");
   assert.match(frame, /look=\{leadHasPrimary\(ctx\) \? "ghost" : "fill"\}/);
   const lead = frame.slice(
     frame.indexOf("function leadHasPrimary"),
@@ -199,7 +199,7 @@ test("L10: an action repeated on every card or row is never a main button (ACA-9
 });
 
 test("L10: the ghost and the key are the existing recipe, no new variant", () => {
-  const kit = read("src/styles/v3/20-kit.css");
+  const kit = read("src", "styles", "v3", "20-kit.css");
   assert.match(kit, /\.ax \.st-btn:not\(\.st-btn-ghost, \.st-btn-quiet\)/);
   const variants = new Set(
     SOURCES.flatMap((f) => [...read(f).matchAll(/\bst-btn-([a-z]+)\b/g)].map((m) => m[1])),

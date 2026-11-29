@@ -255,6 +255,8 @@ test("edge, staging: bindings check, deploy, route check-only, then the real rou
   assert.doesNotMatch(calls, /build|opennextjs-cloudflare/);
   // The token is injected by vault(), never printed.
   assert.doesNotMatch(out, /stub-not-a-token/);
+  // The generic zone route write is not part of an edge deploy.
+  assert.doesNotMatch(calls, /cf-host-routes/);
 });
 
 test("edge, staging: the route step gets the account id from apps/edge/wrangler.jsonc, or /ci's own", () => {
@@ -289,6 +291,7 @@ test("edge, staging: a refused or unreadable check-only means no real route run,
   assert.match(calls, EDGE.deploy);
   assert.match(calls, EDGE.check);
   assert.doesNotMatch(calls, EDGE.apply);
+  assert.doesNotMatch(calls, /cf-host-routes/);
   assert.equal(calls.match(/cf-edge-routes\.mjs/g).length, 1);
   assert.match(out, /== edge: STOPPED — the route plan was refused/);
   assert.ok(summary(out, "edge", 1), out);
@@ -300,6 +303,7 @@ test("edge, staging: a failed real route run fails the edge target", () => {
   assert.equal(rc, 1, out);
   assert.match(calls, EDGE.check);
   assert.match(calls, EDGE.apply);
+  assert.doesNotMatch(calls, /cf-host-routes/);
   assert.ok(summary(out, "edge", 1), out);
 });
 
@@ -308,14 +312,14 @@ test("edge, staging: a failed edge deploy means no route step at all", () => {
   assert.equal(rc, 1, out);
   assert.match(calls, EDGE.bindings);
   assert.match(calls, EDGE.deploy);
-  assert.doesNotMatch(calls, /cf-edge-routes/);
+  assert.doesNotMatch(calls, /cf-edge-routes|cf-host-routes/);
   assert.ok(summary(out, "edge", 1), out);
 });
 
 test("edge, staging: a failed bindings check stops before the deploy and the routes", () => {
   const { rc, out, calls } = deploy(["staging", "edge"], "cf-edge-bindings\\.mjs staging$");
   assert.equal(rc, 1, out);
-  assert.doesNotMatch(calls, /wrangler deploy|cf-edge-routes/);
+  assert.doesNotMatch(calls, /wrangler deploy|cf-edge-routes|cf-host-routes/);
   assert.ok(summary(out, "edge", 1), out);
 });
 

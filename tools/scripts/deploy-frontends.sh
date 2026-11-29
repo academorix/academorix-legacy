@@ -457,9 +457,13 @@ case "$target" in
 esac
 # Every app host answers with its own app, not the console's catch-all zone routes: ensure each
 # non-console Custom Domain has its no-Worker exclusion route, then check the hosts (ACA-2032).
-case "$env_name" in
-  staging | prod) run_step "host routes" academorix.com ;;
-esac
+# The edge target has its own, check-only-first route step (deploy_edge); the generic zone route write
+# never follows it, so a failed or refused edge step can not be followed by a zone route write (ACA-2088).
+if [[ $target != edge ]]; then
+  case "$env_name" in
+    staging | prod) run_step "host routes" academorix.com ;;
+  esac
+fi
 # The academy websites' own zone (ACA-2095): this environment's wildcard route belongs to its sites
 # Worker and a slug host answers from it, not from a console (tools/scripts/lib/sites-routes.mjs).
 if [[ $target == sites ]]; then

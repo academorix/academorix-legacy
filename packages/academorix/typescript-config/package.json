@@ -1,0 +1,9 @@
+{
+  "name": "@academorix/typescript-config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The TypeScript role presets (vite-app, next-app, expo-app, sanity-app) every app extends by relative path. Config only: no code, no build.",
+  "files": [
+    "*.json"
+  ]
+}

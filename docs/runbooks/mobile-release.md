@@ -148,9 +148,12 @@ Known doc drift to fix while automating (do not trust these without checking):
    **EAS upload** key; both public). **Pending:** set it once Play shows the app-signing fingerprint
    (Play Console, Test and release, App integrity) and read the upload fingerprint from
    `eas credentials -p android`. Until then the route returns no fingerprints.
-8. `com.google.android.gms.permission.AD_ID` is blocked (`android.blockedPermissions`, Families
-   policy). `scripts/check-android-permissions.mjs` (`pnpm --filter @academorix/mobile
-   check:android-permissions`) guards the merged manifest.
+8. `com.google.android.gms.permission.AD_ID` (Families policy), `android.permission.FOREGROUND_SERVICE`
+   and `android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK` (Play rejects a bundle that declares a
+   media-playback foreground service nothing uses, ACA-2868, section 4e) are blocked in
+   `android.blockedPermissions`. `scripts/check-android-permissions.mjs` (`pnpm --filter
+   @academorix/mobile check:android-permissions`) guards `app.json`; section 4e checks the merged
+   manifest of the built `.aab`.
 
 ### 2.3 EAS, Sentry, OTA
 
@@ -525,6 +528,76 @@ xcodebuild build-for-testing -project apps/mobile/device-qa/ios/DeviceQA.xcodepr
 apps/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --derived-data /tmp/device-qa-dd
 ```
 
+### 4e. Android 1.1.0 for Play: no foreground-service permissions (ACA-2868, 2026-11-29)
+
+Play blocked the Android production release because both 1.1.0 bundles (versionCode 39 and 41)
+declared `android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK`. Nothing in the app plays or records
+in the background (`lib/community-sound.ts` and `lib/scanner-sound.ts` set `shouldPlayInBackground:
+false`; the video players set `allowsPictureInPicture={false}`).
+
+**Cause.** The `expo-audio` config plugin defaults `enableBackgroundPlayback` to `true`. That adds
+`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, the `AudioControlsService` service
+(`foregroundServiceType="mediaPlayback"`) and the iOS `audio` background mode. `expo-video` does the
+same only when `supportsBackgroundPlayback` is `true` (it was unset).
+
+**Fix (`apps/mobile/app.json`).**
+
+1. `android.blockedPermissions` holds `AD_ID`, `FOREGROUND_SERVICE` and
+   `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, so the merge removes them even when a library adds them.
+2. `expo-audio`: `enableBackgroundPlayback: false`, `enableBackgroundRecording: false`.
+   `expo-video`: `supportsBackgroundPlayback: false`, `supportsPictureInPicture: false`.
+   `expo-av` is not installed.
+3. Guarded by `scripts/check-android-permissions.mjs` (mobile `check:android-permissions`) and
+   `scripts/android-permissions.test.ts` (vitest, over `app.json` and the resolved `app.config.ts`).
+
+Result of the config plugins (`expo config --type introspect`, offline, 29 Nov): the `uses-permission` list
+loses the two foreground-service entries, the `AudioControlsService` service is gone, and iOS
+`UIBackgroundModes` is empty instead of `["audio"]` (the next iOS build only; nothing plays in the
+background there either).
+
+**Version.** The app version stays **1.1.0** (`app.json`, `store.config.json`). `eas.json` has
+`cli.appVersionSource: "remote"` and `build.production.autoIncrement: true`, and `app.json` sets no
+`android.versionCode`, so EAS's remote counter picks the code: the previous production `.aab` is
+versionCode 41, the next is 42 or higher (check: `eas build:version:get -p android -e production`).
+Do not add a local `versionCode` unless the remote source is changed on purpose. The runtime version
+stays `1.1.0` (policy `appVersion`): an OTA update still reaches the 39 and 41 binaries, and nothing
+in JS depends on the foreground service.
+
+**Build the `.aab` (one command, from `apps/mobile`).** Production profile: `distribution: store`,
+`autoIncrement`, `channel: production`, the default EAS resource class (the account has no paid plan, so
+no profile may ask for `large`: `scripts/check-eas-resource-class.mjs` runs in `lint`), arm-only
+architectures (`armeabi-v7a,arm64-v8a`).
+
+```bash
+cd apps/mobile && eas build -p android --profile production --non-interactive   # EAS cloud, needs EXPO_TOKEN
+```
+
+On a machine with the Android SDK (the Mac, section 2.2 item 4) the same profile builds locally:
+
+```bash
+cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 ANDROID_HOME=$HOME/Library/Android/sdk \
+  eas build -p android --profile production --local --output ./dist/academorix.aab
+```
+
+Build box 1 has no Android SDK (`ANDROID_HOME` unset, no `sdkmanager`) and no default `eas` version,
+so it only stores finished bundles in `/work/state/builds/`. `.eas/workflows/production.yml` builds
+iOS and Android and sends both to the stores, but it needs a green Mobile E2E run on the commit
+first and starts an iOS build too; use the command above for the Android fix alone.
+
+**Check the built `.aab` before upload (the merged manifest, section 4b has the `CP` setup):**
+
+```bash
+java -cp "$CP" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle=app.aab \
+  | grep -E "FOREGROUND_SERVICE|AD_ID|foregroundServiceType"      # must print nothing
+java -cp "$CP" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle=app.aab \
+  --xpath=/manifest/@android:versionCode                          # must be above 41
+```
+
+**Upload.** `eas.json` `submit.production.android` has no `serviceAccountKeyPath` and the Play service
+account is not set up (section 2.2 item 5), so uploading the `.aab` to Play (Test and release,
+Production or Internal testing) is the owner's step. With the service account in EAS credentials:
+`eas submit -p android --profile production --path ./dist/academorix.aab` (internal track, draft).
+
 ## 5. Problems we hit and fixes
 
 | Problem | Cause | Fix |
@@ -532,6 +605,7 @@ apps/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --deri
 | `Failed to patch capabilities: APPLE_ID_AUTH OFF` | EAS capability sync tries to disable Sign in with Apple | `EXPO_NO_CAPABILITY_SYNC=1` (set in the `base` profile); declare `usesAppleSignIn` |
 | Upload to EAS hangs / 76 GB archive | agent worktrees under `.claude/worktrees` inside the project | gitignore (`ba8f4a4`), local `.git/info/exclude`; worktrees cleaned to 4.6 GB |
 | Apple limits APNs keys per team | the temporary team already has the maximum | one key carries Sign in with Apple and APNs; or reuse the team's existing key |
+| Play blocks the Android production release: `FOREGROUND_SERVICE_MEDIA_PLAYBACK` declared | `expo-audio`'s plugin defaults `enableBackgroundPlayback` to `true` | block both foreground-service permissions, switch background playback off in the `expo-audio` and `expo-video` plugins (section 4e, ACA-2868) |
 | 403 on the App Store Connect API key | key role or Apple-side access too low | App Manager key (or Admin on the user) created by Account Holder; details lost, `TODO(verify)` |
 | Provisioning profile build failure | stale or revoked profile | `eas credentials -p ios`, delete profile, "All: set up all required credentials", reuse certificate |
 | `eas build --local` needs fastlane | not on PATH | fastlane 2.241 present on the Mac; set `LANG`/`LC_ALL` to UTF-8 |

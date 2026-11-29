@@ -4,10 +4,10 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2061,
-  "sourceLines": 425275,
-  "testFiles": 1176,
-  "testLines": 260033,
-  "endpoints": 2431
+  "sourceLines": 425571,
+  "testFiles": 1177,
+  "testLines": 260493,
+  "endpoints": 2433
  },
  "casts": {
   "services": {
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 385,
   "can": 432,
-  "coded": 4081,
+  "coded": 4084,
   "defineEndpoint": 0,
-  "fromPublicId": 1677,
-  "guard": 2064,
-  "idempotent": 641,
+  "fromPublicId": 1679,
+  "guard": 2066,
+  "idempotent": 642,
   "recordAudit": 556,
   "recordSystemAudit": 75,
   "requirePermission": 347,
   "tenantCaller": 1007,
-  "withTenant": 1743
+  "withTenant": 1744
  },
  "handlers": {
-  "endpoints": 2431,
+  "endpoints": 2433,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -310,13 +310,13 @@
   },
   "isolation.test.ts": {
    "files": 43,
-   "lines": 10190,
-   "sharedLines": 2404,
+   "lines": 10258,
+   "sharedLines": 2422,
    "sharedShare": 27
   },
   "migrations.test.ts": {
    "files": 44,
-   "lines": 2763,
+   "lines": 2765,
    "sharedLines": 636,
    "sharedShare": 28
   },
@@ -1466,8 +1466,8 @@
    }
   },
   "support": {
-   "sourceLines": 12166,
-   "testLines": 6066,
+   "sourceLines": 12324,
+   "testLines": 6281,
    "casts": {
     "asAny": 0,
     "asNever": 118,
@@ -1476,11 +1476,11 @@
    "ceremony": {
     "apiError": 1,
     "can": 4,
-    "coded": 97,
+    "coded": 98,
     "defineEndpoint": 0,
     "fromPublicId": 14,
-    "guard": 112,
-    "idempotent": 34,
+    "guard": 113,
+    "idempotent": 35,
     "recordAudit": 16,
     "recordSystemAudit": 1,
     "requirePermission": 2,
@@ -1488,15 +1488,15 @@
     "withTenant": 20
    },
    "handlers": {
-    "endpoints": 111,
+    "endpoints": 112,
     "median": 31,
-    "p90": 66,
+    "p90": 64,
     "max": 160
    }
   },
   "tenancy": {
-   "sourceLines": 50549,
-   "testLines": 26429,
+   "sourceLines": 50687,
+   "testLines": 26674,
    "casts": {
     "asAny": 0,
     "asNever": 157,
@@ -1505,19 +1505,19 @@
    "ceremony": {
     "apiError": 39,
     "can": 33,
-    "coded": 502,
+    "coded": 504,
     "defineEndpoint": 0,
-    "fromPublicId": 283,
-    "guard": 265,
+    "fromPublicId": 285,
+    "guard": 266,
     "idempotent": 80,
     "recordAudit": 75,
     "recordSystemAudit": 8,
     "requirePermission": 73,
     "tenantCaller": 139,
-    "withTenant": 261
+    "withTenant": 262
    },
    "handlers": {
-    "endpoints": 288,
+    "endpoints": 289,
     "median": 30,
     "p90": 83,
     "max": 366

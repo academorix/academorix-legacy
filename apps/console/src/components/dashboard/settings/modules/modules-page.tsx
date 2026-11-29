@@ -153,7 +153,7 @@ function ModuleList({
                   aria-current={active === r.key ? "page" : undefined}
                   className={clsx(
                     ROW,
-                    "border-s-2 border-transparent aria-[current=page]:border-s-keyline aria-[current=page]:bg-default aria-[current=page]:font-semibold",
+                    "aria-[current=page]:font-semibold aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-soft-foreground aria-[current=page]:inset-ring aria-[current=page]:inset-ring-(--lit-edge)",
                   )}
                   data-testid={`settings-module-${r.key}`}
                   to={`/settings/modules/${r.key}`}

@@ -2269,6 +2269,10 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 - **MUST** A count that needs the person is filled; an overdue count is an outline (red-green colour blindness).
 - **MUST** A programme tag under 3:1 against its ground takes a `foreground` keyline; in light a Volt fill takes
   the `keyline` so its edge shows.
+- **MUST** A stripe (the start edge of a row or of a sample card) reads `mark`, the accent's readable form (3:1
+  on the page and a card in both modes), never `keyline`: the keyline is only the key's ledge and the filled
+  count's edge, drawn by the shared theme (CN-1a, lead 19 Nov 2026). The current page is never a stripe: it takes
+  the selected look (5e "Selected / current").
 - **MUST** No gradient on a UI surface. The exceptions are artwork: the Assistant's edge (section 4), the player
   card's tier frame, the `soft3d` avatar look, and on mobile the hero poster and the tone pool (5i).
 
@@ -3214,6 +3218,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 29 Nov 2026 | CN-1a (lead 19 Nov): a stripe reads `mark`, never `keyline`; the console rail, flyout, settings and modules lists drop their keyline start bars (a class the theme never defined, so they drew nothing) for the selected look, and the Two-level strip adds the corner mark (5g.1 colour roles, ACA-953) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |

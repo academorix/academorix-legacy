@@ -56,7 +56,8 @@ function SampleCard({ children }: { children: ReactNode }) {
       className="space-y-1 border border-border bg-surface p-2"
       style={{
         borderRadius: "calc(var(--radius) * 1.5)",
-        borderInlineStart: "3px solid var(--keyline)",
+        // CN-1a: a stripe reads the readable accent (`mark`), never the key's ledge colour.
+        borderInlineStart: "3px solid var(--mark)",
       }}
     >
       {children}

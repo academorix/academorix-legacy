@@ -90,6 +90,16 @@ do). Tenant erasure deletes every row.
   BiometricPrompt with `BIOMETRIC_STRONG`; a new face or finger retires the key), and
   `apps/mobile/components/workforce` (`provePresence`: challenge, OS check + signature, proof;
   `PresenceProofButton`, which takes the two calls from the screen's mutation hooks).
-- Still to build to this contract: the workforce hooks in `@academorix/api/react` (devices,
-  challenge, proof, clock, handshake confirm), and the phone-binding, clock-in (`proofId`) and
-  handshake confirm (`presenceProofId`) screens that use `PresenceProofButton`.
+- Hooks (ACA-2486): `WorkforceApi` in `@academorix/api` (`workforceDevices`, `askWorkforceDevice`,
+  `revokeWorkforceDevice`, `requestWorkforcePresenceChallenge`, `proveWorkforcePresence`,
+  `workforceClock`, `clockWorkforce`; generated hooks from `hooks.config.json`) and
+  `InspectionHandshakeApi` (`confirmInspectionHandshake`, the hand-written
+  `useConfirmInspectionHandshake`: the handshake takes no Idempotency-Key and replays a repeat
+  confirmation to the same person itself).
+- Screens (ACA-2486), on the staff Me tab's Work card: Work phone (`/staff/work-phone`: set up this
+  phone with its secure-chip key, see whether it is this phone by the key's fingerprint, stop using
+  it), Clock in and out (`/staff/clock`: "Clock in with Face ID" sends `proofId`; without the check
+  unless the server answers `workforce_presence_proof_required`) and an inspector's visit
+  (`/staff/inspector-visit`: the eight digits, the representative, `presenceProofId` when this is
+  the approved phone). No position is read on the phone yet, so the academy's location rule answers
+  for itself.

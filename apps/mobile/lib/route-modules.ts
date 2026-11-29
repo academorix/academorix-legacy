@@ -43,6 +43,10 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   ["/footbar", "wearables"],
   ["/front-desk", "frontDesk"],
   ["/staff/approval", "frontDesk"],
+  // The work phone and the clock (ACA-2486) are workforce screens; an inspector's visit is not (a
+  // visit is confirmed without the phone check where workforce is off).
+  ["/staff/work-phone", "workforce"],
+  ["/staff/clock", "workforce"],
   ["/staff/expense", "expenses"],
   ["/staff/expense-new", "expenses"],
   ["/staff/clearance", "medicalRecords"],

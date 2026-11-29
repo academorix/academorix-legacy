@@ -2,13 +2,15 @@ import { useMyStaffPhoto } from "@academorix/api/react";
 
 import { MeClaimsCard } from "@/components/staff/me-claims";
 import { MePhotoWhere } from "@/components/staff/me-photo-where";
+import { MeWorkCard } from "@/components/staff/me-work";
 import { MeScreen } from "@/components/shared/me-screen";
 import { ToneGlow } from "@/components/ui/tone-glow";
 
 /**
  * The staff Me tab (board MobileStaffMe): the shared account screen (the approved official photo,
  * round with the verified mark, else the character; the "Official photo" row with its status) under
- * the academy's tone pool, then where the photo shows and the member's own expense claims.
+ * the academy's tone pool, then where the photo shows, Work (clock, work phone, an inspector's
+ * visit: ACA-2486) and the member's own expense claims.
  *
  * Only what has a server read is mounted: the photo (`useMyStaffPhoto`) and the claims
  * (`useExpenses`, behind the server's `expenses.view` grant). Tasks, checklists, the week's shifts,
@@ -26,6 +28,7 @@ export function StaffMe() {
       afterProfile={
         <>
           {official ? <MePhotoWhere hasApproved={!!official.approved} index={1} /> : null}
+          <MeWorkCard />
           <MeClaimsCard index={2} />
         </>
       }

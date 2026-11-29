@@ -6,6 +6,7 @@ import {
   PRESENCE_FAILURE_KEY,
   presenceFailureFromCode,
   provePresence,
+  type PresenceFailure,
   type PresenceProofSteps,
 } from "./presence-proof";
 
@@ -56,25 +57,30 @@ describe("provePresence", () => {
   });
 
   it("a cancelled Face ID sheet is not a failure and sends nothing", async () => {
-    const s = steps({ sign: vi.fn(async () => ({ status: "cancelled" as const })) });
+    const s = steps({
+      sign: vi.fn(async (): Promise<PresenceSignOutcome> => ({ status: "cancelled" })),
+    });
     expect(await provePresence(s, "clock_out")).toEqual({ kind: "cancelled" });
     expect(s.submitProof).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["no_key", "no_key"],
-    ["locked_out", "locked_out"],
-    ["unavailable", "unavailable"],
-    ["not_recognised", "not_recognised"],
-  ] as const)("the key answering %s is that failure, nothing sent", async (status, reason) => {
-    const s = steps({ sign: vi.fn(async () => ({ status }) as PresenceSignOutcome) });
+  it.each<[PresenceSignOutcome, PresenceFailure]>([
+    [{ status: "no_key" }, "no_key"],
+    [{ status: "locked_out" }, "locked_out"],
+    [{ status: "unavailable" }, "unavailable"],
+    [{ status: "not_recognised" }, "not_recognised"],
+  ])("the key answering %o is that failure, nothing sent", async (outcome, reason) => {
+    const s = steps({ sign: vi.fn(async () => outcome) });
     expect(await provePresence(s, "clock_in")).toEqual({ kind: "failed", reason });
     expect(s.submitProof).not.toHaveBeenCalled();
   });
 
   it("a signature that is not base64url is never sent", async () => {
     const s = steps({
-      sign: vi.fn(async () => ({ status: "signed" as const, signature: "not base64 at all" })),
+      sign: vi.fn(async (): Promise<PresenceSignOutcome> => ({
+        status: "signed",
+        signature: "not base64 at all",
+      })),
     });
     expect(await provePresence(s, "clock_in")).toEqual({ kind: "failed", reason: "error" });
     expect(s.submitProof).not.toHaveBeenCalled();

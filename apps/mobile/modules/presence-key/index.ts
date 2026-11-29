@@ -51,8 +51,6 @@ const native =
     ? requireOptionalNativeModule<PresenceKeyNative>("PresenceKey")
     : null;
 
-const STATUSES = new Set(["cancelled", "no_key", "locked_out", "unavailable", "not_recognised"]);
-
 /** True when this build and phone have a secure chip and strong biometrics enrolled. */
 export function canMakePresenceKey(): boolean {
   try {
@@ -92,9 +90,21 @@ export async function signPresence(
 ): Promise<PresenceSignOutcome> {
   if (!native) return { status: "unavailable" };
   const r = await native.sign(text, words.prompt, words.cancel);
-  if (r.status === "signed" && typeof r.signature === "string")
-    return { status: "signed", signature: r.signature };
-  if (STATUSES.has(r.status)) return { status: r.status } as PresenceSignOutcome;
+  switch (r.status) {
+    case "signed":
+      if (typeof r.signature === "string") return { status: "signed", signature: r.signature };
+      break;
+    case "cancelled":
+      return { status: "cancelled" };
+    case "no_key":
+      return { status: "no_key" };
+    case "locked_out":
+      return { status: "locked_out" };
+    case "unavailable":
+      return { status: "unavailable" };
+    case "not_recognised":
+      return { status: "not_recognised" };
+  }
   throw new Error(`presence key: unexpected answer ${r.status}`);
 }
 

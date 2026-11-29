@@ -129,7 +129,9 @@ write their own copy.
   - `audienceMatches` with `canonicalResource`: exactly one audience, our canonical https resource.
   - `noTokenPassthrough`: the inbound token never appears in an outbound URL, header or body.
   - `redirectUriAllowed`: a byte-for-byte match against a registrable URI, so no wildcard, fragment, user info or
-    script, data or file scheme.
+    script, data or file scheme. A registrable URI is https, loopback http, or a native app's private-use scheme in
+    reverse domain name form (`com.example.app:`, RFC 8252 §7.1); any other scheme (`mailto:`, `intent:`, `ftp:`,
+    `ws:`, a single word) is refused.
   - `grantAcademyMatches`.
 - **Tests:** `security/deputy-rules.test.ts`, `security/red-team.test.ts`.
 - **Applied today:** the OAuth authorization server (ACA-2714, `services/platform/identity/oauth/`):

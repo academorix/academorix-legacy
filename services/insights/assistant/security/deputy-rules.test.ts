@@ -94,7 +94,7 @@ describe("no token passthrough", () => {
 describe("exact redirect URIs", () => {
   const registered = [
     "https://claude.ai/api/mcp/auth_callback",
-    "cursor://anysphere.cursor-retrieval/oauth/callback",
+    "com.example.assistant:/oauth/callback",
     "http://127.0.0.1:33418/callback",
   ];
 
@@ -136,6 +136,42 @@ describe("exact redirect URIs", () => {
     expect(
       redirectUriAllowed(["https://*.claude.ai/callback"], "https://*.claude.ai/callback"),
     ).toBe(false);
+  });
+
+  it("only https, loopback http and reverse-domain private-use schemes register (RFC 8252 §7.1)", () => {
+    for (const r of [
+      "https://claude.ai/api/mcp/auth_callback",
+      "http://127.0.0.1:33418/callback",
+      "http://[::1]:33418/callback",
+      "http://localhost:3000/cb",
+      "com.example.app:/oauth/callback",
+      "com.example.app://oauth/callback",
+      "io.github.some-tool.desktop:/cb",
+    ])
+      expect(redirectUriRegistrable(r), r).toBe(true);
+    for (const r of [
+      "mailto:someone@example.com",
+      "intent://cb#Intent;scheme=x;end",
+      "intent:/cb",
+      "ftp://example.com/cb",
+      "ws://127.0.0.1:3000/cb",
+      "wss://example.com/cb",
+      "cursor://anysphere.cursor-mcp/oauth/callback",
+      "myapp:/cb",
+      "tel:+15550100",
+      "sms:+15550100",
+      "vbscript:msgbox(1)",
+      "blob:https://example.com/uuid",
+      "about:blank",
+      "com..example:/cb",
+      "com.example-:/cb",
+      "com.-example:/cb",
+      "web+app.example:/cb",
+      "http://127.0.0.2/cb",
+      "http://[::2]/cb",
+      "http://localhost.evil.example/cb",
+    ])
+      expect(redirectUriRegistrable(r), r).toBe(false);
   });
 });
 

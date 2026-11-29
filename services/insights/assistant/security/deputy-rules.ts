@@ -53,16 +53,22 @@ export function audienceMatches(
   return typeof only === "string" && canonicalResource(only, opts) === want;
 }
 
-const FORBIDDEN_REDIRECT_SCHEMES: ReadonlySet<string> = new Set([
-  "javascript:",
-  "data:",
-  "file:",
-  "vbscript:",
-  "blob:",
-  "about:",
-]);
+/**
+ * A native app's private-use scheme in reverse domain name form (RFC 8252 §7.1), such as
+ * `com.example.app:`: at least two dot-separated labels. A single word (`cursor:`, `myapp:`) and
+ * every registered or browser scheme (`mailto:`, `intent:`, `ftp:`, `ws:`, `javascript:`, `data:`,
+ * `file:` …) has no dot, so none of them matches.
+ */
+const REVERSE_DOMAIN_SCHEME =
+  /^[a-z](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+:$/;
 
-/** Whether one registered redirect URI is acceptable to register at all. */
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * Whether one registered redirect URI is acceptable to register at all: an https address, a
+ * loopback http address (RFC 8252 §7.3), or a private-use scheme in reverse domain name form
+ * (RFC 8252 §7.1). Nothing else, and never a wildcard, fragment, white space or user info.
+ */
 export function redirectUriRegistrable(uri: string): boolean {
   if (!uri || uri.includes("*") || uri.includes("#") || /\s/.test(uri)) return false;
   let u: URL;
@@ -71,11 +77,10 @@ export function redirectUriRegistrable(uri: string): boolean {
   } catch {
     return false;
   }
-  if (FORBIDDEN_REDIRECT_SCHEMES.has(u.protocol) || u.username || u.password) return false;
-  if (u.protocol === "http:")
-    return u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]";
-  // https, or a native app's private-use scheme (RFC 8252 §7.1, e.g. cursor://…).
-  return u.protocol === "https:" || /^[a-z][a-z0-9+.-]*:$/.test(u.protocol);
+  if (u.username || u.password) return false;
+  if (u.protocol === "https:") return true;
+  if (u.protocol === "http:") return LOOPBACK_HOSTS.has(u.hostname);
+  return REVERSE_DOMAIN_SCHEME.test(u.protocol);
 }
 
 /**

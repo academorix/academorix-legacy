@@ -188,7 +188,7 @@ export function clientMetadataFrom(
   if (!redirectUris.every(redirectUriRegistrable))
     return bad(
       "invalid_redirect_uri",
-      "each redirect URI is an exact https address, a loopback address or an app's own scheme; no wildcard or fragment",
+      "each redirect URI is an exact https address, a loopback http address or an app's own reverse-domain scheme (com.example.app:/…); no wildcard or fragment",
     );
   const method = input.token_endpoint_auth_method ?? "none";
   if (!isAuthMethod(method))

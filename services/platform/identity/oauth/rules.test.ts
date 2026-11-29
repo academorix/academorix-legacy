@@ -142,15 +142,14 @@ describe("redirects match byte for byte", () => {
     redirectUris: [
       REDIRECT,
       "http://127.0.0.1:33418/callback",
-      "cursor://anysphere.cursor-mcp/oauth/callback",
+      "com.example.assistant:/oauth/callback",
     ],
   };
 
-  it.each([
-    REDIRECT,
-    "http://127.0.0.1:33418/callback",
-    "cursor://anysphere.cursor-mcp/oauth/callback",
-  ])("accepts the registered %s", (r) => expect(redirectMatches(client, r)).toBe(true));
+  it.each([REDIRECT, "http://127.0.0.1:33418/callback", "com.example.assistant:/oauth/callback"])(
+    "accepts the registered %s",
+    (r) => expect(redirectMatches(client, r)).toBe(true),
+  );
 
   it.each([
     `${REDIRECT}/`,
@@ -473,7 +472,7 @@ describe("clients", () => {
     const ok = clientMetadataFrom(
       {
         client_name: "Cursor‮<b>",
-        redirect_uris: ["cursor://anysphere.cursor-mcp/oauth/callback", "http://127.0.0.1:3000/cb"],
+        redirect_uris: ["com.example.assistant:/oauth/callback", "http://127.0.0.1:3000/cb"],
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],
         token_endpoint_auth_method: "none",
@@ -492,6 +491,17 @@ describe("clients", () => {
     expect(bad({ redirect_uris: ["https://a.example/cb#x"] })).toBe(false);
     expect(bad({ redirect_uris: ["http://evil.example/cb"] })).toBe(false);
     expect(bad({ redirect_uris: ["javascript:alert(1)"] })).toBe(false);
+    // Only https, loopback http or a reverse-domain private-use scheme (RFC 8252 §7.1).
+    for (const r of [
+      "mailto:someone@example.com",
+      "intent://cb#Intent;scheme=x;end",
+      "intent:/cb",
+      "ftp://example.com/cb",
+      "ws://127.0.0.1:3000/cb",
+      "cursor://anysphere.cursor-mcp/oauth/callback",
+      "myapp:/cb",
+    ])
+      expect(bad({ redirect_uris: ["https://a.example/cb", r] }), r).toBe(false);
     expect(bad({ redirect_uris: ["https://a.example/cb"], grant_types: ["implicit"] })).toBe(false);
     expect(
       bad({

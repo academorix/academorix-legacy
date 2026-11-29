@@ -42,11 +42,11 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/development/performance", "performance"],
   ["/development/pathways", "pathways"],
   ["/development/awards", "awards"],
-  // Curricula are Coach Studio's (/studio/curricula, its drills and teams).
-  ["/development/curricula", "studio"],
   ["/development/team-load", "wearables"],
   ["/development/suggestions", "wearables"],
   ["/settings/integrations/footbar", "wearables"],
+  // Curricula are Coach Studio's pages (/studio/curricula), so "/studio" gates them; the old
+  // /development/curricula only redirects there (legacy-routes.ts).
   ["/studio", "studio"],
   ["/competition", "competition"],
   // health & safety

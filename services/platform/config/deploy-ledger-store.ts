@@ -172,17 +172,19 @@ export async function readRollPage(after: number, limit: number): Promise<RollPa
 /**
  * Appends one retire, bound to the record it names: inserted only when this environment's ledger holds that record id
  * with that digest (INSERT … SELECT from the record), and only once per record (a second retire of the same record
- * appends nothing and answers the first one's id). The table also refuses one person, or one key, as both proposer and
- * approver (migration 5).
+ * appends nothing and answers the first one's id). The table also refuses one person, one key fingerprint or one key
+ * material as both proposer and approver, and a retire of a record of another environment or with another digest
+ * (migration 5).
  */
 export async function appendRetire(r: NewRetire): Promise<RetireAppend> {
   return inLedgerTx("retire", async (tx) => {
     const row = await tx.queryRow<{ id: string }>`
       INSERT INTO deploy_roll_retires
         (record_id, env, record_digest, reason, issued_at, proposer, approver, proposer_key, approver_key,
-         proposer_signature, approver_signature)
+         proposer_key_material, approver_key_material, proposer_signature, approver_signature)
       SELECT d.id, d.env, d.digest, ${r.reason}, ${r.issued}::timestamptz, ${r.proposer}, ${r.approver},
-             ${r.proposerKey}, ${r.approverKey}, ${r.proposerSignature}, ${r.approverSignature}
+             ${r.proposerKey}, ${r.approverKey}, ${r.proposerKeyMaterial}, ${r.approverKeyMaterial},
+             ${r.proposerSignature}, ${r.approverSignature}
         FROM deploy_rolls d
        WHERE d.id = ${r.record} AND d.env = ${r.env} AND d.digest = ${r.recordDigest}
       ON CONFLICT (record_id) DO NOTHING

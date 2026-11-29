@@ -12,6 +12,13 @@ import { createHash, createPublicKey, verify } from "node:crypto";
  *
  * Accepted keys: `ssh-ed25519` and the hardware-backed `sk-ssh-ed25519@openssh.com` (a FIDO key; the signature must carry
  * the user-presence flag). Anything else is refused.
+ *
+ * One key, one identity (r5, CTO Idris 29 Nov 2026): both accepted types carry the same 32-byte Ed25519 public key, and
+ * whoever holds its private key can sign in BOTH formats (an sk signature is an Ed25519 signature over bytes software can
+ * build, flags included). So a key's identity is its raw key material (`material`, the SHA-256 of those 32 bytes), never
+ * its type prefix, its FIDO application, its comment or the name it is listed under. Only the canonical encoding of a
+ * point that is not of small order is accepted, so one point has exactly one accepted encoding and `material` cannot be
+ * varied by re-encoding the same key.
  */
 
 /** The signature namespace (`ssh-keygen -Y sign -n <namespace>`): a signature made for anything else never verifies. */
@@ -30,6 +37,11 @@ export interface SshPublicKey {
   wire: Buffer;
   /** `SHA256:<base64, no padding>`, as `ssh-keygen -l` prints it. */
   fingerprint: string;
+  /**
+   * `SHA256:<base64, no padding>` of the 32 raw key bytes alone: the same for one key whatever its type prefix,
+   * application or comment. Two entries, or a proposer and an approver, with one `material` are one person.
+   */
+  material: string;
 }
 
 const ARMOR_BEGIN = "-----BEGIN SSH SIGNATURE-----";
@@ -96,6 +108,53 @@ export function fingerprintOf(wire: Buffer): string {
   return `SHA256:${createHash("sha256").update(wire).digest("base64").replace(/=+$/, "")}`;
 }
 
+/** `SHA256:<base64 without padding>` of a key's 32 raw bytes: its identity, whatever its type prefix or application. */
+export function keyMaterialOf(raw: Buffer): string {
+  return fingerprintOf(raw);
+}
+
+/** True when two keys are one key: the same raw key material (whatever their type, application, comment or name). */
+export function sameKeyMaterial(a: SshPublicKey, b: SshPublicKey): boolean {
+  return a.raw.equals(b.raw);
+}
+
+/** The Ed25519 field prime, 2^255 - 19. */
+const ED25519_P = (1n << 255n) - 19n;
+
+function littleEndian(b: Buffer): bigint {
+  return BigInt(`0x${Buffer.from(b).reverse().toString("hex")}`);
+}
+
+/**
+ * The y coordinates of the eight points of small order (libsodium's list; deploy-retire.test.ts multiplies each by 8 and
+ * reaches the identity): 0 and 1, p - 1, and the two of order 8. Nobody holds a private key for such a point, and their
+ * signatures can be forged, so a key on one of them is refused.
+ */
+const SMALL_ORDER_Y: readonly bigint[] = [
+  0n,
+  1n,
+  ED25519_P - 1n,
+  littleEndian(
+    Buffer.from("26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05", "hex"),
+  ),
+  littleEndian(
+    Buffer.from("c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a", "hex"),
+  ),
+];
+
+/**
+ * True when 32 bytes are the CANONICAL encoding of an Ed25519 point that is not of small order: y (the low 255 bits,
+ * little-endian) below p, and not one of the small-order points (which are also the only points whose sign bit can be
+ * set redundantly, x = 0). Every other point has exactly one encoding, so the raw bytes name one key.
+ */
+export function isCanonicalKeyPoint(raw: Buffer): boolean {
+  if (raw.length !== 32) return false;
+  const y = Buffer.from(raw);
+  y.writeUInt8(y.readUInt8(31) & 0x7f, 31);
+  const value = littleEndian(y);
+  return value < ED25519_P && !SMALL_ORDER_Y.includes(value);
+}
+
 /** A key's wire form → the key, or null when it is not an accepted Ed25519 key. */
 export function parsePublicKeyWire(wire: Buffer): SshPublicKey | null {
   const r = new WireReader(wire);
@@ -104,7 +163,7 @@ export function parsePublicKeyWire(wire: Buffer): SshPublicKey | null {
   const type = typeBytes.toString("latin1");
   if (!isKeyType(type)) return null;
   const raw = r.string();
-  if (raw === null || raw.length !== 32) return null;
+  if (raw === null || !isCanonicalKeyPoint(raw)) return null;
   let application: string | null = null;
   if (type === "sk-ssh-ed25519@openssh.com") {
     const app = r.string();
@@ -118,6 +177,7 @@ export function parsePublicKeyWire(wire: Buffer): SshPublicKey | null {
     application,
     wire: Buffer.from(wire),
     fingerprint: fingerprintOf(wire),
+    material: keyMaterialOf(raw),
   };
 }
 

@@ -456,7 +456,12 @@ retired record and says so.
 - *Threat model (stated first; the tests verify only against it).* One person cannot retire a record: a retire names a
   proposer and a SECOND approver, two different people on the approver list with two different keys, and carries both
   people's SSH signatures over its exact text; self-approval (one name twice, or one key under two names) is refused by
-  the endpoint and again by the table. A retire never makes an UNAPPLIED file pass: the guard uses nothing the retired
+  the endpoint and again by the table. A key is its raw key material (the 32 Ed25519 bytes), never its type prefix,
+  FIDO application, comment or name (round 5): whoever holds one private key can sign both as `ssh-ed25519` and as
+  `sk-ssh-ed25519@openssh.com`, so the same key listed under both prefixes and two names is one person. The approver
+  list refuses that when it loads (every retire is then refused until the list is fixed), a retire whose two keys are
+  one key material is refused again, the table stores and compares both key materials, and only the canonical encoding
+  of a key that is not of small order is accepted. A retire never makes an UNAPPLIED file pass: the guard uses nothing the retired
   record says, and no range recorded before it proves a file ran any more (those ranges keep their refusals), so the
   guard only becomes stricter or equal, except for the refusals the retired record itself caused (proved over
   generated ledgers in `ci/scripts/migration-retire.test.mjs`). No route changes or removes a retire or a record; the
@@ -478,7 +483,12 @@ retired record and says so.
   key never leaves their machine or hardware key. The server checks both signatures against the public keys in
   `services/platform/config/deploy-retire-approvers.ts`, a file of the release: adding or removing an approver is a
   reviewed commit the CTO approves, and it takes effect only with the release that carries it, so a token holder alone
-  can neither sign nor add a name. No shared secret is in a file and no new secret is introduced. While the list holds
+  can neither sign nor add a name. No shared secret is in a file and no new secret is introduced. The sk-ed25519
+  "touched" check proves only that the flag was set; hardware-key assurance rests on the reviewer of the approver list.
+  (The flag is a byte inside the signed data: whoever holds the private key can set it in software, so code cannot tell
+  a hardware key from a plain one, nor two keys of one person from two people. The reviewer of
+  `deploy-retire-approvers.ts` checks that each entry is a different human and that a key listed as hardware-backed
+  really lives on that person's hardware key.) While the list holds
   fewer than two people every retire is refused. The approvers are the owner and the CTO, plus whoever they add.
 - *How to retire a record.*
   1. Find it. The guard names an unreadable record (`the deployed build cannot read ledger record #<id> (digest

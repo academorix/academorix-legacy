@@ -18,10 +18,16 @@ import { audienceNames, cleanFilters, describeFilters, evaluate } from "./audien
 import { recordAudit } from "./audit-publish";
 import { dispatchTenant } from "./campaigns";
 import { boostOn, hasAdsApp, metaAdsOn } from "./meta-ads-gates";
-import { flagMetaReconnect, MetaReconnectRequired, metaTokenFor } from "./meta-ads-core";
+import {
+  flagMetaReconnect,
+  MetaReconnectRequired,
+  metaTokenFor,
+  type MetaUse,
+} from "./meta-ads-core";
 import {
   createMetaBoost,
   metaCampaignResults,
+  MetaLaunchStopped,
   MetaTokenInvalid,
   setMetaCampaignStatus,
   type MetaBoostIds,
@@ -44,6 +50,11 @@ import { tid } from "./tenant-sql";
  *               layers, allow-listed fields only)
  *   stop        `stopSpending` pauses every advert that may be spending (disconnect, a switch off,
  *               the add-on ended); the hourly check also ends boosts past their end date
+ *   race        a launch switches its advert on only inside `goLiveIfStillLaunching`: a lock on the
+ *               boost row (and a share lock on the connection row) while it checks the boost is
+ *               still launching on the same connected ad account and asks Meta. A stop moves a
+ *               launching row first (`failLaunching`, which waits for that lock) and pauses after,
+ *               so a switch-on either never happens or lands before the pause
  */
 
 export const RESULTS_FRESH_MS = 15 * 60_000;
@@ -395,18 +406,79 @@ async function storeMetaCampaign(
   );
 }
 
+/**
+ * Move a launching boost to failed (inside `withTenant`) and answer the row as it now is, with the
+ * campaign id the launch stored meanwhile; null when it was no longer launching. The UPDATE waits
+ * for a launch's `goLiveIfStillLaunching` lock, so once it returns no launch can switch it on.
+ */
+async function failLaunching(
+  em: EntityManager,
+  id: string,
+  reason: string,
+): Promise<BoostRecord | null> {
+  const rows = await em.execute<BoostSql[]>(
+    `UPDATE boosts SET state = 'failed', failure_reason = ?, updated_at = now(), version = version + 1
+      WHERE tenant_id = ?::uuid AND id = ?::uuid AND state = 'launching'
+      RETURNING ${BOOST_COLUMNS}`,
+    [reason, tid(em), fromPublicId("boost", id)],
+  );
+  const r = rows[0];
+  return r ? toBoost(r) : null;
+}
+
+const LAUNCH_STOPPED = "The launch stopped before it finished";
+
+/**
+ * The launch's last step: switch the advert on only while the boost is still launching and the
+ * academy is still connected to the ad account it was made in. The boost row is locked (FOR
+ * UPDATE) and the connection row share-locked for the one Meta call, so a stop's `failLaunching`,
+ * a disconnect's purge and a change of ad account wait for it, and a switch-on never lands after
+ * them.
+ */
+async function goLiveIfStillLaunching(
+  tenantId: string,
+  id: string,
+  accountId: string,
+  switchOn: () => Promise<void>,
+): Promise<boolean> {
+  const orm = await getOrm();
+  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const boost = await em.execute<{ state: string }[]>(
+      `SELECT state FROM boosts WHERE tenant_id = ?::uuid AND id = ?::uuid FOR UPDATE`,
+      [tid(em), fromPublicId("boost", id)],
+    );
+    if (boost[0]?.state !== "launching") return false;
+    const conn = await em.execute<{ status: string; ad_account_id: string | null }[]>(
+      `SELECT status, ad_account_id FROM meta_ad_connections WHERE tenant_id = ?::uuid FOR SHARE`,
+      [tid(em)],
+    );
+    const c = conn[0];
+    if (!c || c.status !== "connected" || c.ad_account_id !== accountId) return false;
+    await switchOn();
+    return true;
+  });
+}
+
 // --- launch ------------------------------------------------------------------------------------------
 
 export type LaunchOutcome =
-  | { ok: true; meta: (MetaBoostIds & { accountId: string }) | null }
-  | { ok: false; reason: "reconnect" | "meta_refused" };
+  | {
+      ok: true;
+      meta: (MetaBoostIds & { accountId: string }) | null;
+      /**
+       * Pause the advert just made with the token the launch already holds (a disconnect may have
+       * purged the stored one meanwhile). Nothing to do without a Meta part.
+       */
+      stop: () => Promise<void>;
+    }
+  | { ok: false; reason: "reconnect" | "meta_refused" | "stopped" };
 
 /**
  * Make the boost's advert in the academy's ad account (the boost is `launching`). The start is
  * now when the chosen start has passed while it waited for approval.
  */
 export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<LaunchOutcome> {
-  if (!b.meta) return { ok: true, meta: null };
+  if (!b.meta) return { ok: true, meta: null, stop: async () => undefined };
   const use = await metaTokenFor(tenantId).catch((e: unknown) => {
     if (e instanceof MetaReconnectRequired) return null;
     throw e;
@@ -433,9 +505,16 @@ export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<La
         endsAt: b.endsAt,
       },
       (campaignId) => storeMetaCampaign(tenantId, b.id, accountId, campaignId),
+      (switchOn) => goLiveIfStillLaunching(tenantId, b.id, accountId, switchOn),
     );
-    return { ok: true, meta: { ...ids, accountId } };
+    const held = use.token;
+    return {
+      ok: true,
+      meta: { ...ids, accountId },
+      stop: () => setMetaCampaignStatus(held, ids.campaignId, "PAUSED"),
+    };
   } catch (e) {
+    if (e instanceof MetaLaunchStopped) return { ok: false, reason: "stopped" };
     if (e instanceof MetaTokenInvalid) {
       await flagMetaReconnect(tenantId, "Meta refused the access: connect the ad account again");
       return { ok: false, reason: "reconnect" };
@@ -554,15 +633,17 @@ export class BoostAccountChanged extends Error {
 
 /**
  * Switch a boost's Meta campaign. Throws `MetaReconnectRequired`, `BoostAccountChanged` or a
- * `MetaGraphError`.
+ * `MetaGraphError`. `held` is a token and connection the caller read before purging them (a
+ * disconnect); otherwise the stored ones are used.
  */
 export async function setBoostOnMeta(
   tenantId: string,
   b: BoostRecord,
   status: "ACTIVE" | "PAUSED" | "ARCHIVED",
+  held: MetaUse | null = null,
 ): Promise<void> {
   if (!b.metaCampaignId) return;
-  const { token, connection } = await metaTokenFor(tenantId, status === "ACTIVE");
+  const { token, connection } = held ?? (await metaTokenFor(tenantId, status === "ACTIVE"));
   if (b.metaAdAccountId && connection.adAccountId !== b.metaAdAccountId)
     throw new BoostAccountChanged();
   try {
@@ -578,58 +659,93 @@ export async function setBoostOnMeta(
 
 const SYSTEM = (tenantId: string) => authAs({ tenantID: tenantId, name: "Boost" });
 
+/** Pause a boost's advert on Meta, best effort (a refused token can't pause anything). */
+async function pauseOnMeta(
+  tenantId: string,
+  b: BoostRecord,
+  reason: string,
+  held: MetaUse | null,
+): Promise<void> {
+  try {
+    await setBoostOnMeta(tenantId, b, "PAUSED", held);
+  } catch (e) {
+    warn("boost pause on meta failed", { reason, error: e instanceof Error ? e.name : "unknown" });
+  }
+}
+
 /**
- * Pause every boost of the academy that may be spending on Meta (a disconnect, a switch turned off,
- * the add-on ended). Meta is asked first (best effort: a refused token can't pause anything, and the
- * row still records why it stopped); returns how many boosts were paused here.
+ * Stop one boost that may be spending. A launching one is moved to failed first (waiting for a
+ * switch-on in flight) and then paused with the campaign id the move answers; one that went active
+ * meanwhile is stopped as a running one: paused on Meta, then moved to paused. False when another
+ * stop or a member got there first.
+ */
+async function stopOne(
+  tenantId: string,
+  b: BoostRecord,
+  reason: Exclude<BoostPauseReason, "member">,
+  by: string | null,
+  held: MetaUse | null,
+): Promise<boolean> {
+  const orm = await getOrm();
+  let current: BoostRecord | null = b;
+  if (b.state === "launching") {
+    const failed = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      failLaunching(em, b.id, LAUNCH_STOPPED),
+    );
+    if (failed) {
+      await pauseOnMeta(tenantId, failed, reason, held);
+      await recordAudit(SYSTEM(tenantId), tenantId, {
+        action: "boost.failed",
+        scopePath: "root",
+        target: { type: "boost", id: b.id, label: b.name },
+        changes: [{ field: "state", before: "launching", after: "failed", class: "public" }],
+        reason,
+      });
+      return true;
+    }
+    current = await withTenant(orm, { tenantID: tenantId }, (em) => loadBoost(em, b.id));
+  }
+  if (!current || current.state !== "active") return false;
+  const running = current;
+  await pauseOnMeta(tenantId, running, reason, held);
+  const moved = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    moveBoost(em, running.id, ["active"], "paused", null, {
+      pause_reason: reason,
+      paused_at: new Date().toISOString(),
+      paused_by: by ? fromPublicId("user", by) : null,
+    }),
+  );
+  if (!moved) return false;
+  await recordAudit(SYSTEM(tenantId), tenantId, {
+    action: "boost.paused",
+    scopePath: "root",
+    target: { type: "boost", id: running.id, label: running.name },
+    changes: [{ field: "state", before: "active", after: "paused", class: "public" }],
+    reason,
+  });
+  return true;
+}
+
+/**
+ * Stop every boost of the academy that may be spending on Meta (a disconnect, a switch turned off,
+ * the add-on ended): a launch is failed, a running advert paused (Meta is asked best effort; the row
+ * still records why it stopped). `held` is the token a disconnect read before purging it. Returns
+ * how many boosts were stopped here.
  */
 export async function stopSpending(
   tenantId: string,
   reason: Exclude<BoostPauseReason, "member">,
   by: string | null,
+  held: MetaUse | null = null,
 ): Promise<number> {
   const orm = await getOrm();
   const live = await withTenant(orm, { tenantID: tenantId }, (em) => liveBoosts(em));
-  let paused = 0;
+  let stopped = 0;
   for (const b of live) {
     if (!b.meta || !boostMaySpend(b.state)) continue;
-    try {
-      await setBoostOnMeta(tenantId, b, "PAUSED");
-    } catch (e) {
-      warn("boost pause on meta failed", {
-        reason,
-        error: e instanceof Error ? e.name : "unknown",
-      });
-    }
-    const moved = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-      if (b.state === "launching")
-        return moveBoost(em, b.id, ["launching"], "failed", null, {
-          failure_reason: "The launch stopped before it finished",
-        });
-      return moveBoost(em, b.id, ["active"], "paused", null, {
-        pause_reason: reason,
-        paused_at: new Date().toISOString(),
-        paused_by: by ? fromPublicId("user", by) : null,
-      });
-    });
-    if (!moved) continue;
-    paused++;
-    await recordAudit(SYSTEM(tenantId), tenantId, {
-      action: b.state === "launching" ? "boost.failed" : "boost.paused",
-      scopePath: "root",
-      target: { type: "boost", id: b.id, label: b.name },
-      changes: [
-        {
-          field: "state",
-          before: b.state,
-          after: b.state === "launching" ? "failed" : "paused",
-          class: "public",
-        },
-      ],
-      reason,
-    });
+    if (await stopOne(tenantId, b, reason, by, held)) stopped++;
   }
-  return paused;
+  return stopped;
 }
 
 /**
@@ -648,16 +764,11 @@ export async function syncTenantBoosts(tenantId: string, now = new Date()): Prom
   const again = await withTenant(orm, { tenantID: tenantId }, (em) => liveBoosts(em));
   for (const b of again) {
     if (b.state === "launching" && now.getTime() - Date.parse(b.updatedAt) > LAUNCH_STUCK_MS) {
-      try {
-        await setBoostOnMeta(tenantId, b, "PAUSED");
-      } catch {
-        // the row still records the failure; Meta is asked again by nobody (the campaign is paused or absent)
-      }
-      await withTenant(orm, { tenantID: tenantId }, (em) =>
-        moveBoost(em, b.id, ["launching"], "failed", null, {
-          failure_reason: "The launch stopped before it finished",
-        }),
+      // Fail first (waits for a switch-on in flight), then pause the campaign the move answers.
+      const failed = await withTenant(orm, { tenantID: tenantId }, (em) =>
+        failLaunching(em, b.id, LAUNCH_STOPPED),
       );
+      if (failed) await pauseOnMeta(tenantId, failed, "launch_stuck", null);
       continue;
     }
     if (b.state === "launching") continue;

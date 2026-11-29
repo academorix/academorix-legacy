@@ -230,12 +230,32 @@ export interface MetaBoostIds {
   adId: string;
 }
 
+/** The launch was stopped (a disconnect, a switch going off) before its advert was switched on. */
+export class MetaLaunchStopped extends Error {
+  constructor() {
+    super("the launch was stopped before the advert was switched on");
+    this.name = "MetaLaunchStopped";
+  }
+}
+
+/**
+ * Switch the built campaign on only while the launch still stands: the caller runs `switchOn` (or
+ * not) and answers whether it did.
+ */
+export type MetaGoLive = (switchOn: () => Promise<void>) => Promise<boolean>;
+
+const alwaysGoLive: MetaGoLive = async (switchOn) => {
+  await switchOn();
+  return true;
+};
+
 /**
  * Make the advert in the academy's ad account: a campaign (paused while it is built), an ad set
  * with the budget, the dates and the adults-only circle (`metaTargeting`), the creative for the
- * academy's page, the ad; then switch the campaign on. `onCampaignMade` stores the campaign id
- * at once, so a launch interrupted half way can still be stopped. Any step failing deletes what was
- * made (best effort) and rethrows, so nothing half-made spends.
+ * academy's page, the ad; then switch the campaign on through `goLive`, which refuses when the
+ * launch was stopped meanwhile (`MetaLaunchStopped`). `onCampaignMade` stores the campaign id at
+ * once, so a launch interrupted half way can still be stopped. Any step failing, or a stopped
+ * launch, deletes what was made (best effort) and rethrows, so nothing half-made spends.
  */
 export async function createMetaBoost(
   token: string,
@@ -243,6 +263,7 @@ export async function createMetaBoost(
   pageId: string,
   spec: MetaBoostSpec,
   onCampaignMade: (campaignId: string) => Promise<void> = async () => undefined,
+  goLive: MetaGoLive = alwaysGoLive,
 ): Promise<MetaBoostIds> {
   const campaignId = idOf(
     await call("POST", `/${accountId}/campaigns`, token, {
@@ -291,7 +312,10 @@ export async function createMetaBoost(
         status: "ACTIVE",
       }),
     );
-    await call("POST", `/${campaignId}`, token, { status: "ACTIVE" });
+    const live = await goLive(async () => {
+      await call("POST", `/${campaignId}`, token, { status: "ACTIVE" });
+    });
+    if (!live) throw new MetaLaunchStopped();
     return { campaignId, adSetId, creativeId, adId };
   } catch (e) {
     await call("DELETE", `/${campaignId}`, token).catch(() => undefined);

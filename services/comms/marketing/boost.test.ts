@@ -1,11 +1,11 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { emptyAudience, META_AGE_MIN, type MarketingContent } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, marketing, people, tenancy } from "~encore/clients";
 
 import { buildTestWorld, letters, type TestWorld } from "../../academy/people/testing";
 import { gateTestOperator, idem, outcomeOf } from "../../lib/testing";
-import { syncTenantBoosts } from "./boost-core";
+import { stopSpending, syncTenantBoosts } from "./boost-core";
 import { setMetaAdsFetchForTests } from "./meta-ads-config";
 import { handleMetaCallback, loadMetaConnection } from "./meta-ads-core";
 import {
@@ -29,7 +29,10 @@ import { tid } from "./tenant-sql";
  *   consent       the own-channel part is a campaign requested by the sender and approved by the
  *                 approver, sent by the dispatcher under the campaign consent rules
  *   stopping      the hourly check pauses a running advert when a switch goes off and ends a boost
- *                 past its end date; a disconnect pauses every running advert
+ *                 past its end date; a disconnect pauses every running advert, and one while a
+ *                 launch runs means its advert is never switched on
+ *   in use        the ad account a boost may be spending in can't be changed (choose refuses, a
+ *                 new connect keeps it or is refused)
  *   failures      Meta refusing a step leaves the boost failed and deletes what was made; a revoked
  *                 token fails the launch and asks for a reconnect
  *   tenants       another academy can't read, approve or pause a boost
@@ -119,6 +122,9 @@ async function waiting(over: InputOver = {}) {
 
 const madeOnMeta = (kind: "campaign" | "adset" | "adcreative" | "ad") =>
   [...fake.objects.values()].filter((o) => o.kind === kind);
+
+const connectionOf = async (w: TestWorld) =>
+  withTenant(await getOrm(), { tenantID: w.tenantId }, (em) => loadMetaConnection(em));
 
 beforeAll(async () => {
   fake = createFakeMetaGraph();
@@ -501,6 +507,106 @@ describe("another ad account", () => {
   });
 });
 
+describe("an ad account in use", () => {
+  /** As if the boost's advert had been made in `account` (its version is left as it was). */
+  const setBoostAccount = async (boostId: string, account: string) =>
+    withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        "UPDATE boosts SET meta_ad_account_id = ? WHERE tenant_id = ?::uuid AND id = ?::uuid",
+        [account, tid(em), fromPublicId("boost", boostId)],
+      ),
+    );
+
+  it("the ad account can't change while a boost may be spending in it", async () => {
+    // Nothing else runs: earlier boosts are stopped.
+    await stopSpending(A.tenantId, "switched_off", null);
+    const w = await waiting();
+    const live = await marketing.approveBoost(
+      { idempotencyKey: idem(), boostId: w.id, version: w.version },
+      { authData: A.admin },
+    );
+    expect(live.state).toBe("active");
+    const conn = await marketing.metaAdsConnection({ authData: A.owner });
+    const current = conn.accounts.find((x) => x.active);
+    const other = conn.accounts.find((x) => !x.active);
+    const page = conn.pages[0];
+    if (!current || !other || !page) throw new Error("the fake lists two accounts and a page");
+    expect(
+      await outcomeOf(
+        marketing.chooseMetaAdAccount(
+          {
+            idempotencyKey: idem(),
+            accountChoice: other.choice,
+            pageChoice: page.choice,
+            version: conn.version,
+          },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("marketing_meta_ads_account_in_use");
+    const same = await marketing.chooseMetaAdAccount(
+      {
+        idempotencyKey: idem(),
+        accountChoice: current.choice,
+        pageChoice: page.choice,
+        version: conn.version,
+      },
+      { authData: A.owner },
+    );
+    expect(same.adAccount?.maskedId).toBe("•••• 0400");
+    // Paused, it spends nothing: only Meta's own refusal of that account is left.
+    await marketing.pauseBoost(
+      { idempotencyKey: idem(), boostId: live.id, version: live.version },
+      { authData: A.owner },
+    );
+    expect(
+      await outcomeOf(
+        marketing.chooseMetaAdAccount(
+          {
+            idempotencyKey: idem(),
+            accountChoice: other.choice,
+            pageChoice: page.choice,
+            version: same.version,
+          },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("marketing_meta_ads_account_inactive");
+  });
+
+  it("a new connect keeps the ad account a boost runs in, or is refused when it can't reach it", async () => {
+    await stopSpending(A.tenantId, "switched_off", null);
+    const w = await waiting();
+    const live = await marketing.approveBoost(
+      { idempotencyKey: idem(), boostId: w.id, version: w.version },
+      { authData: A.admin },
+    );
+    expect(live.state).toBe("active");
+    // Listed by Meta (though inactive): kept, where a plain connect would pick the one active account.
+    await setBoostAccount(live.id, "act_900800700600");
+    await connectMeta(A);
+    const kept = await connectionOf(A);
+    expect(kept).toMatchObject({ status: "connected", adAccountId: "act_900800700600" });
+    // Not listed for this Meta login: refused, and the connection stays as it was.
+    await setBoostAccount(live.id, "act_111222333444");
+    const start = await marketing.connectMetaAds({ idempotencyKey: idem() }, { authData: A.owner });
+    const r = await handleMetaCallback({
+      code: fake.issueCode(),
+      state: new URL(start.authorizeUrl).searchParams.get("state") ?? "",
+    });
+    expect(r.outcome).toBe("refused");
+    expect(r.location).toMatch(/metaAds=in_use$/);
+    const after = await connectionOf(A);
+    expect(after).toMatchObject({ status: "connected", adAccountId: "act_900800700600" });
+    expect(after?.tokenBlob).toBe(kept?.tokenBlob);
+    // Tidy up: stop the boost, then connect the one active account again.
+    await setBoostAccount(live.id, "act_900800700600");
+    await stopSpending(A.tenantId, "switched_off", null);
+    await connectMeta(A);
+    expect((await connectionOf(A))?.adAccountId).toBe(FAKE_AD_ACCOUNT_ID);
+  });
+});
+
 describe("failures", () => {
   it("a Meta refusal leaves the boost failed and deletes what was made", async () => {
     const w = await waiting();
@@ -618,5 +724,48 @@ describe("disconnect", () => {
     const after = await marketing.boost({ boostId: live.id }, { authData: A.owner });
     expect(after).toMatchObject({ state: "paused", pauseReason: "disconnected" });
     expect(madeOnMeta("campaign").at(-1)?.status).toBe("PAUSED");
+  });
+
+  it("a disconnect while a launch runs stops it: the advert is never switched on", async () => {
+    await connectMeta(A);
+    const w = await waiting();
+    // The grant removal at Meta fails (it is best effort), so the launch's token still works there.
+    fake.failNext("/me/permissions", { code: 2, message: "Service temporarily unavailable" });
+    let disconnected = false;
+    setMetaAdsFetchForTests(async (url, init) => {
+      if (
+        !disconnected &&
+        (init?.method ?? "GET") === "POST" &&
+        new URL(url).pathname.endsWith("/ads")
+      ) {
+        disconnected = true;
+        await marketing.disconnectMetaAds({ idempotencyKey: idem() }, { authData: A.owner });
+      }
+      return fake.fetch(url, init);
+    });
+    try {
+      expect(
+        await outcomeOf(
+          marketing.approveBoost(
+            { idempotencyKey: idem(), boostId: w.id, version: w.version },
+            { authData: A.admin },
+          ),
+        ),
+      ).toBe("marketing_boost_changed_reload");
+    } finally {
+      setMetaAdsFetchForTests(fake.fetch);
+    }
+    expect(disconnected).toBe(true);
+    const campaign = madeOnMeta("campaign").at(-1);
+    expect(campaign?.status).toBe("PAUSED");
+    expect(
+      fake.calls.some(
+        (c) => c.method === "POST" && c.path === `/${campaign?.id}` && c.params.status === "ACTIVE",
+      ),
+    ).toBe(false);
+    const after = await marketing.boost({ boostId: w.id }, { authData: A.owner });
+    expect(after).toMatchObject({ state: "failed", campaignId: null });
+    const c = await connectionOf(A);
+    expect(c).toMatchObject({ status: "disconnected", tokenBlob: null });
   });
 });

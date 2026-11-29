@@ -22,6 +22,7 @@ import {
   startMetaConnect,
   type MetaCallbackOutcome,
   type MetaConnectionRow,
+  type MetaUse,
 } from "./meta-ads-core";
 import { assertAdsApp, boostOn, hasAdsApp, metaAdsOn } from "./meta-ads-gates";
 import { revokeMetaGrant } from "./meta-ads-graph";
@@ -38,7 +39,9 @@ import type { MetaAdChoiceWire, MetaAdsWire } from "./wire-boost";
  *   callback    PUBLIC (Meta sends the browser here): meta-ads-core.ts `handleMetaCallback`
  *   account     choose the ad account and page by the random choice ids the read gave
  *   disconnect  never gated by a switch, the add-on or the module: pauses every running advert,
- *               removes the grant at Meta (best effort) and purges the token
+ *               purges the token and removes the grant at Meta (best effort)
+ *   in use      while a boost may be spending in the ad account, the account can't be changed
+ *               (choose refuses; a new connect keeps it), so Academorix can always pause that advert
  *
  * The token, the ad account id and the page id never leave the server; tenant and member come
  * from AuthData only.
@@ -248,6 +251,11 @@ export const chooseMetaAdAccount = api(
                 "marketing_meta_ads_pick_account_and_page",
                 "Pick the ad account and the page",
               );
+            if (r === "in_use")
+              throw coded.failedPrecondition(
+                "marketing_meta_ads_account_in_use",
+                "A boost is running in the current ad account — pause or end it before you change the account",
+              );
             if (r === "inactive")
               throw coded.failedPrecondition(
                 "marketing_meta_ads_account_inactive",
@@ -273,7 +281,8 @@ export const chooseMetaAdAccount = api(
 
 /**
  * `POST /marketing/meta-ads/disconnect` — stop using the academy's Meta ad account: every running
- * advert is paused first, the grant is removed at Meta (best effort) and the token is purged. Never
+ * advert is paused first, the token is purged, anything a launch switched on meanwhile is paused
+ * with the token in hand, then the grant is removed at Meta (best effort). Never
  * gated by a switch, the add-on or the module: an academy can always stop. `marketing.manage`.
  */
 export const disconnectMetaAds = api(
@@ -291,38 +300,46 @@ export const disconnectMetaAds = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const paused = await stopSpending(a.tenantID, "disconnected", a.userID);
-          const before = await inTenant(a, async (em) => ({
-            c: await loadMetaConnection(em),
-            tenantUuid: tid(em),
-          }));
-          const token = before.c ? openMetaToken(before.tenantUuid, before.c) : null;
-          if (token)
-            await revokeMetaGrant(token.accessToken).catch((e: unknown) =>
+          // 1. Stop with the stored token: a crash after this keeps the token, so pressing again works.
+          let paused = await stopSpending(a.tenantID, "disconnected", a.userID);
+          // 2. Purge, keeping the token in hand. The purge waits for a launch's switch-on in flight
+          //    (its share lock on the connection row), and no launch switches on after it.
+          const before = await inTenant(a, async (em) => {
+            const c = await loadMetaConnection(em);
+            const token = c ? openMetaToken(tid(em), c) : null;
+            const changed = await purgeMetaConnection(em, a.userID);
+            return { c, token, changed };
+          });
+          const held: MetaUse | null =
+            before.c && before.token
+              ? { token: before.token.accessToken, connection: before.c }
+              : null;
+          // 3. A launch that switched on between 1 and 2 is stopped with the token in hand.
+          paused += await stopSpending(a.tenantID, "disconnected", a.userID, held);
+          // 4. Remove the grant at Meta last, once nothing needs the token.
+          if (held)
+            await revokeMetaGrant(held.token).catch((e: unknown) =>
               warn("meta ads grant removal failed", {
                 error: e instanceof Error ? e.name : "unknown",
               }),
             );
-          return inTenant(a, async (em) => {
-            const changed = await purgeMetaConnection(em, a.userID);
-            if (changed)
-              await recordAudit(a, a.tenantID, {
-                action: "meta_ads.disconnected",
-                scopePath: rootOf(a),
-                target: { type: "meta_ad_connection", id: "meta", label: "Meta" },
-                changes: [
-                  {
-                    field: "status",
-                    before: before.c?.status ?? "never",
-                    after: "disconnected",
-                    class: "public",
-                  },
-                  { field: "boostsPaused", after: paused, class: "public" },
-                ],
-                idempotencyKey: req.idempotencyKey,
-              });
-            return { ok: true };
-          });
+          if (before.changed)
+            await recordAudit(a, a.tenantID, {
+              action: "meta_ads.disconnected",
+              scopePath: rootOf(a),
+              target: { type: "meta_ad_connection", id: "meta", label: "Meta" },
+              changes: [
+                {
+                  field: "status",
+                  before: before.c?.status ?? "never",
+                  after: "disconnected",
+                  class: "public",
+                },
+                { field: "boostsPaused", after: paused, class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+          return { ok: true };
         },
       );
       return wireOf(a, await inTenant(a, (em) => loadMetaConnection(em)));

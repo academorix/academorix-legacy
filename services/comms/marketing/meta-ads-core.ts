@@ -13,6 +13,7 @@ import {
   listMetaAdAccounts,
   listMetaPages,
   metaAuthorizeUrl,
+  type MetaAdAccount,
   type MetaToken,
 } from "./meta-ads-graph";
 import { getOrm } from "./orm";
@@ -28,7 +29,8 @@ import { tid } from "./tenant-sql";
  *             add-on are asked again for that academy, the code is exchanged server side, the
  *             long-lived token is sealed (AES-256-GCM, associated data = academy + a fresh
  *             connection key), the ad accounts and pages are listed (ids kept server side, each
- *             behind a random choice id), 302 → the console's Marketing settings
+ *             behind a random choice id), 302 → the console's Marketing settings; an ad account a
+ *             boost may be spending in is kept (refused, `in_use`, when this login can't reach it)
  *   token     only through `metaTokenFor`: a missing, expired or refused token flags the
  *             connection `needs_reconnect` and purges what was stored
  *   purge     disconnect, Meta's code 190 and tenant erasure leave no token behind
@@ -312,8 +314,27 @@ export interface MetaCallbackOutcome {
 }
 
 /** The console address the browser lands on, with a word for the screen (never a token or id). */
-function back(word: "connected" | "failed" | "cancelled" | "unavailable"): string {
+function back(word: "connected" | "failed" | "cancelled" | "unavailable" | "in_use"): string {
   return `${metaAdsReturnUrl()}?metaAds=${word}`;
+}
+
+/**
+ * The ad accounts a boost may be spending in (inside `withTenant`): launching or running Meta
+ * boosts. A launch that has not stored its account yet is building in `current`. While this is not
+ * empty the academy's ad account must not change, or Academorix could no longer pause those adverts.
+ */
+export async function accountsInUse(em: EntityManager, current: string | null): Promise<string[]> {
+  const rows = await em.execute<{ meta_ad_account_id: string | null }[]>(
+    `SELECT DISTINCT meta_ad_account_id FROM boosts
+      WHERE tenant_id = ?::uuid AND meta IS NOT NULL AND state IN ('launching', 'active')`,
+    [tid(em)],
+  );
+  const out = new Set<string>();
+  for (const r of rows) {
+    const id = r.meta_ad_account_id ?? current;
+    if (id) out.add(id);
+  }
+  return [...out];
 }
 
 /** The public callback's logic (exported for tests, which drive it with the fake Graph). */
@@ -383,9 +404,17 @@ export async function handleMetaCallback(q: {
     ];
     // One active account and one page: nothing to choose, use them.
     const activeAccounts = accounts.filter((x) => x.active);
-    const account = activeAccounts.length === 1 ? activeAccounts[0] : undefined;
     const page = pages.length === 1 ? pages[0] : undefined;
-    await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const stored = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      // A boost may be spending in the academy's ad account: keep that account so its advert can
+      // still be paused, and refuse the connect when this Meta login can't reach it.
+      const was = await loadMetaConnection(em);
+      const inUse = await accountsInUse(em, was?.adAccountId ?? null);
+      let account: MetaAdAccount | undefined;
+      if (inUse.length > 0) {
+        account = inUse.length === 1 ? accounts.find((x) => x.id === inUse[0]) : undefined;
+        if (!account) return false;
+      } else account = activeAccounts.length === 1 ? activeAccounts[0] : undefined;
       const key = randomToken(18);
       const sealed = sealMetaToken(tid(em), key, token);
       await em.execute(
@@ -419,7 +448,12 @@ export async function handleMetaCallback(q: {
           tid(em),
         ],
       );
+      return true;
     });
+    if (!stored) {
+      await finish("refused");
+      return { status: 302, location: back("in_use"), outcome: "refused" };
+    }
     await finish("connected");
     await recordAudit(
       authAs({ tenantID: tenantId, userID: userId, name: "Meta ad-account connector" }),
@@ -445,20 +479,23 @@ export async function handleMetaCallback(q: {
 
 /**
  * Use one of the listed ad accounts and pages (by the choice ids the console got). An account Meta
- * reported as not active can't be chosen. Returns false when a choice is unknown.
+ * reported as not active can't be chosen, and the account can't change while a boost may be
+ * spending in the current one (`in_use`). Returns `unknown_choice` when a choice is unknown.
  */
 export async function chooseMetaAccount(
   em: EntityManager,
   accountChoice: string,
   pageChoice: string,
   version: number,
-): Promise<"ok" | "unknown_choice" | "inactive" | "not_connected" | "changed"> {
+): Promise<"ok" | "unknown_choice" | "inactive" | "in_use" | "not_connected" | "changed"> {
   const c = await loadMetaConnection(em);
   if (!c || c.status !== "connected") return "not_connected";
   if (c.version !== version) return "changed";
   const account = c.choices.find((x) => x.kind === "account" && x.choice === accountChoice);
   const page = c.choices.find((x) => x.kind === "page" && x.choice === pageChoice);
   if (!account || !page || !account.currency) return "unknown_choice";
+  const inUse = await accountsInUse(em, c.adAccountId);
+  if (inUse.length > 0 && (inUse.length > 1 || inUse[0] !== account.id)) return "in_use";
   if (!account.active) return "inactive";
   const rows = await em.execute<{ version: number }[]>(
     `UPDATE meta_ad_connections

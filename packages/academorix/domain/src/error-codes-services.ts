@@ -501,6 +501,7 @@ export const SERVICE_ERROR_CODES = [
   "marketing_boost_not_waiting_for_approval",
   "marketing_boost_switched_off",
   "marketing_meta_ads_account_inactive",
+  "marketing_meta_ads_account_in_use",
   "marketing_meta_ads_changed_reload",
   "marketing_meta_ads_not_configured",
   "marketing_meta_ads_not_connected",

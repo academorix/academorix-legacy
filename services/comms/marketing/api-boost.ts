@@ -656,6 +656,9 @@ export const approveBoost = api(
           });
           if (!claimed) throw reload();
           const launched = await launchOnMeta(a.tenantID, b);
+          // A disconnect or a switch going off stopped the launch before its advert was switched on:
+          // the stop already failed the boost and recorded why; what Meta made was deleted.
+          if (!launched.ok && launched.reason === "stopped") throw reload();
           if (!launched.ok) {
             const why =
               launched.reason === "reconnect"
@@ -688,12 +691,8 @@ export const approveBoost = api(
             }),
           );
           if (!activated) {
-            const made = {
-              ...b,
-              metaAdAccountId: launched.meta?.accountId ?? null,
-              metaCampaignId: launched.meta?.campaignId ?? null,
-            };
-            await setBoostOnMeta(a.tenantID, made, "PAUSED").catch((e: unknown) =>
+            // With the token the launch holds: a disconnect may have purged the stored one.
+            await launched.stop().catch((e: unknown) =>
               warn("boost stopped while launching: pause on meta failed", {
                 error: e instanceof Error ? e.name : "unknown",
               }),

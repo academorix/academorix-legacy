@@ -11,6 +11,8 @@ export type SettingsDomain = "account" | "people" | "money" | "communication" | 
 const BY_DOMAIN: Record<SettingsDomain, readonly string[]> = {
   account: [
     "organization",
+    "organization-billing",
+    "organization-map",
     "profile",
     "branding",
     "email-branding",

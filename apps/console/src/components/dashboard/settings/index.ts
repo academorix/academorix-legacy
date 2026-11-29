@@ -14,6 +14,8 @@ export {
   EntityEditRoute,
   OrganizationSettingsPage,
 } from "./organization-page";
+export { OrganizationBillingPage } from "./organization-billing";
+export { OrganizationMapPage } from "./organization-map";
 export { SETTINGS_ITEMS, settingsItem, type SettingsItem } from "./registry";
 export { rememberRoute } from "./last-route";
 export { SettingsLayout } from "./settings-shell";

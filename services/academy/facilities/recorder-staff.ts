@@ -119,9 +119,9 @@ async function cancelLiveCodes(em: EntityManager, venueId: string, now: Date): P
 
 /**
  * Make a one-time pairing code for one venue ("Pair a recorder" step 2). It works for 10 minutes, once, and only
- * for this venue; a newer code for the venue cancels the older one ("Get a new code"). The code is in this answer
- * only: the server keeps its SHA-256 until it is used or runs out, and no replay cache holds it (so this write has
- * no idempotency key: asking again simply makes a new code and cancels the last).
+ * for this venue; a newer code for the venue cancels the older one ("Get a new code"). The code itself is in this
+ * answer (and the request's 24-hour replay record, keyed by academy, person and request key, which is useless once
+ * the code has run out after 10 minutes); the database keeps only its SHA-256 until it is used or runs out.
  */
 export const createRecorderCode = api(
   {
@@ -131,49 +131,61 @@ export const createRecorderCode = api(
     path: "/facilities/venues/:venueId/recorder-codes",
     sensitive: true, // the answer carries the one-time code
   },
-  async (req: { venueId: string }): Promise<NewRecorderCodeWire> =>
+  async (req: { venueId: string; idempotencyKey: string }): Promise<NewRecorderCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
       await requireCamerasOn(a);
-      requirePermission(a, "cameras.manage", null);
-      const now = Date.now();
-      const { places } = await placesAndSessions(a, now, now + 60_000);
-      const venue = venueOr404(places, a, req.venueId, "cameras.manage");
-      requirePermission(a, "cameras.manage", venue.scopePath);
-      const code = newPairingCode();
-      const expiresAt = new Date(now + PAIRING_CODE_TTL_MS);
-      const id = newPublicId("recorderCode");
-      const { row, cancelled } = await withTenant(await getOrm(), a, async (em) => {
-        const gone = await cancelLiveCodes(em, venue.id, new Date(now));
-        const made = em.create(RecorderCodeRow, {
-          id,
-          tenantId: a.tenantID,
-          scopeId: venue.branchScopeId,
-          scopePath: venue.scopePath,
-          venueId: venue.id,
-          expiresAt,
-          usedAt: null,
-          recorderId: null,
-          revokedAt: null,
-          createdBy: actorIdOf(a),
-          createdAt: new Date(now),
-        });
-        await em.flush();
-        return { row: made, cancelled: gone };
-      });
-      await dropKeys(a.tenantID, { codeIds: cancelled });
-      await putPairCodeKey(keyHash(code), a.tenantID, id, expiresAt);
-      await recordAudit(a, a.tenantID, {
-        action: "recorder.code_created",
-        scopePath: venue.scopePath,
-        target: { type: "venue_recorder", id },
-        changes: [
-          { field: "venueId", after: venue.id, class: "internal" },
-          { field: "cancelledCodes", after: cancelled.length, class: "internal" },
-        ],
-        reason: supportReason(a),
-      });
-      return { ...codeWire(row, now), code: formatPairingCode(code), venueName: venue.name };
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "createRecorderCode",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          requirePermission(a, "cameras.manage", null);
+          const now = Date.now();
+          const { places } = await placesAndSessions(a, now, now + 60_000);
+          const venue = venueOr404(places, a, req.venueId, "cameras.manage");
+          requirePermission(a, "cameras.manage", venue.scopePath);
+          const code = newPairingCode();
+          const expiresAt = new Date(now + PAIRING_CODE_TTL_MS);
+          const id = newPublicId("recorderCode");
+          const { row, cancelled } = await withTenant(await getOrm(), a, async (em) => {
+            const gone = await cancelLiveCodes(em, venue.id, new Date(now));
+            const made = em.create(RecorderCodeRow, {
+              id,
+              tenantId: a.tenantID,
+              scopeId: venue.branchScopeId,
+              scopePath: venue.scopePath,
+              venueId: venue.id,
+              expiresAt,
+              usedAt: null,
+              recorderId: null,
+              revokedAt: null,
+              createdBy: actorIdOf(a),
+              createdAt: new Date(now),
+            });
+            await em.flush();
+            return { row: made, cancelled: gone };
+          });
+          await dropKeys(a.tenantID, { codeIds: cancelled });
+          await putPairCodeKey(keyHash(code), a.tenantID, id, expiresAt);
+          await recordAudit(a, a.tenantID, {
+            action: "recorder.code_created",
+            scopePath: venue.scopePath,
+            target: { type: "venue_recorder", id },
+            changes: [
+              { field: "venueId", after: venue.id, class: "internal" },
+              { field: "cancelledCodes", after: cancelled.length, class: "internal" },
+            ],
+            reason: supportReason(a),
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { ...codeWire(row, now), code: formatPairingCode(code), venueName: venue.name };
+        },
+      );
     }),
 );
 

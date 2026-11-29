@@ -87,9 +87,11 @@ describe("venue recorder: switched off", () => {
 
   it("every staff endpoint answers not_found while the switches are off (the default everywhere)", async () => {
     const as = { authData: w.owner };
-    expect(await code(facilities.createRecorderCode({ venueId: w.resources.venue }, as))).toBe(
-      "not_found",
-    );
+    expect(
+      await code(
+        facilities.createRecorderCode({ venueId: w.resources.venue, idempotencyKey: idem() }, as),
+      ),
+    ).toBe("not_found");
     expect(await code(facilities.venueCameras({ venueId: w.resources.venue }, as))).toBe(
       "not_found",
     );
@@ -104,7 +106,10 @@ describe("venue recorder: switched off", () => {
     await setTenantFlag(w.tenantId, "venue.cameras", true);
     expect(
       await code(
-        facilities.createRecorderCode({ venueId: w.resources.venue }, { authData: w.owner }),
+        facilities.createRecorderCode(
+          { venueId: w.resources.venue, idempotencyKey: idem() },
+          { authData: w.owner },
+        ),
       ),
     ).toBe("not_found");
   });
@@ -147,7 +152,7 @@ describe("venue recorder: switched on", () => {
   }, 180_000);
 
   const newCode = (venueId = w.resources.venue, who: AuthData = w.owner) =>
-    facilities.createRecorderCode({ venueId }, { authData: who });
+    facilities.createRecorderCode({ venueId, idempotencyKey: idem() }, { authData: who });
   const pair = (c: string, name = "Equipment room recorder") =>
     facilities.pairRecorder({ code: c, name, softwareVersion: "1.0.0" });
   const report = (credential: string, body: Record<string, unknown> = {}) =>
@@ -463,7 +468,7 @@ describe("venue recorder: switched on", () => {
 
     it("another academy's recorder reaches none of this academy's cameras or sessions", async () => {
       const c = await facilities.createRecorderCode(
-        { venueId: other.resources.venue },
+        { venueId: other.resources.venue, idempotencyKey: idem() },
         { authData: other.owner },
       );
       const theirs = await pair(c.code);

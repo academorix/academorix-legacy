@@ -721,6 +721,84 @@
     "invalidates": ["hireExtras"],
     "idempotent": true
   },
+  "facilities.addRecorderCameras": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/recorders/:recorderId/cameras",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras"],
+    "idempotent": true
+  },
+  "facilities.cancelRecorderCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/recorder-codes/:codeId/cancel",
+    "resource": "recorderCodes",
+    "invalidates": ["recorderCodes"],
+    "idempotent": true
+  },
+  "facilities.createRecorderCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/recorder-codes",
+    "resource": "recorderCodes",
+    "invalidates": ["recorderCodes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.recorderCode": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/recorder-codes/:codeId",
+    "resource": "recorderCodes"
+  },
+  "facilities.removeVenueCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/cameras/:cameraId/remove",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras"],
+    "idempotent": true
+  },
+  "facilities.setSessionRecording": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/sessions/:eventId/recording",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras"],
+    "idempotent": true
+  },
+  "facilities.unpairRecorder": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/recorders/:recorderId/unpair",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras", "recorderCodes"],
+    "idempotent": true
+  },
+  "facilities.updateVenueCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/cameras/:cameraId",
+    "resource": "venueCameras",
+    "invalidates": ["venueCameras"],
+    "idempotent": true
+  },
+  "facilities.venueCameras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/venues/:venueId/cameras",
+    "resource": "venueCameras"
+  },
   "forms.assignForm": {
     "expose": true,
     "auth": true,

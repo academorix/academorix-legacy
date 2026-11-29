@@ -35,7 +35,7 @@ the replay desk (ACA-2828).
 | Camera make, model, a hash of its ONVIF address | `recorder_found_cameras`, `venue_cameras` | No credentials, no stream URL leaves the box |
 | The camera's RTSP login | The box only (its config file, mode 0600) | Never sent to Academorix, never logged |
 | The recorder's credential | The box (config, 0600); the server keeps a SHA-256 of it only (`recorder_keys`, global, ids only) | Revoked by unpairing; a lost box is cut off at once |
-| The pairing code | Shown once to the owner or admin who made it; the server keeps a SHA-256 for 10 minutes | Single use, one venue |
+| The pairing code | Shown once to the owner or admin who made it; the database keeps a SHA-256 for 10 minutes (the request's 24-hour replay record holds the answer, useless after the 10 minutes) | Single use, one venue |
 | Recording facts (camera, session, start, end, size, SHA-256, decision) | `camera_recordings` | Ids, times and numbers; never a name |
 | Who is checked in, who has consent | Read at decision time from attendance and safety; **only counts are stored** (`camera_arm_leases.checked_in`) | Ids never stored by the recorder path |
 

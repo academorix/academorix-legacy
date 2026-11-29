@@ -79,6 +79,15 @@ async function addPasskey(uuid: string) {
     VALUES (${`pk-${uuid}`}, ${"test-public-key"}, ${uuid}, ${`cred-${uuid}`}, 0, 'multiDevice', true)`;
 }
 
+/**
+ * The member confirmed with the code emailed to them a moment ago (what `POST /identity/me/step-up`
+ * stamps): an account's first factor needs it (ACA-2769 D1).
+ */
+async function emailConfirmed(token: string) {
+  await db.exec`UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now()
+    WHERE token = ${token}`;
+}
+
 async function plainSession(uuid: string) {
   const ctx = await getAuth().$context;
   const s = await ctx.internalAdapter.createSession(uuid);
@@ -258,6 +267,7 @@ describe("Better Auth's backup-code routes answer with identity's codes", () => 
     const who = await account("bcenrol", true);
     const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
     const headers = new Headers({ authorization: `Bearer ${token}` });
+    await emailConfirmed(token);
     const r = await call("enableTwoFactor", { password }, headers);
     expect(r.status).toBe(200);
     const body: unknown = await r.json();
@@ -353,6 +363,7 @@ describe("Better Auth's backup-code routes answer with identity's codes", () => 
     const who = await account("bcsignin", true);
     const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
     const headers = new Headers({ authorization: `Bearer ${token}` });
+    await emailConfirmed(token);
     const enable = await call("enableTwoFactor", { password }, headers);
     const enabled: unknown = await enable.json();
     const codes = stringsOf(fieldOf(enabled, "backupCodes"));
@@ -562,11 +573,61 @@ function totpNow(base32: string, at = Date.now()): string {
   return String(value % 1_000_000).padStart(6, "0");
 }
 
+describe("an account's first factor (ACA-2769 D1)", () => {
+  it("a session alone can neither start nor finish it; a fresh emailed code can", async () => {
+    const who = await account("bcfirst", true);
+    const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    // A stolen session (a password sign-in, a link, a trusted device) proves nothing now.
+    for (const route of ["enableTwoFactor", "generatePasskeyRegistrationOptions"]) {
+      const r = await call(route, { password }, headers);
+      expect(r.status, route).toBe(403);
+      expect(await errorCode(r), route).toBe("SECOND_FACTOR_REQUIRED");
+    }
+    // An emailed code confirmed past the fresh window does not count either.
+    await db.exec`UPDATE session SET "secondFactor" = 'email_code',
+      "secondFactorAt" = now() - interval '11 minutes' WHERE token = ${token}`;
+    expect((await call("enableTwoFactor", { password }, headers)).status).toBe(403);
+    // Confirmed a moment ago: the set-up starts ...
+    await emailConfirmed(token);
+    const enable = await call("enableTwoFactor", { password }, headers);
+    expect(enable.status).toBe(200);
+    const secret =
+      new URL(String(fieldOf(await enable.json(), "totpURI"))).searchParams.get("secret") ?? "";
+    // ... but a set-up planted that way cannot be finished once the proof is gone.
+    await db.exec`UPDATE session SET "secondFactor" = NULL, "secondFactorAt" = NULL
+      WHERE token = ${token}`;
+    const refused = await call("verifyTOTP", { code: totpNow(secret) }, headers);
+    expect(refused.status).toBe(403);
+    expect(await errorCode(refused)).toBe("SECOND_FACTOR_REQUIRED");
+    const off = await db.queryRow<{ on: boolean | null }>`
+      SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${who.uuid}`;
+    expect(off?.on ?? false).toBe(false);
+    // With a fresh emailed code the first code turns it on.
+    await emailConfirmed(token);
+    expect((await call("verifyTOTP", { code: totpNow(secret) }, headers)).status).toBe(200);
+    const on = await db.queryRow<{ on: boolean | null }>`
+      SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${who.uuid}`;
+    expect(on?.on).toBe(true);
+  });
+
+  it("an Impersonation Session never adds a first factor, even stamped", async () => {
+    const who = await account("bcfirstims", true);
+    const s = await plainSession(who.uuid);
+    await db.exec`UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now(),
+      "impersonationId" = ${`ims_${who.uuid}`} WHERE token = ${s.token}`;
+    const r = await call("enableTwoFactor", { password }, s.headers);
+    expect(r.status).toBe(403);
+    expect(await errorCode(r)).toBe("SECOND_FACTOR_REQUIRED");
+  });
+});
+
 describe("step-up with each factor", () => {
   it("an authenticator code stamps totp; a wrong one counts on the shared lockout", async () => {
     const who = await account("sutotp", true);
     const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
     const headers = new Headers({ authorization: `Bearer ${token}` });
+    await emailConfirmed(token);
     const enable = await call("enableTwoFactor", { password }, headers);
     const uri = String(fieldOf(await enable.json(), "totpURI"));
     const secret = new URL(uri).searchParams.get("secret") ?? "";

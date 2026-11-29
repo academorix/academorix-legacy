@@ -165,6 +165,30 @@ describe("the member factor guard (ACA-2437, ACA-2769)", () => {
     expect(r.status).not.toBe(403);
   });
 
+  it("finishing an account's FIRST authenticator needs a fresh standard proof: a session alone is refused (ACA-2769 D1)", async () => {
+    const m = await member("mfg-first");
+    // Refused: a session that proved nothing, a stale emailed code, a stamped Impersonation Session.
+    const bare = await plainSession(m.uuid);
+    await refused("verifyTOTP", { code: "000000" }, bearer(bare));
+    const stale = await plainSession(m.uuid);
+    await proved(stale, "email_code", 11);
+    await refused("verifyTOTP", { code: "000000" }, bearer(stale));
+    const imp = await plainSession(m.uuid);
+    await proved(imp, "email_code");
+    await db.exec`UPDATE "session" SET "impersonationId" = ${`ims_${randomBytes(6).toString("hex")}`}
+      WHERE token = ${imp}`;
+    await refused("verifyTOTP", { code: "000000" }, bearer(imp));
+    // Allowed past the guard: the code emailed to the member, confirmed a moment ago (the wrong
+    // code is then Better Auth's own answer, never the guard's).
+    const confirmed = await plainSession(m.uuid);
+    await proved(confirmed, "email_code");
+    const r = await notRefused("verifyTOTP", { code: "000000" }, bearer(confirmed));
+    expect(r.status).not.toBe(200);
+    const on = await db.queryRow<{ on: boolean | null }>`
+      SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${m.uuid}`;
+    expect(on?.on ?? false).toBe(false);
+  });
+
   it("every session a request names is judged: a proved cookie never vouches for another session's Bearer", async () => {
     const victim = await member("mfg-victim");
     const pk = await addPasskeyRow(victim.uuid);

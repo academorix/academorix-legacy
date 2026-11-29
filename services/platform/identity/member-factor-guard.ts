@@ -1,13 +1,17 @@
+import { toPublicId } from "@academorix/db";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError as AuthAPIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { support } from "~encore/clients";
 
 import { db } from "./db";
 import {
+  inviteWindowOpen,
   isMemberEnrolmentFinishPath,
   isMemberFactorGuardedPath,
   memberFactorRequestDecision,
   memberFactorRouteDecision,
   SECOND_FACTOR_REQUIRED,
+  sessionProved,
 } from "./member-factor-rule";
 import { usableRecoveryFor } from "./operator-recovery-store";
 import { bearerSessionToken } from "./operator-sign-in";
@@ -18,8 +22,9 @@ import { bearerSessionToken } from "./operator-sign-in";
  * turning off, reading or re-keying the authenticator, finishing an authenticator enrolment from a
  * session, and changing the sign-in address need a session that proved a strong factor in the last
  * few minutes (`session.secondFactor` + `secondFactorAt`, set at sign-in by second-factor.ts or in
- * place by the step-up endpoints). Without a factor, changing the address needs any fresh proof
- * (the code emailed to the current address counts).
+ * place by the step-up endpoints). Without a factor, changing the address and finishing the first
+ * authenticator enrolment need any fresh proof (the code emailed to the current address counts; an
+ * operator, who never gets that code, rides the roster's invite window instead, ACA-2769 D1).
  *
  * The refusal is `403` with body code `SECOND_FACTOR_REQUIRED`. The apps open "Confirm it's you"
  * (passkey, authenticator code, backup code, or the emailed code where it counts), then retry the
@@ -88,6 +93,22 @@ export async function accountHasFactor(userUuid: string): Promise<boolean> {
   return f.passkeys > 0 || f.totpEnabled;
 }
 
+/**
+ * Whether the account is an operator's inside its roster invite window (the operator's way to a
+ * first factor: an operator never gets the emailed code). Fail closed: an unreadable roster is no
+ * invite (a retry costs a moment; an inbox alone never slips through as an invited operator).
+ */
+export async function operatorInviteOpen(userUuid: string, now: number): Promise<boolean> {
+  try {
+    return inviteWindowOpen(
+      await support.isOperator({ userId: toPublicId("user", userUuid) }),
+      now,
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function memberFactorGuardPlugin() {
   return {
     id: "member-factor-guard",
@@ -102,18 +123,31 @@ export function memberFactorGuardPlugin() {
             const decisions = await Promise.all(
               sessions.map(async (s) => {
                 const factors = await accountFactors(s.userId);
-                // Only the enrolment-finishing routes honour an approved recovery (as starting one does).
-                const recovery =
-                  isMemberEnrolmentFinishPath(ctx.path) && factors.passkeys > 0
-                    ? !!(await usableRecoveryFor(s.userId, s.createdAt))
+                const proof = {
+                  sessionFactor: s.secondFactor,
+                  sessionFactorAt: s.secondFactorAt,
+                  impersonated: s.impersonationId !== null,
+                };
+                // Only the enrolment-finishing routes (two-step still off) honour an approved
+                // recovery, as starting one does, and an operator's invite for a first factor.
+                const finishing = isMemberEnrolmentFinishPath(ctx.path) && !factors.totpEnabled;
+                const recovery = finishing
+                  ? !!(await usableRecoveryFor(s.userId, s.createdAt))
+                  : false;
+                const invited =
+                  finishing &&
+                  factors.passkeys === 0 &&
+                  !recovery &&
+                  !proof.impersonated &&
+                  !sessionProved(proof, "standard", now)
+                    ? await operatorInviteOpen(s.userId, now)
                     : false;
                 return memberFactorRouteDecision({
                   path: ctx.path,
                   ...factors,
-                  sessionFactor: s.secondFactor,
-                  sessionFactorAt: s.secondFactorAt,
-                  impersonated: s.impersonationId !== null,
+                  ...proof,
                   recovery,
+                  invited,
                   now,
                 });
               }),

@@ -979,10 +979,20 @@ describe("passwordless Ops sign-in", () => {
       expect(await nameOf()).toBe("Work laptop");
     });
 
-    it("a passwordless member's first passkey is added freely; another, or a removal, needs a session that proved a factor", async () => {
-      // No factor yet: the first passkey, from a plain session.
+    it("a passwordless member's first passkey needs a fresh emailed code; another, or a removal, needs a session that proved a factor", async () => {
+      // No factor yet (ACA-2769 D1): a plain session alone may not plant the first passkey ...
       const first = await account("pkfirst", "Fay First");
-      expect((await addPasskey((await plainSession(first.uuid)).headers)).userId).toBe(first.uuid);
+      const bare = await plainSession(first.uuid);
+      const planted = await call("generatePasskeyRegistrationOptions", undefined, bare.headers);
+      expect(planted.status).toBe(403);
+      expect(await errorCode(planted)).toBe("SECOND_FACTOR_REQUIRED");
+      expect(await passkeysOf(first.uuid)).toBe(0);
+      // ... a session that confirmed with the emailed code a moment ago may (what the step-up stamps).
+      const confirmed = await plainSession(first.uuid);
+      await db.exec`
+        UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now()
+        WHERE token = ${confirmed.token}`;
+      expect((await addPasskey(confirmed.headers)).userId).toBe(first.uuid);
       expect(await passkeysOf(first.uuid)).toBe(1);
 
       // A factor (that first passkey) is on: a plain (emailed-link) session may not add or remove one.
@@ -1076,6 +1086,10 @@ describe("passwordless Ops sign-in", () => {
       });
       const uuid = fromPublicId("user", created.userId);
       const first = await plainSession(uuid);
+      // A first factor needs a fresh confirm (ACA-2769 D1): the emailed code, as the step-up stamps it.
+      await db.exec`
+        UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now()
+        WHERE token = ${first.token}`;
       const enable = await call("enableTwoFactor", { password }, first.headers);
       expect(enable.status).toBe(200);
       const enrolment: unknown = await enable.json();
@@ -1137,6 +1151,10 @@ describe("passwordless Ops sign-in", () => {
       });
       const first = await call("signInEmail", { email, password });
       const cookie = new Headers({ cookie: cookiesOf(first) });
+      // Their own first factor needs a fresh confirm (ACA-2769 D1): the emailed code on their only session.
+      await db.exec`
+        UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now()
+        WHERE "userId" = (SELECT id FROM "user" WHERE email = ${email})`;
       const enable = await call("enableTwoFactor", { password }, cookie);
       expect(enable.status).toBe(200);
       const { totpURI } = (await enable.json()) as { totpURI: string };

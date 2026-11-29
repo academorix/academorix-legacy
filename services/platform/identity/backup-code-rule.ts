@@ -2,6 +2,7 @@ import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
 import { hasFresh } from "../../lib/step-up-rule";
 import { OPERATOR_FACTORS } from "../../lib/support-access";
+import { sessionProved } from "./member-factor-rule";
 import { asSecondFactor } from "./second-factor";
 
 /*
@@ -132,18 +133,47 @@ export interface SessionFactorFacts {
 }
 
 /**
- * Pure: may this session add or re-key a factor? An account with none: yes (its first enrolment;
- * operator-sign-in.ts still asks operators for an invitation). One with a factor: only a session
- * that proved one IN THE FRESH WINDOW (as for new codes: an enrolment ends with new codes, so it
- * asks what making codes asks), or the next sign-in after an approved recovery.
+ * Pure: may this session add or re-key a factor? Never an Impersonation Session (an operator never
+ * proves the member's factor). Then:
+ *   - the next sign-in after an approved operator recovery: yes (no enrolment deadlock);
+ *   - an account with a factor: only a session that proved one IN THE FRESH WINDOW (as for new
+ *     codes: an enrolment ends with new codes, so it asks what making codes asks);
+ *   - an account with none, its first enrolment (ACA-2769 D1): a fresh STANDARD proof by this
+ *     session (`firstEnrolmentProved`: the code emailed to the member's own address counts), or, for
+ *     an operator, who never gets the emailed code, the roster's invite window (`invited`;
+ *     operator-sign-in.ts judges it first). A session alone (a stolen one) never plants the first
+ *     passkey or authenticator, which would then step it up as a strong factor.
  */
 export function enrolAllowed(a: {
   hasFactor: boolean;
   session: SessionFactorFacts;
   recovery: boolean;
+  /** An operator's account inside the invite window its roster entry set (operator-sign-in.ts). */
+  invited?: boolean;
   now: number;
 }): boolean {
-  return !a.hasFactor || a.recovery || regenerateAllowed({ ...a.session, now: a.now });
+  if (a.session.impersonationId) return false;
+  if (a.recovery) return true;
+  if (a.hasFactor) return regenerateAllowed({ ...a.session, now: a.now });
+  return a.invited === true || firstEnrolmentProved({ ...a.session, now: a.now });
+}
+
+/**
+ * Pure: did this session prove itself freshly enough for an account's FIRST factor? A member's
+ * `standard` act: any known factor in the fresh window, the emailed code included; read strictly (a
+ * stamp with no known label is none) and never in an Impersonation Session (member-factor-rule.ts
+ * `sessionProved`, which the address change of an account with no factor asks too).
+ */
+export function firstEnrolmentProved(s: SessionFactorFacts & { now: number }): boolean {
+  return sessionProved(
+    {
+      sessionFactor: s.secondFactor,
+      sessionFactorAt: s.secondFactorAt,
+      impersonated: !!s.impersonationId,
+    },
+    "standard",
+    s.now,
+  );
 }
 
 /** An account's second-step facts as identity counts them (passkeys, the app, unused codes). */

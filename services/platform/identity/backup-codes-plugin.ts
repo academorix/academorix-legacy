@@ -3,7 +3,7 @@ import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { expireCookie, setSessionCookie } from "better-auth/cookies";
 
-import { enrolAllowed, regenerateAllowed } from "./backup-code-rule";
+import { enrolAllowed, firstEnrolmentProved, regenerateAllowed } from "./backup-code-rule";
 import {
   consumeBackupCode,
   factorCodesLocked,
@@ -13,7 +13,7 @@ import {
 } from "./backup-codes";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
-import { requestSessionRows } from "./member-factor-guard";
+import { operatorInviteOpen, requestSessionRows } from "./member-factor-guard";
 import { noteTotpTurningOn, settleFactorOn, usableRecoveryFor } from "./operator-recovery-store";
 import { forgetOperatorEnrolment } from "./operator-session";
 import { sessionRows } from "./operator-sign-in";
@@ -45,6 +45,10 @@ import { recordSecurityEvent } from "./security-events-store";
  *        codes), or the next sign-in after an approved operator recovery. A magic link, a
  *        password, the emailed code or any other proof of the mailbox alone never enrols a factor
  *        on an account that has one (threat model A: someone holding the inbox).
+ *        An account with NO factor adds its first one only from a session with a fresh standard
+ *        proof (the code emailed to the member's own address counts), or an operator inside the
+ *        roster's invite window, or after an approved recovery (ACA-2769 D1): a stolen session
+ *        alone never plants a passkey or an authenticator it could then step up with.
  *        The answer of `/two-factor/enable` carries ten codes, PENDING: the authenticator is not
  *        on yet (Better Auth stores it unverified), so they prove nothing and the account's saved
  *        codes stay. Its first code (`/two-factor/verify-totp`) turns it on and makes them the
@@ -118,6 +122,13 @@ const secondFactorRequired = () =>
   new APIError("FORBIDDEN", {
     code: "SECOND_FACTOR_REQUIRED",
     message: "confirm it's you first with your authenticator, a backup code or your passkey",
+  });
+
+/** The same refusal for an account with no factor yet: the emailed code is its way to confirm. */
+const firstFactorConfirmRequired = () =>
+  new APIError("FORBIDDEN", {
+    code: "SECOND_FACTOR_REQUIRED",
+    message: "confirm it's you first with the code we email you",
   });
 
 const invalidChallenge = () =>
@@ -316,16 +327,18 @@ export function backupCodesPlugin() {
             // None: Better Auth answers "no session" itself.
             for (const s of sessions) {
               if (s.impersonationId) throw secondFactorRequired();
+              const now = Date.now();
               const f = await enrolledFactors(s.userId);
               const hasFactor = f.passkeys > 0 || f.totp;
-              const recovery = hasFactor ? await usableRecoveryFor(s.userId, s.createdAt) : null;
-              const allowed = enrolAllowed({
-                hasFactor,
-                session: s,
-                recovery: !!recovery,
-                now: Date.now(),
-              });
-              if (!allowed) throw secondFactorRequired();
+              const recovery = !!(await usableRecoveryFor(s.userId, s.createdAt));
+              // ACA-2769 D1: a first factor needs a fresh standard proof; an operator, who never
+              // gets the emailed code, rides the roster's invite window (read only when needed).
+              const invited =
+                !hasFactor && !recovery && !firstEnrolmentProved({ ...s, now })
+                  ? await operatorInviteOpen(s.userId, now)
+                  : false;
+              const allowed = enrolAllowed({ hasFactor, session: s, recovery, invited, now });
+              if (!allowed) throw hasFactor ? secondFactorRequired() : firstFactorConfirmRequired();
             }
           }),
         },

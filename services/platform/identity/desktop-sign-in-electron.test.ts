@@ -637,6 +637,10 @@ describe("a desktop window posting to /auth/* is told to use the browser, never 
       expect(revoke.status, origin).toBe(200);
       expect(await sessionsOf(p.uuid), origin).toBe(1);
 
+      // A first factor needs a fresh confirm (ACA-2769 D1): the member confirmed with the code
+      // emailed to them (what `POST /identity/me/step-up` stamps).
+      await db.exec`UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now()
+        WHERE token = ${p.token}`;
       const enable = await post("/two-factor/enable", { password });
       expect(await answerCode(enable), origin).not.toBe(SIGN_IN_WITH_BROWSER_CODE);
       expect(enable.status, origin).toBe(200);

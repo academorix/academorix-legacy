@@ -86,10 +86,16 @@ describe("POST /identity/me/step-up", () => {
 
   it("a backup code stamps the session once; a wrong or reused code is refused", async () => {
     const headers = new Headers({ authorization: `Bearer ${token}` });
+    // A first factor needs a fresh confirm (ACA-2769 D1): the emailed code, stamped as the step-up
+    // would, then taken away again so this test starts from a session that proved nothing.
+    await db.exec`UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now()
+      WHERE token = ${token}`;
     const { backupCodes } = (await getAuth().api.enableTwoFactor({
       headers,
       body: { password },
     })) as { backupCodes: string[] };
+    await db.exec`UPDATE session SET "secondFactor" = NULL, "secondFactorAt" = NULL
+      WHERE token = ${token}`;
     // Finish the enrolment as the console's verify step would (this session stays the same): the
     // authenticator turns on and the codes shown at its set-up stop being pending (ACA-2707).
     const uid = fromPublicId("user", userId);
@@ -376,10 +382,15 @@ describe("the code emailed for a step-up", () => {
     await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
     const real = devStepUpCode(u.userId)!;
     const uid = fromPublicId("user", u.userId);
+    // A first factor needs a fresh confirm (ACA-2769 D1); stamped for the set-up only, then cleared.
+    await db.exec`UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now()
+      WHERE token = ${tok}`;
     await getAuth().api.enableTwoFactor({
       headers: new Headers({ authorization: `Bearer ${tok}` }),
       body: { password },
     });
+    await db.exec`UPDATE session SET "secondFactor" = NULL, "secondFactorAt" = NULL
+      WHERE token = ${tok}`;
     await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${uid}`;
     await db.exec`UPDATE "twoFactor" SET verified = true WHERE "userId" = ${uid}`;
     expect(await code(identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a }))).toBe(

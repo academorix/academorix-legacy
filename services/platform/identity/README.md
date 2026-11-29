@@ -862,6 +862,13 @@ more, and the operator's step-up audited. The contract: `services/lib/step-up.ts
     change of an account without one takes a fresh emailed code.
   - Starting an enrolment and new backup codes: `backup-codes-plugin.ts` (fresh `strong`, or the next sign-in after
     an approved operator recovery), now also judging every session the request names.
+  - An account's FIRST factor (no passkey, no authenticator yet): starting the enrolment (`/two-factor/enable`, the
+    passkey registration routes) and finishing it (`/two-factor/verify-totp`) take a fresh `standard` proof by the
+    session (the member's emailed code counts; never in an Impersonation Session), the next sign-in after an approved
+    operator recovery, or, for an operator (who never gets the emailed code), the roster's invite window. There is no
+    enrolment deadlock: a member with no factor confirms with the emailed code, and a staff reset leaves the member
+    with no factor, so the same way applies. (`enrolAllowed` / `firstEnrolmentProved` in `backup-code-rule.ts`,
+    `memberFactorRouteDecision` in `member-factor-rule.ts`.)
   - Resetting someone else's second step: `staff-factor-reset.ts`, `operator-factor-reset-requests.ts` (`strong`).
 - **The ways (one UI per platform).** The console's "Confirm it's you" is the shared second step
   (`SecondFactorPanel`): the passkey proved on this session, the authenticator code, a backup code, and the emailed
@@ -889,7 +896,8 @@ more, and the operator's step-up audited. The contract: `services/lib/step-up.ts
 ### Threat model
 
 In model: a stolen session (cookie, bearer token or JWT) without the factor making an API key, removing or adding a
-factor, moving the address or resetting someone's second step; a stolen session plus the mailbox doing a `strong` act or
+factor (the first one included: planting a passkey or an authenticator on an account with none, then stepping up with
+it), moving the address or resetting someone's second step; a stolen session plus the mailbox doing a `strong` act or
 any operator or official act; a token captured before a step-up, an academy switch or a role change riding what came
 after (fixation); a cookie and a Bearer header naming two sessions in one request; a replayed challenge or code; a JWT
 minted before the step-up; an unaudited operator step-up; an oracle on which factor failed. Accepted: a request in

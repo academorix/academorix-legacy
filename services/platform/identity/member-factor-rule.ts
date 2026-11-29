@@ -17,15 +17,18 @@ import { asSecondFactor } from "./second-factor";
  *     STRONG factor (authenticator code, backup code, passkey) in the fresh window (10 minutes,
  *     lib/step-up-rule.ts). An account with none has nothing to remove.
  *   - finishing an authenticator enrolment from a session (`/two-factor/verify-totp` with a session
- *     and two-step still off): when the account already has a passkey, the same fresh strong proof,
- *     or the next sign-in after an approved operator recovery (as starting one asks,
- *     backup-codes-plugin.ts). So an enrolment planted while the account had no factor cannot be
- *     finished later from a session that proved nothing.
+ *     and two-step still off): when the account already has a passkey, the same fresh strong proof;
+ *     when it has no factor (its first enrolment, ACA-2769 D1), a fresh STANDARD proof (the code
+ *     emailed to the member's own address counts) or, for an operator, the roster's invite window
+ *     (`invited`); either way, or the next sign-in after an approved operator recovery (as starting
+ *     one asks, backup-codes-plugin.ts). So an enrolment planted earlier cannot be finished later
+ *     from a session that proved nothing, and a stolen session alone never turns on a first factor.
  *   - changing the sign-in address: with a factor, the fresh strong proof; without one, any fresh
  *     proof including the code emailed to the CURRENT address (a member's `standard` act).
  *   - starting an enrolment (`/two-factor/enable`, the passkey registration routes) and making new
- *     backup codes are ruled by backup-codes-plugin.ts (fresh strong proof, or the recovery
- *     sign-in): not listed here, so the recovery path is never refused twice.
+ *     backup codes are ruled by backup-codes-plugin.ts (fresh strong proof; for a first factor a
+ *     fresh standard proof or an operator's invite; or the recovery sign-in): not listed here, so
+ *     the recovery path is never refused twice.
  *
  * An Impersonation Session never counts as having proved a factor (an operator never proves the
  * member's). A stored factor is read strictly: an unknown value is none.
@@ -117,6 +120,7 @@ export function sessionProved(p: SessionProof, kind: FreshKind, now: number): bo
  * May this session (of a request that has one) use the route at `path`? The account's factors are
  * read now: its passkey count and whether two-step verification is on. `recovery`: an approved
  * operator recovery is usable by this session (operator-recovery-store.ts `usableRecoveryFor`).
+ * `invited`: the account is an operator's inside its roster invite window (`inviteWindowOpen`).
  */
 export function memberFactorRouteDecision(
   a: SessionProof & {
@@ -124,6 +128,7 @@ export function memberFactorRouteDecision(
     passkeys: number;
     totpEnabled: boolean;
     recovery: boolean;
+    invited?: boolean;
     now: number;
   },
 ): MemberFactorDecision {
@@ -132,14 +137,31 @@ export function memberFactorRouteDecision(
   if (isMemberFactorBoundPath(a.path)) return !hasFactor || strong() ? "allow" : "factor_required";
   if (isMemberEnrolmentFinishPath(a.path)) {
     // Two-step already on: the code only checks a factor the account has; nothing is added.
-    if (a.totpEnabled || a.passkeys === 0 || a.recovery) return "allow";
-    return strong() ? "allow" : "factor_required";
+    if (a.totpEnabled || a.recovery) return "allow";
+    if (a.passkeys > 0) return strong() ? "allow" : "factor_required";
+    // The account's first factor (ACA-2769 D1): a fresh standard proof, or an operator's invite.
+    if (a.invited === true && !a.impersonated) return "allow";
+    return sessionProved(a, "standard", a.now) ? "allow" : "factor_required";
   }
   if (isMemberEmailChangePath(a.path)) {
     if (hasFactor) return strong() ? "allow" : "factor_required";
     return sessionProved(a, "standard", a.now) ? "allow" : "factor_required";
   }
   return "allow";
+}
+
+/**
+ * Pure: an operator's roster entry is "invited, not yet enrolled" and its window is still open at
+ * `now` (set by an operator with `roster` when they invite or reset; operator-sign-in.ts
+ * `enrolmentDecision` reads the same two values). Not an operator, or no readable window: no.
+ */
+export function inviteWindowOpen(
+  roster: { operator: boolean; enrolUntil: string | null },
+  now: number,
+): boolean {
+  if (!roster.operator || !roster.enrolUntil) return false;
+  const until = Date.parse(roster.enrolUntil);
+  return Number.isFinite(until) && until > now;
 }
 
 /**

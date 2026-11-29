@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  inviteWindowOpen,
   isMemberEmailChangePath,
   isMemberEnrolmentFinishPath,
   isMemberFactorBoundPath,
@@ -164,12 +165,43 @@ describe("memberFactorRouteDecision", () => {
       expect(
         memberFactorRouteDecision({ ...base, passkeys: 1, recovery: true, path, ...none }),
       ).toBe("allow");
-      // No factor at all: confirming the first authenticator is the member's first enrolment.
-      expect(memberFactorRouteDecision({ ...base, path, ...none })).toBe("allow");
+      // No factor at all: the first authenticator needs a fresh standard proof (ACA-2769 D1).
+      expect(memberFactorRouteDecision({ ...base, path, ...none })).toBe("factor_required");
+      expect(memberFactorRouteDecision({ ...base, path, ...fresh("email_code") })).toBe("allow");
       // Two-step already on: the code only checks a factor the account has, nothing is added.
       expect(
         memberFactorRouteDecision({ ...base, passkeys: 1, totpEnabled: true, path, ...none }),
       ).toBe("allow");
+    }
+  });
+
+  it("finishing the FIRST authenticator (no factor yet) needs a fresh standard proof, an operator's invite or a recovery (ACA-2769 D1)", () => {
+    for (const path of MEMBER_ENROLMENT_FINISH_PATHS) {
+      // Refused: a stolen session alone, a stale emailed code, an unknown label, a support session.
+      expect(memberFactorRouteDecision({ ...base, path, ...none })).toBe("factor_required");
+      expect(
+        memberFactorRouteDecision({ ...base, path, ...fresh("email_code", 11 * 60_000) }),
+      ).toBe("factor_required");
+      expect(memberFactorRouteDecision({ ...base, path, ...fresh("email_link") })).toBe(
+        "factor_required",
+      );
+      expect(
+        memberFactorRouteDecision({
+          ...base,
+          path,
+          ...fresh("email_code"),
+          impersonated: true,
+        }),
+      ).toBe("factor_required");
+      expect(
+        memberFactorRouteDecision({ ...base, invited: true, path, ...none, impersonated: true }),
+      ).toBe("factor_required");
+      // Allowed: the code emailed to the member's own address in the last few minutes.
+      expect(memberFactorRouteDecision({ ...base, path, ...fresh("email_code") })).toBe("allow");
+      // Allowed: an operator inside its roster invite window (it never gets the emailed code).
+      expect(memberFactorRouteDecision({ ...base, invited: true, path, ...none })).toBe("allow");
+      // Allowed: the next sign-in after an approved operator recovery (no enrolment deadlock).
+      expect(memberFactorRouteDecision({ ...base, recovery: true, path, ...none })).toBe("allow");
     }
   });
 
@@ -194,6 +226,19 @@ describe("memberFactorRouteDecision", () => {
       expect(
         memberFactorRouteDecision({ ...base, passkeys: 3, totpEnabled: true, path, ...none }),
       ).toBe("allow");
+  });
+});
+
+describe("inviteWindowOpen (an operator's way to a first factor)", () => {
+  it("is open only for an operator whose roster window has not closed", () => {
+    const later = new Date(now + 86_400_000).toISOString();
+    const earlier = new Date(now - 1).toISOString();
+    expect(inviteWindowOpen({ operator: true, enrolUntil: later }, now)).toBe(true);
+    expect(inviteWindowOpen({ operator: true, enrolUntil: earlier }, now)).toBe(false);
+    expect(inviteWindowOpen({ operator: true, enrolUntil: null }, now)).toBe(false);
+    expect(inviteWindowOpen({ operator: true, enrolUntil: "not a date" }, now)).toBe(false);
+    // A member is never "invited": their way is the emailed code.
+    expect(inviteWindowOpen({ operator: false, enrolUntil: later }, now)).toBe(false);
   });
 });
 

@@ -2585,6 +2585,150 @@ export const endpointSpecs = {
       params: ["eventIds"],
     },
   },
+  reports: {
+    /** `GET /front-desk/today` (frontdesk.frontDeskToday) */
+    frontDeskToday: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "frontDeskToday"],
+    },
+    /** `GET /reports/analytics/overview` (reports.analyticsOverview) */
+    analyticsOverview: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "teamId"],
+      key: ["reports", "analyticsOverview"],
+    },
+    /** `GET /reports/attendance` (reports.attendanceAnalytics) */
+    attendanceAnalytics: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: [
+        "branchScopeId",
+        "coachStaffId",
+        "from",
+        "groupBy",
+        "period",
+        "sportKey",
+        "teamId",
+        "to",
+      ],
+      key: ["reports", "attendance"],
+    },
+    /** `GET /reports/analytics/attendance` (reports.attendanceStats) */
+    attendanceStats: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "teamId"],
+      key: ["reports", "attendanceStats"],
+    },
+    /** `GET /reports/analytics/engagement` (reports.engagementStats) */
+    engagementStats: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "engagementStats"],
+    },
+    /** `GET /reports/analytics/enrollment` (reports.enrollmentStats) */
+    enrollmentStats: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "teamId"],
+      key: ["reports", "enrollmentStats"],
+    },
+    /** `GET /reports/analytics/finance` (reports.financeStats) */
+    financeStats: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "teamId"],
+      key: ["reports", "financeStats"],
+    },
+    /** `GET /reports/snapshot` (reports.ownerSnapshot) */
+    ownerSnapshot: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "snapshot"],
+    },
+    /** `DELETE /reports/saved/:id` (reports.removeSavedReport) */
+    removeSavedReport: {
+      resource: "reports",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["reports", "audit"],
+      idempotent: true,
+    },
+    /** `GET /reports/catalog` (reports.reportCatalog) */
+    reportCatalog: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "catalog"],
+    },
+    /** `GET /reports/recipients` (reports.reportRecipients) */
+    reportRecipients: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "recipients"],
+    },
+    /** `GET /reports/schedules` (reports.reportSchedules) */
+    reportSchedules: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "schedules"],
+    },
+    /** `POST /reports/saved` (reports.saveReport) */
+    saveReport: {
+      resource: "reports",
+      op: "create",
+      method: "POST",
+      params: ["filters", "groupBy", "id", "key", "name", "shared"],
+      invalidates: ["reports", "audit"],
+      idempotent: true,
+    },
+    /** `POST /reports/schedules` (reports.saveReportSchedule) */
+    saveReportSchedule: {
+      resource: "reports",
+      op: "create",
+      method: "POST",
+      params: [
+        "active",
+        "attachCsv",
+        "cadence",
+        "dayOfMonth",
+        "hour",
+        "id",
+        "recipientUserIds",
+        "savedReportId",
+        "weekday",
+      ],
+      invalidates: ["reports", "audit"],
+      idempotent: true,
+    },
+    /** `GET /reports/saved` (reports.savedReports) */
+    savedReports: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "saved"],
+    },
+    /** `GET /reports/term-review/athletes` (reports.termReviewAthletes) */
+    termReviewAthletes: {
+      resource: "reports",
+      op: "list",
+      method: "GET",
+      key: ["reports", "termReviewAthletes"],
+    },
+  },
   rosters: {
     /** `POST /people/rosters/entries` (people.addToRoster) */
     addToRoster: {
@@ -4746,6 +4890,21 @@ export const endpointKeys = {
   registers: {
     attendanceRegisters: (params: object = {}) => endpointKey(endpointSpecs.registers.attendanceRegisters, params),
   },
+  reports: {
+    frontDeskToday: () => endpointKey(endpointSpecs.reports.frontDeskToday),
+    analyticsOverview: (params: object = {}) => endpointKey(endpointSpecs.reports.analyticsOverview, params),
+    attendanceAnalytics: (params: object = {}) => endpointKey(endpointSpecs.reports.attendanceAnalytics, params),
+    attendanceStats: (params: object = {}) => endpointKey(endpointSpecs.reports.attendanceStats, params),
+    engagementStats: () => endpointKey(endpointSpecs.reports.engagementStats),
+    enrollmentStats: (params: object = {}) => endpointKey(endpointSpecs.reports.enrollmentStats, params),
+    financeStats: (params: object = {}) => endpointKey(endpointSpecs.reports.financeStats, params),
+    ownerSnapshot: () => endpointKey(endpointSpecs.reports.ownerSnapshot),
+    reportCatalog: () => endpointKey(endpointSpecs.reports.reportCatalog),
+    reportRecipients: () => endpointKey(endpointSpecs.reports.reportRecipients),
+    reportSchedules: () => endpointKey(endpointSpecs.reports.reportSchedules),
+    savedReports: () => endpointKey(endpointSpecs.reports.savedReports),
+    termReviewAthletes: () => endpointKey(endpointSpecs.reports.termReviewAthletes),
+  },
   rosters: {
     adminRosters: (params: object = {}) => endpointKey(endpointSpecs.rosters.adminRosters, params),
   },
@@ -4933,6 +5092,7 @@ export const resourceRoots = {
   privateSessions: ["privateSessions"],
   regions: ["regions"],
   registers: ["registers"],
+  reports: ["reports"],
   rosters: ["rosters"],
   safety: ["safety"],
   schedule: ["schedule"],

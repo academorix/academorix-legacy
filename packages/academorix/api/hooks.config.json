@@ -2461,6 +2461,127 @@
           ]
         }
       }
+    },
+    "reports": {
+      "resources": ["reports"],
+      "endpoints": {
+        "reports.reportCatalog": {
+          "hooks": [{ "name": "useReportCatalog", "gate": true, "key": ["reports", "catalog"] }]
+        },
+        "reports.attendanceAnalytics": {
+          "hooks": [
+            {
+              "name": "useAttendanceAnalytics",
+              "gate": true,
+              "key": ["reports", "attendance"],
+              "keepPrevious": true
+            }
+          ]
+        },
+        "reports.termReviewAthletes": {
+          "hooks": [
+            {
+              "name": "useTermReviewAthletes",
+              "gate": true,
+              "key": ["reports", "termReviewAthletes"]
+            }
+          ]
+        },
+        "reports.savedReports": {
+          "hooks": [{ "name": "useSavedReports", "gate": true, "key": ["reports", "saved"] }]
+        },
+        "reports.reportSchedules": {
+          "hooks": [{ "name": "useReportSchedules", "gate": true, "key": ["reports", "schedules"] }]
+        },
+        "reports.reportRecipients": {
+          "hooks": [
+            { "name": "useReportRecipients", "gate": true, "key": ["reports", "recipients"] }
+          ]
+        },
+        "reports.ownerSnapshot": {
+          "hooks": [
+            {
+              "name": "useOwnerSnapshot",
+              "gate": true,
+              "key": ["reports", "snapshot"],
+              "staleTime": 60000
+            }
+          ]
+        },
+        "reports.analyticsOverview": {
+          "hooks": [
+            {
+              "name": "useAnalyticsOverview",
+              "gate": true,
+              "key": ["reports", "analyticsOverview"],
+              "staleTime": 60000,
+              "keepPrevious": true
+            }
+          ]
+        },
+        "reports.attendanceStats": {
+          "hooks": [
+            {
+              "name": "useAttendanceStats",
+              "gate": true,
+              "key": ["reports", "attendanceStats"],
+              "staleTime": 60000,
+              "keepPrevious": true
+            }
+          ]
+        },
+        "reports.financeStats": {
+          "hooks": [
+            {
+              "name": "useFinanceStats",
+              "gate": true,
+              "key": ["reports", "financeStats"],
+              "staleTime": 60000,
+              "keepPrevious": true
+            }
+          ]
+        },
+        "reports.enrollmentStats": {
+          "hooks": [
+            {
+              "name": "useEnrollmentStats",
+              "gate": true,
+              "key": ["reports", "enrollmentStats"],
+              "staleTime": 60000,
+              "keepPrevious": true
+            }
+          ]
+        },
+        "reports.engagementStats": {
+          "hooks": [
+            {
+              "name": "useEngagementStats",
+              "gate": true,
+              "key": ["reports", "engagementStats"],
+              "staleTime": 60000
+            }
+          ]
+        },
+        "frontdesk.frontDeskToday": {
+          "hooks": [
+            {
+              "name": "useFrontDeskToday",
+              "gate": true,
+              "key": ["reports", "frontDeskToday"],
+              "staleTime": 30000
+            }
+          ]
+        },
+        "reports.saveReport": {
+          "hooks": [{ "name": "useSaveReportMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "reports.removeSavedReport": {
+          "hooks": [{ "name": "useRemoveSavedReportMutation", "legacyInvalidates": ["audit"] }]
+        },
+        "reports.saveReportSchedule": {
+          "hooks": [{ "name": "useSaveReportScheduleMutation", "legacyInvalidates": ["audit"] }]
+        }
+      }
     }
   }
 }

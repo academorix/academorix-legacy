@@ -28,6 +28,7 @@ export * from "./player-card";
 export * from "./private-sessions";
 export * from "./regions";
 export * from "./registers";
+export * from "./reports";
 export * from "./rosters";
 export * from "./safety";
 export * from "./scheduling";

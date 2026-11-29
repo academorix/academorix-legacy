@@ -3903,5 +3903,123 @@
     "resource": "safety",
     "invalidates": ["safety"],
     "idempotent": true
+  },
+  "reports.reportCatalog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/catalog",
+    "resource": "reports"
+  },
+  "reports.attendanceAnalytics": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/attendance",
+    "resource": "reports"
+  },
+  "reports.termReviewAthletes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/term-review/athletes",
+    "resource": "reports"
+  },
+  "reports.savedReports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/saved",
+    "resource": "reports"
+  },
+  "reports.reportSchedules": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/schedules",
+    "resource": "reports"
+  },
+  "reports.reportRecipients": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/recipients",
+    "resource": "reports"
+  },
+  "reports.ownerSnapshot": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/snapshot",
+    "resource": "reports"
+  },
+  "reports.analyticsOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/overview",
+    "resource": "reports"
+  },
+  "reports.attendanceStats": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/attendance",
+    "resource": "reports"
+  },
+  "reports.financeStats": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/finance",
+    "resource": "reports"
+  },
+  "reports.enrollmentStats": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/enrollment",
+    "resource": "reports"
+  },
+  "reports.engagementStats": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/reports/analytics/engagement",
+    "resource": "reports"
+  },
+  "frontdesk.frontDeskToday": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/front-desk/today",
+    "resource": "reports"
+  },
+  "reports.saveReport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/reports/saved",
+    "resource": "reports",
+    "invalidates": ["reports"],
+    "idempotent": true
+  },
+  "reports.removeSavedReport": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/reports/saved/:id",
+    "resource": "reports",
+    "invalidates": ["reports"],
+    "idempotent": true
+  },
+  "reports.saveReportSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/reports/schedules",
+    "resource": "reports",
+    "invalidates": ["reports"],
+    "idempotent": true
   }
 }

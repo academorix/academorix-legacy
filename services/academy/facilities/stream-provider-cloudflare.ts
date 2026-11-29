@@ -39,6 +39,9 @@ export function parseStreamAccount(raw: string | undefined): CloudflareStreamAcc
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
+/** How long one Cloudflare call may take before it counts as refused. */
+const CALL_TIMEOUT_MS = 15_000;
+
 interface CfInput {
   uid: string;
   rtmps?: { url?: string; streamKey?: string };
@@ -86,6 +89,8 @@ export class CloudflareCameraStreams implements CameraStreamProvider {
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        // Bounded: the gate holds an input's row lock across a call (`applyGateStep`).
+        signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
       },
     );
     if (!r.ok) throw new StreamProviderError(op, r.status);

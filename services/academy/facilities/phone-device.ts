@@ -13,6 +13,7 @@ import {
   streamDraftUntil,
   type RecordingGateDecision,
 } from "@academorix/domain";
+import { LockMode } from "@mikro-orm/core";
 import { api, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -327,13 +328,26 @@ export const phoneRecord = api(
         );
       const eventId = req.on && before.session ? before.session.sessionId : null;
       const now = new Date();
-      await withTenant(await getOrm(), { tenantID: p.tenantId }, (em) =>
-        em.nativeUpdate(
+      // Under the input's lock, moving its version on: a gate step already under way finishes first (and the run
+      // below then decides on this press), and an arm a run decided before the press can't land after it.
+      await withTenant(await getOrm(), { tenantID: p.tenantId }, async (em) => {
+        const fresh = await em.findOne(
           StreamInputRow,
           { id: p.input.id },
-          { recordEventId: eventId, recordAt: eventId ? now : null, updatedAt: now },
-        ),
-      );
+          { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+        );
+        if (!fresh) return;
+        await em.nativeUpdate(
+          StreamInputRow,
+          { id: fresh.id },
+          {
+            recordEventId: eventId,
+            recordAt: eventId ? now : null,
+            updatedAt: now,
+            version: fresh.version + 1,
+          },
+        );
+      });
       await recordSystemAudit(p.tenantId, "Phone camera", {
         action: "camera.phone_record_set",
         scopePath: p.cam.scopePath,

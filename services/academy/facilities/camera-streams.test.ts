@@ -3,7 +3,8 @@
 // answer not_found; only cameras.manage starts one, shows its key (once) or makes a new one; a key request is never
 // answered twice and never lands in the audit; "Add the camera" waits for the first picture; the consent gate arms a
 // camera only for a booked session with recording on when every checked-in athlete may be filmed, and stops it at once
-// when a consent goes or an athlete without one checks in (the input is switched off); a phone pairs once with a
+// when a consent goes or an athlete without one checks in (the input is switched off); concurrent runs never leave the
+// provider recording behind the rows, and a removed camera is never retired unstopped; a phone pairs once with a
 // code, records only the session a coach pressed Record for, and is cut off when removed; drafts expire, recordings go
 // after 30 days, erasure deletes every input; another academy sees and reaches nothing (tenant isolation).
 // Boundary: no network, no camera, no phone: the provider is the fake (`fakeStreams`), the phone's calls are made here
@@ -13,6 +14,7 @@
 // themselves)
 
 import { withGlobal, withTenant } from "@academorix/db";
+import type { RecordingGateDecision } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { attendance, config, facilities, safety } from "~encore/clients";
 
@@ -25,7 +27,7 @@ import { StreamInputRow, StreamRetiredRow, StreamWindowRow, VenueCameraRow } fro
 import { onTenantErasure } from "./erasure";
 import { getOrm } from "./orm";
 import { onConsentForCameras } from "./stream-events";
-import { regateAcademy } from "./stream-gate";
+import { applyGateStep, regateAcademy } from "./stream-gate";
 import { fakeStreams } from "./stream-provider-registry";
 import { streamRetentionFor } from "./stream-retention";
 
@@ -640,6 +642,31 @@ describe("cameras that stream themselves: switched on", () => {
   });
 
   describe("concurrent gate runs", () => {
+    let poolSession = "";
+    let side = { id: "", version: 0 };
+
+    /** An own-stream camera through setup to "added" (its first picture, then its name and space). */
+    async function addedStreamCamera(name: string, spaceId: string) {
+      const made = await facilities.createStreamCamera(
+        { venueId: w.resources.venue, idempotencyKey: idem(), name, spaceId },
+        { authData: w.owner },
+      );
+      fakeStreams.setConnected((await inputOf(w.tenantId, made.id)).inputRef, true);
+      await facilities.streamCamera({ cameraId: made.id }, { authData: w.owner });
+      const added = await facilities.addStreamCamera(
+        { cameraId: made.id, idempotencyKey: idem(), version: made.version, name, spaceId },
+        { authData: w.owner },
+      );
+      return { id: made.id, version: added.version };
+    }
+
+    const cameraRow = async (id: string) =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.findOneOrFail(VenueCameraRow, { id }, { refresh: true }),
+      );
+
+    const hold: RecordingGateDecision = { arm: false, hold: "consent_missing", missing: 1 };
+
     it("the cron and an event at once open one window, never two", async () => {
       const own = await facilities.createStreamCamera(
         {
@@ -663,6 +690,7 @@ describe("cameras that stream themselves: switched on", () => {
         { authData: w.owner },
       );
       const s = await soonSession(w, 1, { resourceIds: [w.resources.pool] });
+      poolSession = s;
       await facilities.setSessionRecording(
         { eventId: s, idempotencyKey: idem(), on: true },
         { authData: w.owner },
@@ -673,6 +701,126 @@ describe("cameras that stream themselves: switched on", () => {
         em.find(StreamWindowRow, { cameraId: own.id }),
       );
       expect(windows).toHaveLength(1);
+    });
+
+    it("an arm that loses to a resume never leaves the provider recording", async () => {
+      side = await addedStreamCamera("Pool side", w.resources.pool);
+      const cam = await cameraRow(side.id);
+      // Whatever "Add the camera" decided, the input is now stopped, and switched off long enough for a resume.
+      await applyGateStep(w.tenantId, fakeStreams, cam, {
+        input: await inputOf(w.tenantId, side.id),
+        decision: hold,
+        sessionId: poolSession,
+        now: Date.now(),
+        urgent: false,
+      });
+      await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.nativeUpdate(
+          StreamInputRow,
+          { cameraId: side.id },
+          { armedEventId: null, disabledAt: new Date(Date.now() - 60_000) },
+        ),
+      );
+      // The cron reads the input, then consent (still given) ...
+      const read = await inputOf(w.tenantId, side.id);
+      // ... meanwhile the withdrawal's run (nothing to record) switches the input on again, unrecorded ...
+      const resumed = await applyGateStep(w.tenantId, fakeStreams, cam, {
+        input: await inputOf(w.tenantId, side.id),
+        decision: hold,
+        sessionId: poolSession,
+        now: Date.now(),
+        urgent: true,
+      });
+      expect(resumed.done).toBe("resume");
+      // ... and the cron's arm, on the input it read before, holds: the provider is never armed behind the rows.
+      const calls = fakeStreams.calls.length;
+      const late = await applyGateStep(w.tenantId, fakeStreams, cam, {
+        input: read,
+        decision: { arm: true, sessionId: poolSession, checkedIn: 1 },
+        sessionId: poolSession,
+        now: Date.now(),
+        urgent: false,
+      });
+      expect(late.done).toBe("keep");
+      const after = await inputOf(w.tenantId, side.id);
+      expect(after.armedEventId).toBeNull();
+      expect(fakeStreams.inputs.get(after.inputRef)?.recording).toBe(false);
+      expect(fakeStreams.calls.slice(calls).some((c) => c.op === "arm")).toBe(false);
+      const open = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.find(StreamWindowRow, { cameraId: side.id, stoppedAt: null }),
+      );
+      expect(open).toHaveLength(0);
+    });
+
+    it("an urgent run that changes nothing still makes an arm decided on older reads hold; a fresh one arms", async () => {
+      const cam = await cameraRow(side.id);
+      const read = await inputOf(w.tenantId, side.id);
+      const urgent = await applyGateStep(w.tenantId, fakeStreams, cam, {
+        input: read,
+        decision: hold,
+        sessionId: poolSession,
+        now: Date.now(),
+        urgent: true,
+      });
+      expect(urgent.done).toBe("keep");
+      expect((await inputOf(w.tenantId, side.id)).version).toBe(read.version + 1);
+      const stale = await applyGateStep(w.tenantId, fakeStreams, cam, {
+        input: read,
+        decision: { arm: true, sessionId: poolSession, checkedIn: 1 },
+        sessionId: poolSession,
+        now: Date.now(),
+        urgent: false,
+      });
+      expect(stale.done).toBe("keep");
+      expect((await inputOf(w.tenantId, side.id)).armedEventId).toBeNull();
+      const fresh = await applyGateStep(w.tenantId, fakeStreams, cam, {
+        input: await inputOf(w.tenantId, side.id),
+        decision: { arm: true, sessionId: poolSession, checkedIn: 1 },
+        sessionId: poolSession,
+        now: Date.now(),
+        urgent: false,
+      });
+      expect(fresh.done).toBe("arm");
+      const armed = await inputOf(w.tenantId, side.id);
+      expect(armed.armedEventId).toBe(poolSession);
+      expect(fakeStreams.inputs.get(armed.inputRef)?.recording).toBe(true);
+    });
+
+    it("removed while the provider refuses the stop: nothing is retired unstopped, the gate stops it later", async () => {
+      const ref = (await inputOf(w.tenantId, side.id)).inputRef;
+      const retired = async () =>
+        withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+          em.find(StreamRetiredRow, { cameraId: side.id }),
+        );
+      const inputRow = async () =>
+        withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+          em.findOne(StreamInputRow, { cameraId: side.id }, { refresh: true }),
+        );
+      fakeStreams.failing.add("stop");
+      try {
+        const out = await facilities.removeVenueCamera(
+          { cameraId: side.id, idempotencyKey: idem(), version: side.version },
+          { authData: w.owner },
+        );
+        expect(out.removed).toBe(true);
+        // The stop is owed: the input stays armed in the rows, nothing is retired, and every run tries again.
+        expect((await inputRow())?.armedEventId).toBe(poolSession);
+        expect(await retired()).toHaveLength(0);
+        const r = await regateAcademy(w.tenantId);
+        expect(r.failed).toBeGreaterThan(0);
+        expect((await inputRow())?.armedEventId).toBe(poolSession);
+      } finally {
+        fakeStreams.failing.delete("stop");
+      }
+      await regateAcademy(w.tenantId);
+      expect(await inputRow()).toBeNull();
+      expect((await retired()).map((x) => x.reason)).toEqual(["removed"]);
+      expect(fakeStreams.inputs.get(ref)).toMatchObject({ enabled: false, recording: false });
+      const windows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.find(StreamWindowRow, { cameraId: side.id }, { orderBy: { armedAt: "desc" } }),
+      );
+      expect(windows.every((x) => x.stoppedAt !== null)).toBe(true);
+      expect(windows[0]?.stopReason).toBe("removed");
     });
   });
 

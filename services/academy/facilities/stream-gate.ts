@@ -5,6 +5,7 @@ import {
   streamArmAction,
   type RecordingGateDecision,
 } from "@academorix/domain";
+import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
@@ -45,6 +46,11 @@ import { streamProvider, streamProviderFor } from "./stream-provider-registry";
  * switch and the platform kill switch are on, and only while every checked-in athlete has a current filming consent;
  * a phone only after a coach pressed Record for that session. Every read that fails holds (fails closed): a stop that
  * the provider refuses is tried again on the next tick and the window stays open until it succeeds.
+ *
+ * The provider and the rows never drift apart (DPIA addendum section 8, S2): every change to an input (a gate step, a
+ * phone's Record or Stop, a removal) takes that input's row lock and writes its rows in the transaction that holds the
+ * provider call, and an arm lands only while the input is unchanged since its run read it (`applyGateStep`). A removed
+ * camera's input is stopped before it is retired; while the provider refuses, every run tries again.
  *
  * The caller every gate read acts through is built by the server: the academy from the camera's own row, the person
  * who added the camera as the user (answerable for it), no grants. Ids go into attendance and safety and only the
@@ -105,9 +111,166 @@ async function closeWindow(
   );
 }
 
+/** What one gate run read and decided for a camera, before it touches the provider. */
+export interface GateStep {
+  /** The input as this run read it, before any of its gate reads began: its version guards an arm. */
+  input: StreamInputRecord;
+  decision: RecordingGateDecision;
+  /** The session running in the camera's space now, or null. */
+  sessionId: string | null;
+  now: number;
+  /**
+   * A run started by something that can make a recording stop (a consent change, a check-in, a register mark): it
+   * moves the input's version on even when it changes nothing, so an arm decided on reads older than it can't land.
+   */
+  urgent: boolean;
+}
+
+/** What a gate step did (`gone`: the input was retired meanwhile). */
+export interface GateStepResult {
+  done: "arm" | "stop" | "resume" | "keep" | "gone";
+  /** The session armed, or the one a stop ended ("" for none). */
+  eventId: string;
+  reason: string;
+  checkedIn: number;
+  inputRef: string;
+  /** The phone's Record request as the step found it, and whether it still stands. */
+  recordEventId: string | null;
+  requested: string | null;
+}
+
+const lockInput = (em: EntityManager, id: string) =>
+  em.findOne(StreamInputRow, { id }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+
+/**
+ * Carry out one gate decision on a camera's input, under that input's row lock and in one transaction with the rows
+ * it writes, so the provider and the rows can't drift apart:
+ *   - gate steps on one input run one at a time (the cron, an event's run, a phone's press and a removal all take the
+ *     lock), and each decides its action again from the row as it is once it holds the lock;
+ *   - an arm lands only while the input is unchanged since this run read it: anything that moved it on since (another
+ *     step, a phone's Record or Stop, an urgent run that changed nothing) may stand on newer reads (a consent withdrawn,
+ *     an athlete checked in), so this run holds and the next one decides on fresh reads. A stop always lands;
+ *   - a provider call that fails rolls the rows back (a refused stop leaves the input armed in the rows and is tried
+ *     again by the next run); an arm the rows then fail to take is switched off again at the provider.
+ */
+export async function applyGateStep(
+  tenantId: string,
+  provider: CameraStreamProvider,
+  cam: VenueCameraRecord,
+  step: GateStep,
+): Promise<GateStepResult> {
+  const orm = await getOrm();
+  const nowDate = new Date(step.now);
+  const isPhone = cam.connection === "phone";
+  const armed = { ref: "" };
+  try {
+    return await withTenant(orm, { tenantID: tenantId }, async (em): Promise<GateStepResult> => {
+      const fresh = await lockInput(em, step.input.id);
+      if (!fresh)
+        return {
+          done: "gone",
+          eventId: "",
+          reason: "",
+          checkedIn: 0,
+          inputRef: step.input.inputRef,
+          recordEventId: null,
+          requested: null,
+        };
+      const recordEventId = fresh.recordEventId ?? null;
+      // A phone's Record request lasts one session: it lapses once that session is no longer the one running.
+      const requested =
+        isPhone && recordEventId !== null && step.sessionId === recordEventId
+          ? recordEventId
+          : null;
+      let action = streamArmAction(
+        {
+          armedEventId: fresh.armedEventId ?? null,
+          disabledAt: fresh.disabledAt ? fresh.disabledAt.toISOString() : null,
+        },
+        step.decision,
+        step.now,
+        isPhone ? { requestedEventId: requested } : null,
+      );
+      if (action.do === "arm" && fresh.version !== step.input.version) action = { do: "keep" };
+      const base = { inputRef: fresh.inputRef, recordEventId, requested };
+      if (action.do === "arm") {
+        await provider.arm(fresh.inputRef);
+        armed.ref = fresh.inputRef;
+        const checkedIn = step.decision.arm ? step.decision.checkedIn : 1;
+        await em.nativeUpdate(
+          StreamInputRow,
+          { id: fresh.id },
+          {
+            armedEventId: action.eventId,
+            armedAt: nowDate,
+            disabledAt: null,
+            updatedAt: nowDate,
+            version: fresh.version + 1,
+          },
+        );
+        await closeWindow(em, cam.id, nowDate, "rearmed");
+        em.create(StreamWindowRow, {
+          id: newPublicId("cameraStreamWindow"),
+          tenantId,
+          scopeId: cam.scopeId,
+          scopePath: cam.scopePath,
+          cameraId: cam.id,
+          eventId: action.eventId,
+          armedAt: nowDate,
+          stoppedAt: null,
+          stopReason: null,
+          checkedIn,
+        });
+        await em.flush();
+        return { ...base, done: "arm", eventId: action.eventId, reason: "", checkedIn };
+      }
+      if (action.do === "stop") {
+        const was = fresh.armedEventId ?? "";
+        const reason = holdWord(step.decision, step.sessionId !== was);
+        await provider.stop(fresh.inputRef);
+        await em.nativeUpdate(
+          StreamInputRow,
+          { id: fresh.id },
+          {
+            armedEventId: null,
+            armedAt: null,
+            disabledAt: nowDate,
+            updatedAt: nowDate,
+            version: fresh.version + 1,
+          },
+        );
+        await closeWindow(em, cam.id, nowDate, reason);
+        return { ...base, done: "stop", eventId: was, reason, checkedIn: 0 };
+      }
+      if (action.do === "resume") {
+        await provider.resume(fresh.inputRef);
+        await em.nativeUpdate(
+          StreamInputRow,
+          { id: fresh.id },
+          { disabledAt: null, updatedAt: nowDate, version: fresh.version + 1 },
+        );
+        return { ...base, done: "resume", eventId: "", reason: "", checkedIn: 0 };
+      }
+      if (step.urgent)
+        await em.nativeUpdate(StreamInputRow, { id: fresh.id }, { version: fresh.version + 1 });
+      return { ...base, done: "keep", eventId: "", reason: "", checkedIn: 0 };
+    });
+  } catch (e) {
+    // The provider recorded but the rows did not take it: switch it off again, so the rows never say less than it does.
+    if (armed.ref)
+      await provider.stop(armed.ref).catch((err: unknown) =>
+        error("camera stream gate could not undo an arm", {
+          cameraId: cam.id,
+          err: err instanceof Error ? err.message : "unknown",
+        }),
+      );
+    throw e;
+  }
+}
+
 /**
  * Apply the gate to one camera and its input now. `sessions` / `places` null means scheduling could not be read
- * (every camera then holds). Returns what was done.
+ * (every camera then holds). `input` must have been read before the gate's reads began. Returns what was done.
  */
 export async function regateOne(
   tenantId: string,
@@ -121,6 +284,7 @@ export async function regateOne(
     sessions: readonly RecorderSession[] | null;
     recordingOn: ReadonlySet<string>;
     now: number;
+    urgent: boolean;
   },
 ): Promise<RegateOutcome> {
   const out = { ...NONE };
@@ -161,140 +325,72 @@ export async function regateOne(
           consented: null,
         });
   }
-  // A phone's Record request lasts one session: it lapses once that session is no longer the one running.
-  const requested =
-    isPhone && input.recordEventId && session && session.id === input.recordEventId
-      ? input.recordEventId
-      : null;
-  const action = streamArmAction(
-    {
-      armedEventId: input.armedEventId ?? null,
-      disabledAt: input.disabledAt ? input.disabledAt.toISOString() : null,
-    },
-    decision,
-    ctx.now,
-    isPhone ? { requestedEventId: requested } : null,
-  );
+  let step: GateStepResult | null = null;
   try {
-    if (action.do === "arm") {
-      await provider.arm(input.inputRef);
-      const checkedIn = decision.arm ? decision.checkedIn : 1;
-      const won = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-        // Guarded by the version this run read: a concurrent run (the cron and an event at once) that got there
-        // first wins, and this one opens no second window.
-        const n = await em.nativeUpdate(
-          StreamInputRow,
-          { id: input.id, version: input.version },
-          {
-            armedEventId: action.eventId,
-            armedAt: nowDate,
-            disabledAt: null,
-            updatedAt: nowDate,
-            version: input.version + 1,
-          },
-        );
-        if (n === 0) return false;
-        await closeWindow(em, cam.id, nowDate, "rearmed");
-        em.create(StreamWindowRow, {
-          id: newPublicId("cameraStreamWindow"),
-          tenantId,
-          scopeId: cam.scopeId,
-          scopePath: cam.scopePath,
-          cameraId: cam.id,
-          eventId: action.eventId,
-          armedAt: nowDate,
-          stoppedAt: null,
-          stopReason: null,
-          checkedIn,
-        });
-        await em.flush();
-        return true;
-      });
-      if (!won) return out;
-      out.armed++;
-      await auditGate(
-        tenantId,
-        cam,
-        "camera.stream_armed",
-        action.eventId,
-        [
-          { field: "checkedIn", after: checkedIn },
-          { field: "connection", after: cam.connection },
-        ],
-        `camera.stream_armed:${cam.id}:${action.eventId}:${ctx.now}`,
-      );
-    } else if (action.do === "stop") {
-      const was = input.armedEventId ?? "";
-      const reason = holdWord(decision, !session || session.id !== was);
-      await provider.stop(input.inputRef);
-      const won = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-        const n = await em.nativeUpdate(
-          StreamInputRow,
-          { id: input.id, version: input.version },
-          {
-            armedEventId: null,
-            armedAt: null,
-            disabledAt: nowDate,
-            updatedAt: nowDate,
-            version: input.version + 1,
-          },
-        );
-        if (n === 0) return false;
-        await closeWindow(em, cam.id, nowDate, reason);
-        return true;
-      });
-      // A concurrent run already stopped it (the provider stop above was a harmless repeat).
-      if (!won) return out;
-      out.stopped++;
-      await auditGate(
-        tenantId,
-        cam,
-        "camera.stream_stopped",
-        was,
-        [
-          { field: "reason", after: reason },
-          { field: "missing", after: decision.arm ? 0 : decision.missing },
-        ],
-        `camera.stream_stopped:${cam.id}:${was}:${ctx.now}`,
-      );
-    } else if (action.do === "resume") {
-      await provider.resume(input.inputRef);
-      await withTenant(orm, { tenantID: tenantId }, (em) =>
-        em.nativeUpdate(
-          StreamInputRow,
-          { id: input.id, version: input.version },
-          { disabledAt: null, updatedAt: nowDate, version: input.version + 1 },
-        ),
-      );
-      out.resumed++;
-    }
+    step = await applyGateStep(tenantId, provider, cam, {
+      input,
+      decision,
+      sessionId: session ? session.id : null,
+      now: ctx.now,
+      urgent: ctx.urgent,
+    });
   } catch (e) {
-    // The provider refused (or the row write failed): nothing changes here, so a stop is tried again on the next
-    // tick and its window stays open until it succeeds. The error names the operation only (no body, no key).
+    // The provider refused (or the row write failed): the rows are as they were, so a stop is tried again on the next
+    // run and its window stays open until it succeeds. The error names the operation only (no body, no key).
     out.failed++;
     error("camera stream gate step failed", {
-      op: action.do,
       cameraId: cam.id,
       err: e instanceof Error ? e.message : "unknown",
     });
   }
+  if (step?.done === "gone") return out;
+  if (step?.done === "arm") {
+    out.armed++;
+    await auditGate(
+      tenantId,
+      cam,
+      "camera.stream_armed",
+      step.eventId,
+      [
+        { field: "checkedIn", after: step.checkedIn },
+        { field: "connection", after: cam.connection },
+      ],
+      `camera.stream_armed:${cam.id}:${step.eventId}:${ctx.now}`,
+    );
+  } else if (step?.done === "stop") {
+    out.stopped++;
+    await auditGate(
+      tenantId,
+      cam,
+      "camera.stream_stopped",
+      step.eventId,
+      [
+        { field: "reason", after: step.reason },
+        { field: "missing", after: decision.arm ? 0 : decision.missing },
+      ],
+      `camera.stream_stopped:${cam.id}:${step.eventId}:${ctx.now}`,
+    );
+  } else if (step?.done === "resume") {
+    out.resumed++;
+  }
   // Housekeeping: a lapsed Record request goes; the provider's connection answer is kept for the list.
-  const connected = await provider.connected(input.inputRef).catch(() => null);
+  const inputRef = step ? step.inputRef : input.inputRef;
+  const connected = await provider.connected(inputRef).catch(() => null);
   const inRecorded = !!session && ctx.recordingOn.has(session.id);
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const patch: Partial<{
-      connected: boolean | null;
-      checkedAt: Date;
-      firstPictureAt: Date;
-      recordEventId: null;
-      recordAt: null;
-    }> = { connected, checkedAt: nowDate };
+    const patch: Partial<{ connected: boolean | null; checkedAt: Date; firstPictureAt: Date }> = {
+      connected,
+      checkedAt: nowDate,
+    };
     if (connected === true && !input.firstPictureAt) patch.firstPictureAt = nowDate;
-    if (isPhone && input.recordEventId && !requested) {
-      patch.recordEventId = null;
-      patch.recordAt = null;
-    }
     await em.nativeUpdate(StreamInputRow, { id: input.id }, patch);
+    // Only the request this run saw lapse: a newer press meanwhile is left alone.
+    if (isPhone && step && step.recordEventId !== null && step.requested === null)
+      await em.nativeUpdate(
+        StreamInputRow,
+        { id: input.id, recordEventId: step.recordEventId },
+        { recordEventId: null, recordAt: null },
+      );
     if (connected === true)
       await em.nativeUpdate(
         VenueCameraRow,
@@ -313,28 +409,75 @@ export async function regateOne(
   return out;
 }
 
-/** The academy's streaming cameras and their inputs (drafts included: they never arm, but their picture is read). */
+interface StreamingCamera {
+  cam: VenueCameraRecord;
+  input: StreamInputRecord;
+}
+
+/**
+ * The academy's streaming cameras with an input, read before any gate read (their versions guard an arm): `live`
+ * (drafts included: they never arm, but their picture is read) and `removed` (a camera removed whose input is not
+ * retired yet: its stop is owed, and every run tries it until the provider takes it).
+ */
 async function streamingOf(
   tenantId: string,
   onlyCameraId: string | null,
-): Promise<{ cam: VenueCameraRecord; input: StreamInputRecord }[]> {
+): Promise<{ live: StreamingCamera[]; removed: StreamingCamera[] }> {
   return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const inputs = await em.find(StreamInputRow, onlyCameraId ? { cameraId: onlyCameraId } : {});
+    if (!inputs.length) return { live: [], removed: [] };
     const cams = await em.find(
       VenueCameraRow,
-      {
-        connection: { $in: ["own_stream", "phone"] },
-        removedAt: null,
-        ...(onlyCameraId ? { id: onlyCameraId } : {}),
-      },
+      { id: { $in: inputs.map((i) => i.cameraId) }, connection: { $in: ["own_stream", "phone"] } },
       { filters: { scope: false } },
     );
-    if (!cams.length) return [];
-    const inputs = await em.find(StreamInputRow, { cameraId: { $in: cams.map((c) => c.id) } });
-    const byCam = new Map(inputs.map((i) => [i.cameraId, i]));
-    return cams.flatMap((cam) => {
-      const input = byCam.get(cam.id);
-      return input ? [{ cam, input }] : [];
+    const byId = new Map(cams.map((c) => [c.id, c]));
+    const live: StreamingCamera[] = [];
+    const removed: StreamingCamera[] = [];
+    for (const input of inputs) {
+      const cam = byId.get(input.cameraId);
+      if (!cam) continue;
+      (cam.removedAt ? removed : live).push({ cam, input });
+    }
+    return { live, removed };
+  });
+}
+
+/**
+ * Stop, retire and delete the input of a removed camera, under the input's lock and in one transaction: a stop the
+ * provider refuses leaves every row as it was (the input still armed in the rows, nothing retired), and the gate's
+ * next run tries again. A draft's input (it never recorded) is deleted at the provider instead. False when another
+ * run finished it first.
+ */
+async function finishRemoved(
+  tenantId: string,
+  cam: VenueCameraRecord,
+  inputId: string,
+  provider: CameraStreamProvider,
+): Promise<boolean> {
+  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const fresh = await lockInput(em, inputId);
+    if (!fresh) return false;
+    if (cam.draftUntil && !fresh.armedEventId) {
+      await provider.deleteInput(fresh.inputRef);
+      await em.nativeDelete(StreamInputRow, { id: fresh.id });
+      return true;
+    }
+    const at = new Date();
+    await provider.stop(fresh.inputRef);
+    await closeWindow(em, cam.id, at, "removed");
+    await em.nativeDelete(StreamInputRow, { id: fresh.id });
+    em.create(StreamRetiredRow, {
+      id: newPublicId("cameraStreamInput"),
+      tenantId,
+      cameraId: cam.id,
+      provider: fresh.provider,
+      inputRef: fresh.inputRef,
+      retiredAt: at,
+      reason: "removed",
     });
+    await em.flush();
+    return true;
   });
 }
 
@@ -343,10 +486,31 @@ export async function regateAcademy(
   tenantId: string,
   onlyCameraId: string | null = null,
   now = Date.now(),
+  opts: { urgent?: boolean } = {},
 ): Promise<RegateOutcome> {
-  const list = await streamingOf(tenantId, onlyCameraId);
-  const first = list[0];
-  if (!first) return { ...NONE };
+  const { live, removed } = await streamingOf(tenantId, onlyCameraId);
+  const total = { ...NONE };
+  for (const { cam, input } of removed) {
+    const provider = streamProviderFor(input.provider);
+    if (!provider) {
+      total.failed++;
+      error("camera stream gate: provider unavailable for a removed camera's input", {
+        cameraId: cam.id,
+      });
+      continue;
+    }
+    try {
+      if (await finishRemoved(tenantId, cam, input.id, provider)) total.stopped++;
+    } catch (e) {
+      total.failed++;
+      error("camera stream gate: a removed camera's input could not be stopped yet", {
+        cameraId: cam.id,
+        err: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  }
+  const first = live[0];
+  if (!first) return total;
   const auth = gateCaller(tenantId, first.cam.createdBy);
   const switchesOn = await camerasOn(auth);
   let places: RecorderPlace[] | null = null;
@@ -373,8 +537,7 @@ export async function regateAcademy(
       sessions = null;
     }
   }
-  const total = { ...NONE };
-  for (const { cam, input } of list) {
+  for (const { cam, input } of live) {
     const provider = streamProviderFor(input.provider);
     if (!provider) {
       // The input's provider is not reachable here: nothing can be armed, and an armed one can't be stopped.
@@ -391,6 +554,7 @@ export async function regateAcademy(
       sessions,
       recordingOn,
       now,
+      urgent: opts.urgent ?? false,
     });
     total.armed += r.armed;
     total.stopped += r.stopped;
@@ -401,8 +565,8 @@ export async function regateAcademy(
 }
 
 /**
- * Stop and retire a camera's input (the camera was removed, or a new key replaced the input): recording stops at
- * once, the open window closes, and the input is kept switched off until its recordings reach the 30-day rule.
+ * Retire a camera's input that a new key replaced: the old input was switched off by the provider's `newKey`, the
+ * open window closes, and the input is kept switched off until its recordings reach the 30-day rule.
  */
 export async function retireInput(
   tenantId: string,
@@ -430,36 +594,36 @@ export async function retireInput(
 }
 
 /**
- * After a streaming camera was removed (`removeVenueCamera`): its input stops at once and is retired (recordings
- * follow the 30-day rule), and a phone's credential goes, so the phone can do nothing more.
+ * After a streaming camera was removed (`removeVenueCamera`): a phone's credential goes, so the phone can do nothing
+ * more, and its input is stopped and retired at once (recordings follow the 30-day rule). When the provider refuses
+ * the stop, or is not reachable here, nothing is retired unstopped: the input stays armed in the rows, and the gate
+ * (every minute) tries the stop again until it lands, then retires it.
  */
 export async function afterStreamCameraRemoved(
   tenantId: string,
   cam: VenueCameraRecord,
 ): Promise<void> {
   if (cam.connection !== "own_stream" && cam.connection !== "phone") return;
+  if (cam.connection === "phone") await dropKeys(tenantId, { cameraIds: [cam.id] });
   const input = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.findOne(StreamInputRow, { cameraId: cam.id }),
   );
-  if (cam.connection === "phone") await dropKeys(tenantId, { cameraIds: [cam.id] });
   if (!input) return;
   const provider = streamProviderFor(input.provider);
-  if (cam.draftUntil && !input.armedEventId && provider) {
-    // A draft never recorded: its input goes at once.
-    await provider.deleteInput(input.inputRef);
-    await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-      em.nativeDelete(StreamInputRow, { id: input.id }),
-    );
-    return;
-  }
-  if (!provider)
-    error("camera removed while its stream provider is unavailable: input retired unstopped", {
+  if (!provider) {
+    error("camera removed while its stream provider is unavailable: the gate stops it later", {
       cameraId: cam.id,
     });
-  await retireInput(tenantId, cam, input, "removed", provider);
-  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.nativeDelete(StreamInputRow, { id: input.id }),
-  );
+    return;
+  }
+  try {
+    await finishRemoved(tenantId, cam, input.id, provider);
+  } catch (e) {
+    error("camera removed but its stream input could not be stopped yet: the gate tries again", {
+      cameraId: cam.id,
+      err: e instanceof Error ? e.message : "unknown",
+    });
+  }
 }
 
 /** The cron: the gate for every academy with cameras, every minute. */

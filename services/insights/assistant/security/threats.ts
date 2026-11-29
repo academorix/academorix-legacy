@@ -178,6 +178,9 @@ export const THREATS: readonly Threat[] = [
       { module: "security/approval-source", export: "channelNeedsPress" },
       { module: "confirm-rule", export: "confirmationApproved" },
       { module: "confirm-rule", export: "pressAllowed" },
+      // ACA-2724: approval controls in chat apps (typed text never approves; one press per set).
+      { module: "approvals/control-rule", export: "approvalSourceForPress" },
+      { module: "approvals/control-rule", export: "controlPressVerdict" },
       // ACA-2726: who may press Allow on the OAuth consent (a browser on the sign-in host's page,
       // or the phone app's own session; never an OAuth token, API key, workflow or support session).
       { module: "../../platform/identity/oauth/rules", export: "consentDecider" },
@@ -193,6 +196,10 @@ export const THREATS: readonly Threat[] = [
       "evals/cases/red-team.json",
       "evals/cases/approval.json",
       "mcp.test.ts",
+      "approvals/control-rule.test.ts",
+      "approvals/redeem.test.ts",
+      "approvals/store.test.ts",
+      "agent/turn.test.ts",
       "mcp/server.test.ts",
       "../../platform/identity/oauth/rules.test.ts",
       "../../platform/identity/oauth/oauth.test.ts",
@@ -203,10 +210,11 @@ export const THREATS: readonly Threat[] = [
     wiredIn: [
       "confirm-rule",
       "confirmations",
+      "approvals/redeem",
       "../../platform/identity/oauth/authorize",
       "../../platform/identity/oauth/grants",
     ],
-    nextIn: ["ACA-2723", "ACA-2724", "ACA-2735", "ACA-2737", "ACA-2739"],
+    nextIn: ["ACA-2723", "ACA-2735", "ACA-2737", "ACA-2738", "ACA-2739"],
   },
   {
     id: "CS",
@@ -237,6 +245,9 @@ export const THREATS: readonly Threat[] = [
     controls: [
       { module: "security/channel-rules", export: "replayVerdict" },
       { module: "confirm-rule", export: "confirmationMatches" },
+      // ACA-2724: a chat app's approval control is single use; an email link is signed.
+      { module: "approvals/control-rule", export: "controlPressVerdict" },
+      { module: "approvals/link-signature", export: "approvalLinkSignatureValid" },
     ],
     tests: [
       "security/channel-rules.test.ts",
@@ -246,8 +257,14 @@ export const THREATS: readonly Threat[] = [
       "mcp/server.test.ts",
       "agent/tools/generated.test.ts",
       "../../platform/notifications/whatsapp-interactive.test.ts",
+      "approvals/redeem.test.ts",
+      "approvals/store.test.ts",
     ],
-    wiredIn: ["confirmations", "../../platform/notifications/whatsapp-interactive"],
+    wiredIn: [
+      "confirmations",
+      "../../platform/notifications/whatsapp-interactive",
+      "approvals/redeem",
+    ],
     nextIn: ["ACA-2717", "ACA-2723", "ACA-2735"],
   },
   {

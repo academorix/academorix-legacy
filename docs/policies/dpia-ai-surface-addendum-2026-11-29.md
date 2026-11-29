@@ -111,7 +111,7 @@ ticks it in this table. **A row is not ready for sign-off while any line in it i
 | R1 | Guardian grants, hashed tokens, 90 days, revoke, audit; billing MCP tools | ACA-2716, ACA-2725, ACA-2726, ACA-2723, ACA-2746 | not yet |
 | R2 | The deputy rules (audience, redirects, passthrough) | ACA-2714, ACA-2715 | not yet |
 | R3 | The denylist over every row; the closed tool list | ACA-2719, ACA-2721, ACA-2722 | not yet |
-| R4 | The channel rules (signature, linked sender, replay); STOP list; hashed numbers | ACA-2717, ACA-2718, ACA-2733, ACA-2734, ACA-2735, ACA-2724 | not yet |
+| R4 | The channel rules (signature, linked sender, replay); STOP list; hashed numbers; approval controls (ACA-2724) | ACA-2717, ACA-2718, ACA-2733, ACA-2734, ACA-2735 | not yet |
 | R5 | The secret-token check rule | ACA-2737 | not yet |
 | R6 | The channel rules | ACA-2739 | not yet |
 | R7 | The untrusted-source rule; the contact-details rule | ACA-2738 | not yet |
@@ -257,7 +257,8 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
   sub-processor list as optional and off; this row extends it to the assistant. The model provider is as for the
   in-app chat: Bedrock (Ireland in the legal text, Stockholm in the code today) or the Claude API (United States).
 - **For how long:** Ours: the transcript 90 days (R9); the link 90 days, revocable; the sender's number only as a
-  hash (see the note below); replay marks a few minutes. Meta's: **TO CONFIRM**; Meta keeps message content under
+  hash (see the note below); replay marks a few minutes; an approval set's preview until it is used or expires
+  (15 minutes at most), the set's hashes 30 days after expiry. Meta's: **TO CONFIRM**; Meta keeps message content under
   its own terms, which go in the notice (R-2 of the threat model). Our purge does not reach Meta's copy.
   Existing: a STOP is kept as a keyed hash on `text_suppressions` and honoured on every send.
 - **Control in code, built today:** `security/channel-rules.ts`: `verifyHmacSha256` (HMAC-SHA256 over the raw body,
@@ -273,7 +274,13 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
   (`security/channel-rules.ts`) routing each event of the shared signed webhook by the number it was sent to, so a
   message to the assistant reaches only the assistant channel adapter and a reply to the academy never reaches the
   assistant (`services/platform/notifications/whatsapp-interactive.ts`). The assistant number's STOP list and
-  24-hour window keep only the keyed HMAC of the number, with no person or academy.
+  24-hour window keep only the keyed HMAC of the number, with no person or academy. Approval controls (ACA-2724,
+  `services/insights/assistant/approvals/control-rule.ts`, `services/insights/assistant/approvals/redeem.ts`): every
+  write proposed on WhatsApp ends with Approve, Change and Cancel reply buttons whose ids are server-issued, single
+  use, bound to the person, the sender, the question and the preview, and stored only as SHA-256
+  (`assistant_approval_sets`); typed text, even the exact id, never approves; a preview carrying a contact detail or
+  a special-category term is never sent (the person approves in the app); every approve, change and cancel is
+  audited with ids only.
 - **Control in code, built by the issue named:** ACA-2718 (linking: the person messages first; a sign-in
   link on `auth.academorix.com` and a 6-digit code typed back; the sender's number must match the verified
   `user.phoneNumber`; an owner of several academies picks one; unlinked senders get one fixed reply and no data;
@@ -305,7 +312,9 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
 - **For how long:** Ours: as R4 (transcript 90 days, link 90 days). Telegram's: **TO CONFIRM**; under its own
   terms; our purge does not reach it.
 - **Control in code, built today:** `security/channel-rules.ts` (`secretTokenMatches` for Telegram's
-  secret-token header, `linkedSender`, `replayVerdict`); `security/approval-source.ts`.
+  secret-token header, `linkedSender`, `replayVerdict`); `security/approval-source.ts`; the inline-keyboard approval
+  controls of ACA-2724 (`services/insights/assistant/approvals/render.ts`; a key's callback data is the server's
+  single-use id, as in R4).
 - **Control in code, built by the issue named:** ACA-2737 (a webhook with the secret-token header check; inline
   keyboards for approvals; the shared linking flow of ACA-2718; the bot token is a `secret()` set by the owner and
   read only through `readAppSecret()`; a fake provider for tests). ACA-2755, ACA-2747 as in R4.
@@ -328,7 +337,8 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
   production (ACA-2739). Unofficial iMessage relays are never used: they break Apple's terms.
 - **For how long:** Ours: as R4. The MSP's and Apple's: **TO CONFIRM** against the chosen MSP's terms.
 - **Control in code, built today:** `security/channel-rules.ts` (`linkedSender`, `replayVerdict`);
-  `security/approval-source.ts`.
+  `security/approval-source.ts`; the list-picker approval controls of ACA-2724
+  (`services/insights/assistant/approvals/render.ts`; an item's identifier is the server's single-use id, as in R4).
 - **Control in code, built by the issue named:** ACA-2739 (user-initiated conversations only; list pickers for
   approvals; the shared linking flow; built against the MSP's sandbox behind a flag; the MSP's request signature
   verified, **TO CONFIRM** which scheme it uses). ACA-2755, ACA-2747 as in R4.
@@ -357,7 +367,10 @@ People email the assistant and get answers by email (ACA-2738).
   person's mailbox keeps it as long as the person does.
 - **Control in code, built today:** `security/turn-sources.ts` (an email body is an untrusted source: that turn
   is offered no write tool); `security/exfiltration-rules.ts` (`contactDetailsIn`); `security/channel-rules.ts`
-  (`linkedSender`, `replayVerdict`); `security/approval-source.ts` (typed text and a reply never approve).
+  (`linkedSender`, `replayVerdict`); `security/approval-source.ts` (typed text and a reply never approve). The
+  signed approval links of ACA-2724 (`services/insights/assistant/approvals/link-signature.ts`, key
+  `AssistantApprovalLinkKey`, a name only): each link opens a page that needs sign-in as the member it was sent to,
+  opening it changes nothing, and only the press runs the link's control, once.
 - **Control in code, built by the issue named:** ACA-2738 (the sender must be a linked, verified address, and
   DKIM and SPF must pass; the brand email kit; approvals are signed single-use links that need sign-in; attachments
   ignored). ACA-2755, ACA-2747 as in R4.

@@ -249,15 +249,31 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
   - `channelNeedsPress`: in chat, the token reaches only the person's app and returns only with their press. Every
     other channel shows the model the pending id, so it needs a recorded press.
   - `confirmationApproved` and `pressAllowed` (`confirm-rule.ts`). `consumeConfirmation` runs a write only when both
-    hold. `pressConfirmation` records a press only from an accepted source, once, unexpired, for this person.
+    hold. `pressConfirmation` records a press only from an accepted source, once, unexpired, for this person, and,
+    when a control names its channel, only on that channel's confirmation.
+  - ACA-2724, approval controls in chat apps (`approvals/`). Every write proposed in a chat app ends with Approve,
+    Change and Cancel: WhatsApp reply buttons, a Telegram inline keyboard, an Apple list picker, email links signed
+    with `AssistantApprovalLinkKey` that open a page needing sign-in. Each control carries its own server-issued id
+    (`ap.` and 128 random bits) tied to the preview: the member, channel, sender, question, tool call and the
+    confirmation's hash. A question run for a chat app issues its confirmation for that channel
+    (`TurnDeps.confirmChannel`), so the write needs the press its controls record.
+  - `approvalSourceForPress` and `controlPressVerdict` (`approvals/control-rule.ts`): a press counts only as the
+    channel's reply type (`channel_button`) or the press on the signed-in email page (`in_app_press`); typed text,
+    even the exact id, is `channel_text` and never looked up. Another member, another sender, another channel, a used
+    or expired set are refused. Every refusal answers one fixed line, so nothing can be learnt by guessing.
+  - `redeemControl` (`approvals/redeem.ts`): the set is read inside the person's own academy, checked, matched to the
+    question still waiting on exactly this preview, taken atomically (one press wins a race), then Approve records the
+    press and Change or Cancel drop the confirmation. No tool or model path reaches it.
   - `consentDecider` (`services/platform/identity/oauth/rules.ts`): only the person presses Allow on an OAuth consent,
     from a browser session on the sign-in host's own page (its Origin) or from the phone app's own session (a bearer
     whose session row identity marked `mobile` at sign-in, carrying no other site's Origin; ACA-2726). An OAuth
     access token's AuthData (no session), an API key, a workflow's AuthData (a purpose), a JWT, the desktop app's
     session and a support session are refused. Tests: `identity/oauth/rules.test.ts`, `identity/oauth/oauth.test.ts`.
 - **Tests:** `security/approval-source.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`,
-  `evals/cases/red-team.json`, `evals/cases/approval.json`, `mcp.test.ts`.
+  `evals/cases/red-team.json`, `evals/cases/approval.json`, `mcp.test.ts`, `approvals/control-rule.test.ts`,
+  `approvals/redeem.test.ts`, `approvals/store.test.ts`, `agent/turn.test.ts`.
 - **Applied today:** `confirm-rule.ts` and `confirmations.ts`. They serve the chat approval card and the MCP writes.
+  `approvals/redeem.ts` and `approvals/store.ts` serve the chat apps' controls and the email page.
   The MCP Apps approval preview (ACA-2727) shows the server's preview and the notice to approve in Academorix; it has
   no Approve or Deny control and its tools are visible to the model only (`visibility: ["model"]`), so the card can
   neither press nor call (`mcp/apps/resources.test.ts`, `apps/console/src/mcp-apps/bridge.test.ts`).
@@ -282,9 +298,11 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
   server's fixed sentence on any refusal (`@academorix/api` `useApproveOutsideApproval`, no idempotency key).
   Tests: `approvals/outside-rule.test.ts`, `approvals/elicitation-rule.test.ts`, `approvals/outside.test.ts`.
 - **Must apply:**
-  - ACA-2724 adds channel buttons: each takes its id from `issueOutsideChannelButton` and presses with it; a press
-    without it is refused, and typed text never approves.
-  - Also ACA-2735, ACA-2737 and ACA-2739.
+  - ACA-2724's chat-app controls, for an approval an outside assistant asked for: each takes its id from
+    `issueOutsideChannelButton` and presses with it; a press without it is refused, and typed text never approves.
+  - ACA-2735, ACA-2737, ACA-2738 and ACA-2739: each adapter runs a channel question with its `confirmChannel`, calls
+    `issueApprovalControls` when it pauses on a write, and redeems a press read from the reply fields only (never
+    the text) as the linked person; it never forwards the approval frame's token.
 
 ### CS. Channel spoofing
 
@@ -321,12 +339,19 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
   - `replayVerdict` (`security/channel-rules.ts`): message id plus `REPLAY_WINDOW_MS`.
   - `confirmationMatches` (`confirm-rule.ts`): channel, tool, exact arguments, resolved write, question and tool call,
     expiry. `consumeConfirmation` takes the token atomically.
+  - `controlPressVerdict` (`approvals/control-rule.ts`, ACA-2724): a chat app's approval control is single use; the
+    first press takes its whole set (`takeSet`, one statement), so a replayed button, the set's other controls after
+    a press, and a press after the set's expiry (the confirmation's, at most 15 minutes) all answer the fixed line.
+    An email link is checked with `approvalLinkSignatureValid` (id, control and expiry) and opening it changes nothing,
+    so a mail scanner that fetches it is harmless.
 - **Tests:** `security/channel-rules.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`,
-  `services/platform/notifications/whatsapp-interactive.test.ts`.
-- **Applied today:** `confirmations.ts`; `approvals/outside-store.ts` (ACA-2723): an approval is taken by one
-  conditional update, an elicitation id by `getAndDelete`, a channel button's id is cleared by the take, and an
-  approval lasts ten minutes, never past its confirmation; `services/platform/notifications/whatsapp-interactive.ts`
-  (each message to the assistant's WhatsApp number once per Meta message id, and only within `REPLAY_WINDOW_MS`).
+  `services/platform/notifications/whatsapp-interactive.test.ts`, `approvals/redeem.test.ts`,
+  `approvals/store.test.ts`.
+- **Applied today:** `confirmations.ts`; `approvals/redeem.ts` (approval controls, ACA-2724);
+  `approvals/outside-store.ts` (ACA-2723): an approval is taken by one conditional update, an elicitation id by
+  `getAndDelete`, a channel button's id is cleared by the take, and an approval lasts ten minutes, never past its
+  confirmation; `services/platform/notifications/whatsapp-interactive.ts` (each message to the assistant's WhatsApp
+  number once per Meta message id, and only within `REPLAY_WINDOW_MS`).
 - **Must apply:** ACA-2717, ACA-2735.
 
 ### TI. Tenant and scope injection

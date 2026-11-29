@@ -40,6 +40,18 @@ const ANSWER_MEDIA_READER_ROLES = [
   "technical_director",
 ] as const satisfies readonly (typeof OFFICIAL_ROLES)[number][];
 
+/**
+ * The authority map's tiles (ACA-890): the roles with the contract's `map` section. The technical
+ * director, the call centre and the auditor have no map.
+ */
+const MAP_ROLES = [
+  "chairman",
+  "head_of_licensing",
+  "inspector",
+  "safeguarding_lead",
+  "analyst",
+] as const satisfies readonly (typeof OFFICIAL_ROLES)[number][];
+
 /** Every exposed endpoint of this service and the roles it serves. Nothing else is served. */
 export const OVERSIGHT_ROUTE_ROLES: Readonly<Record<string, readonly string[]>> = {
   getOversightFigures: FIGURES_ROLES,
@@ -47,6 +59,11 @@ export const OVERSIGHT_ROUTE_ROLES: Readonly<Record<string, readonly string[]>> 
   getAnswerMediaSettings: ANSWER_MEDIA_READER_ROLES,
   setAnswerMediaSettings: ["head_of_licensing"],
   permitAnswerRecording: ["inspector"],
+  getOversightMapTiles: MAP_ROLES,
+  getOversightMapTileStyle: MAP_ROLES,
+  getOversightMapTile: MAP_ROLES,
+  getOversightMapTileSprite: MAP_ROLES,
+  getOversightMapTileGlyphs: MAP_ROLES,
 };
 
 export type RouteRefusal = "not_found" | "missing_permission";

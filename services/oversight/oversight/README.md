@@ -21,6 +21,9 @@ Nothing reads `app.tenant_id`.
 | `setAnswerMediaSettings` | PUT | `/oversight/answer-media/settings` | official: head of licensing (`manageSettings`) | turns each kind on or off and sets the retention, 1 to 12 months; a shorter retention shortens what is kept; audited (`settings`); the same values again is `oversight_nothing_changed` |
 | `permitAnswerRecording` | POST | `/oversight/answer-media/permits` | official: inspector (`conductInspections`) | a recording permit, issued only after the notice; refused while the kind is off (`oversight_unsupported_type`), on a mystery visit (`oversight_wrong_kind`), without this notice version shown in the last 15 minutes and the people present told (`oversight_precondition_failed`), or for an academy outside reach (`oversight_not_found`); audited (`answer`) |
 | `runAnswerMediaPurge` | POST | `/internal/oversight/answer-media/purge` | internal, cron `oversight-answer-media-purge` (daily 03:15 UTC) | deletes every recording past its retention, one authority per transaction, with one system line per authority |
+| `getOversightMapTiles` | GET | `/oversight/map/tiles` | official: chairman, head of licensing, inspector, safeguarding lead, analyst (the `map` section) | whether the map has tiles, the provider the next style load will use, the two same-origin style addresses and the attribution to show; `available: false` when neither Esri nor the cell's tiles can serve |
+| `getOversightMapTileStyle` | GET (raw) | `/oversight/map/tiles/style/:theme` | the map roles | the provider's style with every tile, sprite and glyph address rewritten to the routes below, no token; `X-Tile-Provider` names who served it |
+| `getOversightMapTile` / `getOversightMapTileSprite` / `getOversightMapTileGlyphs` | GET (raw) | `/oversight/map/tiles/{tile,sprite,glyphs}/:provider/:theme/...` | the map roles | one proxied piece; the upstream address comes only from the provider's own style; 1 200 requests a minute per authority (`resource_exhausted` with Retry-After) |
 
 ## The figures (figures.ts)
 
@@ -93,6 +96,23 @@ The bytes themselves: the files service stores tenant files only (RLS on `app.te
 is not a tenant, so the clip is uploaded once files takes an owner that is not a tenant (the A1 pattern)
 or the authority gets its own classified bucket (`infra/platform` `ENCORE_UPLOAD_BUCKETS`). The permit,
 the setting, the notice and the retention are in place for it.
+
+## Map tiles and telephony (map-tiles*.ts, telephony*.ts; ACA-890, row 21.12b)
+
+Built to the CTO decision of 26 Nov. Public tiles (the demo's CARTO style) are a placeholder only and are
+never served from here.
+
+| Decision | How | Where |
+| --- | --- | --- |
+| Map tiles via Esri through our own tile route (the ACA-1914 pattern) | the official's browser loads style, tiles, sprites and glyphs from its authority host's same-origin `/api/oversight/map/tiles/...`; this service fetches Esri with the key added server-side, so no provider sees an official's address or viewport and the key never reaches a browser; answers are kept no longer than the upstream's Cache-Control / Expires (at most 24 h) | `map-tiles.ts` (rules), `map-tiles-proxy.ts` (one request), `map-tiles-api.ts` (wire) |
+| Self-hosted in-region tiles as the fallback | chosen when the Esri key is unset or Esri's circuit is open (5 failures in a row, 5 minutes), and only when the cell's tile server is configured (`SELF_HOSTED_TILES` per environment, empty until it is stood up); a public tile host is refused as a fallback (`PUBLIC_TILE_HOSTS`) | `pickTileProvider`, `TileCircuit`, `selfHostedHost` |
+| Telephony vendor Unifonic, Twilio the second adapter, behind a neutral port | the call desk speaks only `ProviderCallEvent` / `CallInstruction`; Unifonic Flow Studio (Bearer or HMAC-SHA256 webhook) and Twilio (`X-Twilio-Signature`, TwiML) are adapters; adding a vendor is one adapter in `telephony-adapters.ts` | `telephony.ts`, `telephony-unifonic.ts`, `telephony-twilio.ts` |
+| The owner opens the account only when real calls go live | a vendor is chosen only once its webhook credential is set (Unifonic first); with none the provider is `down` in a cloud environment, never a silent fake; the fake adapter serves local runs and tests only | `pickTelephonyVendor`, `providerStatusOf`, `telephony-fake.ts` |
+| A caller's number never kept | masked at the edge (`+971 50 ••• 0047`); the number as received is never stored, logged or returned | `maskCallerNumber` |
+
+The Esri key is the Encore secret `EsriApiKey` (shared with the venue maps), read only through
+`readAppSecret`. The Unifonic and Twilio webhook credentials become secrets when the call desk's webhook
+is wired and the owner opens the account; no value lives in this repo.
 
 ## Not built yet (ACA-845 follow-ups)
 

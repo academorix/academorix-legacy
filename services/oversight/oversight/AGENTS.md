@@ -36,6 +36,12 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
    hint may only refuse); kept 12 months by default and never longer; deleted by the retention job. A
    change of the notice's words bumps `ANSWER_MEDIA_NOTICE_VERSION`. The limits equal the files service's
    `visit_video` / `visit_voice_note` purposes (answer-media.test.ts).
+10. Map tiles and telephony (ACA-890, CTO decision of 26 Nov): the authority map's tiles come only through
+   this service's tile route (Esri, key added server-side; the cell's self-hosted tiles as the fallback);
+   never hand a browser a provider URL, a key or a public tile host. The call desk talks to vendors only
+   through the neutral port in telephony.ts (Unifonic first, Twilio second); a vendor is live only once its
+   credential is set, the fake only where fakes are allowed. A caller's number is masked at the edge and
+   never stored, logged or returned.
 
 ## PII
 
@@ -45,3 +51,4 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
 | Audit lines: an official's user id and role, catalogue keys, code-like parameters, register references, masked references | `authority_audit_lines` (append-only, hash-chained) | the authority's chairman (the auditor inside a granted window, not built yet); lines about academies outside the reader's reach are left out; never a name, a child or a typed reason |
 | Video and voice answer setting: on / off per kind, retention months, the head of licensing's user id | `authority_answer_media_settings` | the authority's officials who read it (chairman, head of licensing, inspector, technical director) |
 | Recording permits: the inspector's user id and role, the academy's register reference, the visit's and the item's references, the notice version and when it was shown, limits, `retain_until` | `visit_answer_recordings` (deleted at `retain_until`, at most 12 months) | the authority's officials through the service only; no endpoint lists them yet; never a name, a face or a voice (the clip is a `visit_video` / `visit_voice_note` file, private, signed per opening) |
+| Call desk caller (telephony port, ACA-890): the caller's number masked at the edge (`+971 50 ••• 0047`) and the vendor's opaque call id | in memory only until the call desk is built; never the number as received | the authority's call-centre officials once the desk exists; never logged, never sent to a client unmasked |

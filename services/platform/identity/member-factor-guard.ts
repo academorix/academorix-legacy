@@ -3,26 +3,27 @@ import { APIError as AuthAPIError, createAuthMiddleware, getSessionFromCtx } fro
 
 import { db } from "./db";
 import {
+  isMemberEnrolmentFinishPath,
   isMemberFactorGuardedPath,
   memberFactorRequestDecision,
   memberFactorRouteDecision,
   SECOND_FACTOR_REQUIRED,
 } from "./member-factor-rule";
+import { usableRecoveryFor } from "./operator-recovery-store";
 import { bearerSessionToken } from "./operator-sign-in";
 
 /*
- * Factor-bound routes for every member (ACA-2437). The rule and the routes are in
- * member-factor-rule.ts: when the account already has a second factor, adding or removing a
- * passkey and turning on, off, reading or re-keying the authenticator need a session that proved
- * one (`session.secondFactor`, set at sign-in by second-factor.ts or in place by
- * POST /identity/me/step-up). An account with no factor yet may still enrol its first one.
- * Confirming an authenticator enrolment from a session (/two-factor/verify-totp, verify-otp) is
- * judged too, so an enrolment planted before the member's first passkey cannot be finished later
- * from a session that proved nothing.
+ * Factor-bound routes for every member (ACA-2437; fresh since ACA-2769). The rule and the routes
+ * are in member-factor-rule.ts: when the account already has a second factor, removing a passkey,
+ * turning off, reading or re-keying the authenticator, finishing an authenticator enrolment from a
+ * session, and changing the sign-in address need a session that proved a strong factor in the last
+ * few minutes (`session.secondFactor` + `secondFactorAt`, set at sign-in by second-factor.ts or in
+ * place by the step-up endpoints). Without a factor, changing the address needs any fresh proof
+ * (the code emailed to the current address counts).
  *
  * The refusal is `403` with body code `SECOND_FACTOR_REQUIRED`. The apps open "Confirm it's you"
- * (a code to POST /identity/me/step-up; a passkey-only member signs in again with the passkey),
- * then retry the action.
+ * (passkey, authenticator code, backup code, or the emailed code where it counts), then retry the
+ * action.
  *
  * Registered right after `operatorSignInPlugin` (better-auth.ts), whose enrolment guard judges an
  * operator first. This plugin adds the rule for every member, password or not. It only refuses
@@ -32,7 +33,9 @@ import { bearerSessionToken } from "./operator-sign-in";
 type SessionRow = {
   id: string;
   userId: string;
+  createdAt: Date;
   secondFactor: string | null;
+  secondFactorAt: Date | null;
   impersonationId: string | null;
 };
 
@@ -42,18 +45,18 @@ type SessionRow = {
  *
  * Both, never one or the other: every before-hook sees the original headers, but after the hooks
  * the bearer plugin REPLACES the session cookie with the header's token, and the passkey
- * registration routes and two-factor enable / disable read the session again from those headers.
- * A guard that judged only the cookie could be shown a cookie of an account with no factor while
- * the endpoint acted on the session in the header (ACA-2437 review). The guard only refuses, so
- * judging every named session is safe; duplicates (the same session twice) are judged once.
+ * routes and two-factor enable / disable read the session again from those headers. A guard that
+ * judged only the cookie could be shown a cookie of an account with no factor while the endpoint
+ * acted on the session in the header (ACA-2437 review). The guard only refuses, so judging every
+ * named session is safe; duplicates (the same session twice) are judged once.
  */
 export async function requestSessionRows(c: GenericEndpointContext): Promise<SessionRow[]> {
   const rows: SessionRow[] = [];
   const s = await getSessionFromCtx(c).catch(() => null);
   if (s) {
     const row = await db.queryRow<SessionRow>`
-      SELECT id, "userId", "secondFactor", "impersonationId" FROM session
-      WHERE id = ${s.session.id}`;
+      SELECT id, "userId", "createdAt", "secondFactor", "secondFactorAt", "impersonationId"
+      FROM session WHERE id = ${s.session.id}`;
     if (row) rows.push(row);
   }
   const token = bearerSessionToken(
@@ -62,8 +65,8 @@ export async function requestSessionRows(c: GenericEndpointContext): Promise<Ses
   );
   if (token) {
     const row = await db.queryRow<SessionRow>`
-      SELECT id, "userId", "secondFactor", "impersonationId" FROM session
-      WHERE token = ${token} AND "expiresAt" > now()`;
+      SELECT id, "userId", "createdAt", "secondFactor", "secondFactorAt", "impersonationId"
+      FROM session WHERE token = ${token} AND "expiresAt" > now()`;
     if (row && !rows.some((r) => r.id === row.id)) rows.push(row);
   }
   return rows;
@@ -95,21 +98,31 @@ export function memberFactorGuardPlugin() {
           handler: createAuthMiddleware(async (ctx) => {
             const sessions = await requestSessionRows(ctx);
             if (!sessions.length) return; // Better Auth answers "no session" (or runs a sign-in step) itself
+            const now = Date.now();
             const decisions = await Promise.all(
-              sessions.map(async (s) =>
-                memberFactorRouteDecision({
+              sessions.map(async (s) => {
+                const factors = await accountFactors(s.userId);
+                // Only the enrolment-finishing routes honour an approved recovery (as starting one does).
+                const recovery =
+                  isMemberEnrolmentFinishPath(ctx.path) && factors.passkeys > 0
+                    ? !!(await usableRecoveryFor(s.userId, s.createdAt))
+                    : false;
+                return memberFactorRouteDecision({
                   path: ctx.path,
-                  ...(await accountFactors(s.userId)),
+                  ...factors,
                   sessionFactor: s.secondFactor,
+                  sessionFactorAt: s.secondFactorAt,
                   impersonated: s.impersonationId !== null,
-                }),
-              ),
+                  recovery,
+                  now,
+                });
+              }),
             );
             if (memberFactorRequestDecision(decisions) === "allow") return;
             throw new AuthAPIError("FORBIDDEN", {
               code: SECOND_FACTOR_REQUIRED,
               message:
-                "confirm it's you first: use your authenticator, or sign in again with your passkey",
+                "confirm it's you first: use your passkey, your authenticator or a backup code",
             });
           }),
         },

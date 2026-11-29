@@ -13,6 +13,7 @@ import {
 } from "./backup-codes";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
+import { requestSessionRows } from "./member-factor-guard";
 import { noteTotpTurningOn, settleFactorOn, usableRecoveryFor } from "./operator-recovery-store";
 import { forgetOperatorEnrolment } from "./operator-session";
 import { sessionRows } from "./operator-sign-in";
@@ -306,21 +307,26 @@ export function backupCodesPlugin() {
           }),
         },
         {
+          // ACA-2769 (the ACA-2437 review): EVERY session the request names is judged, the cookie
+          // and a Bearer header alike, since the bearer plugin swaps the header's session in after
+          // the hooks and the registration routes act on that one.
           matcher: (ctx) => ENROL_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
-            const s = await sessionFacts(ctx);
-            if (!s) return; // Better Auth answers "no session" itself
-            if (s.impersonationId) throw secondFactorRequired();
-            const f = await enrolledFactors(s.userId);
-            const hasFactor = f.passkeys > 0 || f.totp;
-            const recovery = hasFactor ? await usableRecoveryFor(s.userId, s.createdAt) : null;
-            const allowed = enrolAllowed({
-              hasFactor,
-              session: s,
-              recovery: !!recovery,
-              now: Date.now(),
-            });
-            if (!allowed) throw secondFactorRequired();
+            const sessions = await requestSessionRows(ctx);
+            // None: Better Auth answers "no session" itself.
+            for (const s of sessions) {
+              if (s.impersonationId) throw secondFactorRequired();
+              const f = await enrolledFactors(s.userId);
+              const hasFactor = f.passkeys > 0 || f.totp;
+              const recovery = hasFactor ? await usableRecoveryFor(s.userId, s.createdAt) : null;
+              const allowed = enrolAllowed({
+                hasFactor,
+                session: s,
+                recovery: !!recovery,
+                now: Date.now(),
+              });
+              if (!allowed) throw secondFactorRequired();
+            }
           }),
         },
       ],

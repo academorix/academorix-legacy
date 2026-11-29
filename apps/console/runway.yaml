@@ -143,7 +143,6 @@ legacy:
 
 notes:
   - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, so the console redeploys with docs, operator and sites.
-  - apps/console/figentra.yaml lists SENTRY_AUTH_TOKEN and cap-custom-domains for app., auth. and console.academorix.com (production) and staging.console.academorix.com only. No workflow passes SENTRY_AUTH_TOKEN, and the wrangler routes *.academorix.com/* and the staging-aws academorix.online hosts are not in that list.
   - EDGE_WORKER_SHARED_SECRET is an optional Worker secret (set by tools/scripts/secrets/sync-edge-secret.sh); the VITE_* names are build-time public keys that frontends.yml reads from GitHub Environment secrets.
   - frontends.yml offers env staging, dev and prod; staging-aws is chosen only through the variable STAGING_ENCORE_ENV, and preview is reachable only from previews.yml.
   - The production wrangler routes also hold a catch-all `*/*` on zone academorix.com (academies' own domains through Cloudflare for SaaS, fallback origin tenants.academorix.com); it is not a host of this file because no fixed hostname names it.

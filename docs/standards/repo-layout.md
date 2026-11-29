@@ -20,7 +20,7 @@ Keep at the root (tools look only there): `README.md`, `LICENSE`, `SECURITY.md`,
 `CLAUDE.md`, `llms.txt`, `package.json`, `pnpm-workspace.yaml`, `turbo.jsonc`, `lefthook.yml`,
 `mise.toml`, the lint and format configs, `.gitleaks*`, `osv-scanner.toml`, `runway.yaml` (when deploy units land).
 
-Moves: `REMAINING-TASKS.md` to `docs/history/` (Linear is the work list); `policy.yaml` to `policy/`.
+Moves: `REMAINING-TASKS.md` to `docs/history/` (Linear is the work list); `policy.yaml` and `policy/licenses.yaml` merge into `runway.yaml`; `policy/cast-baseline.json` moves to `.generated/`.
 
 **Root folders:** `apps/`, `services/`, `packages/`, `workers/`, `tools/`, `infra/`, `docs/`, `assets/`, `.agents/`,
 `.claude/`, `.github/`. Nothing else.
@@ -139,8 +139,8 @@ inventory, an unchanged generated client and green tests.
 
 ## 10. Open points (for the lead)
 
-- `tests/` (cross-app Playwright journeys) and `policy/` are root folders today and are not in the section 1 list:
-  where they go is decided before stage 1 (my recommendation: `tests/` becomes the `apps/e2e` unit; `policy/` stays
-  as a declared root folder because the plan moves `policy.yaml` into it).
+- `tests/` (cross-app Playwright journeys) is a root folder today and is not in the section 1 list: where it goes is
+  decided before stage 1 (my recommendation: `tests/` becomes the `apps/e2e` unit). `policy.yaml` and `policy/` are
+  gone: their rules live in `runway.yaml`, and machine-written repo-level files live in `.generated/`.
 - Migrations: Encore wants them under the service; `database/migrations/` needs Encore's migrations path to accept
   it (checked in the stage 2 dry run before anything moves).

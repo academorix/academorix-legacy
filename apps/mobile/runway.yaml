@@ -102,7 +102,7 @@ legacy:
     - .github/workflows/previews.yml
 
 notes:
-  - No figentra.yaml exists for apps/mobile. The EAS workflows (production, staging, preview, e2e under apps/mobile/.eas/workflows) are all manual and run on EAS, not GitHub Actions.
+  - The EAS workflows (production, staging, preview, e2e under apps/mobile/.eas/workflows) are all manual and run on EAS, not GitHub Actions.
   - release.yml's EAS production build does not run the require_e2e gate that the EAS production.yml has; release.yml's gate is approve-production only.
   - Store credentials (App Store Connect key, Play service account) live in EAS. The iOS team X9L33G82W3 is borrowed for the first release (apps/mobile/eas.json).
   - The MAESTRO_* values are EAS preview-environment secrets for the e2e journeys; mobile-e2e.yml reads DEMO_PASSWORD and EMAIL_* GitHub secrets instead.

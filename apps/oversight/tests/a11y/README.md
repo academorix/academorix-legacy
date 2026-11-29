@@ -22,7 +22,7 @@ node apps/oversight/tests/a11y/run.mjs --base http://localhost:3402 --json /tmp/
 
 ## What the build lane wires
 
-The scan is not part of `lint` or `build` (it needs a browser and a server). For CI:
-`figentra.yaml` `checks.config.a11y` (`package`, `routes`) and a Playwright project in `apps/e2e`
+The scan is not part of `lint` or `build` (it needs a browser and a server). For CI, add
+a Playwright project in `apps/e2e`
 that starts `pnpm --filter @academorix/oversight preview` and runs this file's routes, as
 `apps/e2e/a11y/console.spec.ts` does for the console; until then run it by hand before a release.

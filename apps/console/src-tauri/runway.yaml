@@ -109,7 +109,7 @@ legacy:
     - .github/workflows/desktop-release.yml
 
 notes:
-  - Releases are by tag or dispatch, not by push; frontends.yml and deploy-frontends.sh never touch the desktop app. apps/console/figentra.yaml mentions it only as cap-desktop (pipeline custom).
+  - Releases are by tag or dispatch, not by push; frontends.yml and deploy-frontends.sh never touch the desktop app.
   - The signing and Apple/Azure/Linux values come from Infisical /ci through the vault-secrets OIDC action; the R2 token pair comes from the desktop-staging and desktop-production GitHub Environments (the account id is the repository variable R2_ACCOUNT_ID). Windows ships unsigned unless the Azure values are set. Linux (ACA-1225) gets a detached GPG signature from LinuxReleaseGpgKey; a production run skips the Linux leg until that key is placed.
   - The staging channel still names the old staging hosts (docs/runbooks/review-loop.md section 5).
   - paths.extra keeps apps/console/** because the shell embeds the console build and this folder has no package.json of its own, so the dependency closure cannot reach the console package from here.

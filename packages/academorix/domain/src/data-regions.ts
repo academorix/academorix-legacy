@@ -18,7 +18,7 @@
  * switcher level and never a host of its own (no `uae.` / `ksa.` app hosts). Opening a
  * region later means flipping its status and filling its environments, origins and processor
  * policy here (the runbook in docs/plans/regions-phase1.md) — this entry is data, reviewed like
- * `services/policy.yaml`.
+ * the `regions` block of `runway.yaml`.
  *
  * EVERY processor (not only the twelve policies below) is listed in `processors.ts` and re-exported from here: the single
  * source of the Data residency page and of /trust (`PROCESSOR_CATALOGUE`, `processorGroups`).

@@ -109,7 +109,6 @@ const ROOT_FOLDER_HINTS = {
   ci: "merges into tools/ci/ (section 8, stage 1)",
   ".opencode": "is deleted (section 8)",
   tests: "open point (section 10): recommended to become the apps/e2e unit",
-  policy: "open point (section 10): recommended as a declared root folder",
 };
 
 /**
@@ -123,7 +122,6 @@ export const ROOT_FILES = [
   "CONTRIBUTING.md",
   "AGENTS.md",
   "CLAUDE.md",
-  "STATE.md",
   "llms.txt",
   "package.json",
   "pnpm-workspace.yaml",
@@ -131,8 +129,6 @@ export const ROOT_FILES = [
   "lefthook.yml",
   "mise.toml",
   "osv-scanner.toml",
-  "figentra.yaml",
-  "flow.config.json",
   "runway.yaml",
   // the lint and format configs
   ".oxlintrc.jsonc",
@@ -153,7 +149,6 @@ const ROOT_FILE_PATTERNS = [/^\.gitleaks/];
 /** Where a loose root file goes, when the standard says so. */
 const ROOT_FILE_HINTS = {
   "REMAINING-TASKS.md": "moves to docs/history/ (section 1)",
-  "policy.yaml": "moves to policy/ (section 1)",
 };
 
 /** Section 2: the files at a unit's top. */

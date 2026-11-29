@@ -58,6 +58,5 @@ legacy:
     - pnpm-lock.yaml
 
 notes:
-  - "apps/pitch/figentra.yaml and apps/pitch/README.md say production deploys automatically from main (policy kind_overrides kind-docs-site). That is not true today: no workflow, path filter or script deploys apps/pitch, and the wrangler.jsonc header says to run the deploy by hand."
+  - "apps/pitch/README.md used to say production deploys automatically from main. That is not true: no workflow, path filter or script deploys apps/pitch, and the wrangler.jsonc header says to run the deploy by hand."
   - Not subject to approve-production; frontends.yml and deploy-frontends.sh have no pitch target, and tools/scripts/rollback-frontends.sh does not support it.
-  - The Cloudflare names come from the manifest; no workflow uses them for this unit.

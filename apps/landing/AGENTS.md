@@ -435,7 +435,7 @@ written in the file are counted and must fit; or `exception: true`, today the fo
 listed file that no longer imports `Select` fails as stale. Adding a `Select` means adding its entry with the reason;
 a longer list is a `ComboBox` (`sections/integrations/category-match.ts` holds its pure search, tested by `scripts/category-picker.test.mjs`). The findings it was built from are in `docs/plans/landing-states-pickers-2026-11-17.md`.
 The axe scan (`apps/e2e/landing/a11y.spec.ts`) is report only.
-Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
+Budgets: Lighthouse accessibility 95 and SEO 100 (`lighthouse.config.json`; `pnpm ci:local` runs it, no workflow does); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0067 sets the goal).
 
 Every landing form posts through `lib/forms/post.ts` (`sendForm` is the one request, `postForm` reads the answer into `sent`, `already`, `invalid`, `limit` or `failed`); `submitForm`, `submitLeadForm`, `submitDemo` and `submitApplication` are thin adapters that keep their own failure names, and `scripts/post-form.test.mjs` proves each against its old code row by row (HIGH RISK, forms): change none of them without a new oracle row.

@@ -85,9 +85,7 @@ legacy:
     - pnpm-lock.yaml
 
 notes:
-  - apps/oversight/figentra.yaml declares only a demo environment with approval reviewer; no workflow or approval job exists for it, so the approval here is none.
   - The README and the wrangler.jsonc header say the build lane must add Oversight to frontends.yml and deploy-frontends.sh (a target beside operator). frontends.yml does not list apps/oversight in its push paths, and wrangler.jsonc has no staging-aws or preview env.
   - wrangler.jsonc also defines env staging (academorix-oversight-staging) and production (academorix-oversight) with routes [] and placeholder vars for the build lane to confirm; they are not listed here because nothing deploys them.
-  - EDGE_WORKER_SHARED_SECRET is an optional Worker secret for an authority host (the owner sets it); the demo needs none. The Cloudflare names come from the manifest; no workflow uses them for this unit.
-  - apps/oversight/figentra.yaml has tier supporting, which policy.yaml does not define, and is not listed in the root figentra.yaml sources.
+  - EDGE_WORKER_SHARED_SECRET is an optional Worker secret for an authority host (the owner sets it); the demo needs none.
   - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/console/scripts/check-notices.mjs and check-toggles.mjs through scripts/check-console-rules.mjs, tools/ci/check-rtl.mjs, check-query-keys.mjs, check-illustrations.mjs). They gate lint and build nothing, so they are not in paths.extra."

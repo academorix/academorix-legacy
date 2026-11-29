@@ -120,6 +120,5 @@ legacy:
 notes:
   - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, so the ops console redeploys with console, web, docs and sites.
   - The Worker holds no secret (wrangler.jsonc). Not in previews.yml.
-  - apps/ops/figentra.yaml exists (SLO 99.5 percent, health /) but the root figentra.yaml does not list apps/ops under sources.
   - tools/scripts/rollback-frontends.sh does not support operator.
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."

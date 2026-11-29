@@ -192,7 +192,7 @@
     "notes": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "Known differences between this file and other documents (figentra.yaml, READMEs). Facts, not wishes."
+      "description": "Known differences between this file and other documents (READMEs, runbooks). Facts, not wishes."
     }
   },
   "$defs": {

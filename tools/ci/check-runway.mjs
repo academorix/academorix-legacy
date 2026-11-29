@@ -18,7 +18,6 @@
 //   R8  E  a production environment deployed by workflow / eas is gated, and the gate workflow is called
 //   R9  E  every own folder is matched by on.push.paths of the unit's deploy workflows
 //   R10 E  no secret-looking value in the file (a value is never printed, only its line)
-//   R11 W  a sibling figentra.yaml disagrees (secret names, hosts, health path, kind)
 //   R12 W  paths.triggers lacks an own folder, or a glob matches no file
 //
 // R4 to R9 and R12 read a version 1 view of every file (`normalizeUnit`: a version 2 file's `legacy` block and
@@ -172,23 +171,10 @@ export function secretLooking(text) {
   return hits;
 }
 
-// figentra kind word -> runway kinds that agree with it. Unknown words are not compared.
-const FIGENTRA_KINDS = {
-  "kind-encore-app": ["encore-app"],
-  "kind-web-app": ["cloudflare-worker-vite", "cloudflare-worker-opennext"],
-  "kind-web-nextjs": ["cloudflare-worker-opennext"],
-  "kind-docs-site": [
-    "cloudflare-worker-static",
-    "cloudflare-worker-opennext",
-    "cloudflare-worker-vite",
-  ],
-  "kind-sanity-studio": ["sanity-studio"],
-};
-
 // ---------------------------------------------------------------------------------------------
 // Version 2 files, seen as version 1
 
-/** Version 1 kind words for a version 2 unit (R7 and R11 compare with them). */
+/** Version 1 kind words for a version 2 unit (R7 compares with them). */
 function version1Kind(doc) {
   switch (doc.kind) {
     case "cloudflare-worker":
@@ -579,44 +565,6 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
         u.file,
         `line ${h.line} looks like ${h.what}; secrets go in by NAME only, remove the value`,
       );
-  }
-
-  // R11: a sibling figentra.yaml (verify-only manifest) should say the same thing.
-  for (const u of good) {
-    const sib = u.dir === "." ? "figentra.yaml" : `${u.dir}/figentra.yaml`;
-    if (!fileSet.has(sib)) continue;
-    let fig;
-    try {
-      fig = parse(read(abs, sib) ?? "");
-    } catch {
-      warn("R11", u.file, `${sib} does not parse, so it was not compared`);
-      continue;
-    }
-    if (!fig || typeof fig !== "object") continue;
-    const mine = new Set([
-      ...(u.doc.secrets?.ci ?? []),
-      ...(u.doc.secrets?.runtime ?? []),
-      ...(u.doc.secrets?.manual ?? []),
-    ]);
-    for (const store of Object.values(fig.secrets ?? {}))
-      for (const name of store?.names ?? [])
-        if (!mine.has(name))
-          warn("R11", u.file, `${sib} lists secret ${name}, which runway.yaml does not`);
-    const myHosts = new Set(Object.values(u.doc.environments).flatMap((e) => e.hosts ?? []));
-    for (const list of Object.values(fig.capabilities?.["cap-custom-domains"]?.hosts ?? {}))
-      for (const h of Array.isArray(list) ? list : [])
-        if (!myHosts.has(h))
-          warn("R11", u.file, `${sib} lists host ${h}, which no runway.yaml environment does`);
-    const figHealth = fig.deploy?.health?.http;
-    if (typeof figHealth === "string" && u.doc.health?.path && figHealth !== u.doc.health.path)
-      warn(
-        "R11",
-        u.file,
-        `health path differs: ${sib} says ${figHealth}, runway.yaml says ${u.doc.health.path}`,
-      );
-    const kinds = FIGENTRA_KINDS[fig.kind];
-    if (kinds && !kinds.includes(u.doc.kind))
-      warn("R11", u.file, `kind differs: ${sib} says ${fig.kind}, runway.yaml says ${u.doc.kind}`);
   }
 
   // R12: triggers cover the own folders and name real files.

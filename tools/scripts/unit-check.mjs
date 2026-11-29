@@ -67,7 +67,7 @@ export const DECLARED = [
   ],
   [
     "deploy-file",
-    "Deploy file is a reduced subset under our own schema, owned by deploy-units (runway.yaml; figentra.yaml before it lands). Units without one (packages) are not a fault; a service has none of its own because the Encore app has one at services/.",
+    "Deploy file is a reduced subset under our own schema, owned by deploy-units (runway.yaml). Units without one (packages) are not a fault; a service has none of its own because the Encore app has one at services/.",
   ],
   [
     "header-prefix",
@@ -125,7 +125,7 @@ const KINDS_BY_FOLDER = {
   functions: "function",
   drivers: "driver",
 };
-const DEPLOY_FILES = ["runway.yaml", "figentra.yaml"];
+const DEPLOY_FILES = ["runway.yaml"];
 
 /** Every unit under a repository root. */
 export function listUnits(root = defaultRoot) {

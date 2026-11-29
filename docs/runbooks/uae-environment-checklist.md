@@ -35,7 +35,7 @@ This page is a checklist. It reuses the commands of the existing runbooks and ad
 >    exception; storage stays in the UAE. What sits or travels outside me-central-1:
 >    - **Encore Cloud `staging` (and dev) is outside this account and outside the UAE rule: it must only
 >      ever hold made-up data.** The repository disagrees about its region (Ireland in
->      `ops-integrations-uae.md` and ADR 0004; me-central-1 in `docs/runbooks/staging.md` and `services/figentra.yaml`;
+>      `ops-integrations-uae.md` and ADR 0004; me-central-1 in `docs/runbooks/staging.md` and `runway.yaml`;
 >      ADR 0046 calls it an open question): the owner confirms it in the Encore dashboard.
 >    - Encore's own traces and logs of `prod-aws`: where Encore stores them is not stated in the repository.
 >      **Confirm it in Encore before production data moves to `prod-aws`.**

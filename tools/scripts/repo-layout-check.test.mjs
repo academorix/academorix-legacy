@@ -246,7 +246,7 @@ test("--unit limits the findings to one path, and the summary counts every rule"
   const findings = [
     { rule: "test-location", path: "apps/console/a.test.ts", message: "m" },
     { rule: "test-location", path: "apps/console-x/b.test.ts", message: "m" },
-    { rule: "root-file", path: "policy.yaml", message: "m" },
+    { rule: "root-file", path: "loose.txt", message: "m" },
   ];
   assert.deepEqual(
     limitTo(findings, "apps/console/").map((f) => f.path),

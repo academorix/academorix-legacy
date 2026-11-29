@@ -134,7 +134,6 @@
     "stackra-ui:test": "node --test tools/codemods/stackra-ui/*.test.mjs",
     "structure:inventory": "node tools/scripts/structure-inventory.mjs",
     "new:package": "node tools/scripts/new-package.mjs",
-    "ci:gate": "bash tools/ci/gate-local.sh",
     "catalog:fix": "node tools/scripts/catalogize.mjs",
     "catalog:check": "node tools/scripts/catalogize.mjs --check",
     "tailwind-variants:check": "node tools/ci/check-tailwind-variants.mjs",
@@ -169,10 +168,7 @@
       "allow": {
         ".actrc": "act settings for running workflows locally (docs/runbooks/staging.md, Local CI)",
         ".easignore": "Expo EAS build upload ignore list (apps/mobile releases)",
-        "figentra.yaml": "Figentra platform gate member declaration",
         "infra": "infrastructure outside Encore: AWS CDK (infra/platform) and Google Cloud Terraform (infra/gcp-app, infra/gcp-modules, infra/gcp-bootstrap.sh)",
-        "policy": "platform policy files read by the Figentra gate",
-        "policy.yaml": "platform policy entry read by the Figentra gate",
         "runway.yaml": "the deploy description of the whole project: accounts, regions, shared tools (tools/runway reads it)",
         "tools": "repository scripts and tooling (tools/scripts, tools/ci)",
         "tsconfig.base.json": "shared compiler options until the members move to the @stackra/typescript-config role presets"

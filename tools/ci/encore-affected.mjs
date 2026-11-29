@@ -532,7 +532,7 @@ export function foundationReason(path, backendPackages) {
   if (path === AUTH_HANDLER) return `${path} (the auth handler every authenticated request passes)`;
   if (path.startsWith("services/") && !path.slice("services/".length).includes("/")) {
     // Generated or descriptive files at the app root never change a test outcome.
-    if (["services/endpoints.json", "services/figentra.yaml"].includes(path)) return null;
+    if (path === "services/endpoints.json") return null;
     return `${path} (the Encore app's own config)`;
   }
   const pkg = backendPackages.find((dir) => path.startsWith(`${dir}/`));
@@ -609,7 +609,7 @@ export function selectEncoreTests(changed, repo, opts = {}) {
       continue;
     }
     const rel = path.slice("services/".length);
-    if (rel === "endpoints.json" || rel === "figentra.yaml") continue;
+    if (rel === "endpoints.json") continue;
     backendCode = true;
     const dir = repo.serviceOf(rel);
     if (dir) changedServices.add(dir);

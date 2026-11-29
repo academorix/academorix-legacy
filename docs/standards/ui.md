@@ -3372,7 +3372,7 @@ budget.
   total tripwire and largest chunk in `tools/ci/console-bundle-budget.json`). A heavy part (maps, charts, the
   editor) loads lazily on the screen that uses it.
 - **MUST** The landing keeps its Lighthouse budgets (accessibility 95, SEO 100 blocking; performance and best
-  practices warn under 0.9, `apps/landing/figentra.yaml`).
+  practices warn under 0.9, `apps/landing/lighthouse.config.json`).
 - **MUST** No layout shift: images, video, embeds and carousels reserve their box (width and height or an aspect
   ratio); fonts load with a matching fallback.
 - **MUST** A press answers within a frame (pressed state); a write that should feel instant patches the cache with

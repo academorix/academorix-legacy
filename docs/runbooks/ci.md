@@ -54,7 +54,7 @@ runs the full suite. (`lefthook.yml` installs no pre-push hook, so nothing in CI
 `services/scripts/**` (test runner, shard packing, weights), `services/platform/identity/auth.ts` (the one
 authHandler / Gateway: every authenticated endpoint runs behind it, and no import or client call leads to it),
 a file at the root of `services/` (`encore.app`,
-`package.json`, `tsconfig.json`, `vite.config.ts` …; not `endpoints.json` or `figentra.yaml`), a workspace
+`package.json`, `tsconfig.json`, `vite.config.ts` …; not `endpoints.json`), a workspace
 package the backend depends on directly or through another package (today: `api`, `brand`, `domain`, `emails`,
 `footbar`, `audit`, `backend-kit`, `collaboration`, `db`, `forms`, `iam`, `identity`, `pdf`, `settings`, `theming`,
 `workflows`; its tests, stories and notes excepted), `pnpm-lock.yaml`, the root `package.json`,
@@ -329,13 +329,9 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 | `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
 
 **Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
-`open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The platform's `wrangler-config` check (listed under `checks.standard` in the console and web manifests) validates the wrangler file against the member's manifest; like the other manifest checks it runs only through `pnpm ci:gate`. There is no `lighthouserc.json` any more. What only CI reads lives in the member's
-`figentra.yaml` under `checks.config`: `size` (the console's total and largest-chunk budgets, brotli, size-limit;
-`apps/console/figentra.yaml`), `a11y` (package `@academorix/e2e`, the `a11y` and `a11y-rtl` Playwright projects over
-`/sign-in`, `/sign-up` and `/forgot-password`) and `lighthouse` (`apps/landing/figentra.yaml`; its comment says it is not
-yet listed under `standard`, and the package script `lighthouse` does not exist). The initial-load budget is not
-there: it stays in the script, run by `build`. Because `ci.yml` stops the platform gate at `figentra validate`, the
-`size`, `a11y` and `lighthouse` checks of the manifests run only by hand through `pnpm ci:gate`.
+`open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The Landing's Lighthouse budgets are data in `apps/landing/lighthouse.config.json`, read by the
+`lighthouse` step of `pnpm ci:local` (the workflows run no Lighthouse job). The console's initial-load budget is
+`tools/ci/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/a11y/console.spec.ts`.
 
 ## 9. Landing a branch: `pnpm regen:landing`
 

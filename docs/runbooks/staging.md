@@ -399,7 +399,7 @@ cd apps/console && infisical run --silent --env=staging --path=/ci -- pnpm exec 
 
 - The build refuses to run without `VITE_API_URL`. Production: `build:prod` with the production API
   origin, `wrangler deploy` (no `--env`), Infisical `--env=prod` — and production needs the owner's
-  approval of the `production` GitHub Environment (`apps/console/figentra.yaml`).
+  approval of the `production` GitHub Environment (`runway.yaml`, `approval`).
 - Infisical `/ci` holds only the `CLOUDFLARE_*` names. A hand build therefore has Google One Tap and
   PostHog off (`VITE_GOOGLE_CLIENT_ID` / `VITE_POSTHOG_*` are set by CI); the Google buttons work.
 - Worker `academorix-console-staging`; uploading ~420 assets takes ~3 minutes.

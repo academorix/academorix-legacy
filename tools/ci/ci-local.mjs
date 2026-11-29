@@ -163,25 +163,21 @@ function runWeb(cmd, args, opts) {
 }
 
 /**
- * The Landing's Lighthouse budgets are manifest data since #83: `checks.config.lighthouse` in
- * apps/landing/figentra.yaml (the former apps/landing/lighthouserc.json). The workflows run no Lighthouse
- * job today (the platform will measure the PR preview once kind-web-nextjs plans it), so locally
- * the same urls, runs, preset and budgets are measured against `next start` on :4100. A budgeted
- * category is an error under its score; an unbudgeted one warns under 0.9, as the manifest says.
- * Reads the block's few flat keys (no YAML parser here) and writes .cache/ci-local/lighthouserc.json.
+ * The Landing's Lighthouse budgets are data in apps/landing/lighthouse.config.json (they lived in
+ * the retired apps/landing/figentra.yaml, and before that in apps/landing/lighthouserc.json). The
+ * workflows run no Lighthouse job today, so locally the same urls, runs, preset and budgets are
+ * measured against `next start` on :4100. A budgeted category is an error under its score; an
+ * unbudgeted one warns under 0.9. Writes .cache/ci-local/lighthouserc.json.
  */
 function landingLighthouseConfig() {
-  const manifest = readFileSync(path.join(web, "figentra.yaml"), "utf8");
-  const block = /^ {4}lighthouse:\n((?: {6}.*\n)+)/m.exec(manifest)?.[1];
-  if (!block)
-    throw new StepFailure("apps/landing/figentra.yaml has no checks.config.lighthouse block");
-  const field = (key) => new RegExp(`^ {6}${key}:\\s*(.+?)\\s*(?:#.*)?$`, "m").exec(block)?.[1];
-  const urls = JSON.parse(field("urls") ?? '["/"]');
+  const {
+    urls = ["/"],
+    runs = 3,
+    preset = "mobile",
+    budgets: raw = {},
+  } = JSON.parse(readFileSync(path.join(web, "lighthouse.config.json"), "utf8"));
   const budgets = Object.fromEntries(
-    [...(field("budgets") ?? "").matchAll(/([\w-]+):\s*(\d+)/g)].map(([, k, v]) => [
-      k.replace(/_/g, "-"),
-      Number(v) / 100,
-    ]),
+    Object.entries(raw).map(([k, v]) => [k.replace(/_/g, "-"), Number(v) / 100]),
   );
   const assertions = Object.fromEntries(
     ["performance", "accessibility", "best-practices", "seo"].map((c) => [
@@ -189,7 +185,6 @@ function landingLighthouseConfig() {
       c in budgets ? ["error", { minScore: budgets[c] }] : ["warn", { minScore: 0.9 }],
     ]),
   );
-  const preset = field("preset") ?? "mobile";
   const config = {
     ci: {
       collect: {
@@ -197,7 +192,7 @@ function landingLighthouseConfig() {
         startServerReadyPattern: "Ready",
         startServerReadyTimeout: 60000,
         url: urls.map((u) => new URL(u, "http://localhost:4100").href),
-        numberOfRuns: Number(field("runs") ?? 3),
+        numberOfRuns: Number(runs),
         // Lighthouse's default is the mobile profile; only another preset needs naming.
         ...(preset === "mobile" ? {} : { settings: { preset } }),
       },
@@ -381,7 +376,7 @@ const steps = [
     id: "lighthouse",
     heavy: true,
     title:
-      "verify › Lighthouse CI (Landing): web build + lhci autorun on the figentra.yaml budgets (local report, no upload)",
+      "verify › Lighthouse CI (Landing): web build + lhci autorun on the lighthouse.config.json budgets (local report, no upload)",
     async run() {
       await requirePorts([4100], "lhci starts `next start` there");
       const config = landingLighthouseConfig();

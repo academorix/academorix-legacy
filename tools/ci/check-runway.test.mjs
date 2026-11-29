@@ -416,24 +416,6 @@ test("R10: reports the line number", () => {
   assert.deepEqual(secretLooking(`a: 1\nb: ${fakeHex}\n`), [{ line: 2, what: "a long hex run" }]);
 });
 
-test("R11 warns when a sibling figentra.yaml disagrees; no error", () => {
-  const fig = stringify({
-    kind: "kind-encore-app",
-    secrets: { "store-infisical": { names: ["CF_API_TOKEN", "SENTRY_AUTH_TOKEN"] } },
-    capabilities: {
-      "cap-custom-domains": { hosts: { production: ["app.example.com", "www.example.com"] } },
-    },
-    deploy: { health: { http: "/health" } },
-  });
-  const r = runCheck({ root: base({ "apps/app/figentra.yaml": fig }) });
-  assert.deepEqual(r.errors, []);
-  assert.ok(has(r.warnings, "R11", /lists secret SENTRY_AUTH_TOKEN/));
-  assert.ok(has(r.warnings, "R11", /lists host www\.example\.com/));
-  assert.ok(has(r.warnings, "R11", /health path differs: .* \/health, runway\.yaml says \//));
-  assert.ok(has(r.warnings, "R11", /kind differs/));
-  assert.ok(!has(r.warnings, "R11", /lists secret CF_API_TOKEN/));
-});
-
 test("R12 warns when triggers miss an own folder or match no file; no error", () => {
   const r = runCheck({
     root: base({

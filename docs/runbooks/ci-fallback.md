@@ -14,7 +14,7 @@ a GitHub outage). Values are never written here, only names.
 ## A. Workflow "deploy only" (Actions works)
 
 Actions tab → **backend** → Run workflow → branch `main`, tick **skip-tests**, `env` = `staging`. The run deploys
-that branch's HEAD SHA, so first confirm that SHA already passed `pnpm ci:gate` or a green PR run.
+that branch's HEAD SHA, so first confirm that SHA already passed `pnpm ci:local` or a green PR run.
 `env: prod` waits for the owner's `/approve` on the approval issue (`ci.md` "Production approval").
 
 ## B. Actions is down
@@ -23,7 +23,7 @@ that branch's HEAD SHA, so first confirm that SHA already passed `pnpm ci:gate` 
    checkout with local edits):
    ```bash
    git fetch origin && git worktree add ../deploy-<sha7> <sha> && cd ../deploy-<sha7>
-   pnpm ci:gate            # same `figentra ci --phase verify` as the real gate; every member
+   pnpm ci:local           # the checks of .github/workflows, run natively; every step
    ```
    Record the full SHA and the result. Do not deploy a commit whose gate you did not see pass.
 2. **Backend (the owner clicks).** Encore Cloud → `academorix-xt52` → Environments → staging → Deploy →
@@ -47,8 +47,7 @@ approval. Never use `--no-verify` or skip the gate to save time.
 
 ## Smoke test (every deploy, both paths)
 
-1. Backend: `curl -fsS https://staging.api.academorix.com/identity/status` answers 200 (the `health.http` in
-   `services/figentra.yaml`). Prod: `https://api.academorix.com/identity/status`.
+1. Backend: `curl -fsS https://staging.api.academorix.com/identity/status` answers 200 (the health path in `services/runway.yaml`). Prod: `https://api.academorix.com/identity/status`.
 2. Rollout shows the new SHA as the serving revision (Encore dashboard → Deploys, or `rollout_get`).
 3. Console and landing load with no console errors; Arabic/RTL toggles; sign-in works against the target API.
 4. Staging only: `bash tools/scripts/seed-env.sh staging` ends with `coverage: N/N`.
@@ -57,7 +56,7 @@ approval. Never use `--no-verify` or skip the gate to save time.
 ## Record it
 
 Add a row below in the same PR or a docs follow-up: date, environment, full SHA, who deployed, how the gate ran
-(`ci:gate` result), smoke result, and why Actions was unavailable. When Actions is back, push one normal commit
+(`ci:local` result), smoke result, and why Actions was unavailable. When Actions is back, push one normal commit
 to `main` so the pipeline's view of staging matches.
 
 | Date | Env | SHA | By | Gate | Smoke | Reason |

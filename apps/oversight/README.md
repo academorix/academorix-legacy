@@ -344,14 +344,14 @@ None of it is in the repository yet (`.github` is the build lane's):
    as a custom hostname of the Worker `academorix-oversight` (and the staging one), and the realm registry (tenancy
    `realm_hosts`) holds the same hosts. The Worker's `routes` stay empty until the fallback origin exists.
 5. **Secrets, by Infisical names only** (Infisical first, then the repository's sync scripts; never a direct `wrangler secret`):
-   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (path `/ci`, as in `figentra.yaml`), and the optional
+   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (path `/ci`), and the optional
    `EDGE_WORKER_SHARED_SECRET` (the owner sets it; the build lane gives it a path). The app and the Worker hold no other
    secret: the DSN of a future reporter is public configuration.
 6. **Per environment:** the confirmed `API_ORIGIN` and `AUTH_ORIGIN`, `MAP_TILE_ORIGINS` once the tiles are self-hosted,
    `OBJECT_STORE_ORIGIN` once the object store has a host (the Worker also allows it as the source of published crests).
-7. **`figentra.yaml`:** it still says "Beta demo SPA on sample data" and `compliance: { pii: none }`, which is true of the
-   demo only. A production Worker serves real officials' work: the manifest's environments, compliance line and the DPIA
-   (`docs/policies/dpia-oversight.md`) are the build lane's and the owner's to update.
+7. **Compliance:** the demo holds sample data only (`pii: none`). A production Worker serves real officials' work: the
+   environments, the compliance line in `runway.yaml` and the DPIA (`docs/policies/dpia-oversight.md`) are the build
+   lane's and the owner's to update.
 8. **The identity service:** `GET /public/sign-in/context` should carry `indexing` (the authority's choice to list its
    public register); until it does every host is `noindex`.
 

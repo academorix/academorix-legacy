@@ -18,4 +18,4 @@ The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
 
 | Data | Where | Notes |
 | --- | --- | --- |
-| None: this unit stores and sends no personal data | static pages and a static search index searched in the browser | no analytics, no cookies (the console's session cookie is dropped at the edge, `lib/edge.mjs`); theme and language choices stay in the browser; `figentra.yaml` declares `pii: none` |
+| None: this unit stores and sends no personal data | static pages and a static search index searched in the browser | no analytics, no cookies (the console's session cookie is dropped at the edge, `lib/edge.mjs`); theme and language choices stay in the browser |

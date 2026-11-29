@@ -24,8 +24,8 @@
 # push to main or integrate/launch (exactly) trades its GitHub OIDC token for a short-lived write
 # token. The gates of main (a pull request into main, a push to main) never READ the remote cache.
 #
-# The platform's reusable gate (figentra/platform gate.yml@v1) is pinned to GitHub-hosted
-# ubuntu-24.04 and stopped at `figentra validate`; `pnpm ci:gate` still runs it by hand.
+# The Figentra platform gate (figentra/platform gate.yml, @figentra/cli) is retired: no manifest file feeds it
+# any more. `pnpm ci:local` runs the checks of these workflows by hand.
 # Secrets (names only; a human sets each value in the repository's Actions secrets):
 # HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN for the licensed installs (ADR-0005 §9); TURBO_API,
 # TURBO_TEAM, TURBO_READ_TOKEN for the remote cache.

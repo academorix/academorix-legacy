@@ -9,9 +9,9 @@
   },
   "summary": {
     "packages": 17,
-    "moves": 537,
+    "moves": 536,
     "source": 321,
-    "tests": 213,
+    "tests": 212,
     "testKits": 3,
     "pinned": 40,
     "undecided": 0
@@ -327,11 +327,6 @@
           "from": "packages/academorix/api/src/households.ts",
           "to": "packages/academorix/api/src/academy/households.ts",
           "kind": "source"
-        },
-        {
-          "from": "packages/academorix/api/src/http/__tests__/config.test.ts",
-          "to": "packages/academorix/api/src/core/__tests__/config.test.ts",
-          "kind": "test"
         },
         {
           "from": "packages/academorix/api/src/http/__tests__/errors.test.ts",

@@ -787,6 +787,17 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Desk hardware (ACA-2792): the academy's Ops switch per device, read by the desktop app's Electron main process
+   * (`apps/desktop/src/peripherals`, through `GET /me/config`) and later by the tablet. A device works only while its
+   * switch here and the desk's own setting are both on; otherwise every call refuses and no device is reached. Off in
+   * every environment, development included, until a Platform Operator turns it on for one academy; never in an all-on
+   * list. No card terminal or customer display switch yet: those devices have no desktop driver (waves h4, h5).
+   */
+  "peripherals.barcodeScanner": offEverywhere("Desk hardware: barcode and QR scanner", true),
+  "peripherals.receiptPrinter": offEverywhere("Desk hardware: receipt printer", true),
+  "peripherals.cashDrawer": offEverywhere("Desk hardware: cash drawer", true),
+  "peripherals.labelPrinter": offEverywhere("Desk hardware: label printer", true),
+  /**
    * Income from the venue (wave 6, docs: WAVE-6-VENUE-INCOME-BRIEF): a space's ending (book and pay now, ask for a
    * quote, we will contact you), hire extras and quotes (QT-year-number) with their money rules. Money and a
    * hirer's contact details are involved, so it is off everywhere until the owner launches Hire. Off: every

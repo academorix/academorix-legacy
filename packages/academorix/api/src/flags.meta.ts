@@ -335,6 +335,26 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "peripherals.barcodeScanner": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.receiptPrinter": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.cashDrawer": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.labelPrinter": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
   "facilities.hireIncome": {
     owner: "billing",
     expires: "2027-03-31",

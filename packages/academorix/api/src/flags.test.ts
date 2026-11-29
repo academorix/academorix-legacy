@@ -788,6 +788,19 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     for (const env of ENVS) expect(at(env, "branding.svgLogo")).toBe(false);
   });
 
+  it("desk hardware switches stay off everywhere until an operator turns one on for one academy (ACA-2792)", () => {
+    for (const key of [
+      "peripherals.barcodeScanner",
+      "peripherals.receiptPrinter",
+      "peripherals.cashDrawer",
+      "peripherals.labelPrinter",
+    ]) {
+      for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
+  });
+
   it("walkthroughs and early access are not part of the launch scope change", () => {
     expect(ENVS.map((e) => at(e, "walkthroughs"))).toEqual([true, false, false]);
     for (const env of ENVS) expect(at(env, "earlyAccess")).toBe(false);

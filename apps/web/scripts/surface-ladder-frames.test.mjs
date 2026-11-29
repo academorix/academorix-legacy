@@ -73,6 +73,279 @@ const STAFF_PAGE = (() => {
   return all.slice(start, all.indexOf("\n};\n", start));
 })();
 
+// ── what a shot writes inline, and what a rule can still reach ────────────────────────────────────
+// A shot writes its grab's sizes and offsets as inline styles, many with `!important`. An inline
+// `!important` wins over every rule, and a plain inline value over every rule without one, so a
+// rule here that sets the same property is dead (round 1 of 340: `padding-block-start: 40px
+// !important` under the shot's inline `padding: 209px 41px 0px 40px !important`).
+
+/** A list of selectors split on its top-level commas. */
+const splitList = (selector) => {
+  const out = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const c = selector[i];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (c === "," && depth === 0) {
+      out.push(selector.slice(from, i));
+      from = i + 1;
+    }
+  }
+  out.push(selector.slice(from));
+  return out.map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean);
+};
+/** The last compound of a complex selector (what it styles), ignoring combinators inside `( )`. */
+const lastCompound = (part) => {
+  const s = part.trim();
+  let depth = 0;
+  let cut = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (depth === 0 && /[\s>+~]/.test(c)) cut = i + 1;
+  }
+  return s.slice(cut);
+};
+/** `s` without its `:name(…)` functional pseudo-classes, for each name given. */
+const dropFunctions = (s, names) => {
+  let out = s;
+  for (;;) {
+    const m = new RegExp(`:(?:${names.join("|")})\\(`).exec(out);
+    if (!m) return out;
+    let depth = 1;
+    let i = m.index + m[0].length;
+    for (; i < out.length && depth > 0; i++) {
+      if (out[i] === "(") depth++;
+      else if (out[i] === ")") depth--;
+    }
+    out = out.slice(0, m.index) + out.slice(i);
+  }
+};
+/** The elements a compound can style, as classes (and `[style*="…"]` texts) they must all carry;
+ *  none for a pseudo-element, which no inline style reaches. */
+const compoundTargets = (compound) => {
+  if (compound.includes("::")) return [];
+  const bare = dropFunctions(compound, ["has", "not", "where"]);
+  const is = /:is\(([^()]*)\)/.exec(bare);
+  const heads = is ? splitList(is[1]).map((alt) => bare.replace(is[0], alt)) : [bare];
+  return heads.map((h) => ({
+    classes: [...h.matchAll(/\.([\w-]+)/g)].map((m) => m[1]),
+    styleHas: [...h.matchAll(/\[style\*="([^"]*)"\]/g)].map((m) => m[1]),
+  }));
+};
+/** A selector's specificity as [ids, classes, types]: `:where()` adds nothing; `:is()`, `:has()`
+ *  and `:not()` add their most specific argument. */
+const compareSpecificity = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const specificity = (selector) => {
+  const spec = [0, 0, 0];
+  let s = selector;
+  for (;;) {
+    const m = /:(where|is|has|not)\(/.exec(s);
+    if (!m) break;
+    const open = m.index + m[0].length;
+    let depth = 1;
+    let i = open;
+    for (; i < s.length && depth > 0; i++) {
+      if (s[i] === "(") depth++;
+      else if (s[i] === ")") depth--;
+    }
+    if (m[1] !== "where") {
+      const best = splitList(s.slice(open, i - 1))
+        .map((p) => specificity(p.replace(/^[>+~]\s*/, "")))
+        .sort(compareSpecificity)
+        .pop();
+      if (best) best.forEach((v, k) => (spec[k] += v));
+    }
+    s = `${s.slice(0, m.index)} ${s.slice(i)}`;
+  }
+  const count = (re, k) => {
+    s = s.replace(re, (whole, lead = "") => {
+      spec[k]++;
+      return typeof lead === "string" && /^[\s>+~]$/.test(lead) ? lead : " ";
+    });
+  };
+  count(/\[[^\]]*\]/g, 1);
+  count(/::[\w-]+/g, 2);
+  count(/#[\w-]+/g, 0);
+  count(/\.[\w-]+/g, 1);
+  count(/:[\w-]+/g, 1);
+  count(/(^|[\s>+~])[a-z][\w-]*/gi, 2);
+  return spec;
+};
+/** The rules of a stylesheet's text (comments out; a rule inside @media keeps its own selector). */
+const cssRules = (text) =>
+  [...text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selector: m[1].replace(/\s+/g, " ").trim(),
+    body: m[2],
+  }));
+/** A declaration block as [{prop, value, important}]. */
+const declarationsOf = (body) =>
+  body
+    .split(/;(?![^(]*\))/)
+    .map((decl) => {
+      const i = decl.indexOf(":");
+      if (i < 0) return null;
+      const raw = decl.slice(i + 1).trim();
+      return {
+        prop: decl.slice(0, i).trim().toLowerCase(),
+        value: raw.replace(/\s*!\s*important$/i, ""),
+        important: /!\s*important$/i.test(raw),
+      };
+    })
+    .filter((d) => d !== null && d.prop !== "");
+/** An element's inline style as a map of property to {value, important}. */
+const inlineOf = (el) => {
+  assert.ok(el, "the element is in the shot");
+  return new Map(declarationsOf(el.style).map((d) => [d.prop, d]));
+};
+/** "40px 41px 0px 40px" (one to four values) as [top, right, bottom, left] in px. */
+const boxSides = (value) => {
+  const [t, r = t, b = t, l = r] = value.trim().split(/\s+/).map(Number.parseFloat);
+  return [t, r, b, l];
+};
+/** The physical longhands a property sets in a screen of direction `dir` (for overlap only:
+ *  every background longhand is "background", every corner "border-radius"). */
+const longhands = (prop, dir) => {
+  const start = dir === "rtl" ? "right" : "left";
+  const end = dir === "rtl" ? "left" : "right";
+  const sides = {
+    top: ["top"],
+    right: ["right"],
+    bottom: ["bottom"],
+    left: ["left"],
+    block: ["top", "bottom"],
+    inline: [start, end],
+    "block-start": ["top"],
+    "block-end": ["bottom"],
+    "inline-start": [start],
+    "inline-end": [end],
+  };
+  const all = ["top", "right", "bottom", "left"];
+  if (/^border(?:-[a-z]+)*-radius$/.test(prop)) return ["border-radius"];
+  if (prop === "background" || prop.startsWith("background-")) return ["background"];
+  const box = /^(margin|padding|scroll-margin|scroll-padding)(?:-([a-z-]+))?$/.exec(prop);
+  if (box) {
+    const [, kind, side] = box;
+    return (side ? (sides[side] ?? [side]) : all).map((s) => `${kind}-${s}`);
+  }
+  const edge =
+    /^border(?:-(top|right|bottom|left|block|inline|block-start|block-end|inline-start|inline-end))?(?:-(width|style|color))?$/.exec(
+      prop,
+    );
+  if (edge) {
+    const [, side, part] = edge;
+    const parts = part ? [part] : ["width", "style", "color"];
+    return (side ? sides[side] : all).flatMap((s) => parts.map((p) => `border-${s}-${p}`));
+  }
+  const inset = /^inset(?:-(block|inline|block-start|block-end|inline-start|inline-end))?$/.exec(
+    prop,
+  );
+  if (inset) return inset[1] ? sides[inset[1]] : all;
+  return [prop];
+};
+/** The declarations of a rule that an element's inline style beats, as readable lines. */
+const inlineConflicts = (decls, inline, dir) => {
+  const out = [];
+  for (const d of decls) {
+    const ours = new Set(longhands(d.prop, dir));
+    for (const [prop, v] of inline) {
+      if (!longhands(prop, dir).some((l) => ours.has(l))) continue;
+      if (v.important || !d.important)
+        out.push(
+          `"${d.prop}: ${d.value}${d.important ? " !important" : ""}" loses to the inline "${prop}: ${v.value}${v.important ? " !important" : ""}"`,
+        );
+    }
+  }
+  return out;
+};
+/** A generated shot's markup, its direction, and its elements as {classes, style}. */
+const staffHtml = (name) => {
+  const m = /"html": ("(?:[^"\\]|\\.)*")/.exec(staffGenerated(name));
+  assert.ok(m, `${name} has markup`);
+  return String(JSON.parse(m[1]));
+};
+const staffDir = (name) => /"dir": "(ltr|rtl)"/.exec(staffGenerated(name))?.[1] ?? "ltr";
+const staffElements = (name, classes, styleHas = []) =>
+  [...staffHtml(name).matchAll(/<[a-z][a-z0-9-]*\b([^>]*)>/g)]
+    .map((m) => ({
+      classes: (/\sclass="([^"]*)"/.exec(m[1])?.[1] ?? "").split(/\s+/).filter(Boolean),
+      style: /\sstyle="([^"]*)"/.exec(m[1])?.[1] ?? "",
+    }))
+    .filter(
+      (el) =>
+        classes.every((c) => el.classes.includes(c)) && styleHas.every((t) => el.style.includes(t)),
+    );
+
+test("the inline check: an inline !important beats a rule's !important, a plain inline value a plain rule", () => {
+  const el = (style) => inlineOf({ classes: [], style });
+  // round 1 of 340: the rule's top padding under the shot's inline padding shorthand
+  assert.equal(
+    inlineConflicts(
+      declarationsOf("border-inline-start: 0; padding-block-start: 40px !important;"),
+      el("margin: 0px !important; padding: 209px 41px 0px 40px !important;"),
+      "ltr",
+    ).length,
+    1,
+  );
+  // a rule's !important beats a plain inline value; a plain rule does not
+  assert.deepEqual(
+    inlineConflicts(
+      declarationsOf("background: var(--surface) !important"),
+      el("background:var(--background)"),
+      "ltr",
+    ),
+    [],
+  );
+  assert.equal(
+    inlineConflicts(
+      declarationsOf("background-color: var(--surface)"),
+      el("background:var(--background)"),
+      "ltr",
+    ).length,
+    1,
+  );
+  // other properties never collide
+  assert.deepEqual(
+    inlineConflicts(
+      declarationsOf("border-inline-start: 0"),
+      el("padding: 20px !important"),
+      "ltr",
+    ),
+    [],
+  );
+  // logical sides follow the screen's direction
+  const startMargin = declarationsOf("margin-inline-start: 4px !important");
+  assert.equal(inlineConflicts(startMargin, el("margin-right: 0px !important"), "rtl").length, 1);
+  assert.deepEqual(inlineConflicts(startMargin, el("margin-right: 0px !important"), "ltr"), []);
+});
+
+test("Staff: no rule of staff-frames.css sets a property the shot writes inline over it", () => {
+  const conflicts = [];
+  let reached = 0;
+  for (const { selector, body } of STAFF_RULES) {
+    const decls = declarationsOf(body);
+    for (const part of splitList(selector)) {
+      // the frame box is React's (live-shot.tsx), not the shot's markup
+      if (!part.includes(".axl")) continue;
+      const shots = [...part.matchAll(/\[data-shot="modules\/([^"]+)"\]/g)].map((m) => m[1]);
+      for (const target of compoundTargets(lastCompound(part))) {
+        if (!target.classes.length) continue;
+        for (const n of shots)
+          for (const found of staffElements(n, target.classes, target.styleHas)) {
+            reached++;
+            for (const line of inlineConflicts(decls, inlineOf(found), staffDir(n)))
+              conflicts.push(`${n} ${lastCompound(part)}: ${line}`);
+          }
+      }
+    }
+  }
+  assert.ok(reached > 20, "the rules reach the shots' elements");
+  assert.deepEqual(conflicts, []);
+});
+
 test("Staff: staff-frames.css loads after the frame edge, so its rules come last", () => {
   const globals = readFileSync(new URL("../styles/globals.css", import.meta.url), "utf8");
   const edge = globals.indexOf('@import "./land/frame-edge.css";');
@@ -182,10 +455,88 @@ test("Staff A2 (340): the story card is one surface, one hairline from the words
     STAFF_CODE,
     /@media \(max-width: 767px\) \{\s*\.mod-case-s:has\(\[data-shot="modules\/staff-case"\], \[data-shot="modules\/staff-case-phone"\]\) \{\s*border-inline-start: 0;\s*border-block-start: 1px solid var\(--separator\);/,
   );
-  // the screen's stage draws no second hairline and starts the list at the case's inset
+  // the screen's stage draws no second hairline
   const stage = staffRule(staffShot("staff-case"), ".ms-case-p");
   assert.match(stage, /border-inline-start: 0/);
-  assert.match(stage, /padding-block-start: 40px !important/);
+  assert.doesNotMatch(stage, /padding/, "the stage's padding is the shot's own, written inline");
+  // the list starts at the case's inset: the shot's own padding (the grab's `set`), 40 px on top as
+  // at the start side, never the 209 px the capture centred it at (the console screen is left to right)
+  assert.equal(staffDir("staff-case"), "ltr");
+  const pad = inlineOf(staffElements("staff-case", ["ms-case-p"])[0]).get("padding");
+  assert.ok(pad, "the case's stage writes its padding inline");
+  assert.equal(pad.important, true);
+  const [top, , , start] = boxSides(pad.value);
+  assert.equal(top, 40, "the list starts 40 px down the stage");
+  assert.equal(start, 40, "the same inset as at the start side");
+});
+
+test("Staff A2 (340): the grab's set and the generated case shots agree, so a re-grab keeps the inset", () => {
+  const manifest = readFileSync(
+    new URL("./land-shots-src/manifest-box.jsonl", import.meta.url),
+    "utf8",
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  for (const n of STAFF_CASE) {
+    const entry = manifest.find((m) => m.target === `modules/${n}`);
+    assert.ok(entry, `manifest-box.jsonl records ${n}`);
+    const block = [...String(entry.set).matchAll(/([^{}]+)\{([^}]*)\}/g)].find((m) =>
+      m[1].trim().endsWith(" .ms-case-p"),
+    );
+    assert.ok(block, `${n}'s grab sets the case stage`);
+    const inline = inlineOf(staffElements(n, ["ms-case-p"])[0]);
+    for (const decl of block[2].split(";").filter((d) => d.includes(":"))) {
+      const i = decl.indexOf(":");
+      const prop = decl.slice(0, i).trim();
+      const want = decl
+        .slice(i + 1)
+        .trim()
+        .replace(/(^|\s)0(?=\s|$)/g, "$10px");
+      assert.equal(inline.get(prop)?.value, want, `${n}: ${prop} is the grab's value`);
+      assert.equal(inline.get(prop)?.important, true, `${n}: ${prop} is written !important`);
+    }
+  }
+});
+
+test("Staff A2 (340): the case's stage is the pane's surface, over every generated ground", () => {
+  // the rule that paints the stage, for the wide and the phone shot
+  const paint = STAFF_RULES.filter(
+    (r) =>
+      r.selector.endsWith(" .ms-case-p") &&
+      STAFF_CASE.every((n) => r.selector.includes(staffShot(n))) &&
+      /background: var\(--surface\)/.test(r.body),
+  );
+  assert.equal(paint.length, 1, "one rule paints the case's stage with the surface");
+  assert.doesNotMatch(paint[0].body, /surface-secondary/);
+  const ours = specificity(paint[0].selector);
+  // every generated rule that grounds the stage loses to it (staff-frames.css loads after them all)
+  const rivals = ["live-shots.css", "live-shots-box.css", "frame-grounds.css"].flatMap((file) =>
+    cssRules(readFileSync(new URL(`../styles/land/${file}`, import.meta.url), "utf8")).flatMap(
+      (r) => {
+        const ground = declarationsOf(r.body).filter(
+          (d) => longhands(d.prop, "ltr")[0] === "background",
+        );
+        if (!ground.length) return [];
+        return splitList(r.selector)
+          .filter((part) =>
+            compoundTargets(lastCompound(part)).some((t) => t.classes.includes("ms-case-p")),
+          )
+          .map((part) => ({ file, part, important: ground.some((d) => d.important) }));
+      },
+    ),
+  );
+  assert.ok(
+    rivals.some((r) => r.part === ".axl.axb .ms-case-p"),
+    "the grey generated ground is among them",
+  );
+  for (const { file, part, important } of rivals) {
+    assert.equal(important, false, `${part} (${file}) grounds the stage without !important`);
+    assert.ok(
+      compareSpecificity(ours, specificity(part)) > 0,
+      `${paint[0].selector} beats ${part} (${file})`,
+    );
+  }
 });
 
 test("Staff A2 (340): the frame ends under the list: its ratio is the stage's width over inset, window, inset", () => {
@@ -197,7 +548,12 @@ test("Staff A2 (340): the frame ends under the list: its ratio is the stage's wi
       shot,
     );
   assert.ok(win, "the case's window writes its height inline");
-  const crop = 40 + Number(win[1]) + 40;
+  // the window starts at the stage's own top padding (inline, the one that wins); the frame ends
+  // the same inset under it, so the whole window, its last row and its notice, is inside the crop
+  const pad = inlineOf(staffElements("staff-case", ["ms-case-p"])[0]).get("padding");
+  assert.ok(pad, "the case's stage writes its padding inline");
+  const [top, , , start] = boxSides(pad.value);
+  const crop = top + Number(win[1]) + start;
   assert.ok(crop < viewH, "the crop only removes stage under the window");
   const frame = STAFF_RULES.find(
     (r) => r.selector === `.mod-case-s [data-ld-frame]${staffShot("staff-case")}`,

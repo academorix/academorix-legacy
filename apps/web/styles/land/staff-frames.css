@@ -20,9 +20,12 @@
         second card (the opening list's sheet edge goes) and no grey band (the cleared card's foot row).
    A2 (340) · The "Choose a coach" story card is one white surface. The pane beside the words is the
         same surface as the words (no green-grey strip, no grey half), divided from them by one hairline
-        (above the pane on a phone). The coach list sits on that surface flat, with no edge, corner or
-        shadow of its own (the board's `.panel.flat`); it starts at the case's own inset instead of 209 px
-        down, and the empty stage under it is cropped. Its one feedback piece, "Why Sara is greyed out",
+        (above the pane on a phone); the screen's own stage takes that surface too, over the generated
+        grey of `.axl.axb .ms-case-p`. The coach list sits on that surface flat, with no edge, corner or
+        shadow of its own (the board's `.panel.flat`); it starts at the case's own inset (40 px), and the
+        empty stage under it is cropped. That inset is the grab's own (`set` in
+        scripts/land-shots-src/manifest-box.jsonl): the shot writes the stage's padding inline with
+        `!important`, which no rule here can beat. Its one feedback piece, "Why Sara is greyed out",
         is the Feedback recipe of styles/land/frame-content.css (one tint, one fine edge, the surface
         corner, no shadow); the screen carries no toast, so nothing in it floats.
    A3 · Every one of these frames is its column's width, on the caption's edge: never centred inside a
@@ -31,7 +34,9 @@
    Unlayered and loaded after the generated sheets (live-shots.css, live-shots-box.css, which are never
    edited by hand) and after frame-content.css and frame-edge.css, whose rules it narrows to these
    screens; a re-grab keeps it. `!important` only where the generated sheets set a value inline or reach
-   a part through five classes. Theme tokens only, so light and dark follow the page; logical
+   a part through five classes, and never on a property the shot itself writes inline (an inline
+   `!important` wins over any rule; the test checks every rule against the shots' inline styles).
+   Theme tokens only, so light and dark follow the page; logical
    properties only, so right to left follows the page too (a captured screen keeps its own direction).
    scripts/surface-ladder-frames.test.mjs checks every name against the live-shot index and the page.
    ════════════════════════════════════════════════════════════════════════════════════════════════════ */
@@ -106,11 +111,18 @@
     border-block-start: 1px solid var(--separator);
   }
 }
-/* the pane's own hairline is the one above: the screen's stage draws none */
+/* the screen's stage is the pane's surface (0,5,0 over the generated sheet's grey, 0,3,0); the shot
+   writes no background inline */
+.mod-case-s
+  [data-ld-frame]:is([data-shot="modules/staff-case"], [data-shot="modules/staff-case-phone"])
+  > .axl
+  .ms-case-p {
+  background: var(--surface);
+}
+/* the pane's own hairline is the one above: the screen's stage draws none (the phone shot clears it
+   inline). The list starts at the case's inset by the grab's own padding (40 px, manifest-box.jsonl) */
 .mod-case-s [data-ld-frame][data-shot="modules/staff-case"] > .axl .ms-case-p {
   border-inline-start: 0;
-  /* the list starts at the case's inset (the capture centred it 209 px down a 874 px stage) */
-  padding-block-start: 40px !important;
 }
 /* no empty stage under the list: the frame ends 40 px under the window (40 + 455 + 40 of the 842 px
    wide stage); the screen keeps its width scale, so only empty stage is cropped */

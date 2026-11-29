@@ -21,6 +21,7 @@ export * from "../company-facts";
 export * from "../scopes";
 export * from "../role-avatars";
 export * from "../default-avatars";
+export * from "../cast";
 export * from "../brand-contrast";
 export * from "../global-id";
 export * from "../identity-verification";

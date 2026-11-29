@@ -601,6 +601,8 @@ function operationPage(f, op) {
       "</ApiMain>",
       "<ApiSample>",
       "",
+      '<ApiSampleLabel kind="request" />',
+      "",
       tabs([
         { label: "curl", lang: "bash", code: curlSample(f.base, op, sampleEvent(f)) },
         { label: "JavaScript", lang: "js", code: jsSample(f.base, op, sampleEvent(f)) },
@@ -631,6 +633,8 @@ function objectPage(o) {
       `<ApiObject name="${o.name}" />`,
       "</ApiMain>",
       "<ApiSample>",
+      "",
+      `<ApiSampleLabel kind="object" name="${o.name}" />`,
       "",
       tabs([{ label: "JSON", lang: "json", code: pretty(o.example) }]),
       "",
@@ -687,6 +691,8 @@ function eventPage(f, e) {
       `<EventDetails event="${e.type}" />`,
       "</ApiMain>",
       "<ApiSample>",
+      "",
+      '<ApiSampleLabel kind="example" />',
       "",
       tabs([
         { label: "Body", lang: "json", code: pretty(e.example) },

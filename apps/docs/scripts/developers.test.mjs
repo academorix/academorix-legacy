@@ -176,6 +176,10 @@ function unbacked(source) {
     if (!isEvent(m[1]))
       out.push(`event ${m[1]} is not in docs/api/events.json or the webhooks service`);
 
+  for (const m of source.matchAll(/<ApiSampleLabel kind="object" name="([^"]+)" \/>/g))
+    if (!DEV.objects.some((o) => o.name === m[1]))
+      out.push(`sample label names ${m[1]}, not an object of the reference`);
+
   for (const m of source.matchAll(/<ApiObject name="([^"]+)" \/>/g)) {
     const object = DEV.objects.find((o) => o.name === m[1]);
     const named =
@@ -552,4 +556,29 @@ test("a sample sends what the API takes: a real event and the reader's own addre
       /"(url|eventType)": "string"|"events": \[\s*"string"/,
       `${page}: a bare type where the catalogue names the value`,
     );
+});
+
+test("the code panel labels each sample as the boards do, in every language", () => {
+  for (const page of pages) {
+    const source = readFileSync(join(root, page), "utf8");
+    const label = (kind) => source.includes(`<ApiSampleLabel kind="${kind}"`);
+    if (/<ApiParams operation=/.test(source)) assert.ok(label("request"), `${page}: Request`);
+    if (/<EventDetails event=/.test(source))
+      assert.ok(label("example"), `${page}: Example request`);
+    const object = /<ApiObject name="([^"]+)" \/>/.exec(source)?.[1];
+    if (object)
+      assert.ok(
+        source.includes(`<ApiSampleLabel kind="object" name="${object}" />`),
+        `${page}: The ${object} object`,
+      );
+  }
+  for (const lang of LANGS) {
+    const html = renderToStaticMarkup(
+      h(devParts.ApiSampleLabel, { lang, kind: "object", name: "ApiKey" }),
+    );
+    assert.ok(html.includes(`<code dir="ltr">ApiKey</code>`), `${lang}: the object's name in mono`);
+    assert.doesNotMatch(html, /\{name\}/, `${lang}: the slot is filled`);
+    for (const words of Object.values(DEV_COPY[lang].ref.sample))
+      assert.ok(words.trim(), `${lang}: every label has words`);
+  }
 });

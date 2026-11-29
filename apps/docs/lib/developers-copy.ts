@@ -131,8 +131,19 @@ export interface DevCopy {
       permission_denied: string;
       not_found: string;
     };
-    /** The labels over a sample in the code panel. */
-    sample: { first: string; verify: string; server: string };
+    /**
+     * The labels over a sample in the code panel: the introduction's first call, an operation's
+     * request, an event's body, the signature check, an object ("{name}" is its name) and the MCP
+     * server's settings.
+     */
+    sample: {
+      first: string;
+      request: string;
+      example: string;
+      verify: string;
+      object: string;
+      server: string;
+    };
   };
   /** Each operation's parameters, by operation key, then the parameter's wire name. */
   params: Record<string, Record<string, string>>;
@@ -378,7 +389,10 @@ const EN: DevCopy = {
     },
     sample: {
       first: "Your first request",
+      request: "Request",
+      example: "Example request",
       verify: "Check the signature",
+      object: "The {name} object",
       server: "Add the server",
     },
   },
@@ -768,7 +782,14 @@ const AR: DevCopy = {
       permission_denied: "صاحب المفتاح لا يملك {permission}.",
       not_found: "لا يوجد شيء بهذا المعرّف في أكاديميتك.",
     },
-    sample: { first: "طلبك الأول", verify: "تحقّق من التوقيع", server: "أضف الخادم" },
+    sample: {
+      first: "طلبك الأول",
+      request: "الطلب",
+      example: "مثال على الطلب",
+      verify: "تحقّق من التوقيع",
+      object: "الكائن {name}",
+      server: "أضف الخادم",
+    },
   },
   params: {
     "identity.createApiKey": {
@@ -1163,7 +1184,14 @@ const RU: DevCopy = {
       permission_denied: "У владельца ключа нет права {permission}.",
       not_found: "В вашей академии нет ничего с таким идентификатором.",
     },
-    sample: { first: "Ваш первый запрос", verify: "Проверьте подпись", server: "Добавьте сервер" },
+    sample: {
+      first: "Ваш первый запрос",
+      request: "Запрос",
+      example: "Пример запроса",
+      verify: "Проверьте подпись",
+      object: "Объект {name}",
+      server: "Добавьте сервер",
+    },
   },
   params: {
     "identity.createApiKey": {

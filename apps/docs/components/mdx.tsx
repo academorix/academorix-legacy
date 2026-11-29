@@ -27,6 +27,7 @@ import {
   DevChangelog,
   EventDetails,
   McpServer,
+  type SampleKind,
 } from "@/components/developer-parts";
 import {
   BeforeYouStart,
@@ -165,7 +166,7 @@ export function getMDXComponents(
     // The generated developer pages (scripts/developers-gen.mjs): each names an operation, an object
     // or an event of the API catalogue, and the part draws it from lib/developers.generated.json.
     ApiMain,
-    ApiSampleLabel: (props: { kind: "first" | "verify" | "server" }) => (
+    ApiSampleLabel: (props: { kind: SampleKind; name?: string }) => (
       <ApiSampleLabel lang={lang} {...props} />
     ),
     ApiParams: (props: { operation: string }) => <ApiParams lang={lang} {...props} />,

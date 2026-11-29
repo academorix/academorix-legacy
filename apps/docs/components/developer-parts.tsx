@@ -49,17 +49,27 @@ export function ApiMain({ children }: { children: ReactNode }) {
   return <div className="help-api-main">{children}</div>;
 }
 
-/** A label over a part of the Night panel (MDX `<ApiSampleLabel kind>`): "Check the signature". */
+/** Which label a sample takes (the boards' `.v-lbl`). */
+export type SampleKind = keyof DevCopy["ref"]["sample"];
+
+/**
+ * A label over a part of the Night panel (MDX `<ApiSampleLabel kind name>`): "Request", "Check the
+ * signature"; an object's ("The ApiKey object") names it in mono.
+ */
 export function ApiSampleLabel({
   lang,
   kind,
+  name,
 }: {
   lang: Lang;
-  kind: keyof DevCopy["ref"]["sample"];
+  kind: SampleKind;
+  /** The object a `kind="object"` label names. */
+  name?: string;
 }) {
+  const words = DEV_COPY[lang].ref.sample[kind];
   return (
     <div className="help-api-label">
-      <span>{DEV_COPY[lang].ref.sample[kind]}</span>
+      <span>{name ? withSlot(words, "name", <code dir="ltr">{name}</code>) : words}</span>
     </div>
   );
 }

@@ -667,6 +667,7 @@ export function buildModel({ registry, client, config }) {
         fail(`${name}: "refreshAll" is for writes`);
       }
       if (h.callbacks && kind !== "mutation") fail(`${name}: "callbacks" is for writes`);
+      if (h.extra && kind !== "query") fail(`${name}: "extra" is for reads`);
       if (h.defaults) {
         const keys = Object.keys(h.defaults);
         const fields = meta.params;
@@ -692,6 +693,7 @@ export function buildModel({ registry, client, config }) {
         gate: h.gate === "opts" ? "opts" : Boolean(h.gate),
         refreshAll: Boolean(h.refreshAll),
         callbacks: Boolean(h.callbacks),
+        extra: Boolean(h.extra),
         defaults: h.defaults ?? null,
         refetchInterval: h.refetchInterval,
         refetchOnFocus: h.refetchOnFocus,
@@ -917,7 +919,7 @@ export function emitHooks(d, paths) {
       if (defaults.length) used.add("type WithDefaults");
       else if (h.callbacks && !scalar) used.add("type WriteVariables");
       const optionsType = h.callbacks
-        ? `EndpointMutationOptions<${Out}, ${variables}>`
+        ? `EndpointMutationOptions<${Out}, ${variables}, C>`
         : "EndpointMutationOptions";
       const adapt = scalar
         ? `, (${scalar}: ${variables}) => ({ ${scalar} })`
@@ -926,8 +928,10 @@ export function emitHooks(d, paths) {
           : "";
       body.push(
         `${doc}; the idempotency key is added here${scalar ? `, and \`mutate\` takes the bare \`${scalar}\`` : ""}${defaults.length ? `; ${defaults.map(([k]) => `\`${k}\``).join(", ")} may be left out (filled in here)` : ""}. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}.${h.callbacks ? " Takes the screen's own `onSuccess`." : ""} */`,
-        `export const ${h.hookName} = (options?: ${optionsType}) =>`,
-        `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input), options${adapt});`,
+        `export const ${h.hookName} = ${h.callbacks ? "<C = unknown>" : ""}(options?: ${optionsType}) =>`,
+        h.callbacks
+          ? `  useEndpointMutation<${In}, ${Out}, ${variables}, C>(${spec}, (api, input) => api.${h.call}(input), options${adapt});`
+          : `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input), options${adapt});`,
         "",
       );
       continue;
@@ -972,8 +976,18 @@ export function emitHooks(d, paths) {
       opts.push(
         `refetchInterval: (data) => (${h.pollWhile.name}(data) ? ${JSON.stringify(h.pollWhile.ms)} : false)`,
       );
+    // `extra`: a caller that polls on what it knows (a socket is up) passes `refetchInterval` itself.
+    if (h.extra) {
+      used.add("type EndpointQueryOptions");
+      opts.push("...extra");
+    }
     const gate =
-      h.gate === "opts" ? ", opts: { enabled?: boolean } = {}" : h.gate ? ", enabled = true" : "";
+      (h.gate === "opts"
+        ? ", opts: { enabled?: boolean } = {}"
+        : h.gate
+          ? ", enabled = true"
+          : "") +
+      (h.extra ? `, extra: Pick<EndpointQueryOptions<${Out}>, "refetchInterval"> = {}` : "");
     const optArg = opts.length ? `, { ${opts.join(", ")} }` : "";
     const sensitive = h.entry.sensitive ? " Never cached (gcTime 0)." : "";
     body.push(

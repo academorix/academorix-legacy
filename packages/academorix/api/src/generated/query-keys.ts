@@ -910,6 +910,230 @@ export const endpointSpecs = {
       key: ["commerce", "sessionWaitlist"],
     },
   },
+  community: {
+    /** `POST /community/rules/accept` (community.acceptRules) */
+    acceptCommunityRules: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["version"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /community/comments` (community.addComment) */
+    addComment: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["body", "parentCommentId", "targetId", "targetType"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /community/blocks` (community.communityBlocks) */
+    communityBlocks: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "blocks"],
+    },
+    /** `GET /community/comments/:targetType/:targetId` (community.communityComments) */
+    communityCommentsFor: {
+      resource: "community",
+      op: "get",
+      method: "GET",
+      params: ["targetType", "targetId"],
+      key: ["community", "comments"],
+    },
+    /** `GET /community/posts/:postId/external` (community.communityExternalCheck) */
+    communityExternalCheck: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      params: ["postId"],
+      key: ["community", "external-check"],
+    },
+    /** `GET /community/external/publications` (community.communityExternalPublications) */
+    communityExternalPublications: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "external-publications"],
+    },
+    /** `GET /community/external` (community.communityExternalStatus) */
+    communityExternalStatus: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "external"],
+    },
+    /** `GET /community/follows` (community.communityFollows) */
+    communityFollows: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "follows"],
+    },
+    /** `GET /community/home` (community.communityHome) */
+    communityHome: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "home"],
+    },
+    /** `GET /community/oversight` (community.communityOversight) */
+    communityOversightFor: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "state"],
+      sensitive: true,
+      paginated: "cursor",
+      key: ["community", "oversight"],
+    },
+    /** `GET /community/oversight/:postId` (community.communityOversightPost) */
+    communityOversightPost: {
+      resource: "community",
+      op: "get",
+      method: "GET",
+      params: ["postId"],
+      sensitive: true,
+      key: ["community", "oversight-post"],
+    },
+    /** `GET /community/posts/:postId` (community.communityPost) */
+    communityPostFor: {
+      resource: "community",
+      op: "get",
+      method: "GET",
+      params: ["postId"],
+      key: ["community", "post"],
+    },
+    /** `GET /community/readiness` (community.communityReadiness) */
+    communityReadiness: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "readiness"],
+    },
+    /** `GET /community/stories` (community.communityStories) */
+    communityStoriesFor: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "stories"],
+    },
+    /** `POST /community/moderation/decisions` (community.decideModeration) */
+    decideModeration: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["action", "reason", "targetId", "targetType"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /community/comments/:commentId` (community.deleteComment) */
+    deleteComment: {
+      resource: "community",
+      op: "delete",
+      method: "DELETE",
+      params: ["commentId"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /community/posts/:postId` (community.deletePost) */
+    deletePost: {
+      resource: "community",
+      op: "delete",
+      method: "DELETE",
+      params: ["postId"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /community/live/:liveId/end` (community.endLiveSession) */
+    endLiveSession: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["liveId"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /community/live/:liveId` (community.liveSession) */
+    liveSessionFor: {
+      resource: "community",
+      op: "get",
+      method: "GET",
+      params: ["liveId"],
+      key: ["community", "live"],
+    },
+    /** `GET /community/live` (community.liveSessions) */
+    liveSessionsFor: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      key: ["community", "live-list"],
+    },
+    /** `GET /community/moderation` (community.moderationQueue) */
+    moderationQueue: {
+      resource: "community",
+      op: "list",
+      method: "GET",
+      sensitive: true,
+      key: ["community", "moderation"],
+    },
+    /** `POST /community/posts/:postId/external` (community.publishPostExternal) */
+    publishPostExternal: {
+      resource: "community",
+      op: "create",
+      method: "POST",
+      params: ["postId", "channelIds", "mode", "resend", "textConfirmed"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /community/reports` (community.reportContent) */
+    reportContent: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      params: ["note", "reason", "targetId", "targetType"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /community/clips` (community.requestClipUpload) */
+    requestClipUpload: {
+      resource: "community",
+      op: "action",
+      method: "POST",
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /community/blocks` (community.setBlock) */
+    setBlock: {
+      resource: "community",
+      op: "action",
+      method: "PUT",
+      params: ["on", "userId"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /community/reactions` (community.setReaction) */
+    setReaction: {
+      resource: "community",
+      op: "action",
+      method: "PUT",
+      params: ["emoji", "targetId", "targetType"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /community/posts/:postId` (community.updatePost) */
+    updatePost: {
+      resource: "community",
+      op: "update",
+      method: "PATCH",
+      params: ["postId", "body", "commentsOff", "noAthletesConfirmed", "taggedAthleteIds"],
+      invalidates: ["community", "notifications", "audit"],
+      idempotent: true,
+    },
+  },
   competition: {
     /** `POST /competition/competitions/:id/entries` (competition.addCompetitionEntry) */
     addCompetitionEntry: {
@@ -8874,6 +9098,24 @@ export const endpointKeys = {
     sessionFillForecast: () => endpointKey(endpointSpecs.commerce.sessionFillForecast),
     sessionWaitlist: (id: unknown) => endpointKey(endpointSpecs.commerce.sessionWaitlist, { id }),
   },
+  community: {
+    communityBlocks: () => endpointKey(endpointSpecs.community.communityBlocks),
+    communityCommentsFor: (params: object = {}) => endpointKey(endpointSpecs.community.communityCommentsFor, params),
+    communityExternalCheck: (postId: unknown) => endpointKey(endpointSpecs.community.communityExternalCheck, { postId }),
+    communityExternalPublications: () => endpointKey(endpointSpecs.community.communityExternalPublications),
+    communityExternalStatus: () => endpointKey(endpointSpecs.community.communityExternalStatus),
+    communityFollows: () => endpointKey(endpointSpecs.community.communityFollows),
+    communityHome: () => endpointKey(endpointSpecs.community.communityHome),
+    communityOversightFor: (params: object = {}) => endpointKey(endpointSpecs.community.communityOversightFor, params),
+    infiniteCommunityOversightFor: (params: object = {}) => infiniteKey(endpointSpecs.community.communityOversightFor, params),
+    communityOversightPost: (postId: unknown) => endpointKey(endpointSpecs.community.communityOversightPost, { postId }),
+    communityPostFor: (postId: unknown) => endpointKey(endpointSpecs.community.communityPostFor, { postId }),
+    communityReadiness: () => endpointKey(endpointSpecs.community.communityReadiness),
+    communityStoriesFor: () => endpointKey(endpointSpecs.community.communityStoriesFor),
+    liveSessionFor: (liveId: unknown) => endpointKey(endpointSpecs.community.liveSessionFor, { liveId }),
+    liveSessionsFor: () => endpointKey(endpointSpecs.community.liveSessionsFor),
+    moderationQueue: () => endpointKey(endpointSpecs.community.moderationQueue),
+  },
   competition: {
     competition: (id: unknown) => endpointKey(endpointSpecs.competition.competition, { id }),
     competitions: (params: object = {}) => endpointKey(endpointSpecs.competition.competitions, params),
@@ -9386,6 +9628,7 @@ export const resourceRoots = {
   businessEntities: ["admin"],
   coachNotes: ["coachNotes"],
   commerce: ["commerce"],
+  community: ["community"],
   competition: ["competition"],
   connect: ["admin"],
   "custom-attributes": ["custom-attributes"],

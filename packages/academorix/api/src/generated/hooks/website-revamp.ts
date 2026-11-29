@@ -16,8 +16,8 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.websiteRevamp;
 
 /** `PUT /competition/teams/:teamId/site` (competition.saveTeamSite); the idempotency key is added here. Refreshes: websiteResults, competition. Takes the screen's own `onSuccess`. */
-export const useSaveTeamSiteMutation = (options?: EndpointMutationOptions<Out<"saveTeamSite">, WriteVariables<In<"saveTeamSite">>>) =>
-  useEndpointMutation(E.saveTeamSite, (api, input: In<"saveTeamSite">) => api.saveTeamSite(input), options);
+export const useSaveTeamSiteMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"saveTeamSite">, WriteVariables<In<"saveTeamSite">>, C>) =>
+  useEndpointMutation<In<"saveTeamSite">, Out<"saveTeamSite">, WriteVariables<In<"saveTeamSite">>, C>(E.saveTeamSite, (api, input) => api.saveTeamSite(input), options);
 
 /** `GET /competition/site/teams` (competition.siteResultTeams). Idle while `enabled` is false. */
 export const useSiteResultTeams = (enabled = true) =>
@@ -36,12 +36,12 @@ export const useApproveWidgetConnectMutation = (options?: EndpointMutationOption
   useEndpointMutation(E.approveWidgetConnect, (api, input: In<"approveWidgetConnect">) => api.approveWidgetConnect(input), options);
 
 /** `DELETE /marketing/site/v2/schedule` (marketing.cancelSiteSchedule); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useCancelSiteScheduleMutation = (options?: EndpointMutationOptions<Out<"cancelSiteSchedule">, WriteVariables<In<"cancelSiteSchedule">>>) =>
-  useEndpointMutation(E.cancelSiteSchedule, (api, input: In<"cancelSiteSchedule">) => api.cancelSiteSchedule(input), options);
+export const useCancelSiteScheduleMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"cancelSiteSchedule">, WriteVariables<In<"cancelSiteSchedule">>, C>) =>
+  useEndpointMutation<In<"cancelSiteSchedule">, Out<"cancelSiteSchedule">, WriteVariables<In<"cancelSiteSchedule">>, C>(E.cancelSiteSchedule, (api, input) => api.cancelSiteSchedule(input), options);
 
 /** `PATCH /marketing/site/widget-keys/:id/sites` (marketing.changeWidgetKeySites); the idempotency key is added here; `add`, `remove` may be left out (filled in here). Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useChangeWidgetKeySitesMutation = (options?: EndpointMutationOptions<Out<"changeWidgetKeySites">, WithDefaults<In<"changeWidgetKeySites">, "add" | "remove">>) =>
-  useEndpointMutation(E.changeWidgetKeySites, (api, input: In<"changeWidgetKeySites">) => api.changeWidgetKeySites(input), options, (input: WithDefaults<In<"changeWidgetKeySites">, "add" | "remove">) => ({ ...input, add: input.add ?? null, remove: input.remove ?? null }));
+export const useChangeWidgetKeySitesMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"changeWidgetKeySites">, WithDefaults<In<"changeWidgetKeySites">, "add" | "remove">, C>) =>
+  useEndpointMutation<In<"changeWidgetKeySites">, Out<"changeWidgetKeySites">, WithDefaults<In<"changeWidgetKeySites">, "add" | "remove">, C>(E.changeWidgetKeySites, (api, input) => api.changeWidgetKeySites(input), options, (input: WithDefaults<In<"changeWidgetKeySites">, "add" | "remove">) => ({ ...input, add: input.add ?? null, remove: input.remove ?? null }));
 
 /** `POST /marketing/site/v2/link-picture` (marketing.copyLinkPicture); the idempotency key is added here. Refreshes: websiteRevamp, marketing. */
 export const useCopySiteLinkPictureMutation = (options?: EndpointMutationOptions) =>
@@ -52,12 +52,12 @@ export const useCreateSavedWidgetMutation = (options?: EndpointMutationOptions) 
   useEndpointMutation(E.createSavedWidget, (api, input: In<"createSavedWidget">) => api.createSavedWidget(input), options);
 
 /** `POST /marketing/site/v2/news` (marketing.createSiteNews); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useCreateSiteNewsMutation = (options?: EndpointMutationOptions<Out<"createSiteNews">, WriteVariables<In<"createSiteNews">>>) =>
-  useEndpointMutation(E.createSiteNews, (api, input: In<"createSiteNews">) => api.createSiteNews(input), options);
+export const useCreateSiteNewsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"createSiteNews">, WriteVariables<In<"createSiteNews">>, C>) =>
+  useEndpointMutation<In<"createSiteNews">, Out<"createSiteNews">, WriteVariables<In<"createSiteNews">>, C>(E.createSiteNews, (api, input) => api.createSiteNews(input), options);
 
 /** `POST /marketing/site/widget-keys` (marketing.createWidgetKey); the idempotency key is added here; `sites` may be left out (filled in here). Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useCreateWidgetKeyMutation = (options?: EndpointMutationOptions<Out<"createWidgetKey">, WithDefaults<In<"createWidgetKey">, "sites">>) =>
-  useEndpointMutation(E.createWidgetKey, (api, input: In<"createWidgetKey">) => api.createWidgetKey(input), options, (input: WithDefaults<In<"createWidgetKey">, "sites">) => ({ ...input, sites: input.sites ?? [] }));
+export const useCreateWidgetKeyMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"createWidgetKey">, WithDefaults<In<"createWidgetKey">, "sites">, C>) =>
+  useEndpointMutation<In<"createWidgetKey">, Out<"createWidgetKey">, WithDefaults<In<"createWidgetKey">, "sites">, C>(E.createWidgetKey, (api, input) => api.createWidgetKey(input), options, (input: WithDefaults<In<"createWidgetKey">, "sites">) => ({ ...input, sites: input.sites ?? [] }));
 
 /** `POST /marketing/site/widget-connect/decline` (marketing.declineWidgetConnect); the idempotency key is added here. Refreshes: websiteRevamp, marketing. */
 export const useDeclineWidgetConnectMutation = (options?: EndpointMutationOptions) =>
@@ -68,20 +68,20 @@ export const useDeleteSavedWidgetMutation = (options?: EndpointMutationOptions) 
   useEndpointMutation(E.deleteSavedWidget, (api, input: In<"deleteSavedWidget">) => api.deleteSavedWidget(input), options);
 
 /** `DELETE /marketing/site/v2/news/:id` (marketing.deleteSiteNews); the idempotency key is added here, and `mutate` takes the bare `id`. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useDeleteSiteNewsMutation = (options?: EndpointMutationOptions<Out<"deleteSiteNews">, In<"deleteSiteNews">["id"]>) =>
-  useEndpointMutation(E.deleteSiteNews, (api, input: In<"deleteSiteNews">) => api.deleteSiteNews(input), options, (id: In<"deleteSiteNews">["id"]) => ({ id }));
+export const useDeleteSiteNewsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"deleteSiteNews">, In<"deleteSiteNews">["id"], C>) =>
+  useEndpointMutation<In<"deleteSiteNews">, Out<"deleteSiteNews">, In<"deleteSiteNews">["id"], C>(E.deleteSiteNews, (api, input) => api.deleteSiteNews(input), options, (id: In<"deleteSiteNews">["id"]) => ({ id }));
 
 /** `POST /marketing/site/v2/assistant/drafts/:id/discard` (marketing.discardSiteDraft); the idempotency key is added here. Refreshes: websiteRevamp, marketing. */
 export const useDiscardSiteDraftMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.discardSiteDraft, (api, input: In<"discardSiteDraft">) => api.discardSiteDraft(input), options);
 
 /** `POST /marketing/site/widget-connections/:id/disconnect` (marketing.disconnectWidgetConnection); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useDisconnectWidgetConnectionMutation = (options?: EndpointMutationOptions<Out<"disconnectWidgetConnection">, WriteVariables<In<"disconnectWidgetConnection">>>) =>
-  useEndpointMutation(E.disconnectWidgetConnection, (api, input: In<"disconnectWidgetConnection">) => api.disconnectWidgetConnection(input), options);
+export const useDisconnectWidgetConnectionMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"disconnectWidgetConnection">, WriteVariables<In<"disconnectWidgetConnection">>, C>) =>
+  useEndpointMutation<In<"disconnectWidgetConnection">, Out<"disconnectWidgetConnection">, WriteVariables<In<"disconnectWidgetConnection">>, C>(E.disconnectWidgetConnection, (api, input) => api.disconnectWidgetConnection(input), options);
 
 /** `POST /marketing/site/widget-keys/:id/dismiss` (marketing.dismissWidgetHost); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useDismissWidgetHostMutation = (options?: EndpointMutationOptions<Out<"dismissWidgetHost">, WriteVariables<In<"dismissWidgetHost">>>) =>
-  useEndpointMutation(E.dismissWidgetHost, (api, input: In<"dismissWidgetHost">) => api.dismissWidgetHost(input), options);
+export const useDismissWidgetHostMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"dismissWidgetHost">, WriteVariables<In<"dismissWidgetHost">>, C>) =>
+  useEndpointMutation<In<"dismissWidgetHost">, Out<"dismissWidgetHost">, WriteVariables<In<"dismissWidgetHost">>, C>(E.dismissWidgetHost, (api, input) => api.dismissWidgetHost(input), options);
 
 /** `POST /marketing/site/v2/assistant/section-drafts` (marketing.draftSiteSection); the idempotency key is added here. Refreshes: websiteRevamp, marketing. */
 export const useDraftSiteSectionMutation = (options?: EndpointMutationOptions) =>
@@ -92,8 +92,8 @@ export const useDraftSiteTranslationMutation = (options?: EndpointMutationOption
   useEndpointMutation(E.draftSiteTranslation, (api, input: In<"draftSiteTranslation">) => api.draftSiteTranslation(input), options);
 
 /** `POST /marketing/site/v2/schedule/include` (marketing.includeInSiteSchedule); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useIncludeInSiteScheduleMutation = (options?: EndpointMutationOptions<Out<"includeInSiteSchedule">, WriteVariables<In<"includeInSiteSchedule">>>) =>
-  useEndpointMutation(E.includeInSiteSchedule, (api, input: In<"includeInSiteSchedule">) => api.includeInSiteSchedule(input), options);
+export const useIncludeInSiteScheduleMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"includeInSiteSchedule">, WriteVariables<In<"includeInSiteSchedule">>, C>) =>
+  useEndpointMutation<In<"includeInSiteSchedule">, Out<"includeInSiteSchedule">, WriteVariables<In<"includeInSiteSchedule">>, C>(E.includeInSiteSchedule, (api, input) => api.includeInSiteSchedule(input), options);
 
 /** `GET /marketing/site/widgets` (marketing.listSavedWidgets). Idle while `enabled` is false. */
 export const useSavedWidgets = (enabled = true) =>
@@ -120,8 +120,8 @@ export const usePlaceSiteDraftMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.placeSiteDraft, (api, input: In<"placeSiteDraft">) => api.placeSiteDraft(input), options);
 
 /** `POST /marketing/site/v2/news/:id/publish` (marketing.publishSiteNews); the idempotency key is added here; `at` may be left out (filled in here). Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const usePublishSiteNewsMutation = (options?: EndpointMutationOptions<Out<"publishSiteNews">, WithDefaults<In<"publishSiteNews">, "at">>) =>
-  useEndpointMutation(E.publishSiteNews, (api, input: In<"publishSiteNews">) => api.publishSiteNews(input), options, (input: WithDefaults<In<"publishSiteNews">, "at">) => ({ ...input, at: input.at ?? null }));
+export const usePublishSiteNewsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"publishSiteNews">, WithDefaults<In<"publishSiteNews">, "at">, C>) =>
+  useEndpointMutation<In<"publishSiteNews">, Out<"publishSiteNews">, WithDefaults<In<"publishSiteNews">, "at">, C>(E.publishSiteNews, (api, input) => api.publishSiteNews(input), options, (input: WithDefaults<In<"publishSiteNews">, "at">) => ({ ...input, at: input.at ?? null }));
 
 /** `POST /marketing/site/v2/downloads` (marketing.registerSiteDownload); the idempotency key is added here. Refreshes: websiteRevamp, marketing. */
 export const useRegisterSiteDownloadMutation = (options?: EndpointMutationOptions) =>
@@ -132,28 +132,28 @@ export const useRegisterSiteImageMutation = (options?: EndpointMutationOptions) 
   useEndpointMutation(E.registerSiteImage, (api, input: In<"registerSiteImage">) => api.registerSiteImage(input), options);
 
 /** `POST /marketing/site/v2/schedule/:id/restore` (marketing.restoreSiteSchedule); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useRestoreSiteScheduleMutation = (options?: EndpointMutationOptions<Out<"restoreSiteSchedule">, WriteVariables<In<"restoreSiteSchedule">>>) =>
-  useEndpointMutation(E.restoreSiteSchedule, (api, input: In<"restoreSiteSchedule">) => api.restoreSiteSchedule(input), options);
+export const useRestoreSiteScheduleMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"restoreSiteSchedule">, WriteVariables<In<"restoreSiteSchedule">>, C>) =>
+  useEndpointMutation<In<"restoreSiteSchedule">, Out<"restoreSiteSchedule">, WriteVariables<In<"restoreSiteSchedule">>, C>(E.restoreSiteSchedule, (api, input) => api.restoreSiteSchedule(input), options);
 
 /** `POST /marketing/site/widget-keys/:id/revoke` (marketing.revokeWidgetKey); the idempotency key is added here; `reason` may be left out (filled in here). Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useRevokeWidgetKeyMutation = (options?: EndpointMutationOptions<Out<"revokeWidgetKey">, WithDefaults<In<"revokeWidgetKey">, "reason">>) =>
-  useEndpointMutation(E.revokeWidgetKey, (api, input: In<"revokeWidgetKey">) => api.revokeWidgetKey(input), options, (input: WithDefaults<In<"revokeWidgetKey">, "reason">) => ({ ...input, reason: input.reason ?? null }));
+export const useRevokeWidgetKeyMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"revokeWidgetKey">, WithDefaults<In<"revokeWidgetKey">, "reason">, C>) =>
+  useEndpointMutation<In<"revokeWidgetKey">, Out<"revokeWidgetKey">, WithDefaults<In<"revokeWidgetKey">, "reason">, C>(E.revokeWidgetKey, (api, input) => api.revokeWidgetKey(input), options, (input: WithDefaults<In<"revokeWidgetKey">, "reason">) => ({ ...input, reason: input.reason ?? null }));
 
 /** `POST /marketing/site/widget-keys/:id/rotate` (marketing.rotateWidgetKey); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useRotateWidgetKeyMutation = (options?: EndpointMutationOptions<Out<"rotateWidgetKey">, WriteVariables<In<"rotateWidgetKey">>>) =>
-  useEndpointMutation(E.rotateWidgetKey, (api, input: In<"rotateWidgetKey">) => api.rotateWidgetKey(input), options);
+export const useRotateWidgetKeyMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"rotateWidgetKey">, WriteVariables<In<"rotateWidgetKey">>, C>) =>
+  useEndpointMutation<In<"rotateWidgetKey">, Out<"rotateWidgetKey">, WriteVariables<In<"rotateWidgetKey">>, C>(E.rotateWidgetKey, (api, input) => api.rotateWidgetKey(input), options);
 
 /** `PUT /marketing/site/widgets/:id` (marketing.saveSavedWidget); the idempotency key is added here. Refreshes: websiteRevamp, marketing. */
 export const useSaveSavedWidgetMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.saveSavedWidget, (api, input: In<"saveSavedWidget">) => api.saveSavedWidget(input), options);
 
 /** `PUT /marketing/site/v2/news/:id` (marketing.saveSiteNews); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useSaveSiteNewsMutation = (options?: EndpointMutationOptions<Out<"saveSiteNews">, WriteVariables<In<"saveSiteNews">>>) =>
-  useEndpointMutation(E.saveSiteNews, (api, input: In<"saveSiteNews">) => api.saveSiteNews(input), options);
+export const useSaveSiteNewsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"saveSiteNews">, WriteVariables<In<"saveSiteNews">>, C>) =>
+  useEndpointMutation<In<"saveSiteNews">, Out<"saveSiteNews">, WriteVariables<In<"saveSiteNews">>, C>(E.saveSiteNews, (api, input) => api.saveSiteNews(input), options);
 
 /** `PUT /marketing/site/v2/schedule` (marketing.setSiteSchedule); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useSetSiteScheduleMutation = (options?: EndpointMutationOptions<Out<"setSiteSchedule">, WriteVariables<In<"setSiteSchedule">>>) =>
-  useEndpointMutation(E.setSiteSchedule, (api, input: In<"setSiteSchedule">) => api.setSiteSchedule(input), options);
+export const useSetSiteScheduleMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"setSiteSchedule">, WriteVariables<In<"setSiteSchedule">>, C>) =>
+  useEndpointMutation<In<"setSiteSchedule">, Out<"setSiteSchedule">, WriteVariables<In<"setSiteSchedule">>, C>(E.setSiteSchedule, (api, input) => api.setSiteSchedule(input), options);
 
 /** `GET /marketing/site/v2/assistant/drafts` (marketing.siteAssistantDrafts). Idle while `enabled` is false. */
 export const useSiteAssistantDrafts = (enabled = true) =>
@@ -176,8 +176,8 @@ export const useSiteSchedule = (enabled = true) =>
   useEndpointQuery(E.siteSchedule, {}, (api) => api.siteSchedule(), { enabled, retry: false, refetchInterval: 30000 });
 
 /** `POST /marketing/site/v2/news/:id/unpublish` (marketing.unpublishSiteNews); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
-export const useUnpublishSiteNewsMutation = (options?: EndpointMutationOptions<Out<"unpublishSiteNews">, WriteVariables<In<"unpublishSiteNews">>>) =>
-  useEndpointMutation(E.unpublishSiteNews, (api, input: In<"unpublishSiteNews">) => api.unpublishSiteNews(input), options);
+export const useUnpublishSiteNewsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"unpublishSiteNews">, WriteVariables<In<"unpublishSiteNews">>, C>) =>
+  useEndpointMutation<In<"unpublishSiteNews">, Out<"unpublishSiteNews">, WriteVariables<In<"unpublishSiteNews">>, C>(E.unpublishSiteNews, (api, input) => api.unpublishSiteNews(input), options);
 
 /** `PATCH /marketing/site/v2/images/:key` (marketing.updateSiteImage); the idempotency key is added here. Refreshes: websiteRevamp, marketing. */
 export const useUpdateSiteImageMutation = (options?: EndpointMutationOptions) =>
@@ -192,5 +192,5 @@ export const useOrgSiteHub = (organizationId: In<"orgSiteHub"> | null | undefine
   useEndpointQuery(E.orgSiteHub, { organizationId }, (api) => api.orgSiteHub(organizationId as In<"orgSiteHub">), { enabled: organizationId != null, retry: false });
 
 /** `PUT /organizations/:id/website-hub` (tenancy.saveOrgSiteHub); the idempotency key is added here. Refreshes: orgSiteHub, tenancy. Takes the screen's own `onSuccess`. */
-export const useSaveOrgSiteHubMutation = (options?: EndpointMutationOptions<Out<"saveOrgSiteHub">, WriteVariables<In<"saveOrgSiteHub">>>) =>
-  useEndpointMutation(E.saveOrgSiteHub, (api, input: In<"saveOrgSiteHub">) => api.saveOrgSiteHub(input), options);
+export const useSaveOrgSiteHubMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"saveOrgSiteHub">, WriteVariables<In<"saveOrgSiteHub">>, C>) =>
+  useEndpointMutation<In<"saveOrgSiteHub">, Out<"saveOrgSiteHub">, WriteVariables<In<"saveOrgSiteHub">>, C>(E.saveOrgSiteHub, (api, input) => api.saveOrgSiteHub(input), options);

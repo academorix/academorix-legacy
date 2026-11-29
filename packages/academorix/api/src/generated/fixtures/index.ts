@@ -11,6 +11,7 @@ export * from "./athletes";
 export * from "./audit";
 export * from "./coach-notes";
 export * from "./commerce";
+export * from "./community";
 export * from "./competition";
 export * from "./custom-attributes";
 export * from "./development";

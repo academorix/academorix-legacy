@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 903,
+  "withResource": 930,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -18925,8 +18925,10 @@
    "audit": [
     "community_rules.accepted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -18981,8 +18983,10 @@
    "audit": [
     "community_comment.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -19086,7 +19090,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19139,7 +19143,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19192,7 +19196,7 @@
    "risk": "L4",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19247,7 +19251,7 @@
    "risk": "L4",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19301,7 +19305,7 @@
    "risk": "L4",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19406,7 +19410,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19460,7 +19464,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19558,7 +19562,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19613,7 +19617,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19666,7 +19670,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19712,7 +19716,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19765,7 +19769,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19926,8 +19930,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -19980,8 +19986,10 @@
    "audit": [
     "community_comment.deleted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20034,8 +20042,10 @@
    "audit": [
     "community_post.deleted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20137,8 +20147,10 @@
    "audit": [
     "community_live.ended"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20247,7 +20259,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -20303,7 +20315,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -20358,7 +20370,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "community",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -20413,8 +20425,10 @@
    "audit": [
     "community_post.shared_external"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -20733,8 +20747,10 @@
    "audit": [
     "community_content.reported"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20786,8 +20802,10 @@
    "risk": "L0",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -20841,8 +20859,10 @@
     "community_member.blocked",
     "community_member.unblocked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -20946,8 +20966,10 @@
    "risk": "L0",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -21113,8 +21135,10 @@
    "audit": [
     "community_post.edited"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "community",
+   "invalidates": [
+    "community"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,

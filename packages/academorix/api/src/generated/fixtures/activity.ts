@@ -13,7 +13,7 @@ import type { activity } from "../encore-client";
 type Res<C, M extends keyof C> = C[M] extends (...args: never[]) => Promise<infer R> ? R : never;
 
 /** `POST /activity/records/:entityType/:entityId/comments` (activity.addComment) */
-export const addCommentFixture: Res<activity.ServiceClient, "addComment"> = {
+export const activityAddCommentFixture: Res<activity.ServiceClient, "addComment"> = {
   id: "id",
   entityType: "entityType",
   entityId: "entityId",
@@ -189,7 +189,7 @@ export const setCommentStateFixture: Res<activity.ServiceClient, "setCommentStat
 };
 
 /** `PUT /activity/comments/:id/reactions` (activity.setReaction) */
-export const setReactionFixture: Res<activity.ServiceClient, "setReaction"> = {
+export const activitySetReactionFixture: Res<activity.ServiceClient, "setReaction"> = {
   id: "id",
   entityType: "entityType",
   entityId: "entityId",
@@ -234,12 +234,12 @@ export const setReactionFixture: Res<activity.ServiceClient, "setReaction"> = {
 
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const activityFixtures = {
-  "activity.addComment": { method: "POST", path: "/activity/records/:entityType/:entityId/comments", response: addCommentFixture },
+  "activity.addComment": { method: "POST", path: "/activity/records/:entityType/:entityId/comments", response: activityAddCommentFixture },
   "activity.editComment": { method: "PATCH", path: "/activity/comments/:id", response: editCommentFixture },
   "activity.issueRecordQr": { method: "POST", path: "/records/qr-tokens", response: issueRecordQrFixture },
   "activity.recordQrTokens": { method: "GET", path: "/records/qr-tokens", response: recordQrTokensFixture },
   "activity.resolveRecordRef": { method: "GET", path: "/records/refs/:displayId", response: resolveRecordRefFixture },
   "activity.revokeRecordQr": { method: "PUT", path: "/records/qr-tokens/:id/revoke", response: revokeRecordQrFixture },
   "activity.setCommentState": { method: "PUT", path: "/activity/comments/:id/state", response: setCommentStateFixture },
-  "activity.setReaction": { method: "PUT", path: "/activity/comments/:id/reactions", response: setReactionFixture },
+  "activity.setReaction": { method: "PUT", path: "/activity/comments/:id/reactions", response: activitySetReactionFixture },
 } as const;

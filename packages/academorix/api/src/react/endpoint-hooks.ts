@@ -47,7 +47,7 @@ export interface EndpointQueryOptions<O = unknown, S = O> {
   /** `false` for an audited read: opening it again is a new access, never a background refetch. */
   refetchOnWindowFocus?: boolean;
   /** Poll: a fixed interval in milliseconds, or one decided from the last result (`false` stops). */
-  refetchInterval?: number | ((data: O | undefined) => number | false);
+  refetchInterval?: number | false | ((data: O | undefined) => number | false);
   /** What the screen reads from the cached answer (a Set made per render, one record of a list). */
   select?: (data: O) => S;
 }
@@ -130,7 +130,7 @@ function bodyOf(input: unknown): object {
 }
 
 /** What a screen may set on a generated write (ACA-722, ACA-183). */
-export interface EndpointMutationOptions<O = unknown, I = unknown> {
+export interface EndpointMutationOptions<O = unknown, I = unknown, C = unknown> {
   /**
    * TanStack's `networkMode`. The default ("online") PAUSES a write while the device thinks it is
    * offline; "always" tries it at once and shows the error (a quick-add at a desk on a flaky
@@ -143,8 +143,13 @@ export interface EndpointMutationOptions<O = unknown, I = unknown> {
    * hooks the config marks `callbacks` type the answer and the input; the others take none.
    */
   onSuccess?: (data: O, input: I) => void;
-  /** Before the request goes out: an answer the screen already knows put into the cache. */
-  onMutate?: (input: I) => void;
+  /**
+   * Before the request goes out: an answer the screen already knows put into the cache. What it
+   * returns (the snapshot to put back) reaches `onError`; `optimisticUpdate` is the usual pair.
+   */
+  onMutate?: (input: I) => C | Promise<C>;
+  /** The write failed: put back what `onMutate` changed. */
+  onError?: (error: Error, input: I, context: C | undefined) => void;
   /** `0` for a write whose answer is a bearer secret (a card sheet's client secret): not kept. */
   gcTime?: number;
 }
@@ -153,21 +158,29 @@ export interface EndpointMutationOptions<O = unknown, I = unknown> {
  * `adapt` turns what `mutate` takes into the input, for a hook that keeps the shape a screen
  * already calls it with (`mutate(id)`: a bare id, not `mutate({ id })`).
  */
-export function useEndpointMutation<I extends { idempotencyKey: string }, O, V = WriteVariables<I>>(
+export function useEndpointMutation<
+  I extends { idempotencyKey: string },
+  O,
+  V = WriteVariables<I>,
+  C = unknown,
+>(
   spec: EndpointSpec,
   call: (api: AcademorixClient, input: I) => Promise<O>,
-  options: EndpointMutationOptions<O, V> = {},
+  options: EndpointMutationOptions<O, V, C> = {},
   adapt?: (variables: V) => WithoutKey<I>,
 ) {
   const api = useApi();
   const qc = useQueryClient();
-  const { networkMode, onSuccess, onMutate, gcTime } = options;
-  return useMutation<O, Error, V>({
+  const { networkMode, onSuccess, onMutate, onError, gcTime } = options;
+  return useMutation<O, Error, V, C>({
     ...(networkMode ? { networkMode, retry: false } : {}),
     ...(gcTime !== undefined ? { gcTime } : {}),
     mutationFn: (variables) =>
       call(api, withIdempotencyKey(adapt ? adapt(variables) : bodyOf(variables)) as unknown as I),
     ...(onMutate ? { onMutate: (variables: V) => onMutate(variables) } : {}),
+    ...(onError
+      ? { onError: (error, variables, context) => onError(error, variables, context) }
+      : {}),
     ...(onSuccess ? { onSuccess: (data, variables) => onSuccess(data, variables) } : {}),
     // settled, not success: an `aborted` write may still have landed, so refresh either way
     onSettled: () =>

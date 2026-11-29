@@ -38,8 +38,8 @@ export const useStartConnectOnboardingMutation = (options?: EndpointMutationOpti
   useEndpointMutation(E.startConnectOnboarding, (api, input: In<"startConnectOnboarding">) => api.startConnectOnboarding(input), options);
 
 /** `POST /onboarding/sample` (onboarding.loadOnboardingSample); the idempotency key is added here. Refreshes: onboardingSummary, admin, notifications. Takes the screen's own `onSuccess`. */
-export const useLoadOnboardingSampleMutation = (options?: EndpointMutationOptions<Out<"loadOnboardingSample">, WriteVariables<In<"loadOnboardingSample">>>) =>
-  useEndpointMutation(E.loadOnboardingSample, (api, input: In<"loadOnboardingSample">) => api.loadOnboardingSample(input), options);
+export const useLoadOnboardingSampleMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"loadOnboardingSample">, WriteVariables<In<"loadOnboardingSample">>, C>) =>
+  useEndpointMutation<In<"loadOnboardingSample">, Out<"loadOnboardingSample">, WriteVariables<In<"loadOnboardingSample">>, C>(E.loadOnboardingSample, (api, input) => api.loadOnboardingSample(input), options);
 
 /** `GET /onboarding/analytics` (onboarding.onboardingAnalytics). Idle while `enabled` is false. */
 export const useOnboardingAnalytics = (journey: In<"onboardingAnalytics">, enabled = true) =>
@@ -54,16 +54,16 @@ export const useOnboardingSummary = (enabled = true) =>
   useEndpointQuery(E.onboardingSummary, {}, (api) => api.onboardingSummary(), { enabled, staleTime: 60000, retry: (count, error) => count < 2 && isRetryableError(error) });
 
 /** `DELETE /onboarding/sample` (onboarding.removeOnboardingSample); the idempotency key is added here. Refreshes: onboardingSummary, admin. Takes the screen's own `onSuccess`. */
-export const useRemoveOnboardingSampleMutation = (options?: EndpointMutationOptions<Out<"removeOnboardingSample">, WriteVariables<In<"removeOnboardingSample">>>) =>
-  useEndpointMutation(E.removeOnboardingSample, (api, input: In<"removeOnboardingSample">) => api.removeOnboardingSample(input), options);
+export const useRemoveOnboardingSampleMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"removeOnboardingSample">, WriteVariables<In<"removeOnboardingSample">>, C>) =>
+  useEndpointMutation<In<"removeOnboardingSample">, Out<"removeOnboardingSample">, WriteVariables<In<"removeOnboardingSample">>, C>(E.removeOnboardingSample, (api, input) => api.removeOnboardingSample(input), options);
 
 /** `PUT /onboarding/runs/:runId/position` (onboarding.saveOnboardingPosition); the idempotency key is added here. Refreshes: onboardingPosition. Takes the screen's own `onSuccess`. */
-export const useSaveOnboardingPositionMutation = (options?: EndpointMutationOptions<Out<"saveOnboardingPosition">, WriteVariables<In<"saveOnboardingPosition">>>) =>
-  useEndpointMutation(E.saveOnboardingPosition, (api, input: In<"saveOnboardingPosition">) => api.saveOnboardingPosition(input), options);
+export const useSaveOnboardingPositionMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"saveOnboardingPosition">, WriteVariables<In<"saveOnboardingPosition">>, C>) =>
+  useEndpointMutation<In<"saveOnboardingPosition">, Out<"saveOnboardingPosition">, WriteVariables<In<"saveOnboardingPosition">>, C>(E.saveOnboardingPosition, (api, input) => api.saveOnboardingPosition(input), options);
 
 /** `POST /onboarding/runs` (onboarding.startOnboardingRun); the idempotency key is added here. Refreshes: onboardingSummary. Takes the screen's own `onSuccess`. */
-export const useStartOnboardingRunMutation = (options?: EndpointMutationOptions<Out<"startOnboardingRun">, WriteVariables<In<"startOnboardingRun">>>) =>
-  useEndpointMutation(E.startOnboardingRun, (api, input: In<"startOnboardingRun">) => api.startOnboardingRun(input), options);
+export const useStartOnboardingRunMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"startOnboardingRun">, WriteVariables<In<"startOnboardingRun">>, C>) =>
+  useEndpointMutation<In<"startOnboardingRun">, Out<"startOnboardingRun">, WriteVariables<In<"startOnboardingRun">>, C>(E.startOnboardingRun, (api, input) => api.startOnboardingRun(input), options);
 
 /** `GET /account/entities` (tenancy.businessEntities). Idle while `enabled` is false. */
 export const useBusinessEntities = (enabled = true) =>

@@ -20,20 +20,20 @@ export const useAttachSiteShareImageMutation = (options?: EndpointMutationOption
   useEndpointMutation(E.attachSiteShareImage, (api, input: In<"attachSiteShareImage">) => api.attachSiteShareImage(input), options);
 
 /** `PUT /marketing/site/v2/publish` (marketing.publishSiteV2); the idempotency key is added here. Refreshes: websiteEditor, marketing. Takes the screen's own `onSuccess`. */
-export const usePublishSiteV2Mutation = (options?: EndpointMutationOptions<Out<"publishSiteV2">, WriteVariables<In<"publishSiteV2">>>) =>
-  useEndpointMutation(E.publishSiteV2, (api, input: In<"publishSiteV2">) => api.publishSiteV2(input), options);
+export const usePublishSiteV2Mutation = <C = unknown>(options?: EndpointMutationOptions<Out<"publishSiteV2">, WriteVariables<In<"publishSiteV2">>, C>) =>
+  useEndpointMutation<In<"publishSiteV2">, Out<"publishSiteV2">, WriteVariables<In<"publishSiteV2">>, C>(E.publishSiteV2, (api, input) => api.publishSiteV2(input), options);
 
 /** `POST /marketing/site/v2/versions/:id/restore` (marketing.restoreSiteVersion); the idempotency key is added here. Refreshes: siteAnswers. Takes the screen's own `onSuccess`. */
-export const useRestoreSiteVersionMutation = (options?: EndpointMutationOptions<Out<"restoreSiteVersion">, WriteVariables<In<"restoreSiteVersion">>>) =>
-  useEndpointMutation(E.restoreSiteVersion, (api, input: In<"restoreSiteVersion">) => api.restoreSiteVersion(input), options);
+export const useRestoreSiteVersionMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"restoreSiteVersion">, WriteVariables<In<"restoreSiteVersion">>, C>) =>
+  useEndpointMutation<In<"restoreSiteVersion">, Out<"restoreSiteVersion">, WriteVariables<In<"restoreSiteVersion">>, C>(E.restoreSiteVersion, (api, input) => api.restoreSiteVersion(input), options);
 
 /** `PUT /marketing/site/v2/revert` (marketing.revertSite); the idempotency key is added here. Refreshes: websiteEditor, marketing. Takes the screen's own `onSuccess`. */
-export const useRevertSiteV2Mutation = (options?: EndpointMutationOptions<Out<"revertSiteV2">, WriteVariables<In<"revertSiteV2">>>) =>
-  useEndpointMutation(E.revertSiteV2, (api, input: In<"revertSiteV2">) => api.revertSiteV2(input), options);
+export const useRevertSiteV2Mutation = <C = unknown>(options?: EndpointMutationOptions<Out<"revertSiteV2">, WriteVariables<In<"revertSiteV2">>, C>) =>
+  useEndpointMutation<In<"revertSiteV2">, Out<"revertSiteV2">, WriteVariables<In<"revertSiteV2">>, C>(E.revertSiteV2, (api, input) => api.revertSiteV2(input), options);
 
 /** `PUT /marketing/site/v2` (marketing.saveSiteV2); the idempotency key is added here. Refreshes: siteAnswers. Takes the screen's own `onSuccess`. */
-export const useSaveSiteV2Mutation = (options?: EndpointMutationOptions<Out<"saveSiteV2">, WriteVariables<In<"saveSiteV2">>>) =>
-  useEndpointMutation(E.saveSiteV2, (api, input: In<"saveSiteV2">) => api.saveSiteV2(input), options);
+export const useSaveSiteV2Mutation = <C = unknown>(options?: EndpointMutationOptions<Out<"saveSiteV2">, WriteVariables<In<"saveSiteV2">>, C>) =>
+  useEndpointMutation<In<"saveSiteV2">, Out<"saveSiteV2">, WriteVariables<In<"saveSiteV2">>, C>(E.saveSiteV2, (api, input) => api.saveSiteV2(input), options);
 
 /** `GET /marketing/site/v2` (marketing.siteEditorV2). Idle while `opts.enabled` is false. */
 export const useSiteEditorV2 = (opts: { enabled?: boolean } = {}) =>

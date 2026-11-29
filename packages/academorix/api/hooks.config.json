@@ -11,7 +11,7 @@
     "`enabled = true` argument; \"opts\": a trailing `opts: { enabled?: boolean } = {}`), \"refetchInterval\" (ms), \"pollWhile\" ({ module, name, ms }: poll",
     "while a predicate holds on the last result), \"key\" ([resource, name]: a read's own key when",
     "[resource, op] is another read's; two reads never share one), \"refreshAll\" (a write that",
-    "changes what the caller may see at all: every read is refreshed), \"callbacks\" (a write whose hook takes the",
+    "changes what the caller may see at all: every read is refreshed), \"extra\" (a read whose hook takes a refetchInterval from the caller), \"callbacks\" (a write whose hook takes the",
     "screen's own `onSuccess`, typed with the answer and the input: an answer put into a cached list).",
     "Transition only, removed as domains move (row 14.4): \"key\" with another root keeps a read under",
     "the [root, name] that hand-written hooks still invalidate; \"legacyInvalidates\" are",
@@ -5028,6 +5028,222 @@
         },
         "tenancy.updateBusinessEntity": {
           "hooks": [{ "name": "useUpdateBusinessEntityMutation" }]
+        }
+      }
+    },
+    "community": {
+      "resources": ["community"],
+      "endpoints": {
+        "community.communityHome": {
+          "hooks": [{ "name": "useCommunityHome", "gate": true, "key": ["community", "home"] }]
+        },
+        "community.communityReadiness": {
+          "hooks": [
+            { "name": "useCommunityReadiness", "gate": true, "key": ["community", "readiness"] }
+          ]
+        },
+        "community.communityStories": {
+          "hooks": [
+            {
+              "name": "useCommunityStoriesFor",
+              "gate": true,
+              "staleTime": 240000,
+              "key": ["community", "stories"]
+            }
+          ]
+        },
+        "community.communityPost": {
+          "hooks": [
+            {
+              "name": "useCommunityPostFor",
+              "arg": { "kind": "scalar", "name": "postId" },
+              "nullable": true,
+              "gate": true,
+              "staleTime": 240000,
+              "key": ["community", "post"]
+            }
+          ]
+        },
+        "community.communityComments": {
+          "hooks": [
+            {
+              "name": "useCommunityCommentsFor",
+              "arg": { "kind": "object" },
+              "nullable": true,
+              "gate": true,
+              "extra": true,
+              "keepPrevious": true,
+              "key": ["community", "comments"]
+            }
+          ]
+        },
+        "community.communityFollows": {
+          "hooks": [
+            { "name": "useCommunityFollows", "gate": true, "key": ["community", "follows"] }
+          ]
+        },
+        "community.communityBlocks": {
+          "hooks": [{ "name": "useCommunityBlocks", "gate": true, "key": ["community", "blocks"] }]
+        },
+        "community.moderationQueue": {
+          "hooks": [
+            {
+              "name": "useModerationQueue",
+              "gate": true,
+              "staleTime": 240000,
+              "refetchInterval": 60000,
+              "key": ["community", "moderation"]
+            }
+          ]
+        },
+        "community.communityExternalStatus": {
+          "hooks": [
+            {
+              "name": "useCommunityExternalStatus",
+              "gate": true,
+              "retry": false,
+              "key": ["community", "external"]
+            }
+          ]
+        },
+        "community.communityExternalCheck": {
+          "hooks": [
+            {
+              "name": "useCommunityExternalCheck",
+              "arg": { "kind": "scalar", "name": "postId" },
+              "nullable": true,
+              "staleTime": 0,
+              "gcTime": 0,
+              "key": ["community", "external-check"]
+            }
+          ]
+        },
+        "community.communityExternalPublications": {
+          "hooks": [
+            {
+              "name": "useCommunityExternalPublications",
+              "gate": true,
+              "retry": false,
+              "key": ["community", "external-publications"]
+            }
+          ]
+        },
+        "community.communityOversight": {
+          "hooks": [
+            { "name": "useCommunityOversightFor", "gate": true, "key": ["community", "oversight"] }
+          ]
+        },
+        "community.communityOversightPost": {
+          "hooks": [
+            {
+              "name": "useCommunityOversightPost",
+              "arg": { "kind": "scalar", "name": "postId" },
+              "nullable": true,
+              "key": ["community", "oversight-post"]
+            }
+          ]
+        },
+        "community.liveSessions": {
+          "hooks": [
+            {
+              "name": "useLiveSessionsFor",
+              "gate": true,
+              "extra": true,
+              "key": ["community", "live-list"]
+            }
+          ]
+        },
+        "community.liveSession": {
+          "hooks": [
+            {
+              "name": "useLiveSessionFor",
+              "arg": { "kind": "scalar", "name": "liveId" },
+              "nullable": true,
+              "gate": true,
+              "extra": true,
+              "key": ["community", "live"]
+            }
+          ]
+        },
+        "community.publishPostExternal": {
+          "hooks": [
+            {
+              "name": "usePublishPostExternalMutation",
+              "legacyInvalidates": ["notifications", "audit"]
+            }
+          ]
+        },
+        "community.updatePost": {
+          "hooks": [
+            { "name": "useUpdatePostMutation", "legacyInvalidates": ["notifications", "audit"] }
+          ]
+        },
+        "community.deletePost": {
+          "hooks": [
+            { "name": "useDeletePostMutation", "legacyInvalidates": ["notifications", "audit"] }
+          ]
+        },
+        "community.requestClipUpload": {
+          "hooks": [
+            {
+              "name": "useRequestClipUploadMutation",
+              "legacyInvalidates": ["notifications", "audit"]
+            }
+          ]
+        },
+        "community.addComment": {
+          "hooks": [
+            { "name": "useAddCommentMutation", "legacyInvalidates": ["notifications", "audit"] }
+          ]
+        },
+        "community.deleteComment": {
+          "hooks": [
+            { "name": "useDeleteCommentMutation", "legacyInvalidates": ["notifications", "audit"] }
+          ]
+        },
+        "community.setReaction": {
+          "hooks": [
+            {
+              "name": "useSetReactionMutation",
+              "legacyInvalidates": ["notifications", "audit"],
+              "callbacks": true
+            }
+          ]
+        },
+        "community.setBlock": {
+          "hooks": [
+            { "name": "useSetBlockMutation", "legacyInvalidates": ["notifications", "audit"] }
+          ]
+        },
+        "community.acceptRules": {
+          "hooks": [
+            {
+              "name": "useAcceptCommunityRulesMutation",
+              "call": "acceptCommunityRules",
+              "legacyInvalidates": ["notifications", "audit"]
+            }
+          ]
+        },
+        "community.reportContent": {
+          "hooks": [
+            { "name": "useReportContentMutation", "legacyInvalidates": ["notifications", "audit"] }
+          ]
+        },
+        "community.decideModeration": {
+          "hooks": [
+            {
+              "name": "useDecideModerationMutation",
+              "legacyInvalidates": ["notifications", "audit"]
+            }
+          ]
+        },
+        "community.endLiveSession": {
+          "hooks": [
+            {
+              "name": "useEndLiveSessionMutation",
+              "legacyInvalidates": ["notifications", "audit"]
+            }
+          ]
         }
       }
     }

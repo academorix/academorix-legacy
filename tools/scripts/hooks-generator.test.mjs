@@ -275,7 +275,7 @@ test("callbacks types the options with the answer and the input, and only for th
   const text = emitWrites(true);
   assert.match(
     text,
-    /export const useSaveThingMutation = \(options\?: EndpointMutationOptions<Out<"saveThing">, WriteVariables<In<"saveThing">>>\) =>/,
+    /export const useSaveThingMutation = <C = unknown>\(options\?: EndpointMutationOptions<Out<"saveThing">, WriteVariables<In<"saveThing">>, C>\) =>/,
   );
   assert.match(
     text,
@@ -293,7 +293,7 @@ test("a write with one field can take it bare, and says so in its types", () => 
   const text = emitWrites(false, { arg: { kind: "scalar", name: "id" }, callbacks: true });
   assert.match(
     text,
-    /export const useRemoveThingMutation = \(options\?: EndpointMutationOptions<Out<"removeThing">, In<"removeThing">\["id"\]>\) =>/,
+    /export const useRemoveThingMutation = <C = unknown>\(options\?: EndpointMutationOptions<Out<"removeThing">, In<"removeThing">\["id"\], C>\) =>/,
   );
   assert.match(text, /options, \(id: In<"removeThing">\["id"\]\) => \(\{ id \}\)\);/);
 });
@@ -375,6 +375,39 @@ test("retry and retryWhen together are refused", () => {
     () => buildModel({ registry: readRegistry, client: readClient, config }),
     /two answers to one question/,
   );
+});
+
+test("extra lets a caller pass its own refetchInterval to a read", () => {
+  const config = {
+    domains: {
+      things: {
+        resources: ["things"],
+        endpoints: {
+          "things.status": { hooks: [{ name: "useStatus", gate: true, extra: true }] },
+          "things.thing": { hooks: [{ name: "useThing", nullable: true, extra: true }] },
+        },
+      },
+    },
+  };
+  const model = buildModel({ registry: readRegistry, client: readClient, config });
+  const text = emitHooks(model.domains[0], {
+    outDir: "/out",
+    configDir: "/out",
+    client: "/out/client.ts",
+    clientModule: "/out/client.ts",
+    clientType: "AcademorixClient",
+    hooks: "/out/hooks.ts",
+    rules: "/out/rules.ts",
+    registryLabel: "registry",
+    clientLabel: "client",
+    configLabel: "config",
+  }).text;
+  assert.match(
+    text,
+    /export const useStatus = \(enabled = true, extra: Pick<EndpointQueryOptions<Out<"status">>, "refetchInterval"> = \{\}\) =>/,
+  );
+  assert.match(text, /\{ enabled, \.\.\.extra \}/);
+  assert.match(text, /type EndpointQueryOptions/);
 });
 
 test("callbacks is refused on a read", () => {

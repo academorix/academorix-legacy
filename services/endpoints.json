@@ -7737,5 +7737,221 @@
     "resource": "businessEntities",
     "invalidates": ["businessEntities"],
     "idempotent": true
+  },
+  "community.communityHome": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/home",
+    "resource": "community"
+  },
+  "community.communityReadiness": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/readiness",
+    "resource": "community"
+  },
+  "community.communityStories": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/stories",
+    "resource": "community"
+  },
+  "community.communityPost": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/posts/:postId",
+    "resource": "community"
+  },
+  "community.communityComments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/comments/:targetType/:targetId",
+    "resource": "community"
+  },
+  "community.communityFollows": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/follows",
+    "resource": "community"
+  },
+  "community.communityBlocks": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/blocks",
+    "resource": "community"
+  },
+  "community.moderationQueue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/moderation",
+    "resource": "community",
+    "sensitive": true
+  },
+  "community.communityExternalStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/external",
+    "resource": "community"
+  },
+  "community.communityExternalCheck": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/posts/:postId/external",
+    "resource": "community"
+  },
+  "community.communityExternalPublications": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/external/publications",
+    "resource": "community"
+  },
+  "community.communityOversight": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/oversight",
+    "resource": "community",
+    "sensitive": true
+  },
+  "community.communityOversightPost": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/oversight/:postId",
+    "resource": "community",
+    "sensitive": true
+  },
+  "community.liveSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/live",
+    "resource": "community"
+  },
+  "community.liveSession": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/community/live/:liveId",
+    "resource": "community"
+  },
+  "community.publishPostExternal": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/posts/:postId/external",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.updatePost": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/community/posts/:postId",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.deletePost": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/community/posts/:postId",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.requestClipUpload": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/clips",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.addComment": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/comments",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.deleteComment": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/community/comments/:commentId",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.setReaction": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/community/reactions",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.setBlock": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/community/blocks",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.acceptRules": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/rules/accept",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.reportContent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/reports",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.decideModeration": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/moderation/decisions",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
+  "community.endLiveSession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/community/live/:liveId/end",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
   }
 }

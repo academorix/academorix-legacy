@@ -44,8 +44,8 @@ export const useBuyVideoTopUpMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.buyVideoTopUp, (api, input: In<"buyVideoTopUp">) => api.buyVideoTopUp(input), options);
 
 /** `POST /tenancy/plan/choose` (tenancy.choosePlan); the idempotency key is added here. Refreshes: every read. Takes the screen's own `onSuccess`. */
-export const useChooseAcademyPlanMutation = (options?: EndpointMutationOptions<Out<"chooseAcademyPlan">, WriteVariables<In<"chooseAcademyPlan">>>) =>
-  useEndpointMutation(E.chooseAcademyPlan, (api, input: In<"chooseAcademyPlan">) => api.chooseAcademyPlan(input), options);
+export const useChooseAcademyPlanMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"chooseAcademyPlan">, WriteVariables<In<"chooseAcademyPlan">>, C>) =>
+  useEndpointMutation<In<"chooseAcademyPlan">, Out<"chooseAcademyPlan">, WriteVariables<In<"chooseAcademyPlan">>, C>(E.chooseAcademyPlan, (api, input) => api.chooseAcademyPlan(input), options);
 
 /** `POST /signup/academy` (tenancy.createAcademy); the idempotency key is added here. Refreshes: signup. */
 export const useCreateAcademyMutation = (options?: EndpointMutationOptions) =>
@@ -56,16 +56,16 @@ export const useReadiness = (enabled = true) =>
   useEndpointQuery(E.readiness, {}, (api) => api.readiness(), { enabled, staleTime: 15000 });
 
 /** `POST /tenancy/go-live` (tenancy.goLive); the idempotency key is added here. Refreshes: every read. Takes the screen's own `onSuccess`. */
-export const useGoLiveMutation = (options?: EndpointMutationOptions<Out<"goLive">, WriteVariables<In<"goLive">>>) =>
-  useEndpointMutation(E.goLive, (api, input: In<"goLive">) => api.goLive(input), options);
+export const useGoLiveMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"goLive">, WriteVariables<In<"goLive">>, C>) =>
+  useEndpointMutation<In<"goLive">, Out<"goLive">, WriteVariables<In<"goLive">>, C>(E.goLive, (api, input) => api.goLive(input), options);
 
 /** `GET /signup/data-regions` (tenancy.signupDataRegions). Idle while `enabled` is false. */
 export const useSignupDataRegions = (enabled = true) =>
   useEndpointQuery(E.signupDataRegions, {}, (api) => api.signupDataRegions(), { enabled, staleTime: 60000, retry: false });
 
 /** `POST /tenancy/billing/subscribe` (tenancy.subscribeAcademyPlan); the idempotency key is added here. Refreshes: academyBilling, academyPlan. Takes the screen's own `onSuccess`. */
-export const useSubscribeAcademyPlanMutation = (options?: EndpointMutationOptions<Out<"subscribeAcademyPlan">, WriteVariables<In<"subscribeAcademyPlan">>>) =>
-  useEndpointMutation(E.subscribeAcademyPlan, (api, input: In<"subscribeAcademyPlan">) => api.subscribeAcademyPlan(input), options);
+export const useSubscribeAcademyPlanMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"subscribeAcademyPlan">, WriteVariables<In<"subscribeAcademyPlan">>, C>) =>
+  useEndpointMutation<In<"subscribeAcademyPlan">, Out<"subscribeAcademyPlan">, WriteVariables<In<"subscribeAcademyPlan">>, C>(E.subscribeAcademyPlan, (api, input) => api.subscribeAcademyPlan(input), options);
 
 /** `GET /signup/slug-availability` (tenancy.workspaceSlugAvailability). Idle while `enabled` is false. */
 export const useWorkspaceSlugAvailabilityFor = (slug: In<"workspaceSlugAvailability">, enabled = true) =>

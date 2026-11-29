@@ -14,6 +14,7 @@ import { RequestRow, TemplateRow, VersionRow, type Template } from "./entities";
 import { getOrm } from "./orm";
 import { iso, rememberTenant, templateWire, versionOf } from "./views";
 import type { TemplateVersionWire, TemplateWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * The template library. `documentTemplates` and `documentTemplateVersions` are generated;
@@ -84,6 +85,7 @@ export const saveDocumentTemplate = api(
   }): Promise<TemplateWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       requirePermission(a, "documents.templates.manage", null);
       const why = validateTemplate(req as never);
       if (why) throw coded.invalidArgument("documents_invalid_argument", why);

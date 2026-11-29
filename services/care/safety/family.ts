@@ -94,6 +94,7 @@ import type {
   PickupPersonWire,
   SessionTrackerWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Family endpoints. A guardian reads and manages only their own children (another family's
@@ -218,6 +219,7 @@ export const pickupOverview = api(
   async ({ athleteId }: { athleteId: string }): Promise<PickupOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return read(a, (em) => overview(em, a, athleteId));
     }),
 );
@@ -266,6 +268,7 @@ export const savePickupPerson = api(
   async (req: SavePickupPersonRequest): Promise<PickupPersonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return write(a, "savePickupPerson", req.idempotencyKey, async (em) => {
         const x = await requireGuardian(em, a, req.athleteId);
         await rememberCaller(em, a, "guardian");
@@ -381,6 +384,7 @@ export const revokePickupPerson = api(
   }): Promise<PickupPersonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return write(a, "revokePickupPerson", req.idempotencyKey, async (em) => {
         fromPublicId("pickupAuthorisation", req.id);
         const row = await em.findOne(AuthorisationRow, { id: req.id as never });
@@ -427,6 +431,7 @@ export const issuePickupCode = api(
   }): Promise<PickupCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return write(a, "issuePickupCode", req.idempotencyKey, async (em) => {
         const x = await requireGuardian(em, a, req.athleteId);
         let forName: string | null = null;
@@ -507,6 +512,7 @@ export const cancelPickupCode = api(
   }): Promise<PickupCodeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       return write(a, "cancelPickupCode", req.idempotencyKey, async (em) => {
         const kids = await childIdsOf(em, a.userID);
         let c = null;
@@ -549,6 +555,7 @@ export const sessionTracker = api(
   async ({ athleteId }: { athleteId: string }): Promise<SessionTrackerWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       fromPublicId("athlete", athleteId);
       // The child's teams (read before the access check, used only after it).
       const sessions = await todaysSessions(
@@ -806,6 +813,7 @@ export const incidents = api(
   async (q: { athleteId?: Query<string> }): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       return read(a, async (em) => {
         const kids = await childIdsOf(em, a.userID);
         const self = await selfAthleteOf(em, a.userID);
@@ -832,6 +840,7 @@ export const incident = api(
   async ({ id }: { id: string }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       return read(a, async (em) => {
         const { i, x, guardian } = await incidentOr404(em, a, id);
         if (!guardian)
@@ -872,6 +881,7 @@ export const incidentAttachmentUrl = api(
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       fromPublicId("file", fileId);
       await read(a, async (em) => {
         const { i, x, guardian } = await incidentOr404(em, a, incidentId);
@@ -909,6 +919,7 @@ export const signOffIncident = api(
   }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       return write(a, "signOffIncident", req.idempotencyKey, async (em) => {
         const { i, x, guardian } = await incidentOr404(em, a, req.incidentId);
         const why = checkSignOff(
@@ -953,6 +964,7 @@ export const myEmergencyAlerts = api(
   async (): Promise<{ alerts: EmergencyAlertWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       return read(a, async (em) => {
         // Only the alerts handed to this person (their own `notified_at`).
         const mine = await em.find(RecipientRow, {
@@ -993,6 +1005,7 @@ export const acknowledgeEmergency = api(
   }): Promise<EmergencyAlertWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       return write(a, "acknowledgeEmergency", req.idempotencyKey, async (em) => {
         fromPublicId("emergencyBroadcast", req.broadcastId);
         const r = await em.findOne(RecipientRow, {

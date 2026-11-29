@@ -119,6 +119,7 @@ import type {
   PickupPolicyWire,
   AutonomyPolicyWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Console endpoints. Safety settings, credentials and broadcasts need `safety.manage`; the
@@ -177,6 +178,7 @@ export const safeguardingCases = api(
   async (): Promise<SafeguardingQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("safeguarding", a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
         const mine = await withCases(em, () => readableCases(em, a));
@@ -237,6 +239,7 @@ export const safeguardingCase = api(
   async ({ id }: { id: string }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("safeguarding", a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
         const c = await caseOr404(em, a, id);
@@ -301,6 +304,7 @@ export const caseEvidenceUrl = api(
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("safeguarding", a.tenantID);
       fromPublicId("file", fileId);
       await withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
@@ -345,6 +349,7 @@ export const updateSafeguardingCase = api(
   }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("safeguarding", a.tenantID);
       const evidence = await ownUploads(a, req.addEvidence, "safeguarding_evidence");
       // NL7: the case's readers hear "a case was updated", nothing else (case-notices.ts).
       let notices: NotificationIntent[] = [];
@@ -465,6 +470,7 @@ export const credentialBoard = api(
   async (): Promise<CredentialBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("credentials", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, async (em) => {
         const staff = await em.find(StaffRow, {}, { orderBy: { name: "asc" } });
@@ -500,6 +506,7 @@ export const saveCredential = api(
   }): Promise<CredentialRowWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("credentials", a.tenantID);
       requirePermission(a, "safety.manage", null);
       return write(a, "saveCredential", req.idempotencyKey, async (em) => {
         fromPublicId("staff", req.staffId);
@@ -587,6 +594,7 @@ export const safetySettings = api(
   async (): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, (em) => settingsView(em, a));
     }),
@@ -600,6 +608,7 @@ export const saveRatioRules = api(
   }): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requirePermission(a, "safety.manage", null);
       const rules: RatioRule[] = req.rules.map((r, i) => ({
         ...r,
@@ -635,6 +644,7 @@ export const savePickupPolicy = api(
   }): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requirePermission(a, "safety.manage", null);
       const p = req.policy;
       if (
@@ -677,6 +687,7 @@ export const saveAutonomyPolicy = api(
   }): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requirePermission(a, "safety.manage", null);
       const policy = req.policy as AutonomyPolicy;
       const why = validateAutonomyPolicy(policy);
@@ -719,6 +730,7 @@ export const adminPickupEvents = api(
   }): Promise<{ events: AdminPickupEventWire[]; nextCursor: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pickup", a.tenantID);
       requireConsole(a);
       const limit = pageLimit(req.limit);
       let cursor: ReturnType<typeof decodeCursor>;
@@ -853,6 +865,7 @@ export const consentReport = api(
   async (): Promise<ConsentReportWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("consents", a.tenantID);
       requireConsole(a);
       const visibleKinds = await visibleKindsFor(a);
       return withTenant(await getOrm(), a, async (em) => {
@@ -900,6 +913,7 @@ export const adminAccessLog = api(
   }): Promise<{ rows: AdminAccessLogRowWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("accessLog", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, async (em) => {
         const where: Record<string, unknown> = {};
@@ -944,6 +958,7 @@ export const adminIncidentReporting = api(
   async (): Promise<{ canReport: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, async (em) => {
         const teams = await em.find(AthleteTeamRow, {});
@@ -963,6 +978,7 @@ export const adminIncidents = api(
   async (): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       requireConsole(a);
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(
@@ -1001,6 +1017,7 @@ export const recordRtpClearance = api(
   }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("incidents", a.tenantID);
       requirePermission(a, "safety.manage", null);
       let cleared: { recordId: string; athleteId: string } | null = null;
       const out = await write(a, "recordRtpClearance", req.idempotencyKey, async (em) => {
@@ -1123,6 +1140,7 @@ export const emergencyCandidates = api(
   async (): Promise<{ candidates: EmergencyCandidateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requireConsole(a);
       // Keep the two-day emergency window, narrowed to the sender's own grants.
       const sessions = (
@@ -1204,6 +1222,7 @@ export const emergencyBroadcasts = api(
   async (): Promise<{ broadcasts: EmergencyBroadcastWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requireConsole(a);
       const shown = await visibleBroadcasts(a);
       return withTenant(await getOrm(), a, async (em) => {
@@ -1279,6 +1298,7 @@ export const sendEmergencyBroadcast = api(
   }): Promise<SentEmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       if (!["weather", "lightning", "facility", "security", "other"].includes(req.kind))
         throw coded.invalidArgument("safety_choose_kind_of_alert", "Choose the kind of alert");
@@ -1396,6 +1416,7 @@ export const resendEmergencyBroadcast = api(
   }): Promise<SentEmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       fromPublicId("emergencyBroadcast", req.id);
       const b = await withTenant(await getOrm(), a, (em) =>
@@ -1428,6 +1449,7 @@ export const discardEmergencyBroadcast = api(
   }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       fromPublicId("emergencyBroadcast", req.id);
       const marker = async () =>
@@ -1542,6 +1564,7 @@ export const confirmEmergencyReached = api(
   }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       fromPublicId("emergencyBroadcast", req.id);
       const wanted = [...new Set(Array.isArray(req.userIds) ? req.userIds : [])];
@@ -1621,6 +1644,7 @@ export const closeEmergencyBroadcast = api(
   }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("emergency", a.tenantID);
       requirePermission(a, "safety.manage", null);
       fromPublicId("emergencyBroadcast", req.id);
       const target = await withTenant(await getOrm(), a, (em) =>

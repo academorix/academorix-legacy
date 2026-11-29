@@ -17,6 +17,7 @@ import { idempotencyStore } from "./cache";
 import { DocRow } from "./entities";
 import { getOrm } from "./orm";
 import { careAthletes, notify, today } from "./views";
+import { gate } from "./gate";
 
 /*
  * Expiry reminders at 30 / 14 / 7 / 0 days, once each: `runExpiryReminders` runs it now for the
@@ -71,6 +72,7 @@ export const runExpiryReminders = api(
   }): Promise<{ sent: number; documents: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       requirePermission(a, "documents.manage", null);
       return idempotent(
         idempotencyStore,

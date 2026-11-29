@@ -52,11 +52,11 @@ import {
  * removes a retire, and the table refuses it (migration 5); no token is in an answer or an audit line. That a retire can
  * never make an unapplied file pass is proved on the guard side (ci/scripts/migration-retire.test.mjs).
  *
- * r5 (CTO Idris 29 Nov 2026): no path lets one key count twice. A key is its raw key material: the same private key
- * signs as `ssh-ed25519` AND as `sk-ssh-ed25519@openssh.com` (any application), so listing it twice under two names and
- * two type prefixes must not make two people. The list refuses that when it loads, a retire with one key material on
- * both sides is refused again, only one encoding of a key is accepted, and no answer or audit line carries a token, a
- * signature or a key.
+ * r5 (CTO Idris 29 Nov 2026): no path lets one key count twice. A key is its canonical key material (r7, below: the 32
+ * bytes with the sign bit cleared): the same private key signs as `ssh-ed25519` AND as `sk-ssh-ed25519@openssh.com` (any
+ * application), so listing it twice under two names and two type prefixes must not make two people. The list refuses
+ * that when it loads, a retire with one key material on both sides is refused again, only one encoding of a key is
+ * accepted, and no answer or audit line carries a token, a signature or a key.
  *
  * r7 (CTO Idris 29 Nov 2026): a key is its CANONICAL material, the 32 bytes with the sign bit cleared. Whoever holds the
  * scalar a of A holds -a, the scalar of -A (the same bytes with the sign bit flipped), and this file signs as -A with
@@ -739,7 +739,7 @@ describe("the approver list", () => {
     expect(approverTable([{ name: "ana", key: "ssh-rsa AAAA" }]).ok).toBe(false);
   });
 
-  it("a key is its raw material: the same bytes under either type, application or comment are one key", () => {
+  it("a key is its canonical material: the same bytes under either type, application or comment are one key", () => {
     const plain = keyOf(ANA);
     const hardware = keyOf(sameKeyAs(ANA, "ana-hw", "ssh:"));
     const otherApp = keyOf(sameKeyAs(ANA, "ana-app", "ssh:deploy"));

@@ -8,6 +8,7 @@
 // forwards only Dev tools' two prefixes to the API, after verifying the Cloudflare Access token
 // itself (dev-tools-proxy.ts, access-jwt.ts); production forwards neither.
 import { customHostRoute } from "./custom-host.ts";
+import { oauthProxy } from "./oauth-proxy.ts";
 import { devToolsProxy, devToolsProxyOn } from "./dev-tools-proxy.ts";
 import {
   APEX,
@@ -113,6 +114,9 @@ export default {
         }),
       );
     }
+    // The OAuth authorization server's machine endpoints on the sign-in host (ACA-2714).
+    const oauth = await oauthProxy(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
+    if (oauth) return secured(oauth, url.pathname);
     if (sameOriginApiOn(env.API_PROXY)) {
       const proxied = await sameOriginApi(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
       // A WebSocket upgrade can't be re-wrapped; it passes through untouched.

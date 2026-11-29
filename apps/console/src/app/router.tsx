@@ -384,6 +384,7 @@ const CustomHost = named(authStatus, "CustomHostPage");
 const AuthReturn = named(authStatus, "AuthReturnPage");
 const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
+const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
@@ -891,6 +892,11 @@ export const routes: RouteObject[] = [
       {
         path: "desktop/authorize",
         element: fullPage("auth.desktop.docTitle", <DesktopAuthorize />),
+      },
+      // An outside assistant asking to connect with OAuth (public; Allow needs the session, ACA-2714).
+      {
+        path: "oauth/authorize",
+        element: fullPage("auth.oauth.docTitle", <OAuthAuthorize />),
       },
       // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
       {

@@ -2478,6 +2478,28 @@ The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides whic
   the owners' one break-glass way in, audited and alerted to the organization's admins. Hiding a way in is never the
   enforcement.
 
+### Connecting an outside app (OAuth consent, ACA-2714)
+
+The consent screen of the OAuth authorization server on the sign-in host (`/oauth/authorize`,
+`apps/console/src/routes/oauth-authorize.tsx`, board `AppConsent` on `console-direction`) is the connector grant
+screen. An outside assistant (Claude, ChatGPT, Cursor, Codex) opens it; nothing is granted until the person presses
+Allow.
+
+- **MUST** Inside the auth frame, one card: the client's initial tile and "<client> wants to work for you", then the
+  address it returns to (its proved host, `dir="ltr"` inside `bdi`) or "the app on this device"; a registered client the
+  server can't vouch for carries the warning `Notice` "Not reviewed by Academorix".
+- **MUST** "Where it will act": the academy from the session. With more than one academy it is the picker, which switches
+  the session's academy (`useSwitchTenant`); never a request field.
+- **MUST** "What it may do": each scope the server offered is a labelled `Switch`, all on; Allow is disabled when none is
+  kept. Under them the info `Notice` with the shield: what it can never do (medical, safeguarding, messages, money, bank
+  details, documents, permissions).
+- **MUST** How long it lasts, "replaces" when a grant for this app and academy exists, the account, then Cancel
+  (secondary) and Allow (primary, arrow mirrored in right-to-left), and "Use another account" (ghost).
+- **MUST** A link the server refuses (an unknown app, a redirect it never registered) is the `StatePage` with the
+  `error` drawing; an academy that has not switched outside assistants on is the `StatePage` with the `onboarding` drawing
+  and Cancel only. Neither ever sends the browser back to the app on its own.
+- The page sends the request's query string to the server as it came and follows only the redirect the server answers.
+
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
@@ -3600,6 +3622,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |
 | 28 Nov 2026 | Sign-in by realm, round 3: the band's share is computed by `@academorix/theming` (at most 36 / 45 %, the largest that keeps foreground and muted text at 4.5:1), the top bar says "<name> members" or the authority's host, "Powered by Academorix Oversight" for an authority, the passkey hint sits under the passkey button, "Try again" shows it is busy and "Change" is named "Change email" (5e "Sign-in by realm") |

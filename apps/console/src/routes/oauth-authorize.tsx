@@ -1,0 +1,354 @@
+import { useOAuthConsent, useOAuthDecision, useSwitchTenant } from "@academorix/api/react";
+import { ArrowRight, Clock, Shield } from "@gravity-ui/icons";
+import { Button, Card, Label, Spinner, Switch } from "@heroui/react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+
+import { AuthFrame } from "@/components/auth/auth-frame";
+import { SelectField } from "@/components/dashboard/pickers/select-field";
+import { Notice } from "@/components/platform";
+import { stableCodeOf } from "@/components/platform/errors";
+import { StatePage } from "@/components/platform/state-page";
+import { useConsoleSession } from "@/lib/console-session";
+import { useI18n } from "@/lib/i18n";
+import {
+  followableRedirect,
+  forgetOAuthConnect,
+  keptScopes,
+  oauthErrorView,
+  oauthSignInPath,
+  rememberOAuthConnect,
+  type OAuthPageView,
+} from "@/lib/oauth-authorize";
+
+/*
+ * `/oauth/authorize?response_type=code&client_id=…` on the sign-in host (ACA-2714): the consent
+ * screen of the OAuth authorization server, which is the connector grant screen (board AppConsent,
+ * ui.md "Connecting an outside app"). An outside assistant (Claude, ChatGPT, Cursor, Codex) opened it.
+ *
+ *   signed out   the normal sign-in, every way, then back here (a family member has no console
+ *                role: the tab is flagged so sign-in keeps their session for this page)
+ *   consent      "<client> wants to work for you": its address (or "an app on this device"), the
+ *                academy it will act in (the session's; switched here with the academy switcher,
+ *                never a request field), what it may do (each scope a switch, all on), what it can
+ *                never do, how long, and Allow / Cancel. Nothing is granted until Allow is pressed.
+ *   closed       the academy has not switched outside assistants on, or nothing is offered to this
+ *                account: one line and Cancel (which tells the app "access denied")
+ *   errors       an unknown app or a redirect it never registered is never sent back to: the page
+ *                says the link is not valid
+ *
+ * The page hands the query string to the server exactly as it came; it trusts nothing in it.
+ */
+
+/** The message key of each scope the server knows (ACA-2716 adds its area scopes here). */
+const SCOPE_LABEL: Readonly<
+  Record<string, "auth.oauth.scope.billingRead" | "auth.oauth.scope.bookings">
+> = {
+  "billing.read": "auth.oauth.scope.billingRead",
+  "bookings.with_confirmation": "auth.oauth.scope.bookings",
+};
+
+export default function OAuthAuthorizePage() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  const { status, me, signOut } = useConsoleSession();
+  const [query] = useState(() => search);
+  const ready = status === "ready" && me !== null;
+  const consent = useOAuthConsent(ready ? query : null);
+  const decide = useOAuthDecision();
+  const switchTenant = useSwitchTenant();
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  // Signed out: the normal sign-in, which comes back to this exact request.
+  useEffect(() => {
+    if (status !== "signed_out") return;
+    const to = oauthSignInPath(query);
+    if (!to) return;
+    rememberOAuthConnect();
+    void navigate(to, { replace: true });
+  }, [status, query, navigate]);
+
+  const data = consent.data ?? null;
+  // The server's own redirect (an error for the app): followed at once, nothing to press.
+  const serverRedirect = data?.outcome === "redirect" ? followableRedirect(data.redirectUrl) : null;
+  useEffect(() => {
+    if (!serverRedirect) return;
+    forgetOAuthConnect();
+    window.location.assign(serverRedirect);
+  }, [serverRedirect]);
+
+  const view: OAuthPageView =
+    leaving || serverRedirect
+      ? "returning"
+      : status === "signed_out"
+        ? oauthSignInPath(query)
+          ? "sign_in"
+          : "invalid"
+        : !ready || consent.isPending
+          ? "loading"
+          : consent.isError
+            ? oauthErrorView(stableCodeOf(consent.error))
+            : data?.outcome === "closed"
+              ? "closed"
+              : data?.outcome === "consent"
+                ? "consent"
+                : "loading";
+
+  const kept = useMemo(() => keptScopes(data?.scopes ?? [], off), [data, off]);
+  const clientName = data?.client?.name ?? t("auth.oauth.thisApp");
+  const academies = (me?.memberships ?? []).map((m) => ({ id: m.tenant.id, label: m.tenant.name }));
+
+  async function answer(allow: boolean) {
+    setFailed(null);
+    if (allow && kept.length === 0) return setFailed(t("auth.oauth.chooseOne"));
+    try {
+      const { redirectUrl } = await decide.mutateAsync({
+        query,
+        allow,
+        ...(allow ? { scopes: kept } : {}),
+      });
+      const to = followableRedirect(redirectUrl);
+      if (!to) return setFailed(t("auth.oauth.error.failed"));
+      forgetOAuthConnect();
+      setLeaving(to);
+      window.location.assign(to);
+    } catch (e) {
+      const code = stableCodeOf(e);
+      setFailed(
+        code === "identity_oauth_scope_missing"
+          ? t("auth.oauth.chooseOne")
+          : code === "identity_oauth_off"
+            ? t("auth.oauth.closed.switchOff", { academy: data?.academy?.name ?? "" })
+            : t("auth.oauth.error.failed"),
+      );
+    }
+  }
+
+  async function changeAcademy(tenantId: string | null) {
+    if (!tenantId || tenantId === data?.academy?.id) return;
+    setFailed(null);
+    setOff(new Set());
+    try {
+      await switchTenant.mutateAsync({ tenantId });
+    } catch {
+      setFailed(t("auth.oauth.error.failed"));
+    }
+  }
+
+  async function anotherAccount() {
+    rememberOAuthConnect();
+    await signOut().catch(() => undefined);
+  }
+
+  const errorTitle = t("auth.oauth.error.title");
+  const errorBody =
+    view === "invalid"
+      ? t("auth.oauth.error.invalid")
+      : view === "unreachable"
+        ? t("auth.oauth.error.unreachable")
+        : view === "region"
+          ? t("auth.oauth.error.region")
+          : t("auth.oauth.error.failed");
+
+  return (
+    <AuthFrame context="signin" docTitle={t("auth.oauth.docTitle")}>
+      {view === "loading" || view === "sign_in" || view === "returning" ? (
+        <Card className="p-5" data-testid="oauth-authorize" data-view={view}>
+          <div className="flex items-center gap-3">
+            <Spinner size="sm" />
+            <p className="type-small" role="status">
+              {view === "returning"
+                ? t("auth.oauth.returning", { client: clientName })
+                : t("console.state.loading")}
+            </p>
+          </div>
+        </Card>
+      ) : view === "invalid" || view === "unreachable" || view === "region" || view === "failed" ? (
+        <StatePage
+          illustration="error"
+          level={1}
+          role="alert"
+          testId="oauth-authorize-error"
+          title={errorTitle}
+          body={errorBody}
+          actions={
+            view === "unreachable" || view === "failed" ? (
+              <Button variant="secondary" onPress={() => void consent.refetch()}>
+                {t("auth.oauth.tryAgain")}
+              </Button>
+            ) : null
+          }
+        />
+      ) : view === "closed" ? (
+        <StatePage
+          illustration="onboarding"
+          level={1}
+          testId="oauth-authorize-closed"
+          title={t("auth.oauth.title", { client: clientName })}
+          body={
+            data?.closedReason === "switch_off"
+              ? t("auth.oauth.closed.switchOff", { academy: data.academy?.name ?? "" })
+              : t("auth.oauth.closed.notOffered", { academy: data?.academy?.name ?? "" })
+          }
+          actions={
+            <Button
+              isPending={decide.isPending}
+              variant="secondary"
+              onPress={() => void answer(false)}
+            >
+              {t("auth.oauth.cancel")}
+            </Button>
+          }
+        />
+      ) : (
+        <Card className="space-y-5 p-5" data-testid="oauth-authorize" data-view="consent">
+          <div className="flex items-start gap-3">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-control bg-surface-secondary type-h3"
+            >
+              {clientName.trim().charAt(0).toUpperCase() || "?"}
+            </span>
+            <div className="min-w-0 space-y-1">
+              <h1 className="type-h3 text-pretty">
+                {t("auth.oauth.title", { client: clientName })}
+              </h1>
+              <p className="type-small text-muted text-pretty">
+                {data?.client?.domain ? (
+                  <>
+                    {t("auth.oauth.backTo")}{" "}
+                    <bdi className="font-semibold text-foreground" dir="ltr">
+                      {data.client.domain}
+                    </bdi>
+                  </>
+                ) : (
+                  t("auth.oauth.backToDevice")
+                )}
+              </p>
+            </div>
+          </div>
+
+          {data?.client?.kind === "dynamic" ? (
+            <Notice kind="warning">{t("auth.oauth.unreviewed")}</Notice>
+          ) : null}
+
+          <section aria-labelledby="oauth-where" className="space-y-2">
+            <h2 className="type-caption text-muted uppercase" id="oauth-where">
+              {t("auth.oauth.whereTitle")}
+            </h2>
+            {academies.length > 1 ? (
+              <SelectField
+                isDisabled={switchTenant.isPending || decide.isPending}
+                label={t("auth.oauth.academy")}
+                options={academies}
+                value={data?.academy?.id ?? null}
+                onChange={(id) => void changeAcademy(id)}
+              />
+            ) : (
+              <dl>
+                <dt className="type-caption text-muted">{t("auth.oauth.academy")}</dt>
+                <dd className="type-small font-semibold">{data?.academy?.name}</dd>
+              </dl>
+            )}
+          </section>
+
+          <section aria-labelledby="oauth-can" className="space-y-3">
+            <h2 className="type-caption text-muted uppercase" id="oauth-can">
+              {t("auth.oauth.canTitle")}
+            </h2>
+            <ul className="space-y-1">
+              {(data?.scopes ?? []).map((scope) => {
+                const key = SCOPE_LABEL[scope];
+                const label = key ? t(key) : scope;
+                return (
+                  <li key={scope} className="flex min-h-11 items-center">
+                    <Switch
+                      isDisabled={decide.isPending}
+                      isSelected={!off.has(scope)}
+                      onChange={(on) =>
+                        setOff((prev) => {
+                          const next = new Set(prev);
+                          if (on) next.delete(scope);
+                          else next.add(scope);
+                          return next;
+                        })
+                      }
+                    >
+                      <Switch.Content>
+                        <Switch.Control>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                        <Label className="type-small">{label}</Label>
+                      </Switch.Content>
+                    </Switch>
+                  </li>
+                );
+              })}
+            </ul>
+            <Notice icon={Shield} kind="info" title={t("auth.oauth.never")}>
+              {t("auth.oauth.neverMore")}
+            </Notice>
+          </section>
+
+          <dl className="flex items-start gap-2">
+            <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+            <div>
+              <dt className="sr-only">{t("auth.oauth.howLong")}</dt>
+              <dd className="type-small text-muted text-pretty">
+                {t("auth.oauth.howLongValue", { days: data?.expiresInDays ?? 90 })}
+              </dd>
+              {data?.replaces ? (
+                <dd className="type-small text-muted text-pretty">
+                  {t("auth.oauth.replaces", { client: clientName })}
+                </dd>
+              ) : null}
+            </div>
+          </dl>
+
+          <dl className="space-y-1">
+            <dt className="type-caption text-muted">{t("auth.oauth.account")}</dt>
+            <dd className="type-small font-semibold">
+              {`${me?.user.firstName ?? ""} ${me?.user.lastName ?? ""}`.trim()}
+            </dd>
+          </dl>
+
+          {failed ? (
+            <p className="type-small text-danger" role="alert">
+              {failed}
+            </p>
+          ) : null}
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              isDisabled={decide.isPending}
+              variant="secondary"
+              onPress={() => void answer(false)}
+            >
+              {t("auth.oauth.cancel")}
+            </Button>
+            <Button
+              data-testid="oauth-authorize-allow"
+              isDisabled={kept.length === 0}
+              isPending={decide.isPending}
+              onPress={() => void answer(true)}
+            >
+              {t("auth.oauth.allow")}
+              <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Button>
+          </div>
+          <Button
+            fullWidth
+            isDisabled={decide.isPending}
+            variant="ghost"
+            onPress={() => void anotherAccount()}
+          >
+            {t("auth.oauth.anotherAccount")}
+          </Button>
+        </Card>
+      )}
+    </AuthFrame>
+  );
+}

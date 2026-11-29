@@ -36,6 +36,7 @@ import type { MatchApi } from "../match";
 import type { MedicalApi } from "../medical";
 import type { MessagingApi } from "../messaging";
 import type { NotificationsApi } from "../notifications";
+import type { OAuthApi } from "../oauth";
 import type { OcrApi } from "../ocr";
 import type { OnboardingApi } from "../onboarding";
 import type { OpsWebsiteApi } from "../ops-website";
@@ -120,6 +121,7 @@ export interface AcademorixClient
     MedicalApi,
     MessagingApi,
     NotificationsApi,
+    OAuthApi,
     OcrApi,
     OnboardingApi,
     OpsWebsiteApi,
@@ -181,7 +183,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignInRealmApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceBoardApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OAuthApi", "OcrApi", "OnboardingApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignInRealmApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceBoardApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
@@ -860,6 +862,9 @@ export const CONTRACT_METHODS = {
   notificationsWorkflowRun: { part: "WorkflowsApi", service: "notifications", endpoint: "GET /notifications/workflow-runs/:id", encore: ["notifications.workflowRun"], idempotent: false, resource: null, sensitive: false },
   notificationsWorkflowRuns: { part: "WorkflowsApi", service: "notifications", endpoint: "GET /notifications/workflow-runs", encore: ["notifications.workflowRuns"], idempotent: false, resource: null, sensitive: false },
   notificationTemplateCopy: { part: "NotificationsApi", service: "notifications", endpoint: "GET /notifications/admin/templates/:key/:locale", encore: ["notifications.templateCopy"], idempotent: false, resource: null, sensitive: false },
+  oauthConsent: { part: "OAuthApi", service: "identity", endpoint: "POST /identity/oauth/consent", encore: ["identity.oauthConsent"], idempotent: false, resource: null, sensitive: false },
+  oauthDecision: { part: "OAuthApi", service: "identity", endpoint: "POST /identity/oauth/decision", encore: ["identity.oauthDecision"], idempotent: false, resource: null, sensitive: false },
+  oauthGrants: { part: "OAuthApi", service: "identity", endpoint: "GET /identity/oauth/grants", encore: ["identity.oauthGrants"], idempotent: false, resource: null, sensitive: false },
   ocrJob: { part: "OcrApi", service: "ocr", endpoint: "GET /ocr/jobs/:id", encore: ["ocr.getJob"], idempotent: false, resource: "ocr", sensitive: true },
   onboardingAnalytics: { part: "OnboardingApi", service: "onboarding", endpoint: "GET /onboarding/analytics", encore: ["onboarding.onboardingAnalytics"], idempotent: false, resource: null, sensitive: false },
   onboardingRun: { part: "OnboardingApi", service: "onboarding", endpoint: "GET /onboarding/runs/:runId", encore: ["onboarding.onboardingRun"], idempotent: false, resource: null, sensitive: false },
@@ -1171,6 +1176,7 @@ export const CONTRACT_METHODS = {
   revokeConnectorGrant: { part: "AssistantApi", service: "assistant", endpoint: "DELETE /assistant/connectors/grants/:id", encore: ["assistant.revokeConnectorGrant"], idempotent: false, resource: null, sensitive: false },
   revokeExtraAuthorization: { part: "SessionUnitsApi", service: "commerce", endpoint: "PUT /commerce/extras/authorizations/:id/revoke", encore: ["commerce.revokeExtraAuthorization"], idempotent: true, resource: null, sensitive: false },
   revokeFamilyInvite: { part: "FamilyInvitesApi", service: "people", endpoint: "PUT /people/invites/:id/revoke", encore: ["people.revokeFamilyInvite"], idempotent: true, resource: "invites", sensitive: false },
+  revokeOAuthGrant: { part: "OAuthApi", service: "identity", endpoint: "DELETE /identity/oauth/grants/:id", encore: ["identity.revokeOAuthGrant"], idempotent: true, resource: null, sensitive: false },
   revokePersonLink: { part: "PersonLinksApi", service: "person-registry", endpoint: "POST /person-registry/link-requests/:id/end + GET /person-registry/my-ids", encore: ["person_registry.endLinkRequest", "person_registry.myAcademorixIds"], idempotent: true, resource: null, sensitive: false },
   revokePickupPerson: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/pickup-people/:id/revoke", encore: ["safety.revokePickupPerson"], idempotent: true, resource: null, sensitive: false },
   revokeRecordQr: { part: "ActivityApi", service: "activity", endpoint: "PUT /records/qr-tokens/:id/revoke", encore: ["activity.revokeRecordQr"], idempotent: true, resource: null, sensitive: false },

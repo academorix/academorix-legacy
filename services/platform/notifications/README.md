@@ -133,6 +133,24 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
   messaging number (or none) is the messaging number's, as before, and an event naming any other number
   is dropped: the assistant number receives on the shared app before its id is set, and its messages
   must never reach the relay or its STOP the academies (F-AI-08).
+- **Assistant interactive messages, window and templates (ACA-2734).** Inside the 24-hour window the
+  assistant number sends text and interactive messages (up to 3 reply buttons, or a list of up to 10
+  rows), each checked against Meta's limits before it goes (`providers/whatsapp-interactive-message.ts`
+  `interactiveProblems`). A pressed reply button (`button_reply`), a picked row (`list_reply`) or a
+  template's quick-reply button reaches the adapter as `reply` (kind, reply id `ax.…`, title) with
+  `contextMessageId`; typed text never carries a reply, and STOP / START are read from typed text only.
+  Outside the window only the assistant's own Utility templates go (`whatsapp-assistant-templates.ts`:
+  `ax_assistant_answer_ready`, `ax_assistant_approval_waiting`, `ax_assistant_morning_brief` with the
+  date as `{{1}}`, each with one quick reply), and only when `whatsapp_templates` says Meta approved it
+  as UTILITY in the language: the reader's language, else English, else nothing. English and Arabic
+  are submitted first, then the other thirteen languages; `assistantTemplateSubmission` is the exact
+  `message_templates` body, submitted in the business account the catalogue syncs (the catalogue sync
+  stays behind `envConfig().whatsapp.templateSync`, so until it runs nothing is approved and nothing
+  goes outside the window). A template carries no name, record or contact: parameters are checked
+  (`templateParamProblem`) and a quick-reply payload must be an `ax.` reply id. `sendAssistantReply`
+  sends an answer's channel form as session messages while the window is open, else the template,
+  and reports how many messages wait for the person's reply. The fake (`fakeWhatsApp({ assistant,
+  templates })`, `fakeWhatsAppInbound`) covers all of it.
 - **Fallback (13.2, a durable workflow since BL 14.15).** A transactional WhatsApp send that
   returns `sent` starts a `message-fallback` run (`workflows.ts`, run id `msg-fallback:<delivery>`)
   in the same transaction. Its async `whatsapp-delivered` step waits up to 10 minutes for the

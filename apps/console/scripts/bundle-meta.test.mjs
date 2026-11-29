@@ -195,10 +195,13 @@ test("the plugin reads the stylesheets before Vite's generateBundle and writes t
 /* Whether the build was deploy-like: which listed public build variables it had, as booleans (gate fix). */
 
 const deployEnvFile = fileURLToPath(
-  new URL("../../../tools/ci/console-deploy-env.json", import.meta.url),
+  new URL(
+    "../../../packages/academorix/cli/src/config/ci/console-deploy-env.json",
+    import.meta.url,
+  ),
 );
 
-test("the names come from tools/ci/console-deploy-env.json (build and notSet), names only", () => {
+test("the names come from packages/academorix/cli/src/config/ci/console-deploy-env.json (build and notSet), names only", () => {
   const names = deployEnvNames(deployEnvFile);
   const list = JSON.parse(readFileSync(deployEnvFile, "utf8"));
   assert.deepEqual(names, [...new Set([...Object.keys(list.build), ...list.notSet])].sort());

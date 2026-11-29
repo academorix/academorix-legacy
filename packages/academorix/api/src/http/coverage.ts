@@ -4,7 +4,7 @@ import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes } from "./routes";
 /*
  * Which contract methods the HTTP adapter serves from Encore and which are not available.
  * Derived from `HTTP_ROUTES` — nothing to keep in sync by hand
- * (`pnpm api:coverage --markdown` prints the table).
+ * (`pnpm academorix api coverage --markdown` prints the table).
  */
 
 /**

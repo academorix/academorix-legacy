@@ -6,7 +6,7 @@
 //   SHOPIFY_API_KEY      the app's client id   (Partner dashboard, the app, Settings)
 //   SHOPIFY_API_SECRET   the app's client secret (same page)
 // Both live in Infisical (/apps/shopify-app, env staging or prod) and reach the Worker with
-// `bash tools/scripts/secrets/sync-shopify-app.sh <staging|prod>`. The Worker answers 503 and
+// `node packages/academorix/cli/bin/academorix.mjs secrets sync-shopify-app <staging|prod>`. The Worker answers 503 and
 // names whichever one is missing (GET /health shows the names, never a value).
 //
 // One public variable: ACADEMORIX_API_URL, the API of the environment this Worker belongs to

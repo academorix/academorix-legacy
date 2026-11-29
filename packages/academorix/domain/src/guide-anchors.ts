@@ -5,7 +5,7 @@ import type { UiApp, UiDrawerKind, UiRouteId } from "./ui-routes";
  * the shared wrappers (`guideId="invoices.sendReminder"` on the console's Button / page header /
  * drawer header / tabs / table rows / fields; `guideId` → `testID` / `nativeID` on mobile). The
  * Sidekick never reads the page's markup: it composes guides from the manifest that
- * `tools/scripts/guide-anchors-gen.mjs` builds from these definitions, the anchors it finds in
+ * `packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs` builds from these definitions, the anchors it finds in
  * the apps' code and the route registry (`generated/guide-manifest.ts`). An anchor defined here
  * but placed in no app is left out of the manifest, so no guide can point at it; an anchor placed
  * in code but not defined here fails the generator.

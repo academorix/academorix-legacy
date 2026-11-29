@@ -64,7 +64,7 @@ const footerField = (
 
 /*
  * tenancy's settings (spec 049 Definitions File — data only, never an Encore primitive; the
- * Settings Service and `pnpm settings:gen` import it).
+ * Settings Service and `pnpm academorix gen settings` import it).
  *
  * `units.system` (X.46, Settings → General → Units): how measured distances and speeds read
  * across the console (wearable sessions, team load). Values are stored in SI units everywhere;

@@ -11,7 +11,7 @@ import { OWN_LOGIN_MIN_AGE_FLOOR } from "./self-access";
 
 /*
  * Profile privacy and the minor own-login age (spec 057 V.26) as spec 049 keys: data only (the
- * Settings Service's registry and `pnpm settings:gen` import it).
+ * Settings Service's registry and `pnpm academorix gen settings` import it).
  *
  * Seasonal avatar themes (docs/standards/ui.md, "Avatars"): whether the academy's avatars wear a
  * theme in its date window, which themes apply, and the founding day for the anniversary theme.

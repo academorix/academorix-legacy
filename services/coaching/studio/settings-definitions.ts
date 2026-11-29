@@ -2,7 +2,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * studio's settings (spec 049 Definitions File — data only; the Settings Service's registry and
- * `pnpm settings:gen` import it).
+ * `pnpm academorix gen settings` import it).
  *
  *   studio.eventMaps.retentionMonths  how long tagged shot / event map events (performance data
  *                                     of a minor) are kept; the daily sweep in `retention.ts`

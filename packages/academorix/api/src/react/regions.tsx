@@ -3,7 +3,7 @@ import { endpointKeys } from "../generated/query-keys";
 /*
  * Regions (the scope tree's region level). Writes also refresh "tenancy" (paths move).
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/regions.ts` (`pnpm gen:hooks`); this
+ * Generated (row 14.4): the hooks come from `generated/hooks/regions.ts` (`pnpm academorix gen hooks`); this
  * file keeps the names screens import. A branch's billing region decides what new invoices are
  * priced and taxed in.
  */

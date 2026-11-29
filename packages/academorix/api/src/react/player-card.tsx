@@ -11,7 +11,7 @@ import { useFileDownloadUrl } from "./files";
  * Every write refreshes "playerCard": a settings change touches every athlete's extras
  * (numbersHidden depends on it), a special card, photo or avatar the athlete's own.
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/player-card.ts` (`pnpm gen:hooks`);
+ * Generated (row 14.4): the hooks come from `generated/hooks/player-card.ts` (`pnpm academorix gen hooks`);
  * this file keeps the names screens import. `useSavePlayerCardSettings` takes `{ settings }`;
  * `useCreateCardAvatar` makes (or remakes) the stylised avatar from a clean `card_photo` the
  * caller uploaded (`useFileUpload`).

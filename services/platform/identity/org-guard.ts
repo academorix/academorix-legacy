@@ -15,7 +15,7 @@ import { caller } from "../../lib/authz";
  *   permission_denied  the caller's role and reach may not take `action` (`orgMayTake`).
  *
  * `requireOrgPermission(id, action)` is proven by the action catalogue like tenancy's
- * (tools/scripts/lib/org-guard-facts.mjs, ORG_GUARDS): awaited as the handler's first statement,
+ * (packages/academorix/cli/src/core/api/org-guard-facts.function.mjs, ORG_GUARDS): awaited as the handler's first statement,
  * the action a string literal, it declares the organization permission `org:<action>`.
  */
 

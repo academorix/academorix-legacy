@@ -12,7 +12,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { activeDebt } from "../../../tools/ci/temporary-debts.mjs";
+import { activeDebt } from "../../../packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs";
 
 import { ALLOW_LIST, countTree, isAllowListed } from "./radius-codemod.mjs";
 
@@ -49,7 +49,7 @@ const ALLOW_ENTRIES = 11;
 const ALLOW_FILES = 18;
 const PILLS = 54;
 const ARBITRARY_RADII = 1;
-// Temporary, dated allowances (tools/ci/temporary-debts.json: owner console-revamp, restore by 15 Dec 2026);
+// Temporary, dated allowances (packages/academorix/cli/src/config/check/temporary-debts.json: owner console-revamp, restore by 15 Dec 2026);
 // past the date, or without a valid entry, the ceilings above apply again.
 const PILLS_NOW = activeDebt("console.rounded-full")?.allow.ceiling ?? PILLS;
 

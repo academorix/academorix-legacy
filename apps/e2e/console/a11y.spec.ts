@@ -8,7 +8,7 @@ import { expect, test } from "../support/console-test";
  * moderate / minor stay report-only. Set A11Y_REPORT_ONLY=1 to run without failing.
  *
  * Part of mission: Zero critical accessibility violations.
- * Run: pnpm e2e:console
+ * Run: pnpm academorix e2e console
  */
 const REPORT_ONLY = process.env.A11Y_REPORT_ONLY === "1";
 

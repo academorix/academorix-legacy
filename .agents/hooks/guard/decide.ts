@@ -44,7 +44,7 @@ export function isSecretPath(p: string): boolean {
 export function decidePath(path: string): Decision {
   return isSecretPath(path)
     ? deny(
-        `${path} holds secret values and is never read or written by an agent. Names only: node tools/scripts/secrets/doctor.mjs.`,
+        `${path} holds secret values and is never read or written by an agent. Names only: node packages/academorix/cli/bin/academorix.mjs secrets doctor.`,
       )
     : ALLOW;
 }
@@ -114,7 +114,7 @@ function denySub(sub: string, cwd: string, ctx: ShellContext): Decision {
   for (const t of tokens(scan))
     if (isSecretPath(t))
       return deny(
-        `${t} holds secret values; never read, copy or print it. Names only: node tools/scripts/secrets/doctor.mjs.`,
+        `${t} holds secret values; never read, copy or print it. Names only: node packages/academorix/cli/bin/academorix.mjs secrets doctor.`,
       );
 
   if (
@@ -167,8 +167,8 @@ function denySub(sub: string, cwd: string, ctx: ShellContext): Decision {
       return deny(
         "`sync.sh --apply` writes real secrets; owner-run only. The dry run (no --apply) is allowed.",
       );
-    if (/(^|\/)tools\/bots\/register\.sh$/.test(t))
-      return deny("tools/bots/register.sh registers bots with real credentials; owner-run only.");
+    if (/(^|\/)packages\/academorix\/cli\/src\/scripts\/bots\/register\.sh$/.test(t))
+      return deny("packages/academorix/cli/src/scripts/bots/register.sh registers bots with real credentials; owner-run only.");
   }
   if (cmd === "ci-box" && args.includes("put-env"))
     return deny("`ci-box put-env` copies a token to the boxes; owner-run only.");
@@ -178,7 +178,7 @@ function denySub(sub: string, cwd: string, ctx: ShellContext): Decision {
     const rel = ctx.repoRoot ? posix.relative(ctx.repoRoot, cwd) : undefined;
     if (rel === "" || (rel === undefined && !cwd.endsWith("/apps/mobile")))
       return deny(
-        "`eas build/submit` from the repo root makes stray app.json/eas.json and builds the wrong project. EAS runs only from apps/mobile, by the owner (it costs money): `pnpm mobile:build` asks first.",
+        "`eas build/submit` from the repo root makes stray app.json/eas.json and builds the wrong project. EAS runs only from apps/mobile, by the owner (it costs money): `pnpm academorix mobile build` asks first.",
       );
   }
 

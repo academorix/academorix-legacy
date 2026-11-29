@@ -12,8 +12,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { athletesCsv } from "../../../tools/scripts/oryx-import-rehearsal.mjs";
-import { parseCsv, prepare } from "../../../tools/scripts/oryx-prepare-athletes.mjs";
+import { athletesCsv } from "../../../packages/academorix/cli/src/scripts/deploy/oryx-import-rehearsal.script.mjs";
+import {
+  parseCsv,
+  prepare,
+} from "../../../packages/academorix/cli/src/scripts/deploy/oryx-prepare-athletes.script.mjs";
 import {
   autoMap,
   isAutoMapping,

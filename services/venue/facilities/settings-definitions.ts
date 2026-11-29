@@ -2,7 +2,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Facility settings (spec 049 task 9, row 2.8) as Settings Service keys: data only (the
- * Settings Service's registry and `pnpm settings:gen` import it). They replace the former
+ * Settings Service's registry and `pnpm academorix gen settings` import it). They replace the former
  * `facility_settings` row; facilities reads them with `settings.tenantValuesInternal` and the
  * Facilities page saves them through `PUT /facilities/settings` (./settings.ts).
  */

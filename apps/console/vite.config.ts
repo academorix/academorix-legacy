@@ -328,7 +328,7 @@ function apiPolicy(env: Record<string, string>) {
 /**
  * One copy of tailwind-variants (ACA-1974: two copies shipped ~110 KB raw of the same variant engine):
  * every import, from HeroUI, HeroUI Pro and Stackra alike, resolves to the console's own catalog copy.
- * That copy is held at 3.x (pnpm-workspace.yaml, guarded by pnpm tailwind-variants:check): HeroUI Pro
+ * That copy is held at 3.x (pnpm-workspace.yaml, guarded by pnpm academorix check tailwind-variants): HeroUI Pro
  * passes a custom twMergeConfig when its text-shimmer loads, which 4.x throws on, so the Assistant
  * never opened while this alias followed @heroui/react 3.2.8's own pinned 4.0.2 (ACA-2378). HeroUI
  * 3.2.8 uses only tv, cn and cx, which 3.3.1 has. The console itself imports none. Returns undefined
@@ -421,7 +421,7 @@ export default defineConfig(({ mode }) => {
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       // After catalogParts: it reads the English module as catalogParts leaves it.
       indexedCatalogs(devTools),
-      // Which chunks are one language's strings, for tools/ci/console-bundle-budget.mjs (never deployed),
+      // Which chunks are one language's strings, for packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs (never deployed),
       // and which of the deploy's public build variables this build had (booleans only; the budget fails
       // a keyless measurement in CI). The list is read for its NAMES only: the build never fills a value.
       bundleMeta(
@@ -429,7 +429,12 @@ export default defineConfig(({ mode }) => {
         buildRecord(
           viteEnv,
           deployEnvNames(
-            fileURLToPath(new URL("../../tools/ci/console-deploy-env.json", import.meta.url)),
+            fileURLToPath(
+              new URL(
+                "../../packages/academorix/cli/src/config/ci/console-deploy-env.json",
+                import.meta.url,
+              ),
+            ),
           ),
         ),
       ),

@@ -7,7 +7,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * support's settings (spec 049 Definitions File — data and pure validators only, never an Encore
- * primitive; the Settings Service and `pnpm settings:gen` import it). Read at runtime through
+ * primitive; the Settings Service and `pnpm academorix gen settings` import it). Read at runtime through
  * `./settings-read.ts` (the Effective Values for the caller's academy).
  *
  *   support.chat.provider    which support chat the apps load: none | intercom | chatwoot (operator,

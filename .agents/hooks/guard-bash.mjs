@@ -32,7 +32,7 @@ const rules = [
   },
   {
     rx: /(?:^|[|;&\s])(cat|less|more|head|tail|bat|sed|awk|grep)\b[^|;&\n]*\s(?:\.\/)?\.env(?:\s|$)/m,
-    why: "Secrets guard: .env holds live tokens and is never read into the transcript. To learn which keys exist, run `node tools/scripts/secrets/doctor.mjs` (names only) or read .env.example.",
+    why: "Secrets guard: .env holds live tokens and is never read into the transcript. To learn which keys exist, run `node packages/academorix/cli/bin/academorix.mjs secrets doctor` (names only) or read .env.example.",
   },
   {
     rx: /(?:^|[|;&\s])(cat|less|more|head|tail|bat|sed|awk|grep)\b[^|;&\n]*\s(?:\.\/)?\.dev\.vars(?:\s|$)/m,
@@ -79,7 +79,7 @@ const rules = [
   },
   {
     rx: /\bchangeset\s+version\b/,
-    why: "`changeset version` runs in CI (release:version-mr). Locally, add a changeset with `pnpm changeset`; the version bump is the MR's job.",
+    why: "`changeset version` runs in CI (release:version-mr). Locally, add a changeset with `pnpm academorix release changeset`; the version bump is the MR's job.",
   },
 ];
 

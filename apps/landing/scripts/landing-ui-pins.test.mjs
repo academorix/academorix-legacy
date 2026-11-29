@@ -30,7 +30,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(WEB, "../..");

@@ -9,7 +9,7 @@ import { BOT_CHECK_MODES, DEFAULT_BOT_CHECK } from "./bot-check.function";
 
 /*
  * Forms settings (spec 049 Definitions File: data and pure validators only; the Settings
- * Service registry and `pnpm settings:gen` import it).
+ * Service registry and `pnpm academorix gen settings` import it).
  *
  * `sites.forms.botCheck` (SITE-T35, ACA-1059, CTO decision 2026-11-26; ADR 0021 amendment of that
  * date): how an academy website form tells people from bots. `first-party` is the default and keeps

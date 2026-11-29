@@ -4,7 +4,7 @@
  * (the light / dark preference stays), the inline academy variables and the theme hash leave
  * :root, and the Academorix baseline is applied again. Also the storage `clearAll` it rests on.
  */
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

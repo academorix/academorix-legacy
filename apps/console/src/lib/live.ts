@@ -19,7 +19,7 @@ import { currentCustomDomainHint } from "./workspace-host";
  *                                        (http://localhost:4000, `encore run`)
  *   VITE_APP_ENV=staging | production    VITE_API_URL (required)
  *   VITE_API_SERVICES=all                optional: which mapped services are switched on
- *                                        (default: all but the person registry — `pnpm api:coverage`)
+ *                                        (default: all but the person registry — `pnpm academorix api coverage`)
  *
  * Auth is Better Auth's HttpOnly session cookie (`credentials: "include"`): the page never holds
  * a token. A method without an endpoint (or of a switched-off service) answers "not available".

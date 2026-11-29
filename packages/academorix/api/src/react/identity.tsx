@@ -5,7 +5,7 @@ import { useEndpointMutation } from "./endpoint-hooks";
  * Identity hooks — account deletion (App Store guideline 5.1.1(v)), step-up (row 7.10), the
  * member's own profile (spec 057 V.35) and their data export (spec 057 V.30).
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/identity.ts` (`pnpm gen:hooks`); this
+ * Generated (row 14.4): the hooks come from `generated/hooks/identity.ts` (`pnpm academorix gen hooks`); this
  * file keeps the names screens import.
  *
  *   useRequestAccountDeletion   sets `deletion_requested_at = now()`, revokes all sessions and

@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { buildAcknowledgement, pageLocale, PAGE_LOCALE_HEADER } =
   await import("../lib/forms/acknowledge.ts");

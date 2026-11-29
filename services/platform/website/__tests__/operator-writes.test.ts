@@ -7,7 +7,7 @@ import { outcome, websiteWorld, type WebsiteWorld } from "../test-world";
 
 /*
  * ACA-2006: the website's exposed writes are Ops roster writes, listed under "operator" in
- * tools/scripts/data/write-permissions.json (operators hold no academy grant, so no academy
+ * .generated/write-permissions.json (operators hold no academy grant, so no academy
  * permission can name them). This pins the gate that entry relies on: every write answers
  * `not_found` to a member who is not an operator (an academy owner or admin included), and every
  * write but the redirect preview answers `not_found` to an operator without the `website`

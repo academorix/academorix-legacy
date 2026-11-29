@@ -12,7 +12,7 @@ import {
 } from "../contracts/testing/test-world";
 
 /*
- * ACA-2006: support's Ops writes are listed under "operator" in tools/scripts/data/write-permissions.json
+ * ACA-2006: support's Ops writes are listed under "operator" in .generated/write-permissions.json
  * (operators hold no academy grant, so no academy permission can name them). This pins the gate those
  * entries rely on: every write answers `not_found` to an academy owner or admin who is not an operator,
  * and every write that names a roster capability answers `not_found` to an operator without it. The

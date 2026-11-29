@@ -57,7 +57,7 @@ import { PLATFORM_TOURS_SEED } from "./generated/platform-tours-seed";
  * Impersonation Middleware lets an operator outside a support session through (they answer `not_found`
  * to everyone who is not an operator, and nothing here reads an academy's data).
  *
- * The code (`generated/platform-tours-seed.ts`, from `pnpm tours:seed:gen`) is the SEED and the
+ * The code (`generated/platform-tours-seed.ts`, from `pnpm academorix gen tours-seed`) is the SEED and the
  * FALLBACK, so a screen is never empty. A save checks the tour (`validatePlatformTour`), the picture
  * against the brand illustration set (shapes only, never words), the spotlight against the guide map
  * and the audience against the app's roles.

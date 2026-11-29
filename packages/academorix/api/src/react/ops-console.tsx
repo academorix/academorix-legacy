@@ -9,7 +9,7 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  * Ops console hooks (ACA-505): the operator ticket inbox, release policy, the operator roster,
  * the operator trail and technical ops (jobs / dead letters).
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/ops-console.ts` (`pnpm gen:hooks`);
+ * Generated (row 14.4): the hooks come from `generated/hooks/ops-console.ts` (`pnpm academorix gen hooks`);
  * this file keeps the names screens import. Writes refresh what they change and the trail; a
  * ticket or roster change also refreshes `support`, where the session's capabilities live.
  * Ticket threads are member free text: `sensitive`, so never kept once unused.

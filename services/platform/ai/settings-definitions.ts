@@ -3,7 +3,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Academorix AI switches (row 2.8) as spec 049 keys: data only (the Settings Service's registry and
- * `pnpm settings:gen` import it). They replace ai's former `ai_settings` table. The engine stays off
+ * `pnpm academorix gen settings` import it). They replace ai's former `ai_settings` table. The engine stays off
  * until an admin turns it on; `ai.monthlyCap` is calls per calendar month, -1 = no academy cap.
  *
  * `ai.credits.memberCap` (ADR 0038 §6): AI credits each member may use per calendar month in this

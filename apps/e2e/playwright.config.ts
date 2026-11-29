@@ -31,9 +31,9 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
  *                 (E2E_ONLY=journeys). See docs/runbooks/TESTING.md.
  *
  * api            (api-setup + api) the HTTP API on its own — no browser, no servers started here:
- *                 `encore run` (:4000, seeded) must already be up (tools/scripts/api-e2e.sh does
+ *                 `encore run` (:4000, seeded) must already be up (packages/academorix/cli/src/scripts/api/api-e2e.sh does
  *                 that). Inventory sweeps + scenarios in apps/e2e/api; findings land in
- *                 apps/e2e/api/report/FINDINGS.md. Run: `pnpm api:e2e` (E2E_ONLY=api).
+ *                 apps/e2e/api/report/FINDINGS.md. Run: `pnpm academorix api e2e` (E2E_ONLY=api).
  *
  * Ports 3100 / 3200 belong to the developers' dev servers — never used by the fixture projects.
  */
@@ -111,7 +111,7 @@ const landingServer = {
   },
 };
 
-/** The live-backend projects exist only when asked for (E2E_ONLY=journeys), so `pnpm e2e` is unchanged. */
+/** The live-backend projects exist only when asked for (E2E_ONLY=journeys), so `pnpm academorix e2e all` is unchanged. */
 const journeyProjects: Project[] = [
   {
     name: "journeys-setup",
@@ -133,7 +133,7 @@ const journeyProjects: Project[] = [
   },
 ];
 
-/** The API projects exist only when asked for (E2E_ONLY=api), so `pnpm e2e` is unchanged. */
+/** The API projects exist only when asked for (E2E_ONLY=api), so `pnpm academorix e2e all` is unchanged. */
 const apiProjects: Project[] = [
   {
     name: "api-setup",
@@ -174,7 +174,7 @@ const mobileContractProjects: Project[] = [
 ];
 
 /**
- * The pilot projects exist only when asked for (E2E_ONLY=pilot; tools/scripts/full-checks.sh pilot,
+ * The pilot projects exist only when asked for (E2E_ONLY=pilot; packages/academorix/cli/src/scripts/ci/full-checks.sh pilot,
  * full-checks.yml): `encore run` (:4000, seeded) must already be up. "pilot" is the people import
  * through the console (a fresh build, started below, owner persona from console-setup); "pilot-api"
  * reads the family billing view without a browser.

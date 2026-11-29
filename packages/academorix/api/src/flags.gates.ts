@@ -3,8 +3,8 @@ import type { ModuleKey } from "./flags";
 // Where the server refuses each module of MODULE_FLAGS while it is off (ACA-2583).
 //
 // A module the clients hide must be refused by the server too, or a member reaches it with a
-// direct call. One row per module key, in flags.ts order; `pnpm modules:gates:check`
-// (tools/scripts/module-gates.mjs) reads this file and the service sources and checks both ways:
+// direct call. One row per module key, in flags.ts order; `pnpm academorix check module-gates`
+// (packages/academorix/cli/src/scripts/check/module-gates.script.mjs) reads this file and the service sources and checks both ways:
 // every module has a row, every row names a module, every path of a gated row exists and holds
 // exposed endpoints, EVERY exposed endpoint in a `server` row's paths (a new file under a listed
 // directory included) calls the gate for that key or is listed in the row's `open`, and every gate

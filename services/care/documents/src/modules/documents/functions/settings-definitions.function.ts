@@ -8,7 +8,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * The documents service's settings (spec 049): data and pure validators only (the Settings
- * Service's registry and `pnpm settings:gen` import it).
+ * Service's registry and `pnpm academorix gen settings` import it).
  *
  * `documentExpiry.reminderDays` (ACA-1867, hardcoded-scan move 9a): the days before a document
  * record expires on which its guardians are reminded, `0` for the day it expires. The code's days

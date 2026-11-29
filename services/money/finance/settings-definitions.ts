@@ -3,7 +3,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Expenses and payroll settings (spec 049 task 9, row 2.8) as Settings Service keys: data only
- * (the Settings Service's registry and `pnpm settings:gen` import it). They replace the former
+ * (the Settings Service's registry and `pnpm academorix gen settings` import it). They replace the former
  * `finance_settings` row; finance reads them with `settings.tenantValuesInternal` and writes them
  * through `PATCH /finance/settings` (./settings.ts), which keeps the expenses.manage check, the
  * validation and the finance audit entry. `operatorOnly` closes the generic `PUT /settings/values`

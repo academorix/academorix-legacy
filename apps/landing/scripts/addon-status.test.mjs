@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const P = "../lib/marketing/content/docs/land";
 const { ADD_ONS } = await import("../../../packages/academorix/domain/src/pricing-catalogue.ts");

@@ -9,7 +9,7 @@
  *      (sha256 of render("1.0") equals the production hashes, pinned here and in `ARCHIVED`, and a
  *      one-byte change to a v1.0 source, on a temporary copy, fails the check);
  *   1. the sources match their SHA256SUMS and the generated modules are current
- *      (`node tools/scripts/legal-v1.mjs --check`);
+ *      (`node packages/academorix/cli/bin/academorix.mjs gen legal --check`);
  *   2. each document, as the landing serves it from the local snapshot (`SANITY_DISABLED=1`: the
  *      English snapshot document, and its Arabic draft by the dictionary, exactly what the loader's
  *      `untranslated` returns), reads as the `.md` once Markdown syntax is stripped: same lines,
@@ -40,7 +40,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 import { COMPANY_NAME, UNREGISTERED_NAME } from "./company-name-rule.mjs";
 import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
@@ -48,7 +48,7 @@ import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const C = "../lib/marketing/content";
 const { render, check, srcOf, OUT_EN, OUT_AR, SLUGS, VERSIONS, CURRENT, ARCHIVED } =
-  await import("../../../tools/scripts/legal-v1.mjs");
+  await import("../../../packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs");
 const { LEGAL_DOCUMENTS, LEGAL_VERSION, documentsInForce } =
   await import("../../../packages/academorix/domain/src/requirements.ts");
 const { LOCAL_DOCS } = await import(`${C}/local.ts`);
@@ -90,11 +90,13 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
   try {
     mkdirSync(join(dir, "tools/scripts"), { recursive: true });
     copyFileSync(
-      resolve(ROOT, "tools/scripts/legal-v1.mjs"),
-      join(dir, "tools/scripts/legal-v1.mjs"),
+      resolve(ROOT, "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"),
+      join(dir, "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"),
     );
     cpSync(srcOf("1.0"), join(dir, "docs/policies/legal/v1.0"), { recursive: true });
-    const copy = await import(pathToFileURL(join(dir, "tools/scripts/legal-v1.mjs")).href);
+    const copy = await import(
+      pathToFileURL(join(dir, "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs")).href
+    );
     assert.deepEqual(copy.ARCHIVED["1.0"], PRODUCTION_V1_0);
     const untouched = copy.render("1.0");
     assert.equal(sha256(untouched[copy.OUT_EN]), PRODUCTION_V1_0.en, "the copy renders as v1.0");
@@ -148,17 +150,26 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
 });
 
 test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-checks.yml on train/**)", () => {
-  const sh = readFileSync(resolve(ROOT, "tools/scripts/full-checks.sh"), "utf8");
+  const sh = readFileSync(
+    resolve(ROOT, "packages/academorix/cli/src/scripts/ci/full-checks.sh"),
+    "utf8",
+  );
   const start = sh.indexOf("static_checks() {");
   const body = sh.slice(start, sh.indexOf("\n}", start));
-  // Through `pnpm legal:check`, which is exactly `node tools/scripts/legal-v1.mjs --check`.
-  assert.match(body, /^\s*run "legal:check" pnpm legal:check$/m);
+  // Through `pnpm academorix gen legal --check`, which is exactly `node packages/academorix/cli/bin/academorix.mjs gen legal --check`.
+  assert.match(body, /^\s*run "legal:check" pnpm academorix gen legal --check$/m);
   const { scripts } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
-  assert.equal(scripts["legal:check"], "node tools/scripts/legal-v1.mjs --check");
-  assert.equal(scripts["legal:gen"], "node tools/scripts/legal-v1.mjs");
+  assert.equal(
+    scripts["legal:check"],
+    "node packages/academorix/cli/bin/academorix.mjs gen legal --check",
+  );
+  assert.equal(scripts["legal:gen"], "node packages/academorix/cli/bin/academorix.mjs gen legal");
   const yml = readFileSync(resolve(ROOT, ".github/workflows/full-checks.yml"), "utf8");
   assert.match(yml, /branches: \[[^\]]*"train\/\*\*"[^\]]*\]/);
-  assert.match(yml, /run: bash tools\/scripts\/full-checks\.sh static$/m);
+  assert.match(
+    yml,
+    /run: node packages\/academorix\/cli\/bin\/academorix\.mjs ci full-checks static$/m,
+  );
 });
 
 test("v1.0.1 is current: the version the domain records and the site serves", () => {
@@ -211,7 +222,11 @@ test("v1.0.1 changes only the company's registered name, and its CHANGES says so
 test("the sources match SHA256SUMS and the generated modules are current", () => {
   const out = render();
   for (const f of [OUT_EN, OUT_AR])
-    assert.equal(readFileSync(f, "utf8"), out[f], `stale: run node tools/scripts/legal-v1.mjs`);
+    assert.equal(
+      readFileSync(f, "utf8"),
+      out[f],
+      `stale: run node packages/academorix/cli/bin/academorix.mjs gen legal`,
+    );
 });
 
 for (const slug of SLUGS) {

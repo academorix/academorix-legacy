@@ -4,7 +4,7 @@
 #
 #   backend.sh start         unlink the app, start `encore run` in the background, wait for GET /health
 #   backend.sh seed          load the demo world (15-30 minutes: start the run, poll its status, no long
-#                            request; tools/scripts/seed-world.sh) and print its steps, coverage and duration
+#                            request; node packages/academorix/cli/bin/academorix.mjs deploy seed-world) and print its steps, coverage and duration
 #   backend.sh dump DIR      write every database's rows to DIR (one custom-format file per database)
 #   backend.sh restore DIR   replace the rows of a freshly started backend with the dump (about a minute);
 #                            exit 3 = nothing to restore (the caller fails; a row never seeds by itself)
@@ -206,13 +206,13 @@ cmd_seed() {
   # The full demo world every service holds (what staging gets, what `pnpm seed:dev` loads); the
   # older /dev/seed fills tenancy and identity only, so personas were missing and the console shell
   # never opened. It takes 15-30 minutes, longer than one request may stay open (curl exit 52,
-  # an empty reply at about 600 s, with the backend still seeding), so tools/scripts/seed-world.sh
+  # an empty reply at about 600 s, with the backend still seeding), so packages/academorix/cli/src/scripts/deploy/seed-world.sh
   # starts the run (POST /dev/seed-world/start) and polls its status. It prints the seed's
   # duration and keeps it, with every step's seconds, in $TMP/seed-world-duration.json (the
   # workflow uploads it); the password goes on stdin, never into an argument.
   out="$TMP/seed-world.json"
   if ! API_URL="$API_URL" SEED_RESULT_OUT="$out" SEED_DURATION_OUT="$TMP/seed-world-duration.json" \
-    bash "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/tools/scripts/seed-world.sh"; then
+    bash "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/packages/academorix/cli/src/scripts/deploy/seed-world.sh"; then
     tail -n 60 "$LOG"
     return 1
   fi

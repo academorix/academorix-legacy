@@ -4,7 +4,7 @@
  * production (worker/dev-tools-proxy.ts, wrangler.jsonc). The Worker verifies that token itself
  * first (worker/access-jwt.ts) and refuses with 404 `not_found` when it can't; tokens here are
  * signed with a key made in the test (access-jwt-fixture.mjs). The Access AUD is never in
- * wrangler.jsonc: the deploy passes it from Infisical /ci (tools/scripts/deploy-frontends.sh). */
+ * wrangler.jsonc: the deploy passes it from Infisical /ci (packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh). */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
@@ -330,7 +330,10 @@ test("wrangler.jsonc sets CF_ACCESS_AUD nowhere: the deploy passes it from Infis
 
 test("deploy-frontends.sh: the console's CF_ACCESS_AUD comes from /ci, on staging only", () => {
   const script = readFileSync(
-    new URL("../../../tools/scripts/deploy-frontends.sh", import.meta.url),
+    new URL(
+      "../../../packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
+      import.meta.url,
+    ),
     "utf8",
   );
   // An optional /ci key on staging only, so --ensure-keys creates it as __unset__ like the others.

@@ -7,7 +7,7 @@ import { authAs, grant, idem, testSlug } from "../../../lib/testing";
 
 /*
  * ACA-2006: identity's self-service writes are listed under "own" in
- * tools/scripts/data/write-permissions.json: the subject is always the caller, so no staff permission
+ * .generated/write-permissions.json: the subject is always the caller, so no staff permission
  * names them. This pins the two whose request names something other than the caller's own record:
  * switching to an academy the caller does not belong to answers not_found, and an invitation token the
  * caller's own verified address does not match is refused. The callers' own paths stay covered by the

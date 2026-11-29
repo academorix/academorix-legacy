@@ -2,7 +2,7 @@
  * The add-on manifest: only the decisions a person writes (ADR 0049 section 1, narrowed by ADR 0053
  * section 1). The facts about an add-on's code (permissions used, topics in and out, tables, file
  * purposes, cache keyspaces) are read from source into `docs/api/addons.json` by
- * `tools/scripts/addon-facts.mjs`, so they are not repeated here and cannot drift.
+ * `packages/academorix/cli/src/scripts/gen/addon-facts.script.mjs`, so they are not repeated here and cannot drift.
  *
  * Price, plan inclusion and launch state stay in the catalogue (`pricing-catalogue.ts`). The two
  * values that are in both places on purpose, `minimumPlan` and `onDowngrade.billing`, are compared

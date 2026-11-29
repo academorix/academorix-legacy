@@ -3,7 +3,7 @@
  * (operator; the roster capability `website` writes) and the public reads the marketing site uses.
  * Not to be confused with `./website` (the academy website builder).
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/website.ts` (`pnpm gen:hooks`); this
+ * Generated (row 14.4): the hooks come from `generated/hooks/website.ts` (`pnpm academorix gen hooks`); this
  * file keeps the names screens import. Writes carry their idempotency key and refresh what they
  * change, the operator trail and the public reads. Approving, pausing, ending, scheduling and
  * setting a status or provider need a fresh second factor and a reason (10-500): a refusal

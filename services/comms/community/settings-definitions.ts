@@ -2,7 +2,7 @@ import { defineSettings, type SettingSpec } from "@academorix/settings";
 
 /*
  * Academy community (spec 055) as spec 049 keys: data only (the Settings Service's registry and
- * `pnpm settings:gen` import it). Every default is the safe one: staff post, under-18s are held
+ * `pnpm academorix gen settings` import it). Every default is the safe one: staff post, under-18s are held
  * and can't comment, the report threshold and the filter are on. Read at runtime through
  * `./settings-read.ts` and turned into `CommunitySettings` by `@academorix/domain`.
  */

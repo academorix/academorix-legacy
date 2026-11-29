@@ -25,7 +25,7 @@ import {
 
 /*
  * Payment preferences (spec 057 V.25) as spec 049 keys: data only (the Settings Service's registry
- * and `pnpm settings:gen` import it). The academy decides whether autopay is offered at all; a
+ * and `pnpm academorix gen settings` import it). The academy decides whether autopay is offered at all; a
  * guardian turns it on per academy. Enforcing `allowed` when a charge runs is commerce's job.
  *
  * Session entitlements (spec 058 E.8, owner decision 2026-10-18): the booking-policy defaults an

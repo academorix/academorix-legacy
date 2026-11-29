@@ -29,7 +29,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readClientText } from "../../../../tools/scripts/lib/encore-client-split.mjs";
+import { readClientText } from "../../cli/src/core/api/encore-client-split.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = resolve(here, "..");

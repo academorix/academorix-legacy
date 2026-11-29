@@ -10,7 +10,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * assistant's settings (spec 049 Definitions File: data and pure validators only, never an Encore
- * primitive; the Settings Service's registry and `pnpm settings:gen` import it).
+ * primitive; the Settings Service's registry and `pnpm academorix gen settings` import it).
  *
  * The person's own Sidekick preferences (plan ai-full-scope §4, §5). User scope only: each member
  * sets their own, on every device; nobody else reads them. Set in the Sidekick settings drawer

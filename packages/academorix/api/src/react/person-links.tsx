@@ -8,7 +8,7 @@ import { useApi } from "./api-context";
  * Academorix ID links (cross-academy). Keys sit under "personLinks"; a request, decision or end
  * also refreshes "audit" (every step is audited).
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/person-links.ts` (`pnpm gen:hooks`);
+ * Generated (row 14.4): the hooks come from `generated/hooks/person-links.ts` (`pnpm academorix gen hooks`);
  * this file keeps the names screens import. Each open of the shared record is an audited read:
  * it never goes stale, never refetches on focus and never retries.
  *

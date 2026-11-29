@@ -7,7 +7,7 @@ import type { SharesApi } from "../shares";
  * a token's snapshot without a session (the landing's `/s/<token>` page in development); pass null
  * until there is a token.
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/shares.ts` (`pnpm gen:hooks`); this
+ * Generated (row 14.4): the hooks come from `generated/hooks/shares.ts` (`pnpm academorix gen hooks`); this
  * file keeps the names screens import.
  */
 

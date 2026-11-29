@@ -39,10 +39,10 @@ import workforce from "../../academy/workforce/settings-definitions";
  * folder, it is listed here once under that product, and it moves with its unit in the move
  * window. The platform keeps the store, the resolution chain, history and audit; there is no
  * runtime registration (R7). `product-registration.test.ts` holds each entry to the placement
- * table (`tools/scripts/data/product-units.json`) and each key prefix to one product.
+ * table (`packages/academorix/cli/src/config/structure/product-units.json`) and each key prefix to one product.
  *
  * Adding a module: write `services/<svc>/settings-definitions.ts` with `defineSettings`, add one
- * entry here under its product, run `pnpm settings:gen`, add the EN / AR labels.
+ * entry here under its product, run `pnpm academorix gen settings`, add the EN / AR labels.
  */
 
 /** The product list of the placement table; the test keeps the two the same. */

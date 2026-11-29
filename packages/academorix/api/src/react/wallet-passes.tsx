@@ -2,7 +2,7 @@
  * Wallet passes (row 2.21): the caller's Apple / Google Wallet membership passes.
  *
  * Generated (row 14.4): the hooks come from `generated/hooks/wallet-passes.ts`, written by
- * `pnpm gen:hooks` from the endpoint registry and `hooks.config.json`. This file keeps the names
+ * `pnpm academorix gen hooks` from the endpoint registry and `hooks.config.json`. This file keeps the names
  * screens import. Issue (or re-issue) returns a token that is shown once — never persist it.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";

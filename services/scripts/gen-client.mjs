@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generate the typed Encore client into packages/academorix/api/src/generated/: the barrel
-// encore-client.ts and, under encore/, one module per service (tools/scripts/lib/encore-client-split.mjs).
+// encore-client.ts and, under encore/, one module per service (packages/academorix/cli/src/core/api/encore-client-split.function.mjs).
 //
 //   pnpm --filter @academorix/backend gen:client          write them (and drop split files no longer generated)
 //   pnpm --filter @academorix/backend gen:client:check    fail if a committed file is stale, missing or left over (CI)
@@ -17,7 +17,10 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SPLIT_DIR, splitClient } from "../../tools/scripts/lib/encore-client-split.mjs";
+import {
+  SPLIT_DIR,
+  splitClient,
+} from "../../packages/academorix/cli/src/core/api/encore-client-split.function.mjs";
 
 /**
  * Services bundled with the loader table instead of loading on first call: every app reads them

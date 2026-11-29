@@ -18,7 +18,7 @@ import { coded } from "./errors";
  *     returns the caller's OWN earlier answer, which makes a check left inside the callback a
  *     weaker problem (a member whose rights were since withdrawn re-reads their own earlier
  *     answer within 24 h), not a cross-member leak. Older callbacks that still authorise inside
- *     are listed by `node tools/scripts/idem-sweep.mjs [path]` (heuristic) and are swept by
+ *     are listed by `node packages/academorix/cli/bin/academorix.mjs api idem-sweep [path]` (heuristic) and are swept by
  *     service (services/platform is clear, ACA-830); grep for "idem-sweep" to find this note. Do
  *     not add to that list. A not-found left inside a callback for the row's own existence, after
  *     the caller was authorised in front of the helper, carries `idem-sweep: checked`; a check

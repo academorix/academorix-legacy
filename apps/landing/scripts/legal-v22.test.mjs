@@ -4,7 +4,7 @@
  * server-side setting `legal.version` (`lib/marketing/content/legal-version.ts`).
  *
  *   1. the sources match SHA256SUMS and the generated module is current
- *      (`tools/scripts/legal-v22.mjs --check`);
+ *      (`packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs --check`);
  *   2. the setting: "1.0" unless it is exactly "2.2"; the effective date only as a real ISO date;
  *   3. by default every environment serves v1.0: the same six documents, /legal/end-user-terms and
  *      /legal/responsible-ai do not exist, /trust is not pinned (the designed page: test 7);
@@ -31,7 +31,7 @@ import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 import {
   COMPANY_FORMS,
@@ -67,7 +67,8 @@ const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { isLegalDraft } = await import(`${C}/translate.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
-const { parse, render, OUT, SLUGS, TOKENS } = await import("../../../tools/scripts/legal-v22.mjs");
+const { parse, render, OUT, SLUGS, TOKENS } =
+  await import("../../../packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs");
 
 const V22 = { version: "2.2", effectiveDate: null };
 const raw = (slug) => readFileSync(resolve(ROOT, `docs/policies/legal/v2.2/${slug}.en.md`), "utf8");
@@ -122,7 +123,7 @@ test("1: the v2.2 sources match SHA256SUMS and the generated module is current",
   assert.equal(
     readFileSync(OUT, "utf8"),
     render().text,
-    "stale: run node tools/scripts/legal-v22.mjs",
+    "stale: run node packages/academorix/cli/bin/academorix.mjs gen legal-v22",
   );
 });
 

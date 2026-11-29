@@ -12,7 +12,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Marketing Settings (7.1) as `marketing.*` keys — spec 049's Definitions File: data and pure
- * validators only (the Settings Service's registry and `pnpm settings:gen` import it). The values
+ * validators only (the Settings Service's registry and `pnpm academorix gen settings` import it). The values
  * live in the Settings Service; `./settings.ts` reads and writes them.
  */
 

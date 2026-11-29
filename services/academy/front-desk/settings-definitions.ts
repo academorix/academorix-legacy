@@ -2,7 +2,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Front-desk settings (spec 057 V.28) as spec 049 keys: data only (the Settings Service's
- * registry and `pnpm settings:gen` import it). Academy keys may be set per branch (node scope)
+ * registry and `pnpm academorix gen settings` import it). Academy keys may be set per branch (node scope)
  * and locked by the academy.
  */
 

@@ -5,7 +5,7 @@ import { endpointKeys } from "../generated/query-keys";
  * a coach's days away (spec 057 V.27) refresh the schedule.
  *
  * Generated (row 14.4): the hooks come from `generated/hooks/private-sessions.ts`
- * (`pnpm gen:hooks`); this file keeps the names screens import.
+ * (`pnpm academorix gen hooks`); this file keeps the names screens import.
  * `useAvailabilityExceptions({ staffId })` reads one coach's days away; null until loaded.
  */
 

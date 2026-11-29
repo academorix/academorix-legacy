@@ -4,7 +4,7 @@ import { endpointKeys } from "../generated/query-keys";
 
 /*
  * Sign-in security. Generated (row 14.4): the reads come from `generated/hooks/security.ts`
- * (`pnpm gen:hooks`); this file keeps the names screens import.
+ * (`pnpm academorix gen hooks`); this file keeps the names screens import.
  *
  *   useMySecurity(enabled)            the member's factors and the active academy's requirement
  *                                     (`GET /identity/me/security`), fresh for 30 s

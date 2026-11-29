@@ -34,7 +34,7 @@ import { notificationKeys } from "./notifications";
  *
  * Generated (row 14.4): `useAiSettings(enabled)` (whether AI is on for this academy and, for
  * staff, provider, secrets and usage; fresh for 60 s), `useUpdateAiSettings` and `useAssistantRun`
- * come from `generated/hooks/assistant.ts` (`pnpm gen:hooks`). Chat stays here: it is a socket
+ * come from `generated/hooks/assistant.ts` (`pnpm academorix gen hooks`). Chat stays here: it is a socket
  * per question (`Realtime.assistantChat`), null where no realtime connection exists. Saved
  * conversations (`ai.threads`) are the caller's own, on the generator's runtime half (keys
  * `["assistantThreads", op, params]`; rename / delete refresh every "assistantThreads" read).

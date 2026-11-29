@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # infra/figentra-ops/scripts/ci.sh: the shell behind the figentra-ops jobs of .github/workflows/infra-gcp.yml
 # (ACA-2121, ACA-2119, ACA-2122). Same commands as infra/gcp-app/scripts/ci.sh, so the plan and drift
-# matrices call either root the same way; testable without a cloud (tools/ci/infra-gcp.test.mjs).
+# matrices call either root the same way; testable without a cloud (packages/academorix/cli/__tests__/ci/infra-gcp.test.mjs).
 #
 # PRODUCTION ONLY (owner decision 27 Nov): <env> must be production; staging is refused (exit 2).
 #

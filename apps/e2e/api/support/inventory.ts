@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-/** One node of the schema tree tools/scripts/api-inventory.mjs writes. */
+/** One node of the schema tree packages/academorix/cli/src/scripts/api/api-inventory.script.mjs writes. */
 export interface Schema {
   type?: "string" | "number" | "boolean" | "object" | "array" | "null" | "any" | "void";
   enum?: (string | number | boolean)[];
@@ -53,7 +53,7 @@ interface InventoryFile {
 
 let cached: InventoryFile | undefined;
 
-/** The generated inventory (`pnpm api:inventory`). */
+/** The generated inventory (`pnpm academorix api inventory`). */
 export function loadInventory(): InventoryFile {
   cached ??= JSON.parse(
     readFileSync(fileURLToPath(new URL("../inventory.json", import.meta.url)), "utf8"),

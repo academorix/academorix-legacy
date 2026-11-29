@@ -1,6 +1,6 @@
 import { LOCALE_ALT } from "./locale-codes.mjs";
 import { SECURITY_HEADERS, contentSecurityPolicy } from "./security-headers.mjs";
-import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
+import { sourceAliases } from "../../packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

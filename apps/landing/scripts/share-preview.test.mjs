@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { sharePreviewText } = await import("../lib/share/preview.ts");
 const { SHARE_LABELS } = await import("../lib/share/labels.ts");

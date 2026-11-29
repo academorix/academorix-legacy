@@ -2,7 +2,7 @@
  * The first add-on manifests (ADR 0053 section 4): data only, nothing reads them at run time.
  * E-signatures are built in on every plan (D13), so they have none.
  *
- * `tools/scripts/addon-facts.mjs` and `tools/scripts/checks/addon-manifest.mjs` read this file as
+ * `packages/academorix/cli/src/scripts/gen/addon-facts.script.mjs` and `packages/academorix/cli/src/core/check/addon-manifest.function.mjs` read this file as
  * text, so keep each manifest to plain literals (no spreads, no computed values).
  */
 import { defineAddOn, type AddOnManifest } from "./manifest";

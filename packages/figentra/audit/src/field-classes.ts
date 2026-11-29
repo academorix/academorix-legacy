@@ -10,7 +10,7 @@
  * - `special`   special-category data (medical, safeguarding, message content, clinical notes).
  * - `secret`    a credential, token, code hash or key: never shown, never returned.
  *
- * Nothing reads these tables at run time yet. `tools/scripts/field-classes.mjs` collects them
+ * Nothing reads these tables at run time yet. `packages/academorix/cli/src/scripts/gen/field-classes.script.mjs` collects them
  * into `docs/privacy/field-classes.json`, and a report-only check compares them with today's
  * audit classification (`classification.ts`), the account exports, the erasure handlers and the
  * AI allow-lists. Wave 3 lets the table drive those four behaviours, each behind an owner yes.

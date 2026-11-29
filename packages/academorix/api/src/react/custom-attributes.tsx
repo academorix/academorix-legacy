@@ -6,7 +6,7 @@ import { endpointKeys, resourceRoots } from "../generated/query-keys";
  * Custom fields (row 2.52b): the academy's own fields on an enrollment.
  *
  * Generated (row 14.4): the hooks come from `generated/hooks/custom-attributes.ts`
- * (`pnpm gen:hooks`); this file keeps the names screens import.
+ * (`pnpm academorix gen hooks`); this file keeps the names screens import.
  */
 
 export {

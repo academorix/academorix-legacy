@@ -21,7 +21,7 @@ import {
 
 /*
  * The KYC / KYB policy (ACA-704, ID-D18) as `verification.*` keys: data and pure validators only
- * (the Settings Service's registry and `pnpm settings:gen` import it). The defaults are the CTO's
+ * (the Settings Service's registry and `pnpm academorix gen settings` import it). The defaults are the CTO's
  * decision; policy.ts explains each key and the service reads them in policy-read.ts.
  *
  * Countries, documents, who needs a check and when KYB is due are Ops' platform values

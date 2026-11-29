@@ -10,7 +10,7 @@ import {
 
 /*
  * video-analysis' settings for skills challenges (spec 049 Definitions File — data only; the
- * Settings Service's registry and `pnpm settings:gen` import it). Read at runtime through
+ * Settings Service's registry and `pnpm academorix gen settings` import it). Read at runtime through
  * `./skills-settings.ts`.
  *
  *   skills.leaderboard.showNames  other families see a child's first name on a team leaderboard

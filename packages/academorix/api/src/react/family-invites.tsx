@@ -6,7 +6,7 @@ import { endpointKeys } from "../generated/query-keys";
  * tap, reused on retry); both change who the account can see, so every read is refreshed after.
  *
  * Generated (row 14.4): the hooks come from `generated/hooks/family-invites.ts`
- * (`pnpm gen:hooks`); this file keeps the names screens import.
+ * (`pnpm academorix gen hooks`); this file keeps the names screens import.
  */
 
 export {

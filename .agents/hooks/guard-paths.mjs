@@ -47,7 +47,7 @@ const rules = [
   },
   {
     rx: /(^|\/)CHANGELOG\.md$/i,
-    why: "CHANGELOG.md is written by Changesets (`pnpm changeset`, then `changeset version` in CI). Never hand-edit it.",
+    why: "CHANGELOG.md is written by Changesets (`pnpm academorix release changeset`, then `changeset version` in CI). Never hand-edit it.",
   },
   {
     rx: /(^|\/)pnpm-lock\.yaml$/i,

@@ -27,7 +27,7 @@ import { canDevSignIn } from "../support/sites-revamp/console";
  * Owns Ace Tennis Club (its draft and records); every test puts back what it changed. API-level:
  * run with --no-deps (no persona sign-in), --workers=1:
  *   E2E_ONLY=journeys E2E_API_URL=http://localhost:4160 \
- *     bash tools/scripts/heavy.sh pnpm exec playwright test journeys/sites-revamp-10-matrix-backend \
+ *     node packages/academorix/cli/bin/academorix.mjs ci heavy pnpm exec playwright test journeys/sites-revamp-10-matrix-backend \
  *     --project=journeys --no-deps --workers=1
  */
 

@@ -1,6 +1,6 @@
 /*
  * Coach notes. Generated (row 14.4): the hooks come from `generated/hooks/coach-notes.ts`
- * (`pnpm gen:hooks`); this file keeps the names screens import. Keys sit under "coachNotes" and
+ * (`pnpm academorix gen hooks`); this file keeps the names screens import. Keys sit under "coachNotes" and
  * a write refreshes every "coachNotes" read — the feed and the athlete's list show the same note.
  *
  *   useAthleteNotes(athleteId | null)     one athlete's notes

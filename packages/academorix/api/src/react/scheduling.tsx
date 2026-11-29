@@ -11,7 +11,7 @@ import { useIdempotentWrite } from "./idempotent-write";
  * shows sessions: the board, event lists and details, coach/family home screens.
  *
  * Generated (row 14.4): the board, feeds, sync state and their writes come from
- * `generated/hooks/scheduling.ts` (`pnpm gen:hooks`). Four stay here:
+ * `generated/hooks/scheduling.ts` (`pnpm academorix gen hooks`). Four stay here:
  *   - the two previews are POST reads (a conflict check, not a write): no idempotency key, never
  *     retried, so they are not registry writes;
  *   - moving and cancelling send a `scope` (this session / the series), a field the generator's

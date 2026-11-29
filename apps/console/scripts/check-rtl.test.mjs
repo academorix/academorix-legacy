@@ -7,7 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-const script = new URL("../../../tools/ci/check-rtl.mjs", import.meta.url).pathname;
+const script = new URL(
+  "../../../packages/academorix/cli/src/scripts/check/check-rtl.script.mjs",
+  import.meta.url,
+).pathname;
 
 function run(source) {
   const dir = mkdtempSync(join(tmpdir(), "check-rtl-"));

@@ -263,6 +263,6 @@ for (const service of by(authed)) {
 test("inventory is loaded", { tag: "@sweep" }, () => {
   expect(
     inventory.total,
-    `inventory.json is empty (${API_URL}); run pnpm api:inventory`,
+    `inventory.json is empty (${API_URL}); run pnpm academorix api inventory`,
   ).toBeGreaterThan(0);
 });

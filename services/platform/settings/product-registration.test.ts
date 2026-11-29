@@ -28,7 +28,10 @@ interface Placement {
 }
 
 const placement = JSON.parse(
-  readFileSync(resolve(root, "tools/scripts/data/product-units.json"), "utf8"),
+  readFileSync(
+    resolve(root, "packages/academorix/cli/src/config/structure/product-units.json"),
+    "utf8",
+  ),
 ) as Placement;
 
 /**

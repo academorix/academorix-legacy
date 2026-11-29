@@ -12,7 +12,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Notification preferences (spec 057 V.23) as spec 049 keys: data and pure validators only (the
- * Settings Service's registry and `pnpm settings:gen` import it). Every key is rendered by the
+ * Settings Service's registry and `pnpm academorix gen settings` import it). Every key is rendered by the
  * hand-written "notifications" page.
  *
  * The values are still stored and read by this service (`PUT /notifications/preferences`,

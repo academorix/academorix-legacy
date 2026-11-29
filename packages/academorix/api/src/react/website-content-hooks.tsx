@@ -7,7 +7,7 @@
  * reason (10-500). Without the capability an operator gets `not_found`: `canEdit` on every read says so.
  * The contract and the redirects document the landing edge reads: `../website-content`.
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/website-content.ts` (`pnpm gen:hooks`); this
+ * Generated (row 14.4): the hooks come from `generated/hooks/website-content.ts` (`pnpm academorix gen hooks`); this
  * file keeps the names screens import.
  */
 

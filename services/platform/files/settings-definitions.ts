@@ -2,7 +2,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * The files service's settings (spec 049): data and pure validators only (the Settings Service's
- * registry and `pnpm settings:gen` import it).
+ * registry and `pnpm academorix gen settings` import it).
  *
  * `files.cleanup.stuckAttempts` (C-12, owner direction 18 Nov: a policy choice is a setting): the
  * failed attempt at which a waiting bucket removal in `object_cleanup` is audited as stuck

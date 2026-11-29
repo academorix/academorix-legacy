@@ -7,7 +7,7 @@
  * console and Ops draw corners by role from css/roles.css and the runtime never writes `--radius`
  * or `--field-radius` (R1-01; the stored step stays for the academy's public website).
  */
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

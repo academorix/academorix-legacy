@@ -1,7 +1,7 @@
 /*
  * Trials (Teams › Trials).
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/trials.ts` (`pnpm gen:hooks`); this
+ * Generated (row 14.4): the hooks come from `generated/hooks/trials.ts` (`pnpm academorix gen hooks`); this
  * file keeps the names screens import. Converting also refreshes enrollment (a registration
  * appears). `trialKeys.board` is the board's generated key (the drag-and-drop board writes it
  * optimistically).

@@ -74,7 +74,7 @@ import {
   violations,
 } from "./company-name-rule.mjs";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CHANGE_SET = resolve(ROOT, "apps/cms/seed/change-legal-v1.ndjson");
@@ -1347,9 +1347,9 @@ test("ACA-2547: served copy passes with the legal name and fails with the unregi
 
 /**
  * The legal text v2.2 (Legal Framework v2.2): its nine sources and the module built from them, as
- * its generator names them (`tools/scripts/legal-v22.mjs`).
+ * its generator names them (`packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs`).
  */
-const V22 = await import("../../../tools/scripts/legal-v22.mjs");
+const V22 = await import("../../../packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs");
 const V22_SERVED = [...V22.SLUGS.map((s) => join(V22.SRC, `${s}.en.md`)), V22.OUT].map((p) =>
   relative(ROOT, p),
 );

@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
  *
  * Pro's chain-of-thought and chat-tool import its text-shimmer styles, which call tailwind-variants
  * with a custom `twMergeConfig` when the module loads. On a 4.x copy that throws, the panel's chunk
- * never loads and the panel never opens: this spec fails there (`pnpm tailwind-variants:check`
+ * never loads and the panel never opens: this spec fails there (`pnpm academorix check tailwind-variants`
  * catches the same drift before a build).
  *
  * What it proves: the panel opens with its quick drafts (ChatTool), a question streams with the

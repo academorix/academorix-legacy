@@ -10,8 +10,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import "../../../tools/scripts/ts-resolve.mjs";
-import { activeDebt } from "../../../tools/ci/temporary-debts.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import { activeDebt } from "../../../packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs";
 
 const C = "../lib/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
@@ -40,7 +40,7 @@ for (const [locale, mod] of Object.entries(LOCALES)) {
       }
     check("navigation", LOCAL_NAVIGATION);
     check("siteSettings", LOCAL_SITE_SETTINGS);
-    // Temporary, dated allowance (tools/ci/temporary-debts.json, language pass, restore by 15 Dec 2026):
+    // Temporary, dated allowance (packages/academorix/cli/src/config/check/temporary-debts.json, language pass, restore by 15 Dec 2026):
     // a ceiling on the count, so a new untranslated string still fails once the count grows.
     const allowed = activeDebt(`web.translated.${locale}`)?.allow.untranslated ?? 0;
     assert.ok(
@@ -50,7 +50,7 @@ for (const [locale, mod] of Object.entries(LOCALES)) {
   });
 
   test(`${locale}: dictionary parts agree`, () => {
-    // Temporary, dated allowance (tools/ci/temporary-debts.json, language pass, restore by 15 Dec 2026):
+    // Temporary, dated allowance (packages/academorix/cli/src/config/check/temporary-debts.json, language pass, restore by 15 Dec 2026):
     // exactly the conflicts known on 17 Nov 2026, so a new one still fails.
     const allowed = activeDebt(`web.dictionary-parts.${locale}`)?.allow.conflicts ?? [];
     assert.deepEqual(

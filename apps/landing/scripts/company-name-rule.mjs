@@ -236,13 +236,13 @@ export const EMIRATE_ONLY = {
   "docs/policies/legal/pilot-agreement.md":
     "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by a later legal version (ACA-2138), not edited here",
   "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/policies/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
+    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
   "apps/landing/lib/marketing/content/ar/legal-v1.generated.ts":
-    "generated from docs/policies/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
+    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
   "docs/policies/legal/v2.2/terms.en.md":
     "CTO-approved 27 Nov (Idris), decision 24 of the Legal Framework v2.2 record: Academy Terms 20, UAE law and the competent courts of Ras Al Khaimah for B2B disputes (the record's wording); the company is {{company}}, filled from COMPANY_FACTS (the registered name), with no licence details",
   "apps/landing/lib/marketing/content/docs/legal-v22.generated.ts":
-    "CTO-approved 27 Nov (Idris), decision 24: generated from docs/policies/legal/v2.2 by tools/scripts/legal-v22.mjs, the same courts sentence of Academy Terms 20",
+    "CTO-approved 27 Nov (Idris), decision 24: generated from docs/policies/legal/v2.2 by packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs, the same courts sentence of Academy Terms 20",
 };
 
 /**
@@ -340,7 +340,7 @@ export const CODE_ONLY_FIELDS = {
  */
 export const TYPED_NAME_SOURCES = {
   "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/policies/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the pinned legal text names the company itself",
+    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs: the pinned legal text names the company itself",
 };
 
 const under = (paths, path) =>

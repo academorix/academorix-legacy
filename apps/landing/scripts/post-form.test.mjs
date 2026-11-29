@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { PAGE_LOCALE_HEADER } = await import("../lib/forms/acknowledge.ts");
 const { localeOfPath } = await import("../lib/i18n/locale.ts");

@@ -2,7 +2,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Workforce settings as spec 049 keys: data only (the Settings Service's registry and
- * `pnpm settings:gen` import it). The academy sets them; the platform default applies until it
+ * `pnpm academorix gen settings` import it). The academy sets them; the platform default applies until it
  * does. None of them is a security rule: the bounds are strict so a value can't switch a check
  * off (clock-in always checks the place, a swap always checks leave, availability and overlap).
  * The last two only let an academy pick the STRICTER choice: refuse a clock-in that sent no

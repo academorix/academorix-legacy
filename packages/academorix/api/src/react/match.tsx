@@ -11,7 +11,7 @@ import {
  * The coach's offline queue (ids only) lives in the app (`@academorix/domain` offline-queue.ts);
  * `useSyncMatchEvents` sends a batch and the answer's `accepted` ids leave the queue.
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/match.ts` (`pnpm gen:hooks`). The three
+ * Generated (row 14.4): the hooks come from `generated/hooks/match.ts` (`pnpm academorix gen hooks`). The three
  * reads keep their old signatures (a loose fixture id that may be null) behind a one-line wrapper;
  * the writes refresh `matchLog`, `matchLive` and `competition` (reports: `matchReports`).
  */

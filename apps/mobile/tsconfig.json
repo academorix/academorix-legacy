@@ -1,6 +1,6 @@
-// Expo app: role preset plus this app's own path and include (tools/typescript-config/README.md).
+// Expo app: role preset plus this app's own path and include (packages/academorix/typescript-config/README.md).
 {
-  "extends": "../../tools/typescript-config/expo-app.json",
+  "extends": "../../packages/academorix/typescript-config/expo-app.json",
   "compilerOptions": {
     "paths": { "@/*": ["./*"] }
   },

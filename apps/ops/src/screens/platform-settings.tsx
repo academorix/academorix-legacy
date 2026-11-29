@@ -55,7 +55,7 @@ import {
 /*
  * Platform settings (ACA-1541, move 2): every setting an operator can set at the platform scope,
  * on `PUT /settings/values`. What is drawn for a key — a switch, a number with its unit, a choice,
- * text, a list — comes from its definition (`SETTINGS_FORM`, from `pnpm settings:gen`); what it
+ * text, a list — comes from its definition (`SETTINGS_FORM`, from `pnpm academorix gen settings`); what it
  * is now, whether it is changed from the default and whether the caller may change it come from
  * the server (`GET /settings/effective?scope=platform`: `value`, `overridden`, `editable`).
  * The code's value stays the default and the fallback: "Reset to default" removes the stored

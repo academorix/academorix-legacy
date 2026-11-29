@@ -12,7 +12,7 @@ import type { AcademorixPermission } from "./permissions";
  * access, mass messages, exports, outside publishing, hard to undo; L4 special category, ownership,
  * revealing masked data. Every `restricted` key is L4.
  *
- * Read by tools/scripts/action-catalogue.mjs as text (`"key": "Ln"` pairs): keep one pair per line.
+ * Read by packages/academorix/cli/src/scripts/api/action-catalogue.script.mjs as text (`"key": "Ln"` pairs): keep one pair per line.
  * Nothing reads it at run time until the owner accepts the policy (owner item O3).
  */
 export const PERMISSION_RISK = {

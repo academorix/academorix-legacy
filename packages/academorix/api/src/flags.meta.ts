@@ -2,7 +2,7 @@
 // One row per key of flags.ts, in its order. An owner is a lane or a role, never a person.
 // Each row has exactly one of `expires` (YYYY-MM-DD, a rollout) or `permanent: true` (a module
 // switch, kill switch or configuration value kept for good, with a `reason`).
-// `removal` names the task row or document that removes the flag. `pnpm flags:expiry` reports.
+// `removal` names the task row or document that removes the flag. `pnpm academorix check flags` reports.
 
 export type FlagOwner =
   | "build-lane"

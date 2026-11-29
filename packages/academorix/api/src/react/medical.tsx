@@ -11,7 +11,7 @@ import { useApi } from "./api-context";
  * refreshes medical, the athlete reads (eligibility), Studio squads, safety and the audit log.
  *
  * Generated (row 14.4): the roster, team status and writes come from
- * `generated/hooks/medical.ts` (`pnpm gen:hooks`). The profile read stays here: the client's
+ * `generated/hooks/medical.ts` (`pnpm academorix gen hooks`). The profile read stays here: the client's
  * `medicalProfile(athleteId, { eventId, reason })` carries the on-duty session and the reason,
  * which a generated read (one argument) cannot.
  */

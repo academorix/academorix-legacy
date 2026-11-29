@@ -7,7 +7,7 @@ import { authAs, grant, idem, testSlug } from "../../../lib/testing";
 
 /*
  * ACA-2006: the inbox, push-device, preference and job-retry writes are listed under "own" in
- * tools/scripts/data/write-permissions.json: each reads its row with the caller as recipient or owner, so
+ * .generated/write-permissions.json: each reads its row with the caller as recipient or owner, so
  * no staff permission names them. This pins that a notification outside the caller's own inbox answers
  * not_found; notifications.test.ts and background-jobs.test.ts run the caller's own rows.
  */

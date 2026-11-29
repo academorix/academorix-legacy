@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { ASSET_LOCALES } = await import("../lib/i18n/locale.ts");
 const { FACTS_DRAFT_LOCALES, FACTS_LABELS, FACTS_PATH } =

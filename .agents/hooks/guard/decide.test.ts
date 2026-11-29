@@ -45,17 +45,17 @@ test("denies environment dumps and secret CLIs", () => {
     ".agents/bin/sync-secrets.sh",
     "sh -x /Users/me/Projects/academorix/.agents/bin/sync-secrets.sh",
     "~/.local/bin/ci-box put-env HEROUI_AUTH_TOKEN /agents",
-    "bash tools/bots/register.sh",
-    "bash tools/scripts/secrets/sync-to-eas.sh HEROUI_AUTH_TOKEN",
-    "bash tools/scripts/secrets/sync-to-github.sh prod repo TURBO_API",
-    "bash tools/scripts/secrets/sync-edge-secret.sh staging",
-    "bash tools/scripts/secrets/sync.sh prod --apply",
+    "node packages/academorix/cli/bin/academorix.mjs bots register-sh",
+    "node packages/academorix/cli/bin/academorix.mjs secrets sync-to-eas HEROUI_AUTH_TOKEN",
+    "node packages/academorix/cli/bin/academorix.mjs secrets sync-to-github prod repo TURBO_API",
+    "node packages/academorix/cli/bin/academorix.mjs secrets sync-edge-secret staging",
+    "node packages/academorix/cli/bin/academorix.mjs secrets sync prod --apply",
     "cd tools/scripts/secrets && bash sync.sh dev --apply",
     "./sync.sh staging --apply",
-    "SECRETS_SYNC_CONFIRM=prod bash tools/scripts/secrets/sync.sh prod",
+    "SECRETS_SYNC_CONFIRM=prod node packages/academorix/cli/bin/academorix.mjs secrets sync prod",
   ])
     assert.equal(kind(c), "deny", c);
-  assert.equal(kind("bash tools/scripts/secrets/sync.sh staging --target worker"), "allow");
+  assert.equal(kind("node packages/academorix/cli/bin/academorix.mjs secrets sync staging --target worker"), "allow");
   assert.equal(kind("infisical secrets get FOO --silent"), "allow");
   assert.equal(kind("env FOO=1 node x.js"), "allow");
   assert.equal(kind("echo $HOME"), "allow");
@@ -129,7 +129,7 @@ test("encore test, Playwright and act go to ci-box on the Mac", () => {
     "encore test ./...",
     "npx playwright test console/",
     "pnpm --filter @academorix/e2e exec playwright test console/shell.spec.ts",
-    "pnpm e2e:console",
+    "pnpm academorix e2e console",
     "pnpm --filter @academorix/backend test -- commerce",
     "act -j verify",
   ]) {
@@ -147,7 +147,7 @@ test("encore test, Playwright and act go to ci-box on the Mac", () => {
     sub.kind === "rewrite" && sub.command.endsWith(`'cd services && encore test ./money/...'`),
   );
   assert.equal(kind("npx playwright test --grep 'a b'"), "deny"); // single quotes can't ride through ci-box
-  assert.equal(kind("~/.local/bin/ci-box run 'x e2e' . 'pnpm e2e'"), "allow");
+  assert.equal(kind("~/.local/bin/ci-box run 'x e2e' . 'pnpm academorix e2e all'"), "allow");
   assert.equal(kind("npx playwright --version"), "allow");
   assert.equal(kind("encore test ./...", linux), "allow"); // on the box itself
   assert.equal(kind("encore test && maestro test x.yaml"), "deny");
@@ -180,7 +180,7 @@ test("all testing and CI goes to ci-box on the Mac (owner rule 2026-10-21)", () 
     "pnpm install --frozen-lockfile",
     "pnpm --filter @academorix/console add zod",
     "git status",
-    "pnpm settings:gen",
+    "pnpm academorix gen settings",
   ])
     assert.equal(kind(c), "allow", c);
   assert.equal(kind("pnpm test", linux), "allow"); // on the box itself

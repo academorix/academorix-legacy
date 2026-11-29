@@ -3,7 +3,7 @@ import { defineSettings, type SettingSpec, type WritableScope } from "@academori
 
 /*
  * config's settings (spec 049 Definitions File; spec 042's remote-config keys) — data only,
- * imported by the Settings Service and `pnpm settings:gen`: `modules.<key>` (operator overrides of
+ * imported by the Settings Service and `pnpm academorix gen settings`: `modules.<key>` (operator overrides of
  * the module catalogue), `platform.status` and `platform.release.policy`.
  * 042's transitional override tables move here through settings' `importLegacyOverrides`.
  *

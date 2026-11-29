@@ -291,7 +291,7 @@ describe("platform tour endpoints", () => {
 
 /*
  * The three tour writes are Ops-only (ACA-2654, declared "operator" in
- * tools/scripts/data/write-permissions.json): operatorToWrite asks the roster first (an operator
+ * .generated/write-permissions.json): operatorToWrite asks the roster first (an operator
  * outside a support session holding platform_config), so no academy role reaches them. An academy
  * owner, admin or custom role is answered not_found by each write, with a fresh second factor and
  * with or without an active academy, and nothing is stored; the operator passes all three.

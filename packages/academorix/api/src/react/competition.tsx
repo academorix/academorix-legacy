@@ -6,7 +6,7 @@ import { endpointKeys } from "../generated/query-keys";
  * ("events", "event", "admin", "coachToday", "family", "development", "schedule") because
  * fixtures are match events and gala times feed performance tests.
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/competition.ts` (`pnpm gen:hooks`),
+ * Generated (row 14.4): the hooks come from `generated/hooks/competition.ts` (`pnpm academorix gen hooks`),
  * ladders (row 2.34) included; this file keeps the names screens import.
  */
 

@@ -8,7 +8,7 @@ import type { ConsoleStory } from "./model";
  * `illustration` is the section's snippet (the fallback for a slide with no `picture`); `picture` is
  * the slide's OWN brand illustration (shapes, never words), one per slide, so no two slides of a
  * story look alike. Ops manages the same tours as platform records (`@academorix/domain`
- * `platform-tours.ts`); this catalogue is their seed and their fallback (`pnpm tours:seed:gen`).
+ * `platform-tours.ts`); this catalogue is their seed and their fallback (`pnpm academorix gen tours-seed`).
  */
 export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
   {

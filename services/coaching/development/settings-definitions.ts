@@ -2,7 +2,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Development settings (row 2.8, store b) as spec 049 keys: data only (the Settings Service's
- * registry and `pnpm settings:gen` import it). They replace the `goal_limit` column of
+ * registry and `pnpm academorix gen settings` import it). They replace the `goal_limit` column of
  * `dev_settings` and the `card_settings` table. The academy's own norm tables stay in
  * `dev_settings.norm_tables`: they are structured rows, not a setting value.
  */

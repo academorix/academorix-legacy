@@ -2,7 +2,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Minor messaging safety (spec 057 V.26) as spec 049 keys: data only (the Settings Service's
- * registry and `pnpm settings:gen` import it).
+ * registry and `pnpm academorix gen settings` import it).
  *
  * `minor.messaging.guardianCopy` codifies the safeguarding rule already enforced in threads: a
  * guardian is copied on every staff ↔ under-18 thread. Platform scope only and it can never be

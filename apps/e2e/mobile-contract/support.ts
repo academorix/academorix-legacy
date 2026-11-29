@@ -55,7 +55,10 @@ function endpoint(route: string): Endpoint {
     for (const e of loadInventory().endpoints)
       for (const m of e.methods) byRoute.set(`${m === "*" ? "GET" : m} ${e.path}`, e);
   const e = byRoute.get(route);
-  if (!e) throw new Error(`${route} is not in apps/e2e/api/inventory.json (pnpm api:inventory)`);
+  if (!e)
+    throw new Error(
+      `${route} is not in apps/e2e/api/inventory.json (pnpm academorix api inventory)`,
+    );
   return e;
 }
 

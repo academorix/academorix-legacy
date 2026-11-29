@@ -14,7 +14,7 @@ import { useIdempotentWrite } from "./idempotent-write";
  * enrollment read plus what a placement touches (athletes, rosters, invoices, the family
  * overview, the audit log) — accepting an offer creates an athlete and its first invoice.
  *
- * Generated (D5): 24 of the 26 hooks come from `generated/hooks/enrollment.ts` (`pnpm gen:hooks`);
+ * Generated (D5): 24 of the 26 hooks come from `generated/hooks/enrollment.ts` (`pnpm academorix gen hooks`);
  * this file keeps the names screens import. The writes refresh the ten roots above (the registry
  * says `enrollment`, `hooks.config.json` adds the other nine); the waitlist, the offers and the
  * family overview poll each minute for the offer countdown (the server's clock).

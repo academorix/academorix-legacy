@@ -23,7 +23,7 @@ import { forgetSessionLock } from "../session-lock";
 
 /*
  * The three self-service writes of the 22 line (ACA-2654, declared "own" in
- * tools/scripts/data/write-permissions.json): POST /identity/me/session-lock and the passkey
+ * .generated/write-permissions.json): POST /identity/me/session-lock and the passkey
  * step-up pair act on the caller's OWN session only. The subject is the session in the caller's
  * AuthData; no request field names a user or a session, so neither another member nor a staff
  * grant nor an operator in a support session can lock, offer options for or stamp anyone else's

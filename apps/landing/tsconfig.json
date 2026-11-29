@@ -1,6 +1,6 @@
-// Next.js app: role preset plus this app's own paths, include and exclude (tools/typescript-config/README.md).
+// Next.js app: role preset plus this app's own paths, include and exclude (packages/academorix/typescript-config/README.md).
 {
-  "extends": "../../tools/typescript-config/next-app.json",
+  "extends": "../../packages/academorix/typescript-config/next-app.json",
   "compilerOptions": {
     "paths": { "@/*": ["./*"] }
   },

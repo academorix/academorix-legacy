@@ -1,7 +1,7 @@
 /*
  * The Figentra Pay switch (ACA-1411, product boundaries PBND-5): which processor takes an academy's
  * card payments behind the `PaymentProvider` seam (stripe.ts). Pure (no Encore runtime), so the
- * settings registry, `pnpm settings:gen` and plain Vitest import it.
+ * settings registry, `pnpm academorix gen settings` and plain Vitest import it.
  *
  *   `payments.processor`   Ops > Platform settings, operators only (settings write.ts: roster
  *                          capability `platform_config`, second factor, a typed reason, one row in

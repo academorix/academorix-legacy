@@ -7,7 +7,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * attendance's settings (spec 049 Definitions File — data only; the Settings Service's registry
- * and `pnpm settings:gen` import it). Read at runtime through `./settings-read.ts`.
+ * and `pnpm academorix gen settings` import it). Read at runtime through `./settings-read.ts`.
  *
  *   attendance.absenceAlertAfter  unexcused absences in a row before the guardians and the
  *                                 coach are told (2.61); 2–10, default 2

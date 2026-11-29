@@ -7,7 +7,7 @@ import type Client from "../generated/encore-client";
  * Type-level drift check for `OPS2_ROUTES` (routes-ops2.ts), like routes-ops.fit.ts: the wire
  * each endpoint returns must serve the contract result — every contract field present, with the
  * same kind of value (the wire widens ids and literal unions to strings). Regenerate the client
- * first: `pnpm gen:client`.
+ * first: `pnpm academorix gen client`.
  */
 
 type Out<K extends keyof AcademorixClient> = Awaited<ReturnType<AcademorixClient[K]>>;

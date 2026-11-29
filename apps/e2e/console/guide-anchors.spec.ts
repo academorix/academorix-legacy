@@ -6,7 +6,7 @@ import { expect, openConsole, test } from "../support/console-test";
 /*
  * Guide anchors (plan ai-full-scope §15): the anchors the Sidekick composes guides from, found the
  * same way the guide player and AI spotlight find them (`[data-guide-id=…]`). A renamed or removed
- * anchor fails here and in the manifest drift check (tools/scripts/guide-anchors-gen.mjs --check),
+ * anchor fails here and in the manifest drift check (packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs --check),
  * so a saved guide can't silently point at nothing.
  */
 

@@ -4,7 +4,7 @@ import { endpointKeys } from "../generated/query-keys";
  * Goals hooks. Every key sits under "goals"; a goal write also refreshes "development"
  * (achievement grants an award) and the athlete ("athlete" / "admin") so badges update.
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/goals.ts` (`pnpm gen:hooks`); this
+ * Generated (row 14.4): the hooks come from `generated/hooks/goals.ts` (`pnpm academorix gen hooks`); this
  * file keeps the names screens import. `useTeamGoals({ teamId }, enabled)` reads one team's
  * overview, or every team the caller coaches when `teamId` is null.
  */

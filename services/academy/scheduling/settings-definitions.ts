@@ -2,7 +2,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Private-session policy (blueprint §13.4, row 2.51) as spec 049 keys: data only (the Settings
- * Service's registry and `pnpm settings:gen` import it). Scheduling reads the academy's values
+ * Service's registry and `pnpm academorix gen settings` import it). Scheduling reads the academy's values
  * when a payer cancels or a coach / desk marks a no-show (private-sessions.ts).
  */
 

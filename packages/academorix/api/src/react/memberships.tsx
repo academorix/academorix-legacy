@@ -1,7 +1,7 @@
 /*
  * Memberships (Finance › Memberships).
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/memberships.ts` (`pnpm gen:hooks`);
+ * Generated (row 14.4): the hooks come from `generated/hooks/memberships.ts` (`pnpm academorix gen hooks`);
  * this file keeps the names screens import. Writes refresh memberships and commerce. The pause
  * is spec 058 E.37: a desk freeze / injury pause (period, bill date and session lots move out).
  */

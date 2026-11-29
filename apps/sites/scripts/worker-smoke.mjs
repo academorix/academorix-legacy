@@ -6,14 +6,17 @@
 // server-rendered view. (That the entry strips the credentials before the app runs is the build
 // gate's check, scripts/check-worker-entry.mjs: the app never forwards them anyway.) A stand-in API on
 // localhost answers `GET /sites/resolve` for one made-up academy. See
-// tools/scripts/worker-smoke.mjs.
+// packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
-import { answers, runWorkerSmoke } from "../../../tools/scripts/worker-smoke.mjs";
+import {
+  answers,
+  runWorkerSmoke,
+} from "../../../packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs";
 import { V3_STYLESHEET_GZIP_BUDGET } from "./budgets.mjs";
 import { normalizeDocument, oneChunkTag } from "./classic-snapshot.mjs";
 import { CONTENT_SECURITY_POLICY, responseHeaders } from "../security-headers.mjs";

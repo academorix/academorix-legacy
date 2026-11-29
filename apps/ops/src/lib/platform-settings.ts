@@ -6,7 +6,7 @@ import { matchesQuery } from "./picker.ts";
 /*
  * The Platform settings screen's pure helpers (ACA-1541, move 2). What to draw for a key comes
  * from its build-time Form Metadata (`SETTINGS_FORM` / `SETTINGS_PAGES` in `@academorix/api`,
- * from `pnpm settings:gen`): the screen passes them in, so nothing here reads the registry and
+ * from `pnpm academorix gen settings`): the screen passes them in, so nothing here reads the registry and
  * the server's answer (`editable`, the value, the version) is the only authority. The server
  * checks every value again.
  */

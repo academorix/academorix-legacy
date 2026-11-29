@@ -74,7 +74,7 @@ import { HIRE_ROUTES } from "./routes-hire";
  * Adding one when a backend agent lands an endpoint:
  *   1. `pnpm --filter @academorix/backend gen:client` (the generated client gains the method);
  *   2. the service's wire type is checked against the contract in `services/lib/contracts.test.ts`;
- *   3. one entry below, then `pnpm api:coverage`.
+ *   3. one entry below, then `pnpm academorix api coverage`.
  *
  * Wire types widen branded ids and literal unions to `string`; the contract check (2) is what
  * makes the `wire()` cast below honest.

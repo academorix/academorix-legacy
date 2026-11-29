@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import "../../../tools/scripts/ts-resolve.mjs";
+import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
 
 const { gateSignupCtas, isSignupCta } = await import("../lib/website/signup-gate.ts");
 const { DOCS: PRICING } = await import("../lib/marketing/content/docs/land/pricing.ts");

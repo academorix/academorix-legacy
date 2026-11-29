@@ -4,7 +4,7 @@ import { usePageWrite } from "./page-write";
 
 /*
  * Identity verification (rows 16.6, 17.5–17.7). Generated (row 14.4): the hooks come from
- * `generated/hooks/verification.ts` (`pnpm gen:hooks`); this file keeps the names screens import.
+ * `generated/hooks/verification.ts` (`pnpm academorix gen hooks`); this file keeps the names screens import.
  *
  *   useRequestVerification          an owner / admin asks a member to verify (the person still
  *                                   consents themselves)

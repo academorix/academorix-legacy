@@ -3,7 +3,7 @@ import type { SettingKey } from "./generated/settings";
 /*
  * The settings framework (spec 049): Effective Values per scope from `services/platform/settings`.
  * Values only — what to render is the build-time Form Metadata (`SETTINGS_FORM`,
- * `SETTINGS_PAGES` in `generated/settings.ts`, from `pnpm settings:gen`), never the server.
+ * `SETTINGS_PAGES` in `generated/settings.ts`, from `pnpm academorix gen settings`), never the server.
  *
  * A scope selector is `tenant` (the academy), `node:<scp_…>` (a branch, team, … of the active
  * academy), `user` (the caller) or `platform` (operators). The tenant itself is never a

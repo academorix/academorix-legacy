@@ -13,7 +13,7 @@ import { useApi } from "./api-context";
  * using them sit behind the flag (the server answers not_found while it is off). The review
  * query is never cached: each open asks for a fresh single-use approval token.
  *
- * Generated (row 14.4): the hooks come from `generated/hooks/highlights.ts` (`pnpm gen:hooks`); the
+ * Generated (row 14.4): the hooks come from `generated/hooks/highlights.ts` (`pnpm academorix gen hooks`); the
  * review and fixture reads keep their old signatures (an id or undefined) behind a one-line
  * wrapper. A reel write carries an idempotency key and refreshes every "highlights" read.
  * `usePlayHighlight` stays here: its endpoint takes no idempotency key and signs a link per press.

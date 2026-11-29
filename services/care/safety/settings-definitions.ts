@@ -12,7 +12,7 @@ import { defineSettings } from "@academorix/settings";
 
 /*
  * Safety policy (row 2.8) as `safety.*` keys: data and pure validators only (the Settings
- * Service's registry and `pnpm settings:gen` import it). They replace the former
+ * Service's registry and `pnpm academorix gen settings` import it). They replace the former
  * `safety_settings` row; safety reads them with `settings.tenantValuesInternal` and the Safety
  * settings page saves them through `PUT /safety/settings/*` (./settings-read.ts), which checks
  * `safety.manage`, validates, and audits `policy.updated`.

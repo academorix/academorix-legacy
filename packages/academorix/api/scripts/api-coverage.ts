@@ -1,4 +1,4 @@
-// `pnpm api:coverage` — which AcademorixClient methods the HTTP adapter serves from Encore.
+// `pnpm academorix api coverage` — which AcademorixClient methods the HTTP adapter serves from Encore.
 //
 //   http     served by Encore (its service is switched on: DEFAULT_HTTP_SERVICES)
 //   off      mapped to an endpoint; its service is switched off (NotAvailableError)

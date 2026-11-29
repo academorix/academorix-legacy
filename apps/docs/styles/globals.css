@@ -429,17 +429,18 @@ h1,
   font-size: 0.75rem;
   color: var(--muted);
 }
+/* the "New" chip: the v2 chip, the surface with one edge (a new page is news, not a chosen state) */
 .help-chip {
   display: inline-flex;
   height: 1.375rem;
   align-items: center;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--accent) 22%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mark) 45%, transparent);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
   padding-inline: 0.5rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--accent-soft-foreground);
+  color: var(--foreground);
 }
 
 /* A search result's thumbnail sits beside its words, never squeezed. */
@@ -773,7 +774,8 @@ h1,
   text-transform: none;
 }
 
-/* a pictogram tile */
+/* a pictogram tile: the surface with one edge, the glyph in `mark` (style v2: lime means go, on or
+   chosen, so a tile carries no tint); in a search row it is the quiet well with no edge */
 .help-pic {
   display: grid;
   width: 40px;
@@ -781,8 +783,16 @@ h1,
   flex: none;
   place-items: center;
   border-radius: var(--radius-lg);
-  background: var(--accent-soft);
-  color: var(--accent-soft-foreground);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--mark);
+}
+.dark .help-pic {
+  color: var(--accent);
+}
+.help-srow .help-pic {
+  background: var(--surface-secondary);
+  box-shadow: none;
 }
 .help-pic[data-size="lg"] {
   width: 44px;
@@ -1672,6 +1682,7 @@ h1,
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* the card's tile, as the v2 boards draw it: the surface with one edge, the glyph in `mark` */
 .help-tile-pic {
   display: grid;
   width: 40px;
@@ -1679,8 +1690,12 @@ h1,
   flex: none;
   place-items: center;
   border-radius: var(--radius-lg);
-  background: var(--accent-soft);
-  color: var(--accent-soft-foreground);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--mark);
+}
+.dark .help-tile-pic {
+  color: var(--accent);
 }
 .help-tile-text {
   display: flex;
@@ -1845,6 +1860,7 @@ h1,
   justify-content: center;
   gap: 12px;
 }
+/* the play disc of a video still to come: neutral, as nothing plays yet (no lime key without an action) */
 .help-video-play {
   --help-icon-size: 20px;
   display: grid;
@@ -1852,8 +1868,9 @@ h1,
   height: 48px;
   place-items: center;
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
 }
 .help-video-tag {
   border-radius: var(--radius);

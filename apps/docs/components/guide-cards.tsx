@@ -83,7 +83,7 @@ export function GuideTag({ children }: { children: ReactNode }) {
   return <span className="help-tag">{children}</span>;
 }
 
-/** The "New" chip: a pale accent tint with a ring, as the selected look (ACA-2286). */
+/** The "New" chip: the neutral v2 chip, the surface with one edge (lime means go, on or chosen). */
 export function NewChip({ children }: { children: ReactNode }) {
   return <span className="help-chip">{children}</span>;
 }

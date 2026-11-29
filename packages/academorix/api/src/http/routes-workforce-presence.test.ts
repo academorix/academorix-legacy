@@ -93,6 +93,17 @@ describe("workforce phone routes (ACA-2486)", () => {
     expect(r.items[0]?.fingerprint).toBe("0123456789abcdef");
   });
 
+  it("narrows a manager's read to their own phones with their staff id", async () => {
+    // A branch manager holds workforce.view: with no staff id the server answers everyone's phones
+    // in reach, so the work-phone screen sends the signed-in person's own id.
+    const { api, calls } = client({ items: [{ ...DEVICE, staffId: "usr_manager" }] });
+    await api.workforceDevices({ staffId: "usr_manager" });
+    const url = new URL(only(calls).url);
+    expect(url.pathname).toBe("/workforce/devices");
+    expect(url.searchParams.get("staffId")).toBe("usr_manager");
+    expect(url.searchParams.has("tenantId")).toBe(false);
+  });
+
   it("asks to bind this phone with only the label, platform and public key", async () => {
     const { api, calls } = client(DEVICE);
     await api.askWorkforceDevice({
@@ -191,6 +202,21 @@ describe("workforce phone routes (ACA-2486)", () => {
     expect(call.method).toBe("GET");
     expect(call.url).toBe(`${BASE}/workforce/clock?limit=1`);
     expect(r.items[0]?.kind).toBe("in");
+  });
+
+  it("reads a manager's own latest clock event with their staff id", async () => {
+    // Without it a workforce.view holder gets a colleague's latest event, and the clock screen
+    // would offer Clock out with no open clock-in.
+    const { api, calls } = client({
+      items: [{ ...CLOCK, staffId: "usr_manager" }],
+      nextCursor: null,
+    });
+    const r = await api.workforceClock({ staffId: "usr_manager", limit: 1 });
+    const url = new URL(only(calls).url);
+    expect(url.pathname).toBe("/workforce/clock");
+    expect(url.searchParams.get("staffId")).toBe("usr_manager");
+    expect(url.searchParams.get("limit")).toBe("1");
+    expect(r.items[0]?.staffId).toBe("usr_manager");
   });
 });
 

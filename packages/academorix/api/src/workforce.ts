@@ -349,9 +349,14 @@ export interface WorkforceApi {
   /** `GET /workforce/hours-to-pay` — view / manage: minutes per person for a pay period. */
   workforceHoursToPay(query: { from: string; to: string }): Promise<WorkforceHoursToPay>;
 
-  /** `GET /workforce/devices` — the caller's own phones (view / manage holders see everyone's), newest first. */
+  /**
+   * `GET /workforce/devices` — phones, newest first. Without `staffId` a view / manage holder gets
+   * everyone's in reach, so a screen about the caller's own phone passes the caller's own id; a
+   * caller with `workforce.self` alone may pass only their own.
+   */
   workforceDevices(query?: {
     status?: WorkforceDeviceStatus;
+    staffId?: string;
   }): Promise<{ items: WorkforceDevice[] }>;
   /** `POST /workforce/devices` — self: ask to bind this phone (its key's public half); a manager approves it. */
   askWorkforceDevice(
@@ -369,8 +374,13 @@ export interface WorkforceApi {
   proveWorkforcePresence(
     input: Idempotent & { challengeId: string; signature: string },
   ): Promise<WorkforcePresenceProof>;
-  /** `GET /workforce/clock` — the caller's own clock events (view holders: everyone's in reach), newest first. */
+  /**
+   * `GET /workforce/clock` — clock events, newest first. Without `staffId` a view / manage holder
+   * gets everyone's in reach, so a screen about the caller's own clock passes the caller's own id; a
+   * caller with `workforce.self` alone may pass only their own.
+   */
   workforceClock(query?: {
+    staffId?: string;
     from?: string;
     to?: string;
     exceptions?: boolean;

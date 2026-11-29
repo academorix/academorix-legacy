@@ -6,6 +6,8 @@ import {
   canStopHere,
   formatFingerprint,
   isWorkPhoneHere,
+  ownPhones,
+  ownPhonesQuery,
   phoneLabelProblem,
   workPhoneState,
   workPhoneStatusKey,
@@ -87,6 +89,42 @@ describe("workPhoneState", () => {
   it("treats revoked and replaced phones as none", () => {
     expect(workPhoneState([device({ status: "revoked" })], null)).toEqual({ kind: "none" });
     expect(workPhoneState([device({ status: "replaced" })], null)).toEqual({ kind: "none" });
+  });
+});
+
+describe("a manager's own phone", () => {
+  // A branch manager holds workforce.view, so a list without a staff id carries colleagues' phones.
+  const colleagueWaiting = device({
+    id: "wdv_2",
+    staffId: "usr_colleague",
+    status: "requested",
+    fingerprint: "aaaaaaaaaaaaaaaa",
+    requestedAt: "2026-11-28T08:00:00.000Z",
+  });
+  const colleagueActive = device({
+    id: "wdv_3",
+    staffId: "usr_colleague",
+    status: "active",
+    fingerprint: "bbbbbbbbbbbbbbbb",
+    requestedAt: "2026-11-27T08:00:00.000Z",
+  });
+  const mine = device({ id: "wdv_4", staffId: "usr_manager", fingerprint: "cccccccccccccccc" });
+
+  it("asks the server for the manager's own phones only", () => {
+    expect(ownPhonesQuery("usr_manager")).toEqual({ staffId: "usr_manager" });
+  });
+
+  it("never lets a colleague's request or phone stand for the manager's", () => {
+    const list = [colleagueWaiting, colleagueActive, mine];
+    const s = workPhoneState(ownPhones(list, "usr_manager"), "cccccccccccccccc");
+    expect(s).toMatchObject({ kind: "active", here: true, device: { id: "wdv_4" } });
+    expect(isWorkPhoneHere(s)).toBe(true);
+  });
+
+  it("offers set up to a manager with no phone of their own", () => {
+    const s = workPhoneState(ownPhones([colleagueWaiting, colleagueActive], "usr_manager"), null);
+    expect(s).toEqual({ kind: "none" });
+    expect(canSetUpHere(s, true)).toBe(true);
   });
 });
 

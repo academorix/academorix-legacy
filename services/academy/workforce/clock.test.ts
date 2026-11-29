@@ -546,6 +546,29 @@ describe("the log", () => {
     expect(one.items.every((e) => e.staffId === other.userID)).toBe(true);
   });
 
+  it("a manager reading with their own staff id gets only their own events (the phone's clock)", async () => {
+    const manager = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("branch_manager", A.rootPath)],
+      name: "Bea Branch",
+    });
+    // Without the staff id a workforce.view holder is answered a colleague's latest event.
+    const everyone = await workforce.listClock({ limit: 1 }, { authData: manager });
+    expect(everyone.items[0]?.staffId).not.toBe(manager.userID);
+    const before = await workforce.listClock(
+      { staffId: manager.userID, limit: 1 },
+      { authData: manager },
+    );
+    expect(before.items).toHaveLength(0);
+    await workforce.clock({ idempotencyKey: idem(), kind: "in" }, { authData: manager });
+    const after = await workforce.listClock(
+      { staffId: manager.userID, limit: 1 },
+      { authData: manager },
+    );
+    expect(after.items).toHaveLength(1);
+    expect(after.items[0]).toMatchObject({ staffId: manager.userID, kind: "in" });
+  });
+
   it("exceptions=true returns only events with flags", async () => {
     const page = await workforce.listClock({ exceptions: true }, { authData: who });
     expect(page.items).toHaveLength(1);

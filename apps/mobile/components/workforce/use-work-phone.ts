@@ -2,13 +2,15 @@ import { useWorkforceDevices } from "@academorix/api/react";
 import * as Crypto from "expo-crypto";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useSignedIn } from "@/lib/session";
 import { canMakePresenceKey, presencePublicKey } from "@/modules/presence-key";
 
-import { workPhoneState, type WorkPhoneState } from "./work-phone-model";
+import { ownPhones, ownPhonesQuery, workPhoneState, type WorkPhoneState } from "./work-phone-model";
 
 /*
  * The person's work phone as the screens read it (ACA-2486): the server's list of their own
- * phones (`useWorkforceDevices`), whether this build and phone can make the secure-chip key, and the
+ * phones (`useWorkforceDevices` with their own staff id: a manager is otherwise answered everyone's
+ * phones in reach), whether this build and phone can make the secure-chip key, and the
  * fingerprint of this phone's key so a screen can tell "this phone" from another. The key itself
  * never leaves the module; only its public half is hashed here, the way the server does.
  */
@@ -26,7 +28,9 @@ export async function localPresenceFingerprint(): Promise<string | null> {
 }
 
 export function useWorkPhone() {
-  const devices = useWorkforceDevices();
+  const { me } = useSignedIn();
+  const staffId = me.user.id;
+  const devices = useWorkforceDevices(ownPhonesQuery(staffId));
   const capable = useMemo(() => canMakePresenceKey(), []);
   const [fingerprint, setFingerprint] = useState<string | null>(null);
   const refreshKey = useCallback(async () => {
@@ -42,7 +46,7 @@ export function useWorkPhone() {
     };
   }, []);
   const state: WorkPhoneState | null = devices.data
-    ? workPhoneState(devices.data.items, fingerprint)
+    ? workPhoneState(ownPhones(devices.data.items, staffId), fingerprint)
     : null;
   return { devices, capable, fingerprint, state, refreshKey };
 }

@@ -16,6 +16,18 @@ export type WorkPhoneState =
   | { kind: "waiting"; device: WorkforceDevice; here: boolean }
   | { kind: "active"; device: WorkforceDevice; here: boolean };
 
+/**
+ * The query for the signed-in person's own phones. A manager (workforce.view / manage) is answered
+ * everyone's phones in reach without a staff id, so the screens always send their own.
+ */
+export const ownPhonesQuery = (staffId: string): { staffId: string } => ({ staffId });
+
+/** Only the person's own phones, should a list ever carry a colleague's. */
+export const ownPhones = (
+  devices: readonly WorkforceDevice[],
+  staffId: string,
+): WorkforceDevice[] => devices.filter((d) => d.staffId === staffId);
+
 const newestFirst = (a: WorkforceDevice, b: WorkforceDevice) =>
   a.requestedAt < b.requestedAt ? 1 : a.requestedAt > b.requestedAt ? -1 : 0;
 

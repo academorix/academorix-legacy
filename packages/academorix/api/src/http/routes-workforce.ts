@@ -173,7 +173,7 @@ export const WORKFORCE_ROUTES: HttpRoutes = {
   workforceDevices: {
     service: "workforce",
     endpoint: "GET /workforce/devices",
-    impl: (c) => (q) => c.enc.workforce.listDevices({ status: q?.status }),
+    impl: (c) => (q) => c.enc.workforce.listDevices({ status: q?.status, staffId: q?.staffId }),
   },
   askWorkforceDevice: {
     service: "workforce",
@@ -217,6 +217,7 @@ export const WORKFORCE_ROUTES: HttpRoutes = {
     endpoint: "GET /workforce/clock",
     impl: (c) => (q) =>
       c.enc.workforce.listClock({
+        staffId: q?.staffId,
         from: q?.from,
         to: q?.to,
         exceptions: q?.exceptions,

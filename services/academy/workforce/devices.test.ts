@@ -165,6 +165,22 @@ describe("decide", () => {
     });
   });
 
+  it("narrows a manager's read to their own phones with their own staff id (the work-phone screen)", async () => {
+    const w = await academy("wdm");
+    managers = [w.owner.userID, w.otherManager.userID];
+    const theirs = await ask(w.staff, "m1");
+    const mine = await ask(w.otherManager, "m2", "Max's phone");
+    // Without a staff id a manager is answered everyone's phones, a colleague's request included.
+    const all = await workforce.listDevices({}, { authData: w.otherManager });
+    expect(all.items.map((d) => d.id)).toEqual(expect.arrayContaining([theirs.id, mine.id]));
+    const own = await workforce.listDevices(
+      { staffId: w.otherManager.userID },
+      { authData: w.otherManager },
+    );
+    expect(own.items.map((d) => d.id)).toEqual([mine.id]);
+    expect(own.items.every((d) => d.staffId === w.otherManager.userID)).toBe(true);
+  });
+
   it("refuses a decision on an already closed request", async () => {
     const w = await academy("wdc");
     managers = [w.owner.userID, w.otherManager.userID];

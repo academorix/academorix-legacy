@@ -14,6 +14,23 @@ import type { AcademorixMessageKey } from "@/lib/message";
  * never worked out here: until the server says so, a clock-in without the check is offered too.
  */
 
+/**
+ * The query for the signed-in person's own latest clock event. A manager (workforce.view / manage)
+ * is answered everyone's events in reach without a staff id, so the screen always sends their own.
+ */
+export const ownLatestClockQuery = (staffId: string): { staffId: string; limit: number } => ({
+  staffId,
+  limit: 1,
+});
+
+/** The person's own latest event from a newest-first page, never a colleague's. */
+export function latestOwnClockEvent(
+  items: readonly WorkforceClockEvent[],
+  staffId: string,
+): WorkforceClockEvent | null {
+  return items.find((e) => e.staffId === staffId) ?? null;
+}
+
 /** In when the person's latest event is an out (or there is none), out after an in. */
 export function nextClockKind(last: WorkforceClockEvent | null | undefined): WorkforceClockKind {
   return last?.kind === "in" ? "out" : "in";

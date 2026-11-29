@@ -27,8 +27,10 @@ import {
   clockPurpose,
   clockRefusalOf,
   clockStatusKey,
+  latestOwnClockEvent,
   nextClockKind,
   offerWithoutCheck,
+  ownLatestClockQuery,
   shownClockFlags,
   type ClockRefusal,
 } from "@/components/workforce/clock-model";
@@ -39,6 +41,7 @@ import { useIsOnline } from "@/lib/connectivity";
 import { dayLabel, time } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { useSignedIn } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 /*
@@ -47,7 +50,8 @@ import { useToast } from "@/lib/toast";
  * the secure-chip key, the server verifies the signature, and the clock-in carries the proof id.
  * Without one (no phone set up, another phone, a phone that can't make the key) the person clocks
  * in without the check, unless the server answers that the academy requires it; a manager can then
- * enter the event with a reason. The next press (in or out) follows the person's latest event.
+ * enter the event with a reason. The next press (in or out) follows the person's latest event,
+ * read with their own staff id (a manager is otherwise answered a colleague's latest event).
  *
  * No position is read here: the server keeps only at the venue yes / no from a reading, and this
  * build has no location reading, so the academy's location rule answers for itself.
@@ -55,8 +59,10 @@ import { useToast } from "@/lib/toast";
 
 export default function ClockScreen() {
   const { t } = useI18n();
+  const { me } = useSignedIn();
+  const staffId = me.user.id;
   const phone = useWorkPhone();
-  const latest = useWorkforceClock({ limit: 1 });
+  const latest = useWorkforceClock(ownLatestClockQuery(staffId));
   return (
     <>
       <Stack.Screen
@@ -72,7 +78,7 @@ export default function ClockScreen() {
         <QueryState query={latest} title={t("mobile.workforce.clock.title")}>
           {(page) => (
             <ClockBody
-              last={page.items[0] ?? null}
+              last={latestOwnClockEvent(page.items, staffId)}
               phoneState={phone.state}
               capable={phone.capable}
             />

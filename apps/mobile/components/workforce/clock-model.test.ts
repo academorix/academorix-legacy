@@ -8,7 +8,9 @@ import {
   clockPurpose,
   clockRefusalOf,
   clockStatusKey,
+  latestOwnClockEvent,
   nextClockKind,
+  ownLatestClockQuery,
   offerWithoutCheck,
   shownClockFlags,
 } from "./clock-model";
@@ -55,6 +57,28 @@ describe("the next press", () => {
   it("stops offering the press without the check once the server requires it", () => {
     expect(offerWithoutCheck(false)).toBe(true);
     expect(offerWithoutCheck(true)).toBe(false);
+  });
+});
+
+describe("a manager's own clock", () => {
+  // A branch manager holds workforce.view: without a staff id the newest event may be a colleague's.
+  it("asks the server for the manager's own latest event only", () => {
+    expect(ownLatestClockQuery("usr_manager")).toEqual({ staffId: "usr_manager", limit: 1 });
+  });
+
+  it("never takes a colleague's clock-in for the manager's", () => {
+    const colleagueIn = event({ id: "wce_2", staffId: "usr_colleague", kind: "in" });
+    const last = latestOwnClockEvent([colleagueIn], "usr_manager");
+    expect(last).toBeNull();
+    expect(nextClockKind(last)).toBe("in");
+    expect(clockStatusKey(last)).toBe("mobile.workforce.clock.status.never");
+  });
+
+  it("follows the manager's own latest event", () => {
+    const colleagueIn = event({ id: "wce_2", staffId: "usr_colleague", kind: "in" });
+    const mineOut = event({ id: "wce_3", staffId: "usr_manager", kind: "out" });
+    expect(latestOwnClockEvent([colleagueIn, mineOut], "usr_manager")?.id).toBe("wce_3");
+    expect(nextClockKind(latestOwnClockEvent([colleagueIn, mineOut], "usr_manager"))).toBe("in");
   });
 });
 

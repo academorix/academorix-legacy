@@ -387,5 +387,5 @@ test("the box edge target and the CI edge job run the same route script", () => 
   assert.match(box, /node tools\/scripts\/cf-edge-routes\.mjs staging \|\| return 1/);
   // The bindings check is the same script on both sides too.
   assert.match(ci, /cf-edge-bindings\.mjs "\$EDGE_ENV"/);
-  assert.match(box, /cf-edge-bindings\.mjs staging/);
+  assert.match(box, /cf-edge-bindings\.mjs "\$edge_env"/);
 });

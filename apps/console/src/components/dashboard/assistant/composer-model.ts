@@ -3,6 +3,8 @@
 // Boundary: pure functions, plus SpeechPacks, whose browser calls come in through its env; a mention is inserted as plain text (the chat endpoint takes no mention field).
 // Runtime: node --test
 
+import { displayNameOf } from "@academorix/i18n";
+
 /** The record kinds an "@" mention can name. Never an athlete: a child is never named into a prompt by the composer (AI PII rule: by handle only). */
 export const MENTION_KINDS = ["team", "session"] as const;
 export type MentionKind = (typeof MENTION_KINDS)[number];
@@ -275,13 +277,7 @@ export const speechOptions = (lang: string): OnDeviceSpeechOptions => ({
 
 /** A speech tag's language named in the reader's language ("Arabic", "العربية"), else the tag. */
 export function speechLanguageName(tag: string, reader: string): string {
-  try {
-    return (
-      new Intl.DisplayNames([reader], { type: "language" }).of(tag.split("-")[0] ?? tag) ?? tag
-    );
-  } catch {
-    return tag;
-  }
+  return displayNameOf(tag.split("-")[0] ?? tag, reader) ?? tag;
 }
 
 /**

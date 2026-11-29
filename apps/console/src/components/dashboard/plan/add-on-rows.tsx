@@ -54,14 +54,13 @@ export function AddOnRows() {
 }
 
 function AddOnList({ list, subscribed }: { list: readonly BillingAddOn[]; subscribed: boolean }) {
-  const { t, locale } = useI18n();
+  const { t, locale, format } = useI18n();
   const buy = useBuyAddOn();
   const cancel = useCancelAddOn();
   const [asking, setAsking] = useState<BillingAddOn | null>(null);
   const busy = buy.isPending || cancel.isPending;
   const name = (a: BillingAddOn) => t.dynamic(`console.billing.addOns.name.${a.id}`, a.id);
-  const date = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
+  const date = (iso: string) => format.date(iso, "long");
   const price = (a: BillingAddOn) =>
     a.amountMinor !== null && a.currency
       ? t(

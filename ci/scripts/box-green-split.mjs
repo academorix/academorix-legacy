@@ -176,7 +176,7 @@ export function describeCheck(c) {
  * of the archived legal text v1.0 (ACA-2547), by their exact test names.
  */
 export const LEGAL_V1_FROZEN_CASES = [
-  "every version matches its SHA256SUMS; v1.0 still renders to the modules production served",
+  "every version matches its SHA256SUMS; v1.0 and v1.0.1 still render to the modules production served",
   "v1.0 renders, in English and Arabic, to the exact modules production served",
   "a one-byte change to a v1.0 source fails the v1.0 check (on a temporary copy)",
 ];

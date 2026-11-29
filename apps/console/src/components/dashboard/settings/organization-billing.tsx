@@ -34,10 +34,10 @@ import {
  */
 
 export function OrganizationBillingPage() {
-  const { t, formatLocale } = useI18n();
+  const { t, formatLocale, format } = useI18n();
   const billing = useOrganizationBilling();
   const view = useMemo(() => (billing.data ? billingView(billing.data) : null), [billing.data]);
-  const num = new Intl.NumberFormat(formatLocale);
+  const num = { format: (value: number) => format.number(value) };
   const money = (amountMinor: number) =>
     view ? formatMoney({ amountMinor, currency: view.currency }, formatLocale) : "";
   const branchWord = t("scope.branch.other");

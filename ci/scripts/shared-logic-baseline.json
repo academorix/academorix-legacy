@@ -1,5 +1,6 @@
 {
   "intl": {
+    "apps/console/src/components/auth/realm-academies.tsx": 1,
     "apps/console/src/components/auth/session-device.ts": 1,
     "apps/console/src/components/dashboard/assistant/assistant-panel.tsx": 1,
     "apps/console/src/components/dashboard/athletes/coach-notes-share-dialog.tsx": 1,

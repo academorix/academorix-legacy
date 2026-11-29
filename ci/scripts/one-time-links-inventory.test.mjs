@@ -77,6 +77,7 @@ const PUBLIC_GET = {
     "calendar connect callback, state-bound",
   ],
   "GET /integrations/footbar/callback": ["OAUTH", "Footbar connect callback, state-bound"],
+  "GET /integrations/meta-ads/callback": ["OAUTH", "Meta ad account connect callback, state-bound"],
   "GET /internal/deploy/migrations": [
     "READ",
     "deploy guard: migration versions per database behind X-Deploy-Guard-Token (404 without it); no link, no session (config/deploy-guard.ts)",
@@ -517,7 +518,7 @@ test("the DEV endpoints are refused outside local development and tests", () => 
     const at = src.indexOf(`path: "${key.split(" ")[1]}"`);
     assert.match(
       src.slice(at, at + 400),
-      /if \(!(?:devSignInAllowed|openDevSeedAllowed)\(appMeta\(\)\.environment\)\)\s*throw/,
+      /if \(!(?:(?:devSignInAllowed|openDevSeedAllowed)\(appMeta\(\)\.environment\)|openDevSeedHere\(\))\)\s*throw/,
       key,
     );
   }

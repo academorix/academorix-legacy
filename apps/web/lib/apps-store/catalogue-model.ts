@@ -38,6 +38,8 @@ import type {
   AddOnId,
   AppStoreCategoryId,
   ProcessorWhere,
+  StoreDataAccess,
+  StoreDataKind,
 } from "@academorix/domain";
 
 import type { AppsStorePriceLine } from "../marketing/content/schema";
@@ -134,52 +136,8 @@ export const isStoreAppIconName = (value: string): value is StoreAppIconName =>
  * The kinds of data an app's disclosure names, each said once in English and Arabic. An app page
  * shows them in three lists: what it reads, what it changes, and what it never touches.
  */
-export type DataKind =
-  | "academy_name"
-  | "academy_records"
-  | "academy_address"
-  | "ad_click_ids"
-  | "api_records"
-  | "app_listing"
-  | "brand_look"
-  | "busy_times"
-  | "calendar_entries"
-  | "card_numbers"
-  | "check_result"
-  | "check_subject"
-  | "children_data"
-  | "chosen_events"
-  | "community_posts"
-  | "domain_records"
-  | "email_recipients"
-  | "email_text"
-  | "hashed_contacts"
-  | "home_addresses"
-  | "identity_document"
-  | "imported_records"
-  | "invoices"
-  | "leads"
-  | "medical"
-  | "message_text"
-  | "names"
-  | "national_id_number"
-  | "passwords"
-  | "pay_runs"
-  | "payer_billing"
-  | "payments"
-  | "phone_numbers"
-  | "player_stats"
-  | "powered_by"
-  | "provider_account"
-  | "safeguarding"
-  | "sender_address"
-  | "sender_name"
-  | "staff_credentials"
-  | "staff_pay"
-  | "stream_video"
-  | "support_conversations"
-  | "verified_identity"
-  | "wearable_sessions";
+/** The ids are the shared list in `@academorix/domain` (`STORE_DATA_KINDS`); the words are the store's. */
+export type DataKind = StoreDataKind;
 
 export const DATA_KINDS: Readonly<Record<DataKind, StoreText>> = {
   academy_name: { en: "Your academy's name", ar: "اسم أكاديميتك" },
@@ -384,11 +342,12 @@ export const DISCONNECT_KIND_KEYS = Object.keys(DISCONNECT_KINDS).filter(
   (k): k is DisconnectKind => k in DISCONNECT_KINDS,
 );
 
-/** Reads / Changes / Never and "If you disconnect", as the app page shows them (ACA-2605). */
-export interface DataAccess {
-  reads: readonly DataKind[];
-  changes: readonly DataKind[];
-  never: readonly DataKind[];
+/**
+ * Reads / Changes / Never and "If you disconnect", as the app page shows them (ACA-2605). An
+ * add-on's Reads / Changes / Never is written once in `@academorix/domain` (`ADD_ON_DATA_ACCESS`),
+ * so the console's install drawer says the same.
+ */
+export interface DataAccess extends StoreDataAccess {
   ifDisconnected: readonly DisconnectKind[];
 }
 

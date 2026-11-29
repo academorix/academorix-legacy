@@ -12,6 +12,9 @@
  * partner, another spelling of the partner or a word for what it does, in English or Arabic, over
  * the catalogue's index of the apps the shelves hold (`lib/apps-store/search-data.ts`).
  *
+ * Install (ACA-2606): a priced Live or Beta add-on carries an Install link to the console's app drawer
+ * (`/apps/<appId>`, the id only: `lib/apps-store/install.ts`); a Coming app never shows one.
+ *
  * Facts come from the catalogue when the page renders (`lib/marketing/content/apps-store.ts`), for
  * the environment the page is served in (an app its pilot switch holds back is Coming): no shelf,
  * status or price is ever written in content, and nothing ranks, rates or counts installs. Every
@@ -22,6 +25,7 @@
  * (`PlainShell bare`) for the store's own bar and fine print.
  */
 import { Link } from "@heroui/react";
+import { installOffer, storeShowsInstall } from "@academorix/domain";
 
 import { ACADEMY_PLAN_IDS, type AcademyPlanId } from "@/lib/marketing/plan-facts";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
@@ -40,6 +44,7 @@ import {
   type StoreStatus,
 } from "@/lib/marketing/content/apps-store";
 import { storeOrigin, storeUrl } from "@/lib/apps-store/hosts.mjs";
+import { storeInstallHref } from "@/lib/apps-store/install";
 import { storeAppLine, storeSearchExamples, storeSearchIndex } from "@/lib/apps-store/search-data";
 import { getCatalogue } from "@/lib/website/catalogue";
 import { getStatusMap } from "@/lib/website/status";
@@ -107,15 +112,31 @@ export async function AppsStoreHome({
           <p className="text-muted">{s.addOns.empty.replace("{plan}", name)}</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {priced.map(({ addOn, parts }) => (
-              <li key={addOn.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-semibold">{nameOf(addOn)}</span>
-                {statusOf(addOn.status)}
-                <span className="text-muted">
-                  {priceLineText(section.priceLines[parts.line], parts, ctx)}
-                </span>
-              </li>
-            ))}
+            {priced.map(({ addOn, parts }) => {
+              // The Install hands off to the console's drawer with the app's id only (ACA-2606).
+              const install = storeShowsInstall(addOn.status, installOffer(addOn.id, plan))
+                ? storeInstallHref(addOnKey(addOn.id))
+                : null;
+              return (
+                <li key={addOn.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-semibold">{nameOf(addOn)}</span>
+                  {statusOf(addOn.status)}
+                  <span className="text-muted">
+                    {priceLineText(section.priceLines[parts.line], parts, ctx)}
+                  </span>
+                  {install ? (
+                    // states: a HeroUI Link, which carries its own hover, press and focus ring
+                    <Link
+                      aria-label={s.addOns.installNamed.replace("{name}", nameOf(addOn))}
+                      className="font-semibold"
+                      href={install}
+                    >
+                      {s.addOns.install}
+                    </Link>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         ),
     };

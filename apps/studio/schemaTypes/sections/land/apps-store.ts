@@ -99,6 +99,14 @@ export const appsStoreHome = defineSection(
               required: true,
               description: "{plan}: when the chosen plan sells none of the add-ons at a price.",
             }),
+            str("install", {
+              required: true,
+              description: "The link that opens the add-on in the console to install it.",
+            }),
+            str("installNamed", {
+              required: true,
+              description: "{name}: the Install link's name for a screen reader.",
+            }),
           ]),
           { required: true },
         ),

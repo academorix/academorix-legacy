@@ -7369,6 +7369,8 @@ export type ShelvesAddOns = {
   note: string;
   planLabel: string;
   empty: string;
+  install: string;
+  installNamed: string;
 };
 
 export type Coming = {

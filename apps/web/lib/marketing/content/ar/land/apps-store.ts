@@ -63,6 +63,8 @@ export const STRINGS: Record<string, string> = {
     "يعمل معها، دون تأييد منها. العلامات ملك أصحابها.",
   "Prices in {{currency}}, on the invoice of the 1st.":
     "الأسعار بـ {{currency}}، على فاتورة يوم 1 من الشهر.",
+  Install: "ثبّت",
+  "Install {name} in your console": "ثبّت {name} في وحدة التحكم",
 };
 
 export const MARKS: Record<string, string> = {

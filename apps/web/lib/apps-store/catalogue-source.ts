@@ -35,6 +35,8 @@
  *   - the Arabic is drafted in Modern Standard Arabic and joins the native read through
  *     docs/reviews/language-review/extra/apps-store-catalogue.json (written by the generator).
  */
+import { ADD_ON_DATA_ACCESS } from "@academorix/domain";
+
 import type { DataKind, StoreAppSource, StoreWords } from "./catalogue-model";
 
 /** Who decides on anything sold at a price or under a contract. */
@@ -447,9 +449,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["domain_records"],
-      changes: ["academy_address"],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.own_domain,
       ifDisconnected: ["address_returns", "billing_stops"],
     },
     processors: ["cloudflare"],
@@ -478,9 +478,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["brand_look"],
-      changes: ["powered_by"],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.white_label,
       ifDisconnected: ["branding_returns", "billing_stops"],
     },
     processors: ["aws"],
@@ -501,9 +499,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["domain_records"],
-      changes: ["sender_address"],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.email_sender,
       ifDisconnected: ["sender_returns", "billing_stops"],
     },
     processors: ["resend"],
@@ -531,9 +527,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: ["whatsapp"],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["phone_numbers", "message_text"],
-      changes: [],
-      never: [...NEVER_SHARED, "medical"],
+      ...ADD_ON_DATA_ACCESS.whatsapp_number,
       ifDisconnected: ["stops_sending", "sender_returns", "billing_stops"],
     },
     processors: ["whatsapp"],
@@ -554,9 +548,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["staff_pay"],
-      changes: ["pay_runs"],
-      never: [...NEVER_SHARED, "medical"],
+      ...ADD_ON_DATA_ACCESS.payroll,
       ifDisconnected: ["pay_history_stays", "billing_stops"],
     },
     processors: ["aws"],
@@ -578,9 +570,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["stream_video"],
-      changes: ["community_posts"],
-      never: [...NEVER_SHARED, "medical"],
+      ...ADD_ON_DATA_ACCESS.live_streaming,
       ifDisconnected: ["replays_stay", "billing_stops"],
     },
     processors: ["cloudflareStream"],
@@ -602,9 +592,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: "settings.tenant.edit",
     access: {
-      reads: ["api_records"],
-      changes: ["api_records"],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.developer_api,
       ifDisconnected: ["keys_revoked", "records_stay"],
     },
     processors: ["aws", "outgoingWebhooks"],
@@ -625,9 +613,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["brand_look", "academy_records"],
-      changes: ["app_listing"],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.branded_app,
       ifDisconnected: ["app_withdrawn", "billing_stops"],
     },
     processors: ["aws", "expoPush"],
@@ -649,9 +635,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: ["meta", "google-ads"],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["hashed_contacts", "ad_click_ids"],
-      changes: ["leads"],
-      never: ["names", "children_data", "home_addresses"],
+      ...ADD_ON_DATA_ACCESS.ads_connector,
       ifDisconnected: ["stops_sending", "provider_keeps_copy", "billing_stops"],
     },
     processors: ["metaPixel", "googleAds"],
@@ -673,9 +657,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["support_conversations"],
-      changes: [],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.premium_support,
       ifDisconnected: ["service_ends", "billing_stops"],
     },
     processors: ["aws"],
@@ -697,9 +679,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["imported_records"],
-      changes: ["academy_records"],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.guided_onboarding,
       ifDisconnected: ["records_stay", "service_ends"],
     },
     processors: ["aws"],
@@ -720,9 +700,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["identity_document"],
-      changes: ["check_result"],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.identity_checks,
       ifDisconnected: ["records_stay", "stops_sending", "billing_stops"],
     },
     processors: ["didit"],
@@ -750,9 +728,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: [],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["check_subject"],
-      changes: ["staff_credentials"],
-      never: [...NEVER_SHARED, "medical"],
+      ...ADD_ON_DATA_ACCESS.background_checks,
       ifDisconnected: ["records_stay", "stops_sending", "billing_stops"],
     },
     processors: ["aws"],
@@ -774,9 +750,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: ["footbar"],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["provider_account", "wearable_sessions"],
-      changes: ["player_stats"],
-      never: [...NEVER_SHARED, "medical", "safeguarding"],
+      ...ADD_ON_DATA_ACCESS.wearables,
       ifDisconnected: ["stops_receiving", "wearable_data_retention", "billing_stops"],
     },
     processors: ["footbar"],
@@ -798,9 +772,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: ["unifonic"],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["phone_numbers", "message_text"],
-      changes: ["sender_name"],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.sms_sender_ae,
       ifDisconnected: ["sender_returns", "billing_stops"],
     },
     processors: ["unifonic"],
@@ -828,9 +800,7 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     worksWith: ["unifonic"],
     permission: BILLING_PERMISSION,
     access: {
-      reads: ["phone_numbers", "message_text"],
-      changes: ["sender_name"],
-      never: [...NEVER_SHARED],
+      ...ADD_ON_DATA_ACCESS.sms_sender_sa,
       ifDisconnected: ["sender_returns", "billing_stops"],
     },
     processors: ["unifonic"],

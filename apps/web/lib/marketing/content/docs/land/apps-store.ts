@@ -91,6 +91,8 @@ const HOME: AppsStoreHomeSection = {
       note: "Prices on {plan}",
       planLabel: "Prices for",
       empty: "On {plan}, these add-ons are included or agreed in your contract.",
+      install: "Install",
+      installNamed: "Install {name} in your console",
     },
     coming: {
       title: "Coming because academies asked",

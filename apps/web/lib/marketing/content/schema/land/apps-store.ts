@@ -134,6 +134,10 @@ export interface AppsStoreHomeSection extends SectionBase {
       planLabel: string;
       /** `{plan}`: under the shelf when the chosen plan sells none of the store's add-ons. */
       empty: string;
+      /** The link that hands off to the console's app drawer (ACA-2606): "Install". */
+      install: string;
+      /** `{name}`: the Install link's name for a screen reader: "Install {name} in your console". */
+      installNamed: string;
     };
     coming: AppsStoreShelfWords;
   };

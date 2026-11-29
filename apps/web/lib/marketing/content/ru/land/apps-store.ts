@@ -65,6 +65,8 @@ export const STRINGS: Record<string, string> = {
   "Works with, not endorsed by. Marks belong to their owners.":
     "Работает с сервисами, но не одобрено ими. Товарные знаки принадлежат их владельцам.",
   "Prices in {{currency}}, on the invoice of the 1st.": "Цены в {{currency}}, в счёте 1-го числа.",
+  Install: "Установить",
+  "Install {name} in your console": "Установить {name} в консоли",
 };
 
 export const MARKS: Record<string, string> = {

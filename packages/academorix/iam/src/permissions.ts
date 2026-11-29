@@ -429,9 +429,9 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "cameras.manage": {
     group: "Facilities",
     label:
-      "Pair a venue recorder, add, rename or remove a camera, unpair a recorder and switch recording on for a session",
+      "Pair a venue recorder or a phone, add a camera that sends its own stream and see its key once, rename or remove a camera, unpair a recorder and switch recording on for a session",
     description:
-      "A pairing code works for 10 minutes and once, for one venue. Recording still needs the automatic consent gate: it arms only when every checked-in athlete has a filming consent.",
+      "A pairing code works for 10 minutes and once, for one venue. A stream key is shown once; a new key stops the old one at once. Recording still needs the automatic consent gate: it arms only when every checked-in athlete has a filming consent.",
   },
   // The coach live view (ACA-2833, ADR 0081; DPIA section 9: coaches only, never families, never public).
   // Restricted: "*" never reaches it, so an owner or admin watches only with a coach grant on that team.

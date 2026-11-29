@@ -936,6 +936,9 @@ importers:
       '@academorix/logic':
         specifier: workspace:^
         version: link:../../packages/figentra/logic
+      '@academorix/peripherals':
+        specifier: workspace:^
+        version: link:../../packages/academorix/peripherals
       '@academorix/tenancy':
         specifier: workspace:^
         version: link:../../packages/figentra/tenancy

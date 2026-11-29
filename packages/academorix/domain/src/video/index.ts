@@ -6,6 +6,7 @@ export * from "./sport-video";
 export * from "./moment";
 export * from "./highlights";
 export * from "./goals-saves";
+export * from "./match-data";
 export * from "./trial-day";
 export { VIDEO_FAKE_RESULT_V1 } from "./fixtures/result-v1";
 export * from "./skills";

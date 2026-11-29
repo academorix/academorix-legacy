@@ -101,10 +101,13 @@ goes to `/work/state/deploy/fe-deploy.log`, the install output to `/work/state/d
      catch-all routes and `*.sites.academorix.com/*` (production), the no-Worker host exclusions of
      `cf-host-routes.mjs`, the staging edge routes of `cf-edge-routes.mjs` (all `academorix.com`), the academy
      websites' `*.academorix.online/*` (staging) and `*.academorix.site/*` (production).
-   - Zone → **DNS → Edit** on `academorix.com` **only**, because the console, the ops console, the landing and the
-     help centre are Worker Custom Domains on that zone (`custom_domain: true` in their `wrangler.jsonc`): wrangler
-     attaches them on every deploy, and an attach creates the host's DNS record when it is missing. Not on
-     `academorix.online` or `academorix.site`, which carry routes only.
+   - No DNS permission. The console, the ops console, the landing and the help centre are Worker Custom Domains on
+     `academorix.com` (`custom_domain: true` in their `wrangler.jsonc`); wrangler attaches them on every deploy, and
+     Cloudflare's attach call takes Workers Scripts Edit and creates the host's DNS record itself. No script and no
+     wrangler step calls a DNS endpoint. DNS Edit on the production apex zone would let a leaked box token re-point
+     any `academorix.com` host, so it stays off the token.
+   - Only if the first staging deploy fails with an authentication error on a custom-domain attach: add Zone → **DNS
+     → Edit** on `academorix.com` only (never `academorix.online` or `academorix.site`), then run the deploy again.
    - Nothing else: no Account Settings read (every deployed block names `account_id`, so wrangler never lists
      accounts), no User permissions, no R2, Pages or Workers Tail. Account Resources: Include → `Academorix`. Zone
      Resources: Include → Specific zone, the three zones above. Client IP Address Filtering: Is in → box 1's public

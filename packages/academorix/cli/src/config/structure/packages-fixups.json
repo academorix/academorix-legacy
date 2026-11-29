@@ -108,6 +108,11 @@
       "file": "packages/academorix/api/scripts/gen-contract.mjs",
       "find": "'import { NotAvailableError } from \"../errors\";',",
       "replace": "'import { NotAvailableError } from \"../core/errors\";',"
+    },
+    {
+      "file": "packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs",
+      "find": "import type { GuideManifestEntry } from \"../guide-anchors\";",
+      "replace": "import type { GuideManifestEntry } from \"../onboarding/guide-anchors\";"
     }
   ]
 }

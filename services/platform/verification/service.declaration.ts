@@ -65,7 +65,13 @@ trigger admits the erasure path, migration 4_erasure) are personal data. \`reque
 \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },
   resources: {
-    topics: [{ name: "verification-case-decided", export: "caseDecided", file: "./events" }],
+    topics: [
+      {
+        name: "verification-case-decided",
+        export: "caseDecided",
+        file: "./src/modules/cases/events/case-decided.event",
+      },
+    ],
   },
   generated: {
     crons: [
@@ -74,7 +80,10 @@ trigger admits the erasure path, migration 4_erasure) are personal data. \`reque
         export: "_evidenceRetention",
         title: "Identity checks: delete provider-held evidence past its retention deadline",
         schedule: "30 3 * * *",
-        endpoint: { file: "./retention", export: "evidenceRetentionDaily" },
+        endpoint: {
+          file: "./src/modules/cases/actions/evidence-retention.action",
+          export: "evidenceRetentionDaily",
+        },
       },
     ],
   },
@@ -150,7 +159,10 @@ APPEAL_WINDOW_DAYS. No free text (it would be unreviewed personal data); the cas
       { export: "reviewCase", file: "./review" },
       { export: "decideCase", file: "./review" },
       { export: "diditWebhook", file: "./webhook" },
-      { export: "evidenceRetentionDaily", file: "./retention" },
+      {
+        export: "evidenceRetentionDaily",
+        file: "./src/modules/cases/actions/evidence-retention.action",
+      },
       { export: "listRequirements", file: "./requirements" },
       { export: "submitRequirement", file: "./requirements" },
       { export: "requirementQueue", file: "./requirements" },

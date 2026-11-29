@@ -19,7 +19,7 @@ import {
 } from "./domain";
 import { VerificationCaseRow } from "./entities";
 import { getOrm } from "./orm";
-import { verificationPolicy } from "./policy-read";
+import { verificationPolicy } from "./src/modules/cases/services/policy-read.service";
 import type { VerificationCaseWire } from "./wire";
 
 /*

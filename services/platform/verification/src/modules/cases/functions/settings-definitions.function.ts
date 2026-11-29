@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: settings definitions function, part of the cases module.
+// Boundary: what settings-definitions.function declares and nothing the rest of the cases module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { defineSettings } from "@academorix/settings";
 
 import {
@@ -12,7 +17,7 @@ import {
   kybGatesError,
   subjectsError,
   type VerificationCountry,
-} from "./policy";
+} from "./policy.function";
 
 /*
  * The KYC / KYB policy (ACA-704, ID-D18) as `verification.*` keys: data and pure validators only

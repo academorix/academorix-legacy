@@ -9,7 +9,7 @@ import { identity } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { recordSystemAudit } from "./audit-publish";
-import { verificationPolicy } from "./policy-read";
+import { verificationPolicy } from "./src/modules/cases/services/policy-read.service";
 import {
   aggregateKyb,
   canTransition,
@@ -31,10 +31,10 @@ import {
   WebhookEventRow,
   type VerificationCaseEntity,
 } from "./entities";
-import { caseDecided } from "./events";
+import { caseDecided } from "./src/modules/cases/events/case-decided.event";
 import { getOrm } from "./orm";
-import { retentionWindowDays } from "./retention-window";
-import { kycProvider } from "./providers/registry";
+import { retentionWindowDays } from "./src/modules/cases/services/retention-window.service";
+import { kycProvider } from "./src/modules/cases/drivers/provider-registry.driver";
 
 /*
  * Provider webhook (backlog 17.4):

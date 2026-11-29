@@ -16,7 +16,10 @@ import { rootPathOf, seesAll } from "./cases";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { RequirementDecisionRow, RequirementRow, type RequirementEntity } from "./entities";
-import { operatorReason, reasonWithoutReference } from "./operator-reason";
+import {
+  operatorReason,
+  reasonWithoutReference,
+} from "./src/modules/cases/functions/operator-reason.function";
 import { getOrm } from "./orm";
 import {
   academyReason,

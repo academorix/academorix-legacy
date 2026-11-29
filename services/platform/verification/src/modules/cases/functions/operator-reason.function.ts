@@ -1,13 +1,22 @@
+// Academorix file contract:
+// Purpose: operator reason function, part of the cases module.
+// Boundary: what operator-reason.function declares and nothing the rest of the cases module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { settings } from "~encore/clients";
 
-import { coded } from "../../lib/errors";
-import { reasonRule, validOperatorReason, type ReasonRule } from "../../lib/operator-authority";
+import { coded } from "../../../../../../lib/errors";
+import {
+  reasonRule,
+  validOperatorReason,
+  type ReasonRule,
+} from "../../../../../../lib/operator-authority";
 import {
   consumerRegistry,
   createSettingsClient,
   type SettingsClient,
-} from "../../lib/settings-client";
-import { reasonCarriesReference } from "./requirement-domain";
+} from "../../../../../../lib/settings-client";
+import { reasonCarriesReference } from "../../../../requirement-domain";
 
 /*
  * The operator's typed reason on the requirement writes (ACA-2444) follows the platform settings

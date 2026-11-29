@@ -1,8 +1,16 @@
+// Academorix file contract:
+// Purpose: Resolves the provider adapter by key or for a new session behind the verification.provider kill switch, failing closed.
+// Boundary: what provider-registry.driver declares and nothing the rest of the cases module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { config } from "~encore/clients";
 
-import { diditCredentials } from "../secrets";
-import type { BusinessVerificationProvider, IndividualVerificationProvider } from "../domain";
-import { diditKyb, diditKyc } from "./didit";
+import { diditCredentials } from "../services/didit-secrets.service";
+import type {
+  BusinessVerificationProvider,
+  IndividualVerificationProvider,
+} from "../../../../domain";
+import { diditKyb, diditKyc } from "./didit.driver";
 
 /*
  * Resolves the individual-verification adapter. One provider today (Didit, POC); a second

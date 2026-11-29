@@ -7,8 +7,8 @@ import {
   kybRequiredBefore,
   policyFromValues,
   VERIFICATION_KEYS,
-} from "./policy";
-import definitions from "./settings-definitions";
+} from "../policy.function";
+import definitions from "../settings-definitions.function";
 
 /* The decided KYC / KYB policy (ACA-704, ID-D18) and how stored values become it. */
 

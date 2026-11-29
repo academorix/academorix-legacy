@@ -8,7 +8,7 @@ import {
   DEFAULT_VERIFICATION_POLICY,
   type VerificationCountry,
   type VerificationPolicy,
-} from "./policy";
+} from "./src/modules/cases/functions/policy.function";
 
 // Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
 export type CaseStatus =

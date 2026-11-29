@@ -23,8 +23,8 @@ import {
 import { VerificationCaseRow, VerificationPartyRow, type VerificationCaseEntity } from "./entities";
 import { getOrm } from "./orm";
 import { openOrReuse } from "./open";
-import type { KybGate } from "./policy";
-import { verificationPolicy } from "./policy-read";
+import type { KybGate } from "./src/modules/cases/functions/policy.function";
+import { verificationPolicy } from "./src/modules/cases/services/policy-read.service";
 import type { VerificationCaseWire } from "./wire";
 
 /*

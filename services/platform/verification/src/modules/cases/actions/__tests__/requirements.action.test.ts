@@ -11,14 +11,14 @@ import {
   verification,
 } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { auditRecorded } from "../audit/events";
-import { careFiles } from "../files/bucket";
-import { onFileUploaded } from "../files/scan";
-import { RequirementDecisionRow, RequirementRow } from "./entities";
-import { getOrm } from "./orm";
-import { DOCUMENT_LINK_CACHE_CONTROL } from "./requirements";
+import type { AuthData } from "../../../../../../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../../../../../../lib/testing";
+import { auditRecorded } from "../../../../../../audit/events";
+import { careFiles } from "../../../../../../files/bucket";
+import { onFileUploaded } from "../../../../../../files/scan";
+import { RequirementDecisionRow, RequirementRow } from "../../../../../entities";
+import { getOrm } from "../../../../../orm";
+import { DOCUMENT_LINK_CACHE_CONTROL } from "../../../../../requirements";
 
 /*
  * The academy requirement register (ACA-2444): tenancy isolation of both tables, an academy never

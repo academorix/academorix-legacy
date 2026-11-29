@@ -361,7 +361,7 @@
    "files": 588,
    "source": 351,
    "tests": 227,
-   "lines": 129772,
+   "lines": 129773,
    "database": null,
    "tables": []
   },
@@ -2052,7 +2052,7 @@
    "files": 52,
    "source": 31,
    "tests": 12,
-   "lines": 8922,
+   "lines": 9005,
    "database": "verification",
    "tables": [
     "requirement_decisions",
@@ -2233,7 +2233,7 @@
     "files": 6829,
     "source": 3431,
     "tests": 1241,
-    "lines": 982913
+    "lines": 982914
    },
    "care": {
     "files": 444,
@@ -2287,7 +2287,7 @@
     "files": 4169,
     "source": 2246,
     "tests": 1084,
-    "lines": 543763
+    "lines": 543846
    },
    "shop": {
     "files": 69,
@@ -2463,13 +2463,13 @@
     "files": 12744,
     "source": 6643,
     "tests": 2358,
-    "lines": 1807105
+    "lines": 1807106
    },
    "os:verification": {
     "files": 52,
     "source": 31,
     "tests": 12,
-    "lines": 8922
+    "lines": 9005
    },
    "os:webhooks": {
     "files": 27,
@@ -2487,7 +2487,7 @@
     "files": 127,
     "source": 78,
     "tests": 30,
-    "lines": 17106
+    "lines": 17189
    },
    "tamo": {
     "files": 495,

@@ -24,7 +24,7 @@ import scheduling from "../../academy/scheduling/settings-definitions";
 import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/src/modules/support_chat/support_chat.settings";
 import tenancy from "../tenancy/settings";
-import verification from "../verification/settings-definitions";
+import verification from "../verification/src/modules/cases/functions/settings-definitions.function";
 import videoAnalysis from "../../vision/video-analysis/settings-definitions";
 import workforce from "../../academy/workforce/settings-definitions";
 

@@ -1,7 +1,16 @@
+// Academorix file contract:
+// Purpose: policy read service, part of the cases module.
+// Boundary: what policy-read.service declares and nothing the rest of the cases module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
-import { DEFAULT_VERIFICATION_POLICY, policyFromValues, type VerificationPolicy } from "./policy";
+import {
+  DEFAULT_VERIFICATION_POLICY,
+  policyFromValues,
+  type VerificationPolicy,
+} from "../functions/policy.function";
 
 /*
  * An academy's verification policy (ACA-704) from the `verification.*` settings: the academy's own

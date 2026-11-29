@@ -296,7 +296,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Off for the pilot until its DPA is in place (P-12).",
-    evidence: "services/platform/verification/secrets.ts",
+    evidence: "services/platform/verification/src/modules/cases/services/didit-secrets.service.ts",
     regionKey: "didit",
   }),
   E({

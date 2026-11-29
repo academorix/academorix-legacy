@@ -29,31 +29,6 @@
   ],
   "moves": [
     {
-      "from": "cases.ts",
-      "to": "src/modules/cases/services/case-handlers.service.ts",
-      "purpose": "Holds the case wire mapper, the case loader and row rules shared by the case endpoints, and the handler functions for myCases, getCase, recordConsent and appealCase that the generated api.ts calls inside its transaction."
-    },
-    {
-      "from": "open.ts",
-      "to": "src/modules/cases/actions/open-case.action.ts",
-      "purpose": "Declares the two POST endpoints openCase (open or reuse my case for a purpose) and requestCheck (an owner or admin asks a member to verify), with the shared two-transaction openOrReuse."
-    },
-    {
-      "from": "session.ts",
-      "to": "src/modules/cases/actions/create-session.action.ts",
-      "purpose": "Declares the POST endpoint that starts a provider session for a consented case, with its two transactions around the kill switch and the provider call, and maps provider setup failures to API errors."
-    },
-    {
-      "from": "badges.ts",
-      "to": "src/modules/cases/queries/badges.query.ts",
-      "purpose": "Declares the GET endpoint that answers, for up to 100 members of the caller's academy, whether each is verified and since when, for display only."
-    },
-    {
-      "from": "webhook.ts",
-      "to": "src/modules/cases/actions/didit-webhook.action.ts",
-      "purpose": "Declares the public signed raw POST webhook for Didit, verifies and records each provider event once, moves the case forward only, re-aggregates linked business cases and publishes the decided topic."
-    },
-    {
       "from": "retention.ts",
       "to": "src/modules/cases/actions/evidence-retention.action.ts",
       "purpose": "Holds the internal endpoint the daily cron calls and the run that deletes provider-held evidence past its deadline at the provider, then marks the reference and audits it."
@@ -69,11 +44,6 @@
       "purpose": "Declares the four Didit secret names and reads them only through readAppSecret(), never holding a value."
     },
     {
-      "from": "domain.ts",
-      "to": "src/modules/cases/functions/verification-domain.function.ts",
-      "purpose": "Holds the provider-neutral rules: case statuses and reasons, transitions, the versioned policy engine, KYB aggregation, review and appeal rules, the badge rule, return-url check and the provider capability interfaces."
-    },
-    {
       "from": "providers/didit.ts",
       "to": "src/modules/cases/drivers/didit.driver.ts",
       "purpose": "Adapts Didit to the provider interfaces: creates KYC and KYB sessions, verifies webhook signatures, maps Didit statuses and key people to Academorix words, and deletes evidence."
@@ -82,16 +52,6 @@
       "from": "providers/registry.ts",
       "to": "src/modules/cases/drivers/provider-registry.driver.ts",
       "purpose": "Resolves the provider adapter by key or for a new session behind the verification.provider kill switch, failing closed."
-    },
-    {
-      "from": "kyb.ts",
-      "to": "src/modules/business/actions/business-verification.action.ts",
-      "purpose": "Declares the business check endpoints (open, read, add and link a party, and the internal business-verified answer) and the business case and party wire shapes."
-    },
-    {
-      "from": "review.ts",
-      "to": "src/modules/review/actions/review-console.action.ts",
-      "purpose": "Declares the reviewer endpoints (queue, usage, case read, decision) behind the operator flag, second factor and roster capability, with the decision write in the case's academy."
     },
     {
       "from": "domain.test.ts",
@@ -148,10 +108,6 @@
       "purpose": "The KYC / KYB policy as settings (ACA-704, ID-D18; CTO decision on the owner's 26 Nov \"apply all recommendations\", replacing the open questions in docs/plans/kyc-phase-0-decisions.md): verification.countries.enabled      countries a new check may start in: UAE on at launch, Saudi Arabia configured (its document list below) but off verification.idTypes.ae / .sa       documents accepted per country:"
     },
     {
-      "from": "requirements.ts",
-      "to": "src/modules/cases/actions/requirements.action.ts"
-    },
-    {
       "from": "retention-window.ts",
       "to": "src/modules/cases/services/retention-window.service.ts"
     },
@@ -162,10 +118,6 @@
     {
       "from": "operator-reason.ts",
       "to": "src/modules/cases/functions/operator-reason.function.ts"
-    },
-    {
-      "from": "requirement-domain.ts",
-      "to": "src/modules/cases/functions/requirement-domain.function.ts"
     },
     {
       "from": "policy.test.ts",
@@ -198,10 +150,31 @@
     "migrations/4_erasure.up.sql",
     "migrations/5_party_sources.up.sql",
     "migrations/6_requirements.up.sql",
-    "migrations/7_requirement_asks.up.sql"
+    "migrations/7_requirement_asks.up.sql",
+    "requirements.ts",
+    "requirement-domain.ts",
+    "kyb.ts",
+    "badges.ts",
+    "session.ts",
+    "webhook.ts",
+    "domain.ts",
+    "cases.ts",
+    "review.ts",
+    "open.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["entities.ts", "wire.ts"],
+  "keptAtRootForTheClient": [
+    "requirements.ts",
+    "requirement-domain.ts",
+    "kyb.ts",
+    "badges.ts",
+    "session.ts",
+    "webhook.ts",
+    "domain.ts",
+    "cases.ts",
+    "review.ts",
+    "open.ts"
+  ],
   "refreshed": {
     "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
     "on": "2026-11-27",
@@ -220,5 +193,9 @@
       "requirement-domain.test.ts -> src/modules/cases/functions/__tests__/requirement-domain.function.test.ts",
       "requirements.test.ts -> src/modules/cases/actions/__tests__/requirements.action.test.ts"
     ]
+  },
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
   }
 }

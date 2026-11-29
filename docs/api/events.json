@@ -3113,7 +3113,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/platform/verification/events.ts",
+   "source": "services/platform/verification/src/modules/cases/events/case-decided.event.ts",
    "subscriptions": []
   },
   {

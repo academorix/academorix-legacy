@@ -70,8 +70,13 @@ do). Tenant erasure deletes every row.
 | Guessing a proof id | public ids, tenant RLS, and a proof is only usable by its own person |
 | A manager approving their own phone | refused unless they are the academy's only manager (audited `selfDecided`) |
 
-## Out of this slice
+## Where it is built
 
-The phone side (the key in the secure chip and the Face ID prompt) is the mobile workforce feature;
-the inspection handshake's confirm step reading `usePresenceProof` is the oversight side. Both build
-to this contract.
+- Server (this service): `rules-presence.ts` (pure: purposes, the signed text, the key and signature
+  checks, the two verdicts), `presence.ts` (`spendProof`, the one place a proof is spent),
+  `api-presence.ts` (challenge, proof, manual, the contract's `usePresenceProof`), migration
+  `6_workforce_presence`, the clock's `proofId` in `api-clock.ts`, the setting
+  `workforce.clock.presenceProof`.
+- Still to build to this contract: the phone side (the key in the secure chip, the Face ID prompt,
+  the clock-in screen sending `proofId`) in the mobile workforce feature, and the inspection
+  handshake's confirm step spending a proof through `usePresenceProof`.

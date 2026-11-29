@@ -34778,5 +34778,9 @@
   "ops.notificationCopy.category.rsvp": "RSVPs",
   "ops.notificationCopy.category.safeguarding": "Safeguarding",
   "ops.notificationCopy.category.schedule": "Schedule",
-  "ops.notificationCopy.category.staff": "Staff"
+  "ops.notificationCopy.category.staff": "Staff",
+  "setting.workforce.clock.presenceProof": "Phone check at clock-in",
+  "setting.workforce.clock.presenceProof.description": "Whether a phone clock-in or clock-out must be confirmed with the person's own Face ID or fingerprint on their approved phone. Only the phone runs the check: the academy keeps a yes or no, which phone and the time, never a face or a fingerprint. Required refuses a clock-in without the check, so a clock-in with no signal is refused too; a manager can still enter the event with a reason.",
+  "setting.option.workforcePresenceProof.require": "Required",
+  "setting.option.workforcePresenceProof.optional": "Optional"
 }

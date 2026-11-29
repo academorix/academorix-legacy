@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from "node:crypto";
+
 import { stableCodeIn } from "@academorix/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { config, iam, tenancy, workforce } from "~encore/clients";
@@ -12,7 +14,18 @@ import { _resetModuleCache } from "./authz";
  * is ever returned, and one academy never reads another's. The module flag and the manager roll are stood in for (spies).
  */
 
-const key = (n: string) => `fixture-public-key-material-${n}`.padEnd(64, "k");
+/** A real P-256 public key per name (SPKI DER, base64url), as a phone's secure chip exports it; the same name, the same key. */
+const keys = new Map<string, string>();
+const key = (n: string): string => {
+  let k = keys.get(n);
+  if (!k) {
+    k = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
+      .publicKey.export({ type: "spki", format: "der" })
+      .toString("base64url");
+    keys.set(n, k);
+  }
+  return k;
+};
 
 const fail = async (p: Promise<unknown>) => {
   try {
@@ -99,6 +112,21 @@ describe("ask", () => {
       ),
     ).toMatchObject({ status: "invalid_argument", code: "workforce_device_key_invalid" });
     expect((await fail(ask(A.staff, "g2", "  "))).code).toBe("workforce_device_label_invalid");
+  });
+
+  it("refuses a key a presence proof could never be checked with (ACA-1975)", async () => {
+    const other = generateKeyPairSync("ec", { namedCurve: "secp256k1" })
+      .publicKey.export({ type: "spki", format: "der" })
+      .toString("base64url");
+    for (const publicKey of [other, "fixture-public-key-material".padEnd(64, "k")])
+      expect(
+        await fail(
+          workforce.askDevice(
+            { idempotencyKey: idem(), label: "Old phone", platform: "android", publicKey },
+            { authData: A.staff },
+          ),
+        ),
+      ).toMatchObject({ status: "invalid_argument", code: "workforce_device_key_invalid" });
   });
 
   it("records a request that never returns the key, and allows one open request at a time", async () => {

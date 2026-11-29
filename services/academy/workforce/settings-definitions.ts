@@ -132,6 +132,42 @@ export default defineSettings("workforce", {
     },
     surfaces: ["console"],
   },
+  // A phone clock-in or clock-out without a presence proof (ACA-1975: the bound phone's Face ID / fingerprint yes): "optional"
+  // (default) records it as before; "require" answers workforce_presence_proof_required and records nothing. A manager's manual
+  // entry stays the fallback either way.
+  "workforce.clock.presenceProof": {
+    type: "enum",
+    default: "optional",
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    // Strictest first: an academy may pick "require" over a platform "optional", never the reverse.
+    stricterOnly: { kind: "rank" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.workforce.clock.presenceProof",
+      description: "setting.workforce.clock.presenceProof.description",
+    },
+    keywords: [
+      "clock",
+      "face",
+      "fingerprint",
+      "biometric",
+      "phone",
+      "proof",
+      "presence",
+      "workforce",
+    ],
+    page: "workforce",
+    group: "clock",
+    order: 5,
+    ui: {
+      options: [
+        { id: "require", i18n: "setting.option.workforcePresenceProof.require" },
+        { id: "optional", i18n: "setting.option.workforcePresenceProof.optional" },
+      ],
+    },
+    surfaces: ["console"],
+  },
   // Whole days of notice a leave request needs before its first day (0 = none).
   "workforce.leave.noticeDays": {
     type: "integer",

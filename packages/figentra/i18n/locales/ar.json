@@ -34778,5 +34778,9 @@
   "ops.notificationCopy.category.rsvp": "الردود على الدعوات",
   "ops.notificationCopy.category.safeguarding": "حماية الأطفال",
   "ops.notificationCopy.category.schedule": "الجدول",
-  "ops.notificationCopy.category.staff": "الموظفون"
+  "ops.notificationCopy.category.staff": "الموظفون",
+  "setting.workforce.clock.presenceProof": "التحقق بالهاتف عند تسجيل الحضور",
+  "setting.workforce.clock.presenceProof.description": "هل يجب تأكيد تسجيل الحضور أو الانصراف من الهاتف ببصمة الوجه أو بصمة الإصبع الخاصة بالشخص على هاتفه المعتمد. يجري الهاتف وحده هذا التحقق: تحتفظ الأكاديمية بنعم أو لا، وبالهاتف المستخدم، وبالوقت، ولا تحتفظ أبدًا بوجه أو ببصمة. عند اختيار «مطلوب» يُرفض تسجيل الحضور بدون التحقق، لذلك يُرفض أيضًا التسجيل بدون اتصال؛ ويبقى بإمكان المدير إدخال الحدث مع ذكر السبب.",
+  "setting.option.workforcePresenceProof.require": "مطلوب",
+  "setting.option.workforcePresenceProof.optional": "اختياري"
 }

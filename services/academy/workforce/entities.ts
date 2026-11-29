@@ -223,7 +223,7 @@ export const ClockEventRow = defineEntity({
     reason: p.text().nullable(),
     /** The manager, for method `manager`. */
     enteredBy: publicIdRef("user").nullable(),
-    /** Empty for now: station / badge / bound-phone proof is W5. */
+    /** `{}`, or the presence proof that backed a phone event (`presence.ts` `ClockProof`): ids, the yes and the time. */
     proof: p.json<Record<string, unknown>>().defaultRaw("'{}'"),
     createdAt: ts(),
   },
@@ -315,6 +315,58 @@ export const DeviceRow = defineEntity({
   },
 });
 
+/**
+ * A one-time presence-proof challenge sent to a person's active bound phone (ACA-1975): 60 seconds, answered once. Deleted with
+ * the person on account erasure.
+ */
+export const PresenceChallengeRow = defineEntity({
+  name: "PresenceChallengeRow",
+  tableName: "workforce_presence_challenges",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforcePresenceChallenge"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user"),
+    deviceId: publicIdRef("workforceDevice"),
+    /** clock_in | clock_out | inspection_visit */
+    purpose: p.text(),
+    subject: p.text().nullable(),
+    nonce: p.text(),
+    expiresAt: ts(),
+    usedAt: ts().nullable(),
+    createdAt: ts(),
+  },
+});
+
+/**
+ * A presence proof (ACA-1975): a bound phone's signed yes / no with the device id and the server's time, or a manager's manual
+ * entry (never a yes). Spent once by what it proves. Never the signature, never anything biometric.
+ */
+export const PresenceProofRow = defineEntity({
+  name: "PresenceProofRow",
+  tableName: "workforce_presence_proofs",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforcePresenceProof"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user").nullable(),
+    /** device | manual */
+    method: p.text(),
+    verified: p.boolean(),
+    deviceId: publicIdRef("workforceDevice").nullable(),
+    challengeId: publicIdRef("workforcePresenceChallenge").nullable(),
+    /** clock_in | clock_out | inspection_visit */
+    purpose: p.text(),
+    subject: p.text().nullable(),
+    at: ts(),
+    recordedBy: publicIdRef("user").nullable(),
+    reason: p.text().nullable(),
+    spentAt: ts().nullable(),
+    spentRef: p.text().nullable(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   ShiftRow,
   TemplateRow,
@@ -328,6 +380,8 @@ export const ENTITIES = [
   TaskRow,
   TaskTemplateRow,
   DeviceRow,
+  PresenceChallengeRow,
+  PresenceProofRow,
 ];
 export type ShiftEntity = InferEntity<typeof ShiftRow>;
 export type TemplateEntity = InferEntity<typeof TemplateRow>;
@@ -341,3 +395,5 @@ export type ClockEventEntity = InferEntity<typeof ClockEventRow>;
 export type TaskEntity = InferEntity<typeof TaskRow>;
 export type TaskTemplateEntity = InferEntity<typeof TaskTemplateRow>;
 export type DeviceEntity = InferEntity<typeof DeviceRow>;
+export type PresenceChallengeEntity = InferEntity<typeof PresenceChallengeRow>;
+export type PresenceProofEntity = InferEntity<typeof PresenceProofRow>;

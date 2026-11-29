@@ -34778,5 +34778,9 @@
   "ops.notificationCopy.category.rsvp": "Ответы на приглашения",
   "ops.notificationCopy.category.safeguarding": "Защита детей",
   "ops.notificationCopy.category.schedule": "Расписание",
-  "ops.notificationCopy.category.staff": "Сотрудники"
+  "ops.notificationCopy.category.staff": "Сотрудники",
+  "setting.workforce.clock.presenceProof": "Проверка телефоном при отметке",
+  "setting.workforce.clock.presenceProof.description": "Нужно ли подтверждать отметку прихода или ухода с телефона с помощью Face ID или отпечатка пальца владельца на его одобренном телефоне. Проверку выполняет только телефон: академия хранит «да» или «нет», какой это был телефон и время, но никогда не хранит лицо или отпечаток. «Обязательно» — отметка без проверки отклоняется, поэтому отметка без связи тоже отклоняется; менеджер по-прежнему может внести событие с указанием причины.",
+  "setting.option.workforcePresenceProof.require": "Обязательно",
+  "setting.option.workforcePresenceProof.optional": "Необязательно"
 }

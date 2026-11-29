@@ -152,7 +152,27 @@ export interface ClockEventWire {
   flags: ClockWord[];
   reason: string | null;
   enteredBy: string | null;
+  /** The presence proof that backed a phone event (ACA-1975); null without one. Never a signature or anything biometric. */
+  proof: ClockEventProofWire | null;
   createdAt: string;
+}
+
+/** A clock event's presence proof: the bound phone's signed yes, its device id and when the server recorded it. */
+export interface ClockEventProofWire {
+  proofId: string;
+  deviceId: string | null;
+  verified: boolean;
+  at: string;
+}
+
+function clockProofWire(v: Record<string, unknown> | null | undefined): ClockEventProofWire | null {
+  if (!v || typeof v.proofId !== "string" || typeof v.at !== "string") return null;
+  return {
+    proofId: v.proofId,
+    deviceId: typeof v.deviceId === "string" ? v.deviceId : null,
+    verified: v.verified === true,
+    at: v.at,
+  };
 }
 
 export interface TemplateSlotWire {
@@ -297,6 +317,7 @@ export const clockEventWire = (r: ClockEventEntity): ClockEventWire => ({
   flags: [...r.flags] as ClockWord[],
   reason: r.reason ?? null,
   enteredBy: (r.enteredBy as string | null) ?? null,
+  proof: clockProofWire(r.proof),
   createdAt: r.createdAt.toISOString(),
 });
 

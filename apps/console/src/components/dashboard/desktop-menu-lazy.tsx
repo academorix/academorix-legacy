@@ -28,14 +28,15 @@ export function DesktopBridge() {
 }
 
 /**
- * In the console shell: the signed-in menu and its clicks (`actions` by menu id) in the Tauri app;
- * the launcher in the Electron app.
+ * In the console shell: the signed-in menu, badge, notifications and their clicks (`actions` by
+ * menu id) in both desktop shells; in the Electron app the launcher as well.
  */
 export function DesktopMenuSync({ actions }: { actions: Readonly<Record<string, () => void>> }) {
   if (__DESKTOP__ && Launcher && electronShell()) {
     return (
       <Suspense fallback={null}>
         <Launcher />
+        {Sync ? <Sync actions={actions} /> : null}
       </Suspense>
     );
   }

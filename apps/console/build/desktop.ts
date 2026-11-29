@@ -11,7 +11,8 @@
 // web console every import of that code folds away; `scripts/no-desktop-in-web.mjs` then scans a
 // web `dist` for the markers below. What the web console needs stays in both builds: the
 // `/desktop/authorize` page (the browser half of the app's sign-in), `lib/desktop-env.ts` and the
-// shell bridge web pages call (`lib/desktop.ts`, a no-op in a browser).
+// shell bridge web pages call (`lib/desktop.ts`, a no-op in a browser). Their Electron half (the
+// desktop layer, `lib/electron-commands.ts`) sits behind `__DESKTOP__` and folds away with it.
 
 /**
  * Which desktop shell this build is for: Tauri's CLI is running it (`TAURI_ENV_PLATFORM`), or the
@@ -50,6 +51,7 @@ export const DESKTOP_ONLY_SOURCES: readonly string[] = [
   "src/lib/desktop-session-end.ts",
   "src/lib/electron-shell.ts",
   "src/lib/electron-session.ts",
+  "src/lib/electron-commands.ts",
   "src/lib/electron-launcher-model.ts",
   "src/components/dashboard/electron-launcher.tsx",
 ];
@@ -69,6 +71,9 @@ export const DESKTOP_MARKERS: readonly string[] = [
   "academorixDesktop",
   "auth.sign_out",
   "launcher.set_today",
+  "welcome.status",
+  "menu.set_typing",
+  "shell.set_open_at_login",
 ];
 
 export interface DistFile {

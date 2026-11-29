@@ -24,7 +24,7 @@ import {
 } from "react";
 
 import { DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
-import { invokeShell, isDesktop } from "./desktop-env";
+import { invokeShell, isTauriShell } from "./desktop-env";
 import { desktopText } from "./desktop-i18n";
 import {
   endElectronSession,
@@ -191,7 +191,7 @@ const desktopEnd = (): EndDeps => ({
 const endSession = async (): Promise<ElectronEnd | null> => {
   const electron = __DESKTOP__ ? electronShell() : undefined;
   if (electron) return endElectronSession(electron);
-  if (!__DESKTOP__ || !isDesktop()) {
+  if (!__DESKTOP__ || !isTauriShell()) {
     await identity.signOut();
     return null;
   }
@@ -210,7 +210,7 @@ export async function desktopSessionSettled(): Promise<boolean> {
     await settleElectronSession(electron);
     return true;
   }
-  return !__DESKTOP__ || !isDesktop() || (await resumePendingEnd(desktopEnd())) !== "pending";
+  return !__DESKTOP__ || !isTauriShell() || (await resumePendingEnd(desktopEnd())) !== "pending";
 }
 
 /**
@@ -264,7 +264,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       check: async () => {
         const electron = __DESKTOP__ ? electronShell() : undefined;
         if (electron && (await settleElectronSession(electron)) !== null) return false;
-        if (__DESKTOP__ && isDesktop() && (await resumePendingEnd(desktopEnd())) !== "none")
+        if (__DESKTOP__ && isTauriShell() && (await resumePendingEnd(desktopEnd())) !== "none")
           return false;
         return (await identity.session()) !== null;
       },

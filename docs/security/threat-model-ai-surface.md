@@ -182,6 +182,13 @@ The five kill switches, top to bottom (the first one off answers, with a fixed c
 
 Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a channel answers `rate_limited`
 (`resource_exhausted` when asserted).
+  `security/red-team.test.ts`.
+- **Applied today:** `agent/turn.ts` and `mcp.ts` (page cap and allow-lists). The morning brief (ACA-2736,
+  `brief/runner.ts`): its facts are rebuilt by `briefFacts` (counts capped at 50, local times, consented first
+  names; never a surname, payer, amount, note, team, venue, leave kind or record id), and `briefTextProblems`
+  holds a text with a contact detail or over 1,200 characters. On WhatsApp its template's one variable is the date.
+- **Must apply:** ACA-2746 (counts per grant and link, with `rateVerdict`); ACA-2721; ACA-2725; ACA-2731 (channel
+  fallback text through `contactDetailsIn`).
 
 ### CD. Confused deputy
 
@@ -575,6 +582,11 @@ threads (90 days)").
   `assistant_channel_links`: hashed sender, hint, verified, 90 days), ACA-2731, ACA-2733, ACA-2735, ACA-2737, ACA-2738,
   ACA-2739 (every outbound message), ACA-2736 (the morning brief with `{ brief: true }` and its children), ACA-2744
   (the admin's channel policies tighten the same ceiling, never loosen it).
+  `security/red-team.test.ts`, `agent/tools.test.ts`.
+- **Applied today:** the catalogue denylist test runs on every CI run. No generated tool is on (`ai.tools.generated`
+  off). The morning brief (`brief/facts.ts`) names a child only through `briefChildren` (a current AI yes and a
+  plain first name, at most 8); every other child is a count, and an athlete under 18 gets no brief.
+- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2721, ACA-2722, ACA-2731.
 
 ## 3. Field classes the tools may return
 

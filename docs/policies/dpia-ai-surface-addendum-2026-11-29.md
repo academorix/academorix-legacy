@@ -389,23 +389,32 @@ An opt-in, proactive daily brief per person, at a time they choose, by role (ACA
   appears by first name only with a current AI yes, otherwise as a count. If the brief text is composed by a
   model, the facts go to the model provider as in the in-app chat. Delivery: in-app, by email, on Telegram, and on
   WhatsApp. On WhatsApp, outside the 24-hour window it is sent only as an approved Utility template; a reply opens
-  the window for follow-up. Not on Apple (R6). Stored: the person's opt-in, the channel, the time and time zone.
+  the window for follow-up. Not on Apple (R6). Stored: the person's opt-in, the channel, the time and time zone
+  (`assistant_brief_schedules`), and one run row per person and day with ids, a reason word, where it went and the
+  SHA-256 of that brief's opt-out token (`assistant_brief_runs`, no text).
 - **To whom:** The delivery provider of the chosen channel (R4, R5, R7, or none for in-app), and the model provider
   when a model composes it. A WhatsApp template's variables are seen by Meta. **Option for the owner and counsel:**
   template variables carry counts only, and first names appear only in the follow-up inside the 24-hour window,
   which cuts what Meta sees. Counsel question 5.
-- **For how long:** The brief text: in the transcript, 90 days (R9). The schedule: until the person opts out or
-  leaves. Usage rows (who, capability, tokens, never text): 13 months by default (`retention.ai.usageMonths`).
+- **For how long:** The brief text: in the transcript, 90 days (R9); built today it is the person's AI draft and
+  inbox entry (90 days). The schedule: until the person opts out or leaves (a run that finds them gone deletes it).
+  Run rows: 90 days. Usage rows (who, capability, tokens, never text): 13 months by default (`retention.ai.usageMonths`).
   Providers: as in their rows.
 - **Control in code, built today:** `security/exfiltration-rules.ts` (`minimiseChildren`, `contactDetailsIn`);
-  `security/safety-lines.ts`; `security/tool-output.ts`. The scheduled workflow pattern
-  (`services/insights/assistant/workflows/runner.ts`) acts as a member with no one present, read-only, allow-listed
-  and audited.
-- **Control in code, built by the issue named:** ACA-2736 (opt-in per person, a time they choose; counts and first
-  names only; the Utility template outside the window; opt-out from any brief; metered in credits). ACA-2755 (the
-  per-channel consent record, STOP). **For the build to state:** whether the brief runs on the scheduled workflow
-  runner. If it does, the open security review of member AuthData for scheduled jobs (the earlier addendum, risk 7
-  and section 10 item 5) applies to it, and the brief stays off until that review is done.
+  `security/safety-lines.ts`; `security/tool-output.ts`. The brief itself, ACA-2736
+  (`services/insights/assistant/brief/`): opt-in per person at a quarter hour they choose in their own time zone;
+  by role from their own grants, each fact read as the person; counts and first names only (`briefFacts`,
+  `briefChildren`); the text held with a contact detail (`briefTextProblems`) or special-category words
+  (`checkDraft`); in-app always, email only with `ai.channels.email` on; the WhatsApp plan sends only the approved
+  Utility template outside the window, the date as its one variable, and the reply opens the follow-up
+  (`briefWhatsAppPlan`); an opt-out link on every brief (signed-in, the member's own token); one engine call
+  metered in credits (`workflow.morning-brief`). It runs on the scheduled workflow runner pattern
+  (`identity.memberAuthData`, purpose `ai.brief.morning`, read-only), so the open security review of member
+  AuthData for scheduled jobs (the earlier addendum, risk 7 and section 10 item 5) applies to it, and the brief
+  stays off until that review is done.
+- **Control in code, built by the issue named:** ACA-2718 (the channel link a WhatsApp or Telegram brief is
+  addressed through: until it exists, choosing either is refused) and ACA-2755 (the per-channel consent record,
+  STOP); ACA-2735 and ACA-2737 send the brief's WhatsApp and Telegram forms through the person's link.
 - **Flag:** `ai.morningBrief`: OFF in production.
 - **Residual risk:** Medium. A message sent with no one asking is the highest-friction case for consent, and it
   puts names in front of a channel provider.

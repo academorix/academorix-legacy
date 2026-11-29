@@ -209,6 +209,20 @@
   `reply`. A new outside entry point (a channel adapter, the MCP module, the brief) calls `takeAiLimit` and
   `aiClientBlocked` or goes through `channelDelivery`, never a copy of the numbers. The block list is written only
   through `policy/client-blocks.ts` (Ops > AI > Assistant apps: `platform_config`, a fresh second factor, a reason).
+- Morning brief (`brief/`, ACA-2736, `ai.morningBrief`, off in production): opt-in per member at a quarter hour
+  they choose in their own time zone (`assistant_brief_schedules`); the runner (`brief/runner.ts`, every 15
+  minutes) claims one `assistant_brief_runs` row per member and local date and reads as the member
+  (`identity.memberAuthData`, purpose `ai.brief.morning`; never write with it). Facts by role, each read as the
+  member and left out when they can't read it; `briefFacts` rebuilds them from an allow-list and `briefChildren`
+  names only children with a current AI yes. Never add a fact that is not a count, a local time or a consented
+  first name. The push never names anyone; every brief ends with its own opt-out link (`/ai/brief/stop`, the
+  token's SHA-256 on the member's run row). WhatsApp goes only as the approved Utility template outside the
+  window, its one variable the date (`briefWhatsAppPlan`); WhatsApp and Telegram need the channel link (ACA-2718).
+  Never send it on Apple Messages.
+- Outside assistants (`connectors.ts`, `ai.connectors.consent`, on from launch): with the flag on the billing
+  MCP server needs the connector token of a live, unexpired, unrevoked grant
+  (`assistant_connector_grants`) whose scopes cover the tool. Paying is never a scope. The token is
+  shown once and stored only as its SHA-256; never log, audit or return it again.
 
 ## PII
 
@@ -262,4 +276,6 @@
 | AI call counters (ACA-2746): counts per grant or link, academy and client per UTC minute and day | cache `assistant/ai-limit-m/…` (3 minutes), `assistant/ai-limit-d/…` (25 hours) (`limits.ts`) | internal | numbers only; the key holds a hash of the subject (never a grant, link or client id, never a person); the academy's lower policy is the tenant settings `ai.limits.perMinute` / `ai.limits.perDay` |
 | Generated AI tools (`ai.tools.generated`, off; ACA-2721): the tool table (catalogue keys, descriptions, input schemas, output allow-lists) and the tool names each academy switched on | `generated/tool-table.ts` (code); settings service, tenant scope `ai.tools.generated.on` | internal | no personal data in either; a tool's answer is cut to its output allow-list (no name, contact, free text, special / secret / personal field, link or picture), passes `guardModelFacts`, lives in memory only and is never stored; a child is only counted; owners / admins switch tools on (`settings.tenant.edit`, re-checked by settings) |
 | Channel forms of an answer (ACA-2731, `channels/fallback.ts`): the answer's text, facts and lists as WhatsApp, Telegram, Apple Messages or email messages (children by first name only, no detail line), reply ids (`ax.b<n>`, never a record id) | memory only; handed to the channel sender | personal | built per send and never stored here; an answer whose model words carry a contact detail or a special-category term is held and the channel gets the held line; guides and message drafts never reach a channel; the email's subject and preheader never carry a name or any of the answer |
+| Morning brief schedule (ACA-2736, `brief/`, `ai.morningBrief`, off in production): the member, the time they chose (minutes after local midnight), their time zone, the extra channels, the language | `assistant_brief_schedules` (migration 20, RLS ENABLE + FORCE) | personal | the member only (`GET` / `PUT /assistant/brief`; another member or academy: not theirs); deleted when they turn it off (in the settings or from any brief's opt-out link), when a run finds they left the academy, with the member and with the academy; audited `assistant.brief_opted_in` / `_changed` / `_opted_out` with the time, channels, language or source only |
+| Morning brief runs: academy, member, local date, status, reason word, where it went, draft / call ids, the SHA-256 of the brief's opt-out token | `assistant_brief_runs` (migration 20, RLS ENABLE + FORCE) | internal | the idempotency record; no text (the text is the member's `ai_drafts` row and inbox entry: counts, local times and consented children's first names only; the push says only "ready"; the email subject carries no name or number); never the token; purged after 90 days; erased with the member and the academy |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); backfilled from requests, waitlist and drafts (migration 3) |

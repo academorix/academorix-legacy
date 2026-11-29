@@ -85,6 +85,10 @@ export const THREATS: readonly Threat[] = [
       { module: "security/tool-output", export: "outputAllowList" },
       { module: "security/tool-output", export: "fieldPathRefusal" },
       { module: "security/tool-output", export: "pickAllowed" },
+      // ACA-2736: the morning brief's facts are rebuilt from an allow-list (counts, local times,
+      // consented first names) and its text never carries a contact detail.
+      { module: "brief/rules", export: "briefFacts" },
+      { module: "brief/rules", export: "briefTextProblems" },
     ],
     tests: [
       "security/exfiltration-rules.test.ts",
@@ -96,6 +100,8 @@ export const THREATS: readonly Threat[] = [
       "limits.test.ts",
       "security/generated-tools.test.ts",
       "evals/generated-tools.test.ts",
+      "brief/rules.test.ts",
+      "brief/brief.test.ts",
     ],
     // ACA-2721: each generated tool's output allow-list and the page cap.
     wiredIn: [
@@ -107,8 +113,9 @@ export const THREATS: readonly Threat[] = [
       "limits",
       "consent-channels-rule",
       "agent/tools/generated",
+      "brief/runner",
     ],
-    nextIn: ["ACA-2731", "ACA-2736"],
+    nextIn: ["ACA-2731"],
   },
   {
     id: "CD",
@@ -307,6 +314,8 @@ export const THREATS: readonly Threat[] = [
       { module: "security/safety-lines", export: "toolInputRefusal" },
       { module: "security/exfiltration-rules", export: "minimiseChildren" },
       { module: "agent/tools/generated", export: "generatedToolRefusal" },
+      // ACA-2736: the morning brief names a child only with a current AI yes; the rest are counted.
+      { module: "brief/rules", export: "briefChildren" },
     ],
     tests: [
       "security/safety-lines.test.ts",
@@ -314,10 +323,11 @@ export const THREATS: readonly Threat[] = [
       "agent/tools.test.ts",
       "mcp/catalogue.test.ts",
       "security/generated-tools.test.ts",
+      "brief/rules.test.ts",
     ],
     // ACA-2721: the safety lines again over every generated tool on every use.
-    wiredIn: ["agent/tools/generated"],
-    nextIn: ["ACA-2719", "ACA-2722", "ACA-2731", "ACA-2736"],
+    wiredIn: ["agent/tools/generated", "brief/facts"],
+    nextIn: ["ACA-2719", "ACA-2722", "ACA-2731"],
   },
   {
     id: "RS",

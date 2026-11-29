@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { withIdempotencyKey } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
 import type {
   CountryReviewAction,
@@ -426,24 +427,15 @@ export const useOperatorAddOnAction = () => {
   return useMutation({
     // The answer carries the intent's kind, so a screen reads `changed` or `ended` without a guess.
     mutationFn: async (a: OperatorAddOnAction) => {
-      const idempotencyKey = newIdempotencyKey();
       if (a.kind === "grant") {
-        const r = await api.grantAcademyAddOn({
-          idempotencyKey,
-          id: a.id,
-          addOn: a.addOn,
-          reason: a.reason,
-          source: a.source,
-        });
+        const r = await api.grantAcademyAddOn(
+          withIdempotencyKey({ id: a.id, addOn: a.addOn, reason: a.reason, source: a.source }),
+        );
         return { kind: "grant" as const, ...r };
       }
-      const r = await api.endAcademyAddOn({
-        idempotencyKey,
-        id: a.id,
-        addOn: a.addOn,
-        reason: a.reason,
-        at: a.at,
-      });
+      const r = await api.endAcademyAddOn(
+        withIdempotencyKey({ id: a.id, addOn: a.addOn, reason: a.reason, at: a.at }),
+      );
       return { kind: "end" as const, ...r };
     },
     onSuccess: (_r, a) => refresh(qc, opsWriteRefreshes("addOn", a.id)),

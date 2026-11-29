@@ -60,6 +60,8 @@ const { landingStatus, pilotFlagOn, storeAppStatus } =
 const { INTEGRATION_DIRECTORY } =
   await import("../components/land/sections/integrations/catalogue.ts");
 const { PROVIDER_MARKS } = await import("../components/land/kit/provider-marks.ts");
+const { APP_ICONS, APP_ICON_NAMES } =
+  await import("../../../packages/academorix/brand/app-icons.ts");
 const {
   STORE_ADD_ON_IDS,
   addOnLandingStatus,
@@ -694,6 +696,11 @@ describe("icon: partner marks, and the app icon family for ours", () => {
     assert.equal(new Set(STORE_APP_ICON_NAMES).size, 25);
   });
 
+  it("the catalogue names the brand's tiles: one list, each with its art", () => {
+    assert.deepEqual([...STORE_APP_ICON_NAMES], [...APP_ICON_NAMES]);
+    for (const name of STORE_APP_ICON_NAMES) assert.ok(name in APP_ICONS, name);
+  });
+
   it("each of our apps wears a tile of the family; a partner its own mark or its name", () => {
     for (const id of STORE_ADD_ON_IDS) {
       const e = entry(id.replaceAll("_", "-"));
@@ -702,6 +709,8 @@ describe("icon: partner marks, and the app icon family for ours", () => {
     }
     assert.deepEqual(entry("payroll").icon, { kind: "app", name: "payroll-wps" });
     assert.deepEqual(entry("webhooks-api").icon, { kind: "app", name: "developer-api" });
+    assert.deepEqual(entry("own-domain").icon, { kind: "app", name: "own-domain" });
+    assert.deepEqual(entry("sms-sender-ae").icon, { kind: "app", name: "text-messages" });
     for (const d of INTEGRATION_DIRECTORY)
       if (d.slug in PROVIDER_MARKS)
         assert.deepEqual(entry(d.slug).icon, { kind: "mark", partner: d.slug });

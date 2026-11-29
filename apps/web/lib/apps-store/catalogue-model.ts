@@ -33,6 +33,7 @@
  * `STORE_PARTNER_WORDS`), so the store's search reads this catalogue and nothing else.
  */
 import type { AppEnv } from "@academorix/api";
+import { APP_ICON_NAMES, isAppIconName, type AppIconName } from "@academorix/brand/app-icons";
 import type {
   AcademyPlanId,
   AddOnId,
@@ -70,67 +71,16 @@ export interface StoreWords {
 
 /**
  * The app icon family (board AppsStoreIcons, landing canvas v94, owner approved 29 Nov 2026): one
- * tile per app of our own, named as the board labels it, in the board's order. The tiles' art joins
- * `@academorix/brand` with the store's visual wave; the catalogue names the tile, never draws it.
- * A partner's app never wears one of these: it shows its own mark or its name.
+ * tile per app of our own, named as the board labels it, in the board's order. The names and the
+ * art are the brand's (`@academorix/brand/app-icons`, drawn by `AppTile`); the catalogue names the
+ * tile, never draws it. A partner's app never wears one of these: it shows its own mark or its name.
  */
-export type StoreAppIconName =
-  | "ads-connector"
-  | "guided-onboarding"
-  | "payments"
-  | "accounting"
-  | "payroll-wps"
-  | "white-label"
-  | "own-domain"
-  | "own-email-sender"
-  | "branded-store-app"
-  | "text-messages"
-  | "email-delivery"
-  | "whatsapp"
-  | "calendar"
-  | "wearables"
-  | "live-streaming"
-  | "video-analysis"
-  | "developer-api"
-  | "automation"
-  | "premium-support"
-  | "support-desk"
-  | "extra-branch"
-  | "extra-staff-logins"
-  | "extra-academy"
-  | "background-checks"
-  | "identity-checks";
+export type StoreAppIconName = AppIconName;
 
-export const STORE_APP_ICON_NAMES: readonly StoreAppIconName[] = [
-  "ads-connector",
-  "guided-onboarding",
-  "payments",
-  "accounting",
-  "payroll-wps",
-  "white-label",
-  "own-domain",
-  "own-email-sender",
-  "branded-store-app",
-  "text-messages",
-  "email-delivery",
-  "whatsapp",
-  "calendar",
-  "wearables",
-  "live-streaming",
-  "video-analysis",
-  "developer-api",
-  "automation",
-  "premium-support",
-  "support-desk",
-  "extra-branch",
-  "extra-staff-logins",
-  "extra-academy",
-  "background-checks",
-  "identity-checks",
-];
+export const STORE_APP_ICON_NAMES: readonly StoreAppIconName[] = APP_ICON_NAMES;
 
 export const isStoreAppIconName = (value: string): value is StoreAppIconName =>
-  STORE_APP_ICON_NAMES.some((name) => name === value);
+  isAppIconName(value);
 
 /**
  * The kinds of data an app's disclosure names, each said once in English and Arabic. An app page
@@ -355,7 +305,7 @@ export interface DataAccess extends StoreDataAccess {
  * The entry's icon. A partner's app shows the partner's mark from `provider-marks.ts` (or, for a
  * partner with no mark there, its name in a neutral tile, as the integrations directory does); one
  * of our own apps (an add-on, or a connection we sell as an add-on such as Webhooks and API) shows
- * its tile of the app icon family (`STORE_APP_ICON_NAMES`).
+ * its tile of the app icon family (`STORE_APP_ICON_NAMES`, the brand's `APP_ICON_NAMES`).
  */
 export type StoreIcon =
   | { kind: "mark"; partner: string }

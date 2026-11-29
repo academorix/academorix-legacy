@@ -2697,6 +2697,10 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 - **MUST** A count that needs the person is filled; an overdue count is an outline (red-green colour blindness).
 - **MUST** A programme tag under 3:1 against its ground takes a `foreground` keyline; in light a Volt fill takes
   the `keyline` so its edge shows.
+- **MUST** A stripe (the start edge of a row or of a sample card) reads `mark`, the accent's readable form (3:1
+  on the page and a card in both modes), never `keyline`: the keyline is only the key's ledge and the filled
+  count's edge, drawn by the shared theme (CN-1a, lead 19 Nov 2026). The current page is never a stripe: it takes
+  the selected look (5e "Selected / current").
 - **MUST** No gradient on a UI surface. The exceptions are artwork: the Assistant's edge (section 4), the player
   card's tier frame, the `soft3d` avatar look, and on mobile the hero poster and the tone pool (5i).
 
@@ -3741,6 +3745,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 28 Nov 2026 | Product apps on a path of the academy host (Venue at `/venue/*`, ADR 0079): the console's look, shell and states, shared parts from `@academorix/web-ui` / `@academorix/console-kit` never copied, the console's one "Open Venue →" entry (5k, section 2, "Action links and the new-tab mark"; ACA-2653) |
 | 28 Nov 2026 | Console no-growth rule until 16 Dec 2026: a train that grows the console total cuts as much in the same train; no budget number or tool changed (5g.13; CTO, ACA-2653) |
 | 29 Nov 2026 | Second factor (ACA-2707): "Use another way" lists every enrolled factor from the server after the first factor, one shared `SecondFactorPanel` / `OtherWays`; a failed passkey in plain words (another Academorix address, no passkey here, generic) with its error name reported; Ops "Can't use any of these?" opens operator recovery; operator enrolment shows the backup codes once before the gate opens ("Lock screen (console and Ops)") |
+| 29 Nov 2026 | CN-1a (lead 19 Nov): a stripe reads `mark`, never `keyline`; the console rail, flyout, settings and modules lists drop their keyline start bars (a class the theme never defined, so they drew nothing) for the selected look, and the Two-level strip adds the corner mark (5g.1 colour roles, ACA-953) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |

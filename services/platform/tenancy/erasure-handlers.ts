@@ -64,7 +64,12 @@ export async function keepOrganisationHub(
   // `org_site_hubs` is account-owned: its policy shows every row of the organisation but only lets
   // an academy write rows stamped with itself, so the heir rewrites them, stamping itself as it
   // takes the erased academy off the list.
-  const unlisted = await withTenant(orm, { tenantID: heirPublic }, async (em) => {
+  //
+  // One transaction holds the heir check, the hub row and the hub's domains (SITE-T04): when two
+  // academies of the organisation close at once, the other one's closing waits on the share lock until
+  // both moves have committed, so the hub and its domain never land on an academy that is closing and
+  // never split between the hub row on the heir and the domain left with the erased academy.
+  const kept = await withTenant(orm, { tenantID: heirPublic }, async (em) => {
     // The heir is checked again under a share lock in the same transaction that writes the hub's rows:
     // between the pick above and this write it may have been closed (a sweep publishes every due message
     // before it marks any academy `erasing`). If it is no longer active the hub goes with the academy.
@@ -73,16 +78,16 @@ export async function keepOrganisationHub(
       [heir],
     );
     if (!still.length) return null;
-    return em.execute<{ n: number }[]>(
+    const hubs = await em.execute<{ n: number }[]>(
       `WITH u AS (UPDATE org_site_hubs SET academy_ids = array_remove(academy_ids, ?::uuid), tenant_id = ?::uuid
         WHERE tenant_id = ?::uuid OR ?::uuid = ANY(academy_ids) RETURNING 1)
        SELECT count(*)::int AS n FROM u`,
       [tid, heir, tid, tid],
     );
+    return { off: hubs[0]?.n ?? 0, moved: await moveHubDomains(em, tid, heir) };
   });
-  if (!unlisted) return { unlisted: 0, heir: null };
-  const moved = await moveHubDomains(orm, tenantId, heirPublic);
-  const off = unlisted[0]?.n ?? 0;
+  if (!kept) return { unlisted: 0, heir: null };
+  const { off, moved } = kept;
   // A record in the heir academy's log (follow-up 36): ids and counts only, never a name or an address.
   if (off + moved > 0)
     await recordSystemAudit(heirPublic, "Tenancy", {
@@ -104,55 +109,56 @@ export async function keepOrganisationHub(
 
 /**
  * The hub's own domain rows live in `custom_domains`, whose policy confines every statement to one
- * academy, so a row cannot be re-stamped in place. One transaction, so no row is ever lost between
+ * academy, so a row cannot be re-stamped in place. It runs inside the caller's transaction (the one
+ * that re-checked the heir under a share lock and moved the hub row), so no row is ever lost between
  * the steps: as the erased academy it reads the rows (same values) and deletes them, then it switches
- * the transaction's academy to the heir and writes them back with the heir's `tenant_id`; the routing
- * index follows. Idempotent: a second run finds no hub row left in the erased academy.
+ * the transaction's academy back to the heir and writes them back with the heir's `tenant_id`; the
+ * routing index follows. It leaves the transaction as the heir. Idempotent: a second run finds no hub
+ * row left in the erased academy.
  *
  * The heir may already hold a row for the same host name (several academies may hold a pending one).
  * Never a failure: the hub's verified row replaces the heir's row; the hub's pending row yields to
  * the heir's (any row of the heir's for that name wins over a pending hub row), and the dropped
  * row's routing entry goes with it.
  */
-async function moveHubDomains(orm: MikroORM, tenantId: string, heirId: string): Promise<number> {
-  const heirUuid = fromPublicId("tenant", heirId);
-  return withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const rows = await em.execute<{ id: string; row: string }[]>(
-      `SELECT id::text AS id, to_jsonb(d)::text AS doc FROM custom_domains d WHERE purpose = 'hub'`,
+type HubTx = Parameters<Parameters<typeof withTenant>[2]>[0];
+
+async function moveHubDomains(em: HubTx, erasedUuid: string, heirUuid: string): Promise<number> {
+  await em.execute(`select set_config('app.tenant_id', ?, true)`, [erasedUuid]);
+  const rows = await em.execute<{ id: string; doc: string }[]>(
+    `SELECT id::text AS id, to_jsonb(d)::text AS doc FROM custom_domains d WHERE purpose = 'hub'`,
+  );
+  if (rows.length) await em.execute(`DELETE FROM custom_domains WHERE purpose = 'hub'`);
+  await em.execute(`select set_config('app.tenant_id', ?, true)`, [heirUuid]);
+  let kept = 0;
+  for (const r of rows) {
+    const hub = JSON.parse(r.doc) as { hostname: string; status: string };
+    const held = await em.execute<{ id: string }[]>(
+      `SELECT id::text AS id FROM custom_domains WHERE hostname = ?`,
+      [hub.hostname],
     );
-    if (!rows.length) return 0;
-    let kept = 0;
-    await em.execute(`DELETE FROM custom_domains WHERE purpose = 'hub'`);
-    await em.execute(`select set_config('app.tenant_id', ?, true)`, [heirUuid]);
-    for (const r of rows as unknown as { id: string; doc: string }[]) {
-      const hub = JSON.parse(r.doc) as { hostname: string; status: string };
-      const held = await em.execute<{ id: string }[]>(
-        `SELECT id::text AS id FROM custom_domains WHERE hostname = ?`,
-        [hub.hostname],
-      );
-      if (held.length && hub.status !== "verified") {
-        // The heir's row for this name stays; the hub's pending row is dropped with its routing entry.
-        await em.execute(`DELETE FROM custom_domain_index WHERE domain_id = ?::uuid`, [r.id]);
-        continue;
-      }
-      for (const h of held) {
-        await em.execute(`DELETE FROM custom_domains WHERE id = ?::uuid`, [h.id]);
-        await em.execute(`DELETE FROM custom_domain_index WHERE domain_id = ?::uuid`, [h.id]);
-      }
-      await em.execute(
-        `INSERT INTO custom_domains
-           SELECT (jsonb_populate_record(NULL::custom_domains,
-                    ?::jsonb || jsonb_build_object('tenant_id', ?::text, 'created_by_name', NULL::text))).*`,
-        [r.doc, heirUuid],
-      );
-      await em.execute(
-        `UPDATE custom_domain_index SET tenant_id = ?::uuid WHERE domain_id = ?::uuid`,
-        [heirUuid, r.id],
-      );
-      kept++;
+    if (held.length && hub.status !== "verified") {
+      // The heir's row for this name stays; the hub's pending row is dropped with its routing entry.
+      await em.execute(`DELETE FROM custom_domain_index WHERE domain_id = ?::uuid`, [r.id]);
+      continue;
     }
-    return kept;
-  });
+    for (const h of held) {
+      await em.execute(`DELETE FROM custom_domains WHERE id = ?::uuid`, [h.id]);
+      await em.execute(`DELETE FROM custom_domain_index WHERE domain_id = ?::uuid`, [h.id]);
+    }
+    await em.execute(
+      `INSERT INTO custom_domains
+         SELECT (jsonb_populate_record(NULL::custom_domains,
+                  ?::jsonb || jsonb_build_object('tenant_id', ?::text, 'created_by_name', NULL::text))).*`,
+      [r.doc, heirUuid],
+    );
+    await em.execute(
+      `UPDATE custom_domain_index SET tenant_id = ?::uuid WHERE domain_id = ?::uuid`,
+      [heirUuid, r.id],
+    );
+    kept++;
+  }
+  return kept;
 }
 
 export async function onTenantErasure(

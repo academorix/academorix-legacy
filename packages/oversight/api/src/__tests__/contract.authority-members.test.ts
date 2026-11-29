@@ -9,7 +9,7 @@ import {
   MINUTE,
   officeReach,
   policyWith,
-} from "../auth-test-kit";
+} from "../testing/auth-test-kit";
 import { collectMembers } from "../fixture/access";
 import {
   AUTHORITY_SIGN_IN_POLICY,

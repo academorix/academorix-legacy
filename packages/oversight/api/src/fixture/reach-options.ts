@@ -5,7 +5,7 @@ import { reachSelectionOf } from "../core/reach-selection";
 import { areasInReach, officesInReach } from "../privacy/reach";
 import { OFFICE_FIGURES } from "./figures";
 import { OFFICES } from "./base";
-import { NAMED_SPORT_KEYS } from "../sports";
+import { NAMED_SPORT_KEYS } from "../core/sports";
 import type { World, WorldOfficial } from "./world";
 
 /*

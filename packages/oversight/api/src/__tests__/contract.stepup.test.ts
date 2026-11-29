@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { apiFailure, AUTHORITIES, key, makeAuth, MINUTE, START } from "../auth-test-kit";
+import { apiFailure, AUTHORITIES, key, makeAuth, MINUTE, START } from "../testing/auth-test-kit";
 import {
   OVERSIGHT_METHOD_DOMAINS,
   OVERSIGHT_STEP_UP,

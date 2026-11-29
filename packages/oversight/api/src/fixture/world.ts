@@ -17,7 +17,12 @@ import type {
   JurisdictionProfile,
   OfficialRole,
 } from "../contracts/session";
-import { DRAWN_CHARACTER_COUNT, DRAWN_CHARACTER_KEYS, characterIndex, personSeed } from "../people";
+import {
+  DRAWN_CHARACTER_COUNT,
+  DRAWN_CHARACTER_KEYS,
+  characterIndex,
+  personSeed,
+} from "../core/people";
 import { AUTHORITY_DEFINITIONS, type AuthorityDefinition } from "./authorities";
 import {
   ACADEMY_KEYS,

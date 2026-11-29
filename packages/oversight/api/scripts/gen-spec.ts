@@ -7,7 +7,7 @@
  *   src/http/schemas.generated.json          JSON Schema of the input and output of every call
  *
  * Run: `pnpm --filter @academorix/oversight-api gen:spec` (`--check` writes nothing and exits 1 on drift).
- * The same functions run in `src/contract.spec-drift.test.ts`.
+ * The same functions run in `src/contracts/__tests__/contract.spec-drift.test.ts`.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import {

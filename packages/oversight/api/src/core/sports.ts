@@ -1,4 +1,4 @@
-import type { SportKey } from "./contracts/common";
+import type { SportKey } from "../contracts/common";
 
 /*
  * The sports Oversight knows, in the order a list shows them: exactly the keys of the

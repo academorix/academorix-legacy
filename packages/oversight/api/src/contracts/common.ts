@@ -133,7 +133,7 @@ export interface Office {
 /**
  * A sport key: exactly the keys of the `@academorix/domain` sport registry (`SPORTS`), the last
  * of which, `generic`, stands for every sport without a registry entry of its own. The type is the
- * domain's own, so it cannot drift; `SPORT_KEYS` (`../sports.ts`) is its list at run time and a
+ * domain's own, so it cannot drift; `SPORT_KEYS` (`../core/sports.ts`) is its list at run time and a
  * test holds the two together. Wording comes from the catalogue (`oversight.sport.<key>`, fifteen
  * languages) with the registry's name as the fallback; the sport's own words (`terminology`) are
  * the domain's and never copied here.

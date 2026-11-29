@@ -8,7 +8,7 @@ import {
   failure,
   key,
   make,
-} from "../inspection-spine-test-kit";
+} from "../testing/inspection-spine-test-kit";
 
 /*
  * The inspection spine, wave 2 (planning): what the plan sheet and the route screen read beyond wave 1.

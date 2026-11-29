@@ -15,7 +15,7 @@ import {
   SIGN_IN_SESSION_REASON_CODES,
   reasonCode,
   reasonOfCode,
-} from "./core/reason-codes";
+} from "../reason-codes";
 
 /*
  * Oversight's reasons on the platform's wire (core/reason-codes.ts): one stable code per reason,
@@ -80,7 +80,7 @@ describe("a filter that would isolate a suppressed group", () => {
     expect(OVERSIGHT_REASON_CODES).not.toHaveProperty("suppressed_group");
     expect(reasonOfCode("oversight_suppressed_group")).toBe("suppressed_group");
     const doc = readFileSync(
-      new URL("../../../../docs/specs/oversight-error-codes.md", import.meta.url),
+      new URL("../../../../../../docs/specs/oversight-error-codes.md", import.meta.url),
       "utf8",
     );
     expect(doc).not.toContain("oversight_suppressed_group");
@@ -173,7 +173,7 @@ describe("the catalogue", () => {
 
 describe("the proposal for the build lane", () => {
   const doc = readFileSync(
-    new URL("../../../../docs/specs/oversight-error-codes.md", import.meta.url),
+    new URL("../../../../../../docs/specs/oversight-error-codes.md", import.meta.url),
     "utf8",
   );
 

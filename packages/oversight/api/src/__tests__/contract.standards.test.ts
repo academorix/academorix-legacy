@@ -8,7 +8,7 @@ import {
   OVERSIGHT_TEXT_KEYS,
   OVERSIGHT_WRITES,
 } from "../index";
-import { applied } from "../approvals-test-kit";
+import { applied } from "../testing/approvals-test-kit";
 
 /*
  * STANDARDS domain (design canvas, boards CcStandards, CcStandard, CcPackPublish, CcRulebook),

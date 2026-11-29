@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AUTHORITIES, failure, key, makeAuth } from "../auth-test-kit";
+import { AUTHORITIES, failure, key, makeAuth } from "../testing/auth-test-kit";
 import { OVERSIGHT_ROUTES } from "../http/routes";
 import {
   DAY_BRIEF_KINDS,

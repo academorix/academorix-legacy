@@ -1,7 +1,7 @@
 import { dataRegion, type DataRegionId } from "@academorix/domain";
 import type { IssueCaseStepKind } from "../contracts/cases";
 import type { LngLat, LocalizedText, SportKey } from "../contracts/common";
-import type { DrawnCharacterKey } from "../people";
+import type { DrawnCharacterKey } from "../core/people";
 import type { Authority, JurisdictionProfile } from "../contracts/session";
 import type { PlanBandId } from "../contracts/onboarding";
 import type { ConnectionKind } from "../contracts/settings";

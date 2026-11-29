@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { REGISTRY_SPORTS, SPORTS, sport, terminology } from "@academorix/domain";
 
-import { GENERIC_SPORT, isSportKey, NAMED_SPORT_KEYS, SPORT_KEYS } from "./index";
+import { GENERIC_SPORT, isSportKey, NAMED_SPORT_KEYS, SPORT_KEYS } from "../index";
 
 /*
  * Oversight has one list of sports and it is the domain registry's (AGENTS.md rule 2). The type is

@@ -8,7 +8,7 @@ import {
   makeAuth,
   MINUTE,
   officeReach,
-} from "../auth-test-kit";
+} from "../testing/auth-test-kit";
 import { collectMembers } from "../fixture/access";
 import {
   OVERSIGHT_METHOD_DOMAINS,

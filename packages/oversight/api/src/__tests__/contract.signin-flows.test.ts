@@ -9,7 +9,7 @@ import {
   MINUTE,
   START,
   worldOf,
-} from "../auth-test-kit";
+} from "../testing/auth-test-kit";
 import { AUTH_REFUSALS, isAuthRefusal, type AuthStep, type OversightApi } from "../index";
 
 /*

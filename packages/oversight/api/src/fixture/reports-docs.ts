@@ -1,5 +1,5 @@
 import type { Count, Rate, SportKey } from "../contracts/common";
-import { GENERIC_SPORT } from "../sports";
+import { GENERIC_SPORT } from "../core/sports";
 import type {
   ReportCell,
   ReportColumn,

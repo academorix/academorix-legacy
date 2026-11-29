@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { policyWith } from "../auth-test-kit";
+import { policyWith } from "../testing/auth-test-kit";
 import { createFixtureOversightApi } from "../fixture/index";
 import {
   isApiError,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { apiFailure, AUTHORITIES, key, makeAuth } from "../auth-test-kit";
+import { apiFailure, AUTHORITIES, key, makeAuth } from "../testing/auth-test-kit";
 import { EXPORT_SURFACES, fetchDownload, isApiError, type OversightApi } from "../index";
 import { QUEUED_MS, RUNNING_MS } from "../fixture/exports";
 

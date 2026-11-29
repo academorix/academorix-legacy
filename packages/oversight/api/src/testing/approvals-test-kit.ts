@@ -1,4 +1,4 @@
-import { isPendingApproval, type PendingApprovalAnswer } from "./index";
+import { isPendingApproval, type PendingApprovalAnswer } from "../index";
 
 /**
  * The answer of a governed write when nothing governs it: the record as it now stands. A test of

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { apiFailure, AUTHORITIES, key, makeAuth, START } from "../auth-test-kit";
+import { apiFailure, AUTHORITIES, key, makeAuth, START } from "../testing/auth-test-kit";
 
 /*
  * AUTH, passkey registration: options for the browser, saving what it made, listing, removing.

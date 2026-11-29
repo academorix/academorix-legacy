@@ -20,7 +20,7 @@ import { adminOf, recordAudit } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY } from "./base";
 import { CERTIFICATE, daysUntil, groupsOf } from "./directory-data";
 import { tally, type DirectoryPush } from "./directory-rules";
-import { NAMED_SPORT_KEYS } from "../sports";
+import { NAMED_SPORT_KEYS } from "../core/sports";
 import { addDays } from "./reach";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
 import type { Caller, FixtureRuntime } from "./runtime";

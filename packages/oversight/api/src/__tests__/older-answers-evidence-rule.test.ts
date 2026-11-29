@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AUTHORITIES, ON_SITE, key, make } from "../inspection-spine-test-kit";
+import { AUTHORITIES, ON_SITE, key, make } from "../testing/inspection-spine-test-kit";
 import type { VisitChecklist } from "../index";
 
 /*

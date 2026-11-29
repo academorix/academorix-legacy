@@ -18,7 +18,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    suppresses with `privacyFor(profile)` after cutting to reach.
    No response of level A to C may carry a field that could hold a child's identity.
 3a. **Sports are the domain registry's.** `SportKey` is `@academorix/domain`'s type (`generic`, not
-   "other", is the fallback) and `SPORT_KEYS` / `NAMED_SPORT_KEYS` (`src/sports.ts`) are the only lists:
+   "other", is the fallback) and `SPORT_KEYS` / `NAMED_SPORT_KEYS` (`src/core/sports.ts`) are the only lists:
    no screen, filter or fixture writes its own, and nothing branches on a sport's name. `sports.test.ts`
    holds the list to `SPORTS` and the catalogue's `oversight.sport.*` names to the list.
 4. **No jurisdiction's word outside `src/fixture/authorities.ts`.** No country, kind of area,
@@ -69,7 +69,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    `isPendingApproval(answer)`, never by field names. A held write applies nothing; the approvers decide through
    `decideApproval`, and the engine applies the original once (`docs/specs/oversight-api.md` section 9). The fixture has
    it off unless `approvalsEnforced` (tests) or `setDemoApprovals`; a test of a flow that must apply at once wraps the
-   answer in `applied()` (`src/approvals-test-kit.ts`).
+   answer in `applied()` (`src/testing/approvals-test-kit.ts`).
 8. Query keys and idempotency keys are built in `src/react/hooks.ts` only.
 9. No import from `services/`, `apps/` or another package's `src/`.
 9a. **Officials never use passwords** (owner, 16 Nov 2026; ADR 0057). `AuthMethod` is `sso | passkey`; an e-mailed code only
@@ -90,7 +90,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    travels, level, who, session, step-up, success status, `service` (`oversight`, `identity` or `tenancy`: who owns the route),
    `providerSide`, `note`), then `pnpm --filter @academorix/oversight-api gen:spec`
    to regenerate the section 4 tables of `docs/specs/oversight-api.md`, `docs/specs/oversight-api.openapi.json` and
-   `src/http/schemas.generated.json`, and commit them. `src/contract.spec-drift.test.ts` fails when the table, the
+   `src/http/schemas.generated.json`, and commit them. `src/contracts/__tests__/contract.spec-drift.test.ts` fails when the table, the
    contract, the step-up and writes registries, a generated file or a fixture `ApiError` reason missing from the spec
    disagree. A read is a `GET` unless it is listed in `OVERSIGHT_READ_EXCEPTIONS` with its reason. Never edit a
    generated table or JSON file by hand. The generator reads the TypeScript types with the compiler API (no extra

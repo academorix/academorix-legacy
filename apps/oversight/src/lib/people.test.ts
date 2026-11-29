@@ -7,7 +7,7 @@ import {
   DRAWN_CHARACTER_KEYS,
   characterIndex,
   personSeed,
-} from "../../../../packages/oversight/api/src/people.ts";
+} from "../../../../packages/oversight/api/src/core/people.ts";
 import { characterFile } from "./people.ts";
 
 const folder = new URL("../../public/people/", import.meta.url);

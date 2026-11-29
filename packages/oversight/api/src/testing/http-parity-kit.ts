@@ -1,13 +1,13 @@
-import { createFixtureOversightApi } from "./fixture/index";
-import { createHttpOversightApi } from "./http/adapter";
+import { createFixtureOversightApi } from "../fixture/index";
+import { createHttpOversightApi } from "../http/adapter";
 import {
   createMockFetch,
   createMockServer,
   type MockFetch,
   type MockServer,
-} from "./http/mock-server";
-import type { OversightMethod } from "./http/routes";
-import { isApiError, type ApiError, type OversightApi } from "./index";
+} from "../http/mock-server";
+import type { OversightMethod } from "../http/routes";
+import { isApiError, type ApiError, type OversightApi } from "../index";
 
 /*
  * The parity harness (not a test file): two identical fixture worlds, one reached through the HTTP

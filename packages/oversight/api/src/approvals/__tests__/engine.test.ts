@@ -17,7 +17,7 @@ import {
   withdrawRefusal,
   type EngineActor,
   type EngineApproval,
-} from "./index";
+} from "../index";
 
 /*
  * The approvals state machine on its own, with no world: steps, different approvers, expiry and the

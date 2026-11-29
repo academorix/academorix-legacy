@@ -3,12 +3,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { AUTHORITY_DEFINITIONS } from "./fixture/authorities";
-import { worldOf } from "./fixture/world";
-import { DRAWN_CHARACTER_COUNT, DRAWN_CHARACTER_KEYS, characterIndex } from "./people";
-import { createFixtureOversightApi } from "./fixture/index";
-import { createHttpOversightApi } from "./http/index";
-import { createMockFetch } from "./http/mock-server";
+import { AUTHORITY_DEFINITIONS } from "../authorities";
+import { worldOf } from "../world";
+import { DRAWN_CHARACTER_COUNT, DRAWN_CHARACTER_KEYS, characterIndex } from "../../core/people";
+import { createFixtureOversightApi } from "../index";
+import { createHttpOversightApi } from "../../http/index";
+import { createMockFetch } from "../../http/mock-server";
 import {
   composeOversightApi,
   isApiError,
@@ -24,8 +24,8 @@ import {
   type OversightApi,
   type OversightTextKeyGroup,
   type Rate,
-} from "./index";
-import { applied } from "./approvals-test-kit";
+} from "../../index";
+import { applied } from "../../testing/approvals-test-kit";
 
 /*
  * The contract suite. It is written against `OversightApi`, not against the fixture: every

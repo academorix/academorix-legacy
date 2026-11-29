@@ -202,7 +202,7 @@ export const PLACE_ONLY = {
     '"Ras Al Khaimah" is a city, not the old company form, and a city list is the right place for it',
   "packages/oversight/api/src/fixture/authorities.ts":
     "the government sports authorities of the oversight product, one per emirate (Ras Al Khaimah's included)",
-  "packages/oversight/api/src/contract.test.ts":
+  "packages/oversight/api/src/fixture/__tests__/contract.test.ts":
     "a test that keeps UAE place names (Ras Al Khaimah among them) out of the oversight contract",
   "packages/venue/venue/src/model/kinds.ts":
     "volleyball's court rules: the 'free zone' is the playing area around the court, not a licence",

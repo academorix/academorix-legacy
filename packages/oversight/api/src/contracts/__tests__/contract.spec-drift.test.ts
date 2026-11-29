@@ -12,16 +12,16 @@ import {
   generateAll,
   readRegions,
   type Generated,
-} from "../scripts/lib/generate";
-import { OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "./contracts/api";
-import { OVERSIGHT_STEP_UP, STEP_UP_FOLLOWS_POLICY } from "./contracts/auth";
+} from "../../../scripts/lib/generate";
+import { OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "../api";
+import { OVERSIGHT_STEP_UP, STEP_UP_FOLLOWS_POLICY } from "../auth";
 import {
   OVERSIGHT_READ_EXCEPTIONS,
   OVERSIGHT_ROUTES,
   matchRoute,
   type OversightMethod,
   type RouteSpec,
-} from "./http/routes";
+} from "../../http/routes";
 
 /*
  * The route table is the source of truth of how the contract travels over HTTP. This suite keeps

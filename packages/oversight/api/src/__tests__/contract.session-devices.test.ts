@@ -9,7 +9,7 @@ import {
   makeAuth,
   MINUTE,
   reasonOf,
-} from "../auth-test-kit";
+} from "../testing/auth-test-kit";
 import { OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "../index";
 
 /*

@@ -1,12 +1,12 @@
-import { createFixtureOversightApi, type FixtureOptions } from "./fixture/index";
-import { WORLDS } from "./fixture/world";
+import { createFixtureOversightApi, type FixtureOptions } from "../fixture/index";
+import { WORLDS } from "../fixture/world";
 import {
   AUTHORITY_SIGN_IN_POLICY,
   type SignInPolicy,
   isApiError,
   type ApiError,
   type OversightApi,
-} from "./index";
+} from "../index";
 
 /*
  * Helpers of the AUTH contract tests (not a test file): a fixture adapter on a clock the test

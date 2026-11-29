@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "./fixture/index";
-import type { StorageLike } from "./fixture/runtime";
+import { createFixtureOversightApi } from "../index";
+import type { StorageLike } from "../runtime";
 import {
   isApiError,
   OVERSIGHT_METHOD_DOMAINS,
@@ -13,7 +13,7 @@ import {
   type ReportCell,
   type ReportDocument,
   type ReportRecipientInput,
-} from "./index";
+} from "../../index";
 
 /*
  * REPORTS, every report as a document and the schedule of a report (board CcReports, in the style

@@ -22,8 +22,8 @@ import {
   visitKindOf,
   type JudgeStampInput,
   type ModuleLookup,
-} from "./checklist";
-import { demoAssertionOf, handshakeCodeMatches, handshakeCodeOf } from "./fixture/demo-proofs";
+} from "..";
+import { demoAssertionOf, handshakeCodeMatches, handshakeCodeOf } from "../../fixture/demo-proofs";
 import {
   INSPECTION_ASSUMPTIONS,
   PRESENCE_CASES,
@@ -34,8 +34,8 @@ import {
   type AcademyFacts,
   type ChecklistPackItem,
   type InspectionKind,
-} from "./contracts/index";
-import { OVERSIGHT_REASONS } from "./core/reason-codes";
+} from "../../contracts/index";
+import { OVERSIGHT_REASONS } from "../../core/reason-codes";
 import {
   BASE_PACKS,
   MODULES,
@@ -43,8 +43,8 @@ import {
   factsOf,
   itemsOfVersion,
   moduleLookup,
-} from "./fixture/checklist-packs";
-import { OVERSIGHT_ROUTES } from "./http/routes";
+} from "../../fixture/checklist-packs";
+import { OVERSIGHT_ROUTES } from "../../http/routes";
 
 /*
  * The inspection spine's pure rules (`src/checklist/`) and the pack data the fixture simulates the

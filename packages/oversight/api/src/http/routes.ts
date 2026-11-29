@@ -4,7 +4,7 @@
  * It feeds the HTTP adapter (Wave 2), the fixture-backed mock server (`mock-server.ts`), the
  * generated parts of `docs/specs/oversight-api.md` and `docs/specs/oversight-api.openapi.json`
  * (`scripts/gen-spec.ts`), the skeleton of `services/oversight`, and the drift test
- * (`src/contract.spec-drift.test.ts`) that keeps all of them and the contract in step. Change a
+ * (`src/contracts/__tests__/contract.spec-drift.test.ts`) that keeps all of them and the contract in step. Change a
  * route here, run `pnpm --filter @academorix/oversight-api gen:spec`, commit the result.
  *
  * Only `import type` below: the file is plain data and runs under Node's type stripping too.

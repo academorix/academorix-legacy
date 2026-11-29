@@ -9,7 +9,7 @@ import {
   key,
   make,
   type World,
-} from "../inspection-spine-test-kit";
+} from "../testing/inspection-spine-test-kit";
 
 /*
  * The presence lock fails closed (ACA-917): whatever goes wrong around it, a visit does not start away from the

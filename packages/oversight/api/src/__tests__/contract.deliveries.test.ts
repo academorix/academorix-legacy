@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ALL_REACH } from "../auth-test-kit";
+import { ALL_REACH } from "../testing/auth-test-kit";
 import { collectMembers } from "../fixture/access";
 import { DELIVERY_QUEUED_MS } from "../fixture/deliveries";
 import { createFixtureOversightApi } from "../fixture/index";

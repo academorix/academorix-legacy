@@ -36,7 +36,7 @@ import {
 import { filesOf, nextId, objectStoreOf, type StoredExportJob } from "./files-data";
 import type { Caller, FixtureRuntime } from "./runtime";
 import { surfaceExportOf } from "./surface-exports";
-import { formatMinor } from "../money";
+import { formatMinor } from "../core/money";
 
 /*
  * EXPORTS domain on sample data (docs/specs/oversight-api.md, "Files and exports"). A job is

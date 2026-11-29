@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { START, key, makeAuth } from "../auth-test-kit";
+import { START, key, makeAuth } from "../testing/auth-test-kit";
 import { ApiError, apiErrorFromWire, isApiError, type OversightApi } from "../index";
 import {
   createMockFetch,

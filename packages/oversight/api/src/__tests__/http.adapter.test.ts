@@ -4,7 +4,7 @@ import { OVERSIGHT_METHOD_DOMAINS } from "../contracts/api";
 import { buildRequest, createHttpOversightApi } from "../http/adapter";
 import { createMockFetch, createMockServer } from "../http/mock-server";
 import { OVERSIGHT_ROUTES, type OversightMethod } from "../http/routes";
-import { makeWorld, keyFor } from "../http-parity-kit";
+import { makeWorld, keyFor } from "../testing/http-parity-kit";
 import {
   ApiError,
   CancelledError,

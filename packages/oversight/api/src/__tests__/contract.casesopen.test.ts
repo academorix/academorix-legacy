@@ -8,7 +8,7 @@ import {
   OVERSIGHT_WRITES,
   type OpenCaseInput,
 } from "../index";
-import { applied } from "../approvals-test-kit";
+import { applied } from "../testing/approvals-test-kit";
 
 /*
  * CASES, opening a case (design canvas, board CcCases "Open a case"), in the style of

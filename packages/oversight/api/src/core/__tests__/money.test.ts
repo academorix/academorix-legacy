@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { toMinorUnits } from "./index";
-import { formatMinor } from "./money";
+import { toMinorUnits } from "../../index";
+import { formatMinor } from "../money";
 
 describe("an amount in minor units shown as text", () => {
   const plain = (text: string) => text.replace(/[  ]/g, " ");

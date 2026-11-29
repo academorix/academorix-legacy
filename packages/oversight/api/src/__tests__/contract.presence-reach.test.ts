@@ -9,7 +9,7 @@ import {
   failure,
   key,
   make,
-} from "../inspection-spine-test-kit";
+} from "../testing/inspection-spine-test-kit";
 import { VISIT_EXCEPTION_KINDS, VISIT_RULES_LIMITS } from "../index";
 
 /*

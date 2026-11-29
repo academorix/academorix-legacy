@@ -15,7 +15,7 @@ import {
   key,
   make,
   type World,
-} from "../inspection-spine-test-kit";
+} from "../testing/inspection-spine-test-kit";
 import {
   OVERSIGHT_METHOD_DOMAINS,
   OVERSIGHT_STEP_UP,

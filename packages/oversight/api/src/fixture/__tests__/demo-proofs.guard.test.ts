@@ -2,10 +2,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import * as shared from "./checklist";
-import * as fixtureEntry from "./fixture/index";
-import * as root from "./index";
-import * as demo from "./fixture/demo-proofs";
+import * as shared from "../../checklist";
+import * as fixtureEntry from "../index";
+import * as root from "../../index";
+import * as demo from "../demo-proofs";
 
 /*
  * Lead fix O3: a demo-grade proof (a device signature anyone can write, a keyless handshake or place code) is
@@ -53,7 +53,7 @@ describe("demo-grade proofs", () => {
   });
 
   it("have one subpath, and it points into the fixture folder", () => {
-    const pkg = JSON.parse(readFileSync(join(here, "../package.json"), "utf8")) as {
+    const pkg = JSON.parse(readFileSync(join(here, "../../../package.json"), "utf8")) as {
       exports: Record<string, { "academorix-source"?: string }>;
     };
     expect(pkg.exports["./demo-proofs"]?.["academorix-source"]).toBe(

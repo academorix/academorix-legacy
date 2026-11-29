@@ -32,9 +32,7 @@ export const isAddOnId = (v: unknown): v is AddOnId =>
 
 const asCatalogueCurrency = (c: string): CatalogueCurrency | null => {
   const up = c.toUpperCase();
-  return (CATALOGUE_CURRENCIES as readonly string[]).includes(up)
-    ? (up as CatalogueCurrency)
-    : null;
+  return CATALOGUE_CURRENCIES.find((x) => x === up) ?? null;
 };
 
 export type AddOnNotSold =

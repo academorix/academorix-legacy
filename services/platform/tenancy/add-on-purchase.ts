@@ -1,4 +1,4 @@
-import { ADD_ONS, type AddOnId, type BillingInterval } from "@academorix/domain";
+import { ADD_ONS, type AddOnId, type BillingInterval, type ErrorCode } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -84,7 +84,7 @@ export interface BillingAddOnResponse {
   billing: BillingAddOnsWire;
 }
 
-const NOT_SOLD: Record<AddOnNotSold, [string, string]> = {
+const NOT_SOLD: Record<AddOnNotSold, [ErrorCode, string]> = {
   included: ["tenancy_add_on_included", "your plan already includes this add-on"],
   contract: [
     "tenancy_add_on_not_sold_here",
@@ -187,9 +187,18 @@ function knownAddOn(v: string): AddOnId {
   return v;
 }
 
+/** The academy's record of one catalogue add-on (the add-on store lists every one of them). */
+function heldOf(st: BillingState, id: AddOnId): AcademyAddOnWire {
+  const held = st.held.find((x) => x.id === id);
+  if (!held) throw coded.notFound("tenancy_unknown_add_on", "not an add-on of the catalogue");
+  return held;
+}
+
 function response(st: BillingState, id: AddOnId): BillingAddOnResponse {
   const billing = wiresOf(st);
-  return { addOn: billing.addOns.find((x) => x.id === id)!, billing };
+  const addOn = billing.addOns.find((x) => x.id === id);
+  if (!addOn) throw coded.notFound("tenancy_unknown_add_on", "not an add-on of the catalogue");
+  return { addOn, billing };
 }
 
 /** `GET /tenancy/billing/add-ons` — the add-ons the academy can buy here, with their prices. */
@@ -231,9 +240,9 @@ export const buyAddOn = api(
           const terms = termsOf(st, addOn);
           if (!terms.sold) {
             const [code, message] = NOT_SOLD[terms.why];
-            throw coded.failedPrecondition(code as never, message);
+            throw coded.failedPrecondition(code, message);
           }
-          const held = st.held.find((x) => x.id === addOn)!;
+          const held = heldOf(st, addOn);
           const stopping = held.active && held.source === "purchase" && !!held.endsAt;
           if (held.active && held.source !== "trial" && !stopping)
             throw coded.failedPrecondition(
@@ -312,7 +321,7 @@ export const cancelAddOn = api(
         },
         async () => {
           const st = await billingState(a.tenantID);
-          const held = st.held.find((x) => x.id === addOn)!;
+          const held = heldOf(st, addOn);
           if (!held.active || held.source !== "purchase")
             throw coded.failedPrecondition(
               "tenancy_add_on_not_bought",

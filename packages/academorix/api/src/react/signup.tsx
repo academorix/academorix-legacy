@@ -30,6 +30,8 @@ export const signupKeys = {
   plan: ["academyPlan"] as const,
   readiness: ["readiness"] as const,
   billing: ["academyBilling"] as const,
+  // Under the billing key, so a plan change or a purchase refreshes it (ACA-750).
+  billingAddOns: ["academyBilling", "addOns"] as const,
 };
 
 /** Is sign-up open? `open: false` means invite-only: show the invite-only message instead. */
@@ -262,7 +264,7 @@ export const useSubscribeAcademyPlan = () => {
 export const useBillingAddOns = (enabled = true) => {
   const api = useApi();
   return useQuery({
-    queryKey: [...signupKeys.billing, "addOns"] as const,
+    queryKey: signupKeys.billingAddOns,
     queryFn: () => api.billingAddOns(),
     enabled,
     retry: false,

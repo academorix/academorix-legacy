@@ -48,7 +48,9 @@ async function customerOf(tenantId: string): Promise<string> {
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<{ customer_ref: string }[]>(`SELECT customer_ref FROM tenant_subscriptions`),
   );
-  return rows[0]!.customer_ref;
+  const row = rows[0];
+  if (!row) throw new Error(`no subscription row for ${tenantId}`);
+  return row.customer_ref;
 }
 
 async function unpaidSince(tenantId: string): Promise<Date | null> {
@@ -69,8 +71,11 @@ function event(type: string, object: Record<string, unknown>) {
   return handleBillingWebhook(body, signStripePayload(body, SECRET), SECRET);
 }
 
-const ownDomain = async (authData: ReturnType<typeof authAs>) =>
-  (await tenancy.billingAddOns({ authData })).addOns.find((x) => x.id === "own_domain")!;
+async function ownDomain(authData: ReturnType<typeof authAs>) {
+  const row = (await tenancy.billingAddOns({ authData })).addOns.find((x) => x.id === "own_domain");
+  if (!row) throw new Error("the own domain is missing from the add-on list");
+  return row;
+}
 
 describe("add-on purchase rule", () => {
   it("prices the own domain on Starter and Pro, monthly and yearly (10 months for 12)", () => {
@@ -230,7 +235,8 @@ describe("buying an add-on", () => {
       { authData: A.owner },
     );
     expect(stopped.addOn).toMatchObject({ active: true, canBuy: true, canCancel: false });
-    expect(new Date(stopped.addOn.endsAt!).getTime()).toBeGreaterThan(Date.now() + DAY);
+    expect(stopped.addOn.endsAt).not.toBeNull();
+    expect(new Date(stopped.addOn.endsAt ?? 0).getTime()).toBeGreaterThan(Date.now() + DAY);
     const resumed = await tenancy.buyAddOn(
       { idempotencyKey: idem(), addOn: "own_domain" },
       { authData: A.owner },

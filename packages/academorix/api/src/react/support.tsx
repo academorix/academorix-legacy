@@ -525,6 +525,7 @@ export type OperatorTenantAction =
       value: boolean | number | string | null;
     }
   /** ACA-2583: the modules added to the academy's business type (the whole list). */
+  | { kind: "typeModules"; id: string; reason: string; modules: readonly string[] }
   | { kind: "note"; id: string; body: string; origin?: OperatorActionOrigin };
 
 export const useOperatorTenantAction = () => {

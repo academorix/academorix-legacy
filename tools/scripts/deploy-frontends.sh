@@ -33,6 +33,8 @@
 #                                                             #   deployed by frontends.yml behind the owner's approval.
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
+#   bash tools/scripts/deploy-frontends.sh staging all --plan      # list the steps this run would take, in order,
+#                                                             #   and stop: no key lookup, no build, no deploy
 #   bash tools/scripts/deploy-frontends.sh dev all            # console + ops console + landing on workers.dev
 #   bash tools/scripts/deploy-frontends.sh preview console --pr 123   # a version with alias pr-123
 #   bash tools/scripts/deploy-frontends.sh preview web --pr 123       # (landing; never on a route)
@@ -43,10 +45,15 @@
 # key just turns its feature off; `--ensure-keys` creates it as __unset__ in Infisical (the CLI rejects
 # empty values) so a human can fill it; __unset__ is treated as not set.
 #
+# DEPLOY_SECRETS_IN_ENV=1 (box 1's frontends wrapper, tools/box/academorix-deploy-frontends, ACA-2864): the
+# Cloudflare token and the optional keys are ALREADY in this process's environment, read by the wrapper from its
+# owner-only settings files, so no Infisical call is made (as in GitHub Actions); the typed-commit prompt is
+# replaced by the gates academorix-deploy ran before it started the wrapper.
+#
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
 
-env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|oversight|sites|edge|all] [--pr <n>] [--ensure-keys]}"
+env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|oversight|sites|edge|all] [--pr <n>] [--ensure-keys] [--plan]}"
 target="${2:-all}"
 [[ "$target" == --* ]] && target=all
 root="$(git rev-parse --show-toplevel)"
@@ -54,8 +61,10 @@ cd "$root"
 
 pr=""
 args=("$@")
+plan=0
 for ((i = 0; i < ${#args[@]}; i++)); do
   [[ "${args[$i]}" == --pr ]] && pr="${args[$((i + 1))]:-}"
+  [[ "${args[$i]}" == --plan ]] && plan=1
 done
 
 # The Cloudflare account's workers.dev subdomain (services/lib/env-config.ts WORKERS_DEV).
@@ -142,7 +151,7 @@ PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is tr
 # In GitHub Actions (frontends.yml) the vault-secrets step has already exported /ci into the env.
 vault() {
   local inject=(infisical run --silent --env="$infisical_env" --path=/ci --)
-  [[ -n "${GITHUB_ACTIONS:-}" ]] && inject=()
+  [[ -n "${GITHUB_ACTIONS:-}" || -n "${DEPLOY_SECRETS_IN_ENV:-}" ]] && inject=()
   ${inject[@]+"${inject[@]}"} sh -c 'for k in '"${OPTIONAL_KEYS[*]}"'; do eval "v=\${$k-}"; [ "$v" = '"$PLACEHOLDER"' ] && unset "$k"; done; exec "$@"' sh "$@"
 }
 # Names whose value is real (placeholders are dropped by vault()).
@@ -150,33 +159,43 @@ present_keys() { vault sh -c 'env | cut -d= -f1' 2>/dev/null | sort -u; }
 # Names that exist in Infisical at all, placeholder or not (for --ensure-keys).
 existing_keys() { infisical run --silent --env="$infisical_env" --path=/ci -- sh -c 'env | cut -d= -f1' 2>/dev/null | sort -u; }
 
-missing=()
-have="$(present_keys)"
-for k in "${OPTIONAL_KEYS[@]}"; do grep -qx "$k" <<<"$have" || missing+=("$k"); done
-grep -qx CLOUDFLARE_API_TOKEN <<<"$have" || { echo "CLOUDFLARE_API_TOKEN missing in Infisical $infisical_env:/ci" >&2; exit 1; }
+# --plan reads no key and runs nothing: it only lists the steps below.
+if ((!plan)); then
+  missing=()
+  have="$(present_keys)"
+  for k in "${OPTIONAL_KEYS[@]}"; do grep -qx "$k" <<<"$have" || missing+=("$k"); done
+  grep -qx CLOUDFLARE_API_TOKEN <<<"$have" || { echo "CLOUDFLARE_API_TOKEN missing in Infisical $infisical_env:/ci" >&2; exit 1; }
 
-if [[ " $* " == *" --ensure-keys "* ]]; then
-  exists="$(existing_keys)"
-  for k in ${missing[@]+"${missing[@]}"}; do
-    grep -qx "$k" <<<"$exists" && { echo "exists   $k  (value still $PLACEHOLDER — fill it in Infisical)"; continue; }
-    # Creates the NAME with the placeholder; a human replaces it in Infisical.
-    infisical secrets set "$k=$PLACEHOLDER" --env="$infisical_env" --path=/ci --type=shared --silent >/dev/null 2>&1 \
-      && echo "created  $k  = $PLACEHOLDER in Infisical $infisical_env:/ci" \
-      || echo "could not create $k — add it in the Infisical UI ($infisical_env:/ci)" >&2
-  done
-  exit 0
-fi
-if ((${#missing[@]})); then
-  echo "note: not in Infisical $infisical_env:/ci (feature off in this build): ${missing[*]} — run with --ensure-keys to create them (as __unset__)"
+  if [[ " $* " == *" --ensure-keys "* ]]; then
+    exists="$(existing_keys)"
+    for k in ${missing[@]+"${missing[@]}"}; do
+      grep -qx "$k" <<<"$exists" && { echo "exists   $k  (value still $PLACEHOLDER — fill it in Infisical)"; continue; }
+      # Creates the NAME with the placeholder; a human replaces it in Infisical.
+      infisical secrets set "$k=$PLACEHOLDER" --env="$infisical_env" --path=/ci --type=shared --silent >/dev/null 2>&1 \
+        && echo "created  $k  = $PLACEHOLDER in Infisical $infisical_env:/ci" \
+        || echo "could not create $k — add it in the Infisical UI ($infisical_env:/ci)" >&2
+    done
+    exit 0
+  fi
+  if ((${#missing[@]})); then
+    echo "note: not in Infisical $infisical_env:/ci (feature off in this build): ${missing[*]} — run with --ensure-keys to create them (as __unset__)"
+  fi
 fi
 
 # Ship exactly what is committed.
-dirty="$(git status --porcelain --untracked-files=no)"
-[[ -z "$dirty" ]] || { echo "working tree has changes — use a clean checkout. Changed:" >&2; printf '  %s\n' "$dirty" | head -40 >&2; exit 1; }
+if ((!plan)); then
+  dirty="$(git status --porcelain --untracked-files=no)"
+  [[ -z "$dirty" ]] || { echo "working tree has changes — use a clean checkout. Changed:" >&2; printf '  %s\n' "$dirty" | head -40 >&2; exit 1; }
+fi
 sha="$(git rev-parse --short HEAD)"
-echo "deploying $target to $env_name from $sha ($(git log -1 --format=%s))"
-# In CI the GitHub Environment `production` (main only) is the gate instead of the typed commit.
-if [[ "$env_name" == prod && -z "${GITHUB_ACTIONS:-}" ]]; then
+if ((plan)); then
+  echo "plan: $target on $env_name from $sha (nothing runs)"
+else
+  echo "deploying $target to $env_name from $sha ($(git log -1 --format=%s))"
+fi
+# In CI the GitHub Environment `production` (main only) is the gate instead of the typed commit; on box 1 it is
+# the gates academorix-deploy ran before it started the wrapper (DEPLOY_SECRETS_IN_ENV).
+if [[ "$env_name" == prod && -z "${GITHUB_ACTIONS:-}" && -z "${DEPLOY_SECRETS_IN_ENV:-}" ]] && ((!plan)); then
   read -r -p "Production needs two-person approval. Type the commit ($sha) to continue: " answer
   [[ "$answer" == "$sha" ]] || { echo "aborted" >&2; exit 1; }
 fi
@@ -443,8 +462,21 @@ step_work() {
     *) echo "unknown step: $name" >&2; return 1 ;;
   esac
 }
+# --plan: what a step is called in the listing (the landing is target web, the help centre target docs).
+plan_target() {
+  case "$1" in
+    landing) echo " (target web)" ;;
+    "help centre") echo " (target docs)" ;;
+  esac
+}
 run_step() {
   local name="$1" rc
+  if ((plan)); then
+    echo "plan: $name$(plan_target "$name")"
+    # The edge target ends with its own route step (check-only first, then the real run).
+    if [[ $name == edge ]]; then echo "plan: edge route step"; fi
+    return 0
+  fi
   # A plain statement (not `( … ) || …`), so errexit holds inside the subshell and its functions.
   set +e
   (
@@ -499,6 +531,10 @@ if [[ $target == sites ]]; then
     staging) run_step "sites routes" academorix.online --sites staging ;;
     prod) run_step "sites routes" academorix.site --sites prod ;;
   esac
+fi
+if ((plan)); then
+  echo "plan: end ($env_name, $sha)"
+  exit 0
 fi
 # One line per step, then the overall result (the box tool and frontends.yml read the exit code).
 echo "== summary ($env_name, $sha): rc=$status"

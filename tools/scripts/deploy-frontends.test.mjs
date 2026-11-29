@@ -5,7 +5,10 @@
 // step runs on its own: one step's failure stops that step only, every other step still runs and
 // reports its rc, and the script exits non-zero once all have run. It also proves the edge target
 // (ACA-2088): staging only, bindings check -> deploy -> route check-only -> route apply, in that order,
-// and nothing after a failed step; every other environment runs no command at all.
+// and nothing after a failed step; every other environment runs no command at all. ACA-2864: Oversight is
+// a staging-only target, `--plan` lists the steps a run would take without running any, and
+// DEPLOY_SECRETS_IN_ENV (box 1's wrapper, tools/box/academorix-deploy-frontends) takes the keys from the
+// environment: no Infisical call, no typed-commit prompt.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -415,4 +418,99 @@ test("production and every other environment never run the route step from an `a
     const { calls } = deploy([envName, "all"]);
     assert.doesNotMatch(calls, /cf-edge-routes|cf-edge-bindings|^edge /m, envName);
   }
+});
+
+// --- --plan and DEPLOY_SECRETS_IN_ENV (ACA-2864): what the box wrapper's dry run and settings files rely on ---
+
+// A plan needs no token, no Infisical and no CI marker: it reads nothing and runs nothing.
+const NO_SECRETS = { GITHUB_ACTIONS: "", CLOUDFLARE_API_TOKEN: "", DEPLOY_SECRETS_IN_ENV: "" };
+function plan(args) {
+  const r = deploy([...args, "--plan"], "", NO_SECRETS);
+  const lines = Array.from(r.out.matchAll(/^plan: (.+)$/gm), (m) => m[1]);
+  return { ...r, steps: lines.slice(1, -1) };
+}
+const stepName = (line) => line.replace(/ \(target [a-z]+\)$/, "");
+
+test("--plan: staging all lists console, ops console, oversight, landing, help centre and the host routes", () => {
+  const { rc, out, calls, steps } = plan(["staging", "all"]);
+  assert.equal(rc, 0, out);
+  assert.deepEqual(steps, [
+    "console",
+    "operator",
+    "oversight",
+    "landing (target web)",
+    "help centre (target docs)",
+    "host routes",
+  ]);
+  assert.equal(calls, "", "a plan runs no command at all");
+  assert.doesNotMatch(out, /deploying|== /);
+});
+
+test("--plan: sites, edge and oversight on staging list their own steps, the edge ends with its route step", () => {
+  assert.deepEqual(plan(["staging", "sites"]).steps, ["sites", "host routes", "sites routes"]);
+  assert.deepEqual(plan(["staging", "edge"]).steps, ["edge", "edge route step"]);
+  assert.deepEqual(plan(["staging", "oversight"]).steps, ["oversight", "host routes"]);
+});
+
+test("--plan: production lists no oversight and no edge route step, and refuses both when asked", () => {
+  for (const target of ["all", "sites"]) {
+    const { rc, out, calls, steps } = plan(["prod", target]);
+    assert.equal(rc, 0, out);
+    assert.doesNotMatch(steps.join("\n"), /oversight|edge/);
+    assert.equal(calls, "");
+  }
+  for (const target of ["oversight", "edge"]) {
+    const asked = deploy(["prod", target, "--plan"], "", NO_SECRETS);
+    assert.equal(asked.rc, 1, asked.out);
+    assert.equal(asked.calls, "");
+    assert.doesNotMatch(asked.out, /^plan: /m);
+  }
+});
+
+test("--plan lists exactly the steps a real run reports, in the same order", () => {
+  const cases = [
+    ["staging", "all"],
+    ["staging", "sites"],
+    ["staging", "edge"],
+    ["staging", "oversight"],
+    ["staging", "web"],
+    ["prod", "all"],
+    ["prod", "sites"],
+    ["dev", "all"],
+    ["staging-aws", "all"],
+  ];
+  for (const args of cases) {
+    const planned = plan(args)
+      .steps.map(stepName)
+      .filter((s) => s !== "edge route step");
+    const { out } = deploy(args);
+    const ran = Array.from(out.matchAll(/^==   (.+?):\s+rc=\d+ /gm), (m) => m[1]);
+    assert.deepEqual(planned, ran, `${args.join(" ")}:\n${out}`);
+  }
+});
+
+test("DEPLOY_SECRETS_IN_ENV: the keys are taken from the environment, with no Infisical call and no prompt", () => {
+  const box = { GITHUB_ACTIONS: "", DEPLOY_SECRETS_IN_ENV: "1" };
+  for (const args of [
+    ["staging", "all"],
+    ["prod", "all"],
+  ]) {
+    const { rc, out, calls } = deploy(args, "", box);
+    assert.equal(rc, 0, out);
+    assert.doesNotMatch(calls, /infisical/);
+    assert.doesNotMatch(out, /Type the commit|aborted/);
+    assert.doesNotMatch(out, /stub-not-a-token/);
+  }
+});
+
+test("without CI and without DEPLOY_SECRETS_IN_ENV the keys still come from Infisical", () => {
+  const { rc, out, calls } = deploy(["staging", "all"], "", {
+    GITHUB_ACTIONS: "",
+    DEPLOY_SECRETS_IN_ENV: "",
+  });
+  assert.match(calls, /infisical run --silent --env=staging --path=\/ci --/);
+  // The stub Infisical injects nothing, so the Cloudflare token is missing and nothing is built.
+  assert.equal(rc, 1, out);
+  assert.match(out, /CLOUDFLARE_API_TOKEN missing in Infisical staging:\/ci/);
+  assert.doesNotMatch(calls, /build/);
 });

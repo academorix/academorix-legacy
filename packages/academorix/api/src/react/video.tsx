@@ -1,5 +1,5 @@
 import type { Id } from "@academorix/domain";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 import type { EndpointSpec } from "../endpoint-registry";
 import type { PutBytes } from "../files";
@@ -107,7 +107,7 @@ export const useVideoMatchData = (id: Id<"videoMatch"> | undefined, enabled = tr
   const api = useApi();
   return useQuery({
     queryKey: videoKeys.matchData(id ?? ""),
-    queryFn: () => api.videoMatchData(id!),
+    queryFn: id ? () => api.videoMatchData(id) : skipToken,
     enabled: enabled && !!id,
     retry: false,
   });
@@ -118,7 +118,7 @@ export const useVideoLibrary = (id: Id<"videoMatch"> | undefined, enabled = true
   const api = useApi();
   return useQuery({
     queryKey: videoKeys.library(id ?? ""),
-    queryFn: () => api.videoLibrary(id!),
+    queryFn: id ? () => api.videoLibrary(id) : skipToken,
     enabled: enabled && !!id,
     retry: false,
   });

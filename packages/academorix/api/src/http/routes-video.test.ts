@@ -42,6 +42,15 @@ function ctx() {
   return { v: fake, c: { enc: { video_analysis: fake } } as unknown as RouteContext };
 }
 
+/** A registered route, or a failure naming the missing one (the routes map is partial). */
+function route<K extends keyof typeof VIDEO_ROUTES>(
+  name: K,
+): NonNullable<(typeof VIDEO_ROUTES)[K]> {
+  const found = VIDEO_ROUTES[name];
+  if (!found) throw new Error(`missing route ${String(name)}`);
+  return found;
+}
+
 describe("video routes", () => {
   it("map each method to its endpoint with the path ids and the idempotency key", async () => {
     const { v, c } = ctx();
@@ -114,11 +123,11 @@ describe("video routes", () => {
 
   it("match data: periods, tags and playlists reach their endpoints with the path ids and the key", async () => {
     const { v, c } = ctx();
-    await VIDEO_ROUTES.videoMatchData!.impl(c)("vma_1");
+    await route("videoMatchData").impl(c)("vma_1");
     expect(v.videoMatchData).toHaveBeenCalledWith("vma_1");
-    await VIDEO_ROUTES.videoLibrary!.impl(c)("vma_1");
+    await route("videoLibrary").impl(c)("vma_1");
     expect(v.videoLibrary).toHaveBeenCalledWith("vma_1");
-    await VIDEO_ROUTES.setMatchPeriods!.impl(c)({
+    await route("setMatchPeriods").impl(c)({
       idempotencyKey: "m1",
       id: "vma_1",
       periods: [{ startMs: 0, endMs: 2_700_000 }],
@@ -127,7 +136,7 @@ describe("video routes", () => {
       idempotencyKey: "m1",
       periods: [{ startMs: 0, endMs: 2_700_000 }],
     });
-    await VIDEO_ROUTES.createVideoTag!.impl(c)({
+    await route("createVideoTag").impl(c)({
       idempotencyKey: "m2",
       id: "vma_1",
       presetKey: "good_play",
@@ -138,7 +147,7 @@ describe("video routes", () => {
       name: undefined,
       colour: undefined,
     });
-    await VIDEO_ROUTES.addVideoTagMark!.impl(c)({
+    await route("addVideoTagMark").impl(c)({
       idempotencyKey: "m3",
       id: "vma_1",
       tagId: "vtg_1",
@@ -154,13 +163,13 @@ describe("video routes", () => {
       trackId: "t2",
       note: undefined,
     });
-    await VIDEO_ROUTES.removeVideoTagMark!.impl(c)({
+    await route("removeVideoTagMark").impl(c)({
       idempotencyKey: "m4",
       id: "vma_1",
       markId: "vtx_1",
     });
     expect(v.removeVideoTagMark).toHaveBeenCalledWith("vma_1", "vtx_1", { idempotencyKey: "m4" });
-    await VIDEO_ROUTES.createVideoPlaylist!.impl(c)({
+    await route("createVideoPlaylist").impl(c)({
       idempotencyKey: "m5",
       id: "vma_1",
       title: "Corners",
@@ -173,7 +182,7 @@ describe("video routes", () => {
       markIds: ["vtx_1", "vtx_2"],
       tagId: undefined,
     });
-    await VIDEO_ROUTES.updateVideoPlaylist!.impl(c)({
+    await route("updateVideoPlaylist").impl(c)({
       idempotencyKey: "m6",
       id: "vma_1",
       playlistId: "vpy_1",
@@ -185,7 +194,7 @@ describe("video routes", () => {
       note: undefined,
       items: [{ markId: "vtx_2", note: "first" }],
     });
-    await VIDEO_ROUTES.deleteVideoPlaylist!.impl(c)({
+    await route("deleteVideoPlaylist").impl(c)({
       idempotencyKey: "m7",
       id: "vma_1",
       playlistId: "vpy_1",
@@ -195,7 +204,7 @@ describe("video routes", () => {
 
   it("an event's match data (set piece, outcome, receiver) goes with the add and the correction", async () => {
     const { v, c } = ctx();
-    await VIDEO_ROUTES.addVideoEvent!.impl(c)({
+    await route("addVideoEvent").impl(c)({
       idempotencyKey: "e1",
       id: "vma_1",
       kind: "set_piece",
@@ -214,7 +223,7 @@ describe("video routes", () => {
       outcome: "retained",
       receiverTrackId: undefined,
     });
-    await VIDEO_ROUTES.updateVideoEvent!.impl(c)({
+    await route("updateVideoEvent").impl(c)({
       idempotencyKey: "e2",
       id: "vma_1",
       eventId: "vme_1",

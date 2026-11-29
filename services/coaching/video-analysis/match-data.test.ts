@@ -46,7 +46,9 @@ const code = async (p: Promise<unknown>) => {
     await p;
     return "ok";
   } catch (e) {
-    return (e as { code?: string }).code ?? String(e);
+    if (typeof e === "object" && e !== null && "code" in e && typeof e.code === "string")
+      return e.code;
+    return String(e);
   }
 };
 

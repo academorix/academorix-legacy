@@ -229,7 +229,7 @@ export function videoPlaylistTitleReason(title: unknown): string | null {
 }
 
 export function videoTagColourReason(colour: unknown): string | null {
-  return typeof colour === "string" && (VIDEO_TAG_COLOURS as readonly string[]).includes(colour)
+  return typeof colour === "string" && VIDEO_TAG_COLOURS.some((known) => known === colour)
     ? null
     : `colour must be one of ${VIDEO_TAG_COLOURS.join(", ")}`;
 }

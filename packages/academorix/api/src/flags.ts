@@ -1263,6 +1263,15 @@ export const CAPABILITY_FLAGS = {
    * fixes, the privacy sign-off). Read on every message: off = 403 for that academy at once.
    */
   "ai.mcp.server": offEverywhere("Academorix AI: MCP server for outside assistants", true),
+  /**
+   * Cards inside outside assistants (ACA-2727, services/insights/assistant/mcp/apps): tools that
+   * opt in name a ui:// resource (MCP Apps), and Claude and ChatGPT draw the tool's answer as a
+   * card built from the Stackra UI parts (KPIs, table, chart, approval preview). Needs
+   * `ai.mcp.server` too. Off in every environment and out of every all-on list; staging turns it
+   * on for the demo academy only. Off: no tool names a card, resources/list is empty and
+   * resources/read refuses, at once.
+   */
+  "ai.mcp.apps": offEverywhere("Academorix AI: cards inside outside assistants (MCP Apps)", true),
   /** Persona additions (§2, phase 4 column): one switch per persona. */
   "ai.personas.coach": onFromLaunch("Academorix AI: coach additions (phase 4)", true),
   "ai.personas.family": onFromLaunch("Academorix AI: family additions (phase 4)", true),

@@ -6,5 +6,6 @@ export * from "../assistant";
 export * from "../assistant-ask";
 export * from "../assistant-attachments";
 export * from "../assistant-blocks";
+export * from "../ai-mcp-cards";
 export * from "../assistant-view";
 export * from "../coach-insights";

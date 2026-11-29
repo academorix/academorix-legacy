@@ -545,6 +545,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "kill switch for the MCP server outside assistants call (ACA-2725); off in production until the AI day-1 switch-on gates",
   },
+  "ai.mcp.apps": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for the MCP Apps cards outside assistants draw (ACA-2727); off in production until the AI day-1 switch-on gates",
+  },
   "ai.personas.coach": {
     owner: "ai",
     permanent: true,

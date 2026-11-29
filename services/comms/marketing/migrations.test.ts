@@ -168,7 +168,7 @@ describe("marketing migrations", () => {
     ).rejects.toThrow(/content_check|check constraint/);
   });
 
-  it("a boost keeps Meta's counts and review in range (migration 53)", async () => {
+  it("a boost keeps Meta's counts and review in range (migration 54)", async () => {
     const orm = await getOrm();
     const tenant = newPublicId("tenant");
     const t = fromPublicId("tenant", tenant);

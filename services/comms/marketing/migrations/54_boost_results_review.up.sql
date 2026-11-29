@@ -1,4 +1,4 @@
--- Boost on the approved boards (ACA-1521 b1). Number 53 (52 made `boosts`).
+-- Boost on the approved boards (ACA-1521 b1). Number 54: 52 made `boosts`, 53 is ACA-925's.
 --
 --   reach        the people Meta says saw the advert (Meta's own count; no person in it)
 --   sign_ups     the leads Meta reports for the advert (its `lead` action), or NULL while Meta

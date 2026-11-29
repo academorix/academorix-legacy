@@ -7,7 +7,7 @@ import {
 } from "./deploy-ledger";
 import type { RetireApprover } from "./deploy-retire-approvers";
 import {
-  parsePublicKeyLine,
+  readPublicKeyLine,
   sameKeyMaterial,
   SIGNATURE_MAX_CHARS,
   verifySshSignature,
@@ -26,12 +26,17 @@ import {
  * Threat model (the brief's; the tests verify only against it):
  *   - one person cannot retire a record: a retire names a proposer and a SECOND approver, two different names from
  *     deploy-retire-approvers.ts with two different keys, and carries both people's SSH signatures over its exact text
- *     (deploy-retire-signature.ts). A key is its RAW KEY MATERIAL (the 32 Ed25519 bytes), never its type prefix,
- *     application, comment or name (r5): whoever holds one private key can sign as `ssh-ed25519` and as
- *     `sk-ssh-ed25519@openssh.com` alike. Self-approval (one name twice) is refused before any signature is read; one
- *     key material listed under two names (under either type) is refused with the whole list when it loads; a retire
- *     whose two keys are one key material is refused again before any signature is checked; and the table refuses the
- *     same name, key fingerprint or key material twice (migration 5);
+ *     (deploy-retire-signature.ts). A key is its CANONICAL KEY MATERIAL (the 32 Ed25519 bytes with the sign bit, the
+ *     top bit of byte 31, cleared), never its type prefix, sign bit, application, comment or name (r5, r7): whoever
+ *     holds one private key can sign as `ssh-ed25519` and as `sk-ssh-ed25519@openssh.com` alike, and as A and as -A
+ *     (scalars a and -a). Self-approval (one name twice) is refused before any signature is read; one canonical key
+ *     material listed under two names (under either type, with either sign bit) is refused with the whole list when it
+ *     loads; a retire whose two keys are one canonical key material is refused again before any signature is checked;
+ *     and the table refuses the same name, key fingerprint or canonical key material twice (migration 5). Only
+ *     `ssh-ed25519` and `sk-ssh-ed25519@openssh.com` keys are accepted: an ECDSA, sk-ECDSA, RSA, DSA, certificate or
+ *     unknown key type makes the whole list unusable, so it signs nothing (r7), and so does an Ed25519 key outside the
+ *     prime-order subgroup (A + T, T of small order: A's own scalar signs for it, r7). Signatures are still verified
+ *     under the exact listed key: the canonical material is for comparing identities only;
  *   - the approver identity is really checked: each signature must verify under THAT name's listed key, in the retire
  *     namespace, over exactly this retire (environment, record id, record digest, reason, both names, issue time);
  *   - a retire never makes an UNAPPLIED file pass: the guard uses nothing a retired record says, and no range recorded
@@ -198,9 +203,10 @@ export function parseRetire(body: unknown): Parsed<RetireSubmission> {
 
 /**
  * The approver list → name → key, or why it cannot be used: every name a handle and listed once, every key an accepted
- * SSH public key, and every key MATERIAL listed once (one person, one entry): the same 32 key bytes under another type
- * prefix (`ssh-ed25519` and `sk-ssh-ed25519@openssh.com`), another FIDO application, another comment or another name
- * are the same key. A list with a fault signs nothing at all.
+ * SSH public key (`ssh-ed25519` or `sk-ssh-ed25519@openssh.com`; every other type is refused outright, r7), and every
+ * CANONICAL key material listed once (one person, one entry): the same 32 key bytes with the sign bit cleared, so A and
+ * -A, under another type prefix, another FIDO application, another comment or another name, are the same key (r5, r7).
+ * A list with a fault signs nothing at all.
  */
 export function approverTable(
   list: readonly RetireApprover[],
@@ -211,13 +217,18 @@ export function approverTable(
     if (!PERSON.test(entry.name))
       return { ok: false, why: `approver ${JSON.stringify(entry.name)} is not a handle` };
     if (keys.has(entry.name)) return { ok: false, why: `approver ${entry.name} is listed twice` };
-    const key = parsePublicKeyLine(entry.key);
-    if (key === null)
-      return { ok: false, why: `approver ${entry.name} has no accepted SSH public key` };
+    const read = readPublicKeyLine(entry.key);
+    if (!read.ok)
+      return {
+        ok: false,
+        why: `approver ${entry.name} has no accepted SSH public key: ${read.why}`,
+      };
+    const key = read.key;
+    // The canonical material (sign bit cleared): A and -A, under either type, are one key.
     if (seen.has(key.material))
       return {
         ok: false,
-        why: `approver ${entry.name}'s key material is listed under another name too (one key, whatever its type)`,
+        why: `approver ${entry.name}'s key material is listed under another name too (one key, whatever its type or sign bit)`,
       };
     seen.add(key.material);
     keys.set(entry.name, key);
@@ -257,8 +268,8 @@ export interface RetireAuditLine {
 }
 
 /**
- * What the store appends: the retire, both people's key fingerprints (as `ssh-keygen -l` prints them), their key
- * materials (the identity the table compares) and their signatures (re-verifiable later).
+ * What the store appends: the retire, both people's key fingerprints (as `ssh-keygen -l` prints them), their canonical
+ * key materials (sign bit cleared: the identity the table compares) and their signatures (re-verifiable later).
  */
 export interface NewRetire {
   env: string;
@@ -320,9 +331,10 @@ const denied = (message: string): RetireAnswer => ({
 /**
  * POST: append one retire. Order: the token (404 / 429, nothing read); the body (413 / 400); this environment (409); the
  * issue time (400); two different people (403, before any signature is read); both on this release's list with two
- * different key materials (403); both signatures over this exact retire (403); then the store appends it only when this
- * environment holds the record with that digest (409 otherwise). A second retire of the same record appends nothing and
- * answers the first one's id (`retired: false`). Every call writes exactly one audit line, never a token.
+ * different canonical key materials (403); both signatures over this exact retire (403); then the store appends it
+ * only when this environment holds the record with that digest (409 otherwise). A second retire of the same record
+ * appends nothing and answers the first one's id (`retired: false`). Every call writes exactly one audit line, never a
+ * token.
  */
 export async function serveRecordRetire(d: RetireDeps): Promise<RetireAnswer> {
   let record: number | null = null;
@@ -399,7 +411,8 @@ export async function serveRecordRetire(d: RetireDeps): Promise<RetireAnswer> {
       "unknown_person",
       denied("the proposer and the approver must both be on the approver list"),
     );
-  // The list refuses one key material twice when it loads; this is the same rule again for the two keys of THIS retire.
+  // The list refuses one canonical key material twice when it loads; this is the same rule again for the two keys of
+  // THIS retire (A and -A, under either type, are one key).
   if (sameKeyMaterial(proposerKey, approverKey))
     return refuse(
       "self_approval",

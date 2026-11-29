@@ -11,14 +11,24 @@ import { createHash, createPublicKey, verify } from "node:crypto";
  * and a token holder alone cannot add a name or a key.
  *
  * Accepted keys: `ssh-ed25519` and the hardware-backed `sk-ssh-ed25519@openssh.com` (a FIDO key; the signature must carry
- * the user-presence flag). Anything else is refused.
+ * the user-presence flag). Every other key type is refused outright, with its name in the reason (r7, CTO Idris 29 Nov
+ * 2026): ECDSA (`ecdsa-sha2-nistp256/384/521`, `sk-ecdsa-sha2-nistp256@openssh.com`), RSA (`ssh-rsa`, `rsa-sha2-256`,
+ * `rsa-sha2-512`), DSA (`ssh-dss`), certificates (`*-cert-v01@openssh.com`) and any unknown name. Nothing compares an
+ * ECDSA x coordinate or an RSA modulus: those keys never get that far.
  *
- * One key, one identity (r5, CTO Idris 29 Nov 2026): both accepted types carry the same 32-byte Ed25519 public key, and
- * whoever holds its private key can sign in BOTH formats (an sk signature is an Ed25519 signature over bytes software can
- * build, flags included). So a key's identity is its raw key material (`material`, the SHA-256 of those 32 bytes), never
- * its type prefix, its FIDO application, its comment or the name it is listed under. Only the canonical encoding of a
- * point that is not of small order is accepted, so one point has exactly one accepted encoding and `material` cannot be
- * varied by re-encoding the same key.
+ * One key, one identity (r5, r7, CTO Idris 29 Nov 2026): both accepted types carry the same 32-byte Ed25519 public
+ * key, and whoever holds its private key can sign in BOTH formats (an sk signature is an Ed25519 signature over bytes
+ * software can build, flags included). Whoever holds the scalar a of A = aB also holds -a, the scalar of -A (the same
+ * y, the other x: the same 32 bytes with the sign bit, the top bit of byte 31, flipped), and can sign as -A with any
+ * Ed25519 code that takes a scalar. So a key's identity is its CANONICAL key material (`material`, the SHA-256 of the
+ * 32 bytes with the sign bit cleared, `canonicalKeyBytes`), never its type prefix, its sign bit, its FIDO application,
+ * its comment or the name it is listed under: A and -A are one key. Only the canonical encoding of a point that is not
+ * of small order is accepted (y below p, on the curve, and in the prime-order subgroup: no A + T with T of small order,
+ * which one scalar also signs for), so the only accepted keys that share one `material` are A and -A, and both are one
+ * person.
+ *
+ * The canonical material is for comparing identities only. A signature is always verified under the exact key listed
+ * (its exact 32 bytes, wire form and type): nothing here normalises the key a signature is checked against.
  */
 
 /** The signature namespace (`ssh-keygen -Y sign -n <namespace>`): a signature made for anything else never verifies. */
@@ -29,7 +39,7 @@ export const SSH_KEY_TYPES: readonly SshKeyType[] = ["ssh-ed25519", "sk-ssh-ed25
 
 export interface SshPublicKey {
   type: SshKeyType;
-  /** The 32-byte Ed25519 public key. */
+  /** The 32-byte Ed25519 public key, exactly as listed: what a signature is verified under. */
   raw: Buffer;
   /** The FIDO application of an sk key (`ssh:` by default), else null. */
   application: string | null;
@@ -38,8 +48,9 @@ export interface SshPublicKey {
   /** `SHA256:<base64, no padding>`, as `ssh-keygen -l` prints it. */
   fingerprint: string;
   /**
-   * `SHA256:<base64, no padding>` of the 32 raw key bytes alone: the same for one key whatever its type prefix,
-   * application or comment. Two entries, or a proposer and an approver, with one `material` are one person.
+   * `SHA256:<base64, no padding>` of the 32 key bytes with the sign bit cleared (`canonicalKeyBytes`): the same for one
+   * key whatever its type prefix, sign bit (A or -A), application or comment. Two entries, or a proposer and an
+   * approver, with one `material` are one person. Identity only: never used to verify a signature.
    */
   material: string;
 }
@@ -103,19 +114,55 @@ function isKeyType(v: string): v is SshKeyType {
   return SSH_KEY_TYPES.some((t) => t === v);
 }
 
+/** The longest key type name quoted back in a refusal (a type is a short ASCII name; anything longer is cut). */
+const TYPE_SHOWN_MAX = 64;
+
+/**
+ * Why a key type is refused, or null for the two accepted ones (`ssh-ed25519`, `sk-ssh-ed25519@openssh.com`). Every
+ * other name is refused outright: ECDSA, sk-ECDSA, RSA (`ssh-rsa`, `rsa-sha2-*`), DSA, certificates and unknown names.
+ */
+export function keyTypeRefusal(type: string): string | null {
+  return isKeyType(type) ? null : typeRefused(type);
+}
+
+function typeRefused(type: string): string {
+  const shown = type.length > TYPE_SHOWN_MAX ? `${type.slice(0, TYPE_SHOWN_MAX)}...` : type;
+  return `key type ${JSON.stringify(shown)} is refused: only ${SSH_KEY_TYPES.join(" and ")} are accepted`;
+}
+
 /** `SHA256:<base64 without padding>` of a key's wire form. */
 export function fingerprintOf(wire: Buffer): string {
   return `SHA256:${createHash("sha256").update(wire).digest("base64").replace(/=+$/, "")}`;
 }
 
-/** `SHA256:<base64 without padding>` of a key's 32 raw bytes: its identity, whatever its type prefix or application. */
-export function keyMaterialOf(raw: Buffer): string {
-  return fingerprintOf(raw);
+/** Clears the sign bit of an Ed25519 encoding, the top bit of byte 31 (it picks x or -x for the y below it). */
+const SIGN_BIT_CLEARED = 0x7f;
+
+/**
+ * A key's 32 bytes with the sign bit cleared: the same for A and -A (one y, the two x), whose private scalars are a and
+ * -a, so one person holds both. A copy: the key itself, which signatures are verified under, is never changed.
+ */
+export function canonicalKeyBytes(raw: Buffer): Buffer {
+  const out = Buffer.from(raw);
+  const last = out.length - 1;
+  if (last >= 0) out.writeUInt8(out.readUInt8(last) & SIGN_BIT_CLEARED, last);
+  return out;
 }
 
-/** True when two keys are one key: the same raw key material (whatever their type, application, comment or name). */
+/**
+ * `SHA256:<base64 without padding>` of a key's canonical bytes (`canonicalKeyBytes`): its identity, whatever its type
+ * prefix, sign bit or application.
+ */
+export function keyMaterialOf(raw: Buffer): string {
+  return fingerprintOf(canonicalKeyBytes(raw));
+}
+
+/**
+ * True when two keys are one key: the same canonical key bytes, so A and -A, under either type, application, comment
+ * or name, are one key.
+ */
 export function sameKeyMaterial(a: SshPublicKey, b: SshPublicKey): boolean {
-  return a.raw.equals(b.raw);
+  return canonicalKeyBytes(a.raw).equals(canonicalKeyBytes(b.raw));
 }
 
 /** The Ed25519 field prime, 2^255 - 19. */
@@ -142,43 +189,138 @@ const SMALL_ORDER_Y: readonly bigint[] = [
   ),
 ];
 
+/** The order of the Ed25519 base point (the prime-order subgroup), 2^252 + 27742317777372353535851937790883648493. */
+const ED25519_L = (1n << 252n) + 27742317777372353535851937790883648493n;
+
+function fieldMod(a: bigint): bigint {
+  const r = a % ED25519_P;
+  return r < 0n ? r + ED25519_P : r;
+}
+
+function fieldPow(base: bigint, exp: bigint): bigint {
+  let out = 1n;
+  let b = fieldMod(base);
+  for (let e = exp; e > 0n; e >>= 1n) {
+    if ((e & 1n) === 1n) out = fieldMod(out * b);
+    b = fieldMod(b * b);
+  }
+  return out;
+}
+
+/** The curve constant d = -121665 / 121666, and a square root of -1 (RFC 8032 5.1). */
+const ED25519_D = fieldMod(-121665n * fieldPow(121666n, ED25519_P - 2n));
+const SQRT_M1 = fieldPow(2n, (ED25519_P - 1n) / 4n);
+
+/** RFC 8032 5.1.3: the x for y and a sign bit, or null when no point has that y (or x = 0 with the sign bit set). */
+function recoverX(y: bigint, sign: bigint): bigint | null {
+  const u = fieldMod(y * y - 1n);
+  const v = fieldMod(ED25519_D * y * y + 1n);
+  let x = fieldMod(u * fieldPow(v, 3n) * fieldPow(u * fieldPow(v, 7n), (ED25519_P - 5n) / 8n));
+  const vx2 = fieldMod(v * x * x);
+  if (vx2 !== u) {
+    if (vx2 !== fieldMod(-u)) return null;
+    x = fieldMod(x * SQRT_M1);
+  }
+  if (x === 0n && sign === 1n) return null;
+  return (x & 1n) === sign ? x : fieldMod(-x);
+}
+
+/** A point in extended coordinates (X:Y:Z:T): x = X/Z, y = Y/Z, xy = T/Z. */
+interface ExtPoint {
+  X: bigint;
+  Y: bigint;
+  Z: bigint;
+  T: bigint;
+}
+
+/** The unified addition for a = -1 (RFC 8032 5.1.4), complete on Ed25519, so it also doubles. */
+function extAdd(p: ExtPoint, q: ExtPoint): ExtPoint {
+  const a = fieldMod((p.Y - p.X) * (q.Y - q.X));
+  const b = fieldMod((p.Y + p.X) * (q.Y + q.X));
+  const c = fieldMod(2n * ED25519_D * p.T * q.T);
+  const d = fieldMod(2n * p.Z * q.Z);
+  const e = b - a;
+  const f = d - c;
+  const g = d + c;
+  const h = b + a;
+  return {
+    X: fieldMod(e * f),
+    Y: fieldMod(g * h),
+    Z: fieldMod(f * g),
+    T: fieldMod(e * h),
+  };
+}
+
+/** True when [L]P is the identity: P lies in the prime-order subgroup, with no small-order (torsion) part. */
+function inPrimeOrderSubgroup(x: bigint, y: bigint): boolean {
+  let out: ExtPoint = { X: 0n, Y: 1n, Z: 1n, T: 0n };
+  let add: ExtPoint = { X: x, Y: y, Z: 1n, T: fieldMod(x * y) };
+  for (let e = ED25519_L; e > 0n; e >>= 1n) {
+    if ((e & 1n) === 1n) out = extAdd(out, add);
+    add = extAdd(add, add);
+  }
+  return out.X === 0n && out.Y === out.Z;
+}
+
 /**
- * True when 32 bytes are the CANONICAL encoding of an Ed25519 point that is not of small order: y (the low 255 bits,
- * little-endian) below p, and not one of the small-order points (which are also the only points whose sign bit can be
- * set redundantly, x = 0). Every other point has exactly one encoding, so the raw bytes name one key.
+ * True when 32 bytes are the CANONICAL encoding of an Ed25519 point of the prime-order subgroup that is not of small
+ * order: y (the low 255 bits, little-endian) below p, not one of the small-order points (which are also the only points
+ * whose sign bit can be set redundantly, x = 0), on the curve, and with no small-order part ([L]A is the identity).
+ * Every such point has exactly one encoding; its negation (the sign bit flipped) is another point with the same y, held
+ * by the same person, which is why identity masks the sign bit (`canonicalKeyBytes`). A + T (T of small order) is
+ * refused outright: whoever holds A's scalar signs as A + T too (Ed25519 verify without the cofactor accepts it when 8
+ * divides the challenge, which the signer retries for), and its y differs from A's, so no mask could fold it in (r7).
+ * Every key `ssh-keygen` makes is aB, in the subgroup, so no honest key is refused.
  */
 export function isCanonicalKeyPoint(raw: Buffer): boolean {
   if (raw.length !== 32) return false;
-  const y = Buffer.from(raw);
-  y.writeUInt8(y.readUInt8(31) & 0x7f, 31);
-  const value = littleEndian(y);
-  return value < ED25519_P && !SMALL_ORDER_Y.includes(value);
+  const y = littleEndian(canonicalKeyBytes(raw));
+  if (y >= ED25519_P || SMALL_ORDER_Y.includes(y)) return false;
+  const x = recoverX(y, BigInt(raw.readUInt8(31) >> 7));
+  return x !== null && inPrimeOrderSubgroup(x, y);
+}
+
+/** A key read, or why it is refused (the reason names no key bytes, only a type name at most). */
+export type KeyRead = { ok: true; key: SshPublicKey } | { ok: false; why: string };
+
+/** A key's wire form → the key, or why it is not an accepted Ed25519 key. */
+export function readPublicKeyWire(wire: Buffer): KeyRead {
+  const r = new WireReader(wire);
+  const typeBytes = r.string();
+  if (typeBytes === null) return { ok: false, why: "the key blob is malformed" };
+  const type = typeBytes.toString("latin1");
+  if (!isKeyType(type)) return { ok: false, why: typeRefused(type) };
+  const raw = r.string();
+  if (raw === null || !isCanonicalKeyPoint(raw))
+    return {
+      ok: false,
+      why: "the key is not the canonical encoding of an Ed25519 point of prime order",
+    };
+  let application: string | null = null;
+  if (type === "sk-ssh-ed25519@openssh.com") {
+    const app = r.string();
+    if (app === null || app.length === 0 || app.length > 255)
+      return { ok: false, why: "the hardware key's FIDO application is malformed" };
+    application = app.toString("utf8");
+  }
+  if (!r.done()) return { ok: false, why: "the key blob has trailing bytes" };
+  return {
+    ok: true,
+    key: {
+      type,
+      raw: Buffer.from(raw),
+      application,
+      wire: Buffer.from(wire),
+      fingerprint: fingerprintOf(wire),
+      material: keyMaterialOf(raw),
+    },
+  };
 }
 
 /** A key's wire form → the key, or null when it is not an accepted Ed25519 key. */
 export function parsePublicKeyWire(wire: Buffer): SshPublicKey | null {
-  const r = new WireReader(wire);
-  const typeBytes = r.string();
-  if (typeBytes === null) return null;
-  const type = typeBytes.toString("latin1");
-  if (!isKeyType(type)) return null;
-  const raw = r.string();
-  if (raw === null || !isCanonicalKeyPoint(raw)) return null;
-  let application: string | null = null;
-  if (type === "sk-ssh-ed25519@openssh.com") {
-    const app = r.string();
-    if (app === null || app.length === 0 || app.length > 255) return null;
-    application = app.toString("utf8");
-  }
-  if (!r.done()) return null;
-  return {
-    type,
-    raw: Buffer.from(raw),
-    application,
-    wire: Buffer.from(wire),
-    fingerprint: fingerprintOf(wire),
-    material: keyMaterialOf(raw),
-  };
+  const read = readPublicKeyWire(wire);
+  return read.ok ? read.key : null;
 }
 
 /** Strict base64 (standard alphabet, canonical padding), or null. */
@@ -189,15 +331,32 @@ function strictBase64(text: string): Buffer | null {
   return b.toString("base64") === text ? b : null;
 }
 
-/** An authorized_keys style line (`<type> <base64> [comment]`) → the key, or null. */
-export function parsePublicKeyLine(line: string): SshPublicKey | null {
+/**
+ * An authorized_keys style line (`<type> <base64> [comment]`) → the key, or why it is refused. A type other than the two
+ * accepted ones is refused outright, before its blob is read, whether the line or the blob names it.
+ */
+export function readPublicKeyLine(line: string): KeyRead {
   const parts = line.trim().split(/\s+/);
   const [type, b64] = parts;
-  if (type === undefined || b64 === undefined || !isKeyType(type)) return null;
+  if (type === undefined || type === "")
+    return { ok: false, why: "it is not an SSH public key line (<type> <base64> [comment])" };
+  const refused = keyTypeRefusal(type);
+  if (refused !== null) return { ok: false, why: refused };
+  if (b64 === undefined)
+    return { ok: false, why: "it is not an SSH public key line (<type> <base64> [comment])" };
   const wire = strictBase64(b64);
-  if (wire === null) return null;
-  const key = parsePublicKeyWire(wire);
-  return key !== null && key.type === type ? key : null;
+  if (wire === null) return { ok: false, why: "the key is not strict base64" };
+  const read = readPublicKeyWire(wire);
+  if (!read.ok) return read;
+  if (read.key.type !== type)
+    return { ok: false, why: `the line says ${type} but the key blob is ${read.key.type}` };
+  return read;
+}
+
+/** An authorized_keys style line (`<type> <base64> [comment]`) → the key, or null. */
+export function parsePublicKeyLine(line: string): SshPublicKey | null {
+  const read = readPublicKeyLine(line);
+  return read.ok ? read.key : null;
 }
 
 export interface SshSignature {

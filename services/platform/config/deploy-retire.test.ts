@@ -1,4 +1,12 @@
-import { createHash, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
+import {
+  createHash,
+  createPublicKey,
+  generateKeyPairSync,
+  randomBytes,
+  sign,
+  verify,
+  type KeyObject,
+} from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,14 +28,18 @@ import {
 } from "./deploy-retire";
 import { RETIRE_APPROVERS, type RetireApprover } from "./deploy-retire-approvers";
 import {
+  canonicalKeyBytes,
   fingerprintOf,
   isCanonicalKeyPoint,
   keyMaterialOf,
+  keyTypeRefusal,
   parseArmoredSignature,
   parsePublicKeyLine,
+  readPublicKeyLine,
   RETIRE_NAMESPACE,
   sameKeyMaterial,
   signedData,
+  SSH_KEY_TYPES,
   sshString,
   verifySshSignature,
 } from "./deploy-retire-signature";
@@ -45,6 +57,13 @@ import {
  * two type prefixes must not make two people. The list refuses that when it loads, a retire with one key material on
  * both sides is refused again, only one encoding of a key is accepted, and no answer or audit line carries a token, a
  * signature or a key.
+ *
+ * r7 (CTO Idris 29 Nov 2026): a key is its CANONICAL material, the 32 bytes with the sign bit cleared. Whoever holds the
+ * scalar a of A holds -a, the scalar of -A (the same bytes with the sign bit flipped), and this file signs as -A with
+ * that scalar to prove it; so A and -A under two names are refused when the list loads and at approval, across both
+ * type prefixes. Every key type other than ssh-ed25519 and sk-ssh-ed25519@openssh.com (ECDSA, sk-ECDSA, RSA, DSA,
+ * certificates, unknown names) is refused outright, at load and at approval, one test per type. Signatures are still
+ * verified under the exact listed key, and honest distinct keys (a -A on its own included) still sign, verify and retire.
  */
 
 const TOKEN = "fake-deploy-guard-token-for-tests-0123456789";
@@ -68,6 +87,8 @@ interface TestKey {
   raw: Buffer;
   /** An sk key's FIDO application; null for a plain ssh-ed25519 key. */
   application: string | null;
+  /** Makes an Ed25519 signature over `data` with this key's private scalar. */
+  sign: (data: Buffer) => Buffer;
 }
 
 function rawPublic(pub: KeyObject): Buffer {
@@ -76,7 +97,13 @@ function rawPublic(pub: KeyObject): Buffer {
 }
 
 /** A key line for a private key: plain `ssh-ed25519` when `application` is null, else `sk-ssh-ed25519@openssh.com`. */
-function keyFrom(name: string, priv: KeyObject, raw: Buffer, application: string | null): TestKey {
+function keyFrom(
+  name: string,
+  priv: KeyObject,
+  raw: Buffer,
+  application: string | null,
+  signer: (data: Buffer) => Buffer = (data) => sign(null, data, priv),
+): TestKey {
   const type = application === null ? "ssh-ed25519" : "sk-ssh-ed25519@openssh.com";
   const parts = [sshString(type), sshString(raw)];
   if (application !== null) parts.push(sshString(application));
@@ -88,6 +115,7 @@ function keyFrom(name: string, priv: KeyObject, raw: Buffer, application: string
     priv,
     raw,
     application,
+    sign: signer,
   };
 }
 
@@ -98,7 +126,17 @@ function makeKey(name: string, sk = false): TestKey {
 
 /** The SAME private key listed again under another name and type prefix (or FIDO application): one person, one key. */
 function sameKeyAs(k: TestKey, name: string, application: string | null): TestKey {
-  return keyFrom(name, k.priv, k.raw, application);
+  return keyFrom(name, k.priv, k.raw, application, k.sign);
+}
+
+/**
+ * The NEGATION of a key, -A (its bytes with the sign bit flipped), listed under another name and type prefix, signing
+ * with the scalar -a that the holder of A already has: one person, one key (r7). Call it inside a test (it uses the
+ * point arithmetic further down).
+ */
+function negationOf(k: TestKey, name: string, application: string | null): TestKey {
+  const neg = negatedSigner(k.priv, k.raw);
+  return keyFrom(name, k.priv, neg.raw, application, neg.sign);
 }
 
 function armor(blob: Buffer): string {
@@ -118,7 +156,7 @@ function sshsig(
   const data = signedData(Buffer.from(message, "utf8"), namespace, hash);
   let field: Buffer;
   if (key.application === null)
-    field = Buffer.concat([sshString("ssh-ed25519"), sshString(sign(null, data, key.priv))]);
+    field = Buffer.concat([sshString("ssh-ed25519"), sshString(key.sign(data))]);
   else {
     const flags = opts.flags ?? 0x01;
     const counter = Buffer.from([0, 0, 0, 7]);
@@ -130,7 +168,7 @@ function sshsig(
     ]);
     field = Buffer.concat([
       sshString("sk-ssh-ed25519@openssh.com"),
-      sshString(sign(null, skData, key.priv)),
+      sshString(key.sign(skData)),
       Buffer.from([flags]),
       counter,
     ]);
@@ -226,6 +264,105 @@ function deps(over: Partial<RetireDeps> = {}, text: () => string = () => JSON.st
     ...over,
   };
   return { d, audits, calls, store };
+}
+
+// ---- r7: keys of every refused type ------------------------------------------------------------------------------------
+
+/** An SSH `mpint` (a leading zero byte when the top bit is set). */
+function mpint(b: Buffer): Buffer {
+  return sshString((b.readUInt8(0) & 0x80) === 0 ? b : Buffer.concat([Buffer.alloc(1), b]));
+}
+
+function ecdsaPoint(namedCurve: string): Buffer {
+  const jwk = generateKeyPairSync("ec", { namedCurve }).publicKey.export({ format: "jwk" });
+  return Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(jwk.x ?? "", "base64url"),
+    Buffer.from(jwk.y ?? "", "base64url"),
+  ]);
+}
+
+/** One key of each refused type, shaped as OpenSSH writes it (ECDSA and RSA are real throw-away keys). */
+function refusedKeys(): { type: string; wire: Buffer }[] {
+  const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 }).publicKey.export({
+    format: "jwk",
+  });
+  const rsaParts = [
+    mpint(Buffer.from(rsa.e ?? "", "base64url")),
+    mpint(Buffer.from(rsa.n ?? "", "base64url")),
+  ];
+  const ecdsa = (type: string, curve: string, named: string, sk: boolean) => ({
+    type,
+    wire: Buffer.concat([
+      sshString(type),
+      sshString(curve),
+      sshString(ecdsaPoint(named)),
+      ...(sk ? [sshString("ssh:")] : []),
+    ]),
+  });
+  return [
+    ecdsa("ecdsa-sha2-nistp256", "nistp256", "prime256v1", false),
+    ecdsa("ecdsa-sha2-nistp384", "nistp384", "secp384r1", false),
+    ecdsa("ecdsa-sha2-nistp521", "nistp521", "secp521r1", false),
+    ecdsa("sk-ecdsa-sha2-nistp256@openssh.com", "nistp256", "prime256v1", true),
+    ...["ssh-rsa", "rsa-sha2-256", "rsa-sha2-512"].map((type) => ({
+      type,
+      wire: Buffer.concat([sshString(type), ...rsaParts]),
+    })),
+    {
+      type: "ssh-dss",
+      wire: Buffer.concat([
+        sshString("ssh-dss"),
+        ...[128, 20, 128, 128].map((n) => mpint(randomBytes(n))),
+      ]),
+    },
+    {
+      type: "ssh-ed25519-cert-v01@openssh.com",
+      wire: Buffer.concat([
+        sshString("ssh-ed25519-cert-v01@openssh.com"),
+        sshString(randomBytes(32)),
+        sshString(ANA.raw),
+      ]),
+    },
+    {
+      type: "sk-ssh-ed25519-cert-v01@openssh.com",
+      wire: Buffer.concat([
+        sshString("sk-ssh-ed25519-cert-v01@openssh.com"),
+        sshString(randomBytes(32)),
+        sshString(ANA.raw),
+        sshString("ssh:"),
+      ]),
+    },
+    {
+      type: "ssh-ed448",
+      wire: Buffer.concat([sshString("ssh-ed448"), sshString(randomBytes(57))]),
+    },
+    {
+      type: "x-unknown-key@example.com",
+      wire: Buffer.concat([sshString("x-unknown-key@example.com"), sshString(ANA.raw)]),
+    },
+  ];
+}
+
+const REFUSED = refusedKeys();
+const lineOfRefused = (k: { type: string; wire: Buffer }, type = k.type) =>
+  `${type} ${k.wire.toString("base64")} someone@test`;
+
+/** An armored SSH signature in the refused type, embedding that key (its signature bytes are throw-away). */
+function foreignSig(message: string, k: { type: string; wire: Buffer }): string {
+  const version = Buffer.alloc(4);
+  version.writeUInt32BE(1, 0);
+  return armor(
+    Buffer.concat([
+      Buffer.from("SSHSIG", "ascii"),
+      version,
+      sshString(k.wire),
+      sshString(RETIRE_NAMESPACE),
+      sshString(Buffer.alloc(0)),
+      sshString("sha512"),
+      sshString(Buffer.concat([sshString(k.type), sshString(randomBytes(64))])),
+    ]),
+  );
 }
 
 // ---- the signed text --------------------------------------------------------------------------------------------------
@@ -381,7 +518,8 @@ describe("SSH signatures", () => {
       expect(parsePublicKeyLine(lineOf(raw, false))).toBeNull();
       expect(parsePublicKeyLine(lineOf(raw, true))).toBeNull();
     }
-    // Real keys: on the curve, not of small order, accepted, and their bytes are their only encoding.
+    // Real keys: on the curve, not of small order, in the prime-order subgroup, accepted; their bytes are their only
+    // encoding (their negation is the same key, r7).
     for (let i = 0; i < 16; i++) {
       const k = makeKey(`real-${i}`);
       const pt = pointOf(k.raw);
@@ -459,6 +597,123 @@ function timesEight(p: Point): Point {
   let q = p;
   for (let i = 0; i < 3; i++) q = addPoints(q, q);
   return q;
+}
+
+// ---- Ed25519 signing with a scalar (RFC 8032 section 5.1.6), to sign as -A with the scalar -a (r7) ---------------------
+
+/** The order of the base point, 2^252 + 27742317777372353535851937790883648493. */
+const GROUP_L = (1n << 252n) + 27742317777372353535851937790883648493n;
+/** The base point B (y = 4/5, x even), from its RFC 8032 encoding. */
+const BASE_ENCODED = Buffer.from(
+  "5866666666666666666666666666666666666666666666666666666666666666",
+  "hex",
+);
+
+/** Extended coordinates (X:Y:Z:T), x = X/Z, y = Y/Z, xy = T/Z: additions without a field inversion each. */
+interface Ext {
+  X: bigint;
+  Y: bigint;
+  Z: bigint;
+  T: bigint;
+}
+const toExt = (p: Point): Ext => ({ X: p.x, Y: p.y, Z: 1n, T: fmod(p.x * p.y) });
+function fromExt(p: Ext): Point {
+  const zi = finv(p.Z);
+  return { x: fmod(p.X * zi), y: fmod(p.Y * zi) };
+}
+/** The unified addition for a = -1 (RFC 8032 5.1.4): complete on Ed25519, so it doubles too. */
+function extAdd(p: Ext, q: Ext): Ext {
+  const a = fmod((p.Y - p.X) * (q.Y - q.X));
+  const b = fmod((p.Y + p.X) * (q.Y + q.X));
+  const c = fmod(2n * CURVE_D * p.T * q.T);
+  const d = fmod(2n * p.Z * q.Z);
+  const e = b - a;
+  const f = d - c;
+  const g = d + c;
+  const h = b + a;
+  return { X: fmod(e * f), Y: fmod(g * h), Z: fmod(f * g), T: fmod(e * h) };
+}
+function scalarMult(k: bigint, p: Point): Point {
+  let out = toExt(IDENTITY);
+  let add = toExt(p);
+  for (let e = k; e > 0n; e >>= 1n) {
+    if ((e & 1n) === 1n) out = extAdd(out, add);
+    add = extAdd(add, add);
+  }
+  return fromExt(out);
+}
+/** RFC 8032 5.1.2: y little-endian, the sign bit (top bit of byte 31) set when x is odd. */
+function encodePoint(p: Point): Buffer {
+  const out = Buffer.from(p.y.toString(16).padStart(64, "0"), "hex").reverse();
+  if ((p.x & 1n) === 1n) out.writeUInt8(out.readUInt8(31) | 0x80, 31);
+  return out;
+}
+const leScalar = (b: Buffer) => BigInt(`0x${Buffer.from(b).reverse().toString("hex")}`);
+const scalarBytes = (n: bigint) => Buffer.from(n.toString(16).padStart(64, "0"), "hex").reverse();
+const sha512 = (...parts: Buffer[]) => createHash("sha512").update(Buffer.concat(parts)).digest();
+
+/**
+ * From an Ed25519 private key (its seed, as the holder of A has it): -A and a signer for -A with the scalar -a. The
+ * bytes of -A are A's with only the sign bit flipped; the signatures are ordinary Ed25519 ones that node:crypto verifies
+ * under -A.
+ */
+/** The secret scalar a (mod L) and the nonce prefix of an Ed25519 private key, from its seed (RFC 8032 5.1.5). */
+function secretOf(priv: KeyObject): { a: bigint; prefix: Buffer } {
+  const seed = Buffer.from(priv.export({ format: "jwk" }).d ?? "", "base64url");
+  const h = sha512(seed);
+  const clamped = Buffer.from(h.subarray(0, 32));
+  clamped.writeUInt8(clamped.readUInt8(0) & 248, 0);
+  clamped.writeUInt8((clamped.readUInt8(31) & 127) | 64, 31);
+  return { a: leScalar(clamped) % GROUP_L, prefix: Buffer.from(h.subarray(32, 64)) };
+}
+
+function negatedSigner(
+  priv: KeyObject,
+  raw: Buffer,
+): { raw: Buffer; sign: (data: Buffer) => Buffer } {
+  const { a, prefix } = secretOf(priv);
+  const negA = (GROUP_L - a) % GROUP_L;
+  const base = pointOf(BASE_ENCODED);
+  const negRaw = encodePoint(scalarMult(negA, base));
+  const flipped = Buffer.from(raw);
+  flipped.writeUInt8(flipped.readUInt8(31) ^ 0x80, 31);
+  if (!negRaw.equals(flipped)) throw new Error("-a·B must be A with the sign bit flipped");
+  return {
+    raw: negRaw,
+    sign: (data) => {
+      const r = leScalar(sha512(prefix, Buffer.from("negated", "ascii"), data)) % GROUP_L;
+      const big = encodePoint(scalarMult(r, base));
+      const k = leScalar(sha512(big, negRaw, data)) % GROUP_L;
+      return Buffer.concat([big, scalarBytes((r + k * negA) % GROUP_L)]);
+    },
+  };
+}
+
+/**
+ * A signature that node:crypto accepts under `variant` (A + T, T of small order), made with A's own scalar a: Ed25519
+ * verify without the cofactor checks [S]B = R + [k](A + T), which holds once the order of T divides the challenge k, so
+ * the signer retries the nonce until it does (about eight tries for T of order 8).
+ */
+function torsionSignature(priv: KeyObject, variant: Buffer, data: Buffer): Buffer {
+  const { a, prefix } = secretOf(priv);
+  const base = pointOf(BASE_ENCODED);
+  for (let i = 0; i < 256; i++) {
+    const r = leScalar(sha512(prefix, Buffer.from(`torsion-${i}`, "ascii"), data)) % GROUP_L;
+    const big = encodePoint(scalarMult(r, base));
+    const k = leScalar(sha512(big, variant, data)) % GROUP_L;
+    const sig = Buffer.concat([big, scalarBytes((r + k * a) % GROUP_L)]);
+    if (nodeVerifies(variant, data, sig)) return sig;
+  }
+  throw new Error("no signature under A + T in 256 tries");
+}
+
+/** Node's own Ed25519 verify under exactly these 32 bytes. */
+function nodeVerifies(raw: Buffer, data: Buffer, sig: Buffer): boolean {
+  const key = createPublicKey({
+    key: { kty: "OKP", crv: "Ed25519", x: raw.toString("base64url") },
+    format: "jwk",
+  });
+  return verify(null, data, key, sig);
 }
 
 function keyOf(k: TestKey) {
@@ -783,6 +1038,18 @@ describe("never logged: the token, a signature or a key", () => {
   it("no answer and no audit line, on any path, carries the token, a signature, a key or its material", async () => {
     const hardware = sameKeyAs(ANA, "ana-hw", "ssh:");
     const twin: RetireApprover[] = [ANA, hardware, BEN].map((k) => ({ name: k.name, key: k.line }));
+    // r7: A and -A under two names, and an approver with a refused key type.
+    const negated = negationOf(ANA, "ana-neg", "ssh:");
+    const negTwin: RetireApprover[] = [ANA, negated, BEN].map((k) => ({
+      name: k.name,
+      key: k.line,
+    }));
+    const rsaLike = REFUSED.find((k) => k.type === "ssh-rsa");
+    if (rsaLike === undefined) throw new Error("the refused keys hold an ssh-rsa key");
+    const withRsa: RetireApprover[] = [
+      { name: "ana", key: ANA.line },
+      { name: "ben", key: lineOfRefused(rsaLike) },
+    ];
     const paths: { over: Partial<RetireDeps>; text?: () => string }[] = [
       { over: {} },
       { over: { header: OTHER } },
@@ -796,6 +1063,11 @@ describe("never logged: the token, a signature or a key", () => {
         over: { approvers: twin },
         text: () => JSON.stringify(body({ approver: "ana-hw" }, {}, [ANA, hardware])),
       },
+      {
+        over: { approvers: negTwin },
+        text: () => JSON.stringify(body({ approver: "ana-neg" }, {}, [ANA, negated])),
+      },
+      { over: { approvers: withRsa }, text: () => JSON.stringify(body()) },
       { over: {}, text: () => JSON.stringify(body({ approver: "eve" })) },
       { over: {}, text: () => JSON.stringify(body({}, {}, [ANA, ANA])) },
       { over: {}, text: () => JSON.stringify(body({ record: 99 })) },
@@ -805,11 +1077,14 @@ describe("never logged: the token, a signature or a key", () => {
       OTHER,
       "SSH SIGNATURE",
       Buffer.from("SSHSIG").toString("base64").slice(0, 8),
-      ...[ANA, BEN, CAM, hardware].flatMap((k) => [
+      ...[ANA, BEN, CAM, hardware, negated].flatMap((k) => [
         k.wire.toString("base64"),
         keyMaterialOf(k.raw),
+        fingerprintOf(k.raw),
         fingerprintOf(k.wire),
       ]),
+      rsaLike.wire.toString("base64"),
+      fingerprintOf(rsaLike.wire),
     ];
     const seen = new Set<string>();
     for (const { over, text } of paths) {
@@ -837,6 +1112,359 @@ describe("never logged: the token, a signature or a key", () => {
       ]),
     );
   });
+});
+
+// ---- r7: one key whatever its sign bit; only ssh-ed25519 and sk-ssh-ed25519 ------------------------------------------
+
+const entries = (keys: TestKey[]): RetireApprover[] =>
+  keys.map((k) => ({ name: k.name, key: k.line }));
+
+describe("r7: A and -A are one key (the canonical material masks the sign bit)", () => {
+  it("canonicalKeyBytes clears only the sign bit, on a copy; a key is verified under its exact bytes", () => {
+    const neg = negationOf(ANA, "ana-neg", null);
+    expect(neg.raw.readUInt8(31) ^ ANA.raw.readUInt8(31)).toBe(0x80);
+    expect(neg.raw.subarray(0, 31)).toEqual(ANA.raw.subarray(0, 31));
+    expect(canonicalKeyBytes(neg.raw)).toEqual(canonicalKeyBytes(ANA.raw));
+    expect(canonicalKeyBytes(neg.raw).readUInt8(31) & 0x80).toBe(0);
+    const before = Buffer.from(neg.raw);
+    canonicalKeyBytes(neg.raw);
+    expect(neg.raw).toEqual(before);
+    const a = keyOf(ANA);
+    const n = keyOf(neg);
+    // The parsed key keeps its exact bytes (what verify uses); only its material is canonical.
+    expect(n.raw).toEqual(neg.raw);
+    expect(a.raw).toEqual(ANA.raw);
+    expect(n.material).toBe(a.material);
+    expect(n.material).toBe(keyMaterialOf(ANA.raw));
+    expect(n.material).toBe(fingerprintOf(canonicalKeyBytes(neg.raw)));
+    expect(n.fingerprint).not.toBe(a.fingerprint);
+    expect(sameKeyMaterial(a, n)).toBe(true);
+    expect(sameKeyMaterial(n, a)).toBe(true);
+    // Verification is not normalised: A's signature never verifies as -A's, nor the reverse, nor with a swapped embed.
+    const text = retireText(TEXT);
+    expect(verifySshSignature(text, sshsig(text, ANA), n)).toBe(false);
+    expect(verifySshSignature(text, sshsig(text, neg), a)).toBe(false);
+    expect(verifySshSignature(text, sshsig(text, ANA, { embed: neg.wire }), n)).toBe(false);
+    expect(verifySshSignature(text, sshsig(text, neg, { embed: ANA.wire }), a)).toBe(false);
+  });
+
+  it("the hole r7 closes is real: A's private key makes valid signatures as -A, as ssh-ed25519 and as sk", () => {
+    const neg = negationOf(ANA, "ana-neg", null);
+    const negHw = negationOf(ANA, "ana-neg-hw", "ssh:");
+    const data = Buffer.from("any message at all", "utf8");
+    expect(nodeVerifies(neg.raw, data, neg.sign(data))).toBe(true);
+    expect(nodeVerifies(ANA.raw, data, neg.sign(data))).toBe(false);
+    expect(nodeVerifies(neg.raw, data, ANA.sign(data))).toBe(false);
+    expect(isCanonicalKeyPoint(neg.raw)).toBe(true);
+    const text = retireText({ ...TEXT, approver: "ana-neg" });
+    expect(verifySshSignature(text, sshsig(text, neg), keyOf(neg))).toBe(true);
+    expect(verifySshSignature(text, sshsig(text, negHw), keyOf(negHw))).toBe(true);
+    // The user-presence rule still holds for the negation's sk form.
+    expect(verifySshSignature(text, sshsig(text, negHw, { flags: 0x00 }), keyOf(negHw))).toBe(
+      false,
+    );
+  });
+
+  it("only the sign bit is masked: flipping any other of the 256 bits gives another material", () => {
+    for (const k of [ANA, BEN, CAM]) {
+      const base = keyMaterialOf(k.raw);
+      for (let bit = 0; bit < 256; bit++) {
+        const raw = Buffer.from(k.raw);
+        raw.writeUInt8(raw.readUInt8(bit >> 3) ^ (1 << (bit & 7)), bit >> 3);
+        expect([bit, keyMaterialOf(raw) === base]).toEqual([bit, bit === 255]);
+      }
+    }
+  });
+
+  it("no third encoding: only A and -A share a material, both parse, and y + p is refused", () => {
+    // Same canonical bytes means the same low 255 bits: the sign bit is the only free bit, so a material has at most two
+    // encodings. y + p (a second encoding of a small y) is not canonical and is refused, so it never adds a third; and
+    // A + T (T of small order), which A's own scalar also signs for, is refused outright (next tests). A multiple cA is
+    // a new key like any other a person can make: telling it from a second person rests on the list's reviewer.
+    for (const k of [ANA, BEN, CAM]) {
+      const flipped = Buffer.from(k.raw);
+      flipped.writeUInt8(flipped.readUInt8(31) ^ 0x80, 31);
+      expect(isCanonicalKeyPoint(k.raw)).toBe(true);
+      expect(isCanonicalKeyPoint(flipped)).toBe(true);
+      expect(new Set([keyMaterialOf(k.raw), keyMaterialOf(flipped)]).size).toBe(1);
+    }
+    for (let y = 0; y < 19; y++) {
+      const raw = Buffer.from(
+        ((1n << 255n) - 19n + BigInt(y)).toString(16).padStart(64, "0"),
+        "hex",
+      ).reverse();
+      const signed = Buffer.from(raw);
+      signed.writeUInt8(signed.readUInt8(31) | 0x80, 31);
+      for (const enc of [raw, signed]) {
+        expect(isCanonicalKeyPoint(enc)).toBe(false);
+        expect(
+          parsePublicKeyLine(
+            `ssh-ed25519 ${Buffer.concat([sshString("ssh-ed25519"), sshString(enc)]).toString("base64")}`,
+          ),
+        ).toBeNull();
+      }
+    }
+  });
+
+  it("A and -A under two names are refused when the table loads, across both type prefixes and in either order", () => {
+    const lists: TestKey[][] = [
+      [ANA, negationOf(ANA, "ana-neg", null), BEN],
+      [negationOf(ANA, "ana-neg", null), ANA, BEN],
+      [ANA, negationOf(ANA, "ana-neg-hw", "ssh:"), BEN],
+      [negationOf(ANA, "ana-neg-hw", "ssh:"), ANA, BEN],
+      [CAM, negationOf(CAM, "cam-neg", "ssh:"), BEN],
+      [CAM, negationOf(CAM, "cam-neg-soft", null), BEN],
+      [CAM, negationOf(CAM, "cam-neg-app", "ssh:other"), BEN],
+      [sameKeyAs(ANA, "ana-hw", "ssh:"), negationOf(ANA, "ana-neg", null)],
+    ];
+    for (const list of lists) {
+      const table = approverTable(entries(list));
+      expect(table.ok).toBe(false);
+      expect(table.ok ? "" : table.why).toMatch(
+        /key material is listed under another name too \(one key, whatever its type or sign bit\)/,
+      );
+    }
+    // Each one alone is an honest key: a list with only the negation loads.
+    expect(approverTable(entries([negationOf(ANA, "ana-neg", null), BEN])).ok).toBe(true);
+    expect(approverTable(entries([negationOf(CAM, "cam-neg", "ssh:"), BEN])).ok).toBe(true);
+  });
+
+  it("A and -A under two names cannot approve: refused at approval though both signatures verify; nothing written", async () => {
+    for (const application of [null, "ssh:"]) {
+      const neg = negationOf(ANA, "ana-neg", application);
+      const twin = entries([ANA, neg, BEN]);
+      const orders: [string, string, TestKey, TestKey][] = [
+        ["ana", "ana-neg", ANA, neg],
+        ["ana-neg", "ana", neg, ANA],
+      ];
+      for (const [proposer, approver, pk, ak] of orders) {
+        const text = retireText({ ...TEXT, proposer, approver });
+        expect(verifySshSignature(text, sshsig(text, pk), keyOf(pk))).toBe(true);
+        expect(verifySshSignature(text, sshsig(text, ak), keyOf(ak))).toBe(true);
+        const r = deps({ approvers: twin }, () =>
+          JSON.stringify(body({ proposer, approver }, {}, [pk, ak])),
+        );
+        const answer = await serveRecordRetire(r.d);
+        expect(answer.status).toBe(403);
+        expect(r.audits.map((a) => [a.reason, a.proposer, a.approver])).toEqual([
+          ["approvers_invalid", null, null],
+        ]);
+        expect(r.calls.append).toBe(0);
+        expect(r.store.rows).toHaveLength(0);
+      }
+    }
+  });
+
+  it("the endpoint's own check behind the list, and every identity rule, compare the canonical material only", () => {
+    expect(sameKeyMaterial(keyOf(ANA), keyOf(negationOf(ANA, "ana-neg", null)))).toBe(true);
+    expect(sameKeyMaterial(keyOf(CAM), keyOf(negationOf(CAM, "cam-neg", null)))).toBe(true);
+    expect(sameKeyMaterial(keyOf(ANA), keyOf(BEN))).toBe(false);
+    const rules = readFileSync(join(here, "deploy-retire.ts"), "utf8");
+    // The rules never compare raw bytes, wire forms or fingerprints, and never hash a key themselves.
+    expect(rules).not.toMatch(/\.raw\b|\.wire\b|keyMaterialOf\(|fingerprintOf\(|createHash/);
+    expect(rules).toMatch(/seen\.has\(key\.material\)/);
+    expect(rules).toMatch(
+      /proposerKeyMaterial: proposerKey\.material,\s+approverKeyMaterial: approverKey\.material,/,
+    );
+    const sig = readFileSync(join(here, "deploy-retire-signature.ts"), "utf8");
+    const fnOf = (name: string) => {
+      const from = sig.indexOf(`export function ${name}(`);
+      return sig.slice(from, sig.indexOf("\n}\n", from));
+    };
+    expect(fnOf("keyMaterialOf")).toMatch(/fingerprintOf\(canonicalKeyBytes\(raw\)\)/);
+    expect(fnOf("sameKeyMaterial")).toMatch(
+      /canonicalKeyBytes\(a\.raw\)\.equals\(canonicalKeyBytes\(b\.raw\)\)/,
+    );
+    expect(fnOf("readPublicKeyWire")).toMatch(/material: keyMaterialOf\(raw\)/);
+    // Verify uses the exact key: never the canonical bytes.
+    expect(fnOf("verifySshSignature")).not.toMatch(/canonical|material/);
+  });
+
+  it("A + T (T of small order) is refused outright: A's scalar signs for it too, and its y is not A's", () => {
+    // The seven points of small order other than the identity.
+    const torsion = [
+      "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "0000000000000000000000000000000000000000000000000000000000000000",
+      "0000000000000000000000000000000000000000000000000000000000000080",
+      "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+      "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+      "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+      "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+    ].map((h) => pointOf(Buffer.from(h, "hex")));
+    const lineOf = (raw: Buffer, sk: boolean) => {
+      const type = sk ? "sk-ssh-ed25519@openssh.com" : "ssh-ed25519";
+      const parts = [sshString(type), sshString(raw)];
+      if (sk) parts.push(sshString("ssh:"));
+      return `${type} ${Buffer.concat(parts).toString("base64")} ana-t@test`;
+    };
+    for (const k of [ANA, BEN, CAM]) {
+      const pt = pointOf(k.raw);
+      for (const t of torsion) {
+        const variant = encodePoint(addPoints(pt, t));
+        expect(onCurve(pointOf(variant))).toBe(true);
+        // Not A or -A: masking the sign bit cannot fold it in, so it is refused as a key.
+        expect(canonicalKeyBytes(variant)).not.toEqual(canonicalKeyBytes(k.raw));
+        expect(isCanonicalKeyPoint(variant)).toBe(false);
+        for (const sk of [false, true]) {
+          const read = readPublicKeyLine(lineOf(variant, sk));
+          expect(read.ok ? "" : read.why).toBe(
+            "the key is not the canonical encoding of an Ed25519 point of prime order",
+          );
+          const table = approverTable([
+            { name: k.name, key: k.line },
+            { name: "ana-t", key: lineOf(variant, sk) },
+          ]);
+          expect(table.ok ? "" : table.why).toMatch(
+            /^approver ana-t has no accepted SSH public key: /,
+          );
+        }
+      }
+    }
+    // The hole was real: with ANA's own scalar, node:crypto accepts a signature under A + T (T of order 8).
+    const t8 = torsion[3];
+    if (t8 === undefined) throw new Error("the torsion list holds an order-8 point");
+    const variant = encodePoint(addPoints(pointOf(ANA.raw), t8));
+    const data = Buffer.from("signed under A + T", "utf8");
+    expect(nodeVerifies(variant, data, torsionSignature(ANA.priv, variant, data))).toBe(true);
+  });
+
+  it("a y that no point of the curve has is refused (it could never sign anyway)", () => {
+    const offCurve: Buffer[] = [];
+    for (let y = 2n; offCurve.length < 8 && y < 400n; y++) {
+      const raw = Buffer.from(y.toString(16).padStart(64, "0"), "hex").reverse();
+      if (decodePoint(raw) === null) offCurve.push(raw);
+    }
+    expect(offCurve).toHaveLength(8);
+    for (const raw of offCurve) {
+      expect(isCanonicalKeyPoint(raw)).toBe(false);
+      const signed = Buffer.from(raw);
+      signed.writeUInt8(signed.readUInt8(31) | 0x80, 31);
+      expect(isCanonicalKeyPoint(signed)).toBe(false);
+    }
+  });
+
+  it("an honest -A works end to end: signs, verifies under its exact key, retires; the stored material is canonical", async () => {
+    const negBen = negationOf(BEN, "ben", null);
+    const r = deps({ approvers: entries([ANA, negBen]) }, () =>
+      JSON.stringify(body({}, {}, [ANA, negBen])),
+    );
+    expect(await serveRecordRetire(r.d)).toEqual({
+      status: 200,
+      body: { retired: true, id: 1, record: 17 },
+    });
+    const row = r.store.rows[0];
+    expect(row?.approverKey).toBe(keyOf(negBen).fingerprint);
+    expect(row?.approverKeyMaterial).toBe(keyMaterialOf(BEN.raw));
+    expect(row?.approverKeyMaterial).toBe(fingerprintOf(canonicalKeyBytes(negBen.raw)));
+    expect(row?.proposerKeyMaterial).toBe(keyMaterialOf(ANA.raw));
+    expect(row?.proposerKeyMaterial).not.toBe(row?.approverKeyMaterial);
+    // Whichever of BEN and -BEN carries the sign bit: its material is NOT the plain SHA-256 of its bytes.
+    const withBit = (BEN.raw.readUInt8(31) & 0x80) === 0 ? negBen.raw : BEN.raw;
+    expect(keyMaterialOf(withBit)).not.toBe(fingerprintOf(withBit));
+    // A hardware -A approves too.
+    const negCam = negationOf(CAM, "cam", "ssh:");
+    const hw = deps({ approvers: entries([ANA, negCam]) }, () =>
+      JSON.stringify(body({ approver: "cam" }, {}, [ANA, negCam])),
+    );
+    expect((await serveRecordRetire(hw.d)).status).toBe(200);
+  });
+});
+
+describe("r7: only ssh-ed25519 and sk-ssh-ed25519@openssh.com keys; every other type is refused outright", () => {
+  it("exactly two types are accepted, and the refused list covers ECDSA, sk-ECDSA, RSA, DSA, certificates, unknown", () => {
+    expect([...SSH_KEY_TYPES]).toEqual(["ssh-ed25519", "sk-ssh-ed25519@openssh.com"]);
+    for (const t of SSH_KEY_TYPES) expect(keyTypeRefusal(t)).toBeNull();
+    expect(REFUSED.map((k) => k.type)).toEqual([
+      "ecdsa-sha2-nistp256",
+      "ecdsa-sha2-nistp384",
+      "ecdsa-sha2-nistp521",
+      "sk-ecdsa-sha2-nistp256@openssh.com",
+      "ssh-rsa",
+      "rsa-sha2-256",
+      "rsa-sha2-512",
+      "ssh-dss",
+      "ssh-ed25519-cert-v01@openssh.com",
+      "sk-ssh-ed25519-cert-v01@openssh.com",
+      "ssh-ed448",
+      "x-unknown-key@example.com",
+    ]);
+    // Case and look-alikes are other names: refused.
+    for (const t of [
+      "SSH-ED25519",
+      "ssh-ed25519 ",
+      "sk-ssh-ed25519",
+      "ssh-ed25519@openssh.com",
+      "",
+    ])
+      expect(keyTypeRefusal(t)).not.toBeNull();
+    // A long name is cut in the reason, never echoed whole.
+    expect(keyTypeRefusal("x".repeat(500))?.length).toBeLessThan(200);
+  });
+
+  for (const k of REFUSED) {
+    describe(`key type ${k.type}`, () => {
+      it("is refused when the table loads: as named, or hidden behind an accepted type name", () => {
+        const refusal = `key type ${JSON.stringify(k.type)} is refused`;
+        expect(keyTypeRefusal(k.type)).toContain(refusal);
+        expect(parsePublicKeyLine(lineOfRefused(k))).toBeNull();
+        const read = readPublicKeyLine(lineOfRefused(k));
+        expect(read.ok ? "" : read.why).toContain(refusal);
+        for (const disguise of SSH_KEY_TYPES) {
+          const hidden = readPublicKeyLine(lineOfRefused(k, disguise));
+          expect(hidden.ok ? "" : hidden.why).toContain(refusal);
+        }
+        for (const list of [
+          [...LIST, { name: "dan", key: lineOfRefused(k) }],
+          [{ name: "dan", key: lineOfRefused(k) }, ...LIST],
+          [...LIST, { name: "dan", key: lineOfRefused(k, "ssh-ed25519") }],
+        ]) {
+          const table = approverTable(list);
+          expect(table.ok).toBe(false);
+          expect(table.ok ? "" : table.why).toContain(
+            `approver dan has no accepted SSH public key: ${refusal}`,
+          );
+        }
+      });
+
+      it("is refused at approval: listed as either person the list signs nothing; signing in it never verifies", async () => {
+        const text = retireText(TEXT);
+        // Listed as the approver, then as the proposer: the whole list is unusable, nothing is written.
+        for (const approvers of [
+          [
+            { name: "ana", key: ANA.line },
+            { name: "ben", key: lineOfRefused(k) },
+          ],
+          [
+            { name: "ana", key: lineOfRefused(k) },
+            { name: "ben", key: BEN.line },
+          ],
+        ]) {
+          const r = deps({ approvers }, () =>
+            JSON.stringify(body({}, { p: foreignSig(text, k), a: foreignSig(text, k) })),
+          );
+          const answer = await serveRecordRetire(r.d);
+          expect(answer).toMatchObject({
+            status: 403,
+            body: {
+              code: "permission_denied",
+              message: expect.stringContaining(`key type ${JSON.stringify(k.type)} is refused`),
+            },
+          });
+          expect(r.audits.map((a) => [a.reason, a.proposer, a.approver])).toEqual([
+            ["approvers_invalid", null, null],
+          ]);
+          expect(r.calls.append).toBe(0);
+          expect(r.store.rows).toHaveLength(0);
+        }
+        // An honest list, but the approver signs in the refused type (embedding that key): refused, nothing written.
+        expect(verifySshSignature(text, foreignSig(text, k), keyOf(BEN))).toBe(false);
+        const r = deps({}, () => JSON.stringify(body({}, { a: foreignSig(text, k) })));
+        expect((await serveRecordRetire(r.d)).status).toBe(403);
+        expect(r.audits.map((a) => a.reason)).toEqual(["bad_signature"]);
+        expect(r.calls.append).toBe(0);
+      });
+    });
+  }
 });
 
 // ---- wiring: one append-only route, the shared token, the SQL only in the store ----------------------------------------

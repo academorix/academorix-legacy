@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
 
 import { rlsState } from "@academorix/backend-kit/schema-checks";
 import { describe, expect, it } from "vitest";
@@ -13,6 +13,7 @@ import {
 } from "./deploy-ledger";
 import { appendRetire, appendRoll, readRollPage } from "./deploy-ledger-store";
 import type { NewRetire } from "./deploy-retire";
+import { fingerprintOf, keyMaterialOf } from "./deploy-retire-signature";
 import { readAll, serveDeployMigrations, type AuditLine } from "./deploy-migrations";
 import { getOrm } from "./orm";
 
@@ -412,6 +413,44 @@ describe("deploy roll retires (real database)", () => {
         /deploy_roll_retires_two_people|check constraint/,
       );
     // Nothing of the refused retires was kept: the record can still be retired, once.
+    expect((await appendRetire(retire(rec.id, rec.digest))).kind).toBe("inserted");
+  });
+
+  it("r7: A and -A store one canonical key material, so the table refuses them as proposer and approver", async () => {
+    // A throw-away key A and its negation -A (the same bytes, sign bit flipped): two fingerprints, one material.
+    const jwk = generateKeyPairSync("ed25519").publicKey.export({ format: "jwk" });
+    const a = Buffer.from(jwk.x ?? "", "base64url");
+    const negA = Buffer.from(a);
+    negA.writeUInt8(negA.readUInt8(31) ^ 0x80, 31);
+    expect(keyMaterialOf(negA)).toBe(keyMaterialOf(a));
+    expect(fingerprintOf(negA)).not.toBe(fingerprintOf(a));
+    const rec = await recordOne();
+    const twin = {
+      proposerKey: fingerprintOf(a),
+      approverKey: fingerprintOf(negA),
+      proposerKeyMaterial: keyMaterialOf(a),
+      approverKeyMaterial: keyMaterialOf(negA),
+    };
+    await expect(appendRetire(retire(rec.id, rec.digest, twin))).rejects.toThrow(
+      /deploy_roll_retires_two_people|check constraint/,
+    );
+    // Straight into the table under 'retire' too: the CHECK, not only the endpoint, refuses it.
+    const direct = await inMode("retire", (tx) =>
+      attempt(
+        tx,
+        INSERT_RETIRE,
+        rec.id,
+        "test",
+        rec.digest,
+        twin.proposerKey,
+        twin.approverKey,
+        twin.proposerKeyMaterial,
+        twin.approverKeyMaterial,
+      ),
+    );
+    expect(direct.rows).toBe(0);
+    expect(direct.error).toMatch(/deploy_roll_retires_two_people|check constraint/);
+    // Two honest keys (different canonical materials) still retire it, once.
     expect((await appendRetire(retire(rec.id, rec.digest))).kind).toBe("inserted");
   });
 

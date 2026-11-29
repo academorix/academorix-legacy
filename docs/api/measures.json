@@ -6,7 +6,7 @@
   "sourceFiles": 2143,
   "sourceLines": 443725,
   "testFiles": 1255,
-  "testLines": 281403,
+  "testLines": 281406,
   "endpoints": 2480
  },
  "casts": {
@@ -85,6 +85,11 @@
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0
+   },
+   "packages/academorix/cli": {
+    "asAny": 0,
+    "asNever": 14,
+    "asUnknownAs": 1
    },
    "packages/academorix/domain": {
     "asAny": 0,
@@ -1332,7 +1337,7 @@
   },
   "settings": {
    "sourceLines": 3156,
-   "testLines": 2660,
+   "testLines": 2663,
    "casts": {
     "asAny": 0,
     "asNever": 5,

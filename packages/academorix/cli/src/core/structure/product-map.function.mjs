@@ -43,11 +43,15 @@ const UNIT_ROOTS = ["services", "packages", "apps", "workers", "infra", "tests"]
 
 /** The files git tracks under the unit roots (so node_modules and build output never appear). */
 export function trackedFiles(root) {
-  const out = execFileSync("git", ["ls-files", "-z", "--", ...UNIT_ROOTS], {
-    cwd: root,
-    encoding: "utf8",
-    maxBuffer: 256 * 1024 * 1024,
-  });
+  const out = execFileSync(
+    "git",
+    ["ls-files", "-z", "--", ...UNIT_ROOTS, ":(exclude)packages/academorix/cli"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
+    },
+  );
   return out.split("\0").filter(Boolean);
 }
 

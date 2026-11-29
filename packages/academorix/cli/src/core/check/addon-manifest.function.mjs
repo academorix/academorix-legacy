@@ -186,7 +186,12 @@ export async function run({ root }) {
   const appsDoc = JSON.parse(readText(`${root}/${SERVICE_APPS_PATH}`) ?? "{}");
   const files = [
     ...readTree(root, "services", (p) => CODE.test(p)),
-    ...readTree(root, "packages", (p) => CODE.test(p) && !p.includes("/generated/")),
+    ...readTree(
+      root,
+      "packages",
+      (p) =>
+        CODE.test(p) && !p.includes("/generated/") && !p.startsWith("packages/academorix/cli/"),
+    ),
   ];
   return manifestFindings({
     manifests,

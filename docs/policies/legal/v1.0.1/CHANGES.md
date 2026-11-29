@@ -24,7 +24,7 @@ licence and certificate of incorporation), until the new licence is issued (ACA-
 - **Still not printed:** the licence number, the issuing authority and the registered address (`COMPANY_FACTS` holds
   them as `null`).
 - **Pins:** `SHA256SUMS` in this folder; the website's generated modules come from this folder
-  (`pnpm academorix gen legal`), and `--check` also proves that v1.0 still renders to the modules production
+  (`node tools/scripts/legal-v1.mjs`), and `--check` also proves that v1.0 still renders to the modules production
   served.
 - **Switch:** LLC conversion pending (ACA-2113); switch when the new licence is issued: `LEGAL_FORM` in
   `packages/academorix/domain/src/company-facts.ts`, then a new legal version.

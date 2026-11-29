@@ -19,7 +19,7 @@ confirmed by management on 27 November 2026; pending release authorization; effe
 | `CHANGES.md` | How the texts were taken from the approval record, and every change against its wording |
 | `SHA256SUMS` | The checksums of the texts and `CHANGES.md`: an edit is a new legal version |
 
-`pnpm academorix gen legal-v22` turns the nine `.en.md` into
+`node tools/scripts/legal-v22.mjs` turns the nine `.en.md` into
 `apps/web/lib/marketing/content/docs/legal-v22.generated.ts`; `--check` (run by the web tests) fails when
 a text no longer matches `SHA256SUMS` or the generated module is stale.
 

@@ -14,13 +14,16 @@ import { operatorWithCapabilities, supportWorld, type SupportWorld } from "./tes
  * lapse) is identity/operator-factor-reset-requests.test.ts. Written for `encore test`.
  */
 
+const fieldOf = (v: unknown, k: string): unknown =>
+  v !== null && typeof v === "object" ? Reflect.get(v, k) : undefined;
+
 const outcome = async (p: Promise<unknown>): Promise<string> => {
   try {
     await p;
     return "ok";
   } catch (e) {
-    const err = e as { code?: string; details?: unknown };
-    return `${err.code}/${errorCodeOf(err.details) ?? "-"}`;
+    const code = fieldOf(e, "code");
+    return `${typeof code === "string" ? code : String(e)}/${errorCodeOf(fieldOf(e, "details")) ?? "-"}`;
   }
 };
 

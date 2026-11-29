@@ -182,10 +182,21 @@ holds since:
   `/passkey/generate-register-options`, `/passkey/verify-registration`) only from a session that proved an
   authenticator code, a backup code or a passkey in the last ten minutes (an enrolment ends with new codes, so it
   asks what new codes ask), or the next sign-in after an approved operator recovery. A magic link, a password, the
-  emailed code or anything else the inbox gives never enrols a factor on such an account. The moment a new factor is
-  on (an authenticator's first code, a passkey registration) every approval still usable for the account is spent
-  (`operator_recovery.used`, with the factor), keyed by the account: Better Auth replaces the session when an
-  authenticator's first code turns two-step on, so it is never looked up through that session.
+  emailed code or anything else the inbox gives never enrols a factor on such an account. The request that turns a
+  new factor on (an authenticator's first code, a passkey registration) spends every approval still usable for the
+  account, records `operator_recovery.used` (with the factor) and makes the account's backup codes in ONE transaction
+  (`settleFactorOn`, operator-recovery-store.ts; two such requests at once: exactly one spends), keyed by the account:
+  Better Auth replaces the session when an authenticator's first code turns two-step on, so it is never looked up
+  through that session. For an authenticator "turned on" means THIS request found two-step off (noted before the
+  route) and left it on, never "pending codes exist": a set-up whose pending codes are gone still ends with ten new
+  codes, in the first code's answer.
+- **What an approval opens (D4, deny by default).** Only `RECOVERY_ENROL_PATHS` (operator-recovery-rule.ts, pinned
+  by a test): `/two-factor/enable` (a NEW secret; Better Auth refuses it while an authenticator is on) and the
+  passkey registration routes, plus the first code of that new set-up. Never `/two-factor/get-totp-uri` (it returns
+  the account's EXISTING secret), the backup codes, turning two-step off, removing or renaming a passkey, or any
+  account change. The next sign-in after an approval, and any operator's new session, drops an authenticator set-up
+  started and never confirmed (`dropStaleTotpSetUp`), so the only set-up a first code can turn on is one made, with
+  its codes, in that session.
 - **Operator recovery** (`operator-recovery.ts`, `operator-recovery-rule.ts`; Ops endpoints in
   `support/operator-recovery.ts`). "Can't use any of these?" after the email link files a request
   (`POST /identity/me/operator-recovery`; operators on the roster only; asking again returns the open one). It waits
@@ -193,8 +204,8 @@ holds since:
   declines it (`PUT /support/operator/recovery-requests/:id/decision`, a reason, and their own factor proved in the
   last ten minutes; identity re-reads the roster and re-checks freshness itself). Self-approval, an approver
   without `platform_config` or a fresh factor, and an approval inside the wait are refused and recorded. An approval
-  lets the requester's NEXT sign-in (a session made after it) enrol one passkey or authenticator app within seven
-  days, with new backup codes; it stamps no factor and grants no operator authority, and the email alone restores
+  lets the requester's NEXT sign-in (a session made after it) enrol one passkey or authenticator app within 24
+  hours of the approval (`RECOVERY_USABLE_MS`, a constant), with new backup codes; it stamps no factor and grants no operator authority, and the email alone restores
   nothing. A pending request waits for a decision; an approval not used in time reads as lapsed, recorded the first
   time it is read. The requester and every `platform_config` operator are emailed (no link that signs in, no code, no
   address of anyone else). Every step is a security event in the Ops realm (`operator_recovery.*`) and the decision
@@ -204,8 +215,10 @@ Runbook notes (outside the ACA-2707 threat model, or residual by design; one lin
 
 - A hostile shell or database admin on the box or in the cloud, a compromised device or browser, phishing of the
   WebAuthn ceremony itself, and denial of service beyond the existing limiters are not defended here.
-- An approval lets ANY sign-in made after it enrol, for seven days, not one browser; it is spent by the first new
-  factor. Binding it to the requesting browser or shortening the window is a later decision.
+- An approval lets ANY sign-in made after it enrol, for 24 hours, not one browser; it is spent by the first new
+  factor. Binding it to the requesting browser is a later decision.
+- Two passkey registrations racing inside one recovery session can both finish (the approval is still spent once,
+  with one set of codes); both keys are the session holder's own, so no factor is gained without one.
 - A pending recovery request stays pending if the requester later proves a real factor; an approver should decline
   it (recorded). It is never closed silently.
 - Wrong codes sent at the same instant can pass the ten-failure lockout by a few (count after check); the step-up

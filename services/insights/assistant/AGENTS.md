@@ -84,6 +84,12 @@
   `security/channel-rules.ts`; limits and minimising follow `security/exfiltration-rules.ts`. New
   OAuth, MCP, channel and tool code imports these rules, never a copy, and adds its attacks to
   `security/red-team-corpus.ts` / `evals/cases/red-team.json` (`pnpm ai:red-team`, in CI).
+- AI surface DPIA (ACA-2752, `docs/policies/dpia-ai-surface-addendum-2026-11-29.md`, a draft: counsel reviews, the owner
+  signs): one row per new surface (staff connectors, the OAuth registry, generated tools, WhatsApp, Telegram, the Apple
+  messaging provider, email, the morning brief, channel transcripts), each naming what is sent, to whom, for how long and
+  the control. `security/dpia-surface.test.ts` checks the text against the code. A new channel, connector scope or
+  generated-tool batch gets its row (or a changed row) in that file before its flag is switched on anywhere; never mark
+  the addendum signed.
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —
   the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
   own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card

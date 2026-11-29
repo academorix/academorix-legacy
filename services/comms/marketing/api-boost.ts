@@ -800,6 +800,37 @@ async function approvalOrRefuse(
 }
 
 /**
+ * Everything an approval needs before the claim, in order: the version the member saw, who may
+ * approve (and whether a step-up is needed or the academy requires a second approver), the dates,
+ * and for a Meta boost the ad account and the picture's consent.
+ */
+async function readyToApprove(
+  a: Caller,
+  b: BoostRecord,
+  version: number,
+): Promise<{ own: boolean; stepUp: StepUpReference | null }> {
+  if (b.version !== version) throw reload();
+  const approval = await approvalOrRefuse(a, b);
+  if (Date.parse(b.endsAt) <= Date.now())
+    throw coded.failedPrecondition(
+      "marketing_boost_dates_passed",
+      "This boost's end date has passed — send it back and pick new dates",
+    );
+  if (b.meta) {
+    const problems = validateBoostMeta(b.meta);
+    if (problems[0]) throw coded.invalidArgument("marketing_boost_invalid_input", problems[0]);
+    const currency = await requireMetaReady(a);
+    if (currency !== b.meta.currency)
+      throw coded.failedPrecondition(
+        "marketing_boost_account_changed",
+        "The ad account changed — send the boost back to edit its budget",
+      );
+    await requirePictureConsent(a, b.meta.imageKey);
+  }
+  return approval;
+}
+
+/**
  * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`. A member who neither made nor sent
  * the boost approves it as before; the member who made or sent it only after a step-up (a fresh
  * second factor, `step_up_required` otherwise), never while the academy requires a second approver
@@ -807,7 +838,8 @@ async function approvalOrRefuse(
  * makes the advert in the academy's ad account and the own-channel campaign, then → active. Audited
  * (`boost.approved`: the approver, the moment and the step-up's reference, moment and way). A Meta
  * refusal leaves it `failed` with the reason (nothing half-made spends: meta-ads-graph.ts deletes
- * what it made).
+ * what it made). A repeat with the same Idempotency-Key replays the answer (the boost as it is now);
+ * another key on a boost already approved is refused as stale.
  */
 export const approveBoost = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/approve" },
@@ -818,24 +850,11 @@ export const approveBoost = api(
       requirePermission(a, "marketing.approve", null);
       await requireBoost(a);
       const b = await mustLoad(a, req.boostId);
-      if (b.version !== req.version) throw reload();
-      const { own: selfApproval, stepUp } = await approvalOrRefuse(a, b);
-      if (Date.parse(b.endsAt) <= Date.now())
-        throw coded.failedPrecondition(
-          "marketing_boost_dates_passed",
-          "This boost's end date has passed — send it back and pick new dates",
-        );
-      if (b.meta) {
-        const problems = validateBoostMeta(b.meta);
-        if (problems[0]) throw coded.invalidArgument("marketing_boost_invalid_input", problems[0]);
-        const currency = await requireMetaReady(a);
-        if (currency !== b.meta.currency)
-          throw coded.failedPrecondition(
-            "marketing_boost_account_changed",
-            "The ad account changed — send the boost back to edit its budget",
-          );
-        await requirePictureConsent(a, b.meta.imageKey);
-      }
+      // The role and the boost's academy are checked above; the version, state, step-up, dates,
+      // ad account and consent checks run inside, so a repeat with the same key replays this
+      // member's own answer (approving moved the version on twice: launching, then active) instead
+      // of being refused as stale. A first request, or one with another key, runs every check
+      // before the claim; a refused request stores nothing, so its retry runs them again.
       await idempotent(
         idempotencyStore,
         {
@@ -845,8 +864,9 @@ export const approveBoost = api(
           key: req.idempotencyKey,
         },
         async () => {
+          const { own: selfApproval, stepUp } = await readyToApprove(a, b, req.version);
           // An own approval asks the setting once more just before the claim (it may have been
-          // turned on since the check above); the step-up's reference is spent by the claim itself.
+          // turned on during the checks above); the step-up's reference is spent by the claim itself.
           if (selfApproval && (await secondApproverRequired(a.tenantID))) throw anotherMember();
           const approvedAt = new Date().toISOString();
           const claimed = await inTenant(a, async (em) => {

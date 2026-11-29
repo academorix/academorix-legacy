@@ -2785,8 +2785,7 @@
         "finance.payrollPreview": {
           "hooks": [
             {
-              "name": "usePayrollPreview",
-              "arg": { "kind": "scalar", "name": "month" },
+              "name": "usePayrollPreviewFor",
               "nullable": true,
               "key": ["finance", "preview"]
             }

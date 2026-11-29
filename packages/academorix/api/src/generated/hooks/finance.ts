@@ -68,8 +68,8 @@ export const usePayRuns = (enabled = true) =>
   useEndpointQuery(E.payRuns, {}, (api) => api.payRuns(), { enabled });
 
 /** `GET /finance/payroll/preview` (finance.payrollPreview). Pass null (or undefined) until ready. */
-export const usePayrollPreview = (month: In<"payrollPreview"> | null | undefined) =>
-  useEndpointQuery(E.payrollPreview, { month }, (api) => api.payrollPreview(month as In<"payrollPreview">), { enabled: month != null });
+export const usePayrollPreviewFor = (params: NonNullable<In<"payrollPreview">> | null | undefined) =>
+  useEndpointQuery<object, Out<"payrollPreview">>(E.payrollPreviewFor, params ?? {}, (api) => api.payrollPreview(params as In<"payrollPreview">), { enabled: params != null });
 
 /** `POST /finance/pay-runs` (finance.preparePayRun); the idempotency key is added here. Refreshes: finance, commerce. */
 export const usePreparePayRunMutation = (options?: EndpointMutationOptions) =>

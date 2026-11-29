@@ -11,7 +11,7 @@ import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 import { useFollowJobs } from "./notifications";
 
-import { useBudgetsFor } from "../generated/hooks/finance";
+import { useBudgetsFor, usePayrollPreviewFor } from "../generated/hooks/finance";
 import { endpointKeys } from "../generated/query-keys";
 
 /*
@@ -36,7 +36,7 @@ export const financeKeys = {
   expenses: (q?: ExpenseQuery) => endpointKeys.finance.expenses(q ?? {}),
   recurring: endpointKeys.finance.recurringExpenses(),
   profiles: endpointKeys.finance.payProfiles(),
-  preview: (month: string) => endpointKeys.finance.payrollPreview(month),
+  preview: (month: string) => endpointKeys.finance.payrollPreviewFor({ month }),
   runs: endpointKeys.finance.payRuns(),
   run: (id: string) => endpointKeys.finance.payRun(id),
   overview: (q: FinanceOverviewInput) => endpointKeys.finance.financeOverview(q),
@@ -51,7 +51,6 @@ export {
   usePayProfiles,
   usePayRun,
   usePayRuns,
-  usePayrollPreview,
   useRecurringExpenses,
   useStaffFile,
   useSaveBudgetMutation as useSaveBudget,
@@ -72,6 +71,10 @@ export {
   useSaveStaffAchievementMutation as useSaveStaffAchievement,
   useArchiveStaffFileEntryMutation as useArchiveStaffFileEntry,
 } from "../generated/hooks/finance";
+
+/** The payroll preview of a month; idle until a month is picked. */
+export const usePayrollPreview = (month: string | null) =>
+  usePayrollPreviewFor(month ? { month } : null);
 
 export const useBudgets = (period?: string, enabled = true) =>
   useBudgetsFor(period ? { period } : undefined, enabled);

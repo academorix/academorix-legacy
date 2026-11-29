@@ -34,6 +34,9 @@ describe("generated finance hooks", () => {
       endpointKey(E.budgetsFor, { period: "2026-11" }),
     );
     expect(financeKeys.budgets()).toEqual(endpointKey(E.budgetsFor, {}));
+    expect(financeKeys.preview("2026-11")).toEqual(
+      endpointKey(E.payrollPreviewFor, { month: "2026-11" }),
+    );
     expect(financeKeys.all[0]).toBe("finance");
     expect(financeKeys.setup[0]).toBe("finance");
   });

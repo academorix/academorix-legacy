@@ -2055,7 +2055,7 @@ export const endpointSpecs = {
       key: ["finance", "runs"],
     },
     /** `GET /finance/payroll/preview` (finance.payrollPreview) */
-    payrollPreview: {
+    payrollPreviewFor: {
       resource: "finance",
       op: "list",
       method: "GET",
@@ -5994,7 +5994,7 @@ export const endpointKeys = {
     payProfiles: () => endpointKey(endpointSpecs.finance.payProfiles),
     payRun: (id: unknown) => endpointKey(endpointSpecs.finance.payRun, { id }),
     payRuns: () => endpointKey(endpointSpecs.finance.payRuns),
-    payrollPreview: (month: unknown) => endpointKey(endpointSpecs.finance.payrollPreview, { month }),
+    payrollPreviewFor: (params: object = {}) => endpointKey(endpointSpecs.finance.payrollPreviewFor, params),
     recurringExpenses: () => endpointKey(endpointSpecs.finance.recurringExpenses),
     staffFile: (staffId: unknown) => endpointKey(endpointSpecs.finance.staffFile, { staffId }),
   },

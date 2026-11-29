@@ -109279,7 +109279,7 @@
     "type": "EndpointWithSecret",
     "hash": "8e3443dac0d5"
    },
-   "source": "services/platform/webhooks/signing.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/endpoint-secrets.action.ts"
   },
   {
    "key": "webhooks.listDeliveries",
@@ -109412,7 +109412,7 @@
     "type": null,
     "hash": "636330730ecd"
    },
-   "source": "services/platform/webhooks/retention.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/purge-deliveries.action.ts"
   },
   {
    "key": "webhooks.replayDelivery",
@@ -109509,7 +109509,7 @@
     "type": "EndpointWithSecret",
     "hash": "8e3443dac0d5"
    },
-   "source": "services/platform/webhooks/signing.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/endpoint-secrets.action.ts"
   },
   {
    "key": "webhooks.sendTest",

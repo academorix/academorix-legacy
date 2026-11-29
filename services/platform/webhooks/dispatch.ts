@@ -19,9 +19,9 @@ import {
   type WebhookEvent,
 } from "./domain";
 import { WebhookDeliveryRow, WebhookEndpointRow } from "./entities";
-import { deliveryRequested } from "./events";
+import { deliveryRequested } from "./src/modules/webhooks/events/delivery-requested.event";
 import { getOrm } from "./orm";
-import { keyring } from "./secrets";
+import { keyring } from "./src/modules/webhooks/services/secrets.service";
 
 /*
  * Fan-out (owners' topics → one delivery per matching endpoint) and the delivery worker.

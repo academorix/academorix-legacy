@@ -2096,7 +2096,7 @@
    "files": 27,
    "source": 19,
    "tests": 5,
-   "lines": 3006,
+   "lines": 3122,
    "database": "webhooks",
    "tables": [
     "webhook_deliveries",
@@ -2287,7 +2287,7 @@
     "files": 4169,
     "source": 2246,
     "tests": 1084,
-    "lines": 543846
+    "lines": 543962
    },
    "shop": {
     "files": 69,
@@ -2475,7 +2475,7 @@
     "files": 27,
     "source": 19,
     "tests": 5,
-    "lines": 3006
+    "lines": 3122
    },
    "processor": {
     "files": 7,

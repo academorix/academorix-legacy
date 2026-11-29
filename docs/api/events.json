@@ -3202,7 +3202,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/platform/webhooks/events.ts",
+   "source": "services/platform/webhooks/src/modules/webhooks/events/delivery-requested.event.ts",
    "subscriptions": [
     {
      "name": "webhook-delivery-worker",
@@ -4102,7 +4102,7 @@
    "service": "webhooks",
    "schedule": "45 3 * * *",
    "every": null,
-   "source": "services/platform/webhooks/jobs.ts"
+   "source": "services/platform/webhooks/src/modules/webhooks/listeners/purge-deliveries.listener.ts"
   },
   {
    "name": "website-content-counts-retention",

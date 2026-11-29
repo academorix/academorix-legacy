@@ -85,5 +85,9 @@
     "domain.test.ts",
     "migrations/1_webhooks.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
+  }
 }

@@ -417910,7 +417910,7 @@
      "deleted"
     ]
    },
-   "source": "services/platform/webhooks/retention.ts:36"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/purge-deliveries.action.ts:41"
   },
   {
    "service": "webhooks",
@@ -418300,7 +418300,7 @@
     ],
     "name": "EndpointWithSecret"
    },
-   "source": "services/platform/webhooks/signing.ts:89"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/endpoint-secrets.action.ts:100"
   },
   {
    "service": "webhooks",
@@ -418648,7 +418648,7 @@
     ],
     "name": "EndpointWithSecret"
    },
-   "source": "services/platform/webhooks/signing.ts:25"
+   "source": "services/platform/webhooks/src/modules/webhooks/actions/endpoint-secrets.action.ts:36"
   },
   {
    "service": "website",

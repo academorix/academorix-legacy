@@ -1,16 +1,27 @@
+// Academorix file contract:
+// Purpose: Holds the hand-written createEndpoint and rotateSecret endpoints, which make and seal the signing secret inside the replay and answer it once, outside it.
+// Boundary: what endpoint-secrets.action declares and nothing the rest of the webhooks module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { coded, guard } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
-import { endpointUrlProblem, newSigningSecret, normalizeEvents } from "./domain";
-import { WebhookEndpointRow } from "./entities";
-import { authorize, endpointWire, loadEndpoint, rootPathOf, validDescription } from "./handlers";
-import { getOrm } from "./orm";
-import { keyring } from "./secrets";
-import type { CreateEndpointRequest, EndpointWithSecret } from "./wire";
+import { coded, guard } from "../../../../../../lib/errors";
+import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { recordAudit } from "../../../../audit-publish";
+import { idempotencyStore } from "../../../../cache";
+import { endpointUrlProblem, newSigningSecret, normalizeEvents } from "../../../../domain";
+import { WebhookEndpointRow } from "../../../../entities";
+import {
+  authorize,
+  endpointWire,
+  loadEndpoint,
+  rootPathOf,
+  validDescription,
+} from "../services/webhook-handlers.service";
+import { getOrm } from "../../../../orm";
+import { keyring } from "../services/secrets.service";
+import type { CreateEndpointRequest, EndpointWithSecret } from "../../../../wire";
 
 /*
  * `POST /webhooks/endpoints` and `POST /webhooks/endpoints/:id/rotate-secret`, written by hand

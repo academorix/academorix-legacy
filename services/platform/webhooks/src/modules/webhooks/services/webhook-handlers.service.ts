@@ -1,24 +1,34 @@
+// Academorix file contract:
+// Purpose: Holds the handler, prepare and finish functions of the six generated endpoints (catalog, endpoint list and update, send test, delivery list and replay) with the academy-root permission rule, id checks and wire mapping.
+// Boundary: what webhook-handlers.service declares and nothing the rest of the webhooks module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 
-import type { AuthData } from "../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../lib/authz";
-import { coded } from "../../lib/errors";
-import type { ActionContext, ActionResult, Caller, Em } from "../../lib/kit/action";
-import { fanOut, queue } from "./dispatch";
-import { endpointUrlProblem, normalizeEvents, WEBHOOK_EVENTS, type DeliveryStatus } from "./domain";
+import type { AuthData } from "../../../../../../lib/auth-data";
+import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
+import { coded } from "../../../../../../lib/errors";
+import type { ActionContext, ActionResult, Caller, Em } from "../../../../../../lib/kit/action";
+import { fanOut, queue } from "../../../../dispatch";
+import {
+  endpointUrlProblem,
+  normalizeEvents,
+  WEBHOOK_EVENTS,
+  type DeliveryStatus,
+} from "../../../../domain";
 import {
   WebhookDeliveryRow,
   WebhookEndpointRow,
   type WebhookDeliveryEntity,
   type WebhookEndpointEntity,
-} from "./entities";
+} from "../../../../entities";
 import type {
   CatalogResponse,
   ListDeliveriesRequest,
   UpdateEndpointRequest,
   WebhookDeliveryWire,
   WebhookEndpointWire,
-} from "./wire";
+} from "../../../../wire";
 
 /*
  * Settings → Integrations → Webhooks (BL 20.29, ADR 0022). Tenant from AuthData only; viewing

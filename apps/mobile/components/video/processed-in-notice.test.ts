@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { processedAbroad, processedAbroadOf } from "@academorix/api";
-import { createI18n } from "@academorix/i18n";
+import { createI18n, isolateAs, unwrapIsolate } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
 import { describe, expect, it } from "vitest";
 
@@ -114,11 +114,12 @@ describe("the disclosure's words", () => {
   ];
   /*
    * CTO ruling (b), 28 Nov 2026: ACA-2125 stays the one rule for hosting claims in unreviewed
-   * languages. A line that names Doha is translated only in en, ar and ru (the reviewed catalogues);
-   * the twelve newer catalogues carry no copy of it and fall back to the English line
+   * languages. A line that names Doha is translated only in en and ar (the catalogues with a native
+   * review recorded; Russian lost its review on the CTO ruling of 29 Nov 2026, fail closed); the
+   * thirteen other catalogues carry no copy of it and fall back to the English line
    * (data-hosting-claims.test.ts). The titles name no place, so they stay translated.
    */
-  const REVIEWED: readonly AcademorixLocale[] = ["ar", "ru"];
+  const REVIEWED: readonly AcademorixLocale[] = ["ar"];
   const NEWER: readonly AcademorixLocale[] = [
     "bn",
     "de",
@@ -129,20 +130,26 @@ describe("the disclosure's words", () => {
     "hi",
     "ml",
     "pt-BR",
+    "ru",
     "tr",
     "ur",
     "zh-Hans",
   ];
   const BODY = "mobile.video.processedIn.body";
   /** What a reader of `lang` sees for `key`: the phone's translator, English as the fallback. */
-  const shown = (lang: AcademorixLocale, key: string) =>
+  const translate = (lang: AcademorixLocale, key: string) =>
     createI18n({
       locales: ACADEMORIX_LOCALES,
       catalogs: { en: catalogue("en"), [lang]: catalogue(lang) },
       locale: lang,
     }).t(key);
+  /**
+   * The words the reader sees. An English fallback inside a right-to-left page comes back isolated
+   * left-to-right (LRI … PDI); the words are the text inside.
+   */
+  const shown = (lang: AcademorixLocale, key: string) => unwrapIsolate(translate(lang, key));
 
-  it("are in English, and translated in ar and ru (titles and body)", () => {
+  it("are in English, and translated in ar (titles and body)", () => {
     const en = catalogue("en");
     expect(en["mobile.video.processedIn.eu"]).toBe("Analysed on secure servers in the EU");
     expect(en["mobile.video.processedIn.us"]).toBe("Analysed on secure servers in the US");
@@ -157,7 +164,7 @@ describe("the disclosure's words", () => {
 
   it("titles stay translated in the full newer catalogues (they name no place)", () => {
     const en = catalogue("en");
-    for (const lang of ["fr", "es", "pt-BR"]) {
+    for (const lang of ["fr", "es", "pt-BR", "ru"]) {
       const c = catalogue(lang);
       for (const k of ["mobile.video.processedIn.eu", "mobile.video.processedIn.us"]) {
         expect(c[k], `${lang}: ${k}`).toBeTruthy();
@@ -166,7 +173,7 @@ describe("the disclosure's words", () => {
     }
   });
 
-  it("say the video stays stored in Qatar (Doha) in en, ar and ru, never a vague region word (CTO 28 Nov)", () => {
+  it("say the video stays stored in Qatar (Doha) in en and ar, never a vague region word (CTO 28 Nov)", () => {
     const en = catalogue("en");
     expect(en[BODY]).toMatch(/stays stored in Qatar \(Doha\)/);
     for (const lang of ["en", ...REVIEWED]) {
@@ -176,11 +183,15 @@ describe("the disclosure's words", () => {
     }
   });
 
-  it("the twelve newer catalogues carry no body: they fall back to English (ACA-2125)", () => {
+  it("the thirteen other catalogues carry no body: they fall back to English (ACA-2125)", () => {
     const en = catalogue("en");
     for (const lang of NEWER) {
       expect(BODY in catalogue(lang), `${lang}: ${BODY} falls back to English`).toBe(false);
       expect(shown(lang, BODY), `${lang}: reads the English body`).toBe(en[BODY]);
+      // Inside a right-to-left page the English is isolated left-to-right.
+      const english = en[BODY] ?? "";
+      const rtl = ACADEMORIX_LOCALES.get(lang).dir === "rtl";
+      expect(translate(lang, BODY), lang).toBe(rtl ? isolateAs(english, "ltr") : english);
     }
   });
 

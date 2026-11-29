@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import config from "../../readiness.config.json";
-import { badgeViolations, readiness, type ReadinessConfig } from "./readiness";
+import { badgeViolations, readiness, RTL, type ReadinessConfig } from "./readiness";
 import type { Row } from "./tracker";
 
 const row = (key: string, status: Row["status"]): Row => ({
@@ -48,5 +48,17 @@ describe("readiness", () => {
     expect(config.beta).toHaveLength(13);
     expect(config.beta).not.toContain("en");
     expect(config.beta).not.toContain("ar");
+  });
+
+  it("queues Persian for the next RTL visual sweep, dated, and only right-to-left languages not yet checked", () => {
+    const queue = config.rtlSweepNext;
+    expect(queue.map((s) => s.lang)).toContain("fa");
+    for (const s of queue) {
+      expect(RTL, s.lang).toContain(s.lang);
+      expect(config.rtlChecked, s.lang).not.toContain(s.lang);
+      expect(s.added, s.lang).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(s.note.length, s.lang).toBeGreaterThan(20);
+    }
+    expect(queue.find((s) => s.lang === "fa")?.added).toBe("2026-11-29");
   });
 });

@@ -27,6 +27,11 @@
       "types": "./dist/src/web/index.d.mts",
       "default": "./dist/src/web/index.mjs"
     },
+    "./web/fallback": {
+      "academorix-source": "./src/web/fallback.tsx",
+      "types": "./dist/src/web/fallback.d.mts",
+      "default": "./dist/src/web/fallback.mjs"
+    },
     "./check": {
       "academorix-source": "./src/check/check.ts",
       "types": "./dist/src/check/check.d.mts",

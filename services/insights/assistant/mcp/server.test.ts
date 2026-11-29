@@ -2,8 +2,15 @@ import {
   AI_CONNECTOR_SCOPES,
   AI_CONNECTOR_TOOL_SCOPE,
   AI_NOTICE_VERSION,
+  cardDataWithin,
+  isMcpCard,
+  MCP_APP_MIME_TYPE,
+  MCP_CARD_KINDS,
+  MCP_CARD_RESULT_META,
+  MCP_CARD_URI,
+  recordIdsIn,
 } from "@academorix/domain";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ai, safety, scheduling } from "~encore/clients";
 
 import type { AuditInput } from "../../../lib/audit";
@@ -17,6 +24,7 @@ import type { OAuthIntrospection } from "../../../platform/identity/oauth/grants
 import { UNKNOWN_HANDLE } from "../agent/turn";
 import { pressConfirmation } from "../confirmations";
 import { ARGUMENT_REFUSED, noTokenPassthrough } from "../security/deputy-rules";
+import { RESOURCE_NOT_FOUND } from "./apps/resources";
 import { BILLING_TOOL_SCOPE, MCP_TOOLS } from "./billing-tools";
 import { MCP_AGENT_TOOL_SCOPE, MCP_NEVER_TOOLS } from "./catalogue";
 import { mcpEndpointDeps, serveMcp, serveMetadata, type McpHttpResponse } from "./endpoint";
@@ -645,5 +653,146 @@ describe("prompts and instructions", () => {
     grant = live(A.coach, AI_CONNECTOR_SCOPES);
     const listed = names(resultOf(await rpc("prompts/list")), "prompts");
     expect(listed).not.toContain("explain_my_bill");
+  });
+});
+
+describe("MCP Apps cards (ACA-2727)", () => {
+  const realApps = mcpServerDeps.appsOn;
+  afterEach(() => {
+    mcpServerDeps.appsOn = realApps;
+  });
+
+  const toolsOf = (r: Record<string, unknown>): Record<string, unknown>[] =>
+    Array.isArray(r.tools) ? r.tools.filter(isRecord) : [];
+
+  const cardUri = (t: Record<string, unknown> | undefined): unknown =>
+    isRecord(t?._meta) && isRecord(t._meta.ui) ? t._meta.ui.resourceUri : undefined;
+
+  async function carded(name: string, args: Record<string, unknown>) {
+    const r = resultOf(await rpc("tools/call", { name, arguments: args }));
+    const content = Array.isArray(r.content)
+      ? r.content.filter(isRecord).map((c) => ({ type: String(c.type), text: String(c.text) }))
+      : [];
+    const source = { content, structuredContent: r.structuredContent };
+    const card = isRecord(r._meta) ? r._meta[MCP_CARD_RESULT_META] : undefined;
+    return { r, source, card };
+  }
+
+  it("is off unless the academy switched it on: the real flag answers no for academy A", async () => {
+    expect(await realApps(caller(A.guardian))).toBe(false);
+  });
+
+  it("off: no tool names a card, no resources, a read is not found, no result carries a card", async () => {
+    mcpServerDeps.appsOn = async () => false;
+    const init = resultOf(await rpc("initialize", { protocolVersion: "2025-11-25" }));
+    expect(init.capabilities).toEqual({
+      tools: { listChanged: false },
+      prompts: { listChanged: false },
+    });
+    expect(toolsOf(resultOf(await rpc("tools/list"))).every((t) => t._meta === undefined)).toBe(
+      true,
+    );
+    expect(resultOf(await rpc("resources/list")).resources).toEqual([]);
+    expect(errorOf(await rpc("resources/read", { uri: "ui://academorix/table" })).code).toBe(
+      RESOURCE_NOT_FOUND,
+    );
+    const { r } = await carded("child_balances", {});
+    expect(r._meta).toBeUndefined();
+  });
+
+  it("on: resources are advertised, the opted-in tools and every write name their card", async () => {
+    mcpServerDeps.appsOn = async () => true;
+    const init = resultOf(await rpc("initialize", { protocolVersion: "2025-11-25" }));
+    expect(init.capabilities).toMatchObject({ resources: { listChanged: false } });
+    const tools = toolsOf(resultOf(await rpc("tools/list")));
+    const byName = (name: string) => tools.find((t) => t.name === name);
+    expect(cardUri(byName("child_balances"))).toBe("ui://academorix/table");
+    expect(cardUri(byName("explain_charges"))).toBe("ui://academorix/table");
+    expect(cardUri(byName("book_session"))).toBe("ui://academorix/approval");
+    expect(cardUri(byName("cancel_booking"))).toBe("ui://academorix/approval");
+    expect(cardUri(byName("booking_quote"))).toBeUndefined();
+    // The card can call no tool: every card tool is visible to the model only.
+    const visibility = tools.flatMap((t) =>
+      isRecord(t._meta) && isRecord(t._meta.ui) ? [JSON.stringify(t._meta.ui.visibility)] : [],
+    );
+    expect(visibility.length).toBeGreaterThan(0);
+    expect(new Set(visibility)).toEqual(new Set(['["model"]']));
+  });
+
+  it("on: the four cards are listed and read as the data-free bundles", async () => {
+    mcpServerDeps.appsOn = async () => true;
+    const list = resultOf(await rpc("resources/list")).resources;
+    expect(
+      Array.isArray(list) ? list.map((x: unknown) => (isRecord(x) ? x.uri : null)) : [],
+    ).toEqual(MCP_CARD_KINDS.map((k) => MCP_CARD_URI[k]));
+    const read = resultOf(await rpc("resources/read", { uri: "ui://academorix/table" }));
+    const first: unknown = Array.isArray(read.contents) ? read.contents[0] : undefined;
+    expect(isRecord(first) && first.mimeType).toBe(MCP_APP_MIME_TYPE);
+    const html = isRecord(first) ? String(first.text) : "";
+    expect(html.startsWith("<!doctype html>")).toBe(true);
+    expect(html).toContain("connect-src 'none'");
+    expect(html).not.toContain(A.tenantId);
+    expect(errorOf(await rpc("resources/read", { uri: "ui://academorix/../secrets" })).code).toBe(
+      RESOURCE_NOT_FOUND,
+    );
+    expect(resultOf(await rpc("resources/templates/list")).resourceTemplates).toEqual([]);
+  });
+
+  it("on: a read's card is built from that result alone, with no record id", async () => {
+    mcpServerDeps.appsOn = async () => true;
+    const { source, card } = await carded("child_balances", {});
+    expect(isMcpCard(card)).toBe(true);
+    if (!isMcpCard(card)) return;
+    expect(card.kind).toBe("table");
+    expect(cardDataWithin(card, source)).toBe(true);
+    expect(recordIdsIn(card)).toEqual([]);
+    expect(JSON.stringify(card)).not.toContain(String(A.u10.athletes[0]));
+  });
+
+  it("on: a write's card previews only, never carries the token, and approves nothing", async () => {
+    mcpServerDeps.appsOn = async () => true;
+    const later = await bookable(A, 9);
+    const args = { sessionId: later, athleteId: A.u10.athletes[0] };
+    const first = await carded("book_session", args);
+    expect(isMcpCard(first.card) && first.card.kind === "approval" && first.card.state).toBe(
+      "waiting",
+    );
+    const token = first.r.structuredContent;
+    const t = isRecord(token) ? String(token.confirmationToken) : "";
+    expect(t).not.toBe("");
+    expect(JSON.stringify(first.card)).not.toContain(t);
+    expect(recordIdsIn(first.card)).toEqual([]);
+    // Drawing the card is not the person's press: the same call is still only a preview.
+    const again = await carded("book_session", { ...args, confirmationToken: t });
+    expect(isMcpCard(again.card) && again.card.kind === "approval" && again.card.state).toBe(
+      "waiting",
+    );
+    expect(
+      (await scheduling.sessionBookings({ id: later }, { authData: A.guardian })).bookings,
+    ).toHaveLength(0);
+    // After the press in Academorix the card says done and names no booking.
+    expect(await pressConfirmation(caller(A.guardian), t, "in_app_press")).toBe(true);
+    const done = await carded("book_session", { ...args, confirmationToken: t });
+    expect(done.card).toEqual({ kind: "approval", state: "done", title: null, lines: [] });
+  });
+
+  it("tenant isolation: B's grant gets a card of B's result only, never A's records", async () => {
+    mcpServerDeps.appsOn = async () => true;
+    grant = live(B.guardian, AI_CONNECTOR_SCOPES, "oag_test_b");
+    const b = await carded("child_balances", {});
+    expect(isMcpCard(b.card)).toBe(true);
+    if (!isMcpCard(b.card)) return;
+    expect(cardDataWithin(b.card, b.source)).toBe(true);
+    const text = JSON.stringify(b.r);
+    expect(text).not.toContain(String(A.u10.athletes[0]));
+    expect(text).not.toContain(A.tenantId);
+  });
+
+  it("a refused call carries no card", async () => {
+    mcpServerDeps.appsOn = async () => true;
+    grant = live(A.guardian, ["schedule.read"]);
+    const r = await rpc("tools/call", { name: "child_balances", arguments: {} });
+    expect(r.status).toBe(403);
+    expect(r.body).not.toContain(MCP_CARD_RESULT_META);
   });
 });

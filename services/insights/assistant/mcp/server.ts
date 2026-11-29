@@ -1,5 +1,5 @@
 import type { AiPermissionId } from "@academorix/domain";
-import { ai } from "~encore/clients";
+import { ai, config } from "~encore/clients";
 
 import type { AuditInput } from "../../../lib/audit";
 import type { AuthData } from "../../../lib/auth-data";
@@ -19,6 +19,14 @@ import {
   type McpToolDef,
   type VisibilityFacts,
 } from "./catalogue";
+import {
+  cardResources,
+  MCP_APPS_FLAG,
+  readCardResource,
+  RESOURCE_NOT_FOUND,
+  withCard,
+  withCardModel,
+} from "./apps/resources";
 import { renderPrompt, serverInstructions, visiblePrompts } from "./prompts";
 import {
   assertNoCursor,
@@ -62,6 +70,10 @@ import { academyToolPolicy } from "./tool-policy";
  * Every call that reaches a tool is audited with the tool name and the grant only, never an
  * argument or a result. `prompts/list` / `prompts/get` serve the playbooks the caller can run, and
  * `initialize` the instructions for their tools.
+ *
+ * With `ai.mcp.apps` on for the academy (ACA-2727, apps/resources.ts) the tools that opt in name a
+ * card (MCP Apps `ui://` resource) in `tools/list`, their results carry the card model in `_meta`,
+ * and `resources/list` / `resources/read` serve the four cards; off, none of that is there.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -94,6 +106,14 @@ export const mcpServerDeps = {
     (await aiPermissionsFor(a))?.allowed ?? null,
   policy: (tenantId: string): Promise<AcademyToolPolicy | null> => academyToolPolicy(tenantId),
   agentTools: (a: Caller): Promise<AgentMcpTool[]> => agentToolsFor(a),
+  /** `ai.mcp.apps` for the caller's academy; anything but a clear yes is off. */
+  appsOn: async (a: Caller): Promise<boolean> => {
+    try {
+      return (await config.capabilityFlag({ key: MCP_APPS_FLAG }, { authData: a })).on === true;
+    } catch {
+      return false;
+    }
+  },
   audit: (a: Caller, input: AuditInput): Promise<void> => recordAudit(a, a.tenantID, input),
 };
 
@@ -184,10 +204,13 @@ async function callTool(
     ]),
   );
   const agentTool = reg.agent.get(name);
+  // ACA-2727: with the cards on, the result carries its card model (built from the result alone).
+  const carded = async (r: ToolResult): Promise<McpAnswer> =>
+    result((await mcpServerDeps.appsOn(s.a)) ? withCardModel(name, def.kind, r) : r);
   try {
-    if (isBillingTool(name)) return result(await callBillingTool(s.a, name, args));
+    if (isBillingTool(name)) return carded(await callBillingTool(s.a, name, args));
     if (agentTool)
-      return result(
+      return carded(
         await callAgentTool(s.a, { tenant: s.a.tenantID, grant: s.grantId }, agentTool, args),
       );
   } catch (e) {
@@ -222,24 +245,44 @@ export async function handleOAuthMcp(s: OAuthSession, msg: RpcRequest): Promise<
       case "ping":
         return ok({});
       case "initialize": {
-        const reg = await registryFor(s);
+        const [reg, apps] = await Promise.all([registryFor(s), mcpServerDeps.appsOn(s.a)]);
         const visible = visibleTools(reg.all, reg.facts);
         return ok({
           protocolVersion: negotiateVersion(msg.params?.protocolVersion),
-          capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
+          capabilities: {
+            tools: { listChanged: false },
+            prompts: { listChanged: false },
+            ...(apps ? { resources: { listChanged: false } } : {}),
+          },
           serverInfo: { name: SERVER_NAME, title: "Academorix", version: SERVER_VERSION },
           instructions: serverInstructions(visible),
         });
       }
       case "tools/list": {
         assertNoCursor(msg.params);
-        const reg = await registryFor(s);
-        return ok({ tools: visibleTools(reg.all, reg.facts).map(listing) });
+        const [reg, apps] = await Promise.all([registryFor(s), mcpServerDeps.appsOn(s.a)]);
+        const tools = visibleTools(reg.all, reg.facts);
+        return ok({
+          tools: tools.map((t) => (apps ? withCard(listing(t), t.kind) : listing(t))),
+        });
       }
       case "tools/call": {
         const reg = await registryFor(s);
         const answer = await callTool(s, reg, id, msg.params);
         return notification ? { response: null } : answer;
+      }
+      case "resources/list": {
+        assertNoCursor(msg.params);
+        return ok({ resources: (await mcpServerDeps.appsOn(s.a)) ? cardResources() : [] });
+      }
+      case "resources/templates/list": {
+        assertNoCursor(msg.params);
+        return ok({ resourceTemplates: [] });
+      }
+      case "resources/read": {
+        if (!(await mcpServerDeps.appsOn(s.a)))
+          throw new RpcError(RESOURCE_NOT_FOUND, "Resource not found");
+        return ok(readCardResource(msg.params?.uri));
       }
       case "prompts/list": {
         assertNoCursor(msg.params);

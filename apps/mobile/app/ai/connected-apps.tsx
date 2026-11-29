@@ -40,7 +40,8 @@ import { useToast } from "@/lib/toast";
  *
  * What it may do, when access ends and when it was last used come from the server. Revoke asks with
  * the native destructive confirm; the app stops working at once (an OAuth grant takes every token
- * with it). Where the older consent is off, the code list answers not_found and is simply empty.
+ * with it). Where neither the older consent nor OAuth is on, the code list answers not_found and is
+ * simply empty (with OAuth on it stays listed while a kept code can still work, so it can be revoked).
  */
 
 const C = "mobile.ai.connectors";
@@ -53,7 +54,7 @@ export default function ConnectedAppsSheet() {
   const oauth = useOAuthGrants(true);
   const tokens = useConnectorGrants(true);
   const online = useIsOnline();
-  // The older consent switched off answers not_found: no pasted-code grants, nothing failed.
+  // Neither the older consent nor OAuth on answers not_found: no pasted-code grants, nothing failed.
   const tokensOff = tokens.isError && errorKind(tokens.error, online) === "notFound";
   const tokensRead = tokens.data !== undefined || tokensOff;
   const apps = connectedApps(oauth.data?.grants ?? [], tokens.data?.grants ?? []);

@@ -57,3 +57,13 @@ export function legacyMcpPath(f: LegacyPathFacts): LegacyPathVerdict {
 
 /** Whether `POST /assistant/connectors/grants` may mint a pasted token. */
 export const mayMintPastedToken = (f: Pick<LegacyPathFacts, "retired">): boolean => !f.retired;
+
+/**
+ * Whether Connected apps may list and revoke the caller's pasted-token grants
+ * (`GET` and `DELETE /assistant/connectors/grants`): wherever a kept token can still work. That is
+ * the consent on, or the token retired: with OAuth on and the consent off, an old token still
+ * reaches the tools through its live grant (`legacyMcpPath`), so the person must still see and
+ * revoke it. Consent and minting stay behind the consent (and minting behind `mayMintPastedToken`).
+ */
+export const mayManageGrants = (f: Pick<LegacyPathFacts, "retired" | "consentOn">): boolean =>
+  needsGrant(f);

@@ -24,7 +24,7 @@ import { oauthDiscoveryOn } from "../../platform/identity/oauth/config";
 import { profileOf } from "./agent/profile";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { mayMintPastedToken, PASTED_TOKEN_RETIRED } from "./connectors/retirement";
+import { mayManageGrants, mayMintPastedToken, PASTED_TOKEN_RETIRED } from "./connectors/retirement";
 import { AssistantConnectorGrantRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
@@ -45,6 +45,9 @@ import { aiRoleExcluded } from "./role-rule";
  *                                                        refused where the pasted token is retired
  *   GET    /assistant/connectors/grants                  Connected apps: the caller's live grants
  *   DELETE /assistant/connectors/grants/:id              Revoke (the caller's own grant only)
+ *
+ * List and revoke stay open where the pasted token is retired even with the consent off: a kept
+ * token still works there through its live grant, so the person can always see and revoke it.
  *
  * The pasted token is retired where OAuth is on for the academy (ACA-2726,
  * connectors/retirement.ts): no new token is minted (the app's sheet is the OAuth consent screen),
@@ -136,6 +139,19 @@ export async function pastedTokenRetired(a: AuthData): Promise<boolean> {
 async function assertOpen(a: AuthData): Promise<void> {
   if (!(await connectorsOn(a)) || aiRoleExcluded(a.grants) || (await callerIsMinorAthlete()))
     throw coded.notFound("assistant_not_found", "not found");
+}
+
+/**
+ * Connected apps' list and revoke: open wherever a kept token can still work, the consent on OR
+ * the pasted token retired (`mayManageGrants`). With OAuth on and the consent off an old token
+ * still reaches the tools through its live grant (mcp/legacy.ts), so the person must still see and
+ * revoke it. The role and minor checks stay; consent and minting stay behind `assertOpen`.
+ */
+async function assertManageOpen(a: AuthData): Promise<void> {
+  if (aiRoleExcluded(a.grants) || (await callerIsMinorAthlete()))
+    throw coded.notFound("assistant_not_found", "not found");
+  const facts = { consentOn: await connectorsOn(a), retired: await pastedTokenRetired(a) };
+  if (!mayManageGrants(facts)) throw coded.notFound("assistant_not_found", "not found");
 }
 
 const scopePath = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
@@ -287,7 +303,7 @@ export const connectorGrants = api(
   async (): Promise<{ grants: ConnectorGrantWire[] }> =>
     guard(async () => {
       const a = tenantCaller() as Caller;
-      await assertOpen(a);
+      await assertManageOpen(a);
       const rows = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
         em.find(
           AssistantConnectorGrantRow,
@@ -304,7 +320,7 @@ export const revokeConnectorGrant = api(
   async (req: { id: string }): Promise<{ grant: ConnectorGrantWire }> =>
     guard(async () => {
       const a = tenantCaller() as Caller;
-      await assertOpen(a);
+      await assertManageOpen(a);
       const now = new Date();
       const out = await withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => {
         // The caller's own grant only: another member's (or another academy's) is not_found.

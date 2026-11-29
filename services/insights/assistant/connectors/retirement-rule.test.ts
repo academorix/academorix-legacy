@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { legacyMcpPath, mayMintPastedToken, needsGrant, PASTED_TOKEN_RETIRED } from "./retirement";
+import {
+  legacyMcpPath,
+  mayManageGrants,
+  mayMintPastedToken,
+  needsGrant,
+  PASTED_TOKEN_RETIRED,
+} from "./retirement";
 
 /*
  * The pasted connector token's retirement (ACA-2726), as a pure rule: where OAuth is on, no new
@@ -54,7 +60,7 @@ describe("legacyMcpPath", () => {
   });
 });
 
-describe("needsGrant and mayMintPastedToken", () => {
+describe("needsGrant, mayMintPastedToken and mayManageGrants", () => {
   it("the grant is looked up only where OAuth or the consent is on", () => {
     expect(needsGrant({ retired: false, consentOn: false })).toBe(false);
     expect(needsGrant({ retired: true, consentOn: false })).toBe(true);
@@ -64,6 +70,21 @@ describe("needsGrant and mayMintPastedToken", () => {
   it("no pasted token is minted once OAuth is on; before that, as today", () => {
     expect(mayMintPastedToken({ retired: true })).toBe(false);
     expect(mayMintPastedToken({ retired: false })).toBe(true);
+  });
+
+  it("Connected apps lists and revokes wherever a kept token can still work", () => {
+    expect(mayManageGrants({ retired: false, consentOn: false })).toBe(false);
+    expect(mayManageGrants({ retired: false, consentOn: true })).toBe(true);
+    expect(mayManageGrants({ retired: true, consentOn: true })).toBe(true);
+    // OAuth on, consent off: an old token still works through its grant, so it stays revocable.
+    expect(mayManageGrants({ retired: true, consentOn: false })).toBe(true);
+    // Every state where a grant's token reaches the tools is one where the person can revoke it.
+    for (const retired of [true, false])
+      for (const consentOn of [true, false]) {
+        const p = legacyMcpPath({ retired, consentOn, grant: true });
+        const viaGrant = p.ok && p.via === "grant";
+        expect(mayManageGrants({ retired, consentOn })).toBe(viaGrant);
+      }
   });
 
   it("the refusal has one stable code", () =>

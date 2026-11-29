@@ -421,11 +421,11 @@ export function cssRefs(text) {
 /**
  * Replaces exact path tokens in a text. `pairs` are `[old, new]` repo- or app-relative paths with an extension; a token
  * is not part of a longer path (`old` followed by a word character, `/` or `.ext` does not match). When `appName` is
- * given the tokens are app-relative and may follow `./`, `../` or `apps/<appName>/` only; with `relative` false (a file that
+ * given the tokens are app-relative and may follow `./`, `../` or `apps/<appName>/` only; with `viaRelative` false (a file that
  * moved, whose relative paths the path passes already mapped) they may follow `apps/<appName>/` only. A token written
  * root-absolute right after a quote (`"/src/lib/x.ts"`, a Vite URL) is mapped too.
  */
-export function replacePathTokens(text, pairs, appName, relative = true) {
+export function replacePathTokens(text, pairs, appName, viaRelative = true) {
   let out = text;
   let count = 0;
   for (const [from, to] of pairs) {
@@ -434,10 +434,10 @@ export function replacePathTokens(text, pairs, appName, relative = true) {
     out = out.replace(re, (match, offset, whole) => {
       if (appName !== undefined && whole[offset - 1] === "/") {
         const before = whole.slice(Math.max(0, offset - 200), offset);
-        const viaRelative = relative && /(?:^|[^\w.-])(?:\.\.?\/)+$/.test(before);
+        const afterRelative = viaRelative && /(?:^|[^\w.-])(?:\.\.?\/)+$/.test(before);
         // root-absolute, as Vite names a module of the app: `"/src/lib/x.ts"`
         const rootAbsolute = /["'`(]\/$/.test(before);
-        if (!viaRelative && !rootAbsolute && !before.endsWith(`apps/${appName}/`)) return match;
+        if (!afterRelative && !rootAbsolute && !before.endsWith(`apps/${appName}/`)) return match;
       }
       count += 1;
       return to;

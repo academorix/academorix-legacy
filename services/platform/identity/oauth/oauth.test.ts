@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
-import { AI_CONNECTOR_SCOPES } from "@academorix/domain";
+import { AI_CONNECTOR_AREA_SCOPES } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, identity, tenancy } from "~encore/clients";
 
@@ -19,7 +19,7 @@ import { oauthIssuer, oauthResources } from "./config";
 import { introspectToken, revokeOwnGrant } from "./grants";
 import { tokenHash } from "./rules";
 import { grantStanding, oauthDeps } from "./standing";
-import { createGrant, getGrant, purgeEnded } from "./store";
+import { createGrant, getGrant, grantsOfUser, purgeEnded } from "./store";
 import { metadataAnswer, registerAnswer, revokeAnswer, tokenAnswer } from "./token";
 
 /*
@@ -32,7 +32,8 @@ import { metadataAnswer, registerAnswer, revokeAnswer, tokenAnswer } from "./tok
  * cross-tenant token; tenant isolation of the grants; the refusals (switch off, grant revoked,
  * scope missing, region unknown, consent missing); self-approval (no bearer, API key, support
  * session or request parameter can approve); the safety-line denylist (a forbidden scope is never
- * offered or granted); registration and client authentication.
+ * offered or granted); registration and client authentication. ACA-2716: area scopes only, and
+ * introspection answers the overlap of the four layers (a scope out of force is dropped at once).
  */
 
 const password = randomBytes(18).toString("base64url");
@@ -60,7 +61,8 @@ afterEach(() => {
 /** The assistant's offer and the academy AI switch, as a connected guardian would see them. */
 function assistantOpen() {
   oauthDeps.aiOn = async () => true;
-  oauthDeps.offeredScopes = async () => AI_CONNECTOR_SCOPES;
+  oauthDeps.offeredScopes = async () => AI_CONNECTOR_AREA_SCOPES;
+  oauthDeps.scopesInEffect = async () => AI_CONNECTOR_AREA_SCOPES;
 }
 
 /** The client's metadata document, served from memory (no network in tests). */
@@ -89,7 +91,7 @@ function authorizeQuery(over: Record<string, string | null> = {}, challenge = pk
     code_challenge: challenge,
     code_challenge_method: "S256",
     state: randomBytes(8).toString("hex"),
-    scope: "billing.read bookings.with_confirmation",
+    scope: "family.read family.book",
     resource: oauthResources(envConfig())[0] ?? "",
   };
   const u = new URLSearchParams();
@@ -171,13 +173,17 @@ async function browser(token: string): Promise<AuthData> {
 async function allow(
   a: AuthData,
   p = pkce(),
-  scopes = ["billing.read"],
+  scopes = ["family.read"],
   over: Record<string, string | null> = {},
 ) {
   const query = authorizeQuery(over, p.challenge);
   const view = await oauthConsentFor(a, query, PAGE());
   expect(view.outcome).toBe("consent");
-  const { redirectUrl } = await oauthDecisionFor(a, { query, allow: true, scopes }, PAGE());
+  const { redirectUrl } = await oauthDecisionFor(
+    a,
+    { query, allow: true, scopes, academyId: view.academy?.id ?? "" },
+    PAGE(),
+  );
   const back = new URL(redirectUrl);
   expect(back.origin + back.pathname).toBe(REDIRECT);
   expect(back.searchParams.get("state")).toBe(new URLSearchParams(query).get("state"));
@@ -244,7 +250,7 @@ describe("the whole flow", () => {
         device: false,
       },
       academy: { id: tA },
-      scopes: ["billing.read", "bookings.with_confirmation"],
+      scopes: ["family.read", "family.book"],
       expiresInDays: 90,
       replaces: false,
     });
@@ -256,7 +262,7 @@ describe("the whole flow", () => {
       active: true,
       tenantId: tA,
       userId: p.userId,
-      scopes: ["billing.read"],
+      scopes: ["family.read"],
     });
     expect(seen.authData?.tenantID).toBe(tA);
     expect(seen.authData?.sessionID).toBeNull();
@@ -340,7 +346,7 @@ describe("PKCE downgrade", () => {
     expect(new URL(view.redirectUrl ?? "").searchParams.get("error")).toBe("invalid_request");
     const d = await oauthDecisionFor(
       a,
-      { query: authorizeQuery(over), allow: true, scopes: ["billing.read"] },
+      { query: authorizeQuery(over), allow: true, scopes: ["family.read"], academyId: tA },
       PAGE(),
     );
     expect(new URL(d.redirectUrl).searchParams.get("code")).toBeNull();
@@ -483,7 +489,7 @@ describe("cross-tenant token", () => {
       userUuid: p.uuid,
       tenantId: tB,
       clientId: CLIENT_DOC,
-      scopes: ["billing.read"],
+      scopes: ["family.read"],
       resource: resource(),
       expiresAt: new Date(now.getTime() + 86_400_000),
       now,
@@ -508,7 +514,7 @@ describe("cross-tenant token", () => {
     const p = await person("oa-cross3", [tA, tB]);
     const a = await browser(p.token);
     const pk = pkce();
-    const { code, verifier } = await allow(a, pk, ["billing.read"], {
+    const { code, verifier } = await allow(a, pk, ["family.read"], {
       tenant: tB,
       academy: tB,
       tenant_id: tB,
@@ -550,7 +556,11 @@ describe("refusals", () => {
     expect(await outcomeOf(oauthConsentFor(a, q, PAGE()))).toBe("identity_oauth_not_found");
     expect(
       await outcomeOf(
-        oauthDecisionFor(a, { query: q, allow: true, scopes: ["billing.read"] }, PAGE()),
+        oauthDecisionFor(
+          a,
+          { query: q, allow: true, scopes: ["family.read"], academyId: tA },
+          PAGE(),
+        ),
       ),
     ).toBe("identity_oauth_not_found");
     // Not even a caller check runs first: a bearer session gets the same answer.
@@ -581,7 +591,7 @@ describe("refusals", () => {
       await outcomeOf(
         oauthDecisionFor(
           a,
-          { query: authorizeQuery(), allow: true, scopes: ["billing.read"] },
+          { query: authorizeQuery(), allow: true, scopes: ["family.read"], academyId: tA },
           PAGE(),
         ),
       ),
@@ -628,17 +638,23 @@ describe("refusals", () => {
     const p = await person("oa-scope", [tA]);
     const a = await browser(p.token);
     const query = authorizeQuery();
-    expect(await outcomeOf(oauthDecisionFor(a, { query, allow: true, scopes: [] }, PAGE()))).toBe(
-      "identity_oauth_scope_missing",
-    );
     expect(
       await outcomeOf(
-        oauthDecisionFor(a, { query, allow: true, scopes: ["payments.pay"] }, PAGE()),
+        oauthDecisionFor(a, { query, allow: true, scopes: [], academyId: tA }, PAGE()),
+      ),
+    ).toBe("identity_oauth_scope_missing");
+    expect(
+      await outcomeOf(
+        oauthDecisionFor(
+          a,
+          { query, allow: true, scopes: ["payments.pay"], academyId: tA },
+          PAGE(),
+        ),
       ),
     ).toBe("identity_oauth_scope_missing");
     const t = await tokens(a);
     const grant = await getGrant((await introspectToken(t.access, resource())).grantId ?? "");
-    const s = await grantStanding(grant, new Date(), "bookings.with_confirmation");
+    const s = await grantStanding(grant, new Date(), "family.book");
     expect(s.ok ? "ok" : s.refusal).toBe("scope_missing");
   });
 
@@ -697,7 +713,11 @@ describe("self-approval: only the person's own press of Allow makes a grant", ()
     const q = authorizeQuery();
     expect(
       await outcomeOf(
-        oauthDecisionFor(asBearer, { query: q, allow: true, scopes: ["billing.read"] }, PAGE()),
+        oauthDecisionFor(
+          asBearer,
+          { query: q, allow: true, scopes: ["family.read"], academyId: tA },
+          PAGE(),
+        ),
       ),
     ).toBe("identity_oauth_browser_only");
     const asKey: AuthData = { ...(await browser(p.token)), method: "api_key" };
@@ -716,7 +736,11 @@ describe("self-approval: only the person's own press of Allow makes a grant", ()
     };
     expect(
       await outcomeOf(
-        oauthDecisionFor(inSupport, { query: q, allow: true, scopes: ["billing.read"] }, PAGE()),
+        oauthDecisionFor(
+          inSupport,
+          { query: q, allow: true, scopes: ["family.read"], academyId: tA },
+          PAGE(),
+        ),
       ),
     ).toBe("identity_not_available_in_support_session");
   });
@@ -730,7 +754,7 @@ describe("self-approval: only the person's own press of Allow makes a grant", ()
       await outcomeOf(
         oauthDecisionFor(
           a,
-          { query: authorizeQuery(), allow: true, scopes: ["billing.read"] },
+          { query: authorizeQuery(), allow: true, scopes: ["family.read"], academyId: tA },
           "https://evil.example",
         ),
       ),
@@ -752,10 +776,109 @@ describe("self-approval: only the person's own press of Allow makes a grant", ()
   });
 });
 
+describe("the four layers (ACA-2716)", () => {
+  it("introspection answers only the scopes in force for the member now, never more than granted", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-layers", [tA]);
+    const a = await browser(p.token);
+    const { code, verifier } = await allow(a, pkce(), ["family.read", "family.book"]);
+    const r = await exchange(code, verifier);
+    const access = str(bodyOf(r).access_token);
+    expect((await introspectToken(access, resource())).scopes).toEqual([
+      "family.read",
+      "family.book",
+    ]);
+    // The person's AI permissions went to Read only: the write scope stops at once.
+    oauthDeps.scopesInEffect = async () => ["family.read", "schedule.read"];
+    const narrowed = await introspectToken(access, resource());
+    expect(narrowed).toMatchObject({ active: true, scopes: ["family.read"] });
+    // A scope in force that the grant never held is never added.
+    expect(narrowed.scopes).not.toContain("schedule.read");
+    // The layers can't be read: nothing is in force.
+    oauthDeps.scopesInEffect = async () => {
+      throw new Error("assistant unavailable");
+    };
+    expect((await introspectToken(access, resource())).scopes).toEqual([]);
+  });
+
+  it("the staff switch off: a staff scope is no longer offered on the consent screen", async () => {
+    oauthDeps.aiOn = async () => true;
+    oauthDeps.offeredScopes = async () => ["schedule.read", "help.read"];
+    oauthDeps.scopesInEffect = async () => ["schedule.read", "help.read"];
+    serveClientDocument();
+    const p = await person("oa-staff-off", [tA]);
+    const a = await browser(p.token);
+    const query = authorizeQuery({ scope: "schedule.read attendance.write" });
+    const view = await oauthConsentFor(a, query, PAGE());
+    expect(view).toMatchObject({ outcome: "consent", scopes: ["schedule.read"] });
+    expect(
+      await outcomeOf(
+        oauthDecisionFor(
+          a,
+          { query, allow: true, scopes: ["attendance.write"], academyId: tA },
+          PAGE(),
+        ),
+      ),
+    ).toBe("identity_oauth_scope_missing");
+    // Only a staff scope asked for, and the switch is off: nothing to offer.
+    const closed = await oauthConsentFor(a, authorizeQuery({ scope: "attendance.write" }), PAGE());
+    expect(closed).toMatchObject({ outcome: "closed", closedReason: "not_offered" });
+  });
+
+  it("Allow binds the grant to the academy the screen showed; a switch in another tab refuses it", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-tab", [tA, tB]);
+    const a = await browser(p.token);
+    const query = authorizeQuery();
+    const shown = await oauthConsentFor(a, query, PAGE());
+    expect(shown.academy?.id).toBe(tA);
+    // Another tab moves the session to B after the screen showed A.
+    await identity.switchTenant({ idempotencyKey: idem(), tenantId: tB }, { authData: a });
+    const moved = await browser(p.token);
+    expect(moved.tenantID).toBe(tB);
+    const keep = ["family.read"];
+    expect(
+      await outcomeOf(
+        oauthDecisionFor(moved, { query, allow: true, scopes: keep, academyId: tA }, PAGE()),
+      ),
+    ).toBe("identity_oauth_academy_changed");
+    // No academy named at all is refused the same way: the press must confirm one.
+    expect(
+      await outcomeOf(oauthDecisionFor(moved, { query, allow: true, scopes: keep }, PAGE())),
+    ).toBe("identity_oauth_academy_changed");
+    expect(await grantsOfUser(p.uuid, new Date())).toEqual([]);
+    // Read again in B, Allow binds the grant to B alone; the academy id never chose it.
+    const again = await oauthConsentFor(moved, query, PAGE());
+    expect(again.academy?.id).toBe(tB);
+    const d = await oauthDecisionFor(
+      moved,
+      { query, allow: true, scopes: keep, academyId: tB },
+      PAGE(),
+    );
+    expect(new URL(d.redirectUrl).searchParams.get("code")).not.toBeNull();
+    expect((await grantsOfUser(p.uuid, new Date())).map((g) => g.tenantId)).toEqual([tB]);
+    // Cancel needs no academy: it makes nothing.
+    const cancel = await oauthDecisionFor(moved, { query, allow: false }, PAGE());
+    expect(new URL(cancel.redirectUrl).searchParams.get("error")).toBe("access_denied");
+  });
+
+  it("a v1 billing scope is never an OAuth scope", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-v1", [tA]);
+    const a = await browser(p.token);
+    const asked = await oauthConsentFor(a, authorizeQuery({ scope: "billing.read" }), PAGE());
+    expect(asked.outcome).toBe("redirect");
+    expect(new URL(asked.redirectUrl ?? "").searchParams.get("error")).toBe("invalid_scope");
+  });
+});
+
 describe("safety lines", () => {
   it("a forbidden scope is never offered or granted", async () => {
     oauthDeps.aiOn = async () => true;
-    oauthDeps.offeredScopes = async () => [...AI_CONNECTOR_SCOPES, "payments.pay"];
+    oauthDeps.offeredScopes = async () => [...AI_CONNECTOR_AREA_SCOPES, "payments.pay"];
     serveClientDocument();
     const p = await person("oa-safety", [tA]);
     const a = await browser(p.token);

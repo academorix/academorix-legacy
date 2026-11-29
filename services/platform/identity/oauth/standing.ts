@@ -42,15 +42,27 @@ export const oauthDeps = {
   /** The academy's own AI switch (DPIA C11: an outside assistant is Academorix AI). */
   aiOn: async (a: AuthData): Promise<boolean> => (await ai.availability({ authData: a })).on,
   /**
-   * The scopes the assistant offers this member for this client (the assistant decides who may
-   * connect what: personas, minors, its own switch; ACA-2716 widens it). Throws when it offers none.
+   * The area scopes the assistant offers this member for this client now: the overlap of the
+   * academy's ceiling, their role and grants and their AI permissions (ACA-2716; the assistant
+   * decides who may connect what: personas, minors, the staff switch). Throws when it is closed.
    */
   offeredScopes: async (
     a: AuthData,
     client: { key: string; name: string },
   ): Promise<readonly string[]> =>
-    (await assistant.connectorConsent({ client: client.key, name: client.name }, { authData: a }))
-      .scopes,
+    (
+      await assistant.connectorConsent(
+        { client: client.key, name: client.name, catalogue: "area" },
+        { authData: a },
+      )
+    ).scopes,
+  /**
+   * The area scopes in force for this member now (layers 1 to 3 of ACA-2716), asked on every
+   * introspection so a grant's scopes narrow at once when the academy, the role or the person's AI
+   * permissions change. Unreadable = none.
+   */
+  scopesInEffect: async (a: AuthData): Promise<readonly string[]> =>
+    (await assistant.connectorScopesNow({ authData: a })).scopes,
   /** The academy's data region, from tenancy. */
   tenantRegion: async (tenantId: string): Promise<string | null> =>
     (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0]?.dataRegion ?? null,

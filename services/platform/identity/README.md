@@ -939,7 +939,7 @@ Every change to how an account is reached, and every sign-in fact worth telling,
 | `passkey.added` | yes (`passkey_added`) | yes | `passkey.added` | `account.factor_added` | yes | `security-hooks.ts` |
 | `passkey.removed` | yes (`passkey_removed`) | yes | `passkey.removed` | `account.factor_removed` | yes | `security-hooks.ts` |
 | `backup_codes.regenerated` | yes (`backup_codes_regenerated`) | no | `backup_codes.issued` (via regenerate) | `account.backup_codes_regenerated` | yes | `backup-codes-plugin.ts` |
-| `email.changed` | yes, old and new address (`email_changed`) | yes | `email.changed` | `account.email_changed` | yes | the change-email flow (ACA-2771) |
+| `email.changed` | yes, old and new address (`email_changed`; the old one carries the 7-day undo link) | yes | `email.changed` | `account.email_changed` | yes | `email-change.ts` (the confirm, and again on the undo) |
 | `api_key.created` | yes (`api_key_created`) | yes | `api_key.created` | the key's academy, by `api-keys.ts` | no | `api-keys.ts` (create, rotate) |
 | `session.revoked` | yes (`session_revoked`) | no | `session.revoked` | `account.session_revoked` | yes | `security-hooks.ts` (revoke one, others, all; signing out is an event only) |
 | `recovery.started` | yes (`recovery_started`) | yes | `operator_recovery.requested`, by the request | `account.recovery_started` | yes | `operator-recovery.ts` |
@@ -995,3 +995,74 @@ and record only after a successful answer (`refused`). The two internal endpoint
 
 The mail's links are the console's `/me/security` (Ops for an operator) and the sign-in host's
 `/forgot-password`: pages that already exist on trusted origins; nothing in the mail signs anyone in.
+
+## Change email, password and sign-in history (ACA-2771)
+
+Server for all four; on the console's Sign-in and security page (board `Account`) the password card and
+the recent sign-ins. The change-email screens and the old address's undo page wait for their boards
+(ACA-2786 item 2); Staff detail's "Propose a new email" and the Ops security page wait too (ACA-2786
+items 1 and 2). Behind the platform flag `identity.accountChanges` (on in development and staging, OFF
+in production, never in an all-on list): off, the change-email, proposal and password endpoints answer
+not_found. The undo link is never behind it, and the history is the existing endpoint.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /identity/me/email/change` | the person | the waiting change (theirs or an academy's proposal, with the academy's name), the open undo window, whether a single sign-on manages the address |
+| `POST /identity/me/email/change` `{ newEmail }` | the person, after a fresh second step | a code to the NEW address (15 minutes, 5 tries); nothing changes yet; a newer request replaces the waiting one |
+| `POST /identity/me/email/confirm` `{ code }` | the person (a proposal also needs their own fresh second step here) | the address changes, verified; the previous one is held 7 days with a single-use undo link; trusted devices forgotten; links waiting for the old address dropped; other sessions marked to replace their token (ended while rotation is off); this session's token replaced in the answer; told through the table (old and new address) |
+| `DELETE /identity/me/email/change` | the person | withdraw the waiting change |
+| `POST /identity/email/undo` `{ token }` | no session: the previous mailbox's link | within 7 days and once: the previous address back, every session ended, trusted devices forgotten, a waiting change withdrawn; then recovery opens (a member gets a reset link at the restored address, an operator is sent to Ops recovery) |
+| `POST /identity/staff/:userId/email/propose` `{ newEmail }` | an owner or admin of the whole academy (`staff.email.propose`, role-only), fresh second step | a 7-day proposal: the code to the new address, naming the academy; the staff member confirms it themselves |
+| `GET` / `DELETE /identity/staff/:userId/email/proposal` | the same | this academy's waiting proposal; withdraw it |
+| `POST /identity/me/password` `{ currentPassword?, newPassword, signOutOtherDevices? }` | the person: the current password, or a fresh second step for an account without one | the one password rule (breach check included); other sessions ended unless kept (default on); told through the table |
+| `GET /identity/me/security/history` | the person | the last 90 days: sign-ins and refused password tries, with device label, method, country and outcome |
+
+- **Taken addresses.** An address on another account, or held for another account's undo, answers the
+  asker exactly like a free one (same body, the same 700 ms floor); no code is mailed, no code ever
+  confirms it (wrong-code answer), and the other account's owner gets the `email-change-taken` mail
+  (nothing of the asker). A held address is also "existing" for sign-up and refused for any new account
+  (`better-auth.ts` user create hook, `signup-gate.ts`), so the undo can always put it back.
+- **Single sign-on.** An address whose domain a configured single sign-on connection has verified is
+  the identity provider's: the change is refused when the current OR the new address is in one
+  (`identity_email_managed_by_sso`), for the person and for a proposal.
+- **Better Auth's own** `/change-email` is in `disabledPaths` (404 for every body), with the email-code
+  plugin's change routes (already off). `/change-password` stays and is still told (security-hooks.ts);
+  the apps use `POST /identity/me/password`, which also serves passwordless accounts and signs other
+  devices out by default.
+- **History rows.** `sign_in_events` (migration 47) gains `method`, `country` (ISO code, a country
+  only) and `outcome` (`succeeded`, `password_failed`, `locked`); a refused try has no session. Kept 90
+  days (the daily sweep) and erased with the account. An academy's `audit.view` list shows its members'
+  sign-ins only, never their refused tries.
+
+### Threat model
+
+| Threat | Answer |
+| --- | --- |
+| A stolen session moves the account to the attacker's address, then resets the password there | a fresh second step to ask; nothing changes until the NEW address's code is typed in the same account; the old address is told at once with a 7-day undo that puts it back, ends every session and opens recovery; the old address is held so nobody can break the undo; every session's token is replaced and trusted devices forgotten |
+| Account enumeration through the new address | the taken and the free answer are the same body at the same floor; no code for a taken address; the owner is told, not the asker |
+| A code reaches the wrong person | it confirms only the pending change of the account that asked, from that account's own session; it never signs anyone in; a proposal needs the staff member's own fresh second step at the confirm |
+| Guessing the code or the current password | six digits, five wrong codes spend the change, ten confirms per 15 minutes per account; five password-change calls per 15 minutes per account (fail closed); the code is stored only as an HMAC with the change's id in it |
+| An owner or admin sets someone's address silently | never: a proposal is only a code to the new mailbox; the staff member confirms; only owners / admins of the whole academy (role-only), an admin never an owner's |
+| An admin of academy A reaches a member of B | `not_found` before anything is read about them; a withdraw touches only its own academy's proposal (tenant isolation test) |
+| An address a single sign-on owns is moved away from the identity provider | refused for the current and the new address |
+| The undo link is replayed, guessed or leaked into logs | single use, 7 days, 256 random bits kept only as a SHA-256, counted per network (fail closed), never logged; it signs nobody in |
+| A support session, an API key or a job acts as the person | refused (`identity_not_available_in_support_session`, `identity_account_change_person_only`, the proposal's caller verdict) |
+| The history leaks where someone was | the person only (their own session); a country at most, never a city or an IP; an academy's list never shows refused tries |
+
+### What each route parses (auth-read rule, 24 Nov)
+
+The new routes are Encore endpoints, not `/auth/*`: Encore parses a JSON body into the typed request
+(and the path's `userId`); any other content type does not reach the handler as fields. Better Auth's
+`/auth/change-email`, `/auth/email-otp/change-email` and `/auth/email-otp/request-email-change` answer
+404 for JSON and `application/x-www-form-urlencoded` alike, through the real `auth.handler`
+(email-change.test.ts). `/auth/change-password` keeps its parsing (JSON and form reach the same
+`ctx.body`) and its password-policy and security hooks.
+
+### Following the flow to where the user lands
+
+The code mail carries no link. The previous address's mail links "This wasn't me" to the sign-in host's
+`/email/undo?token=…` (the page waits for its board: until it exists the flag stays off in production);
+the page POSTs the token, never a GET that acts (a mail scanner's prefetch must not undo a change). The
+taken-address mail links the sign-in host's `/sign-in` and `/forgot-password`. After a member's undo the
+reset link lands on the sign-in host's `/reset-password`; an operator is told to use Ops recovery. The
+confirm's answer carries the new session cookie (or `sessionToken` for a bearer app).

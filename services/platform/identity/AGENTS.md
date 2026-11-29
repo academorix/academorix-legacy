@@ -191,6 +191,13 @@
   dispatcher; never send a factor / password mail or write its event by hand. Events and audit lines stay value-free
   (ids and the event word); never put an address, a credential id, a code, a device or a place in them.
 
+- **Change email and password** (ACA-2771, README "Change email, password and sign-in history"): an address changes
+  only through `email-change.ts` (a fresh second step, a code to the NEW address, the old one told with the 7-day undo,
+  the old one held until then) or an academy's proposal the staff member confirms (`email-change-proposal.ts`,
+  `staff.email.propose`, role-only). Never write `"user".email` anywhere else, never re-enable Better Auth's
+  `changeEmail` or `/change-email`, and never let a taken address answer differently from a free one. A password is
+  set by the person only (`password-change.ts`: the current one, or a fresh second step for an account without one).
+
 ## PII
 
 | Data                                                 | Table                      | Class        | Notes                                                               |
@@ -200,7 +207,8 @@
 | Password hash                                        | `account.password`         | secret       | never read outside Better Auth                                      |
 | Session tokens, IP, user agent                       | `session`                  | secret / pii | never returned except the bearer token to its owner                 |
 | Users, sessions, sign-in activity (Better Auth dashboard) | Better Auth Infrastructure (external) | pii | only where secret `BetterAuthApiKey` is set (`dash()` plugin); owner decision 2026-10-03 — list it as a processor in the privacy notice |
-| Sign-in history (time, coarse browser / OS label, new-device flag) | `sign_in_events` | pii | the user, via `GET /identity/me/security/history`; the active academy's `audit.view` staff (owner / admin) for its own members, with their name, via `GET /identity/security/sign-ins` (row 12.33); no user agent, no IP; deleted with the user |
+| Sign-in history (time, coarse browser / OS label, new-device flag; ACA-2771: method word, the edge's ISO country code, outcome incl. refused password tries) | `sign_in_events` | pii | the user, via `GET /identity/me/security/history` (last 90 days); the active academy's `audit.view` staff (owner / admin) for its own members' sign-ins only (never refused tries or the country), with their name, via `GET /identity/security/sign-ins` (row 12.33); no user agent, no IP, no city; kept 90 days (daily sweep); deleted with the user (erase) |
+| Address changes (ACA-2771): the new address, the previous address held for the undo, an HMAC of the code, a SHA-256 of the undo token, the proposing staff member's id and academy | `email_changes` | pii | global by design, code-enforced: the person (`GET /identity/me/email/change`), the proposing academy's owners / admins for their own proposal (`GET /identity/staff/:userId/email/proposal`); never logged, never in an event or audit line (ids and words only); swept 30 days after its window, deleted with the account (erase) |
 | Phone number + verified flag | `user.phoneNumber`, `user.phoneNumberVerified` | pii | optional, for phone sign-in on mobile; unique; only the owner and Better Auth read it; `GET /identity/me` returns it to its owner once verified (spec 057 V.35); cleared by the account erase |
 | Preferred name (spec 057 V.35) | `user.preferredName` | pii | global by design; written only by its own user (`PATCH /identity/me/profile`, idempotent, ≤ 60 chars, no hidden / bidi characters); returned to them on `GET /identity/me`; never audited (personal, no academy); cleared by the account erase |
 | Character avatar (`docs/standards/ui.md`, "Avatars") | `user.avatar` (jsonb; migration 25), `user.avatarChoice` (the first set's face id, read as parts and cleared on the next save) | internal (a preference, not a likeness) | a small object of preset ids from the allow-lists in `@academorix/domain` (`parseAvatarConfig(…, "member")`), nothing else is stored (code check + column shape and size check); global by design; written only by its own user (`PATCH /identity/me/avatar`, idempotent); returned to them on `GET /identity/me`; in their data export; never audited; cleared by the account erase |

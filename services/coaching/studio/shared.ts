@@ -3,9 +3,11 @@ import {
   BoardParseError,
   parseBoardContent,
   planTotals,
+  prunePlanGroups,
   type BoardContent,
   type Drill,
   type PlanContent,
+  type PlanSquad,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
@@ -16,6 +18,7 @@ import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
 import { MedicalRow, type Board, type DrillEntity, type LineupEntity, type Plan } from "./entities";
 import type {
+  BoardPlanContextWire,
   BoardContentWire,
   LineupContentWire,
   StudioBoardSummaryWire,
@@ -143,7 +146,12 @@ export function boardAthletes(c: BoardContent): string[] {
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
-export function boardView(a: AuthData, b: Board, team: TeamInfo | null): StudioBoardViewWire {
+export function boardView(
+  a: AuthData,
+  b: Board,
+  team: TeamInfo | null,
+  plan: BoardPlanContextWire | null = null,
+): StudioBoardViewWire {
   return {
     id: b.id,
     title: b.title,
@@ -162,6 +170,8 @@ export function boardView(a: AuthData, b: Board, team: TeamInfo | null): StudioB
       scopePath: b.scopePath ?? null,
       ownerUserId: b.ownerUserId,
     }),
+    origin: b.origin,
+    plan,
   };
 }
 
@@ -208,8 +218,13 @@ export const canEditDrill = (a: AuthData, d: DrillEntity) =>
 export const canReadDrill = (a: AuthData, d: DrillEntity) =>
   d.source === "own" ? d.ownerUserId === a.userID || isAcademyEditor(a) : isStaff(a);
 
-export function drillView(a: AuthData, d: DrillEntity): StudioDrillViewWire {
-  return { ...(drillOf(d) as unknown as StudioDrillViewWire), canEdit: canEditDrill(a, d) };
+export function drillView(a: AuthData, d: DrillEntity, usedInPlans = 0): StudioDrillViewWire {
+  return {
+    ...(drillOf(d) as unknown as StudioDrillViewWire),
+    canEdit: canEditDrill(a, d),
+    updatedByName: d.updatedByName ?? null,
+    usedInPlans,
+  };
 }
 
 export function planSummary(
@@ -232,6 +247,25 @@ export function planSummary(
   };
 }
 
+/**
+ * A team as a plan's groups are checked and pruned against: its roster (Schedule's read model)
+ * and its coaches' staff ids; null for a plan without a team.
+ */
+export function planSquad(
+  t: { roster: { athleteId: string }[]; coachStaffIds: string[] } | null,
+): PlanSquad | null {
+  return t
+    ? {
+        athleteIds: new Set(t.roster.map((r) => r.athleteId)),
+        coachStaffIds: new Set(t.coachStaffIds),
+      }
+    : null;
+}
+
+/**
+ * A plan as its readers see it. Its groups leave out a player who left the team and a coach who no
+ * longer coaches it (`prunePlanGroups`), so an editor's round-trip never sends a leaver back.
+ */
 export function planView(
   a: AuthData,
   p: Plan,
@@ -248,6 +282,7 @@ export function planView(
     ownerUserId: p.ownerUserId,
     objectives: c.objectives,
     blocks: c.blocks.map((b) => ({ ...b })),
+    groups: prunePlanGroups(c.groups ?? [], planSquad(team)),
     version: p.version,
     updatedAt: p.updatedAt.toISOString(),
     archivedAt: iso(p.archivedAt),
@@ -258,6 +293,12 @@ export function planView(
       ownerUserId: p.ownerUserId,
     }),
     session,
+    changeNotes: (p.changeNotes ?? []).map((n) => ({
+      at: n.at,
+      text: n.text,
+      players: n.players.map((x) => ({ id: x.id, name: x.name })),
+      coaches: n.coaches.map((x) => ({ id: x.id, name: x.name })),
+    })),
   };
 }
 

@@ -756,6 +756,8 @@ export interface TeamInfo {
   scopePath: string;
   branchName: string;
   coachStaffIds: string[];
+  /** The team's coaches (name, title, role, login) from its profile, head coach first. */
+  coaches: { staffId: string; userId: string | null; name: string; title: string; role: string }[];
   level: string;
   roster: {
     athleteId: string;
@@ -791,6 +793,13 @@ export const teamsInfo = api(
             scopePath: t.scopePath,
             branchName: t.branchName,
             coachStaffIds: [...t.coachStaffIds],
+            coaches: (t.coaches ?? []).map((c) => ({
+              staffId: c.staffId,
+              userId: c.userId ?? null,
+              name: c.name,
+              title: c.title,
+              role: c.role,
+            })),
             level: t.level,
             roster: roster
               .filter((r) => r.teamId === t.id)

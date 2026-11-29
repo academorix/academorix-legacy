@@ -83,6 +83,10 @@ export const ID_PREFIX = {
   ladderChallenge: "ldc",
   /** Coach Studio: a curriculum (ordered units of library drills). */
   curriculum: "cur",
+  /** Coach Studio: a team's season plan (phases, week themes and notes) for one season. */
+  seasonPlan: "snp",
+  /** Coach Studio: a saved version of a board (version history, restore). */
+  boardVersion: "bvn",
   /** Development: a grading session and one student entered in it. */
   gradingSession: "gds",
   gradingCandidate: "gdc",

@@ -1,9 +1,14 @@
 import { BOARD_SHAPE, isEmptyDoc, readJson, writeJson, type Y } from "@academorix/collaboration";
+
+/** The origin a relayed update is applied with; the editor's binding loads it from here, lazily. */
+export { REMOTE } from "@academorix/collaboration";
 import type { BoardContent } from "@academorix/domain";
 
 /*
  * The editor ↔ Live Board document binding, without React (use-live-board.ts wires it to the
- * session and the editor; scripts/live-board-sync.test.mjs drives it with plain Yjs documents).
+ * session and the editor, importing this module only once a Live Board session exists, so Yjs
+ * never loads for a solo editor; scripts/live-board-sync.test.mjs drives it with plain Yjs
+ * documents).
  *
  *   schedule  batch the editor's changes: one flush per BATCH_MS (a drag stays under the
  *             server's rate limit)

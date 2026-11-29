@@ -11,6 +11,8 @@
 import type {
   Availability,
   BatchSummary,
+  BoardOrigin,
+  BoardPlanContext,
   InjuryStatus,
   BoardContent,
   CurriculumStatus,
@@ -28,7 +30,9 @@ import type {
   LineupContent,
   MapEvent,
   MyRole,
+  PlanChangeNote,
   PlanContent,
+  PlanGroup,
   RsvpStatus,
   SessionPlan,
   SportKey,
@@ -51,6 +55,15 @@ export interface StudioAiProposal {
   preview: BoardContent;
   aiGenerated: boolean;
   model: string;
+  /**
+   * The credits line (ADR 0038 §11), from the ledger while token pricing is on (null otherwise):
+   * this proposal's credits, what the coach has left this month and what that is "of", and
+   * whether they are at 80% of their own cap. Each op may carry its `reason`.
+   */
+  credits: number | null;
+  remaining: number | null;
+  allowance: number | null;
+  nearCap: boolean;
 }
 
 /** One drill's board proposal in a session draft (source `ai`; Keep replays `ops`). */
@@ -107,6 +120,10 @@ export interface StudioBoardSummary {
 export interface StudioBoardView extends StudioBoard {
   team: TeamRef | null;
   canEdit: boolean;
+  /** "video": opened from a match video moment, so it stays with the team's staff (never shared). */
+  origin: BoardOrigin;
+  /** The session plan this drill's board belongs to (the session strip); null for a free board. */
+  plan: BoardPlanContext | null;
 }
 
 /** A squad member as the board / lineup builder shows them. */
@@ -174,10 +191,17 @@ export interface StudioPlanSummary {
 }
 
 export interface StudioPlanView extends SessionPlan {
+  /** Squad groups and their coaches (row 26); [] when the plan has none. */
+  groups: PlanGroup[];
   team: TeamRef | null;
   canEdit: boolean;
   /** The attached session, for its time and length. */
   session: StudioSessionRef | null;
+  /**
+   * Who a save took out of the groups (a player who left the squad, a coach no longer on the
+   * team), newest first, with their ids; [] when no save has pruned anyone.
+   */
+  changeNotes: readonly PlanChangeNote[];
 }
 
 export interface StudioSessionRef {
@@ -208,6 +232,8 @@ export interface StudioFormation extends Formation {
   ownerUserId: Id<"user">;
   updatedAt: Iso;
   canEdit: boolean;
+  /** Live lineups that use it ("Used in 6 lineups"); they keep the version they were picked at. */
+  usedInLineups: number;
 }
 
 export interface StudioLineupView extends Lineup {
@@ -220,6 +246,10 @@ export interface StudioLineupView extends Lineup {
 
 export interface StudioDrillView extends Drill {
   canEdit: boolean;
+  /** Who changed it last ("edited by"); null when not known (saved before it was kept). */
+  updatedByName: string | null;
+  /** Live session plans that use it ("In 3 session plans"). */
+  usedInPlans: number;
 }
 
 export interface StudioDrillQuery {
@@ -280,6 +310,8 @@ export type BoardDraft = {
   drillId?: Id<"drill"> | null;
   /** Required on update (optimistic lock). */
   version?: number;
+  /** Where a new board came from ("video": a match video moment). Kept as created. */
+  origin?: BoardOrigin;
   /**
    * The operation batches committed since the last save (`summarizeBatches`): one audit event
    * each, ids and counts only.
@@ -305,7 +337,7 @@ export type LineupDraft = LineupContent & {
   version?: number;
 };
 
-export type StudioItemKind = "board" | "drill" | "plan" | "lineup";
+export type StudioItemKind = "board" | "drill" | "plan" | "lineup" | "formation";
 
 // --- curricula (row 2.34) ------------------------------------------------------------------------
 
@@ -460,7 +492,10 @@ export interface StudioApi {
   /** Archives a prop (its creator or an academy editor). Boards that placed it keep it. */
   archiveStudioProp(input: Idempotent & { id: Id<"studioProp"> }): Promise<{ archived: true }>;
 
-  /** Archives (never hard-deletes) a board, drill, plan or lineup. */
+  /**
+   * Archives (never hard-deletes) a board, drill, plan, lineup or academy formation (a lineup that
+   * uses an archived formation keeps its pinned version).
+   */
   archiveStudioItem(
     input: Idempotent & { kind: StudioItemKind; id: string },
   ): Promise<{ archived: true }>;
@@ -492,6 +527,204 @@ export interface StudioApi {
     sessionId?: Id<"event"> | Id<"fixture">;
   }): Promise<readonly EventMapView[]>;
   athleteEventMap(athleteId: Id<"athlete">): Promise<readonly EventMapView[]>;
+
+  /**
+   * The season plan (rows 32-34): a team's weeks with Schedule's sessions, the plans attached to
+   * them, breaks, and the coaches' phases and week themes. The team's coaches and console staff
+   * read; its editors write. Every edit sends `version` (0 before the first) and answers the grid.
+   */
+  studioSeason(teamId: Id<"team">): Promise<StudioSeason>;
+  studioSeasonWeek(input: { teamId: Id<"team">; week: string }): Promise<StudioSeasonWeekView>;
+  saveStudioSeasonWeek(
+    input: Idempotent & {
+      teamId: Id<"team">;
+      week: string;
+      theme: string;
+      note: string;
+      copyTo?: readonly string[];
+      version: number;
+    },
+  ): Promise<StudioSeason>;
+  saveStudioSeasonPhase(
+    input: Idempotent & {
+      teamId: Id<"team">;
+      phaseId?: string | null;
+      name: string;
+      firstWeek: string;
+      lastWeek: string;
+      version: number;
+    },
+  ): Promise<StudioSeason>;
+  removeStudioSeasonPhase(
+    input: Idempotent & { teamId: Id<"team">; phaseId: string; version: number },
+  ): Promise<StudioSeason>;
+  /** From a published curriculum or last season's plan; `replace` when the plan isn't empty. */
+  startStudioSeason(
+    input: Idempotent & {
+      teamId: Id<"team">;
+      from: "curriculum" | "last_season";
+      curriculumId?: Id<"curriculum"> | null;
+      replace?: boolean;
+      version: number;
+    },
+  ): Promise<StudioSeason>;
+
+  /** Version history (row 5): newest first; `canRestore` for the board's editors. */
+  studioBoardVersions(
+    id: Id<"board">,
+  ): Promise<{ versions: readonly StudioBoardVersion[]; canRestore: boolean }>;
+  studioBoardVersion(input: {
+    id: Id<"board">;
+    versionId: string;
+  }): Promise<StudioBoardVersionView>;
+  /** Makes an earlier version current again, as a new version (`version` = the board's now). */
+  restoreStudioBoardVersion(
+    input: Idempotent & { id: Id<"board">; versionId: string; version: number },
+  ): Promise<StudioBoardView>;
+
+  /** A plan's coaches and squad groups (row 26), names read per request. */
+  studioPlanStaff(id: Id<"sessionPlan">): Promise<StudioPlanStaff>;
+  /** "Send to assistant coaches": one Messages conversation with the team's other coaches. */
+  sendStudioPlanToCoaches(
+    input: Idempotent & { id: Id<"sessionPlan">; staffIds?: readonly string[]; note?: string },
+  ): Promise<{ threadId: string; sentTo: number }>;
+}
+
+/** The academy's season a team's season plan is for (Schedule's calendar). */
+export interface StudioSeasonRef {
+  /** Schedule's season id, or `dates:<startsOn>`. */
+  key: string;
+  id: string | null;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface StudioSeasonPhase {
+  id: string;
+  name: string;
+  /** Monday of the first and last week (YYYY-MM-DD). */
+  firstWeek: string;
+  lastWeek: string;
+}
+
+export interface StudioSeasonSession {
+  id: string;
+  title: string;
+  kind: string;
+  startsAt: Iso;
+  endsAt: Iso;
+  /** 0 = Monday … 6 = Sunday, academy-local. */
+  weekday: number;
+}
+
+export interface StudioSeasonPlanRef {
+  id: string;
+  title: string;
+  startsAt: Iso;
+  minutes: number;
+  load: number;
+  weekday: number;
+}
+
+export interface StudioSeasonBreak {
+  id: string;
+  kind: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  closed: boolean;
+}
+
+export interface StudioSeasonWeek {
+  /** Monday, YYYY-MM-DD. */
+  week: string;
+  index: number;
+  phaseId: string | null;
+  theme: string;
+  note: string;
+  sessions: readonly StudioSeasonSession[];
+  plans: readonly StudioSeasonPlanRef[];
+  breaks: readonly StudioSeasonBreak[];
+  minutes: number;
+  load: number;
+}
+
+/** A team's season grid (rows 32-34): `season` is null until the academy's calendar has dates. */
+export interface StudioSeason {
+  team: TeamRef;
+  season: StudioSeasonRef | null;
+  timeZone: string;
+  phases: readonly StudioSeasonPhase[];
+  weeks: readonly StudioSeasonWeek[];
+  /** 0 before the first save (send it back with every edit). */
+  version: number;
+  updatedAt: Iso | null;
+  canEdit: boolean;
+  lastSeason: { key: string; name: string; startsOn: string } | null;
+}
+
+export interface StudioSeasonWeekView {
+  team: TeamRef;
+  season: StudioSeasonRef;
+  week: string;
+  index: number;
+  phase: StudioSeasonPhase | null;
+  theme: string;
+  note: string;
+  days: readonly {
+    date: string;
+    weekday: number;
+    sessions: readonly StudioSeasonSession[];
+    plans: readonly StudioSeasonPlanRef[];
+  }[];
+  breaks: readonly StudioSeasonBreak[];
+  minutes: number;
+  load: number;
+  previousWeek: string | null;
+  nextWeek: string | null;
+  version: number;
+  canEdit: boolean;
+}
+
+/** One saved version of a board (row 5). */
+export interface StudioBoardVersion {
+  id: string;
+  version: number;
+  title: string;
+  /** save | live | restore */
+  source: string;
+  /** Empty for the version kept from before history existed. */
+  savedByName: string;
+  savedAt: Iso;
+  current: boolean;
+  tokens: number;
+  frames: number;
+}
+
+export interface StudioBoardVersionView extends StudioBoardVersion {
+  boardId: Id<"board">;
+  content: BoardContent;
+}
+
+/** A plan's coaches and squad groups with names, read per request (row 26). */
+export interface StudioPlanStaff {
+  planId: Id<"sessionPlan">;
+  coaches: readonly {
+    staffId: string;
+    userId: string | null;
+    name: string;
+    title: string;
+    role: string;
+    you: boolean;
+  }[];
+  groups: readonly {
+    id: string;
+    name: string;
+    coach: { staffId: string; name: string } | null;
+    players: readonly { athleteId: Id<"athlete">; label: string }[];
+  }[];
+  canSend: boolean;
 }
 
 /** What two-tap tagging sends: `MapEvent` without the server-minted id, plus the team. */

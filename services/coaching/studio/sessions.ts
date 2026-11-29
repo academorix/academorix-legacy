@@ -1,4 +1,5 @@
 import {
+  athleteBoardView,
   lineupBoard,
   myRole as myRoleOf,
   type BoardContent,
@@ -18,6 +19,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BoardRow, DrillRow, LineupRow, MedicalRow, PlanRow } from "./entities";
 import { getOrm } from "./orm";
+import { archiveFormation } from "./formations";
 import { linkEvent } from "./plans";
 import {
   canEditDrill,
@@ -59,10 +61,10 @@ export const archiveStudioItem = api(
   }): Promise<{ archived: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!["board", "drill", "plan", "lineup"].includes(req.kind))
+      if (!["board", "drill", "plan", "lineup", "formation"].includes(req.kind))
         throw coded.invalidArgument(
           "studio_kind_is_board_drill_plan_lineup",
-          "kind is board | drill | plan | lineup",
+          "kind is board | drill | plan | lineup | formation",
         );
       return idempotent(
         idempotencyStore,
@@ -103,6 +105,10 @@ export const archiveStudioItem = api(
               await em.flush();
               return { label: d.title, path: null, event: null };
             }
+            if (req.kind === "formation") {
+              const f = await archiveFormation(em, a, req.id, now);
+              return { label: f.label, path: null, event: null };
+            }
             if (req.kind === "plan") {
               const p = await em.findOne(PlanRow, { id, archivedAt: null });
               if (!p || !canReadItem(a, itemRef(p)))
@@ -140,6 +146,7 @@ export const archiveStudioItem = api(
               drill: "drill",
               plan: "session_plan",
               lineup: "lineup",
+              formation: "studio_formation",
             } as const
           )[req.kind as "board"];
           await recordAudit(a, a.tenantID, {
@@ -365,7 +372,8 @@ export const myRole = api(
         if (b) {
           if (!b.sharedWithAthletes || !b.teamId || !b.athleteIds.includes(athleteId))
             throw coded.notFound("studio_board_not_found", "board not found");
-          const c = b.content as unknown as BoardContent;
+          // Staff-only notes never reach an athlete or a guardian, in any form.
+          const c = athleteBoardView(b.content as unknown as BoardContent);
           const t = all.get(b.teamId);
           return {
             athleteId,

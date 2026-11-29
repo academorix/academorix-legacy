@@ -34,7 +34,7 @@ import {
 } from "react";
 
 import { formatShortDate } from "@/components/dashboard/format";
-import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
@@ -44,7 +44,8 @@ import { emptyHistory, nudge, pushTag, redoTag, sessionClock, undoTag } from "./
 import { downloadPng, downloadSvg, svgToPng } from "./export";
 import { EVENT_PAINT, GROUND_PAINT, RUNOFF } from "./palette";
 import { ReplayView } from "./replay-view";
-import { SelectInput, StudioNav, toastError } from "./studio-kit";
+import { SelectInput, toastError } from "./studio-kit";
+import { StudioPage } from "./studio-page";
 
 /*
  * Shot & event maps (row 12.24): two-tap tagging on the console — tap where it happened,
@@ -198,13 +199,11 @@ export function EventMapRoute() {
   const team = mapped.find((tm) => tm.id === teamId) ?? mapped[0];
 
   return (
-    <div className="space-y-5">
-      <title>{t("console.studio.eventMap.documentTitle")}</title>
-      <PageHeader
-        description={t("console.studio.eventMap.description")}
-        title={t("console.studio.kit.eventMaps")}
-      />
-      <StudioNav />
+    <StudioPage
+      description={t("console.studio.eventMap.description")}
+      documentTitle={t("console.studio.eventMap.documentTitle")}
+      title={t("console.studio.kit.eventMaps")}
+    >
       {teams.isLoading ? (
         <RowsSkeleton label={t("console.studio.eventMap.loading")} rows={6} />
       ) : teams.error ? (
@@ -217,7 +216,7 @@ export function EventMapRoute() {
       ) : (
         <TeamEventMap key={team.id} team={team} teams={mapped} onTeam={(id) => setTeamId(id)} />
       )}
-    </div>
+    </StudioPage>
   );
 }
 

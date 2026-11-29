@@ -1,10 +1,16 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import {
+  BOARD_ORIGINS,
   MAX_BATCH_SUMMARIES,
   MAX_SUMMARY_ELEMENT_IDS,
+  boardPlanContext,
   diffContent,
   isBatchName,
+  mayShareWithAthletes,
+  planBlocksIn,
   type BoardContent,
+  type BoardOrigin,
+  type PlanForContext,
 } from "@academorix/domain";
 import { api, type Header, type Query } from "encore.dev/api";
 
@@ -15,8 +21,9 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { publishRecordChanged } from "./record-changed";
 import { idempotencyStore } from "./cache";
-import { BoardRow, DrillRow } from "./entities";
+import { BoardRow, DrillRow, PlanRow, type Board } from "./entities";
 import { getOrm } from "./orm";
+import { keepBoardVersion } from "./versions";
 import {
   boardAthletes,
   boardSummary,
@@ -27,6 +34,7 @@ import {
   canReadItem,
   checkVersion,
   requireStaff,
+  sessionRef,
   squadPlayers,
   teamOr404,
   teams,
@@ -38,12 +46,16 @@ import {
 import type {
   BatchSummaryWire,
   BoardContentWire,
+  BoardPlanContextWire,
   StudioBoardSummaryWire,
   StudioBoardViewWire,
   StudioSquadWire,
   StudioTeamWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+
+/** A stored origin as the domain's word (anything unexpected reads as a Studio board). */
+const boardOrigin = (v: string): BoardOrigin => (v === "video" ? "video" : "studio");
 
 /** Teams the caller can plan for (coach: their teams; console: every team). */
 export const studioTeams = api(
@@ -130,9 +142,51 @@ export const studioBoard = api(
             }));
       if (!b || !readable) throw coded.notFound("studio_board_not_found", "board not found");
       const t = b.teamId ? ((await teams()).get(b.teamId) ?? null) : null;
-      return boardView(a, b, t);
+      return boardView(a, b, t, await planContextOf(a, b));
     }),
 );
+
+/** Plans read for a board's context at most (a drill is rarely in more). */
+const CONTEXT_PLANS = 10;
+
+/**
+ * The session plan a drill's board belongs to (the editor's session strip, the Plan tab): of the
+ * plans the caller can read whose blocks use the board's drill, the next session's (else the last
+ * one's, else the plan edited last). Null for a free board or a drill no plan uses yet.
+ */
+async function planContextOf(
+  a: AuthData & { tenantID: string },
+  b: Board,
+): Promise<BoardPlanContextWire | null> {
+  const drillId = b.drillId;
+  if (!drillId) return null;
+  const orm = await getOrm();
+  const rows = await withTenant(orm, a, (em) =>
+    em.find(PlanRow, { archivedAt: null }, { orderBy: { updatedAt: "desc" }, limit: 500 }),
+  );
+  const using = rows
+    .filter(
+      (p) =>
+        canReadItem(a, {
+          teamId: p.teamId ?? null,
+          scopePath: p.scopePath ?? null,
+          ownerUserId: p.ownerUserId,
+        }) && planBlocksIn(p.content).some((x) => x.drillId === drillId),
+    )
+    .slice(0, CONTEXT_PLANS);
+  if (!using.length) return null;
+  const plans: PlanForContext[] = await Promise.all(
+    using.map(async (p) => ({
+      id: p.id,
+      title: p.title,
+      eventId: p.eventId ?? null,
+      startsAt: (await sessionRef(p.eventId))?.startsAt ?? null,
+      updatedAt: p.updatedAt.toISOString(),
+      blocks: planBlocksIn(p.content),
+    })),
+  );
+  return boardPlanContext(drillId, plans, new Date());
+}
 
 interface SaveBoardRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -144,6 +198,11 @@ interface SaveBoardRequest {
   sharedWithAthletes: boolean;
   drillId?: string | null;
   version?: number;
+  /**
+   * Where a new board came from: "video" when opened from a match video moment (such a board is
+   * never shared with athletes). Ignored on an update: a board keeps its origin.
+   */
+  origin?: string;
   /**
    * The operation batches committed since the last save (the editor's `summarizeBatches`):
    * one `studio_board.batch_committed` audit event each. Ids and counts only.
@@ -251,6 +310,9 @@ export const saveStudioBoard = api(
         throw coded.invalidArgument("studio_give_board_title", "give the board a title");
       const content = validContent(req.content);
       const batches = cleanSummaries(req.batches);
+      const origin = req.origin ?? "studio";
+      if (!(BOARD_ORIGINS as readonly string[]).includes(origin))
+        throw coded.invalidArgument("studio_unknown_board_origin", "unknown board origin");
       return idempotent(
         idempotencyStore,
         {
@@ -314,7 +376,18 @@ export const saveStudioBoard = api(
                   "you can't move a board to that team",
                 );
               checkVersion(board, req.version, "board");
+              if (req.sharedWithAthletes && !mayShareWithAthletes(boardOrigin(board.origin)))
+                throw coded.failedPrecondition(
+                  "studio_video_board_stays_with_staff",
+                  "a board from a match video stays with the team's staff",
+                );
               const previous = board.content as unknown as BoardContent;
+              const kept = {
+                version: board.version,
+                title: board.title,
+                content: board.content,
+                at: board.updatedAt,
+              };
               Object.assign(board, {
                 title,
                 sportKey: req.sportKey,
@@ -327,12 +400,18 @@ export const saveStudioBoard = api(
                 updatedAt: now,
               });
               await em.flush();
+              await keepBoardVersion(em, a, board, "save", kept);
               return { b: board, before: previous };
             }
             if (t && !canEditTeam(a, t))
               throw coded.permissionDenied(
                 "studio_you_cannot_plan_for_this_team",
                 "you can't plan for this team",
+              );
+            if (req.sharedWithAthletes && !mayShareWithAthletes(boardOrigin(origin)))
+              throw coded.failedPrecondition(
+                "studio_video_board_stays_with_staff",
+                "a board from a match video stays with the team's staff",
               );
             const board = em.create(BoardRow, {
               id: newPublicId("board"),
@@ -346,6 +425,7 @@ export const saveStudioBoard = api(
               athleteIds: boardAthletes(content),
               sharedWithAthletes: req.sharedWithAthletes,
               drillId: req.drillId ?? null,
+              origin,
               version: 1,
               updatedAt: now,
               archivedAt: null,
@@ -355,6 +435,7 @@ export const saveStudioBoard = api(
               d.boardId = board.id;
             }
             await em.flush();
+            await keepBoardVersion(em, a, board, "save", null);
             return { b: board, before: null as BoardContent | null };
           });
           await recordAudit(a, a.tenantID, {
@@ -374,7 +455,7 @@ export const saveStudioBoard = api(
           });
           await auditBatches(a, b, batches);
           if (b.version > 1) await publishRecordChanged(a, "board", b.id, b.version);
-          return boardView(a, b, t);
+          return boardView(a, b, t, await planContextOf(a, b));
         },
       );
     }),

@@ -4,6 +4,7 @@ import {
   parseDocClientMessage,
   type AiAwareWire,
   type CursorWire,
+  type ViewWire,
 } from "@academorix/collaboration";
 import { api } from "encore.dev/api";
 
@@ -25,6 +26,8 @@ interface DocInFrame {
   selection?: string[];
   /** aware: the Member's AI part (ADR 0039). */
   ai?: AiAwareWire | null;
+  /** aware: the step and viewport the Member has in view (Follow). */
+  view?: ViewWire | null;
 }
 
 /**

@@ -5,7 +5,8 @@
  * a field (tactics / drill diagram), a swim set builder, or a technique sequence.
  *
  * Versioning: `schemaVersion` is bumped on any breaking change and `parseBoardContent`
- * migrates older documents forward before validating, so stored boards never break.
+ * migrates older documents forward before validating, so stored boards never break. Additive
+ * fields are optional instead (zone instruction / audience, step starter / cue, `showCues`).
  */
 import { z } from "zod";
 
@@ -68,6 +69,11 @@ export const ARROW_LABEL: Readonly<Record<ArrowType, string>> = {
 export const NOTE_STYLES = ["text", "marker"] as const;
 export type NoteStyle = (typeof NOTE_STYLES)[number];
 
+/** A zone's instruction and a step's cue, in characters (StudioZoneAssign, StudioStepStart). */
+export const ZONE_INSTRUCTION_MAX = 120;
+export const STEP_CUE_MAX = 80;
+export const ZONE_AUDIENCES = ["team", "players"] as const;
+
 export const BOARD_MODES = ["field", "sets", "sequence"] as const;
 export type BoardMode = (typeof BOARD_MODES)[number];
 
@@ -125,6 +131,12 @@ export const ZoneSchema = z.object({
   /** A palette key, not a raw colour — themes decide the paint. */
   tone: z.enum(["accent", "danger", "warning", "info", "neutral"]),
   label: z.string().max(40).nullable(),
+  /** What to do in the zone (StudioZoneAssign): shown in My role and on playback. */
+  instruction: z.string().max(ZONE_INSTRUCTION_MAX).nullable().optional(),
+  /** Who the instruction is for: the whole team (absent) or the chosen `players`. */
+  audience: z.enum(ZONE_AUDIENCES).optional(),
+  /** Player token ids on this board when `audience` is "players" (a removed one is ignored). */
+  players: z.array(elementId).max(30).optional(),
 });
 
 /**
@@ -156,6 +168,11 @@ export const NoteSchema = z.object({
   y: coord,
   text: z.string().min(1).max(280),
   style: z.enum(NOTE_STYLES).optional(),
+  /**
+   * Staff only (StudioComments "staff-only note"): kept out of every athlete and guardian view
+   * of a shared board (`athleteBoardView`). Absent = shown with the board.
+   */
+  staffOnly: z.boolean().optional(),
 });
 
 export const PointSchema = z.object({ x: coord, y: coord });
@@ -184,6 +201,10 @@ export const FrameSchema = z.object({
   /** Per-element patches (visibility, zone size/label, note text/position). */
   patches: z.record(z.string(), FramePatchSchema).optional(),
   label: z.string().max(40).nullable(),
+  /** Who has the ball as the step starts (a token id); absent = where the last step left it. */
+  starterTokenId: elementId.nullable().optional(),
+  /** The coach's cue: a caption on playback and in Present. */
+  cue: z.string().max(STEP_CUE_MAX).nullable().optional(),
 });
 
 /**
@@ -211,6 +232,8 @@ const BoardContentBase = z.object({
   frames: z.array(FrameSchema).max(50),
   swim: SwimPlanSchema.nullable(),
   sequence: TechniqueSequenceSchema.nullable(),
+  /** Steps' cues as captions on playback and in Present (absent = on). */
+  showCues: z.boolean().optional(),
 });
 
 export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
@@ -283,6 +306,33 @@ export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
             path: ["frames", i],
           });
     }
+  });
+  // A zone's players and a step's starter: a token still on the board must be the right kind
+  // (one taken off since is ignored by readers, so removing a player never blocks a save).
+  const kindOf = new Map(b.tokens.map((t) => [t.id, t.kind]));
+  b.zones.forEach((zone, i) => {
+    const players = zone.players ?? [];
+    if (zone.audience === "players" ? !players.length : players.length)
+      ctx.addIssue({
+        code: "custom",
+        message: `Zone "${zone.id}" names players only when it is for chosen players`,
+        path: ["zones", i, "players"],
+      });
+    if (players.some((id) => (kindOf.get(id) ?? "player") !== "player"))
+      ctx.addIssue({
+        code: "custom",
+        message: `Zone "${zone.id}" is for a token that isn't one of our players`,
+        path: ["zones", i, "players"],
+      });
+  });
+  b.frames.forEach((f, i) => {
+    const kind = f.starterTokenId ? kindOf.get(f.starterTokenId) : undefined;
+    if (kind === "ball" || kind === "coach")
+      ctx.addIssue({
+        code: "custom",
+        message: `Keyframe ${i + 1} starts with the ball at a ${kind}`,
+        path: ["frames", i, "starterTokenId"],
+      });
   });
   const athletes = b.tokens.filter((t) => t.athleteId).map((t) => t.athleteId);
   if (new Set(athletes).size !== athletes.length)
@@ -483,4 +533,30 @@ export function nextElementId(b: BoardContent, prefix: string): string {
   let n = 1;
   while (used.has(`${prefix}${n}`)) n++;
   return `${prefix}${n}`;
+}
+
+/**
+ * Concurrent edits on a Live Board can merge into zone and step references the schema refuses
+ * (one coach switches a zone to the whole team while another picks its players; a starter token
+ * becomes the ball). Bring them back to a shape that saves, keeping every instruction and cue:
+ * a chosen-players zone with nobody chosen goes to the whole team, players on a whole-team zone
+ * are dropped, opponents / the ball / coaches leave a zone's players, and a step that would start
+ * with the ball at the ball or a coach starts where the last step left it.
+ */
+export function repairZoneAssignments(c: BoardContent): BoardContent {
+  const kindOf = new Map(c.tokens.map((t) => [t.id, t.kind]));
+  const ours = (id: string) => (kindOf.get(id) ?? "player") === "player";
+  return {
+    ...c,
+    zones: c.zones.map((zone) => {
+      const { audience, players, ...rest } = zone;
+      const kept = (players ?? []).filter(ours);
+      if (audience === "players" && kept.length) return { ...rest, audience, players: kept };
+      return audience === "team" ? { ...rest, audience } : rest;
+    }),
+    frames: c.frames.map((f) => {
+      const kind = f.starterTokenId ? kindOf.get(f.starterTokenId) : undefined;
+      return kind === "ball" || kind === "coach" ? { ...f, starterTokenId: null } : f;
+    }),
+  };
 }

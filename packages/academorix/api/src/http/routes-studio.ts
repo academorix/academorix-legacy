@@ -312,4 +312,112 @@ export const STUDIO_ROUTES: HttpRoutes = {
     impl: (c) => async (athleteId) =>
       wire<R<"athleteEventMap">>((await c.enc.studio.athleteEventMap(athleteId)).maps),
   },
+
+  // --- season plan (rows 32-34) ---------------------------------------------------------------
+  studioSeason: {
+    service: "studio",
+    endpoint: "GET /studio/teams/:teamId/season",
+    impl: (c) => (teamId) => wire(c.enc.studio.studioSeason(teamId)),
+  },
+  studioSeasonWeek: {
+    service: "studio",
+    endpoint: "GET /studio/teams/:teamId/season/weeks/:week",
+    impl: (c) => (i) => wire(c.enc.studio.studioSeasonWeek(i.teamId, i.week)),
+  },
+  saveStudioSeasonWeek: {
+    service: "studio",
+    endpoint: "POST /studio/teams/:teamId/season/weeks/:week",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.saveStudioSeasonWeek(i.teamId, i.week, {
+          idempotencyKey: i.idempotencyKey,
+          theme: i.theme,
+          note: i.note,
+          ...(i.copyTo ? { copyTo: [...i.copyTo] } : {}),
+          version: i.version,
+        }),
+      ),
+  },
+  saveStudioSeasonPhase: {
+    service: "studio",
+    endpoint: "POST /studio/teams/:teamId/season/phases",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.saveStudioSeasonPhase(i.teamId, {
+          idempotencyKey: i.idempotencyKey,
+          ...(i.phaseId !== undefined ? { phaseId: i.phaseId } : {}),
+          name: i.name,
+          firstWeek: i.firstWeek,
+          lastWeek: i.lastWeek,
+          version: i.version,
+        }),
+      ),
+  },
+  removeStudioSeasonPhase: {
+    service: "studio",
+    endpoint: "POST /studio/teams/:teamId/season/phases/:phaseId/remove",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.removeStudioSeasonPhase(i.teamId, i.phaseId, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+        }),
+      ),
+  },
+  startStudioSeason: {
+    service: "studio",
+    endpoint: "POST /studio/teams/:teamId/season/start",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.startStudioSeason(i.teamId, {
+          idempotencyKey: i.idempotencyKey,
+          from: i.from,
+          ...(i.curriculumId !== undefined ? { curriculumId: i.curriculumId } : {}),
+          ...(i.replace !== undefined ? { replace: i.replace } : {}),
+          version: i.version,
+        }),
+      ),
+  },
+
+  // --- version history (row 5) ----------------------------------------------------------------
+  studioBoardVersions: {
+    service: "studio",
+    endpoint: "GET /studio/boards/:id/versions",
+    impl: (c) => (id) => wire(c.enc.studio.studioBoardVersions(id)),
+  },
+  studioBoardVersion: {
+    service: "studio",
+    endpoint: "GET /studio/boards/:id/versions/:versionId",
+    impl: (c) => (i) => wire(c.enc.studio.studioBoardVersion(i.id, i.versionId)),
+  },
+  restoreStudioBoardVersion: {
+    service: "studio",
+    endpoint: "POST /studio/boards/:id/versions/:versionId/restore",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.restoreStudioBoardVersion(i.id, i.versionId, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+        }),
+      ),
+  },
+
+  // --- plan staff (row 26) --------------------------------------------------------------------
+  studioPlanStaff: {
+    service: "studio",
+    endpoint: "GET /studio/plans/:id/staff",
+    impl: (c) => (id) => wire(c.enc.studio.studioPlanStaff(id)),
+  },
+  sendStudioPlanToCoaches: {
+    service: "studio",
+    endpoint: "POST /studio/plans/:id/send-to-coaches",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.sendStudioPlanToCoaches(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          ...(i.staffIds ? { staffIds: [...i.staffIds] } : {}),
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
 };

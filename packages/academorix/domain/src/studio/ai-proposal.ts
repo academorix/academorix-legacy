@@ -7,6 +7,8 @@
  * `applyAiOps` is the only interpreter: every op is validated, ids must exist, coordinates
  * are clamped to the surface, and an op that doesn't fit is skipped — never guessed.
  *
+ * Each op may carry a `reason` (≤ 120 characters), kept on the applied op for the coach to read.
+ *
  * A whole drill in one proposal ("create a 4-step attacking drill"): `add_token` may carry a
  * `ref`, and later ops in the same proposal name that token by its ref (arrows, steps, moves).
  */
@@ -28,14 +30,17 @@ const num = z.number().finite();
 
 const MoveSchema = z.object({ id, x: num, y: num });
 const ref = z.string().regex(/^[a-z][a-z0-9_]{0,23}$/);
+/** Why this change helps, in a few words ("Less running for under 12s"): shown beside it. */
+export const STUDIO_AI_REASON_MAX = 120;
+const why = { reason: z.string().max(STUDIO_AI_REASON_MAX).optional() };
 
 export const StudioAiOpSchema = z.discriminatedUnion("op", [
   /** Move a token, piece of equipment or note to (x, y) metres. */
-  z.object({ op: z.literal("move"), id, x: num, y: num }),
+  z.object({ op: z.literal("move"), id, x: num, y: num, ...why }),
   /** Rename a token, zone or arrow. */
-  z.object({ op: z.literal("relabel"), id, label: z.string().max(24) }),
+  z.object({ op: z.literal("relabel"), id, label: z.string().max(24), ...why }),
   /** Instructions for a player (what they see in "My role"). */
-  z.object({ op: z.literal("instruct"), id, note: z.string().max(500) }),
+  z.object({ op: z.literal("instruct"), id, note: z.string().max(500), ...why }),
   z.object({
     op: z.literal("add_token"),
     kind: z.enum(["player", "opponent", "ball"]),
@@ -44,6 +49,7 @@ export const StudioAiOpSchema = z.discriminatedUnion("op", [
     y: num,
     /** A name later ops in this proposal use as the new token's id (e.g. "new_striker"). */
     ref: ref.optional(),
+    ...why,
   }),
   /** An arrow from a token to another token, or to a point. */
   z.object({
@@ -53,18 +59,21 @@ export const StudioAiOpSchema = z.discriminatedUnion("op", [
     toTokenId: id.nullable().optional(),
     x: num.optional(),
     y: num.optional(),
+    ...why,
   }),
-  z.object({ op: z.literal("remove"), id }),
+  z.object({ op: z.literal("remove"), id, ...why }),
   z.object({
     op: z.literal("formation"),
     formationId: z.string().min(1).max(20),
     side: z.enum(["home", "away"]),
+    ...why,
   }),
   /** The next step of the drill: a keyframe where the listed elements end up. */
   z.object({
     op: z.literal("add_step"),
     label: z.string().max(40).nullable().optional(),
     moves: z.array(MoveSchema).min(1).max(60),
+    ...why,
   }),
 ]);
 export type StudioAiOp = z.infer<typeof StudioAiOpSchema>;
@@ -84,6 +93,21 @@ export const STUDIO_AI_TOOL_NAME = "propose_board_changes";
 /** The tool's input as a JSON Schema object (what `ai.generate` sends the model). */
 export const studioAiToolInputSchema = (): Record<string, unknown> =>
   z.toJSONSchema(StudioAiProposalSchema) as Record<string, unknown>;
+
+/**
+ * The model's ops with each `reason` trimmed to `STUDIO_AI_REASON_MAX` characters (a long reason
+ * never costs the coach the change itself) and a reason that isn't text dropped. Anything that
+ * isn't an object is passed on as it came: `applyAiOps` skips it.
+ */
+export function trimAiReasons(raw: readonly unknown[]): unknown[] {
+  return raw.map((r) => {
+    if (typeof r !== "object" || r === null || Array.isArray(r)) return r;
+    const rest = Object.fromEntries(Object.entries(r).filter(([k]) => k !== "reason"));
+    const reason = Object.entries(r).find(([k]) => k === "reason")?.[1];
+    const text = typeof reason === "string" ? reason.trim().slice(0, STUDIO_AI_REASON_MAX) : "";
+    return text ? { ...rest, reason: text } : rest;
+  });
+}
 
 export interface AiOpsResult {
   content: BoardContent;

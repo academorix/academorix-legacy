@@ -41,6 +41,13 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "docs",
+    summary:
+      "plan and apply the move of docs/ into apps/docs/src/internal (plans and history deleted)",
+    load: () => import("./structure/docs.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "check",
     summary: "report where tracked files drift from docs/standards/repo-layout.md",
     load: () => import("./structure/check.command.mjs"),

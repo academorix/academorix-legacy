@@ -7,6 +7,7 @@ import {
 } from "@academorix/identity";
 
 import { withUser } from "./membership-store";
+import { resetWindowOpen } from "./staff-factor-reset-rule";
 
 /*
  * The pure factor-status rule and the grace-start stamp behind `GET /identity/me/security`.
@@ -44,6 +45,13 @@ export interface MySecurityWire {
    * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
    */
   hasPassword: boolean;
+  /**
+   * An owner or admin of the active academy reset the member's second step (ACA-2767,
+   * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) the apps
+   * send them to set-up first (the console's FactorGate) and the academy's own requirement waits for
+   * it (no `enrolmentDue` inside it). Null when there is no open reset window.
+   */
+  resetSetupUntil: string | null;
 }
 
 /** The factor part of the status; the endpoint adds `hasPassword`. */
@@ -62,12 +70,20 @@ export function securityStatusFrom(input: {
   factors: { passkeys: number; totp: boolean };
   backupCodesRemaining: number | null;
   now: Date;
+  /** When the enrolment window of an academy's reset closes (ACA-2767); null / absent = none. */
+  resetEnrolUntil?: Date | null;
 }): FactorStatusWire {
+  const enrolled = input.factors.totp || input.factors.passkeys > 0;
+  const resetOpen = resetWindowOpen({
+    enrolUntil: input.resetEnrolUntil ?? null,
+    enrolled,
+    now: input.now,
+  });
   const base = {
     passkeys: input.factors.passkeys,
     totp: input.factors.totp,
-    backupCodesRemaining:
-      input.factors.totp || input.factors.passkeys > 0 ? input.backupCodesRemaining : null,
+    backupCodesRemaining: enrolled ? input.backupCodesRemaining : null,
+    resetSetupUntil: resetOpen ? resetOpen.toISOString() : null,
   };
   const applies = !!input.policy && input.roles.some((r) => input.policy!.requireFor.includes(r));
   if (applies && input.graceStartedAt) {
@@ -89,15 +105,21 @@ export function securityStatusFrom(input: {
       { totp: false, passkeys: 0 },
       input.now,
     );
-    const enrolled = input.factors.totp || input.factors.passkeys > 0;
-    if (gate.kind === "grace" || gate.kind === "enrol_required")
+    if (gate.kind === "grace" || gate.kind === "enrol_required") {
+      const policyEnd = gate.kind === "grace" ? gate.graceEndsAt : gate.graceEndedAt;
+      // A reset's window keeps the member inside a grace period until it closes (ACA-2767).
+      const end =
+        resetOpen && !(Date.parse(policyEnd) >= resetOpen.getTime())
+          ? resetOpen.toISOString()
+          : policyEnd;
       return {
         ...base,
         requirement: "required",
-        graceEndsAt: enrolled ? null : gate.kind === "grace" ? gate.graceEndsAt : gate.graceEndedAt,
-        enrolmentDue: !enrolled && gate.kind === "enrol_required",
+        graceEndsAt: enrolled ? null : end,
+        enrolmentDue: !enrolled && gate.kind === "enrol_required" && !resetOpen,
         accepted: gate.accepted,
       };
+    }
   }
   const staff = input.roles.some((r) => (PROTECTED_ROLES as readonly string[]).includes(r));
   return {
@@ -130,6 +152,23 @@ export async function graceStart(
           params,
         );
     const at = (rows as { at?: Date | string | null }[])[0]?.at;
+    return at ? new Date(at) : null;
+  });
+}
+
+/**
+ * When the enrolment window of an academy's reset of this member closes (ACA-2767,
+ * `memberships.factor_reset_enrol_until`, migration 43); null when there is none. Read through the
+ * member's own key of the memberships RLS policy.
+ */
+export async function resetEnrolUntilOf(userID: string, tenantID: string): Promise<Date | null> {
+  return withUser(userID, async (em) => {
+    const rows = await em.execute<{ at: Date | string | null }[]>(
+      `SELECT factor_reset_enrol_until AS at FROM memberships
+       WHERE user_id = ?::uuid AND tenant_id = ?::uuid AND status = 'active'`,
+      [fromPublicId("user", userID), fromPublicId("tenant", tenantID)],
+    );
+    const at = rows[0]?.at;
     return at ? new Date(at) : null;
   });
 }

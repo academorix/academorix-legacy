@@ -15,6 +15,7 @@ import { db } from "./db";
 import { getOrm } from "./orm";
 import {
   graceStart,
+  resetEnrolUntilOf,
   securityStatusFrom,
   type MySecurityWire,
   type PolicyValues,
@@ -102,6 +103,12 @@ export const mySecurity = api(
       const applies = !!policy && roles.some((r) => policy.requireFor.includes(r));
       const graceStartedAt =
         a.tenantID && policy ? await graceStart(a.userID, a.tenantID, applies) : null;
+      // An academy's reset of this member (ACA-2767): its set-up window, read only while they have
+      // no factor (an enrolled member has nothing to set up).
+      const resetEnrolUntil =
+        a.tenantID && factors.passkeys === 0 && !factors.totp
+          ? await resetEnrolUntilOf(a.userID, a.tenantID)
+          : null;
       return {
         ...securityStatusFrom({
           roles,
@@ -111,6 +118,7 @@ export const mySecurity = api(
           backupCodesRemaining:
             factors.totp || factors.passkeys > 0 ? await backupCodesLeft(uid) : null,
           now: new Date(Math.max(Date.now(), graceStartedAt?.getTime() ?? 0)),
+          resetEnrolUntil,
         }),
         hasPassword: row?.password === true,
       };

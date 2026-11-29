@@ -10,12 +10,16 @@ import { endpointKeys } from "../generated/query-keys";
  *                                     (`GET /identity/me/security`), fresh for 30 s
  *   useMySignInHistory()              the member's own recent sign-ins, newest first, page by page
  *   useAcademySignIns(q, enabled)     the active academy's members' recent sign-ins (`audit.view`)
+ *   useResetStaffSecondStep()         an owner or admin resets a staff member's second step
+ *                                     (`staff.security.reset`, ACA-2767); the idempotency key is added
+ *                                     by the hook; refreshes the security reads
  */
 
 export {
   useInfiniteAcademySignInsPage as useAcademySignIns,
   useInfiniteMySignInHistoryPage as useMySignInHistory,
   useMySecurity,
+  useResetStaffSecondStepMutation as useResetStaffSecondStep,
 } from "../generated/hooks/security";
 
 export const securityKeys = {

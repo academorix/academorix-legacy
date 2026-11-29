@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2156,
-  "sourceLines": 446256,
-  "testFiles": 1266,
-  "testLines": 285126,
-  "endpoints": 2493
+  "sourceFiles": 2158,
+  "sourceLines": 447015,
+  "testFiles": 1268,
+  "testLines": 285952,
+  "endpoints": 2494
  },
  "casts": {
   "services": {
@@ -200,20 +200,20 @@
  },
  "ceremony": {
   "apiError": 406,
-  "can": 432,
-  "coded": 4209,
+  "can": 433,
+  "coded": 4219,
   "defineEndpoint": 0,
-  "fromPublicId": 1707,
-  "guard": 2130,
-  "idempotent": 656,
-  "recordAudit": 568,
+  "fromPublicId": 1711,
+  "guard": 2131,
+  "idempotent": 657,
+  "recordAudit": 569,
   "recordSystemAudit": 79,
   "requirePermission": 350,
-  "tenantCaller": 1104,
+  "tenantCaller": 1109,
   "withTenant": 1775
  },
  "handlers": {
-  "endpoints": 2493,
+  "endpoints": 2494,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -828,8 +828,8 @@
    }
   },
   "iam": {
-   "sourceLines": 4104,
-   "testLines": 3072,
+   "sourceLines": 4117,
+   "testLines": 3100,
    "casts": {
     "asAny": 0,
     "asNever": 53,
@@ -857,8 +857,8 @@
    }
   },
   "identity": {
-   "sourceLines": 24577,
-   "testLines": 21363,
+   "sourceLines": 25313,
+   "testLines": 22158,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -866,20 +866,20 @@
    },
    "ceremony": {
     "apiError": 11,
-    "can": 1,
-    "coded": 199,
+    "can": 2,
+    "coded": 209,
     "defineEndpoint": 0,
-    "fromPublicId": 59,
-    "guard": 107,
-    "idempotent": 15,
-    "recordAudit": 7,
+    "fromPublicId": 63,
+    "guard": 108,
+    "idempotent": 16,
+    "recordAudit": 8,
     "recordSystemAudit": 0,
     "requirePermission": 4,
-    "tenantCaller": 8,
+    "tenantCaller": 9,
     "withTenant": 8
    },
    "handlers": {
-    "endpoints": 129,
+    "endpoints": 130,
     "median": 21,
     "p90": 70,
     "max": 163
@@ -1466,8 +1466,8 @@
    }
   },
   "support": {
-   "sourceLines": 13467,
-   "testLines": 7008,
+   "sourceLines": 13477,
+   "testLines": 7011,
    "casts": {
     "asAny": 0,
     "asNever": 118,
@@ -1484,7 +1484,7 @@
     "recordAudit": 17,
     "recordSystemAudit": 1,
     "requirePermission": 2,
-    "tenantCaller": 83,
+    "tenantCaller": 87,
     "withTenant": 23
    },
    "handlers": {

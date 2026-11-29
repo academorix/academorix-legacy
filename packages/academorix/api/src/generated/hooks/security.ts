@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointInfiniteQuery, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * security: hooks for 3 registry endpoint(s). Tenant and scope are never parameters
+ * security: hooks for 4 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -34,3 +34,7 @@ export const useMySignInHistoryPage = (params?: In<"mySignInHistory">) =>
 /** `GET /identity/me/security/history` (identity.mySignInHistory), page by page: `fetchNextPage()` sends the last `nextCursor`; limit ≤ 100. */
 export const useInfiniteMySignInHistoryPage = (params?: Omit<NonNullable<In<"mySignInHistory">>, "cursor">) =>
   useEndpointInfiniteQuery<NonNullable<In<"mySignInHistory">>, Out<"mySignInHistory">>(E.mySignInHistoryPage, params ?? {}, (api, p) => api.mySignInHistory(p));
+
+/** `POST /identity/staff/:userId/second-step/reset` (identity.resetStaffSecondStep); the idempotency key is added here. Refreshes: security. */
+export const useResetStaffSecondStepMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.resetStaffSecondStep, (api, input: In<"resetStaffSecondStep">) => api.resetStaffSecondStep(input), options);

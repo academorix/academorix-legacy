@@ -326,6 +326,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "desktop sign-in through the browser: on in development and staging, off in production until the desktop app is signed (ACA-761) and the cutover; then a kept kill switch",
     removal: "services/platform/identity/README.md (Desktop sign-in)",
   },
+  "identity.staffFactorReset": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "owner or admin resets a staff member's second step: on in development and staging, off in production until the console drawer has its board (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Staff second-step reset)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

@@ -11,7 +11,23 @@ export type DesktopBridgeKey =
   | "auth.set_token"
   | "auth.settle"
   | "auth.sign_out"
-  | "launcher.set_today";
+  | "badge.set"
+  | "launcher.set_today"
+  | "menu.set_state"
+  | "menu.set_text"
+  | "menu.set_typing"
+  | "notify.show"
+  | "notify.state"
+  | "shell.open_at_login"
+  | "shell.prefs"
+  | "shell.set_open_at_login"
+  | "shell.set_prefs"
+  | "welcome.finish"
+  | "welcome.status";
 
 /** Every event the shell may send to the console. */
-export type DesktopEventName = "desktop:navigate" | "desktop:palette";
+export type DesktopEventName =
+  | "desktop:menu"
+  | "desktop:navigate"
+  | "desktop:palette"
+  | "desktop:welcome";

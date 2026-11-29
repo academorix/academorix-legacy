@@ -11,3 +11,9 @@ export const PALETTE_EVENT = defineEvent({ name: "desktop:palette", windows: ["m
 
 /** Show a console route (`{ path }`): a console link followed in the window, a menu bar row. */
 export const NAVIGATE_EVENT = defineEvent({ name: "desktop:navigate", windows: ["main"] });
+
+/** A window menu item the page acts on (its id as a string, as the Tauri shell sends `desktop:menu`). */
+export const MENU_EVENT = defineEvent({ name: "desktop:menu", windows: ["main"] });
+
+/** Non-production builds: Help → "Show welcome again" (the marker is forgotten first). */
+export const WELCOME_EVENT = defineEvent({ name: "desktop:welcome", windows: ["main"] });

@@ -39,6 +39,8 @@ export function mainWindowOptions(input: MainWindowInput): BrowserWindowConstruc
       spellcheck: false,
       navigateOnDragDrop: false,
       safeDialogs: true,
+      // The first-run opening plays its sound without a click (ACA-2835); only the app's own pages ever load here.
+      autoplayPolicy: "no-user-gesture-required",
       devTools: input.devTools,
     },
   };

@@ -22,6 +22,13 @@ import {
 import { BRIDGE_KEYS, BRIDGE_WINDOWS, DESKTOP_EVENTS } from "../generated/allow-list.constant.ts";
 import { registerBridges } from "../generated/dispatch.function.ts";
 import { launcherBridges } from "../launcher.bridge.ts";
+import { shellBridges } from "../shell.bridge.ts";
+import {
+  prefsStore,
+  welcomeMarker,
+  type DataFilePort,
+} from "../../functions/shell-state.function.ts";
+import type { MenuState, ShellPrefs } from "../../types/shell.type.ts";
 
 const MAIN: BridgeContext = { window: "main" };
 
@@ -48,8 +55,67 @@ function fakeKeychain() {
   return { state, keychain };
 }
 
+function fakeShell() {
+  const files = new Map<string, string>();
+  const port: DataFilePort = {
+    read: async (name) => files.get(name) ?? null,
+    write: async (name, text) => {
+      files.set(name, text);
+    },
+    remove: async (name) => {
+      files.delete(name);
+    },
+  };
+  const seen: {
+    applied: ShellPrefs[];
+    badge: number[];
+    labels: Readonly<Record<string, string>>[];
+    states: MenuState[];
+    typing: boolean[];
+    shown: [string, string][];
+    login: boolean;
+    link: boolean;
+    supported: boolean;
+  } = {
+    applied: [],
+    badge: [],
+    labels: [],
+    states: [],
+    typing: [],
+    shown: [],
+    login: false,
+    link: false,
+    supported: true,
+  };
+  const bridges = shellBridges({
+    welcome: welcomeMarker(port, { testing: false, skip: false, warn: () => undefined }),
+    openedByLink: () => seen.link,
+    prefs: prefsStore(port, () => undefined),
+    applyPrefs: (p) => seen.applied.push(p),
+    openAtLogin: {
+      get: () => seen.login,
+      set: (enabled) => {
+        seen.login = enabled;
+        return { enabled, failed: false };
+      },
+    },
+    setBadge: (count) => seen.badge.push(count),
+    menu: {
+      setText: (labels) => seen.labels.push(labels),
+      setState: (state) => seen.states.push(state),
+      setTyping: (typing) => seen.typing.push(typing),
+    },
+    notify: {
+      supported: () => seen.supported,
+      show: (title, body) => seen.shown.push([title, body]),
+    },
+  });
+  return { files, seen, bridges };
+}
+
 function all() {
   const k = fakeKeychain();
+  const shell = fakeShell();
   const log: string[] = [];
   const ended: EndResult = { outcome: "wiped", cause: "network" };
   const models: TodayModel[] = [];
@@ -66,6 +132,7 @@ function all() {
         return { shortcut: m.enabled };
       },
     }),
+    ...shell.bridges,
   ];
   const byKey = new Map(bridges.map((b) => [b.key, b]));
   const call = (key: string, input?: unknown) => {
@@ -73,7 +140,7 @@ function all() {
     if (!b) throw new Error(`no ${key}`);
     return b.run(input, MAIN);
   };
-  return { k, log, models, bridges, call };
+  return { k, shell, log, models, bridges, call };
 }
 
 test("the declared bridges are exactly the allow-list, each with its windows", () => {
@@ -81,7 +148,15 @@ test("the declared bridges are exactly the allow-list, each with its windows", (
   assert.deepEqual(bridges.map((b) => b.key).sort(), [...BRIDGE_KEYS]);
   const allowed = new Map<string, readonly string[]>(Object.entries(BRIDGE_WINDOWS));
   for (const b of bridges) assert.deepEqual([...b.windows], [...(allowed.get(b.key) ?? [])], b.key);
-  assert.deepEqual(Object.keys(DESKTOP_EVENTS).sort(), ["desktop:navigate", "desktop:palette"]);
+  assert.deepEqual(Object.keys(DESKTOP_EVENTS).sort(), [
+    "desktop:menu",
+    "desktop:navigate",
+    "desktop:palette",
+    "desktop:welcome",
+  ]);
+  // Every key and event serves the main window only (the kiosk and schedule windows are plan R2).
+  for (const windows of [...Object.values(BRIDGE_WINDOWS), ...Object.values(DESKTOP_EVENTS)])
+    assert.deepEqual([...windows], ["main"]);
 });
 
 test("the token goes in and out of the keychain; a bad token or any input to a no-input key is refused", async () => {
@@ -159,4 +234,68 @@ test("a missing, extra or out-of-step bridge stops the app at start-up", () => {
     () => registerBridges(ipc, [drift, ...w.bridges.slice(1)], admit, refuse),
     /out of step/,
   );
+});
+
+test("the welcome is due once, finishing records it, a link wins, and no input is taken", async () => {
+  const w = all();
+  assert.deepEqual(await w.call("welcome.status"), { pending: true });
+  await assert.rejects(w.call("welcome.status", { pending: false }), BridgeInputError);
+  await assert.rejects(w.call("welcome.finish", "now"), BridgeInputError);
+  assert.equal(await w.call("welcome.finish"), null);
+  assert.deepEqual(await w.call("welcome.status"), { pending: false });
+  assert.ok(w.shell.files.has("welcomed"));
+
+  const linked = all();
+  linked.shell.seen.link = true;
+  assert.deepEqual(await linked.call("welcome.status"), { pending: false });
+  assert.ok(linked.shell.files.has("welcomed"), "a link records it as seen");
+});
+
+test("shell prefs: defaults on (with the opening sound), saved, applied at once; a bad shape changes nothing", async () => {
+  const w = all();
+  assert.deepEqual(await w.call("shell.prefs"), { tray: true, badge: true, sounds: true });
+  assert.deepEqual(await w.call("shell.set_prefs", { tray: false, badge: true, sounds: false }), {
+    tray: false,
+    badge: true,
+    sounds: false,
+  });
+  assert.deepEqual(w.shell.seen.applied, [{ tray: false, badge: true, sounds: false }]);
+  assert.deepEqual(await w.call("shell.set_prefs", { tray: true, badge: true }), {
+    tray: true,
+    badge: true,
+    sounds: false,
+  });
+  await assert.rejects(w.call("shell.set_prefs", { tray: "yes", badge: true }), BridgeInputError);
+  await assert.rejects(w.call("shell.prefs", { sneak: 1 }), BridgeInputError);
+  assert.equal(w.shell.seen.applied.length, 2);
+});
+
+test("open at login, the badge, the menu and notifications reach their ports only with checked input", async () => {
+  const w = all();
+  assert.equal(await w.call("shell.open_at_login"), false);
+  assert.deepEqual(await w.call("shell.set_open_at_login", { enabled: true }), {
+    enabled: true,
+    failed: false,
+  });
+  await assert.rejects(w.call("shell.set_open_at_login", { enabled: 1 }), BridgeInputError);
+
+  assert.equal(await w.call("badge.set", { count: 4 }), null);
+  await assert.rejects(w.call("badge.set", { count: -4 }), BridgeInputError);
+  assert.deepEqual(w.shell.seen.badge, [4]);
+
+  await w.call("menu.set_text", { entries: [{ id: "palette", label: "Palette" }] });
+  await w.call("menu.set_state", { signedIn: true, enabled: ["today"], academies: [] });
+  await w.call("menu.set_typing", { typing: true });
+  await assert.rejects(w.call("menu.set_state", { signedIn: true }), BridgeInputError);
+  assert.deepEqual(w.shell.seen.labels, [{ palette: "Palette" }]);
+  assert.deepEqual(w.shell.seen.states, [{ signedIn: true, enabled: ["today"], academies: [] }]);
+  assert.deepEqual(w.shell.seen.typing, [true]);
+
+  assert.equal(await w.call("notify.state"), "granted");
+  await w.call("notify.show", { title: "New messages", body: "3 waiting" });
+  await w.call("notify.show", { title: "" });
+  w.shell.seen.supported = false;
+  assert.equal(await w.call("notify.state"), "unavailable");
+  await w.call("notify.show", { title: "Not shown" });
+  assert.deepEqual(w.shell.seen.shown, [["New messages", "3 waiting"]]);
 });

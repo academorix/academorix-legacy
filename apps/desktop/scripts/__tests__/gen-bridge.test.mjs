@@ -43,13 +43,25 @@ test("every bridge has its windows and a parser; every event its windows", () =>
       "auth.set_token",
       "auth.settle",
       "auth.sign_out",
+      "badge.set",
       "launcher.set_today",
+      "menu.set_state",
+      "menu.set_text",
+      "menu.set_typing",
+      "notify.show",
+      "notify.state",
+      "shell.open_at_login",
+      "shell.prefs",
+      "shell.set_open_at_login",
+      "shell.set_prefs",
+      "welcome.finish",
+      "welcome.status",
     ],
   );
   for (const b of bridges) assert.deepEqual(b.windows, ["main"], b.id);
   assert.deepEqual(
     events.map((e) => e.id),
-    ["desktop:navigate", "desktop:palette"],
+    ["desktop:menu", "desktop:navigate", "desktop:palette", "desktop:welcome"],
   );
 });
 

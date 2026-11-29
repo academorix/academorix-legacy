@@ -12,9 +12,26 @@ const KEYS: ReadonlySet<string> = new Set([
   "auth.set_token",
   "auth.settle",
   "auth.sign_out",
+  "badge.set",
   "launcher.set_today",
+  "menu.set_state",
+  "menu.set_text",
+  "menu.set_typing",
+  "notify.show",
+  "notify.state",
+  "shell.open_at_login",
+  "shell.prefs",
+  "shell.set_open_at_login",
+  "shell.set_prefs",
+  "welcome.finish",
+  "welcome.status",
 ]);
-const EVENTS: ReadonlySet<string> = new Set(["desktop:navigate", "desktop:palette"]);
+const EVENTS: ReadonlySet<string> = new Set([
+  "desktop:menu",
+  "desktop:navigate",
+  "desktop:palette",
+  "desktop:welcome",
+]);
 
 electron.contextBridge.exposeInMainWorld("academorixDesktop", {
   invoke: (key: string, input?: unknown): Promise<unknown> =>

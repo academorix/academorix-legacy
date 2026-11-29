@@ -40,5 +40,17 @@ export function registerBridges<E>(
   register("auth.set_token");
   register("auth.settle");
   register("auth.sign_out");
+  register("badge.set");
   register("launcher.set_today");
+  register("menu.set_state");
+  register("menu.set_text");
+  register("menu.set_typing");
+  register("notify.show");
+  register("notify.state");
+  register("shell.open_at_login");
+  register("shell.prefs");
+  register("shell.set_open_at_login");
+  register("shell.set_prefs");
+  register("welcome.finish");
+  register("welcome.status");
 }

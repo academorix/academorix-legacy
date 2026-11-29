@@ -26,3 +26,30 @@ test("the launcher gets a clock for the hold, and sign-out and quit clear it", (
   assert.match(main, /onSignedOut: \(\) => launcher\.clear\(\),/);
   assert.match(main, /app\.on\("will-quit", \(\) => \{\s*launcher\.clear\(\);/);
 });
+
+test("the desktop layer keeps its marker and preferences in the app's data folder, never web storage", () => {
+  assert.match(main, /const dataDir = app\.getPath\("userData"\);/);
+  assert.match(main, /readFile\(join\(dataDir, name\), "utf8"\)/);
+  assert.match(main, /writeFile\(join\(dataDir, name\), text\)/);
+  assert.doesNotMatch(main, /localStorage|sessionStorage|executeJavaScript/);
+});
+
+test("a link opened in this run wins over the welcome; Show welcome again is a testing build's only", () => {
+  assert.match(main, /const openLink = \(raw: string\) => \{\s*openedByLink = true;/);
+  assert.match(main, /openedByLink: \(\) => openedByLink,/);
+  assert.match(main, /const testing = env\.env !== "production";/);
+  assert.match(
+    main,
+    /if \(testing && process\.env\.ACADEMORIX_SHOW_WELCOME !== undefined\) await welcome\.forget\(\);/,
+  );
+});
+
+test("the shell bridges are registered with the others, and the menu exists before the first window", () => {
+  assert.match(main, /\.\.\.launcherBridges\(launcher\),\s*\.\.\.shellBridges\(\{/);
+  assert.match(main, /applyMenu\(\);\s*showBadge\(\);\s*main = createMainWindow\(\);/);
+  // The tray preference is honoured before the launcher's icon is drawn.
+  assert.match(
+    main,
+    /trayWanted = \{ entries, tooltip, accelerator \};\s*if \(!prefsNow\.tray\) return;/,
+  );
+});

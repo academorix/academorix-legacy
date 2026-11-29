@@ -27,6 +27,8 @@ test("every renderer lock is set", () => {
   assert.equal(w.navigateOnDragDrop, false);
   assert.equal(w.safeDialogs, true);
   assert.equal(w.preload, base.preload);
+  // The first-run opening's sound needs no click; nothing but app://console ever loads in the window.
+  assert.equal(w.autoplayPolicy, "no-user-gesture-required");
 });
 
 test("DevTools only when asked (a local build); the window waits for its first paint", () => {

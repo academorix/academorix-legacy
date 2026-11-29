@@ -12,7 +12,19 @@ export type BridgeKey =
   | "auth.set_token"
   | "auth.settle"
   | "auth.sign_out"
-  | "launcher.set_today";
+  | "badge.set"
+  | "launcher.set_today"
+  | "menu.set_state"
+  | "menu.set_text"
+  | "menu.set_typing"
+  | "notify.show"
+  | "notify.state"
+  | "shell.open_at_login"
+  | "shell.prefs"
+  | "shell.set_open_at_login"
+  | "shell.set_prefs"
+  | "welcome.finish"
+  | "welcome.status";
 
 export const BRIDGE_KEYS: readonly BridgeKey[] = [
   "auth.clear_token",
@@ -20,7 +32,19 @@ export const BRIDGE_KEYS: readonly BridgeKey[] = [
   "auth.set_token",
   "auth.settle",
   "auth.sign_out",
+  "badge.set",
   "launcher.set_today",
+  "menu.set_state",
+  "menu.set_text",
+  "menu.set_typing",
+  "notify.show",
+  "notify.state",
+  "shell.open_at_login",
+  "shell.prefs",
+  "shell.set_open_at_login",
+  "shell.set_prefs",
+  "welcome.finish",
+  "welcome.status",
 ];
 
 export const BRIDGE_WINDOWS: Readonly<Record<BridgeKey, readonly WindowLabel[]>> = {
@@ -29,12 +53,30 @@ export const BRIDGE_WINDOWS: Readonly<Record<BridgeKey, readonly WindowLabel[]>>
   "auth.set_token": ["main"],
   "auth.settle": ["main"],
   "auth.sign_out": ["main"],
+  "badge.set": ["main"],
   "launcher.set_today": ["main"],
+  "menu.set_state": ["main"],
+  "menu.set_text": ["main"],
+  "menu.set_typing": ["main"],
+  "notify.show": ["main"],
+  "notify.state": ["main"],
+  "shell.open_at_login": ["main"],
+  "shell.prefs": ["main"],
+  "shell.set_open_at_login": ["main"],
+  "shell.set_prefs": ["main"],
+  "welcome.finish": ["main"],
+  "welcome.status": ["main"],
 };
 
-export type DesktopEvent = "desktop:navigate" | "desktop:palette";
+export type DesktopEvent =
+  | "desktop:menu"
+  | "desktop:navigate"
+  | "desktop:palette"
+  | "desktop:welcome";
 
 export const DESKTOP_EVENTS: Readonly<Record<DesktopEvent, readonly WindowLabel[]>> = {
+  "desktop:menu": ["main"],
   "desktop:navigate": ["main"],
   "desktop:palette": ["main"],
+  "desktop:welcome": ["main"],
 };

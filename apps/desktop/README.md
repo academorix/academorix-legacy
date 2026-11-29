@@ -109,11 +109,25 @@ mechanical (NOTICE).
 | `auth.sign_out` | main | ends the session under the sign-out rule; answers `{ outcome, cause }` |
 | `auth.settle` | main | finishes a sign-out an earlier run left marked; answers `{ outcome: "none" }` or `{ outcome, cause }` |
 | `launcher.set_today` | main | the menu bar's model (below) |
+| `welcome.status` | main | `{ pending }`: the first-run welcome is due (no marker, no link opened the app) |
+| `welcome.finish` | main | records the welcome as seen (the empty `welcomed` marker in the data folder) |
+| `shell.prefs` | main | `{ tray, badge, sounds }`, all on by default (`shell-prefs.json` in the data folder) |
+| `shell.set_prefs` | main | `{ tray, badge, sounds? }`: saved and applied at once; answers what is held |
+| `shell.open_at_login` | main | whether the app opens at login (the OS's own record) |
+| `shell.set_open_at_login` | main | `{ enabled }`: answers `{ enabled, failed }` (failed: the OS refused) |
+| `badge.set` | main | `{ count }`: the Dock / taskbar badge (0 clears; only while the badge preference is on) |
+| `menu.set_text` | main | `{ entries: [{ id, label }] }`: the window menu in the person's language |
+| `menu.set_state` | main | `{ signedIn, enabled, academies }`: the window menu follows the session |
+| `menu.set_typing` | main | `{ typing }`: a text field has the focus (accelerators not marked `whileTyping` lift) |
+| `notify.state` | main | `"granted"` or `"unavailable"` (macOS asks at the first notification) |
+| `notify.show` | main | `{ title, body? }`: a native notification (cleaned, 120 / 240 characters) |
 
 | Event | Payload |
 | --- | --- |
 | `desktop:palette` | none: open the K1 palette |
 | `desktop:navigate` | `{ path }`: show this console route |
+| `desktop:menu` | a menu item's id (string) the page acts on, as the Tauri shell sends it |
+| `desktop:welcome` | `true`: show the welcome again (non-production builds; Help → "Show welcome again") |
 
 ## The auth seam
 
@@ -171,6 +185,28 @@ sign-out whose end could not be confirmed) cannot happen here (`functions/end-se
   the shortcut opens the same K1 command center as ⌘K (ACA-703 ruling: one palette), follows `desktop:navigate`
   (read by `navigatePath`: console paths only), and sends the model built by `lib/electron-launcher-model.ts`
   from `useCoachToday` (only when the person may open the schedule) and `useNotificationCounts().needsYou`.
+
+## The desktop layer
+
+The console's desktop features run in both shells (ACA-1201, CTO 29 Nov): `isDesktop()` is true in Tauri and in
+Electron, `isTauriShell()` / `isElectronShell()` tell them apart, and `invokeShell` plus the shell events go through
+this bridge in Electron (`apps/console/src/lib/electron-commands.ts` maps each Tauri command to its key). The Tauri
+shell is unchanged.
+
+- **First-run welcome:** "seen" is the empty `welcomed` file in `app.getPath("userData")`, the same name and rule as
+  `welcome.rs`; never web storage. A link that opened or reached the app in this run wins: the welcome is not shown
+  and is recorded as seen. A data folder that can't be read counts as seen. `ACADEMORIX_SKIP_WELCOME` turns it off for
+  a run (automated tests); staging and local builds show it again with `ACADEMORIX_SHOW_WELCOME` or Help → "Show
+  welcome again". The opening plays with its sound (ACA-2835): the window's `autoplayPolicy` needs no click, and the
+  "Play sounds" preference (`sounds`, on by default) can turn it off.
+- **Preferences:** `shell-prefs.json` beside it, the same fields and defaults as `prefs.rs`; the menu bar icon (when
+  the launcher shows one) and the badge follow them at once.
+- **Window menu:** `functions/app-menu.function.ts` ports `native.rs` (ids, order, "no empty menu", signed-out rules,
+  academies) with the console's words and the accelerators of its one shortcut table (`src-tauri/shortcuts.json`, kept
+  in step by a test). Items Electron has no window or updater for yet (check-in station, schedule window, updates) are
+  not offered.
+- **Badge and notifications:** `app.setBadgeCount` (macOS, Linux), native `Notification`s; the console decides when
+  (a growing unread count while the window is in the background), and the text names no one.
 
 ## Tests
 

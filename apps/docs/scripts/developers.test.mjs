@@ -48,6 +48,8 @@ const { PRODUCT_STAGES } = await import("../lib/product-stages.ts");
 const { productBadge } = await import("../lib/help-nav.ts");
 const { SHELL } = await import("../lib/shell-copy.ts");
 const devParts = await import("../components/developer-parts.tsx");
+const { flatten } = await import("../lib/developers.ts");
+const { developerMarkdown, UNRENDERED_PART } = await import("../lib/developers-markdown.ts");
 
 /** Every file under `dir`, relative to the repository. */
 function files(dir) {
@@ -580,5 +582,110 @@ test("the code panel labels each sample as the boards do, in every language", ()
     assert.doesNotMatch(html, /\{name\}/, `${lang}: the slot is filled`);
     for (const words of Object.values(DEV_COPY[lang].ref.sample))
       assert.ok(words.trim(), `${lang}: every label has words`);
+  }
+});
+
+// --- a developer page as Markdown ------------------------------------------------------------------------
+
+const FENCE = /^\s*(```|~~~)/;
+
+/**
+ * A page's body with its frontmatter gone, as the .md route gets it; `compact` also drops the blank
+ * lines outside code, as Fumadocs' processed Markdown does inside a part (`<Tab>` then the fence).
+ */
+function bodyOf(file, compact) {
+  const body = readFileSync(join(root, file), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "");
+  if (!compact) return body;
+  let fenced = false;
+  const kept = [];
+  for (const line of body.split("\n")) {
+    if (FENCE.test(line)) fenced = !fenced;
+    else if (!fenced && line.trim() === "") continue;
+    kept.push(line);
+  }
+  return kept.join("\n");
+}
+
+/** The lines of a Markdown text outside its code blocks. */
+function proseOf(md) {
+  let fenced = false;
+  return md
+    .split("\n")
+    .filter((line) => {
+      if (FENCE.test(line)) {
+        fenced = !fenced;
+        return false;
+      }
+      return !fenced;
+    })
+    .join("\n");
+}
+
+const pathsOf = (fields) => flatten(fields).map((f) => f.path);
+
+test("a developer page's Markdown carries what the page shows, never an unrendered part", () => {
+  // The .md route draws the parts of a developer page (the Developers home tells an agent to read it).
+  const route = readFileSync(join(app, "app", "md", "[lang]", "[...slug]", "route.ts"), "utf8");
+  assert.match(route, /developerMarkdown\(processed, lang\)/, "the .md route draws the parts");
+  // The checker sees a part it does not know.
+  assert.match(proseOf(developerMarkdown('<ApiNew name="x" />', "en")), UNRENDERED_PART);
+  for (const file of pages) {
+    const lang = /\.(ar|ru)\.mdx$/.exec(file)?.[1] ?? "en";
+    const copy = DEV_COPY[lang];
+    const source = bodyOf(file, false);
+    for (const compact of [false, true]) {
+      const md = developerMarkdown(bodyOf(file, compact), lang);
+      const prose = proseOf(md);
+      const why = `${file}${compact ? " (processed)" : ""}`;
+      assert.doesNotMatch(prose, UNRENDERED_PART, `${why}: a part's tag is left`);
+      assert.doesNotMatch(prose, /^\s*<\/?[A-Z]/m, `${why}: a tag is left`);
+      const has = (word, what) => assert.ok(md.includes(word), `${why}: ${what} ${word}`);
+      for (const [, key] of source.matchAll(/<ApiParams operation="([^"]+)"/g)) {
+        const op = DEV.operations.find((o) => o.key === key);
+        assert.ok(op, `${why}: ${key}`);
+        has(`\`${op.method} ${op.path}\``, "the endpoint");
+        if (op.needs) has(`${SHELL[lang].developers.needs} \`${op.needs}\``, "what it needs");
+        for (const p of op.params) has(`\`${p.name}\``, "a parameter");
+        if (op.idempotencyKey) has("`Idempotency-Key`", "the header");
+        has(`## ${copy.ref.responses}`, "the responses");
+        has("`401`", "the 401");
+      }
+      for (const [, name] of source.matchAll(/<ApiObject name="([^"]+)"/g)) {
+        const object = DEV.objects.find((o) => o.name === name);
+        assert.ok(object, `${why}: ${name}`);
+        for (const path of pathsOf(object.shape.properties ?? [])) has(`\`${path}\``, "a field");
+      }
+      for (const [, type] of source.matchAll(/<EventDetails event="([^"]+)"/g)) {
+        const e = DEV.events.find((x) => x.type === type);
+        assert.ok(e, `${why}: ${type}`);
+        has(`\`POST ${DEV_RECEIVER}\``, "where it is sent");
+        for (const header of DEV.webhooks.headers) has(`\`${header}\``, "a signing header");
+        for (const path of pathsOf(e.body.properties ?? [])) has(`\`${path}\``, "a body field");
+        has(copy.events.noPii, "the no-personal-data note");
+      }
+      if (/<ApiIntro\b/.test(source)) {
+        for (const heading of ["baseUrl", "auth", "pagination", "writes", "errors"])
+          has(`## ${copy.intro[heading]}`, "a heading");
+        has(`\`${DEV.base}\``, "the base URL");
+        has(`Bearer ${DEV.keyPrefix}`, "the key prefix");
+        has("`Idempotency-Key`", "the header");
+        for (const group of DEV.keyGroups) has(`\`${group}\``, "a key group");
+        for (const op of DEV.operations.filter((o) => o.paginated))
+          has(`(/${lang}/developers/${op.group}/${op.slug}.md)`, "a paged list's Markdown");
+        has("/developers/openapi-v1.json", "the OpenAPI file");
+        for (const page of DEV_PAGES.filter((pg) => pg !== "get-started/introduction"))
+          has(`(/${lang}/developers/${page}.md)`, "a link to every other page's Markdown");
+      }
+      if (/<McpServer\b/.test(source)) {
+        has(`\`${DEV.base}${DEV.mcp.path}\``, "the server address");
+        has(`\`${DEV.mcp.header}\``, "the token header");
+        for (const tool of DEV.mcp.tools) {
+          has(`\`${tool.name}\``, "a tool");
+          has(`${SHELL[lang].developers.needs} \`${tool.needs}\``, "what a tool needs");
+        }
+      }
+      if (/<DevChangelog\b/.test(source))
+        for (const entry of DEV_CHANGELOG) has(copy.changelog.entries[entry.id], "an entry");
+    }
   }
 });

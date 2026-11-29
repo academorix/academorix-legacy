@@ -27,7 +27,16 @@ import {
   TrashBin,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
+import {
+  Button,
+  Card,
+  Chip,
+  Link as HeroLink,
+  Input,
+  Label,
+  Spinner,
+  TextField,
+} from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
@@ -1096,9 +1105,9 @@ function DeleteAccountCard() {
       {refusal === "owner" ? (
         <Notice icon={TriangleExclamation} kind="warning">
           {t("accountDeletion.ownerRefused")}{" "}
-          <Link className="font-medium text-link underline" to="/settings/users">
+          <HeroLink className="font-medium text-link underline" href="/settings/users">
             {t("auth.security.delete.ownerLink")}
-          </Link>
+          </HeroLink>
         </Notice>
       ) : refusal === "operator" ? (
         <Notice icon={ShieldExclamation} kind="warning">

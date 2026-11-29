@@ -40,6 +40,8 @@ export function Pressable({
   className,
   onPress,
   onKeyDown,
+  onHoverChange,
+  onFocusChange,
   isDisabled,
   isSelected,
   ...aria
@@ -50,6 +52,10 @@ export function Pressable({
   onPress?: () => void;
   /** Keys the press does not take (arrows that move along a strip of cards). */
   onKeyDown?: ButtonProps["onKeyDown"];
+  /** The pointer came onto or left it (a list row that lights its pin on a map). */
+  onHoverChange?: ButtonProps["onHoverChange"];
+  /** It took or lost focus (the same row, reached by keyboard). */
+  onFocusChange?: ButtonProps["onFocusChange"];
   isDisabled?: boolean;
   /** The chosen one of a list (it also sets `aria-current` / `aria-pressed` through the caller). */
   isSelected?: boolean;
@@ -62,6 +68,8 @@ export function Pressable({
         className={clsx(PRESSABLE, className)}
         data-selected={isSelected || undefined}
         isDisabled={isDisabled}
+        onFocusChange={onFocusChange}
+        onHoverChange={onHoverChange}
         onKeyDown={onKeyDown}
         onPress={onPress}
       >

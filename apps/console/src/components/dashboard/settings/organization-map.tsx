@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { DataRegionChip } from "@/components/platform/data-region";
 import { EmptyState } from "@/components/platform/empty-state";
+import { Pressable } from "@/components/platform/pressable";
 import { AttentionChip } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
 
@@ -202,19 +203,16 @@ function AcademyRowButton({
 }) {
   const { t } = useI18n();
   return (
-    <button
+    <Pressable
       aria-pressed={chosen}
       className={clsx(
-        "group flex w-full items-start gap-3 px-4 py-2.5 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+        "group flex w-full items-start gap-3 px-4 py-2.5 text-start data-[hovered=true]:bg-surface-row-hover",
         chosen ? "bg-accent-soft" : hovered && "bg-surface-row-hover",
       )}
-      data-tenant-id={row.tenantId}
-      type="button"
-      onBlur={() => onHover(false)}
-      onClick={onChoose}
-      onFocus={() => onHover(true)}
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
+      isSelected={chosen}
+      onFocusChange={onHover}
+      onHoverChange={onHover}
+      onPress={onChoose}
     >
       <span
         aria-hidden
@@ -243,7 +241,7 @@ function AcademyRowButton({
           )}
         </span>
       </span>
-    </button>
+    </Pressable>
   );
 }
 

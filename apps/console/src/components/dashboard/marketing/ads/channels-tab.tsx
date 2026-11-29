@@ -17,7 +17,7 @@ import {
   TriangleExclamation,
   type CircleInfo,
 } from "@gravity-ui/icons";
-import { Button, Chip } from "@heroui/react";
+import { Button, Chip, Link } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 import { Notice } from "@/components/platform";
@@ -159,7 +159,7 @@ function MetaCard({
               </Button>
             ) : null}
             {state === "connected" ? (
-              <a
+              <Link
                 className="inline-flex items-center gap-1.5 type-small font-medium text-link"
                 href={ADS_MANAGER_URL}
                 rel="noopener noreferrer"
@@ -167,7 +167,7 @@ function MetaCard({
               >
                 {t("marketing.ads.meta.adsManager")}
                 <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
-              </a>
+              </Link>
             ) : null}
             {state === "connected" || state === "expired" || state === "choose" ? (
               <Button className="ms-auto" variant="danger-soft" onPress={() => setAsking(true)}>

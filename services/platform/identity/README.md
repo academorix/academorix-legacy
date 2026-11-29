@@ -839,3 +839,77 @@ No redirect, no form post, no cookie on a browser host: the routes are JSON call
 token lives in the app's secure storage in place of the session token; the access JWT in memory only. A refused
 refresh clears storage and the app shows its sign-in. The older app's flow is unchanged. Mobile releases need an app
 update: until the store build with `rotatingBearer` ships, every phone stays on its session token.
+
+## Step-up everywhere (ACA-2769)
+
+One contract for "Confirm it's you", every act that needs it behind it, the session token replaced when it proves
+more, and the operator's step-up audited. The contract: `services/lib/step-up.ts` (`requireFresh`), its pure rule
+`services/lib/step-up-rule.ts`; rotation: `session-rotation.ts` and `session-rotation-rule.ts`; the factor routes:
+`member-factor-rule.ts` and `member-factor-guard.ts` (ACA-2437, landed here and made fresh).
+
+- **`requireFresh(a, kind, { windowMinutes, enrolled })`.** `strong`: an authenticator code, a backup code or a
+  passkey, never the emailed code. `standard`: any of those, or a member's emailed code; never the emailed code for an
+  operator, an Oversight official or while a realm's second factor is due (for them `standard` is `strong`). The
+  window is 10 minutes; a realm's `stepUpMinutes` or the act's own window may shorten it, never past an hour. Never
+  inside an Impersonation Session. Refusals: `step_up_required` (confirm and retry) or, when the caller passes
+  `enrolled` and the member has nothing but the mailbox for an act that needs more, `step_up_authenticator_required`.
+  `requireFreshSecondFactor` / `requireFreshStrongSecondFactor` remain as names for `standard` / `strong`.
+- **What asks for it.**
+  - API key create and rotate (`strong`), revoke (`standard`): `api-keys.ts`.
+  - Removing a passkey, turning the authenticator off, reading or re-keying it, finishing an authenticator enrolment
+    from a session, changing the sign-in address: Better Auth routes judged by `member-factor-guard.ts` for every
+    session the request names (cookie and Bearer), `strong` and fresh once the account has a factor; the address
+    change of an account without one takes a fresh emailed code.
+  - Starting an enrolment and new backup codes: `backup-codes-plugin.ts` (fresh `strong`, or the next sign-in after
+    an approved operator recovery), now also judging every session the request names.
+  - Resetting someone else's second step: `staff-factor-reset.ts`, `operator-factor-reset-requests.ts` (`strong`).
+- **The ways (one UI per platform).** The console's "Confirm it's you" is the shared second step
+  (`SecondFactorPanel`): the passkey proved on this session, the authenticator code, a backup code, and the emailed
+  code only for a member with neither a passkey nor an app; "Use another way" and "Can't use any of these?" (how to get
+  back in: an owner or admin resets the second step, or Academorix support). The API client opens it for any request
+  refused with `step_up_required` and sends that request again (`lib/step-up-prompt.ts`). Ops keeps its own (passkey,
+  code, backup code; never the emailed code). The phone's step-up sheet and Oversight's passkey step-up wait for their
+  boards (ACA-2786 items 3 and 4); the server half they need is here.
+- **Rotation.** A step-up (any way) and an academy switch replace the session's token in the same answer: a cookie
+  session gets a new HttpOnly session cookie (signed and named as Better Auth does), a bearer app gets `sessionToken`
+  in the body, which the API client hands to its token store. A role given or taken (iam `grant-changed`) marks the
+  member's sessions (migration 45, `session.rotateDue`); a marked session is refused everything but
+  `POST /identity/me/session/rotate` (`session_rotation_due`), which the API client calls before sending the request
+  again. The old token is refused at once. Never for an API key, an Impersonation Session or a refresh-bound session
+  (ACA-2783: its token is already refused; the app's refresh rotates its credential). Each rotation is a
+  `session.rotated` security event (the reason word). Behind `identity.sessionRotation` (on in development and staging,
+  OFF in production until its staging run; a kept kill switch; in no all-on list).
+- **The phone's JWT carries the proof.** The access JWT has `secondFactorAt` beside `secondFactor`, minted from the
+  session row, so a phone request is judged by `requireFresh` exactly as a cookie's: a JWT minted before the step-up
+  proves nothing. After a step-up the API client drops the app's cached JWT, so the next one carries the proof.
+- **Audit.** A confirmed step-up is audited with the way it was proved: the academy's log when there is one, and for an
+  operator's own Ops session (no academy) the operator trail (`operator.step_up`, support's `recordOperatorStepUp`).
+  Every success and failure stays a `step_up.*` security event.
+
+### Threat model
+
+In model: a stolen session (cookie, bearer token or JWT) without the factor making an API key, removing or adding a
+factor, moving the address or resetting someone's second step; a stolen session plus the mailbox doing a `strong` act or
+any operator or official act; a token captured before a step-up, an academy switch or a role change riding what came
+after (fixation); a cookie and a Bearer header naming two sessions in one request; a replayed challenge or code; a JWT
+minted before the step-up; an unaudited operator step-up; an oracle on which factor failed. Accepted: a request in
+flight with the old token when another tab rotates answers `unauthenticated` once (the next one carries the new
+cookie); an answer lost on the way leaves that browser on a dead token (it signs in again). Out of model: a compromised
+device that reads the new token as it arrives, a hostile database administrator.
+
+### What each route parses (auth-read rule, 24 Nov)
+
+| Route | Methods | Parsed by | Content types | Counted or refused |
+| --- | --- | --- | --- | --- |
+| `POST /identity/me/step-up`, `/step-up/passkey/verify` | POST | Encore's typed decoder | JSON | per member (5 / 15 min, shared); value-free refusals; rotation only after a success |
+| `POST /identity/me/session/rotate` | POST | Encore's typed decoder | no body read | the caller's own session; refused in a support session |
+| `POST /identity/switch-tenant` | POST | Encore's typed decoder | JSON | the tenant is a hint checked against the caller's memberships |
+| `/auth/passkey/delete-passkey`, `/auth/two-factor/{disable,get-totp-uri,verify-totp,verify-otp}`, `/auth/change-email`, `/auth/email-otp/change-email` | POST (as Better Auth serves them) | Better Auth itself; the guard reads only the sessions (cookie and Bearer) | JSON and `application/x-www-form-urlencoded` as Better Auth parses them; the guard reads no body | `403 SECOND_FACTOR_REQUIRED` |
+
+### Following the flow to where the user lands
+
+No redirect and no new host: the step-up and the switch are JSON calls from the page or the app. The new session
+cookie is set by the API's own host with the session cookie's own name, domain and attributes, so every console tab on
+that host carries it from the next request. The desktop console (bearer) and the phone (session token) keep the new
+token from the answer's body. One Playwright run on staging covers the console passkey step-up (WebAuthn), outside
+the box.

@@ -20,7 +20,10 @@ export type CardPaymentOutcome =
 
 /** A collected (or not collected) card payment. */
 export interface CollectedPayment {
-  /** Our payment id (`pi_…`), or empty when no payment was started (`amount_changed`). */
+  /**
+   * Our payment id (`pi_…`). For `amount_changed` it is the payment the server made but no card was collected for
+   * (it is never charged), or empty when none was made.
+   */
   readonly paymentId: string;
 
   /** The amount the server asked for. */

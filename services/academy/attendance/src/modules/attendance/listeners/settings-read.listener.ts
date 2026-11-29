@@ -13,7 +13,7 @@ import {
   FRESH_MS,
   type SettingsClient,
 } from "../../../../../../lib/settings-client";
-import { settingsChanged } from "../../../../../../platform/settings/events";
+import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 import { alertThreshold } from "../functions/absence-streak.function";
 
 /*

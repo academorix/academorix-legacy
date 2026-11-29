@@ -13,7 +13,7 @@ import type { RateLimitKey } from "../../../lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
 import { FileRow } from "../../files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../files/src/database/orm";
-import { fakeEmail } from "../../notifications/providers/fake-email";
+import { fakeEmail } from "../../notifications/src/modules/providers/functions/fake-email";
 import { signupCounters } from "../cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "../entities";
 import { getOrm } from "../orm";

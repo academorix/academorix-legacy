@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
-import { emergencyDeliveryFailed } from "../../../../platform/notifications/events";
+import { emergencyDeliveryFailed } from "../../../../platform/notifications/src/infra/topics";
 import {
   emergencyDeliveriesHealthy,
   markUndelivered,

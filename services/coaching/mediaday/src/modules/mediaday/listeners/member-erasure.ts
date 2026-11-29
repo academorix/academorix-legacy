@@ -3,7 +3,10 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
-import { accountErased, type AccountErasedV1 } from "../../../../../../platform/identity/events";
+import {
+  accountErased,
+  type AccountErasedV1,
+} from "../../../../../../platform/identity/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 
 /*

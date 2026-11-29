@@ -16,7 +16,7 @@ import { flagStoreUnreachableForTest } from "../services/store";
  *
  * The modules with a server gate that reads this answer, and so fail closed here:
  *   - `community`: every exposed endpoint (`services/comms/community/src/modules/access/services/gate.ts`), and the settings
- *     write for `community.*` keys (`services/platform/settings/write.ts`, MODULE_SETTING_PREFIXES);
+ *     write for `community.*` keys (`services/platform/settings/src/modules/settings/services/write.ts`, MODULE_SETTING_PREFIXES);
  *   - the notification categories a module owns (`NOTIFICATION_CATEGORY_MODULES`: community only).
  * Every other module is a client-side switch (nav, mobile entries); the server's own protection
  * for those is permissions and each owner's checks, not this flag.

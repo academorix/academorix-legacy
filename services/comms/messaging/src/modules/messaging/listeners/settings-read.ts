@@ -7,7 +7,7 @@ import {
   createSettingsClient,
   type SettingsClient,
 } from "../../../../../../lib/settings-client";
-import { settingsChanged } from "../../../../../../platform/settings/events";
+import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 
 /*
  * `messaging.*` Effective Values for the caller's academy (spec 049 Req 11): read with the

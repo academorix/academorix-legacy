@@ -13,7 +13,10 @@ import { tenancy } from "~encore/clients";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { refusedWhileReadOnly } from "../../../lib/read-only";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { onTrialReminder, trialReminderCopy } from "../../notifications/trial";
+import {
+  onTrialReminder,
+  trialReminderCopy,
+} from "../../notifications/src/modules/notifications/listeners/trial";
 import { ScopeRow, TenantPlanRow } from "../entities";
 import { getOrm } from "../orm";
 import { planOf, planRecordOf, planStatusWire, trialKindOf } from "../plans";

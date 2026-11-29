@@ -167,7 +167,7 @@ export type AuditTargetType =
   | "support_grant"
   | "support_session"
   | "support_ticket"
-  // the desktop app's own session (backlog 3D.4, services/platform/identity/desktop-sign-in.ts)
+  // the desktop app's own session (backlog 3D.4, services/platform/identity/src/modules/identity/actions/desktop-sign-in.ts)
   | "desktop_session"
   // marketing (spec 048)
   | "campaign"
@@ -2386,7 +2386,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "security",
   ),
   // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a
-  // seed account was signed in without its password (services/platform/identity/dev-seed-sign-in.ts).
+  // seed account was signed in without its password (services/platform/identity/src/database/seeders/dev-seed-sign-in.ts).
   // Ids, the environment and the salted hash of the Cloudflare Access identity only.
   "auth.dev_sign_in": a(
     "Seed account signed in from Dev tools",
@@ -2396,7 +2396,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "security",
   ),
   // A scheduled AI workflow was handed a member's read-only AuthData (a system action,
-  // services/platform/identity/member-auth.ts): the member id and the purpose only.
+  // services/platform/identity/src/modules/member/actions/member-auth.ts): the member id and the purpose only.
   "identity.member_auth_issued": a(
     "Member access issued to an AI workflow",
     "access",
@@ -2593,7 +2593,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "workflow_run",
     "transition",
   ),
-  // services/platform/notifications/jobs.ts: the member discards a failed queued job, deleting
+  // services/platform/notifications/src/modules/notifications/actions/jobs.ts: the member discards a failed queued job, deleting
   // the input kept for "Try again" (ACA-2467). Ids only.
   "background_job.discarded": a(
     "Failed background job discarded",

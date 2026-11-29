@@ -24,7 +24,7 @@ import {
   type JobOutcome,
   type JobProgress,
 } from "../../../../../../lib/queued-jobs";
-import { backgroundJobResume } from "../../../../../notifications/events";
+import { backgroundJobResume } from "../../../../../notifications/src/infra/topics";
 import { jobs } from "../functions/job-ports";
 import { idempotencyStore } from "../../../infra/cache";
 import { jobInputs } from "./job-inputs";

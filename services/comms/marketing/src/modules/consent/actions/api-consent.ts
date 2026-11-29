@@ -12,7 +12,10 @@ import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { people } from "~encore/clients";
 
-import { deliveryUpdated, inboundKeyword } from "../../../../../../platform/notifications/events";
+import {
+  deliveryUpdated,
+  inboundKeyword,
+} from "../../../../../../platform/notifications/src/infra/topics";
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { can } from "../../../../../../lib/authz";
 import { guard, coded } from "../../../../../../lib/errors";

@@ -12,7 +12,7 @@ import {
   createSettingsClient,
   type SettingsClient,
 } from "../../../../../../lib/settings-client";
-import { settingsChanged } from "../../../../../settings/events";
+import { settingsChanged } from "../../../../../settings/src/infra/topics";
 import { validReason } from "../../../../policy";
 
 /*

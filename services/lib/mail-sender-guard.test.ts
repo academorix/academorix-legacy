@@ -48,9 +48,9 @@ const ALLOWLIST = new Set(
   [
     "services/lib/env-config.ts",
     "services/lib/mail-sender-guard.test.ts",
-    "services/platform/notifications/providers/ses.test.ts",
-    "services/platform/notifications/providers/from.test.ts",
-    "services/platform/notifications/web-push.test.ts",
+    "services/platform/notifications/src/modules/providers/__tests__/ses.test.ts",
+    "services/platform/notifications/src/modules/providers/__tests__/from.test.ts",
+    "services/platform/notifications/src/modules/notifications/__tests__/web-push.test.ts",
   ]
     .map((p) => p.split("/").join(sep))
     .concat(ROOT_SENDERS, SENDER_COPY),

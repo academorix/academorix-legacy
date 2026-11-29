@@ -210,18 +210,20 @@ test("the organization hub writes of this checkout open with the organization gu
 test("an organization's single sign-on opens with identity's organization guard (manage_sso)", () => {
   assert.deepEqual(ORG_GUARDS.requireOrgPermission.files, [
     "services/platform/tenancy/org-guard.ts",
-    "services/platform/identity/org-guard.ts",
+    "services/platform/identity/src/modules/org/functions/org-guard.ts",
   ]);
   const disk = createFactsReader(ts);
   const want = {
-    "services/platform/identity/sso.ts": [
+    "services/platform/identity/src/modules/sso/actions/sso.ts": [
       "getOrganizationSso",
       "saveOrganizationSso",
       "organizationSsoDomain",
       "testOrganizationSso",
     ],
-    "services/platform/identity/scim.ts": ["organizationScim"],
-    "services/platform/identity/security-events.ts": ["organizationSecurityEvents"],
+    "services/platform/identity/src/modules/identity/actions/scim.ts": ["organizationScim"],
+    "services/platform/identity/src/modules/security/events/security-events.ts": [
+      "organizationSecurityEvents",
+    ],
   };
   for (const [file, names] of Object.entries(want)) {
     const path = join(root, file);

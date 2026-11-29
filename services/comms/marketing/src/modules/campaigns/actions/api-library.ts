@@ -27,7 +27,7 @@ import {
   type JobOutcome,
   type JobProgress,
 } from "../../../../../../lib/queued-jobs";
-import { backgroundJobResume } from "../../../../../../platform/notifications/events";
+import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { gate } from "../../marketing/functions/gate";
 import { exportFiles, jobs } from "../functions/job-ports";
 import { announce, recordChange } from "../../../../../../lib/realtime/changes";

@@ -3,7 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
 import { authAs, idem } from "../../../lib/testing";
-import { asOperator, OPERATOR_REASON, rosterOperator } from "../../settings/test-fixtures";
+import {
+  asOperator,
+  OPERATOR_REASON,
+  rosterOperator,
+} from "../../settings/src/__tests__/test-fixtures";
 import { forgetFoundingTerms } from "../founding-terms";
 
 /*

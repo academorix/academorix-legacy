@@ -30,7 +30,10 @@ import {
   flagOverrideChanged,
   type FlagOverrideChangedV1,
 } from "../../../../../../platform/config/src/infra/topics";
-import { accountErased, type AccountErasedV1 } from "../../../../../../platform/identity/events";
+import {
+  accountErased,
+  type AccountErasedV1,
+} from "../../../../../../platform/identity/src/infra/topics";
 import { recordSystemAudit } from "../../community/functions/audit-publish";
 import { reconcileConcerns } from "../../moderation/services/concerns";
 import {

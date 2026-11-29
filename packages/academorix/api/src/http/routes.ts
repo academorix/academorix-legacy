@@ -590,7 +590,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "DELETE /iam/custom-roles/:id",
     impl: (c) => (id) => wire(c.enc.iam.deleteCustomRole(id)),
   },
-  // --- theming (spec 043: services/platform/tenancy/theme.ts, services/platform/identity/appearance.ts) -----
+  // --- theming (spec 043: services/platform/tenancy/theme.ts, services/platform/identity/src/modules/identity/actions/appearance.ts) -----
   tenantTheme: {
     service: "tenancy",
     endpoint: "GET /tenancy/theme",

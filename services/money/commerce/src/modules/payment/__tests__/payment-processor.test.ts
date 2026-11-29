@@ -2,7 +2,7 @@ import { fakeCalls } from "@academorix/backend-kit/fake-recorder";
 import { buildRegistry } from "@academorix/settings";
 import { describe, expect, it } from "vitest";
 
-import { DEFINITION_FILES } from "../../../../../../platform/settings/definitions";
+import { DEFINITION_FILES } from "../../../../../../platform/settings/src/modules/settings/functions/definitions";
 import {
   adapterFor,
   DEFAULT_PAYMENT_PROCESSOR,

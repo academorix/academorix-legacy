@@ -4,7 +4,10 @@ import { error as logError } from "encore.dev/log";
 import { safety } from "~encore/clients";
 
 import { TOMBSTONE_UUID } from "../../../../../../lib/tenant-erasure";
-import { accountErased, type AccountErasedV1 } from "../../../../../../platform/identity/events";
+import {
+  accountErased,
+  type AccountErasedV1,
+} from "../../../../../../platform/identity/src/infra/topics";
 import { publishStatus } from "../actions/api";
 import { recordSystemAudit } from "../functions/audit-publish";
 import { getOrm } from "../../../database/orm";

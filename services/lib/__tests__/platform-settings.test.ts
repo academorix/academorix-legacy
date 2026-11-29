@@ -1,7 +1,7 @@
 import { buildRegistry } from "@academorix/settings";
 import { describe, expect, it } from "vitest";
 
-import { DEFINITION_FILES } from "../../platform/settings/definitions";
+import { DEFINITION_FILES } from "../../platform/settings/src/modules/settings/functions/definitions";
 import { boundedInteger } from "../platform-settings";
 
 /* The six platform settings of the sites set (ACA-929, ACA-1104): scope, default and bounds. */

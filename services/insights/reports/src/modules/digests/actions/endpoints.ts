@@ -31,7 +31,7 @@ import {
   type JobOutcome,
   type JobProgress,
 } from "../../../../../../lib/queued-jobs";
-import { backgroundJobResume } from "../../../../../../platform/notifications/events";
+import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { exportFiles, jobs } from "../../reports/functions/job-ports";
 import { coversPath } from "../../../../../../lib/relations";
 import { requireEnrolledSecondFactor } from "../../../../../../lib/step-up";

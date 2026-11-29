@@ -13,7 +13,7 @@ import {
   createSettingsClient,
   type SettingsClient,
 } from "../../../../../../lib/settings-client";
-import { settingsChanged } from "../../../../../../platform/settings/events";
+import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 
 /*
  * commerce's spec 049 Effective Values for the caller's academy: read with the request's own

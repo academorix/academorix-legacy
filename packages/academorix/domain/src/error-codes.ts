@@ -38,7 +38,7 @@ export const ERROR_CODES = [
   "step_up_required",
   "step_up_authenticator_required",
   // a second session asks for an emailed step-up code while the first one's is still live
-  // (services/platform/identity/step-up.ts, ID3): it is told to use that code or wait
+  // (services/platform/identity/src/modules/step_up/actions/step-up.ts, ID3): it is told to use that code or wait
   "identity_step_up_code_waiting_elsewhere",
   // a site offer's price is read for a day the caller must name (services/money/commerce/src/modules/site/actions/site-offers.ts)
   "commerce_today_required",

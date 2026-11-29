@@ -10,7 +10,10 @@ import type {
 } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type { RegisterAccountResponse, SignupOutboxResponse } from "../../platform/identity/signup";
+import type {
+  RegisterAccountResponse,
+  SignupOutboxResponse,
+} from "../../platform/identity/src/modules/signup/actions/signup";
 import type { BuyTopUpResponse } from "../../platform/tenancy/ai-top-ups";
 import type { AcademyBillingWire, SubscribeResponse } from "../../platform/tenancy/billing";
 import type { AcademyPlanWire } from "../../platform/tenancy/plans";

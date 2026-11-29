@@ -16,7 +16,7 @@ export const ADD_ON_TRIAL_DAYS_MAX = 30;
 
 /**
  * The trial-days read: the module prefix it passes (`tenantValuesInternal` takes one segment only,
- * platform/settings/module-prefix.ts) and the key it picks from that module's entries.
+ * platform/settings/src/modules/settings/functions/module-prefix.ts) and the key it picks from that module's entries.
  */
 export const ADD_ON_TRIAL_SETTINGS_PREFIX = "billing.";
 export const ADD_ON_TRIAL_DAYS_KEY = "billing.addOns.trialDays";

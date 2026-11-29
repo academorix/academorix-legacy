@@ -5,7 +5,7 @@ import { Subscription } from "encore.dev/pubsub";
 import {
   emergencyDeliveryFailed,
   type EmergencyDeliveryFailedV1,
-} from "../../../../../../platform/notifications/events";
+} from "../../../../../../platform/notifications/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 
 /*

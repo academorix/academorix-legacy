@@ -12,7 +12,7 @@ import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import {
   whatsappInbound,
   type WhatsAppInboundV1,
-} from "../../../../../../platform/notifications/events";
+} from "../../../../../../platform/notifications/src/infra/topics";
 import { notify } from "../actions/api";
 import { recordSystemAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

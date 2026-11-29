@@ -7,7 +7,10 @@ import { tenancy } from "~encore/clients";
 
 import { holdsStaffRole } from "../../../lib/staff-role";
 import { testSlug } from "../../../lib/testing";
-import { dunningCopy, onDunningStage } from "../../notifications/dunning";
+import {
+  dunningCopy,
+  onDunningStage,
+} from "../../notifications/src/modules/notifications/listeners/dunning";
 import { handleBillingWebhook } from "../billing";
 import { getOrm } from "../orm";
 

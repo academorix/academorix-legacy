@@ -7,7 +7,7 @@ import {
 import {
   settingsChanged,
   type SettingsChangedV1,
-} from "../../../../../../platform/settings/events";
+} from "../../../../../../platform/settings/src/infra/topics";
 import { staffChanged, type StaffChangedV1 } from "../../../../../../platform/tenancy/events";
 import { SHOW_ME_KEY } from "../services/site-coaches";
 import { dropSiteData, siteChose } from "../actions/site-v2";

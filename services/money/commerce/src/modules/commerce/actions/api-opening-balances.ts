@@ -14,7 +14,7 @@ import {
   type JobOutcome,
   type JobProgress,
 } from "../../../../../../lib/queued-jobs";
-import { backgroundJobResume } from "../../../../../../platform/notifications/events";
+import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { jobs } from "../functions/job-ports";
 import { jobInputs } from "./job-inputs";
 import { issueInvoice, money } from "../../billing/functions/billing";

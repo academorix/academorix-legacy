@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isModulePrefix } from "../../settings/module-prefix";
+import { isModulePrefix } from "../../settings/src/modules/settings/functions/module-prefix";
 import { ADD_ON_TRIAL_DAYS_KEY, ADD_ON_TRIAL_SETTINGS_PREFIX } from "../add-on-trial-rule";
 import tenancySettings from "../settings";
 

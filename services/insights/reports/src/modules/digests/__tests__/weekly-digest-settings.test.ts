@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import notificationSettings from "../../../../../../platform/notifications/settings-definitions";
-import { isModulePrefix } from "../../../../../../platform/settings/module-prefix";
+import notificationSettings from "../../../../../../platform/notifications/src/modules/notifications/functions/settings-definitions";
+import { isModulePrefix } from "../../../../../../platform/settings/src/modules/settings/functions/module-prefix";
 import { DIGEST_SETTING_KEYS, DIGEST_SETTINGS_PREFIX } from "../functions/weekly-digest-settings";
 
 /*

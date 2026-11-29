@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { isModulePrefix } from "../../platform/settings/module-prefix";
+import { isModulePrefix } from "../../platform/settings/src/modules/settings/functions/module-prefix";
 import { FACILITIES_SETTINGS_PREFIX } from "./settings-definitions";
 
 /*

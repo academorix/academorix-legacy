@@ -723,7 +723,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Passwordless sign-in to Ops by an emailed link or code (`services/platform/identity/operator-sign-in.ts`,
+   * Passwordless sign-in to Ops by an emailed link or code (`services/platform/identity/src/modules/operator/services/operator-sign-in.ts`,
    * audit `handover/reports/operator-signin-audit-2026-11-17.md`). ON in every environment from day 1 (owner rule,
    * 20 Nov: every feature ships enabled, its switch an Ops setting; ACA-1976): the Ops sign-in screen asks only for
    * the emailed code. A Platform Operator can still turn it off for the whole platform (a kill switch). Read per

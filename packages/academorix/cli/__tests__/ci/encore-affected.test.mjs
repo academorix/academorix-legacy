@@ -676,7 +676,7 @@ test("a migration runs the files reaching its database by name from another serv
 });
 
 test("the auth handler is a foundation: a change to it runs the full suite (M2)", () => {
-  assert.equal(AUTH_HANDLER, "services/platform/identity/auth.ts");
+  assert.equal(AUTH_HANDLER, "services/platform/identity/src/modules/identity/services/auth.ts");
   // The real file: a rename must move the constant with it.
   assert.ok(
     /\bnew\s+Gateway\s*\(/.test(readFileSync(join(here, "../../../../..", AUTH_HANDLER), "utf8")),

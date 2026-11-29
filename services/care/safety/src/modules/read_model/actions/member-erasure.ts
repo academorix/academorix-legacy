@@ -3,7 +3,10 @@ import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
-import { accountErased, type AccountErasedV1 } from "../../../../../../platform/identity/events";
+import {
+  accountErased,
+  type AccountErasedV1,
+} from "../../../../../../platform/identity/src/infra/topics";
 import { authAs } from "../../../../../../lib/synthetic-auth";
 import { recordSystemAudit } from "../../safety/functions/audit-publish";
 import { coded, guard } from "../../../../../../lib/errors";

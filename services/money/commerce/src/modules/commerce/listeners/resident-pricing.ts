@@ -9,7 +9,7 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { people, settings } from "~encore/clients";
 
-import { settingsChanged } from "../../../../../../platform/settings/events";
+import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 import {
   consumerRegistry,
   createSettingsClient,

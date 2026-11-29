@@ -162,9 +162,9 @@ describe("SAFETY_ALWAYS", () => {
         "comms/messaging/src/modules/messaging/actions/api.ts reportMessage",
         "platform/files/src/modules/files/actions/api.ts completeUpload",
         "platform/files/src/modules/files/actions/api.ts requestUpload",
-        "platform/notifications/api.ts markNotifications",
-        "platform/notifications/api.ts registerPushDevice",
-        "platform/notifications/api.ts unregisterPushDevice",
+        "platform/notifications/src/modules/notifications/actions/api.ts markNotifications",
+        "platform/notifications/src/modules/notifications/actions/api.ts registerPushDevice",
+        "platform/notifications/src/modules/notifications/actions/api.ts unregisterPushDevice",
       ].sort(),
     );
   });
@@ -212,8 +212,8 @@ describe("SAFETY_READ", () => {
         "care/safety/src/modules/family_safety/actions/family.ts pickupOverview",
         "care/safety/src/modules/family_safety/actions/family.ts sessionTracker",
         "platform/files/src/modules/files/actions/api.ts fileStatus",
-        "platform/notifications/api.ts notificationCounts",
-        "platform/notifications/api.ts notifications",
+        "platform/notifications/src/modules/notifications/actions/api.ts notificationCounts",
+        "platform/notifications/src/modules/notifications/actions/api.ts notifications",
         // Staff official photos stay on the safety screens of a suspended academy.
         "platform/tenancy/staff-photos.ts staffPhotoLinks",
       ].sort(),

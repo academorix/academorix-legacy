@@ -2,7 +2,10 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
-import { accountErased, type AccountErasedV1 } from "../../../../../../platform/identity/events";
+import {
+  accountErased,
+  type AccountErasedV1,
+} from "../../../../../../platform/identity/src/infra/topics";
 import { writeOp, systemActor, tenantRoot } from "../services/op";
 import { knownTenants } from "../actions/outbox";
 import { getOrm } from "../../../database/orm";

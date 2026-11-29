@@ -26,7 +26,7 @@ import {
   createSettingsClient,
   type SettingsClient,
 } from "../../../../../../lib/settings-client";
-import { settingsChanged } from "../../../../../settings/events";
+import { settingsChanged } from "../../../../../settings/src/infra/topics";
 import { creditGate, pauseMessage, type CreditStop } from "../../credits/functions/credits";
 import { AiCreditAlertRow, AiMemberCapRow } from "../../../database/entities/entities";
 import { aiCreditAlert } from "../../../infra/topics";

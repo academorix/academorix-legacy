@@ -28,7 +28,7 @@ import { dirname, join, resolve } from "node:path";
  *   requireOrgPermission(id, action)  services/platform/tenancy/org-guard.ts: the caller's
  *                                     organization membership (not_found otherwise) and
  *                                     `orgMayTake` for `action` (argument 1, a string literal);
- *                                     services/platform/identity/org-guard.ts: the same guard,
+ *                                     services/platform/identity/src/modules/org/functions/org-guard.ts: the same guard,
  *                                     asked of tenancy as the caller (identity keeps no
  *                                     organization table), for an organization's single sign-on
  */
@@ -36,7 +36,7 @@ export const ORG_GUARDS = Object.freeze({
   requireOrgPermission: Object.freeze({
     files: Object.freeze([
       "services/platform/tenancy/org-guard.ts",
-      "services/platform/identity/org-guard.ts",
+      "services/platform/identity/src/modules/org/functions/org-guard.ts",
     ]),
     actionArgument: 1,
   }),

@@ -22,7 +22,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
-import { accountErased, type AccountErasedV1 } from "../identity/events";
+import { accountErased, type AccountErasedV1 } from "../identity/src/infra/topics";
 import { grantChanged, type GrantChangedV1 } from "../iam/src/modules/grants/events/events";
 import { recordChanged } from "../live/src/infra/topics";
 import { recordAudit, recordSystemAudit } from "./audit-publish";

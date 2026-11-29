@@ -7,7 +7,7 @@ import {
   OPERATOR_REASON,
   provisionAcademy,
   rosterOperator,
-} from "../../settings/test-fixtures";
+} from "../../settings/src/__tests__/test-fixtures";
 import { ADD_ON_TRIAL_DAYS_DEFAULT, ADD_ON_TRIAL_DAYS_KEY } from "../add-on-trial-rule";
 import { addOnTrialDays } from "../add-on-trials";
 

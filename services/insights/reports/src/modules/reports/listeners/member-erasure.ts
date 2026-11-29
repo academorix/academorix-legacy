@@ -3,7 +3,10 @@ import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 import { safety } from "~encore/clients";
 
-import { accountErased, type AccountErasedV1 } from "../../../../../../platform/identity/events";
+import {
+  accountErased,
+  type AccountErasedV1,
+} from "../../../../../../platform/identity/src/infra/topics";
 import { recordSystemAudit } from "../functions/audit-publish";
 import { getOrm } from "../../../database/orm";
 

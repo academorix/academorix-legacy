@@ -1,7 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
-import { noStore } from "./no-store";
+import { noStore } from "./src/modules/settings/services/no-store";
 import { principalGuard } from "../../lib/principal-guard";
 
 /**

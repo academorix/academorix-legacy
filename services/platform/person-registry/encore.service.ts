@@ -7,7 +7,7 @@ import { impersonationGuard } from "../../lib/impersonation";
 import { principalGuard } from "../../lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 
-import { supportRecorder } from "./support-recorder";
+import { supportRecorder } from "./src/modules/person_registry/functions/support-recorder";
 
 /**
  * person-registry — the Academorix ID (Global ID): a platform-level registry OUTSIDE every

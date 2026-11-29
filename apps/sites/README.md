@@ -207,7 +207,7 @@ Every answer carries a CSP (`connect-src 'self'`: a page cannot call the API), H
 plus `X-Robots-Tag: noindex, nofollow` outside production (`security-headers.mjs`; static assets
 from `public/_headers`). Logos, favicons and share images may not point at our own hosts
 (`httpsUrl`). On the API side a site host is never a trusted origin or callback
-(`services/platform/identity/site-origin-guard.ts`).
+(`services/platform/identity/src/modules/identity/functions/site-origin-guard.ts`).
 
 A host under an apex the sites have left (`envConfig().sites.formerApexes`) answers a permanent
 redirect to the same path on the site's primary host.

@@ -8,7 +8,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { api } from "encore.dev/api";
 
-import { getOrm } from "../../../../orm";
+import { getOrm } from "../../../database/orm";
 import { retentionWindowDays } from "../services/retention-window.service";
 
 /*

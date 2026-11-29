@@ -360,7 +360,7 @@ const COOKIES_SOURCE: LegalSource = {
 
 /* -------------------------------------------------------- delete account */
 
-/** Facts from `services/platform/identity/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
+/** Facts from `services/platform/identity/src/modules/account/actions/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
 const DELETE_ACCOUNT_SOURCE: LegalSource = {
   slug: "delete-account",
   title: "Delete your account",

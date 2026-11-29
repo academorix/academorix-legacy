@@ -12,7 +12,7 @@ import {
 import {
   settingsChanged,
   type SettingsChangedV1,
-} from "../../../../../../platform/settings/events";
+} from "../../../../../../platform/settings/src/infra/topics";
 import { DEFAULT_PICKUP_OFFLINE_FALLBACK } from "../functions/settings-definitions";
 
 /*

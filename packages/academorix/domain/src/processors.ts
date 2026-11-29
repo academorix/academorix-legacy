@@ -194,7 +194,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Safeguarding emails carry no child's name or detail.",
-    evidence: "services/platform/notifications/channels.ts",
+    evidence: "services/platform/notifications/src/modules/notifications/services/channels.ts",
     regionKey: "resend",
   }),
   E({
@@ -223,7 +223,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Off for the pilot until its DPA is in place (E-7).",
-    evidence: "services/platform/notifications/sms-config.ts",
+    evidence: "services/platform/notifications/src/modules/notifications/services/sms-config.ts",
     regionKey: "twilio",
   }),
   E({
@@ -239,7 +239,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "academy",
     note: "An academy sends texts only once its SMS provider is set up and verified; a text names no child.",
     evidence:
-      "services/platform/notifications/sms-config.ts, services/platform/website/provider-catalogue.ts",
+      "services/platform/notifications/src/modules/notifications/services/sms-config.ts, services/platform/website/provider-catalogue.ts",
   }),
   E({
     key: "whatsapp",
@@ -253,7 +253,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Coded and marked coming: it turns on when Academorix's WhatsApp number is configured. Region not yet confirmed.",
-    evidence: "services/platform/notifications/whatsapp-send.ts",
+    evidence: "services/platform/notifications/src/modules/whatsapp/services/whatsapp-send.ts",
   }),
   E({
     key: "expoPush",
@@ -267,7 +267,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A member's phone registers itself; a push names no child's detail.",
-    evidence: "services/platform/notifications/channels.ts",
+    evidence: "services/platform/notifications/src/modules/notifications/services/channels.ts",
   }),
   E({
     key: "webPush",
@@ -281,7 +281,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "when_configured",
     turnedOnBy: "operator",
     note: "Live once the VAPID key is set. Region not yet confirmed.",
-    evidence: "services/platform/notifications/web-push.ts",
+    evidence: "services/platform/notifications/src/modules/notifications/functions/web-push.ts",
   }),
   // --- identity ---------------------------------------------------------------------------------------------
   E({
@@ -316,7 +316,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Run by the UAE government. On only where an operator has set the UAE PASS client keys for that environment; then a member chooses it at sign-in. Only a verified account (SOP2 or SOP3) signs in; the Emirates ID number is never read or kept.",
     evidence:
-      "services/platform/identity/uae-pass.ts, services/platform/identity/secrets.ts, docs/adr/0011",
+      "services/platform/identity/src/modules/identity/services/uae-pass.ts, services/platform/identity/src/modules/identity/services/secrets.ts, docs/adr/0011",
   }),
   E({
     key: "socialSignIn",
@@ -330,7 +330,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A member chooses it at sign-in. Region not yet confirmed.",
-    evidence: "services/platform/identity/secrets.ts",
+    evidence: "services/platform/identity/src/modules/identity/services/secrets.ts",
   }),
   E({
     key: "betterAuthDash",
@@ -344,7 +344,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "when_configured",
     turnedOnBy: "operator",
     note: "Only if the BetterAuthApiKey is set. Region not yet confirmed.",
-    evidence: "services/platform/identity/better-auth.ts",
+    evidence: "services/platform/identity/src/modules/identity/services/better-auth.ts",
   }),
   E({
     key: "haveIBeenPwned",
@@ -358,7 +358,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "k-anonymity: only a 5-character hash prefix leaves.",
-    evidence: "services/platform/identity/breach-check.ts",
+    evidence: "services/platform/identity/src/modules/identity/actions/breach-check.ts",
   }),
   // --- calendar, wallet, OCR --------------------------------------------------------------------------------
   E({

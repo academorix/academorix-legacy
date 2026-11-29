@@ -4,7 +4,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
 import { legacySettingsDeleteOn, unsavedLegacyRows } from "../../../../../../lib/legacy-settings";
-import { settingsChanged } from "../../../../../../platform/settings/events";
+import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 import type { SeasonWindow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { DEFAULT_CALENDAR_TIME_ZONE } from "../functions/settings-definitions";

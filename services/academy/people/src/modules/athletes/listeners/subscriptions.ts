@@ -8,7 +8,10 @@ import {
   invoiceIssuedForRegistration,
   type InvoiceIssuedForRegistrationV1,
 } from "../../../../../../money/commerce/src/infra/topics";
-import { emailVerified, type EmailVerifiedV1 } from "../../../../../../platform/identity/events";
+import {
+  emailVerified,
+  type EmailVerifiedV1,
+} from "../../../../../../platform/identity/src/infra/topics";
 import {
   cardUpdated,
   type CardUpdatedV1,

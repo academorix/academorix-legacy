@@ -20,7 +20,7 @@ import type {
   PersonLinksOverviewWire,
   PersonLinkViewWire,
   SharedRecordWire,
-} from "../../platform/person-registry/views";
+} from "../../platform/person-registry/src/modules/person_registry/actions/views";
 import type {
   ConnectStartWire,
   WearableConnectionViewWire,

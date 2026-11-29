@@ -4,9 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { iam, people, settings, tenancy } from "~encore/clients";
 
 import { verifyReplyTo } from "../../../../lib/reply-to-testing";
-import { replyToFor } from "../../../../platform/notifications/providers/email";
+import { replyToFor } from "../../../../platform/notifications/src/modules/providers/functions/email";
 import { envConfig } from "../../../../lib/env-config";
-import { fakeEmail } from "../../../../platform/notifications/providers/fake-email";
+import { fakeEmail } from "../../../../platform/notifications/src/modules/providers/functions/fake-email";
 import { FamilyInviteRow } from "../database/entities/entities";
 import { devInviteToken } from "../modules/family_invites/actions/invites";
 import { getOrm } from "../database/orm";

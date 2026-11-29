@@ -3,8 +3,8 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, people } from "~encore/clients";
 
-import { BackgroundJobRow } from "../../../../../../platform/notifications/entities";
-import { getOrm as notificationsOrm } from "../../../../../../platform/notifications/orm";
+import { BackgroundJobRow } from "../../../../../../platform/notifications/src/database/entities/entities";
+import { getOrm as notificationsOrm } from "../../../../../../platform/notifications/src/database/orm";
 import { legacyJobInputs } from "../../../infra/cache";
 import { jobInputs } from "../actions/job-inputs";
 import { getOrm as peopleOrm } from "../../../database/orm";

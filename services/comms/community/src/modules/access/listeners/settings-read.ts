@@ -7,7 +7,7 @@ import {
   createSettingsClient,
   type SettingsClient,
 } from "../../../../../../lib/settings-client";
-import { settingsChanged } from "../../../../../../platform/settings/events";
+import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 import definitions, { EXTERNAL_TOKEN_KEY } from "../../community/functions/settings-definitions";
 
 /*

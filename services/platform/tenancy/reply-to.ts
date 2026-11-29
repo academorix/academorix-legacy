@@ -13,7 +13,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { settingsChanged } from "../settings/events";
+import { settingsChanged } from "../settings/src/infra/topics";
 import { recordAudit } from "./audit-publish";
 import { forgetBranding } from "./branding";
 import { sanitiseReplyTo } from "./branding-name";

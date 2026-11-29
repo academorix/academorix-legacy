@@ -14,7 +14,7 @@ import {
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { authAs, idem } from "../../../../../../lib/testing";
-import { asOperator } from "../../../../../../platform/settings/test-fixtures";
+import { asOperator } from "../../../../../../platform/settings/src/__tests__/test-fixtures";
 import { withRequestId } from "../services/site-ops-auth";
 import { wordsPurgeRequest } from "../services/site-purge";
 import { platformExtras } from "../actions/site-words";

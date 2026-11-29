@@ -4,7 +4,7 @@ import { warn } from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { emailVerified, type EmailVerifiedV1 } from "../../../../../identity/events";
+import { emailVerified, type EmailVerifiedV1 } from "../../../../../identity/src/infra/topics";
 import {
   guardianLinked,
   type GuardianLinkedV1,

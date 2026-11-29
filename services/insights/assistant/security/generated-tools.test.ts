@@ -6,7 +6,7 @@ import { defaultFlags, FLAG_CATALOGUE, overrideRefusal } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { generatedToolRefusal, type GeneratedToolSpec } from "../agent/tools/generated";
+import { endpointOf, generatedToolRefusal, type GeneratedToolSpec } from "../agent/tools/generated";
 import { GENERATED_TOOLS, GENERATED_TOOL_NAMES } from "../generated/tool-table";
 import settingsDefinition, {
   GENERATED_TOOLS_ON_KEY,
@@ -15,13 +15,14 @@ import settingsDefinition, {
 } from "../settings";
 import { tenantArgumentPaths } from "./deputy-rules";
 import {
+  channelWriteRefusal,
   NEVER_TOOL_SERVICES,
   rowService,
   toolKind,
   toolRowRefusal,
   type CatalogueRow,
 } from "./safety-lines";
-import { outputFieldRefusal } from "./tool-output";
+import { fieldPathRefusal } from "./tool-output";
 
 /*
  * ACA-2721 done-when, threat SL: the denylist test over the generated tools
@@ -29,7 +30,10 @@ import { outputFieldRefusal } from "./tool-output";
  * sensitive row, any row of the never-tool services (medical, safeguarding and the rest of
  * care/safety, documents and signatures, messaging, marketing, audit, identity, support), any
  * never-pattern (payroll and bank, exports, pickup, consents, message sends, deletes, secrets),
- * any output field classed special or secret (or personal, a name, a contact, free text …), any
+ * any output field classed special or secret (or personal, a name, a contact, free text …) judged
+ * where it sits (a bare `name` under `taggedAthletes`, in a `pickupList` or at the top of a
+ * visitor's answer is a person's), any write that reaches people outside the app with free text
+ * the model writes (a plan note sent to coaches, a notification template's subject and body), any
  * tenant or scope argument, and any tool on by default. Each rule is also shown to fail on a row
  * planted for it, so the test can't pass by checking nothing.
  */
@@ -93,6 +97,7 @@ const Manifest = z.object({
     z.object({
       key: z.string(),
       source: z.string(),
+      effects: z.array(z.string()),
       tool: z.object({ name: z.string(), fields: z.array(z.string()).optional() }),
     }),
   ),
@@ -143,11 +148,15 @@ function violations(
     if (spec.default !== false) out.push(`${at}: on by default`);
     const own = generatedToolRefusal(spec);
     if (own) out.push(`${at}: ${own}`);
-    for (const f of spec.fields)
-      for (const key of f.replace(/\[\]/g, "").split(".")) {
-        const r = outputFieldRefusal(key, classes);
-        if (r) out.push(`${at}: field ${f} (${r})`);
-      }
+    // The catalogue's write flag with the manifest's effects (not the table's own copy).
+    const effects = manifestEffects.get(spec.key) ?? spec.effects;
+    const channel = channelWriteRefusal({ write: row.write, effects, input: spec.input });
+    if (channel) out.push(`${at}: ${channel}`);
+    const endpoint = endpointOf(spec.key);
+    for (const f of spec.fields) {
+      const r = fieldPathRefusal(f, classes, endpoint);
+      if (r) out.push(`${at}: field ${f} (${r})`);
+    }
     const tenant = tenantArgumentPaths(skeleton(spec.input));
     if (tenant.length) out.push(`${at}: tenant argument ${tenant.join(", ")}`);
     if (!spec.description.trim()) out.push(`${at}: no description`);
@@ -156,6 +165,9 @@ function violations(
 }
 
 const catalogueMap: ReadonlyMap<string, CatalogueRow> = byKey;
+const manifestEffects: ReadonlyMap<string, readonly string[]> = new Map(
+  manifest.map((a) => [a.key, a.effects]),
+);
 
 describe("the generated tools cross no safety line (the denylist test)", () => {
   it("the committed table has tools, and none crosses a line", () => {
@@ -263,6 +275,89 @@ describe("the denylist test fails on every row it must refuse", () => {
       "photoUrl",
     ])
       expect(planted({ fields: [...base.fields, f] }, {}).length, f).toBeGreaterThan(0);
+  });
+
+  it("a person's name where it sits: a tagged child, a pickup person, a visitor, a staff hit", () => {
+    // D1, D2, D4 of the ACA-2721 verify: each field name alone looks harmless.
+    const cases: [key: string, field: string][] = [
+      ["community.updatePost", "taggedAthletes[].name"],
+      ["community.communityOversight", "items[].taggedAthletes[].name"],
+      ["frontdesk.deskCheckIn", "arrivals[].pickupList[].name"],
+      ["frontdesk.deskCheckIn", "arrivals[].pickupList[].relationship"],
+      ["frontdesk.deskCheckIn", "arrivals[].pickupList[].isGuardian"],
+      ["frontdesk.checkInVisitor", "name"],
+      ["frontdesk.walkInLookupEndpoint", "matches[].name"],
+      ["tenancy.searchStaff", "items[].title"],
+      ["iam.staffInvites", "invites[].name"],
+    ];
+    for (const [key, f] of cases) {
+      const hits = planted({ key, fields: [...base.fields, f] }, { key });
+      expect(
+        hits.some((v) => v.startsWith(`planted_tool (${key}): field ${f} (`)),
+        `${key} ${f}: ${hits.join("; ")}`,
+      ).toBe(true);
+    }
+    // A label staff set stays: a team's name, a session's title.
+    for (const f of ["teams[].name", "session.title"])
+      expect(planted({ fields: [...base.fields, f] }, {}), f).toEqual([]);
+  });
+
+  it("a write that reaches people outside the app with text the model writes", () => {
+    // D3 and D5: a plan note sent to coaches through Messages, a template's subject and body.
+    const write: Pick<GeneratedToolSpec, "kind" | "write" | "risk"> = {
+      kind: "approved_act",
+      write: true,
+      risk: "L2",
+    };
+    const sendNote = planted(
+      {
+        ...write,
+        key: "studio.sendStudioPlanToCoaches",
+        effects: ["external_communication"],
+        input: {
+          type: "object",
+          properties: { id: { type: "string" }, note: { type: "string", maxLength: 500 } },
+        },
+      },
+      { key: "studio.sendStudioPlanToCoaches", write: true, risk: "L2" },
+    );
+    expect(sendNote).toContain("planted_tool (studio.sendStudioPlanToCoaches): channel_text");
+    const template = planted(
+      {
+        ...write,
+        key: "notifications.saveTemplateCopy",
+        effects: ["external_communication"],
+        input: {
+          type: "object",
+          properties: {
+            subject: { type: ["string", "null"] },
+            body: { type: "string" },
+            status: { type: "string", enum: ["draft", "published"] },
+          },
+        },
+      },
+      { key: "notifications.saveTemplateCopy", write: true, risk: "L2" },
+    );
+    expect(template).toContain("planted_tool (notifications.saveTemplateCopy): channel_text");
+    // A handler that reaches Messages is a send whatever its arguments (the manifest reads it).
+    expect(channelWriteRefusal({ write: true, effects: [], input: {}, sendsMessages: true })).toBe(
+      "message_send",
+    );
+    // An invite with no free text, and a write that reaches no one outside, stay eligible.
+    expect(
+      channelWriteRefusal({
+        write: true,
+        effects: ["external_communication"],
+        input: { type: "object", properties: { id: { type: "string" } } },
+      }),
+    ).toBeNull();
+    expect(
+      channelWriteRefusal({
+        write: true,
+        effects: [],
+        input: { type: "object", properties: { note: { type: "string" } } },
+      }),
+    ).toBeNull();
   });
 
   it("a tenant or scope argument, a tool on by default, a duplicate name", () => {

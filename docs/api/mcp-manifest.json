@@ -6,49 +6,51 @@
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
   "catalogue": 2495,
-  "tools": 442,
-  "generated": 437,
+  "tools": 437,
+  "generated": 432,
   "hand": 5,
   "byKind": {
-   "action": 278,
+   "action": 273,
    "query": 164
   },
   "byRisk": {
    "L0": 117,
    "L1": 95,
-   "L2": 230
+   "L2": 225
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 437
+   "wire": 432
   },
   "descriptionBySource": {
    "declaration": 63,
-   "derived": 107,
+   "derived": 106,
    "hand": 5,
-   "handler": 267
+   "handler": 263
   },
   "outputBySource": {
-   "derived": 437
+   "derived": 432
   },
   "outputDropped": {
    "bank": 3,
-   "contact": 133,
-   "free_text": 493,
+   "contact": 129,
+   "free_text": 477,
    "health": 10,
    "media": 90,
-   "person_name": 770,
+   "person_name": 1012,
    "personal": 43,
+   "safety_line": 57,
    "secret": 14,
-   "unknown": 105
+   "unknown": 84
   },
   "notToolKind": 58,
   "refused": {
+   "channel_text": 4,
    "consent": 2,
    "delete": 8,
    "document": 8,
    "export": 3,
-   "message_send": 1,
+   "message_send": 2,
    "not_member_endpoint": 1097,
    "pickup": 1,
    "risk_never": 465,
@@ -163,7 +165,6 @@
      "canDelete",
      "canEdit",
      "createdAt",
-     "deleted",
      "editedAt",
      "entityId",
      "entityType",
@@ -240,7 +241,6 @@
      "canDelete",
      "canEdit",
      "createdAt",
-     "deleted",
      "editedAt",
      "entityId",
      "entityType",
@@ -436,7 +436,6 @@
      "pinned[].canDelete",
      "pinned[].canEdit",
      "pinned[].createdAt",
-     "pinned[].deleted",
      "pinned[].editedAt",
      "pinned[].entityId",
      "pinned[].entityType",
@@ -458,7 +457,6 @@
      "replies[].canDelete",
      "replies[].canEdit",
      "replies[].createdAt",
-     "replies[].deleted",
      "replies[].editedAt",
      "replies[].entityId",
      "replies[].entityType",
@@ -815,7 +813,6 @@
      "canDelete",
      "canEdit",
      "createdAt",
-     "deleted",
      "editedAt",
      "entityId",
      "entityType",
@@ -2374,7 +2371,6 @@
      "authorizations[].authorizedAt",
      "authorizations[].capMinor",
      "authorizations[].channel",
-     "authorizations[].consentVersion",
      "authorizations[].eventId",
      "authorizations[].id",
      "authorizations[].maxPerMonth",
@@ -2735,7 +2731,6 @@
      "rows[].earned[].currency",
      "rows[].forfeited",
      "rows[].key",
-     "rows[].label",
      "rows[].open",
      "rows[].released",
      "rows[].unitsUsed",
@@ -3154,7 +3149,6 @@
     },
     "fields": [
      "items[].audience.kind",
-     "items[].audience.label",
      "items[].audience.scopePath",
      "items[].audience.sportKey",
      "items[].author.kind",
@@ -3184,7 +3178,6 @@
      "items[].reactions[].mine",
      "items[].seen",
      "items[].sharedPost.audience.kind",
-     "items[].sharedPost.audience.label",
      "items[].sharedPost.audience.scopePath",
      "items[].sharedPost.audience.sportKey",
      "items[].sharedPost.author.kind",
@@ -3199,7 +3192,6 @@
      "items[].state",
      "items[].stickers[].emoji",
      "items[].stickers[].kind",
-     "items[].stickers[].label",
      "items[].stickers[].ours",
      "items[].stickers[].rotation",
      "items[].stickers[].scale",
@@ -3207,7 +3199,6 @@
      "items[].stickers[].x",
      "items[].stickers[].y",
      "items[].taggedAthletes[].id",
-     "items[].taggedAthletes[].name",
      "items[].viewCount",
      "nextCursor"
     ],
@@ -3264,7 +3255,6 @@
      "actions[].action",
      "actions[].at",
      "post.audience.kind",
-     "post.audience.label",
      "post.audience.scopePath",
      "post.audience.sportKey",
      "post.author.kind",
@@ -3294,7 +3284,6 @@
      "post.reactions[].mine",
      "post.seen",
      "post.sharedPost.audience.kind",
-     "post.sharedPost.audience.label",
      "post.sharedPost.audience.scopePath",
      "post.sharedPost.audience.sportKey",
      "post.sharedPost.author.kind",
@@ -3309,7 +3298,6 @@
      "post.state",
      "post.stickers[].emoji",
      "post.stickers[].kind",
-     "post.stickers[].label",
      "post.stickers[].ours",
      "post.stickers[].rotation",
      "post.stickers[].scale",
@@ -3317,7 +3305,6 @@
      "post.stickers[].x",
      "post.stickers[].y",
      "post.taggedAthletes[].id",
-     "post.taggedAthletes[].name",
      "post.viewCount",
      "versions[].replacedAt",
      "versions[].state",
@@ -3367,11 +3354,9 @@
     },
     "fields": [
      "groups[].audience.kind",
-     "groups[].audience.label",
      "groups[].audience.scopePath",
      "groups[].audience.sportKey",
      "groups[].stories[].audience.kind",
-     "groups[].stories[].audience.label",
      "groups[].stories[].audience.scopePath",
      "groups[].stories[].audience.sportKey",
      "groups[].stories[].author.kind",
@@ -3516,7 +3501,6 @@
     },
     "fields": [
      "audience.kind",
-     "audience.label",
      "audience.scopePath",
      "audience.sportKey",
      "canEnd",
@@ -3578,7 +3562,6 @@
     },
     "fields": [
      "sessions[].audience.kind",
-     "sessions[].audience.label",
      "sessions[].audience.scopePath",
      "sessions[].audience.sportKey",
      "sessions[].canEnd",
@@ -3897,7 +3880,6 @@
     },
     "fields": [
      "audience.kind",
-     "audience.label",
      "audience.scopePath",
      "audience.sportKey",
      "author.kind",
@@ -3927,7 +3909,6 @@
      "reactions[].mine",
      "seen",
      "sharedPost.audience.kind",
-     "sharedPost.audience.label",
      "sharedPost.audience.scopePath",
      "sharedPost.audience.sportKey",
      "sharedPost.author.kind",
@@ -3942,7 +3923,6 @@
      "state",
      "stickers[].emoji",
      "stickers[].kind",
-     "stickers[].label",
      "stickers[].ours",
      "stickers[].rotation",
      "stickers[].scale",
@@ -3950,7 +3930,6 @@
      "stickers[].x",
      "stickers[].y",
      "taggedAthletes[].id",
-     "taggedAthletes[].name",
      "viewCount"
     ],
     "outputSource": "derived"
@@ -4079,7 +4058,6 @@
      "competition.id",
      "competition.name",
      "competition.nextFixture.away.entryId",
-     "competition.nextFixture.away.name",
      "competition.nextFixture.away.ours",
      "competition.nextFixture.awayEntryId",
      "competition.nextFixture.canEnterResult",
@@ -4089,7 +4067,6 @@
      "competition.nextFixture.eventId",
      "competition.nextFixture.format",
      "competition.nextFixture.home.entryId",
-     "competition.nextFixture.home.name",
      "competition.nextFixture.home.ours",
      "competition.nextFixture.homeEntryId",
      "competition.nextFixture.id",
@@ -4131,7 +4108,6 @@
      "entries[].competitionId",
      "entries[].group",
      "entries[].id",
-     "entries[].name",
      "entries[].ours",
      "entries[].seed",
      "entries[].team.ageGroup",
@@ -4144,7 +4120,6 @@
      "galaEvents[].key",
      "galaEvents[].label",
      "rounds[].fixtures[].away.entryId",
-     "rounds[].fixtures[].away.name",
      "rounds[].fixtures[].away.ours",
      "rounds[].fixtures[].awayEntryId",
      "rounds[].fixtures[].canEnterResult",
@@ -4154,7 +4129,6 @@
      "rounds[].fixtures[].eventId",
      "rounds[].fixtures[].format",
      "rounds[].fixtures[].home.entryId",
-     "rounds[].fixtures[].home.name",
      "rounds[].fixtures[].home.ours",
      "rounds[].fixtures[].homeEntryId",
      "rounds[].fixtures[].id",
@@ -4191,7 +4165,6 @@
      "standings[].gamesAgainst",
      "standings[].gamesFor",
      "standings[].lost",
-     "standings[].name",
      "standings[].ours",
      "standings[].played",
      "standings[].points",
@@ -4369,7 +4342,6 @@
      "competition.id",
      "competition.name",
      "competition.nextFixture.away.entryId",
-     "competition.nextFixture.away.name",
      "competition.nextFixture.away.ours",
      "competition.nextFixture.awayEntryId",
      "competition.nextFixture.canEnterResult",
@@ -4379,7 +4351,6 @@
      "competition.nextFixture.eventId",
      "competition.nextFixture.format",
      "competition.nextFixture.home.entryId",
-     "competition.nextFixture.home.name",
      "competition.nextFixture.home.ours",
      "competition.nextFixture.homeEntryId",
      "competition.nextFixture.id",
@@ -4421,7 +4392,6 @@
      "entries[].competitionId",
      "entries[].group",
      "entries[].id",
-     "entries[].name",
      "entries[].ours",
      "entries[].seed",
      "entries[].team.ageGroup",
@@ -4434,7 +4404,6 @@
      "galaEvents[].key",
      "galaEvents[].label",
      "rounds[].fixtures[].away.entryId",
-     "rounds[].fixtures[].away.name",
      "rounds[].fixtures[].away.ours",
      "rounds[].fixtures[].awayEntryId",
      "rounds[].fixtures[].canEnterResult",
@@ -4444,7 +4413,6 @@
      "rounds[].fixtures[].eventId",
      "rounds[].fixtures[].format",
      "rounds[].fixtures[].home.entryId",
-     "rounds[].fixtures[].home.name",
      "rounds[].fixtures[].home.ours",
      "rounds[].fixtures[].homeEntryId",
      "rounds[].fixtures[].id",
@@ -4481,7 +4449,6 @@
      "standings[].gamesAgainst",
      "standings[].gamesFor",
      "standings[].lost",
-     "standings[].name",
      "standings[].ours",
      "standings[].played",
      "standings[].points",
@@ -4644,7 +4611,6 @@
     },
     "fields": [
      "away.entryId",
-     "away.name",
      "away.ours",
      "awayEntryId",
      "canEnterResult",
@@ -4657,7 +4623,6 @@
      "galaEvents[].key",
      "galaEvents[].label",
      "home.entryId",
-     "home.name",
      "home.ours",
      "homeEntryId",
      "id",
@@ -4871,7 +4836,6 @@
      "competition.id",
      "competition.name",
      "competition.nextFixture.away.entryId",
-     "competition.nextFixture.away.name",
      "competition.nextFixture.away.ours",
      "competition.nextFixture.awayEntryId",
      "competition.nextFixture.canEnterResult",
@@ -4881,7 +4845,6 @@
      "competition.nextFixture.eventId",
      "competition.nextFixture.format",
      "competition.nextFixture.home.entryId",
-     "competition.nextFixture.home.name",
      "competition.nextFixture.home.ours",
      "competition.nextFixture.homeEntryId",
      "competition.nextFixture.id",
@@ -4923,7 +4886,6 @@
      "entries[].competitionId",
      "entries[].group",
      "entries[].id",
-     "entries[].name",
      "entries[].ours",
      "entries[].seed",
      "entries[].team.ageGroup",
@@ -4936,7 +4898,6 @@
      "galaEvents[].key",
      "galaEvents[].label",
      "rounds[].fixtures[].away.entryId",
-     "rounds[].fixtures[].away.name",
      "rounds[].fixtures[].away.ours",
      "rounds[].fixtures[].awayEntryId",
      "rounds[].fixtures[].canEnterResult",
@@ -4946,7 +4907,6 @@
      "rounds[].fixtures[].eventId",
      "rounds[].fixtures[].format",
      "rounds[].fixtures[].home.entryId",
-     "rounds[].fixtures[].home.name",
      "rounds[].fixtures[].home.ours",
      "rounds[].fixtures[].homeEntryId",
      "rounds[].fixtures[].id",
@@ -4983,7 +4943,6 @@
      "standings[].gamesAgainst",
      "standings[].gamesFor",
      "standings[].lost",
-     "standings[].name",
      "standings[].ours",
      "standings[].played",
      "standings[].points",
@@ -5217,7 +5176,6 @@
      "competition.id",
      "competition.name",
      "competition.nextFixture.away.entryId",
-     "competition.nextFixture.away.name",
      "competition.nextFixture.away.ours",
      "competition.nextFixture.awayEntryId",
      "competition.nextFixture.canEnterResult",
@@ -5227,7 +5185,6 @@
      "competition.nextFixture.eventId",
      "competition.nextFixture.format",
      "competition.nextFixture.home.entryId",
-     "competition.nextFixture.home.name",
      "competition.nextFixture.home.ours",
      "competition.nextFixture.homeEntryId",
      "competition.nextFixture.id",
@@ -5269,7 +5226,6 @@
      "entries[].competitionId",
      "entries[].group",
      "entries[].id",
-     "entries[].name",
      "entries[].ours",
      "entries[].seed",
      "entries[].team.ageGroup",
@@ -5282,7 +5238,6 @@
      "galaEvents[].key",
      "galaEvents[].label",
      "rounds[].fixtures[].away.entryId",
-     "rounds[].fixtures[].away.name",
      "rounds[].fixtures[].away.ours",
      "rounds[].fixtures[].awayEntryId",
      "rounds[].fixtures[].canEnterResult",
@@ -5292,7 +5247,6 @@
      "rounds[].fixtures[].eventId",
      "rounds[].fixtures[].format",
      "rounds[].fixtures[].home.entryId",
-     "rounds[].fixtures[].home.name",
      "rounds[].fixtures[].home.ours",
      "rounds[].fixtures[].homeEntryId",
      "rounds[].fixtures[].id",
@@ -5329,7 +5283,6 @@
      "standings[].gamesAgainst",
      "standings[].gamesFor",
      "standings[].lost",
-     "standings[].name",
      "standings[].ours",
      "standings[].played",
      "standings[].points",
@@ -5661,7 +5614,6 @@
     },
     "fields": [
      "fixture.away.entryId",
-     "fixture.away.name",
      "fixture.away.ours",
      "fixture.awayEntryId",
      "fixture.canEnterResult",
@@ -5674,7 +5626,6 @@
      "fixture.galaEvents[].key",
      "fixture.galaEvents[].label",
      "fixture.home.entryId",
-     "fixture.home.name",
      "fixture.home.ours",
      "fixture.homeEntryId",
      "fixture.id",
@@ -6556,7 +6507,6 @@
     },
     "fields": [
      "away.entryId",
-     "away.name",
      "away.ours",
      "awayEntryId",
      "canEnterResult",
@@ -6569,7 +6519,6 @@
      "galaEvents[].key",
      "galaEvents[].label",
      "home.entryId",
-     "home.name",
      "home.ours",
      "homeEntryId",
      "id",
@@ -7065,7 +7014,6 @@
      "competition.id",
      "competition.name",
      "competition.nextFixture.away.entryId",
-     "competition.nextFixture.away.name",
      "competition.nextFixture.away.ours",
      "competition.nextFixture.awayEntryId",
      "competition.nextFixture.canEnterResult",
@@ -7075,7 +7023,6 @@
      "competition.nextFixture.eventId",
      "competition.nextFixture.format",
      "competition.nextFixture.home.entryId",
-     "competition.nextFixture.home.name",
      "competition.nextFixture.home.ours",
      "competition.nextFixture.homeEntryId",
      "competition.nextFixture.id",
@@ -7117,7 +7064,6 @@
      "entries[].competitionId",
      "entries[].group",
      "entries[].id",
-     "entries[].name",
      "entries[].ours",
      "entries[].seed",
      "entries[].team.ageGroup",
@@ -7130,7 +7076,6 @@
      "galaEvents[].key",
      "galaEvents[].label",
      "rounds[].fixtures[].away.entryId",
-     "rounds[].fixtures[].away.name",
      "rounds[].fixtures[].away.ours",
      "rounds[].fixtures[].awayEntryId",
      "rounds[].fixtures[].canEnterResult",
@@ -7140,7 +7085,6 @@
      "rounds[].fixtures[].eventId",
      "rounds[].fixtures[].format",
      "rounds[].fixtures[].home.entryId",
-     "rounds[].fixtures[].home.name",
      "rounds[].fixtures[].home.ours",
      "rounds[].fixtures[].homeEntryId",
      "rounds[].fixtures[].id",
@@ -7177,7 +7121,6 @@
      "standings[].gamesAgainst",
      "standings[].gamesFor",
      "standings[].lost",
-     "standings[].name",
      "standings[].ours",
      "standings[].played",
      "standings[].points",
@@ -7622,7 +7565,6 @@
      "current[].targetLabel",
      "current[].teamId",
      "current[].teamName",
-     "current[].title",
      "current[].type",
      "current[].visibility",
      "limit",
@@ -7663,7 +7605,6 @@
      "past[].targetLabel",
      "past[].teamId",
      "past[].teamName",
-     "past[].title",
      "past[].type",
      "past[].visibility"
     ],
@@ -7722,7 +7663,6 @@
      "entries[].outcome",
      "entries[].sessionId",
      "entries[].teamName",
-     "entries[].title",
      "entries[].toGrade"
     ],
     "outputSource": "derived"
@@ -7882,7 +7822,6 @@
      "tests[].test.decimals",
      "tests[].test.format",
      "tests[].test.key",
-     "tests[].test.label",
      "tests[].test.lowerIsBetter",
      "tests[].test.max",
      "tests[].test.min",
@@ -7966,8 +7905,7 @@
      "createdAt",
      "id",
      "kind",
-     "sportKey",
-     "title"
+     "sportKey"
     ],
     "outputSource": "derived"
    },
@@ -8017,7 +7955,6 @@
      "templates[].autoRule.sessions",
      "templates[].autoRule.trigger",
      "templates[].certificate.accent",
-     "templates[].certificate.title",
      "templates[].id",
      "templates[].issuedCount",
      "templates[].kind",
@@ -8304,7 +8241,6 @@
      "teamName",
      "timeline[].at",
      "timeline[].kind",
-     "title",
      "type",
      "visibility"
     ],
@@ -8414,7 +8350,6 @@
      "teamName",
      "timeline[].at",
      "timeline[].kind",
-     "title",
      "type",
      "visibility"
     ],
@@ -8677,7 +8612,6 @@
      "teamName",
      "timeline[].at",
      "timeline[].kind",
-     "title",
      "type",
      "visibility"
     ],
@@ -8932,7 +8866,6 @@
      "teamName",
      "timeline[].at",
      "timeline[].kind",
-     "title",
      "type",
      "visibility"
     ],
@@ -9239,7 +9172,6 @@
      "teamName",
      "timeline[].at",
      "timeline[].kind",
-     "title",
      "type",
      "visibility"
     ],
@@ -9496,7 +9428,6 @@
      "teamName",
      "timeline[].at",
      "timeline[].kind",
-     "title",
      "type",
      "visibility"
     ],
@@ -9612,7 +9543,6 @@
      "teamName",
      "timeline[].at",
      "timeline[].kind",
-     "title",
      "type",
      "visibility"
     ],
@@ -9715,7 +9645,6 @@
      "teamName",
      "timeline[].at",
      "timeline[].kind",
-     "title",
      "type",
      "visibility"
     ],
@@ -9774,7 +9703,6 @@
      "athleteId",
      "attributes[].current",
      "attributes[].key",
-     "attributes[].label",
      "attributes[].max",
      "defaultDueDate",
      "metrics[].direction",
@@ -10110,7 +10038,6 @@
      "openWorldHint": true
     },
     "fields": [
-     "age",
      "avgRating",
      "createdAt",
      "currentClub",
@@ -10213,7 +10140,6 @@
      "certificate.issuedOn",
      "certificate.level",
      "certificate.period",
-     "certificate.title",
      "id",
      "issuedAt",
      "kind",
@@ -10283,7 +10209,6 @@
      "candidates[].athleteId",
      "candidates[].enrollmentId",
      "candidates[].evaluation.checks[].key",
-     "candidates[].evaluation.checks[].label",
      "candidates[].evaluation.checks[].met",
      "candidates[].evaluation.eligible",
      "candidates[].evaluation.metCount",
@@ -10305,7 +10230,6 @@
      "candidates[].toStage.teams[].sportKey",
      "pathway.canManage",
      "pathway.id",
-     "pathway.name",
      "pathway.sportKey",
      "pathway.stages[].athleteCount",
      "pathway.stages[].criteria.minAge",
@@ -10367,7 +10291,6 @@
     "fields": [
      "pathways[].canManage",
      "pathways[].id",
-     "pathways[].name",
      "pathways[].sportKey",
      "pathways[].stages[].athleteCount",
      "pathways[].stages[].criteria.minAge",
@@ -10589,8 +10512,7 @@
      "specials[].createdAt",
      "specials[].id",
      "specials[].kind",
-     "specials[].sportKey",
-     "specials[].title"
+     "specials[].sportKey"
     ],
     "outputSource": "derived"
    },
@@ -10664,7 +10586,6 @@
      "candidates[].athleteId",
      "candidates[].enrollmentId",
      "candidates[].evaluation.checks[].key",
-     "candidates[].evaluation.checks[].label",
      "candidates[].evaluation.checks[].met",
      "candidates[].evaluation.eligible",
      "candidates[].evaluation.metCount",
@@ -10686,7 +10607,6 @@
      "candidates[].toStage.teams[].sportKey",
      "pathway.canManage",
      "pathway.id",
-     "pathway.name",
      "pathway.sportKey",
      "pathway.stages[].athleteCount",
      "pathway.stages[].criteria.minAge",
@@ -10770,7 +10690,6 @@
      "candidates[].athleteId",
      "candidates[].enrollmentId",
      "candidates[].evaluation.checks[].key",
-     "candidates[].evaluation.checks[].label",
      "candidates[].evaluation.checks[].met",
      "candidates[].evaluation.eligible",
      "candidates[].evaluation.metCount",
@@ -10792,7 +10711,6 @@
      "candidates[].toStage.teams[].sportKey",
      "pathway.canManage",
      "pathway.id",
-     "pathway.name",
      "pathway.sportKey",
      "pathway.stages[].athleteCount",
      "pathway.stages[].criteria.minAge",
@@ -11026,7 +10944,6 @@
      "session.tests[].decimals",
      "session.tests[].format",
      "session.tests[].key",
-     "session.tests[].label",
      "session.tests[].lowerIsBetter",
      "session.tests[].max",
      "session.tests[].min",
@@ -11103,7 +11020,6 @@
      "certificate.issuedOn",
      "certificate.level",
      "certificate.period",
-     "certificate.title",
      "id",
      "issuedAt",
      "kind",
@@ -11419,7 +11335,6 @@
      "autoRule.sessions",
      "autoRule.trigger",
      "certificate.accent",
-     "certificate.title",
      "id",
      "issuedCount",
      "kind",
@@ -11606,7 +11521,6 @@
     "fields": [
      "canManage",
      "id",
-     "name",
      "sportKey",
      "stages[].athleteCount",
      "stages[].criteria.minAge",
@@ -11725,7 +11639,6 @@
      "openWorldHint": false
     },
     "fields": [
-     "age",
      "avgRating",
      "createdAt",
      "currentClub",
@@ -11807,7 +11720,6 @@
      "entries[].avgRating",
      "id",
      "isMine",
-     "name",
      "sportKey",
      "visibility"
     ],
@@ -11916,7 +11828,6 @@
      "can.panel",
      "can.write",
      "crm",
-     "prospects[].age",
      "prospects[].avgRating",
      "prospects[].createdAt",
      "prospects[].currentClub",
@@ -11931,7 +11842,6 @@
      "watchLists[].entries[].avgRating",
      "watchLists[].id",
      "watchLists[].isMine",
-     "watchLists[].name",
      "watchLists[].sportKey",
      "watchLists[].visibility"
     ],
@@ -12020,8 +11930,7 @@
      "specials[].createdAt",
      "specials[].id",
      "specials[].kind",
-     "specials[].sportKey",
-     "specials[].title"
+     "specials[].sportKey"
     ],
     "outputSource": "derived"
    },
@@ -12174,7 +12083,6 @@
      "entries[].avgRating",
      "id",
      "isMine",
-     "name",
      "sportKey",
      "visibility"
     ],
@@ -12235,8 +12143,7 @@
      "certificate.code",
      "certificate.issuedOn",
      "certificate.level",
-     "certificate.period",
-     "certificate.title"
+     "certificate.period"
     ],
     "outputSource": "derived"
    },
@@ -12325,7 +12232,6 @@
      "behindGoals[].targetLabel",
      "behindGoals[].teamId",
      "behindGoals[].teamName",
-     "behindGoals[].title",
      "behindGoals[].type",
      "behindGoals[].visibility",
      "counts.achieved",
@@ -12371,7 +12277,6 @@
      "dueSoonGoals[].targetLabel",
      "dueSoonGoals[].teamId",
      "dueSoonGoals[].teamName",
-     "dueSoonGoals[].title",
      "dueSoonGoals[].type",
      "dueSoonGoals[].visibility",
      "proposals[].achievedAt",
@@ -12410,7 +12315,6 @@
      "proposals[].targetLabel",
      "proposals[].teamId",
      "proposals[].teamName",
-     "proposals[].title",
      "proposals[].type",
      "proposals[].visibility",
      "recentlyAchieved[].achievedAt",
@@ -12449,7 +12353,6 @@
      "recentlyAchieved[].targetLabel",
      "recentlyAchieved[].teamId",
      "recentlyAchieved[].teamName",
-     "recentlyAchieved[].title",
      "recentlyAchieved[].type",
      "recentlyAchieved[].visibility",
      "settled.achieved.previous",
@@ -12521,7 +12424,6 @@
      "tests[].decimals",
      "tests[].format",
      "tests[].key",
-     "tests[].label",
      "tests[].lowerIsBetter",
      "tests[].max",
      "tests[].min",
@@ -12578,7 +12480,6 @@
      "openWorldHint": false
     },
     "fields": [
-     "age",
      "team.ageGroup",
      "team.id",
      "team.level",
@@ -12587,7 +12488,6 @@
      "tests[].decimals",
      "tests[].format",
      "tests[].key",
-     "tests[].label",
      "tests[].lowerIsBetter",
      "tests[].max",
      "tests[].min",
@@ -12674,7 +12574,6 @@
      "tests[].decimals",
      "tests[].format",
      "tests[].key",
-     "tests[].label",
      "tests[].lowerIsBetter",
      "tests[].max",
      "tests[].min",
@@ -13019,7 +12918,6 @@
      "clashingBookings[].headcount",
      "clashingBookings[].id",
      "clashingBookings[].kind",
-     "clashingBookings[].label",
      "clashingBookings[].orderId",
      "clashingBookings[].orderNumber",
      "clashingBookings[].resourceId",
@@ -13028,7 +12926,6 @@
      "clashingBookings[].start",
      "clashingBookings[].status",
      "clashingBookings[].timeZone",
-     "clashingBookings[].title",
      "clashingBookings[].version",
      "clashingSessions[].end",
      "clashingSessions[].id",
@@ -13120,7 +13017,6 @@
      "headcount",
      "id",
      "kind",
-     "label",
      "orderId",
      "orderNumber",
      "resourceId",
@@ -13129,7 +13025,6 @@
      "start",
      "status",
      "timeZone",
-     "title",
      "version"
     ],
     "outputSource": "derived"
@@ -13272,7 +13167,6 @@
      "headcount",
      "id",
      "kind",
-     "label",
      "orderId",
      "orderNumber",
      "resourceId",
@@ -13281,7 +13175,6 @@
      "start",
      "status",
      "timeZone",
-     "title",
      "version"
     ],
     "outputSource": "derived"
@@ -13355,7 +13248,6 @@
      "series.depositMinor",
      "series.headcount",
      "series.id",
-     "series.label",
      "series.occurrences[].branchName",
      "series.occurrences[].canCancel",
      "series.occurrences[].cancelledAt",
@@ -13372,7 +13264,6 @@
      "series.occurrences[].headcount",
      "series.occurrences[].id",
      "series.occurrences[].kind",
-     "series.occurrences[].label",
      "series.occurrences[].orderId",
      "series.occurrences[].orderNumber",
      "series.occurrences[].resourceId",
@@ -13381,7 +13272,6 @@
      "series.occurrences[].start",
      "series.occurrences[].status",
      "series.occurrences[].timeZone",
-     "series.occurrences[].title",
      "series.occurrences[].version",
      "series.resourceId",
      "series.rule.everyWeeks",
@@ -13393,7 +13283,6 @@
      "series.skippedDates[]",
      "series.status",
      "series.timeZone",
-     "series.title",
      "series.totalMinor",
      "series.upcoming",
      "series.version"
@@ -13524,7 +13413,6 @@
      "headcount",
      "id",
      "kind",
-     "label",
      "orderId",
      "orderNumber",
      "resourceId",
@@ -13533,7 +13421,6 @@
      "start",
      "status",
      "timeZone",
-     "title",
      "version"
     ],
     "outputSource": "derived"
@@ -13683,7 +13570,6 @@
      "depositMinor",
      "headcount",
      "id",
-     "label",
      "occurrences[].branchName",
      "occurrences[].canCancel",
      "occurrences[].cancelledAt",
@@ -13700,7 +13586,6 @@
      "occurrences[].headcount",
      "occurrences[].id",
      "occurrences[].kind",
-     "occurrences[].label",
      "occurrences[].orderId",
      "occurrences[].orderNumber",
      "occurrences[].resourceId",
@@ -13709,7 +13594,6 @@
      "occurrences[].start",
      "occurrences[].status",
      "occurrences[].timeZone",
-     "occurrences[].title",
      "occurrences[].version",
      "resourceId",
      "rule.everyWeeks",
@@ -13721,7 +13605,6 @@
      "skippedDates[]",
      "status",
      "timeZone",
-     "title",
      "totalMinor",
      "upcoming",
      "version"
@@ -13804,7 +13687,6 @@
      "canManage",
      "id",
      "kind",
-     "name",
      "priceMinor",
      "spaceIds[]",
      "unit",
@@ -14064,7 +13946,6 @@
      "items[].headcount",
      "items[].id",
      "items[].kind",
-     "items[].label",
      "items[].orderId",
      "items[].orderNumber",
      "items[].resourceId",
@@ -14073,7 +13954,6 @@
      "items[].start",
      "items[].status",
      "items[].timeZone",
-     "items[].title",
      "items[].version"
     ],
     "outputSource": "derived"
@@ -14140,7 +14020,6 @@
      "rows[].items[].resourceId",
      "rows[].items[].start",
      "rows[].items[].status",
-     "rows[].items[].title",
      "rows[].open[].end",
      "rows[].open[].start",
      "timeZone"
@@ -14205,7 +14084,6 @@
      "items[].depositMinor",
      "items[].headcount",
      "items[].id",
-     "items[].label",
      "items[].occurrences[].branchName",
      "items[].occurrences[].canCancel",
      "items[].occurrences[].cancelledAt",
@@ -14222,7 +14100,6 @@
      "items[].occurrences[].headcount",
      "items[].occurrences[].id",
      "items[].occurrences[].kind",
-     "items[].occurrences[].label",
      "items[].occurrences[].orderId",
      "items[].occurrences[].orderNumber",
      "items[].occurrences[].resourceId",
@@ -14231,7 +14108,6 @@
      "items[].occurrences[].start",
      "items[].occurrences[].status",
      "items[].occurrences[].timeZone",
-     "items[].occurrences[].title",
      "items[].occurrences[].version",
      "items[].resourceId",
      "items[].rule.everyWeeks",
@@ -14243,7 +14119,6 @@
      "items[].skippedDates[]",
      "items[].status",
      "items[].timeZone",
-     "items[].title",
      "items[].totalMinor",
      "items[].upcoming",
      "items[].version"
@@ -14311,7 +14186,6 @@
      "rows[].availableMinutes",
      "rows[].hireCount",
      "rows[].hireRevenueMinor",
-     "rows[].name",
      "rows[].resourceId",
      "rows[].usedMinutes",
      "rows[].utilisation",
@@ -14371,7 +14245,6 @@
      "extras[].canManage",
      "extras[].id",
      "extras[].kind",
-     "extras[].name",
      "extras[].priceMinor",
      "extras[].spaceIds[]",
      "extras[].unit",
@@ -14493,7 +14366,6 @@
      "items[].headcount",
      "items[].id",
      "items[].kind",
-     "items[].label",
      "items[].orderId",
      "items[].orderNumber",
      "items[].resourceId",
@@ -14502,7 +14374,6 @@
      "items[].start",
      "items[].status",
      "items[].timeZone",
-     "items[].title",
      "items[].version"
     ],
     "outputSource": "derived"
@@ -14615,8 +14486,7 @@
      "check.issues[].severity",
      "check.issues[].withId",
      "check.needsAcknowledgement",
-     "depositMinor",
-     "label"
+     "depositMinor"
     ],
     "outputSource": "derived"
    },
@@ -14750,7 +14620,6 @@
      "clashes",
      "currency",
      "depositMinor",
-     "label",
      "occurrences[].bookable",
      "occurrences[].date",
      "occurrences[].end",
@@ -14759,86 +14628,6 @@
      "occurrences[].start",
      "timeZone",
      "totalMinor"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "facilities.publishVenue",
-   "kind": "action",
-   "source": "generated",
-   "module": "facilities",
-   "class": "publishVenue",
-   "permission": "facilities.manage",
-   "permissions": [
-    "facilities.manage",
-    "facilities.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes facilities publish venue for the signed-in member; it runs only after the person approves it (POST /facilities/venues/:venueId/publish).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "idempotencyKey": {
-      "type": "string"
-     },
-     "venueId": {
-      "type": "string"
-     },
-     "draftVersion": {
-      "type": "number"
-     },
-     "note": {
-      "type": "string",
-      "maxLength": 1000
-     }
-    },
-    "required": [
-     "idempotencyKey",
-     "venueId",
-     "draftVersion"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "external_communication"
-   ],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "POST",
-    "path": "/facilities/venues/:venueId/publish"
-   },
-   "tool": {
-    "name": "facilities_publish_venue",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": false,
-     "openWorldHint": true
-    },
-    "fields": [
-     "canManage",
-     "draftVersion",
-     "failing[]",
-     "name",
-     "publishedVersion",
-     "scheduleSpaces[].id",
-     "scheduleSpaces[].kind",
-     "scheduleSpaces[].name",
-     "scheduleSpaces[].parentId",
-     "source",
-     "status",
-     "unplaced[]",
-     "updatedAt",
-     "venueId"
     ],
     "outputSource": "derived"
    },
@@ -14959,7 +14748,6 @@
      "canManage",
      "draftVersion",
      "failing[]",
-     "name",
      "publishedVersion",
      "scheduleSpaces[].id",
      "scheduleSpaces[].kind",
@@ -15035,7 +14823,6 @@
      "canManage",
      "draftVersion",
      "failing[]",
-     "name",
      "publishedVersion",
      "scheduleSpaces[].id",
      "scheduleSpaces[].kind",
@@ -15171,7 +14958,6 @@
      "canManage",
      "id",
      "kind",
-     "name",
      "priceMinor",
      "spaceIds[]",
      "unit",
@@ -15410,7 +15196,6 @@
      "headcount",
      "id",
      "kind",
-     "label",
      "orderId",
      "orderNumber",
      "resourceId",
@@ -15419,7 +15204,6 @@
      "start",
      "status",
      "timeZone",
-     "title",
      "version"
     ],
     "outputSource": "derived"
@@ -15493,7 +15277,6 @@
      "depositMinor",
      "headcount",
      "id",
-     "label",
      "occurrences[].branchName",
      "occurrences[].canCancel",
      "occurrences[].cancelledAt",
@@ -15510,7 +15293,6 @@
      "occurrences[].headcount",
      "occurrences[].id",
      "occurrences[].kind",
-     "occurrences[].label",
      "occurrences[].orderId",
      "occurrences[].orderNumber",
      "occurrences[].resourceId",
@@ -15519,7 +15301,6 @@
      "occurrences[].start",
      "occurrences[].status",
      "occurrences[].timeZone",
-     "occurrences[].title",
      "occurrences[].version",
      "resourceId",
      "rule.everyWeeks",
@@ -15531,7 +15312,6 @@
      "skippedDates[]",
      "status",
      "timeZone",
-     "title",
      "totalMinor",
      "upcoming",
      "version"
@@ -15978,7 +15758,6 @@
      "canManage",
      "id",
      "kind",
-     "name",
      "priceMinor",
      "spaceIds[]",
      "unit",
@@ -16101,13 +15880,11 @@
      "items[].cadence",
      "items[].category.id",
      "items[].category.name",
-     "items[].documentFileIds[]",
      "items[].endsOn",
      "items[].generated",
      "items[].id",
      "items[].nextOn",
      "items[].payee.kind",
-     "items[].payee.name",
      "items[].payee.staffId",
      "items[].payee.vendorId",
      "items[].startsOn",
@@ -16401,13 +16178,11 @@
      "cadence",
      "category.id",
      "category.name",
-     "documentFileIds[]",
      "endsOn",
      "generated",
      "id",
      "nextOn",
      "payee.kind",
-     "payee.name",
      "payee.staffId",
      "payee.vendorId",
      "startsOn",
@@ -16496,8 +16271,7 @@
      "achievedOn",
      "id",
      "kind",
-     "teamId",
-     "title"
+     "teamId"
     ],
     "outputSource": "derived"
    },
@@ -16578,9 +16352,7 @@
     "fields": [
      "archived",
      "defaultCategoryId",
-     "documentFileIds[]",
      "id",
-     "name",
      "owed.amountMinor",
      "owed.currency",
      "taxNumber"
@@ -16768,7 +16540,6 @@
      "overThreshold",
      "paidAt",
      "payee.kind",
-     "payee.name",
      "payee.staffId",
      "payee.vendorId",
      "receipt.contentType",
@@ -16914,14 +16685,6 @@
      "openWorldHint": false
     },
     "fields": [
-     "document.format",
-     "document.key",
-     "document.sections[].fields[].key",
-     "document.sections[].fields[].kind",
-     "document.sections[].fields[].required",
-     "document.sections[].id",
-     "document.submit.target",
-     "document.version",
      "id",
      "key",
      "publishedAt",
@@ -16980,14 +16743,6 @@
      "openWorldHint": false
     },
     "fields": [
-     "document.format",
-     "document.key",
-     "document.sections[].fields[].key",
-     "document.sections[].fields[].kind",
-     "document.sections[].fields[].required",
-     "document.sections[].id",
-     "document.submit.target",
-     "document.version",
      "id",
      "key",
      "publishedAt",
@@ -17098,7 +16853,6 @@
     },
     "fields": [
      "counts.byKind.discount",
-     "counts.byKind.document",
      "counts.byKind.leave",
      "counts.byKind.playing_up",
      "counts.byKind.refund",
@@ -17118,8 +16872,7 @@
      "rows[].overdue",
      "rows[].priority",
      "rows[].requestedAt",
-     "rows[].sourceId",
-     "rows[].title"
+     "rows[].sourceId"
     ],
     "outputSource": "derived"
    },
@@ -17186,7 +16939,6 @@
      "hostUserId",
      "id",
      "inAt",
-     "name",
      "nearMinors",
      "outAt",
      "purpose",
@@ -17284,7 +17036,6 @@
      "hostUserId",
      "id",
      "inAt",
-     "name",
      "nearMinors",
      "outAt",
      "purpose",
@@ -17351,7 +17102,6 @@
      "hostUserId",
      "id",
      "inAt",
-     "name",
      "nearMinors",
      "outAt",
      "purpose",
@@ -17542,10 +17292,6 @@
     },
     "fields": [
      "arrivals[].athleteId",
-     "arrivals[].pickupList[].authorisationId",
-     "arrivals[].pickupList[].isGuardian",
-     "arrivals[].pickupList[].name",
-     "arrivals[].pickupList[].relationship",
      "arrivals[].source",
      "arrivals[].state",
      "branchName",
@@ -17563,7 +17309,6 @@
      "sportKey",
      "startsAt",
      "teamName",
-     "title",
      "venue"
     ],
     "outputSource": "derived"
@@ -17929,7 +17674,6 @@
      "counts.pickedUp",
      "counts.total",
      "eventId",
-     "label",
      "state"
     ],
     "outputSource": "derived"
@@ -18314,7 +18058,6 @@
      "matches[].children[].id",
      "matches[].id",
      "matches[].kind",
-     "matches[].name",
      "matches[].openInvoices",
      "matches[].payerUserId",
      "matches[].todaySession.eventId",
@@ -18433,7 +18176,6 @@
      "items[].createdAt",
      "items[].id",
      "items[].memberCount",
-     "items[].name",
      "items[].permissions[]",
      "items[].updatedAt"
     ],
@@ -18487,7 +18229,6 @@
      "invites[].createdAt",
      "invites[].expiresAt",
      "invites[].id",
-     "invites[].name",
      "invites[].role",
      "invites[].scopeIds[]",
      "invites[].status",
@@ -18752,95 +18493,7 @@
      "notificationId",
      "providerRef",
      "recipientUserId",
-     "status",
-     "title"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "notifications.saveTemplateCopy",
-   "kind": "action",
-   "source": "generated",
-   "module": "notifications",
-   "class": "saveTemplateCopy",
-   "permission": "notifications.settings.edit",
-   "permissions": [
-    "notifications.settings.edit"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Save a draft, publish, or remove.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "key": {
-      "type": "string"
-     },
-     "locale": {
-      "type": "string"
-     },
-     "channel": {
-      "type": "string"
-     },
-     "status": {
-      "type": "string",
-      "enum": [
-       "draft",
-       "published",
-       "removed"
-      ]
-     },
-     "subject": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "body": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "key",
-     "locale",
-     "channel",
      "status"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "external_communication"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/notifications/admin/templates/:key/:locale"
-   },
-   "tool": {
-    "name": "notifications_save_template_copy",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": true
-    },
-    "fields": [
-     "canEdit",
-     "channels[].channel",
-     "channels[].published.updatedAt",
-     "channels[].published.version",
-     "key",
-     "locale",
-     "variables[].name",
-     "variables[].sample"
     ],
     "outputSource": "derived"
    },
@@ -18960,7 +18613,6 @@
      "channels[].published.version",
      "key",
      "locale",
-     "variables[].name",
      "variables[].sample"
     ],
     "outputSource": "derived"
@@ -19474,7 +19126,6 @@
      "branchName",
      "capacity",
      "level",
-     "name",
      "players[].athleteId",
      "players[].eligibility",
      "players[].enrollmentId",
@@ -19609,9 +19260,6 @@
     "fields": [
      "branchScopeId",
      "can.edit",
-     "consent.marketing",
-     "consent.recordedAt",
-     "consent.via",
      "createdAt",
      "followUp",
      "followUpOn",
@@ -19721,74 +19369,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "people.confirmFamilyInviteOnPaper",
-   "kind": "action",
-   "source": "generated",
-   "module": "people",
-   "class": "confirmFamilyInviteOnPaper",
-   "permission": "guardians.manage",
-   "permissions": [
-    "guardians.manage"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Paper-form mode: the guardian confirmed in person at the desk (ID seen, form signed). The links become active and the invite is closed; the reason is required and audited. Access still needs the guardian's address verified at first sign-in.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "reason": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "reason"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii",
-    "external_communication"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/people/invites/:id/paper"
-   },
-   "tool": {
-    "name": "people_confirm_family_invite_on_paper",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": true
-    },
-    "fields": [
-     "acceptedAt",
-     "athleteIds[]",
-     "channel",
-     "createdAt",
-     "expiresAt",
-     "guardianUserId",
-     "id",
-     "kind",
-     "resendCount",
-     "status"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "people.convertTrialCandidate",
    "kind": "action",
    "source": "generated",
@@ -19840,7 +19420,6 @@
      "can.attend",
      "can.convert",
      "can.decide",
-     "canRecordVideoConsent",
      "decision",
      "id",
      "invitedAt",
@@ -19850,10 +19429,7 @@
      "startsAt",
      "status",
      "teamId",
-     "teamName",
-     "videoConsent.granted",
-     "videoConsent.recordedAt",
-     "videoConsent.valid"
+     "teamName"
     ],
     "outputSource": "derived"
    },
@@ -20094,22 +19670,6 @@
      "athlete.personId",
      "athlete.status",
      "athlete.version",
-     "documents[].archivedAt",
-     "documents[].athleteId",
-     "documents[].canEdit",
-     "documents[].daysToExpiry",
-     "documents[].expiresOn",
-     "documents[].fileId",
-     "documents[].id",
-     "documents[].issuedOn",
-     "documents[].numberMasked",
-     "documents[].rejection.rejectedAt",
-     "documents[].replacedById",
-     "documents[].status",
-     "documents[].type",
-     "documents[].typeLabel",
-     "documents[].uploadedAt",
-     "documents[].verifiedAt",
      "enrollment.athleteId",
      "enrollment.attributeSetVersion",
      "enrollment.endedOn",
@@ -20122,7 +19682,6 @@
      "enrollment.teamId",
      "enrollment.transferId",
      "guardians[].athleteId",
-     "guardians[].canPickUp",
      "guardians[].communication.channels[]",
      "guardians[].communication.language",
      "guardians[].isPayer",
@@ -20276,9 +19835,6 @@
     "fields": [
      "branchScopeId",
      "can.edit",
-     "consent.marketing",
-     "consent.recordedAt",
-     "consent.via",
      "createdAt",
      "followUp",
      "followUpOn",
@@ -20473,7 +20029,6 @@
      "guardian.userId",
      "id",
      "leadId",
-     "marketingConsent",
      "preferredTeamId",
      "preferredTeamName",
      "result.athleteId",
@@ -20554,7 +20109,6 @@
      "can.attend",
      "can.convert",
      "can.decide",
-     "canRecordVideoConsent",
      "decision",
      "id",
      "invitedAt",
@@ -20564,10 +20118,7 @@
      "startsAt",
      "status",
      "teamId",
-     "teamName",
-     "videoConsent.granted",
-     "videoConsent.recordedAt",
-     "videoConsent.valid"
+     "teamName"
     ],
     "outputSource": "derived"
    },
@@ -20649,11 +20200,8 @@
      "ageGroupForDob",
      "canOverrideAge",
      "result.checks[].key",
-     "result.checks[].label",
      "result.checks[].state",
-     "result.requirements[].documentId",
      "result.requirements[].id",
-     "result.requirements[].label",
      "result.requirements[].state",
      "result.status",
      "team.ageGroup",
@@ -20906,7 +20454,6 @@
      "can.respondOnBehalf",
      "can.withdraw",
      "countdown.expired",
-     "countdown.label",
      "countdown.msLeft",
      "countdown.urgent",
      "decidedAt",
@@ -21123,7 +20670,6 @@
      "can.attend",
      "can.convert",
      "can.decide",
-     "canRecordVideoConsent",
      "decision",
      "id",
      "invitedAt",
@@ -21133,10 +20679,7 @@
      "startsAt",
      "status",
      "teamId",
-     "teamName",
-     "videoConsent.granted",
-     "videoConsent.recordedAt",
-     "videoConsent.valid"
+     "teamName"
     ],
     "outputSource": "derived"
    },
@@ -21233,7 +20776,6 @@
      "offer.can.respondOnBehalf",
      "offer.can.withdraw",
      "offer.countdown.expired",
-     "offer.countdown.label",
      "offer.countdown.msLeft",
      "offer.countdown.urgent",
      "offer.decidedAt",
@@ -21430,9 +20972,6 @@
      "activities[].purpose",
      "lead.branchScopeId",
      "lead.can.edit",
-     "lead.consent.marketing",
-     "lead.consent.recordedAt",
-     "lead.consent.via",
      "lead.createdAt",
      "lead.followUp",
      "lead.followUpOn",
@@ -21473,7 +21012,6 @@
      "registration.guardian.userId",
      "registration.id",
      "registration.leadId",
-     "registration.marketingConsent",
      "registration.preferredTeamId",
      "registration.preferredTeamName",
      "registration.result.athleteId",
@@ -21552,9 +21090,6 @@
     "fields": [
      "branchScopeId",
      "can.edit",
-     "consent.marketing",
-     "consent.recordedAt",
-     "consent.via",
      "createdAt",
      "followUp",
      "followUpOn",
@@ -21685,22 +21220,6 @@
      "athlete.personId",
      "athlete.status",
      "athlete.version",
-     "documents[].archivedAt",
-     "documents[].athleteId",
-     "documents[].canEdit",
-     "documents[].daysToExpiry",
-     "documents[].expiresOn",
-     "documents[].fileId",
-     "documents[].id",
-     "documents[].issuedOn",
-     "documents[].numberMasked",
-     "documents[].rejection.rejectedAt",
-     "documents[].replacedById",
-     "documents[].status",
-     "documents[].type",
-     "documents[].typeLabel",
-     "documents[].uploadedAt",
-     "documents[].verifiedAt",
      "enrollment.athleteId",
      "enrollment.attributeSetVersion",
      "enrollment.endedOn",
@@ -21713,7 +21232,6 @@
      "enrollment.teamId",
      "enrollment.transferId",
      "guardians[].athleteId",
-     "guardians[].canPickUp",
      "guardians[].communication.channels[]",
      "guardians[].communication.language",
      "guardians[].isPayer",
@@ -21854,9 +21372,6 @@
     "fields": [
      "branchScopeId",
      "can.edit",
-     "consent.marketing",
-     "consent.recordedAt",
-     "consent.via",
      "createdAt",
      "followUp",
      "followUpOn",
@@ -21947,7 +21462,6 @@
      "can.attend",
      "can.convert",
      "can.decide",
-     "canRecordVideoConsent",
      "decision",
      "id",
      "invitedAt",
@@ -21957,10 +21471,7 @@
      "startsAt",
      "status",
      "teamId",
-     "teamName",
-     "videoConsent.granted",
-     "videoConsent.recordedAt",
-     "videoConsent.valid"
+     "teamName"
     ],
     "outputSource": "derived"
    },
@@ -22029,7 +21540,6 @@
      "branchName",
      "capacity",
      "level",
-     "name",
      "players[].athleteId",
      "players[].eligibility",
      "players[].enrollmentId",
@@ -22113,7 +21623,6 @@
      "offer.can.respondOnBehalf",
      "offer.can.withdraw",
      "offer.countdown.expired",
-     "offer.countdown.label",
      "offer.countdown.msLeft",
      "offer.countdown.urgent",
      "offer.decidedAt",
@@ -22393,7 +21902,6 @@
      "can.respondOnBehalf",
      "can.withdraw",
      "countdown.expired",
-     "countdown.label",
      "countdown.msLeft",
      "countdown.urgent",
      "decidedAt",
@@ -22545,7 +22053,6 @@
      "expired[].can.respondOnBehalf",
      "expired[].can.withdraw",
      "expired[].countdown.expired",
-     "expired[].countdown.label",
      "expired[].countdown.msLeft",
      "expired[].countdown.urgent",
      "expired[].decidedAt",
@@ -22581,7 +22088,6 @@
      "offered[].can.respondOnBehalf",
      "offered[].can.withdraw",
      "offered[].countdown.expired",
-     "offered[].countdown.label",
      "offered[].countdown.msLeft",
      "offered[].countdown.urgent",
      "offered[].decidedAt",
@@ -22666,106 +22172,6 @@
     "fields": [
      "remaining",
      "sent"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "people.sendOffer",
-   "kind": "action",
-   "source": "generated",
-   "module": "people",
-   "class": "sendOffer",
-   "permission": "waitlist.manage",
-   "permissions": [
-    "waitlist.manage"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "`sendOffer` — offer a free place now; out of turn needs a reason.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "entryId": {
-      "type": "string"
-     },
-     "expiresAt": {
-      "type": "string"
-     },
-     "planId": {
-      "type": "string"
-     },
-     "reason": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "entryId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "financial",
-    "pii",
-    "external_communication"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/people/waitlist/:entryId/offer"
-   },
-   "tool": {
-    "name": "people_send_offer",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": true
-    },
-    "fields": [
-     "athleteId",
-     "can.extend",
-     "can.respond",
-     "can.respondOnBehalf",
-     "can.withdraw",
-     "countdown.expired",
-     "countdown.label",
-     "countdown.msLeft",
-     "countdown.urgent",
-     "decidedAt",
-     "decidedByUserId",
-     "enrollmentId",
-     "expiresAt",
-     "guardianUserId",
-     "id",
-     "invoiceId",
-     "origin",
-     "payLink.amountDue.amountMinor",
-     "payLink.amountDue.currency",
-     "payLink.invoiceId",
-     "payLink.number",
-     "payLink.path",
-     "payLink.status",
-     "plan.id",
-     "plan.name",
-     "plan.price.amountMinor",
-     "plan.price.currency",
-     "planId",
-     "registrationId",
-     "sentAt",
-     "sportKey",
-     "state",
-     "status",
-     "teamId",
-     "teamName",
-     "waitlistEntryId"
     ],
     "outputSource": "derived"
    },
@@ -22930,7 +22336,6 @@
     },
     "fields": [
      "athleteId",
-     "canPickUp",
      "communication.channels[]",
      "communication.language",
      "isPayer",
@@ -23121,7 +22526,6 @@
      "guardian.userId",
      "id",
      "leadId",
-     "marketingConsent",
      "preferredTeamId",
      "preferredTeamName",
      "result.athleteId",
@@ -23259,11 +22663,8 @@
      "carryOver.jerseyNumber",
      "carryOver.squadRole",
      "eligibility.checks[].key",
-     "eligibility.checks[].label",
      "eligibility.checks[].state",
-     "eligibility.requirements[].documentId",
      "eligibility.requirements[].id",
-     "eligibility.requirements[].label",
      "eligibility.requirements[].state",
      "eligibility.status",
      "from.branchName",
@@ -23398,9 +22799,6 @@
     "fields": [
      "branchScopeId",
      "can.edit",
-     "consent.marketing",
-     "consent.recordedAt",
-     "consent.via",
      "createdAt",
      "followUp",
      "followUpOn",
@@ -23504,7 +22902,6 @@
      "branchName",
      "capacity",
      "level",
-     "name",
      "players[].athleteId",
      "players[].eligibility",
      "players[].enrollmentId",
@@ -23676,7 +23073,6 @@
     },
     "fields": [
      "athleteId",
-     "canPickUp",
      "communication.channels[]",
      "communication.language",
      "isPayer",
@@ -23751,7 +23147,6 @@
      "can.respondOnBehalf",
      "can.withdraw",
      "countdown.expired",
-     "countdown.label",
      "countdown.msLeft",
      "countdown.urgent",
      "decidedAt",
@@ -24245,7 +23640,6 @@
     },
     "fields": [
      "certificates[].issuedOn",
-     "certificates[].title",
      "fields[]",
      "personId",
      "sportHistory[].academyName",
@@ -24325,11 +23719,9 @@
      "evidence.period",
      "evidence.waitingList",
      "id",
-     "name",
      "options[].findings[].level",
      "options[].findings[].source",
      "options[].key",
-     "options[].label",
      "options[].spaces[].d",
      "options[].spaces[].kind",
      "options[].spaces[].name",
@@ -24421,11 +23813,9 @@
      "evidence.period",
      "evidence.waitingList",
      "id",
-     "name",
      "options[].findings[].level",
      "options[].findings[].source",
      "options[].key",
-     "options[].label",
      "options[].spaces[].d",
      "options[].spaces[].kind",
      "options[].spaces[].name",
@@ -24523,11 +23913,9 @@
      "evidence.period",
      "evidence.waitingList",
      "id",
-     "name",
      "options[].findings[].level",
      "options[].findings[].source",
      "options[].key",
-     "options[].label",
      "options[].spaces[].d",
      "options[].spaces[].kind",
      "options[].spaces[].name",
@@ -24613,7 +24001,6 @@
      "funnel.overall",
      "funnel.steps[].conversion",
      "funnel.steps[].id",
-     "funnel.steps[].label",
      "funnel.steps[].reached",
      "kpis.activeAthletes.previous",
      "kpis.activeAthletes.value",
@@ -24830,7 +24217,6 @@
      "risk[].team.name",
      "table.columns[].key",
      "table.columns[].kind",
-     "table.columns[].label",
      "table.currency",
      "table.rows[][]",
      "trend[].marks",
@@ -24952,8 +24338,6 @@
      "appActiveFamilies.previous",
      "appActiveFamilies.value",
      "asOf",
-     "messageReadTime.previous",
-     "messageReadTime.value",
      "notificationDelivery.channels[].attempted",
      "notificationDelivery.channels[].channel",
      "notificationDelivery.channels[].failed",
@@ -25022,7 +24406,6 @@
      "ageing[].amountMinor",
      "ageing[].count",
      "ageing[].id",
-     "ageing[].label",
      "asOf",
      "cardSuccessRate.previous",
      "cardSuccessRate.value",
@@ -25160,7 +24543,6 @@
     "fields": [
      "athleteReports[].key",
      "athleteReports[].title",
-     "can.export",
      "can.finance",
      "can.schedule",
      "currency",
@@ -25276,7 +24658,6 @@
      "data.ageing.buckets[].amountMinor",
      "data.ageing.buckets[].count",
      "data.ageing.buckets[].id",
-     "data.ageing.buckets[].label",
      "data.ageing.currency",
      "data.ageing.lines[].amountDueMinor",
      "data.ageing.lines[].athleteId",
@@ -25335,7 +24716,6 @@
      "data.funnel.overall",
      "data.funnel.steps[].conversion",
      "data.funnel.steps[].id",
-     "data.funnel.steps[].label",
      "data.funnel.steps[].reached",
      "data.invoiced.amountMinor",
      "data.invoiced.currency",
@@ -25362,7 +24742,6 @@
      "data.rows[].rosterFill",
      "data.rows[].scheduled",
      "data.rows[].sessions",
-     "data.rows[].title",
      "data.rows[].utilisation",
      "data.rows[].venue",
      "data.weeks",
@@ -25373,7 +24752,6 @@
      "filters.teamId",
      "filters.to",
      "generatedAt",
-     "highlights[].label",
      "highlights[].tone",
      "highlights[].value",
      "key",
@@ -25382,7 +24760,6 @@
      "scopeLabel",
      "table.columns[].key",
      "table.columns[].kind",
-     "table.columns[].label",
      "table.currency",
      "table.rows[][]",
      "title"
@@ -25499,7 +24876,6 @@
      "id",
      "key",
      "mine",
-     "name",
      "ownerUserId",
      "schedules",
      "shared"
@@ -25557,7 +24933,6 @@
      "reports[].id",
      "reports[].key",
      "reports[].mine",
-     "reports[].name",
      "reports[].ownerUserId",
      "reports[].schedules",
      "reports[].shared"
@@ -25648,7 +25023,6 @@
      "goals.items[].achievedOn",
      "goals.items[].setOn",
      "goals.items[].status",
-     "goals.items[].title",
      "goals.set",
      "numbersHidden",
      "range.from",
@@ -26216,7 +25590,6 @@
      "feed.active",
      "feed.createdAt",
      "feed.id",
-     "feed.label",
      "feed.lastFetchedAt",
      "feed.owner.athleteId",
      "feed.owner.kind",
@@ -27169,7 +26542,6 @@
      "needsAcknowledgement",
      "resourceIds[]",
      "series.id",
-     "series.label",
      "series.scopes[]",
      "start"
     ],
@@ -27798,7 +27170,6 @@
      "season.breaks[].endsOn",
      "season.breaks[].id",
      "season.breaks[].kind",
-     "season.breaks[].name",
      "season.breaks[].startsOn",
      "season.endsOn",
      "season.name",
@@ -27827,7 +27198,6 @@
      "sessions[].series.id",
      "sessions[].series.isException",
      "sessions[].series.key",
-     "sessions[].series.label",
      "sessions[].sportKey",
      "sessions[].start",
      "sessions[].status",
@@ -27900,9 +27270,7 @@
     "fields": [
      "items[].id",
      "items[].kind",
-     "items[].scopeId",
-     "items[].subtitle",
-     "items[].title"
+     "items[].scopeId"
     ],
     "outputSource": "derived"
    },
@@ -28086,7 +27454,6 @@
      "season.breaks[].endsOn",
      "season.breaks[].id",
      "season.breaks[].kind",
-     "season.breaks[].name",
      "season.breaks[].startsOn",
      "season.endsOn",
      "season.name",
@@ -28336,9 +27703,6 @@
      "entityType",
      "id",
      "key",
-     "label.ar",
-     "label.en",
-     "label.ru",
      "sportKey",
      "type",
      "updatedAt",
@@ -28460,9 +27824,6 @@
      "entityType",
      "id",
      "key",
-     "label.ar",
-     "label.en",
-     "label.ru",
      "sportKey",
      "type",
      "updatedAt",
@@ -28526,9 +27887,6 @@
      "items[].entityType",
      "items[].id",
      "items[].key",
-     "items[].label.ar",
-     "items[].label.en",
-     "items[].label.ru",
      "items[].sportKey",
      "items[].type",
      "items[].updatedAt",
@@ -28636,9 +27994,6 @@
      "entityType",
      "id",
      "key",
-     "label.ar",
-     "label.en",
-     "label.ru",
      "sportKey",
      "type",
      "updatedAt",
@@ -28712,7 +28067,6 @@
      "library[].durationMin",
      "library[].id",
      "library[].intensity",
-     "library[].title",
      "minutes",
      "sportKey",
      "status",
@@ -28987,7 +28341,6 @@
      "session.attachable.lineups[].team.level",
      "session.attachable.lineups[].team.name",
      "session.attachable.lineups[].team.sportKey",
-     "session.attachable.lineups[].title",
      "session.attachable.lineups[].updatedAt",
      "session.attachable.plans[].blocks",
      "session.attachable.plans[].eventId",
@@ -29016,7 +28369,6 @@
      "session.lineup.team.level",
      "session.lineup.team.name",
      "session.lineup.team.sportKey",
-     "session.lineup.title",
      "session.lineup.updatedAt",
      "session.plan.blocks",
      "session.plan.eventId",
@@ -29130,7 +28482,6 @@
      "canEdit",
      "format",
      "id",
-     "name",
      "ownerUserId",
      "phase",
      "slots[].depth",
@@ -29204,8 +28555,7 @@
      "createdAt",
      "id",
      "kind",
-     "modelFileId",
-     "name"
+     "modelFileId"
     ],
     "outputSource": "derived"
    },
@@ -29394,11 +28744,9 @@
      "blocks[].intensity",
      "blocks[].phase",
      "blocks[].proposal.id",
-     "blocks[].proposal.name",
      "blocks[].proposal.ops[].formationId",
      "blocks[].proposal.ops[].id",
      "blocks[].proposal.ops[].kind",
-     "blocks[].proposal.ops[].label",
      "blocks[].proposal.ops[].op",
      "blocks[].proposal.ops[].ref",
      "blocks[].proposal.ops[].side",
@@ -29408,7 +28756,6 @@
      "blocks[].proposal.skipped",
      "blocks[].proposal.source",
      "blocks[].title",
-     "consented",
      "id",
      "minutes",
      "model",
@@ -29480,7 +28827,6 @@
      "source",
      "sportKey",
      "tags[]",
-     "title",
      "updatedAt",
      "usedInPlans",
      "version"
@@ -29564,7 +28910,6 @@
      "groups[].athleteIds[]",
      "groups[].coachStaffId",
      "groups[].id",
-     "groups[].name",
      "id",
      "ownerUserId",
      "session.endsAt",
@@ -29580,7 +28925,6 @@
      "team.name",
      "team.sportKey",
      "teamId",
-     "title",
      "updatedAt",
      "version"
     ],
@@ -29771,7 +29115,6 @@
      "weeks[].breaks[].endsOn",
      "weeks[].breaks[].id",
      "weeks[].breaks[].kind",
-     "weeks[].breaks[].name",
      "weeks[].breaks[].startsOn",
      "weeks[].index",
      "weeks[].load",
@@ -29876,7 +29219,6 @@
      "team.name",
      "team.sportKey",
      "teamId",
-     "title",
      "updatedAt",
      "version"
     ],
@@ -30142,7 +29484,6 @@
      "team.name",
      "team.sportKey",
      "teamId",
-     "title",
      "updatedAt",
      "version"
     ],
@@ -30285,7 +29626,6 @@
      "library[].durationMin",
      "library[].id",
      "library[].intensity",
-     "library[].title",
      "minutes",
      "sportKey",
      "status",
@@ -30437,7 +29777,6 @@
      "source",
      "sportKey",
      "tags[]",
-     "title",
      "updatedAt",
      "usedInPlans",
      "version"
@@ -30626,7 +29965,6 @@
      "formation.canEdit",
      "formation.format",
      "formation.id",
-     "formation.name",
      "formation.ownerUserId",
      "formation.phase",
      "formation.slots[].depth",
@@ -30662,7 +30000,6 @@
      "team.name",
      "team.sportKey",
      "teamId",
-     "title",
      "updatedAt",
      "version"
     ],
@@ -30834,7 +30171,6 @@
      "groups[].athleteIds[]",
      "groups[].coachStaffId",
      "groups[].id",
-     "groups[].name",
      "id",
      "ownerUserId",
      "session.endsAt",
@@ -30850,7 +30186,6 @@
      "team.name",
      "team.sportKey",
      "teamId",
-     "title",
      "updatedAt",
      "version"
     ],
@@ -30952,7 +30287,6 @@
      "weeks[].breaks[].endsOn",
      "weeks[].breaks[].id",
      "weeks[].breaks[].kind",
-     "weeks[].breaks[].name",
      "weeks[].breaks[].startsOn",
      "weeks[].index",
      "weeks[].load",
@@ -31071,7 +30405,6 @@
      "weeks[].breaks[].endsOn",
      "weeks[].breaks[].id",
      "weeks[].breaks[].kind",
-     "weeks[].breaks[].name",
      "weeks[].breaks[].startsOn",
      "weeks[].index",
      "weeks[].load",
@@ -31091,70 +30424,6 @@
      "weeks[].sessions[].weekday",
      "weeks[].theme",
      "weeks[].week"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "studio.sendStudioPlanToCoaches",
-   "kind": "action",
-   "source": "generated",
-   "module": "studio",
-   "class": "sendStudioPlanToCoaches",
-   "permission": "studio.team.edit",
-   "permissions": [
-    "studio.team.edit",
-    "studio.use"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Send the plan to the team's other coaches through Messages: one conversation (a direct one for a single coach, a group for more) started as the caller. `staffIds` picks some of them; left out, every other coach of the team with a login gets it. The plan's editors only.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "staffIds": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "note": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "external_communication"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/studio/plans/:id/send-to-coaches"
-   },
-   "tool": {
-    "name": "studio_send_studio_plan_to_coaches",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": true
-    },
-    "fields": [
-     "threadId"
     ],
     "outputSource": "derived"
    },
@@ -31217,7 +30486,6 @@
      "attachable.lineups[].team.level",
      "attachable.lineups[].team.name",
      "attachable.lineups[].team.sportKey",
-     "attachable.lineups[].title",
      "attachable.lineups[].updatedAt",
      "attachable.plans[].blocks",
      "attachable.plans[].eventId",
@@ -31246,7 +30514,6 @@
      "lineup.team.level",
      "lineup.team.name",
      "lineup.team.sportKey",
-     "lineup.title",
      "lineup.updatedAt",
      "plan.blocks",
      "plan.eventId",
@@ -31356,7 +30623,6 @@
      "weeks[].breaks[].endsOn",
      "weeks[].breaks[].id",
      "weeks[].breaks[].kind",
-     "weeks[].breaks[].name",
      "weeks[].breaks[].startsOn",
      "weeks[].index",
      "weeks[].load",
@@ -31425,7 +30691,6 @@
     },
     "fields": [
      "boards[].drillId",
-     "boards[].frames",
      "boards[].id",
      "boards[].mode",
      "boards[].sharedWithAthletes",
@@ -31562,7 +30827,6 @@
      "library[].durationMin",
      "library[].id",
      "library[].intensity",
-     "library[].title",
      "minutes",
      "sportKey",
      "status",
@@ -31645,7 +30909,6 @@
      "drills[].source",
      "drills[].sportKey",
      "drills[].tags[]",
-     "drills[].title",
      "drills[].updatedAt",
      "drills[].usedInPlans",
      "drills[].version"
@@ -31701,7 +30964,6 @@
      "formations[].canEdit",
      "formations[].format",
      "formations[].id",
-     "formations[].name",
      "formations[].ownerUserId",
      "formations[].phase",
      "formations[].slots[].depth",
@@ -31771,7 +31033,6 @@
      "formation.canEdit",
      "formation.format",
      "formation.id",
-     "formation.name",
      "formation.ownerUserId",
      "formation.phase",
      "formation.slots[].depth",
@@ -31807,7 +31068,6 @@
      "team.name",
      "team.sportKey",
      "teamId",
-     "title",
      "updatedAt",
      "version"
     ],
@@ -31869,7 +31129,6 @@
      "lineups[].team.level",
      "lineups[].team.name",
      "lineups[].team.sportKey",
-     "lineups[].title",
      "lineups[].updatedAt"
     ],
     "outputSource": "derived"
@@ -31981,8 +31240,7 @@
      "props[].createdAt",
      "props[].id",
      "props[].kind",
-     "props[].modelFileId",
-     "props[].name"
+     "props[].modelFileId"
     ],
     "outputSource": "derived"
    },
@@ -32059,7 +31317,6 @@
      "weeks[].breaks[].endsOn",
      "weeks[].breaks[].id",
      "weeks[].breaks[].kind",
-     "weeks[].breaks[].name",
      "weeks[].breaks[].startsOn",
      "weeks[].index",
      "weeks[].load",
@@ -32138,7 +31395,6 @@
      "breaks[].endsOn",
      "breaks[].id",
      "breaks[].kind",
-     "breaks[].name",
      "breaks[].startsOn",
      "canEdit",
      "days[].date",
@@ -32588,7 +31844,6 @@
      "canEdit",
      "format",
      "id",
-     "name",
      "ownerUserId",
      "phase",
      "slots[].depth",
@@ -32714,7 +31969,6 @@
     },
     "fields": [
      "id",
-     "name",
      "tenantIds[]"
     ],
     "outputSource": "derived"
@@ -32831,7 +32085,6 @@
      "regions[].branchCount",
      "regions[].branches[].billing.currency",
      "regions[].branches[].billing.id",
-     "regions[].branches[].billing.name",
      "regions[].branches[].billing.taxBps",
      "regions[].branches[].billing.timezone",
      "regions[].branches[].city",
@@ -32852,11 +32105,9 @@
      "regions[].timezone",
      "unassigned[].billing.currency",
      "unassigned[].billing.id",
-     "unassigned[].billing.name",
      "unassigned[].billing.taxBps",
      "unassigned[].billing.timezone",
      "unassigned[].city",
-     "unassigned[].name",
      "unassigned[].scopeId",
      "unassigned[].teamCount"
     ],
@@ -32915,7 +32166,6 @@
     },
     "fields": [
      "from.id",
-     "from.name",
      "items[].action",
      "items[].ageGroup",
      "items[].athletes",
@@ -32923,11 +32173,9 @@
      "items[].branchScopeId",
      "items[].capacity",
      "items[].level",
-     "items[].name",
      "items[].sourceTeamId",
      "items[].sportKey",
-     "to.id",
-     "to.name"
+     "to.id"
     ],
     "outputSource": "derived"
    },
@@ -32992,7 +32240,6 @@
      "organizationName",
      "registration",
      "rolloverTargets[].id",
-     "rolloverTargets[].name",
      "rolloverTargets[].startsOn",
      "season.ageCutoff",
      "season.endsOn",
@@ -33022,7 +32269,6 @@
      "windows[].capacity",
      "windows[].closesAt",
      "windows[].id",
-     "windows[].name",
      "windows[].opensAt",
      "windows[].registered",
      "windows[].scope.kind",
@@ -33143,7 +32389,6 @@
      "sports[].activeEnrollments",
      "sports[].attributes[].group",
      "sports[].attributes[].key",
-     "sports[].attributes[].label",
      "sports[].attributes[].type",
      "sports[].branches[]",
      "sports[].capabilities[]",
@@ -33213,7 +32458,6 @@
     "fields": [
      "staff[].staff.id",
      "staff[].staff.sports[]",
-     "staff[].staff.title",
      "staff[].staff.userId",
      "staff[].teams[].ageGroup",
      "staff[].teams[].id",
@@ -33306,7 +32550,6 @@
      "regions[].timezone",
      "tenant.businessType",
      "tenant.id",
-     "tenant.name",
      "tenant.reportingCurrency",
      "terminology.branch",
      "terminology.branches",
@@ -33707,9 +32950,6 @@
      "entities[].assignedScopeIds[]",
      "entities[].country",
      "entities[].crNumber",
-     "entities[].documents[].id",
-     "entities[].documents[].mime",
-     "entities[].documents[].sizeBytes",
      "entities[].id",
      "entities[].status",
      "entities[].type",
@@ -34007,7 +33247,6 @@
     "fields": [
      "agreements[].acceptance.acceptedAt",
      "agreements[].acceptance.authority",
-     "agreements[].acceptance.documentSha256",
      "agreements[].acceptance.kind",
      "agreements[].acceptance.locale",
      "agreements[].acceptance.method",
@@ -34016,9 +33255,6 @@
      "agreements[].acceptance.supersedesVersion",
      "agreements[].acceptance.version",
      "agreements[].available",
-     "agreements[].documents[].locale",
-     "agreements[].documents[].path",
-     "agreements[].documents[].sha256",
      "agreements[].kind",
      "agreements[].orderForm",
      "agreements[].renewal.previousAcceptedAt",
@@ -34190,7 +33426,6 @@
      "regions[].branchCount",
      "regions[].branches[].billing.currency",
      "regions[].branches[].billing.id",
-     "regions[].branches[].billing.name",
      "regions[].branches[].billing.taxBps",
      "regions[].branches[].billing.timezone",
      "regions[].branches[].city",
@@ -34211,11 +33446,9 @@
      "regions[].timezone",
      "unassigned[].billing.currency",
      "unassigned[].billing.id",
-     "unassigned[].billing.name",
      "unassigned[].billing.taxBps",
      "unassigned[].billing.timezone",
      "unassigned[].city",
-     "unassigned[].name",
      "unassigned[].scopeId",
      "unassigned[].teamCount"
     ],
@@ -34503,7 +33736,6 @@
      "staffId",
      "status",
      "submittedAt",
-     "title",
      "userId"
     ],
     "outputSource": "derived"
@@ -34571,7 +33803,6 @@
      "created[].capacity",
      "created[].id",
      "created[].level",
-     "created[].name",
      "created[].scopeId",
      "created[].scopePath",
      "created[].seasonId",
@@ -34582,7 +33813,6 @@
      "skipped[].branchScopeId",
      "skipped[].capacity",
      "skipped[].level",
-     "skipped[].name",
      "skipped[].sourceTeamId",
      "skipped[].sportKey"
     ],
@@ -34689,7 +33919,6 @@
      "regions[].branchCount",
      "regions[].branches[].billing.currency",
      "regions[].branches[].billing.id",
-     "regions[].branches[].billing.name",
      "regions[].branches[].billing.taxBps",
      "regions[].branches[].billing.timezone",
      "regions[].branches[].city",
@@ -34710,11 +33939,9 @@
      "regions[].timezone",
      "unassigned[].billing.currency",
      "unassigned[].billing.id",
-     "unassigned[].billing.name",
      "unassigned[].billing.taxBps",
      "unassigned[].billing.timezone",
      "unassigned[].city",
-     "unassigned[].name",
      "unassigned[].scopeId",
      "unassigned[].teamCount"
     ],
@@ -34952,9 +34179,7 @@
     },
     "fields": [
      "items[].id",
-     "items[].kind",
-     "items[].subtitle",
-     "items[].title"
+     "items[].kind"
     ],
     "outputSource": "derived"
    },
@@ -35037,14 +34262,12 @@
     "fields": [
      "applied",
      "snapshot.account.id",
-     "snapshot.account.name",
      "snapshot.consoleRole",
      "snapshot.grantedPaths[]",
      "snapshot.memberships[].personas[]",
      "snapshot.memberships[].tenant.brandColor",
      "snapshot.memberships[].tenant.dataRegion",
      "snapshot.memberships[].tenant.id",
-     "snapshot.memberships[].tenant.name",
      "snapshot.memberships[].tenant.slug",
      "snapshot.scopeConfig.enabled[]",
      "snapshot.scopes[].id",
@@ -35059,7 +34282,6 @@
      "snapshot.tenant.businessType",
      "snapshot.tenant.dataRegion",
      "snapshot.tenant.id",
-     "snapshot.tenant.name",
      "snapshot.tenant.reportingCurrency",
      "snapshot.tenant.slug",
      "snapshot.tenant.sports[].activeAttributeKeys[]",
@@ -35529,7 +34751,6 @@
      "coaches[].id",
      "coaches[].role",
      "coaches[].sports[]",
-     "coaches[].title",
      "coaches[].userId",
      "seasonName",
      "team.ageGroup",
@@ -35612,7 +34833,6 @@
      "branchCount",
      "branches[].billing.currency",
      "branches[].billing.id",
-     "branches[].billing.name",
      "branches[].billing.taxBps",
      "branches[].billing.timezone",
      "branches[].city",
@@ -35689,7 +34909,6 @@
      "ageCutoff",
      "endsOn",
      "id",
-     "name",
      "organizationScopeId",
      "registrationClosesAt",
      "registrationOpensAt",
@@ -35758,7 +34977,6 @@
     "fields": [
      "id",
      "sports[]",
-     "title",
      "userId"
     ],
     "outputSource": "derived"
@@ -36142,7 +35360,6 @@
     "fields": [
      "attempts",
      "attemptsLeft",
-     "consented",
      "createdAt",
      "id",
      "policyVersion",
@@ -36193,7 +35410,6 @@
     "fields": [
      "items[].attempts",
      "items[].attemptsLeft",
-     "items[].consented",
      "items[].createdAt",
      "items[].id",
      "items[].policyVersion",
@@ -36812,8 +36028,7 @@
     "fields": [
      "boardId",
      "leftOut",
-     "placed",
-     "title"
+     "placed"
     ],
     "outputSource": "derived"
    },
@@ -37490,8 +36705,7 @@
      "rows[].session.maxSprintSpeedMps",
      "rows[].session.shotCount",
      "rows[].session.sprintCount",
-     "rows[].session.startsAt",
-     "rows[].session.title"
+     "rows[].session.startsAt"
     ],
     "outputSource": "derived"
    },
@@ -37688,8 +36902,6 @@
      "connection.id",
      "connection.lastSyncAt",
      "connection.scope",
-     "consent.at",
-     "consent.granted",
      "provider",
      "sessionCount",
      "status"
@@ -37938,8 +37150,7 @@
      "provider",
      "shotCount",
      "sprintCount",
-     "startsAt",
-     "title"
+     "startsAt"
     ],
     "outputSource": "derived"
    },
@@ -38016,8 +37227,7 @@
      "sessions[].maxSprintSpeedMps",
      "sessions[].shotCount",
      "sessions[].sprintCount",
-     "sessions[].startsAt",
-     "sessions[].title"
+     "sessions[].startsAt"
     ],
     "outputSource": "derived"
    },
@@ -38131,7 +37341,6 @@
      "items[].lastAttemptAt",
      "items[].lastError",
      "items[].lastStatusCode",
-     "items[].messageId",
      "items[].replayOf",
      "items[].status",
      "nextCursor"

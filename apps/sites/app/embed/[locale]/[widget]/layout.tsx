@@ -3,11 +3,11 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { PrefsSheet } from "@/components/site/prefs-sheet";
-import { EMBED_FRAME_SCRIPT, isEmbedWidget, refererOrigin, widgetsOn } from "@/lib/embed";
-import { firstPaintFonts, scriptSheetHref } from "@/lib/locales";
-import { currentSite } from "@/lib/site";
-import { dirFor, localeFor } from "@/lib/site-url";
+import { PrefsSheet } from "@/src/components/site/prefs-sheet";
+import { EMBED_FRAME_SCRIPT, isEmbedWidget, refererOrigin, widgetsOn } from "@/src/functions/embed";
+import { firstPaintFonts, scriptSheetHref } from "@/src/functions/locales";
+import { currentSite } from "@/src/functions/site";
+import { dirFor, localeFor } from "@/src/functions/site-url";
 
 /*
  * The root layout of a widget frame (study 03-embed-widgets §7). Reached only through the rewrite
@@ -17,7 +17,7 @@ import { dirFor, localeFor } from "@/lib/site-url";
  * `<html>` carries the parent origin the frame may talk to (frame.js posts only there): the
  * embedding page's origin from the `Referer`. The Worker opens `frame-ancestors` to it alone, and
  * only when the publishable key's allowed sites, the console origin or the local framing mode
- * allow it (lib/embed.ts `mayFrame`); anywhere else the frame is refused by the browser. Only the revamped stylesheet is linked (not
+ * allow it (src/functions/embed.ts `mayFrame`); anywhere else the frame is refused by the browser. Only the revamped stylesheet is linked (not
  * the classic one, which paints the page and declares a colour scheme): the frame stays
  * see-through on the host page, as a frame whose scheme differs from its parent's is painted opaque.
  *
@@ -29,7 +29,7 @@ import { dirFor, localeFor } from "@/lib/site-url";
  * sees the frame through. The language's script sheet and first-paint fonts load as on the site.
  */
 
-/** = V2_STYLESHEET in app/[locale]/layout.tsx (scripts/site-embed.test.mjs keeps them equal). */
+/** = V2_STYLESHEET in app/[locale]/layout.tsx (scripts/__tests__/site-embed.test.mjs keeps them equal). */
 const V2_STYLESHEET = "/v3/site.css?v=1";
 
 type Props = { children: ReactNode; params: Promise<{ locale: string; widget: string }> };

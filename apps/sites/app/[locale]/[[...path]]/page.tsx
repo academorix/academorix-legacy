@@ -12,16 +12,16 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 
-import { NotFoundView } from "@/components/not-found";
-import { Section, SiteAnchor } from "@/components/sections";
-import { siteQuery, type SiteQuery } from "@/components/site/ctx";
-import { AcademyNotFound } from "@/components/site/not-found";
-import { generatedGone, generatedMetadata, generatedPage } from "@/components/site/generated";
-import { appleBanner } from "@/lib/app-links";
-import { AcademyPage } from "@/components/site/page";
-import { HoldingPage } from "@/components/site/holding";
-import { exactLocale } from "@/lib/locales";
-import { LANGUAGE_NAMES, classicLabels, wordsFor } from "@/lib/words";
+import { NotFoundView } from "@/src/components/not-found/not-found";
+import { Section, SiteAnchor } from "@/src/components/sections/sections";
+import { siteQuery, type SiteQuery } from "@/src/components/site/ctx";
+import { AcademyNotFound } from "@/src/components/site/not-found";
+import { generatedGone, generatedMetadata, generatedPage } from "@/src/components/site/generated";
+import { appleBanner } from "@/src/functions/app-links";
+import { AcademyPage } from "@/src/components/site/page";
+import { HoldingPage } from "@/src/components/site/holding";
+import { exactLocale } from "@/src/functions/locales";
+import { LANGUAGE_NAMES, classicLabels, wordsFor } from "@/src/functions/words";
 import {
   academyFacts,
   academyLd,
@@ -32,7 +32,7 @@ import {
   ldJson,
   pageTrail,
   trialEventsLd,
-} from "@/lib/ld";
+} from "@/src/functions/ld";
 import {
   googleVerificationFor,
   languageAlternates,
@@ -45,9 +45,9 @@ import {
   shareCardUrl,
   shareImage,
   siteOrigin,
-} from "@/lib/seo";
-import { getLiveData } from "@/lib/live";
-import { isRegistrySport } from "@/lib/registry-sport";
+} from "@/src/functions/seo";
+import { getLiveData } from "@/src/functions/live";
+import { isRegistrySport } from "@/src/functions/registry-sport";
 import {
   currentHolding,
   currentSite,
@@ -55,7 +55,7 @@ import {
   siteIndexable,
   type HoldingSite,
   type PublicSite,
-} from "@/lib/site";
+} from "@/src/functions/site";
 import {
   DEFAULT_SEGMENT,
   NOT_FOUND_VIEW_PATH,
@@ -63,7 +63,7 @@ import {
   localeFor,
   localizeHref,
   pathFrom,
-} from "@/lib/site-url";
+} from "@/src/functions/site-url";
 
 /*
  * Every page of every academy site (ADR-0021): host → published document → the page at this
@@ -284,10 +284,10 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       images: [image.url],
     },
     // Google Search Console's HTML-tag verification, on the primary host of an open site only
-    // (row SEO-T11; lib/seo.ts `googleVerificationFor`).
+    // (row SEO-T11; src/functions/seo.ts `googleVerificationFor`).
     ...(googleCode ? { verification: { google: googleCode } } : {}),
     // The academy's own app: Safari on an iPhone shows Apple's banner, opening at this page
-    // (canvas SiteAppBanner; components/site/app/banner.tsx draws the bar everywhere else).
+    // (canvas SiteAppBanner; src/components/site/app/banner.tsx draws the bar everywhere else).
     ...appleBanner(found.v2?.app, url),
   };
 }
@@ -386,7 +386,7 @@ function ldNodes(r: Resolved, now: Date, live: SiteLiveData | null): object[] {
 
 export default async function SitePageRoute({ params, searchParams }: PageProps) {
   // A language code in another case (`/zh-hans`, `/PT-BR`) is a permanent redirect to the exact
-  // code (the Worker answers it first in production, lib/edge-request.ts `canonicalLocalePath`).
+  // code (the Worker answers it first in production, src/functions/edge-request.ts `canonicalLocalePath`).
   const { locale: asked, path: rest } = await params;
   const exact = exactLocale(asked);
   if (exact) {

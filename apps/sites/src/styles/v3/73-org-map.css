@@ -1,0 +1,81 @@
+/* The organisation hub page (canvas SiteOrgHub; src/components/site/org/hub.tsx) and the map with
+   consent (canvas SiteMapConsent; src/components/site/live/map-consent.tsx): the boards' helmet
+   classes (w4-*). Lists are reset by the brand part; focus rings by part 45. Kept small: the
+   whole sheet has a 100 KB budget. */
+.ax .st-orgs > li {
+  display: flex;
+}
+.ax .st-org {
+  flex: 1;
+  gap: 10px;
+}
+.ax .st-org .st-card-foot {
+  margin-block-start: auto;
+}
+.ax .st-foot-bottom nav a:hover {
+  color: var(--foreground);
+}
+.ax .st-mapc-live {
+  position: relative;
+}
+.ax .w4-mapbtn {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  background: var(--st-card);
+}
+.ax .st-mapc-note {
+  margin-block-start: 8px;
+}
+.ax .w4-mapo:not([popover]),
+.ax .w4-mapo:popover-open {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in oklch, var(--background) 55%, transparent);
+  backdrop-filter: blur(6px);
+}
+.ax .w4-mapo:not([popover]) {
+  position: absolute;
+  inset: 0;
+}
+.ax .w4-mapo[popover] {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+}
+.ax .w4-mapdlg {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 360px);
+  padding: 20px;
+  border-radius: var(--st-radius, var(--radius-lg));
+  background: var(--st-card);
+  color: var(--foreground);
+  box-shadow: var(--overlay-shadow);
+}
+.ax .w4-grab {
+  display: none;
+  align-self: center;
+  width: 36px;
+  height: 5px;
+  border-radius: 9px;
+  background: var(--separator);
+}
+.ax .st-phone .w4-mapo:popover-open,
+.ax .st-phone .w4-mapo:not([popover]) {
+  place-items: end stretch;
+  padding: 0;
+}
+.ax .st-phone .w4-mapdlg {
+  width: auto;
+  padding: 12px 16px 20px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.ax .st-phone .w4-grab {
+  display: block;
+}

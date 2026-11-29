@@ -7,7 +7,7 @@
  * matrix row following.
  *
  *   section kinds (the 26 of `SITE_V2_SECTION_KINDS`): (a) a renderer routed by
- *     apps/sites/components/site/sections/index.tsx, (b) an editor form in section-forms.tsx and a
+ *     apps/sites/src/components/site/sections/index.tsx, (b) an editor form in section-forms.tsx and a
  *     library card, (c) a row in the matrix, (d) a seeded example in the demo world.
  *   pages: every page the starter layouts make has a row.
  *   languages: the fifteen of `SITE_LOCALES`, each with a row, the editor's chooser, the public
@@ -31,7 +31,7 @@ import { LANGUAGES as EDITOR_LANGUAGES } from "../src/components/website/languag
 
 const ROOT = new URL("../../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), "utf8");
-const SECTIONS = "apps/sites/components/site/sections/";
+const SECTIONS = "apps/sites/src/components/site/sections/";
 const CONSOLE = "apps/console/src/components/website/";
 
 const kinds = [...SITE_V2_SECTION_KINDS];
@@ -161,12 +161,12 @@ test("languages: the editor's chooser and the public site's chooser list all fif
     /LanguageChooser|language-switch|LanguageSwitch/.test(toolbar),
     "the toolbar has a language chooser",
   );
-  const locales = read("apps/sites/lib/locales.ts");
+  const locales = read("apps/sites/src/functions/locales.ts");
   for (const l of LANGUAGES)
     assert.ok(
       locales.includes(JSON.stringify(l.chooser)) || locales.includes(`"${l.chooser}"`),
-      `${l.code}: apps/sites/lib/locales.ts does not carry ${l.chooser}`,
+      `${l.code}: apps/sites/src/functions/locales.ts does not carry ${l.chooser}`,
     );
-  const frame = read("apps/sites/components/site/frame.tsx");
+  const frame = read("apps/sites/src/components/site/frame.tsx");
   assert.ok(frame.includes("ctx.languages.map"), "the public header lists the site's languages");
 });

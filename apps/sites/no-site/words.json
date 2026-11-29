@@ -1,5 +1,5 @@
 {
-  "note": "The words of the neutral not-found page the Worker draws itself for a host with no published academy site (lib/no-site.ts, ACA-2261): no academy, so no catalogue, and never an academy name or an address. The twelve languages beyond English, Arabic and Russian are Beta drafts until a native reader has read them (25 Nov 2026).",
+  "note": "The words of the neutral not-found page the Worker draws itself for a host with no published academy site (src/functions/no-site.ts, ACA-2261): no academy, so no catalogue, and never an academy name or an address. The twelve languages beyond English, Arabic and Russian are Beta drafts until a native reader has read them (25 Nov 2026).",
   "noSiteTitle": {
     "en": "Page not found",
     "ar": "الصفحة غير موجودة",

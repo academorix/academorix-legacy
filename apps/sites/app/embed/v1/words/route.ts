@@ -8,10 +8,10 @@
  */
 import type { NextRequest } from "next/server";
 
-import { widgetsOn } from "@/lib/embed";
-import { currentSite } from "@/lib/site";
-import { localeFor } from "@/lib/site-url";
-import { wordsFor } from "@/lib/words";
+import { widgetsOn } from "@/src/functions/embed";
+import { currentSite } from "@/src/functions/site";
+import { localeFor } from "@/src/functions/site-url";
+import { wordsFor } from "@/src/functions/words";
 
 export const dynamic = "force-dynamic";
 

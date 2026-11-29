@@ -1,7 +1,7 @@
-import { getLiveData } from "@/lib/live";
-import { isRegistrySport } from "@/lib/registry-sport";
-import { llmsTxt, siteOpen } from "@/lib/seo";
-import { currentSite, siteIndexable } from "@/lib/site";
+import { getLiveData } from "@/src/functions/live";
+import { isRegistrySport } from "@/src/functions/registry-sport";
+import { llmsTxt, siteOpen } from "@/src/functions/seo";
+import { currentSite, siteIndexable } from "@/src/functions/site";
 
 export const dynamic = "force-dynamic";
 

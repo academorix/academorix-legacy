@@ -1,0 +1,336 @@
+/* Academy website frame (ADR-0021). Tokens follow the Academorix surface / muted / accent
+   naming; the accent is the academy's brand colour (`--brand` on <html>). Logical properties
+   only, so Arabic mirrors. */
+:root {
+  --brand: #2563eb;
+  --background: #ffffff;
+  --surface: #f5f6f8;
+  --foreground: #14161a;
+  --muted: #5b6270;
+  --border: #e3e6eb;
+  /* Derived from the brand colour by src/functions/color.ts (set on <html> with --brand): a link colour
+     that reads at 4.5:1 on each scheme's grounds, and button text that reads on its fill. The
+     values here are the ones for the default brand colour. */
+  --link-light: #2563eb;
+  --accent-dark: #4a7eee;
+  --on-brand: #ffffff;
+  --on-accent-dark: #14161a;
+  --accent: var(--brand);
+  --accent-foreground: var(--on-brand);
+  --link: var(--link-light);
+  --radius: 12px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0e1014;
+    --surface: #171a20;
+    --foreground: #eef0f3;
+    --muted: #a3aab6;
+    --border: #2a2f38;
+    /* The brand colour lightened until it reads on the dark grounds; buttons use it too. */
+    --accent: var(--accent-dark);
+    --accent-foreground: var(--on-accent-dark);
+    --link: var(--accent-dark);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+  line-height: 1.6;
+}
+
+/* Arabic pages: the brand's Arabic text face (Tajawal, self-hosted, src/styles/fonts.css), a touch
+   larger and looser than Latin text; Latin words and numerals keep the system face. Scoped to
+   the page language, so a site without Arabic never downloads the font. */
+html:lang(ar) body {
+  font-family: "Tajawal", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+
+html:lang(ar) .hero h1,
+html:lang(ar) .hero h2 {
+  line-height: 1.35;
+}
+
+a {
+  color: var(--link);
+}
+
+a:focus-visible,
+.button:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.frame {
+  max-width: 64rem;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: -40px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.skip:focus {
+  top: 8px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 16px;
+  border-block-end: 1px solid var(--border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--foreground);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand img {
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav a {
+  display: inline-block;
+  min-height: 44px;
+  padding-block: 10px;
+}
+
+nav a[aria-current="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.section {
+  padding-block: 40px;
+}
+
+.section + .section {
+  border-block-start: 1px solid var(--border);
+}
+
+.hero h1,
+.hero h2 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.15;
+  margin-block: 0 12px;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 1.2rem;
+  max-width: 40rem;
+}
+
+.button {
+  display: inline-block;
+  min-height: 44px;
+  margin-block-start: 12px;
+  padding: 10px 20px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-radius: var(--radius);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.card h3 {
+  margin-block: 0 8px;
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.contact {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+}
+
+.contact dt {
+  color: var(--muted);
+}
+
+.contact dd {
+  margin: 0;
+}
+
+.plain {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.events[hidden] {
+  display: none;
+}
+
+/* A column, so the booking button sits at the card's bottom edge and a row of cards lines up
+   whether or not each one has a button. */
+.event {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.event > * {
+  margin-block: 0;
+}
+
+.event h3 {
+  margin: 0;
+}
+
+.event .event-kind {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.event .event-kind strong {
+  color: var(--foreground);
+}
+
+.event .button {
+  align-self: flex-start;
+  margin-block-start: auto;
+}
+
+.not-found {
+  padding-block: 64px;
+}
+
+.not-found .not-found-art {
+  width: 200px;
+  max-width: 60%;
+  margin-block-end: 24px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The brand set's illustration colours (packages/academorix/brand/illustrations.ts, the values
+   outage/art.json carries; scripts/__tests__/site-state-pages.test.mjs keeps them in step): brand colours,
+   never the academy's. A redesigned site sets its own on `.ax`. */
+:root {
+  --illustration-panel: #ebffd5;
+  --illustration-primary: #080906;
+  --illustration-shade-1: #1b3f0b;
+  --illustration-shade-2: #3a7411;
+  --illustration-backdrop: #d5ffa7;
+  --illustration-cutout: #ebffd5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --illustration-panel: #141c0c;
+    --illustration-primary: #b5ff56;
+    --illustration-shade-1: #8fbf3f;
+    --illustration-shade-2: #6e9432;
+    --illustration-backdrop: #24361a;
+    --illustration-cutout: #10180a;
+  }
+}
+
+.st-illo {
+  display: block;
+  height: auto;
+}
+
+[dir="rtl"] .st-illo {
+  transform: scaleX(-1);
+}
+
+.not-found h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.2;
+  margin-block: 0 12px;
+}
+
+.footer {
+  display: grid;
+  gap: 8px;
+  padding-block: 24px 40px;
+  border-block-start: 1px solid var(--border);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Cursors (docs/standards/ui.md §4). Links already show the hand; any other control does too, and
+   a disabled one never does. */
+:where(
+  button,
+  summary,
+  select,
+  [role="button"],
+  label:has(input:is([type="checkbox"], [type="radio"]))
+) {
+  cursor: pointer;
+}
+:where(button, select, input, textarea, [role="button"]):where(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}

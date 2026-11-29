@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { robotsFile } from "@/lib/seo";
-import { currentSite, siteIndexable } from "@/lib/site";
+import { robotsFile } from "@/src/functions/seo";
+import { currentSite, siteIndexable } from "@/src/functions/site";
 
 /**
  * Per host. Closed for an unknown host, a site marked "don't index" and every deployment that

@@ -2,20 +2,20 @@
 /**
  * The owner's UI rules of 15 Nov 2026 as a lint for the academy sites (BRIEF "Owner UI rules"):
  *
- *   1. A link that leaves the site is written in one place, `components/site/ext.tsx` (`ExtLink`: the
+ *   1. A link that leaves the site is written in one place, `src/components/site/ext.tsx` (`ExtLink`: the
  *      mark after the words, a new tab, `rel` noopener, "opens in a new tab" for a screen reader). The
  *      lint fails on `target="_blank"` or the mark (`<Ic name="ext">`) anywhere else, and on a plain
  *      `<a>` whose address is a literal `https://…` or that carries a `noopener` rel by hand.
- *   2. A code field is `components/site/code-field.tsx` (digits 90 ms apart, a caret, a success wave,
+ *   2. A code field is `src/components/site/code-field.tsx` (digits 90 ms apart, a caret, a success wave,
  *      one shake, reduced motion settled). The lint fails on a plain code input anywhere else
  *      (`autoComplete="one-time-code"`, or `name="code"` / `name="otp"`).
  *   4. Buttons in a row share one size: sibling buttons (`Btn`, `st-btn` links and buttons, the
  *      primitives `SiteNavLink` and `SiteButton` included) are all small or none of them is (a quiet
  *      text button does not count).
- *   5. Soft navigation (16 Nov 2026): an internal link is `SiteNavLink` (components/site/nav-link.tsx,
+ *   5. Soft navigation (16 Nov 2026): an internal link is `SiteNavLink` (src/components/site/nav-link.tsx,
  *      next/link), never a plain `<a href>`: a click between two pages of one site must not load a
  *      document. A plain `<a>` is for a `#fragment`, `mailto:`, `tel:`, a download (`download`
- *      attribute or `siteDownloadHref`), the widget frames (components/site/widgets: documents of
+ *      attribute or `siteDownloadHref`), the widget frames (src/components/site/widgets: documents of
  *      their own, counted by their parent) and the classic site. Anything else carries a comment
  *      `spa: <reason>` on the line or the line above (a consent choice that reloads on purpose, a
  *      `:target` lightbox, the booking hand-off). A `SiteNavLink plain` draws a plain `<a>`, so it is
@@ -32,24 +32,27 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const FOLDERS = ["app", "components"];
+const FOLDERS = ["app", "src/components"];
 /** Where the one link that leaves and the one code field are written. */
-const EXT_FILES = new Set(["components/site/ext.tsx", "components/site/icons.tsx"]);
-const CODE_FILES = new Set(["components/site/code-field.tsx"]);
+const EXT_FILES = new Set(["src/components/site/ext.tsx", "src/components/site/icons.tsx"]);
+const CODE_FILES = new Set(["src/components/site/code-field.tsx"]);
 /**
  * Where a plain internal `<a>` is the rule: the one link component, the widget frames, and the route
  * file whose classic branch (schema 1 documents) must not change at all.
  */
 const SPA_FREE = (rel) =>
-  rel === "components/site/nav-link.tsx" ||
-  rel === "components/site/ext.tsx" ||
-  rel.startsWith("components/site/widgets/") ||
+  rel === "src/components/site/nav-link.tsx" ||
+  rel === "src/components/site/ext.tsx" ||
+  rel.startsWith("src/components/site/widgets/") ||
   rel === "app/[locale]/[[...path]]/page.tsx";
 /** An address that is not a page of the site: a hand-off the browser opens itself. */
 const NOT_A_PAGE = /^(#|mailto:|tel:)/;
 const NOT_A_PAGE_EXPR = /(callHref|telHref|siteDownloadHref|\bmail\b|\bics\b)/;
 /** The classic site (schema 1 documents) must not change at all; it keeps its own links. */
-const CLASSIC = new Set(["components/sections.tsx", "components/not-found.tsx"]);
+const CLASSIC = new Set([
+  "src/components/sections/sections.tsx",
+  "src/components/not-found/not-found.tsx",
+]);
 
 function* files(dir) {
   for (const name of readdirSync(dir)) {
@@ -137,7 +140,7 @@ export function violations(rel, source) {
       const v = text(node);
       if (!EXT_FILES.has(rel)) {
         if (name === "target" && v === "_blank")
-          report(node, "external", 'target="_blank" outside ExtLink (components/site/ext.tsx)');
+          report(node, "external", 'target="_blank" outside ExtLink (src/components/site/ext.tsx)');
         if (name === "name" && v === "ext" && node.parent.parent.tagName?.getText() === "Ic")
           report(node, "external", "the external mark outside ExtLink / ExtMark");
       }
@@ -151,7 +154,7 @@ export function violations(rel, source) {
           report(
             node,
             "code-field",
-            "a plain code input: use CodeField (components/site/code-field.tsx)",
+            "a plain code input: use CodeField (src/components/site/code-field.tsx)",
           );
       }
     }

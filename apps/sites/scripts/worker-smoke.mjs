@@ -21,7 +21,7 @@ import { V3_STYLESHEET_GZIP_BUDGET } from "./budgets.mjs";
 import { normalizeDocument, oneChunkTag } from "./classic-snapshot.mjs";
 import { CONTENT_SECURITY_POLICY, responseHeaders } from "../security-headers.mjs";
 import { LOCALE_CODES } from "../locale-codes.mjs";
-import { firstPaintFonts, isRtl, scriptSheetHref } from "../lib/locales.ts";
+import { firstPaintFonts, isRtl, scriptSheetHref } from "../src/functions/locales.ts";
 import { payload } from "./fixtures/words.mjs";
 import { sampleText } from "./fixtures/sample-text.mjs";
 
@@ -271,20 +271,20 @@ const learnNextScripts = (res) => {
 };
 /**
  * The one inline script the revamp adds: the visitor's light / dark choice, applied before first
- * paint (lib/site-theme.ts THEME_SCRIPT). It reads one localStorage key and sets a class on <html>:
+ * paint (src/functions/site-theme.ts THEME_SCRIPT). It reads one localStorage key and sets a class on <html>:
  * no network, no cookie. Allowed by its exact text, once per page; `themeScriptIsLocal` pins that
  * it stays that small.
  */
 const THEME_SCRIPT = /THEME_SCRIPT = `([^`]*)`/
   .exec(
     readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), "..", "lib", "site-theme.ts"),
+      join(dirname(fileURLToPath(import.meta.url)), "..", "src", "functions", "site-theme.ts"),
       "utf8",
     ),
   )[1]
   .replace("${THEME_KEY}", "st-theme");
 /**
- * The app banner's pre-paint script (components/site/app/banner-script.ts): it reads one localStorage
+ * The app banner's pre-paint script (src/components/site/app/banner-script.ts): it reads one localStorage
  * key and hides the banner just before it (so a phone never sees it move). Allowed by its exact text,
  * once per page, pinned local the same way.
  */
@@ -294,6 +294,7 @@ const APPBAR_SCRIPT = /APPBAR_SCRIPT = `([^`]*)`/
       join(
         dirname(fileURLToPath(import.meta.url)),
         "..",
+        "src",
         "components",
         "site",
         "app",
@@ -337,7 +338,7 @@ const onlyOurScripts = (res) => {
 
 /**
  * The revamp's stylesheet and fonts (public/v3, built by scripts/build-css.mjs from styles/v3), in
- * the budgets scripts/site-v2.test.mjs holds the stylesheet to (100 KB raw; gzipped, the shared
+ * the budgets scripts/__tests__/site-v2.test.mjs holds the stylesheet to (100 KB raw; gzipped, the shared
  * `V3_STYLESHEET_GZIP_BUDGET` of scripts/budgets.mjs): every
  * font file a sheet names exists beside it, and the declared files stay within a budget per
  * script (a page loads only the files its glyphs need: unicode-range, and only its own script's sheet).
@@ -576,7 +577,7 @@ const problems = await runWorkerSmoke({
       },
     })),
     // Another case of a language code is a permanent redirect to the exact code, query kept, answered
-    // before the app runs (lib/edge-request.ts `canonicalLocaleRedirect`), with the edge headers and no cookie.
+    // before the app runs (src/functions/edge-request.ts `canonicalLocaleRedirect`), with the edge headers and no cookie.
     ...[
       ["/zh-hans", "/zh-Hans"],
       ["/pt-br/trial?step=2", "/pt-BR/trial?step=2"],

@@ -10,7 +10,7 @@ import { SITE_LOCALES, type SiteLocale } from "./site";
  * source); anything else stays unframable and the visitor gets the link to the academy's site.
  *
  * Pure: the marketing service (services/comms/marketing/site-widget-keys.ts), the console's widget
- * screens and the tests share these rules. apps/sites/lib/embed.ts keeps its own import-free copy
+ * screens and the tests share these rules. apps/sites/src/functions/embed.ts keeps its own import-free copy
  * of `widgetKeyPattern` and `widgetOriginMatches` (the Worker entry loads that file alone).
  */
 

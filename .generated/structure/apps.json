@@ -2952,6 +2952,919 @@
         }
       ],
       "notes": []
+    },
+    "sites": {
+      "moves": [
+        {
+          "from": "components/not-found.tsx",
+          "to": "src/components/not-found/not-found.tsx"
+        },
+        {
+          "from": "components/sections.tsx",
+          "to": "src/components/sections/sections.tsx"
+        },
+        {
+          "from": "components/site/app/band.tsx",
+          "to": "src/components/site/app/band.tsx"
+        },
+        {
+          "from": "components/site/app/banner-enhance.tsx",
+          "to": "src/components/site/app/banner-enhance.tsx"
+        },
+        {
+          "from": "components/site/app/banner-script.ts",
+          "to": "src/components/site/app/banner-script.ts"
+        },
+        {
+          "from": "components/site/app/banner.tsx",
+          "to": "src/components/site/app/banner.tsx"
+        },
+        {
+          "from": "components/site/app/parts.tsx",
+          "to": "src/components/site/app/parts.tsx"
+        },
+        {
+          "from": "components/site/authored/head.tsx",
+          "to": "src/components/site/authored/head.tsx"
+        },
+        {
+          "from": "components/site/authored/links.tsx",
+          "to": "src/components/site/authored/links.tsx"
+        },
+        {
+          "from": "components/site/authored/words.tsx",
+          "to": "src/components/site/authored/words.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/actions.ts",
+          "to": "src/components/site/booking-forms/actions.ts"
+        },
+        {
+          "from": "components/site/booking-forms/api.ts",
+          "to": "src/components/site/booking-forms/api.ts"
+        },
+        {
+          "from": "components/site/booking-forms/challenge.tsx",
+          "to": "src/components/site/booking-forms/challenge.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/code-form.tsx",
+          "to": "src/components/site/booking-forms/code-form.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/day-card.tsx",
+          "to": "src/components/site/booking-forms/day-card.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/details-form.tsx",
+          "to": "src/components/site/booking-forms/details-form.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/enquiry-form.tsx",
+          "to": "src/components/site/booking-forms/enquiry-form.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/form-bits.tsx",
+          "to": "src/components/site/booking-forms/form-bits.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/forms-frame.tsx",
+          "to": "src/components/site/booking-forms/forms-frame.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/frame.tsx",
+          "to": "src/components/site/booking-forms/frame.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/model.ts",
+          "to": "src/components/site/booking-forms/model.ts"
+        },
+        {
+          "from": "components/site/booking-forms/move-on.ts",
+          "to": "src/components/site/booking-forms/move-on.ts"
+        },
+        {
+          "from": "components/site/booking-forms/register-form.tsx",
+          "to": "src/components/site/booking-forms/register-form.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/register.tsx",
+          "to": "src/components/site/booking-forms/register.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/ticked.ts",
+          "to": "src/components/site/booking-forms/ticked.ts"
+        },
+        {
+          "from": "components/site/booking-forms/trial-start.tsx",
+          "to": "src/components/site/booking-forms/trial-start.tsx"
+        },
+        {
+          "from": "components/site/booking-forms/trial.tsx",
+          "to": "src/components/site/booking-forms/trial.tsx"
+        },
+        {
+          "from": "components/site/booking/meta.ts",
+          "to": "src/components/site/booking/meta.ts"
+        },
+        {
+          "from": "components/site/booking/model.ts",
+          "to": "src/components/site/booking/model.ts"
+        },
+        {
+          "from": "components/site/booking/parts.tsx",
+          "to": "src/components/site/booking/parts.tsx"
+        },
+        {
+          "from": "components/site/booking/register.tsx",
+          "to": "src/components/site/booking/register.tsx"
+        },
+        {
+          "from": "components/site/booking/trial.tsx",
+          "to": "src/components/site/booking/trial.tsx"
+        },
+        {
+          "from": "components/site/branch-switch.tsx",
+          "to": "src/components/site/branch-switch.tsx"
+        },
+        {
+          "from": "components/site/code-field.tsx",
+          "to": "src/components/site/code-field.tsx"
+        },
+        {
+          "from": "components/site/ctx.ts",
+          "to": "src/components/site/ctx.ts"
+        },
+        {
+          "from": "components/site/ext.tsx",
+          "to": "src/components/site/ext.tsx"
+        },
+        {
+          "from": "components/site/frame.tsx",
+          "to": "src/components/site/frame.tsx"
+        },
+        {
+          "from": "components/site/generated/app.tsx",
+          "to": "src/components/site/generated/app.tsx"
+        },
+        {
+          "from": "components/site/generated/branch.tsx",
+          "to": "src/components/site/generated/branch.tsx"
+        },
+        {
+          "from": "components/site/generated/index.tsx",
+          "to": "src/components/site/generated/index.tsx"
+        },
+        {
+          "from": "components/site/generated/news.tsx",
+          "to": "src/components/site/generated/news.tsx"
+        },
+        {
+          "from": "components/site/generated/org.tsx",
+          "to": "src/components/site/generated/org.tsx"
+        },
+        {
+          "from": "components/site/generated/policy.tsx",
+          "to": "src/components/site/generated/policy.tsx"
+        },
+        {
+          "from": "components/site/generated/programme.tsx",
+          "to": "src/components/site/generated/programme.tsx"
+        },
+        {
+          "from": "components/site/generated/register.tsx",
+          "to": "src/components/site/generated/register.tsx"
+        },
+        {
+          "from": "components/site/generated/trial.tsx",
+          "to": "src/components/site/generated/trial.tsx"
+        },
+        {
+          "from": "components/site/generated/types.ts",
+          "to": "src/components/site/generated/types.ts"
+        },
+        {
+          "from": "components/site/holding.tsx",
+          "to": "src/components/site/holding.tsx"
+        },
+        {
+          "from": "components/site/icons.tsx",
+          "to": "src/components/site/icons.tsx"
+        },
+        {
+          "from": "components/site/kit.tsx",
+          "to": "src/components/site/kit.tsx"
+        },
+        {
+          "from": "components/site/lang-menu.tsx",
+          "to": "src/components/site/lang-menu.tsx"
+        },
+        {
+          "from": "components/site/lightbox-enhance.tsx",
+          "to": "src/components/site/lightbox-enhance.tsx"
+        },
+        {
+          "from": "components/site/live/filters.tsx",
+          "to": "src/components/site/live/filters.tsx"
+        },
+        {
+          "from": "components/site/live/generated.tsx",
+          "to": "src/components/site/live/generated.tsx"
+        },
+        {
+          "from": "components/site/live/links.ts",
+          "to": "src/components/site/live/links.ts"
+        },
+        {
+          "from": "components/site/live/map-consent.tsx",
+          "to": "src/components/site/live/map-consent.tsx"
+        },
+        {
+          "from": "components/site/live/map.tsx",
+          "to": "src/components/site/live/map.tsx"
+        },
+        {
+          "from": "components/site/live/model.ts",
+          "to": "src/components/site/live/model.ts"
+        },
+        {
+          "from": "components/site/live/programme-card.tsx",
+          "to": "src/components/site/live/programme-card.tsx"
+        },
+        {
+          "from": "components/site/live/sport.tsx",
+          "to": "src/components/site/live/sport.tsx"
+        },
+        {
+          "from": "components/site/live/timetable.tsx",
+          "to": "src/components/site/live/timetable.tsx"
+        },
+        {
+          "from": "components/site/marks.tsx",
+          "to": "src/components/site/marks.tsx"
+        },
+        {
+          "from": "components/site/media.tsx",
+          "to": "src/components/site/media.tsx"
+        },
+        {
+          "from": "components/site/menu-enhance.tsx",
+          "to": "src/components/site/menu-enhance.tsx"
+        },
+        {
+          "from": "components/site/nav-link.tsx",
+          "to": "src/components/site/nav-link.tsx"
+        },
+        {
+          "from": "components/site/news/api.ts",
+          "to": "src/components/site/news/api.ts"
+        },
+        {
+          "from": "components/site/news/copy-link.tsx",
+          "to": "src/components/site/news/copy-link.tsx"
+        },
+        {
+          "from": "components/site/news/parts.tsx",
+          "to": "src/components/site/news/parts.tsx"
+        },
+        {
+          "from": "components/site/not-found.tsx",
+          "to": "src/components/site/not-found.tsx"
+        },
+        {
+          "from": "components/site/org/hub.tsx",
+          "to": "src/components/site/org/hub.tsx"
+        },
+        {
+          "from": "components/site/org/map-choice.tsx",
+          "to": "src/components/site/org/map-choice.tsx"
+        },
+        {
+          "from": "components/site/page.tsx",
+          "to": "src/components/site/page.tsx"
+        },
+        {
+          "from": "components/site/pop-enhance.tsx",
+          "to": "src/components/site/pop-enhance.tsx"
+        },
+        {
+          "from": "components/site/prefs-sheet.tsx",
+          "to": "src/components/site/prefs-sheet.tsx"
+        },
+        {
+          "from": "components/site/results/parts.tsx",
+          "to": "src/components/site/results/parts.tsx"
+        },
+        {
+          "from": "components/site/route-effects.tsx",
+          "to": "src/components/site/route-effects.tsx"
+        },
+        {
+          "from": "components/site/sections/app.tsx",
+          "to": "src/components/site/sections/app.tsx"
+        },
+        {
+          "from": "components/site/sections/blocks.tsx",
+          "to": "src/components/site/sections/blocks.tsx"
+        },
+        {
+          "from": "components/site/sections/branches.tsx",
+          "to": "src/components/site/sections/branches.tsx"
+        },
+        {
+          "from": "components/site/sections/coaches.tsx",
+          "to": "src/components/site/sections/coaches.tsx"
+        },
+        {
+          "from": "components/site/sections/contact.tsx",
+          "to": "src/components/site/sections/contact.tsx"
+        },
+        {
+          "from": "components/site/sections/cta.tsx",
+          "to": "src/components/site/sections/cta.tsx"
+        },
+        {
+          "from": "components/site/sections/download.tsx",
+          "to": "src/components/site/sections/download.tsx"
+        },
+        {
+          "from": "components/site/sections/events.tsx",
+          "to": "src/components/site/sections/events.tsx"
+        },
+        {
+          "from": "components/site/sections/faq.tsx",
+          "to": "src/components/site/sections/faq.tsx"
+        },
+        {
+          "from": "components/site/sections/features.tsx",
+          "to": "src/components/site/sections/features.tsx"
+        },
+        {
+          "from": "components/site/sections/fees-offers.tsx",
+          "to": "src/components/site/sections/fees-offers.tsx"
+        },
+        {
+          "from": "components/site/sections/fees.tsx",
+          "to": "src/components/site/sections/fees.tsx"
+        },
+        {
+          "from": "components/site/sections/form.tsx",
+          "to": "src/components/site/sections/form.tsx"
+        },
+        {
+          "from": "components/site/sections/gallery.tsx",
+          "to": "src/components/site/sections/gallery.tsx"
+        },
+        {
+          "from": "components/site/sections/hero.tsx",
+          "to": "src/components/site/sections/hero.tsx"
+        },
+        {
+          "from": "components/site/sections/index.tsx",
+          "to": "src/components/site/sections/index.tsx"
+        },
+        {
+          "from": "components/site/sections/map.tsx",
+          "to": "src/components/site/sections/map.tsx"
+        },
+        {
+          "from": "components/site/sections/news.tsx",
+          "to": "src/components/site/sections/news.tsx"
+        },
+        {
+          "from": "components/site/sections/numbers.tsx",
+          "to": "src/components/site/sections/numbers.tsx"
+        },
+        {
+          "from": "components/site/sections/openday-enhance.tsx",
+          "to": "src/components/site/sections/openday-enhance.tsx"
+        },
+        {
+          "from": "components/site/sections/openday.tsx",
+          "to": "src/components/site/sections/openday.tsx"
+        },
+        {
+          "from": "components/site/sections/partners.tsx",
+          "to": "src/components/site/sections/partners.tsx"
+        },
+        {
+          "from": "components/site/sections/programmes.tsx",
+          "to": "src/components/site/sections/programmes.tsx"
+        },
+        {
+          "from": "components/site/sections/quotes.tsx",
+          "to": "src/components/site/sections/quotes.tsx"
+        },
+        {
+          "from": "components/site/sections/results.tsx",
+          "to": "src/components/site/sections/results.tsx"
+        },
+        {
+          "from": "components/site/sections/schedule.tsx",
+          "to": "src/components/site/sections/schedule.tsx"
+        },
+        {
+          "from": "components/site/sections/social.tsx",
+          "to": "src/components/site/sections/social.tsx"
+        },
+        {
+          "from": "components/site/sections/text.tsx",
+          "to": "src/components/site/sections/text.tsx"
+        },
+        {
+          "from": "components/site/sections/trials.tsx",
+          "to": "src/components/site/sections/trials.tsx"
+        },
+        {
+          "from": "components/site/sections/video.tsx",
+          "to": "src/components/site/sections/video.tsx"
+        },
+        {
+          "from": "components/site/site-button.tsx",
+          "to": "src/components/site/site-button.tsx"
+        },
+        {
+          "from": "components/site/sticky-enhance.tsx",
+          "to": "src/components/site/sticky-enhance.tsx"
+        },
+        {
+          "from": "components/site/theme-switch.tsx",
+          "to": "src/components/site/theme-switch.tsx"
+        },
+        {
+          "from": "components/site/widget-shell.tsx",
+          "to": "src/components/site/widget-shell.tsx"
+        },
+        {
+          "from": "components/site/widgets/bodies.tsx",
+          "to": "src/components/site/widgets/bodies.tsx"
+        },
+        {
+          "from": "components/site/widgets/common.tsx",
+          "to": "src/components/site/widgets/common.tsx"
+        },
+        {
+          "from": "components/site/widgets/data.ts",
+          "to": "src/components/site/widgets/data.ts"
+        },
+        {
+          "from": "components/site/widgets/forms-enquiry.tsx",
+          "to": "src/components/site/widgets/forms-enquiry.tsx"
+        },
+        {
+          "from": "components/site/widgets/forms-register.tsx",
+          "to": "src/components/site/widgets/forms-register.tsx"
+        },
+        {
+          "from": "components/site/widgets/frame.tsx",
+          "to": "src/components/site/widgets/frame.tsx"
+        },
+        {
+          "from": "components/site/widgets/results-body.tsx",
+          "to": "src/components/site/widgets/results-body.tsx"
+        },
+        {
+          "from": "lib/app-links.ts",
+          "to": "src/functions/app-links.ts"
+        },
+        {
+          "from": "lib/bot-check.ts",
+          "to": "src/functions/bot-check.ts"
+        },
+        {
+          "from": "lib/code-digits.ts",
+          "to": "src/functions/code-digits.ts"
+        },
+        {
+          "from": "lib/color.ts",
+          "to": "src/functions/color.ts"
+        },
+        {
+          "from": "lib/edge-request.ts",
+          "to": "src/functions/edge-request.ts"
+        },
+        {
+          "from": "lib/embed.ts",
+          "to": "src/functions/embed.ts"
+        },
+        {
+          "from": "lib/generated-pages.ts",
+          "to": "src/functions/generated-pages.ts"
+        },
+        {
+          "from": "lib/indexnow.ts",
+          "to": "src/functions/indexnow.ts"
+        },
+        {
+          "from": "lib/intl.ts",
+          "to": "src/functions/intl.ts"
+        },
+        {
+          "from": "lib/labels.ts",
+          "to": "src/functions/labels.ts"
+        },
+        {
+          "from": "lib/last-good-words.ts",
+          "to": "src/functions/last-good-words.ts"
+        },
+        {
+          "from": "lib/latest.ts",
+          "to": "src/functions/latest.ts"
+        },
+        {
+          "from": "lib/ld.ts",
+          "to": "src/functions/ld.ts"
+        },
+        {
+          "from": "lib/live.ts",
+          "to": "src/functions/live.ts"
+        },
+        {
+          "from": "lib/locales.ts",
+          "to": "src/functions/locales.ts"
+        },
+        {
+          "from": "lib/no-site.ts",
+          "to": "src/functions/no-site.ts"
+        },
+        {
+          "from": "lib/offers.ts",
+          "to": "src/functions/offers.ts"
+        },
+        {
+          "from": "lib/outage-copy.ts",
+          "to": "src/constants/outage-copy.ts"
+        },
+        {
+          "from": "lib/outage.ts",
+          "to": "src/functions/outage.ts"
+        },
+        {
+          "from": "lib/policy-text.ts",
+          "to": "src/functions/policy-text.ts"
+        },
+        {
+          "from": "lib/preview-site.ts",
+          "to": "src/functions/preview-site.ts"
+        },
+        {
+          "from": "lib/preview.ts",
+          "to": "src/functions/preview.ts"
+        },
+        {
+          "from": "lib/qr.ts",
+          "to": "src/functions/qr.ts"
+        },
+        {
+          "from": "lib/registry-sport.ts",
+          "to": "src/functions/registry-sport.ts"
+        },
+        {
+          "from": "lib/request-state.ts",
+          "to": "src/functions/request-state.ts"
+        },
+        {
+          "from": "lib/revalidate.ts",
+          "to": "src/functions/revalidate.ts"
+        },
+        {
+          "from": "lib/safe-hash.ts",
+          "to": "src/functions/safe-hash.ts"
+        },
+        {
+          "from": "lib/seo.ts",
+          "to": "src/functions/seo.ts"
+        },
+        {
+          "from": "lib/site-access.ts",
+          "to": "src/functions/site-access.ts"
+        },
+        {
+          "from": "lib/site-download.ts",
+          "to": "src/functions/site-download.ts"
+        },
+        {
+          "from": "lib/site-image.ts",
+          "to": "src/functions/site-image.ts"
+        },
+        {
+          "from": "lib/site-theme.ts",
+          "to": "src/functions/site-theme.ts"
+        },
+        {
+          "from": "lib/site-url.ts",
+          "to": "src/functions/site-url.ts"
+        },
+        {
+          "from": "lib/site.ts",
+          "to": "src/functions/site.ts"
+        },
+        {
+          "from": "lib/state-page.ts",
+          "to": "src/functions/state-page.ts"
+        },
+        {
+          "from": "lib/v2-view.ts",
+          "to": "src/functions/v2-view.ts"
+        },
+        {
+          "from": "lib/words-types.ts",
+          "to": "src/types/words-types.ts"
+        },
+        {
+          "from": "lib/words.ts",
+          "to": "src/functions/words.ts"
+        },
+        {
+          "from": "scripts/people-avatars.test.mjs",
+          "to": "scripts/__tests__/people-avatars.test.mjs"
+        },
+        {
+          "from": "scripts/site-booking.test.mjs",
+          "to": "scripts/__tests__/site-booking.test.mjs"
+        },
+        {
+          "from": "scripts/site-bot-check.test.mjs",
+          "to": "scripts/__tests__/site-bot-check.test.mjs"
+        },
+        {
+          "from": "scripts/site-color.test.mjs",
+          "to": "scripts/__tests__/site-color.test.mjs"
+        },
+        {
+          "from": "scripts/site-edge.test.mjs",
+          "to": "scripts/__tests__/site-edge.test.mjs"
+        },
+        {
+          "from": "scripts/site-embed.test.mjs",
+          "to": "scripts/__tests__/site-embed.test.mjs"
+        },
+        {
+          "from": "scripts/site-forms.test.mjs",
+          "to": "scripts/__tests__/site-forms.test.mjs"
+        },
+        {
+          "from": "scripts/site-generated-switch.test.mjs",
+          "to": "scripts/__tests__/site-generated-switch.test.mjs"
+        },
+        {
+          "from": "scripts/site-image.test.mjs",
+          "to": "scripts/__tests__/site-image.test.mjs"
+        },
+        {
+          "from": "scripts/site-indexnow.test.mjs",
+          "to": "scripts/__tests__/site-indexnow.test.mjs"
+        },
+        {
+          "from": "scripts/site-l10.test.mjs",
+          "to": "scripts/__tests__/site-l10.test.mjs"
+        },
+        {
+          "from": "scripts/site-languages.test.mjs",
+          "to": "scripts/__tests__/site-languages.test.mjs"
+        },
+        {
+          "from": "scripts/site-ld.test.mjs",
+          "to": "scripts/__tests__/site-ld.test.mjs"
+        },
+        {
+          "from": "scripts/site-library.test.mjs",
+          "to": "scripts/__tests__/site-library.test.mjs"
+        },
+        {
+          "from": "scripts/site-live.test.mjs",
+          "to": "scripts/__tests__/site-live.test.mjs"
+        },
+        {
+          "from": "scripts/site-marks.test.mjs",
+          "to": "scripts/__tests__/site-marks.test.mjs"
+        },
+        {
+          "from": "scripts/site-no-site.test.mjs",
+          "to": "scripts/__tests__/site-no-site.test.mjs"
+        },
+        {
+          "from": "scripts/site-org.test.mjs",
+          "to": "scripts/__tests__/site-org.test.mjs"
+        },
+        {
+          "from": "scripts/site-outage.test.mjs",
+          "to": "scripts/__tests__/site-outage.test.mjs"
+        },
+        {
+          "from": "scripts/site-preview.test.mjs",
+          "to": "scripts/__tests__/site-preview.test.mjs"
+        },
+        {
+          "from": "scripts/site-render.test.mjs",
+          "to": "scripts/__tests__/site-render.test.mjs"
+        },
+        {
+          "from": "scripts/site-seo.test.mjs",
+          "to": "scripts/__tests__/site-seo.test.mjs"
+        },
+        {
+          "from": "scripts/site-si32.test.mjs",
+          "to": "scripts/__tests__/site-si32.test.mjs"
+        },
+        {
+          "from": "scripts/site-spa.test.mjs",
+          "to": "scripts/__tests__/site-spa.test.mjs"
+        },
+        {
+          "from": "scripts/site-state-pages.test.mjs",
+          "to": "scripts/__tests__/site-state-pages.test.mjs"
+        },
+        {
+          "from": "scripts/site-url.test.mjs",
+          "to": "scripts/__tests__/site-url.test.mjs"
+        },
+        {
+          "from": "scripts/site-v2.test.mjs",
+          "to": "scripts/__tests__/site-v2.test.mjs"
+        },
+        {
+          "from": "scripts/site-visibility.test.mjs",
+          "to": "scripts/__tests__/site-visibility.test.mjs"
+        },
+        {
+          "from": "scripts/site-w3h.test.mjs",
+          "to": "scripts/__tests__/site-w3h.test.mjs"
+        },
+        {
+          "from": "scripts/site-w3i.test.mjs",
+          "to": "scripts/__tests__/site-w3i.test.mjs"
+        },
+        {
+          "from": "scripts/site-w3j.test.mjs",
+          "to": "scripts/__tests__/site-w3j.test.mjs"
+        },
+        {
+          "from": "scripts/site-w5.test.mjs",
+          "to": "scripts/__tests__/site-w5.test.mjs"
+        },
+        {
+          "from": "scripts/site-w6.test.mjs",
+          "to": "scripts/__tests__/site-w6.test.mjs"
+        },
+        {
+          "from": "scripts/site-words.test.mjs",
+          "to": "scripts/__tests__/site-words.test.mjs"
+        },
+        {
+          "from": "styles/fonts.css",
+          "to": "src/styles/fonts.css"
+        },
+        {
+          "from": "styles/site.css",
+          "to": "src/styles/site.css"
+        },
+        {
+          "from": "styles/v3/00-fonts.css",
+          "to": "src/styles/v3/00-fonts.css"
+        },
+        {
+          "from": "styles/v3/10-brand.css",
+          "to": "src/styles/v3/10-brand.css"
+        },
+        {
+          "from": "styles/v3/20-kit.css",
+          "to": "src/styles/v3/20-kit.css"
+        },
+        {
+          "from": "styles/v3/30-pages-common.css",
+          "to": "src/styles/v3/30-pages-common.css"
+        },
+        {
+          "from": "styles/v3/40-frame-live.css",
+          "to": "src/styles/v3/40-frame-live.css"
+        },
+        {
+          "from": "styles/v3/45-states.css",
+          "to": "src/styles/v3/45-states.css"
+        },
+        {
+          "from": "styles/v3/50-authored.css",
+          "to": "src/styles/v3/50-authored.css"
+        },
+        {
+          "from": "styles/v3/51-live.css",
+          "to": "src/styles/v3/51-live.css"
+        },
+        {
+          "from": "styles/v3/52-booking.css",
+          "to": "src/styles/v3/52-booking.css"
+        },
+        {
+          "from": "styles/v3/53-widgets.css",
+          "to": "src/styles/v3/53-widgets.css"
+        },
+        {
+          "from": "styles/v3/55-surfaces.css",
+          "to": "src/styles/v3/55-surfaces.css"
+        },
+        {
+          "from": "styles/v3/56-content.css",
+          "to": "src/styles/v3/56-content.css"
+        },
+        {
+          "from": "styles/v3/58-name-mark.css",
+          "to": "src/styles/v3/58-name-mark.css"
+        },
+        {
+          "from": "styles/v3/60-phone-ar.css",
+          "to": "src/styles/v3/60-phone-ar.css"
+        },
+        {
+          "from": "styles/v3/70-news.css",
+          "to": "src/styles/v3/70-news.css"
+        },
+        {
+          "from": "styles/v3/71-forms.css",
+          "to": "src/styles/v3/71-forms.css"
+        },
+        {
+          "from": "styles/v3/73-org-map.css",
+          "to": "src/styles/v3/73-org-map.css"
+        },
+        {
+          "from": "styles/v3/74-integration.css",
+          "to": "src/styles/v3/74-integration.css"
+        },
+        {
+          "from": "styles/v3/75-kinds.css",
+          "to": "src/styles/v3/75-kinds.css"
+        },
+        {
+          "from": "styles/v3/80-offers-theme.css",
+          "to": "src/styles/v3/80-offers-theme.css"
+        },
+        {
+          "from": "styles/v3/90-owner-ui.css",
+          "to": "src/styles/v3/90-owner-ui.css"
+        },
+        {
+          "from": "styles/v3/app/80-app.css",
+          "to": "src/styles/v3/app/80-app.css"
+        },
+        {
+          "from": "styles/v3/blocks/81-blocks.css",
+          "to": "src/styles/v3/blocks/81-blocks.css"
+        },
+        {
+          "from": "styles/v3/code/82-code.css",
+          "to": "src/styles/v3/code/82-code.css"
+        },
+        {
+          "from": "styles/v3/fields/83-fields.css",
+          "to": "src/styles/v3/fields/83-fields.css"
+        },
+        {
+          "from": "styles/v3/lang/91-lang.css",
+          "to": "src/styles/v3/lang/91-lang.css"
+        },
+        {
+          "from": "styles/v3/marks/57-marks.css",
+          "to": "src/styles/v3/marks/57-marks.css"
+        },
+        {
+          "from": "styles/v3/prefs/46-prefs.css",
+          "to": "src/styles/v3/prefs/46-prefs.css"
+        },
+        {
+          "from": "styles/v3/results/72-results.css",
+          "to": "src/styles/v3/results/72-results.css"
+        },
+        {
+          "from": "styles/v3/results/73-score.css",
+          "to": "src/styles/v3/results/73-score.css"
+        },
+        {
+          "from": "styles/v3/script-arab/91-arab.css",
+          "to": "src/styles/v3/script-arab/91-arab.css"
+        },
+        {
+          "from": "styles/v3/script-beng/91-beng.css",
+          "to": "src/styles/v3/script-beng/91-beng.css"
+        },
+        {
+          "from": "styles/v3/script-deva/91-deva.css",
+          "to": "src/styles/v3/script-deva/91-deva.css"
+        },
+        {
+          "from": "styles/v3/script-hans/91-hans.css",
+          "to": "src/styles/v3/script-hans/91-hans.css"
+        },
+        {
+          "from": "styles/v3/script-latx/91-latx.css",
+          "to": "src/styles/v3/script-latx/91-latx.css"
+        },
+        {
+          "from": "styles/v3/script-mlym/91-mlym.css",
+          "to": "src/styles/v3/script-mlym/91-mlym.css"
+        }
+      ],
+      "notes": []
     }
   },
   "summary": {
@@ -2963,6 +3876,7 @@
     "oversight-mobile": 58,
     "docs": 36,
     "ops": 236,
-    "oversight": 322
+    "oversight": 322,
+    "sites": 227
   }
 }

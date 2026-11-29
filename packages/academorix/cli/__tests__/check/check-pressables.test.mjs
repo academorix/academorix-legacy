@@ -101,7 +101,7 @@ test("the repository's own baseline matches the tree", () => {
     "apps/landing/app",
     "apps/landing/components",
     "apps/sites/app",
-    "apps/sites/components",
+    "apps/sites/src/components",
   ].map((d) => join(repo, d));
   const r = spawnSync(process.execPath, [script, ...dirs], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr + r.stdout);
@@ -110,12 +110,12 @@ test("the repository's own baseline matches the tree", () => {
 /** A temp repository root with the sites' folder, so the primitives' repo paths are real. */
 function sitesRoot(files) {
   const root = mkdtempSync(join(tmpdir(), "pressables-sites-"));
-  const site = join(root, "apps/sites/components/site");
+  const site = join(root, "apps/sites/src/components/site");
   for (const [name, body] of Object.entries(files)) {
     mkdirSync(dirname(join(site, name)), { recursive: true });
     writeFileSync(join(site, name), body);
   }
-  const r = spawnSync(process.execPath, [script, join(root, "apps/sites/components")], {
+  const r = spawnSync(process.execPath, [script, join(root, "apps/sites/src/components")], {
     encoding: "utf8",
     env: {
       ...process.env,
@@ -133,7 +133,7 @@ test("sites: a raw <a> in a site component fails; the same markup in a primitive
   assert.equal(inComponent.code, 1, inComponent.out);
   assert.match(
     inComponent.out,
-    /apps\/sites\/components\/site\/sections\/contact\.tsx: 1 anchor site/,
+    /apps\/sites\/src\/components\/site\/sections\/contact\.tsx: 1 anchor site/,
   );
   for (const primitive of ["nav-link.tsx", "ext.tsx"]) {
     const r = sitesRoot({ [primitive]: RAW_LINK });

@@ -2,15 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import "@/styles/fonts.css";
-import "@/styles/site.css";
+import "@/src/styles/fonts.css";
+import "@/src/styles/site.css";
 
-import { PrefsSheet } from "@/components/site/prefs-sheet";
-import { PREVIEW_BRIDGE } from "@/lib/preview";
-import { getPreview } from "@/lib/preview-site";
-import { requestHost } from "@/lib/site";
-import { siteTheme } from "@/lib/site-theme";
-import { dirFor, localeFor } from "@/lib/site-url";
+import { PrefsSheet } from "@/src/components/site/prefs-sheet";
+import { PREVIEW_BRIDGE } from "@/src/functions/preview";
+import { getPreview } from "@/src/functions/preview-site";
+import { requestHost } from "@/src/functions/site";
+import { siteTheme } from "@/src/functions/site-theme";
+import { dirFor, localeFor } from "@/src/functions/site-url";
 
 /*
  * The root layout of the Website editor's preview (plan sites-builder §10). Reached only through
@@ -21,7 +21,7 @@ import { dirFor, localeFor } from "@/lib/site-url";
  * the academy is drawn.
  */
 
-/** = V2_STYLESHEET in app/[locale]/layout.tsx (scripts/site-preview.test.mjs keeps them equal). */
+/** = V2_STYLESHEET in app/[locale]/layout.tsx (scripts/__tests__/site-preview.test.mjs keeps them equal). */
 const V2_STYLESHEET = "/v3/site.css?v=1";
 
 type Props = { children: ReactNode; params: Promise<{ locale: string; token: string }> };

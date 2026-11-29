@@ -1,8 +1,13 @@
 import { sitePage, siteText } from "@academorix/domain";
 
-import { DEFAULT_SHARE_IMAGE, shareCardColors, shareCardText, siteOrigin } from "@/lib/seo";
-import { currentSite } from "@/lib/site";
-import { httpsUrl, localeFor, safeColor } from "@/lib/site-url";
+import {
+  DEFAULT_SHARE_IMAGE,
+  shareCardColors,
+  shareCardText,
+  siteOrigin,
+} from "@/src/functions/seo";
+import { currentSite } from "@/src/functions/site";
+import { httpsUrl, localeFor, safeColor } from "@/src/functions/site-url";
 
 import { renderShareCard } from "./card";
 

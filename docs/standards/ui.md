@@ -820,7 +820,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   Tailwind v4's preflight leaves (a plain `<button>`, `<summary>`, a role-only control, a hoverable
   row) is filled once per app at zero specificity — the `Cursors` block in
   `apps/console/src/styles.css`, mirrored in `apps/ops/src/styles/styles.css` and
-  `apps/landing/styles/globals.css` (`apps/sites/styles/site.css` for the plain academy site). Screens
+  `apps/landing/styles/globals.css` (`apps/sites/src/styles/site.css` for the plain academy site). Screens
   never hand-write `cursor-pointer`; a drag handle writes only `cursor-grab` (the global rule closes
   the hand while it is held). `check-cursors` fails on `onClick` or `cursor-pointer` on a plain
   `<div>` / `<span>` / `<li>` without a role.

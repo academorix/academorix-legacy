@@ -3,19 +3,24 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 
-import "@/styles/fonts.css";
-import "@/styles/site.css";
+import "@/src/styles/fonts.css";
+import "@/src/styles/site.css";
 
-import { PrefsSheet } from "@/components/site/prefs-sheet";
-import { RouteEffects } from "@/components/site/route-effects";
-import { brandColors } from "@/lib/color";
-import { requestState } from "@/lib/request-state";
-import { appleBanner } from "@/lib/app-links";
-import { exactLocale, firstPaintFonts, scriptSheetHref } from "@/lib/locales";
-import { localeEnabled, siteIcon, siteOrigin } from "@/lib/seo";
-import { currentHolding, currentSite, type HoldingSite, type PublicSite } from "@/lib/site";
-import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
-import { THEME_SCRIPT, siteTheme, themeSwitchOn } from "@/lib/site-theme";
+import { PrefsSheet } from "@/src/components/site/prefs-sheet";
+import { RouteEffects } from "@/src/components/site/route-effects";
+import { brandColors } from "@/src/functions/color";
+import { requestState } from "@/src/functions/request-state";
+import { appleBanner } from "@/src/functions/app-links";
+import { exactLocale, firstPaintFonts, scriptSheetHref } from "@/src/functions/locales";
+import { localeEnabled, siteIcon, siteOrigin } from "@/src/functions/seo";
+import {
+  currentHolding,
+  currentSite,
+  type HoldingSite,
+  type PublicSite,
+} from "@/src/functions/site";
+import { dirFor, httpsUrl, localeFor, safeColor } from "@/src/functions/site-url";
+import { THEME_SCRIPT, siteTheme, themeSwitchOn } from "@/src/functions/site-theme";
 
 /**
  * The redesigned site's stylesheet (a static file built by scripts/build-css.mjs from styles/v3;
@@ -25,7 +30,7 @@ const V2_STYLESHEET = "/v3/site.css?v=1";
 
 /**
  * The first paint's font files of every page (body text, the navigation, chips and bold lines), per
- * language (`firstPaintFonts`, lib/locales.ts), fetched while the stylesheet loads so the swap from the
+ * language (`firstPaintFonts`, src/functions/locales.ts), fetched while the stylesheet loads so the swap from the
  * metric-matched fallback comes early and moves nothing (public/v3/site.css part 00). Same-origin, so
  * `font-src 'self'` holds. A language with its own script (Hindi, Urdu, Bengali, Malayalam, Persian,
  * Chinese, and the Turkish letters) also links that script's sheet (`scriptSheet`, public/v3/generated),
@@ -73,7 +78,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The redesigned site's document root: the kit's classes and the academy's colours as `--tenant-*`
- * on <html> (lib/site-theme.ts), lang and dir on <body> too, its own static stylesheet and the first
+ * on <html> (src/functions/site-theme.ts), lang and dir on <body> too, its own static stylesheet and the first
  * paint's fonts. A published redesigned site and a holding page (site visibility) share it.
  */
 function RevampedRoot({
@@ -179,7 +184,7 @@ export default async function SiteRootLayout({ children, params }: Props) {
     ? asked
     : found.site.defaultLocale;
   const brand = brandOf(found);
-  // The brand colour plus the readable link / button colours derived from it (lib/color.ts).
+  // The brand colour plus the readable link / button colours derived from it (src/functions/color.ts).
   const derived = brandColors(brand);
   const style = brand
     ? ({
@@ -200,7 +205,7 @@ export default async function SiteRootLayout({ children, params }: Props) {
   // classic document does not change at all (plan sites-builder §11).
   if (found.v2) {
     // The revamped site (sites revamp, 14 Nov 2026): the kit's classes and the academy's colours
-    // as `--tenant-*` on <html> (lib/site-theme.ts); lang and dir on <body> too, so the kit's
+    // as `--tenant-*` on <html> (src/functions/site-theme.ts); lang and dir on <body> too, so the kit's
     // `.ax [lang]` / `.ax [dir]` rules reach the page.
     const theme = siteTheme({
       primary: found.academy.theme?.primary,

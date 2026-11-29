@@ -1,11 +1,11 @@
-import { indexNowKey } from "@/lib/indexnow";
-import { currentSite, requestHost, siteIndexable } from "@/lib/site";
+import { indexNowKey } from "@/src/functions/indexnow";
+import { currentSite, requestHost, siteIndexable } from "@/src/functions/site";
 
 /*
  * `/indexnow-key.txt`: the IndexNow key of this host (SEO-T14), named as `keyLocation` by every
  * publish ping, so Bing and Yandex can check the submission came from the site's owner. Served
  * on the site's primary host in production only, and only when the Worker has its revalidation
- * token (the key is derived from it, lib/indexnow.ts); anything else is a plain 404.
+ * token (the key is derived from it, src/functions/indexnow.ts); anything else is a plain 404.
  */
 export async function GET(): Promise<Response> {
   const host = await requestHost();

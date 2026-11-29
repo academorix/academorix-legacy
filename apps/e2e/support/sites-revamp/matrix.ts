@@ -21,7 +21,7 @@ export interface KindRow {
   source: KindSource;
   /** The library card's group (`section-library.tsx`), or "embed" / "form" for the extras. */
   library: "start" | "about" | "live" | "touch" | "media" | "embed" | "form";
-  /** The public renderer: a file of `apps/sites/components/site/sections/`. */
+  /** The public renderer: a file of `apps/sites/src/components/site/sections/`. */
   renderer: string;
   /** The editor's form: where `KindFields` hands the kind's fields (a component, or "inline"). */
   editor: string;

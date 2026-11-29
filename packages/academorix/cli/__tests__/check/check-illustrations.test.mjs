@@ -114,8 +114,7 @@ test("the repository's apps and shared packages pass with the committed allow-li
     "apps/mobile/lib",
     "apps/ops/src",
     "apps/sites/app",
-    "apps/sites/components",
-    "apps/sites/lib",
+    "apps/sites/src",
     // The shared packages (`pnpm academorix check illustrations`).
     ...["packages/academorix", "packages/figentra", "packages/oversight", "packages/venue"].flatMap(
       (root) => readdirSync(join(repo, root)).map((name) => `${root}/${name}/src`),

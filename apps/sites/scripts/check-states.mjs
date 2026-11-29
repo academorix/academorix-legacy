@@ -25,8 +25,8 @@ import { fileURLToPath } from "node:url";
 import { inlineLibrary } from "./build-css.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const STYLES = join(root, "styles", "v3");
-const COMPONENTS = join(root, "components", "site");
+const STYLES = join(root, "src", "styles", "v3");
+const COMPONENTS = join(root, "src", "components", "site");
 
 /** The kit's pressable classes (besides any rule that ends in a, button or summary). */
 const PRESSABLE =
@@ -161,7 +161,7 @@ for (const r of all) {
   }
 }
 if (!ringEverywhere)
-  problems.push("styles/v3: the sheet-wide `.ax :focus-visible` ring is missing");
+  problems.push("src/styles/v3: the sheet-wide `.ax :focus-visible` ring is missing");
 
 // --- 3: clickable boxes in the components ---------------------------------------------------------
 

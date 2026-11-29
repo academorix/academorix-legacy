@@ -243,7 +243,7 @@ Staging smoke runs (`docs/standards/release-smoke-checklist.md`) take their host
 - **Mobile previews** need a development build (expo-dev-client); a store or internal `preview` build
   follows its own channel only.
 - The Website editor's live preview frame accepts the staging and production consoles only
-  (`apps/sites/lib/preview.ts`).
+  (`apps/sites/src/functions/preview.ts`).
 - **Desktop staging channel:** the desktop shell still names the old staging hosts
   (`apps/console/src-tauri/src/auth.rs` `STAGING_CONSOLE`, `links.rs`, `desktop-release.yml`). Until
   a follow-up moves them to `academorix.online`, a staging desktop build signs in against the old

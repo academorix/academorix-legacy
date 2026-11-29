@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const FOLDERS = ["app", "components"];
+const FOLDERS = ["app", "src/components"];
 /** Attributes whose string is read by a person (or a screen reader). */
 const VISIBLE = new Set(["alt", "aria-label", "aria-description", "title", "placeholder", "label"]);
 /** Proper names that are not words (the product mark). */

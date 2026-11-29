@@ -36,14 +36,14 @@ export const CHALLENGE_ORIGIN = "https://challenges.cloudflare.com";
  * contact page (its question form, placed as a section: canvas SiteContact), in any language, and
  * the form widgets (the visited `/~embed/<widget>` and the rewritten `/embed/<locale>/<widget>`).
  * Only these load the check's script and frame; a form section on any other page leads to its
- * page instead (components/site/sections/form.tsx).
+ * page instead (src/components/site/sections/form.tsx).
  *
  * Decision (15 Nov night, recommended option): this stays so. The board EditorSectionForm draws the
  * register and question forms in place on Home, which would put a third party's script on every
  * page of every academy site; Home shows the section's words and a button to the form's page
  * instead. The trial form needs no check on its first step, so it is still in place anywhere. To
  * change it, widen `FORM_PAGE` here, the `headers()` entries in next.config.mjs and the tests that
- * pin Home (scripts/site-forms.test.mjs, scripts/site-w3j.test.mjs) together.
+ * pin Home (scripts/__tests__/site-forms.test.mjs, scripts/__tests__/site-w3j.test.mjs) together.
  */
 const FORM_PAGE = new RegExp(
   `^(?:/(?:${LOCALE_ALT}))?/(?:(?:trial|register)(?:/(?:when|details|confirm|done))?|contact)/?$`,
@@ -84,7 +84,7 @@ export const SECURITY_HEADERS = {
 /** Outside production nothing may be listed, even a URL a crawler never fetched the HTML of. */
 export const NOINDEX_HEADER = { "X-Robots-Tag": "noindex, nofollow" };
 
-/** Only the production deployment may be indexed (= indexableEnv in lib/seo.ts). */
+/** Only the production deployment may be indexed (= indexableEnv in src/functions/seo.ts). */
 export const isProduction = (appEnv) =>
   ["production", "prod"].includes(
     String(appEnv ?? "")

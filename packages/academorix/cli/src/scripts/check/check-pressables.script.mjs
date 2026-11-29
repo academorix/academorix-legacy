@@ -89,9 +89,9 @@ const HINT = {
 
 /** The sites' primitives (repo path → the rules whose raw element the file is): nowhere else. */
 export const SITE_PRIMITIVES = {
-  "apps/sites/components/site/nav-link.tsx": ["anchor"],
-  "apps/sites/components/site/ext.tsx": ["anchor"],
-  "apps/sites/components/site/site-button.tsx": ["button", "on-click"],
+  "apps/sites/src/components/site/nav-link.tsx": ["anchor"],
+  "apps/sites/src/components/site/ext.tsx": ["anchor"],
+  "apps/sites/src/components/site/site-button.tsx": ["button", "on-click"],
 };
 
 /** React Aria render targets (repo path → the rules whose raw element the file is): nowhere else. */

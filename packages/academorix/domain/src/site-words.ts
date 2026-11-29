@@ -639,7 +639,7 @@ const SECTION_ID = /^[a-z][a-z0-9_-]{1,39}$/;
 //   `[words](address)` a link: https, mailto, tel, or a page of the site (`/refunds`)
 // `<` and `>` are refused (`has_markup`). The checks are the server's (a draft with an unsafe link
 // is never stored, a policy with any problem is never published); the site draws whatever passes
-// with the same rules (apps/sites/lib/policy-text.ts), and a link that does not pass is text there.
+// with the same rules (apps/sites/src/functions/policy-text.ts), and a link that does not pass is text there.
 
 /** A link address a policy may carry, with whether it leaves the site (pure). */
 export function policySafeHref(raw: string): { href: string; external: boolean } | null {

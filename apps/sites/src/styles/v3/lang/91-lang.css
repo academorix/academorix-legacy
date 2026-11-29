@@ -1,0 +1,88 @@
+/* The language menu of a site with more than four languages (src/components/site/lang-menu.tsx), built into
+   public/v3/generated/lang.css and linked only by the menu itself. It is the branch switcher's pattern
+   (74-integration.css): a <details> whose summary wears the header's language button; the small menu opens
+   8 px below it, aligned to the end edge, at least the button's width (ui.md "Where a menu opens"); in the
+   footer it opens above the button, the bottom of the page. Open, the button wears the selected tint.
+   Fifteen names are taller than a short screen, so the list scrolls inside itself. */
+.ax .st-langpop > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.ax .st-langpop > summary::-webkit-details-marker {
+  display: none;
+}
+.ax .st-langpop[open] > .st-langsw {
+  background-color: color-mix(in oklab, var(--link) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--link);
+  font-weight: 600;
+}
+.ax .st-langsw .st-branchsw-v {
+  width: 14px;
+  height: 14px;
+}
+.ax .st-langmenu {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 30;
+  min-width: 100%;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--st-gut));
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  list-style: none;
+}
+.ax .st-langpop-up .st-langmenu {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + 8px);
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+}
+.ax .st-langmenu .menu-i {
+  height: 40px;
+  font-size: var(--st-fs-small);
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* the visited language: the check and the strong weight, as the selected tint of every menu */
+.ax .st-langmenu .menu-i[aria-current] {
+  font-weight: 600;
+}
+/* the phone menu's row: the list opens in place, as the branch row's does */
+.ax .st-menu-lg > .st-menu-l {
+  padding-inline-start: 36px;
+}
+.ax .st-menu-lg .st-menu-l a[aria-current="true"] {
+  font-weight: 600;
+}
+/* the visited language's row (ui.md "Language switcher", Current row; ACA-1038): beside the tint and
+   the strong weight, the check at the inline end and the brand's slanted bar at the inline start, in
+   the link colour; mirrored for a right-to-left page. Never colour alone. */
+.ax .st-langmenu .menu-i[aria-current],
+.ax .st-menu-lg .st-menu-l a[aria-current] {
+  position: relative;
+}
+.ax .st-langmenu .menu-i[aria-current]::before,
+.ax .st-menu-lg .st-menu-l a[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block: 10px;
+  width: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--link);
+  transform: skewX(var(--lean));
+}
+.ax [dir="rtl"] .st-langmenu .menu-i[aria-current]::before,
+.ax [dir="rtl"] .st-menu-lg .st-menu-l a[aria-current]::before {
+  transform: skewX(calc(-1 * var(--lean)));
+}
+/* the check (in the phone menu it outweighs the row's muted end mark) */
+.ax .st-langmenu .st-lang-tick,
+.ax .st-menu-lg a .st-lang-tick {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--link);
+}

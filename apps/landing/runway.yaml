@@ -25,7 +25,7 @@ paths:
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - apps/console/scripts/check-cursors.mjs
-    - apps/sites/lib/seo.ts
+    - apps/sites/src/functions/seo.ts
     - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
     - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs
     - packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs

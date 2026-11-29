@@ -22,7 +22,7 @@ import { publishSiteV2 } from "../test-fixtures";
  * public reads (resolve, live data, the holding page, the forms), the default for a new academy,
  * the password (hash only, the limiter, the signed access value), the preview grant's bypass and
  * the audit (enums only). The sites Worker's side (cookie, robots, sitemap, llms.txt, noindex) is
- * tested in apps/sites/scripts/site-visibility.test.mjs.
+ * tested in apps/sites/scripts/__tests__/site-visibility.test.mjs.
  */
 
 const PASSWORD = "Falcons-preview-2026";

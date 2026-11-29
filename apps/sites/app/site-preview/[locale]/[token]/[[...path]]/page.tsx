@@ -2,12 +2,12 @@ import { sitePage, siteText, type SiteLocale, type SitePage } from "@academorix/
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { AcademyPage } from "@/components/site/page";
-import { getPreview, type PreviewSite } from "@/lib/preview-site";
-import { localeEnabled, pageLocales } from "@/lib/seo";
-import { requestHost } from "@/lib/site";
-import { httpsUrl, localeFor, pathFrom } from "@/lib/site-url";
-import { pageAt } from "@/lib/v2-view";
+import { AcademyPage } from "@/src/components/site/page";
+import { getPreview, type PreviewSite } from "@/src/functions/preview-site";
+import { localeEnabled, pageLocales } from "@/src/functions/seo";
+import { requestHost } from "@/src/functions/site";
+import { httpsUrl, localeFor, pathFrom } from "@/src/functions/site-url";
+import { pageAt } from "@/src/functions/v2-view";
 
 /*
  * One page of the Website editor's draft (plan sites-builder §10): `/~preview/<token>/<path>`,
@@ -16,7 +16,7 @@ import { pageAt } from "@/lib/v2-view";
  * bridge. None of the route's own JSON-LD (organization, breadcrumb, events) and no canonical: a
  * draft is not a page of the site (AcademyPage still writes its sections' nodes, as a published page
  * would; the page is noindex). Rendered per request; the Worker adds the R1 headers to a 200
- * (lib/preview.ts).
+ * (src/functions/preview.ts).
  */
 
 type Props = { params: Promise<{ locale: string; token: string; path?: string[] }> };

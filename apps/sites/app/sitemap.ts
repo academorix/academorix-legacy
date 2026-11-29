@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 
-import { generatedSitemapEntries } from "@/lib/generated-pages";
-import { getLiveData } from "@/lib/live";
-import { sitemapEntries } from "@/lib/seo";
-import { currentSite, siteIndexable } from "@/lib/site";
+import { generatedSitemapEntries } from "@/src/functions/generated-pages";
+import { getLiveData } from "@/src/functions/live";
+import { sitemapEntries } from "@/src/functions/seo";
+import { currentSite, siteIndexable } from "@/src/functions/site";
 
 /**
  * Per host: every indexable page, once per language, on the site's primary host, with the

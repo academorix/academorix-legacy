@@ -147,8 +147,8 @@
     "apps/landing/components/sanity/draft-mode-toolbar.tsx": 1,
     "apps/ops/src/screens/website/content-parts.tsx": 2,
     "apps/sites/app/[locale]/[[...path]]/page.tsx": 3,
-    "apps/sites/components/not-found.tsx": 2,
-    "apps/sites/components/sections.tsx": 5
+    "apps/sites/src/components/not-found/not-found.tsx": 2,
+    "apps/sites/src/components/sections/sections.tsx": 5
   },
   "on-click": {
     "apps/console/src/components/auth/carousel.tsx": 1,

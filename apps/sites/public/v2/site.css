@@ -1,7 +1,7 @@
 /* Academy website, redesigned renderer (plan sites-builder-2026-11-12, Stage 1). A static file,
    linked only by v2 pages, so the classic document does not change (plan §11). Everything is
    scoped under html[data-site="v2"]. Colours: the academy's brand colour and the readable
-   colours derived from it (lib/color.ts, set on <html>); grounds per preset and mode. Filled
+   colours derived from it (src/functions/color.ts, set on <html>); grounds per preset and mode. Filled
    brand controls take the light brand fill with ink text on dark grounds (approved 2026-11-12).
    Corners follow the academy's theme radius (data-radius). Logical properties only (Arabic
    mirrors). Fonts: self-hosted, at most two families per page. */
@@ -92,7 +92,7 @@ html[data-site="v2"][data-mode="dark"] {
   --v2-brand: var(--accent-dark, #4a7eee);
   --v2-on-brand: var(--on-accent-dark, #14161a);
   --v2-link: var(--accent-dark, #4a7eee);
-  /* The light brand fill with ink text (lib/color.ts lightFill: ink at 4.5:1, 3:1 on the grounds). */
+  /* The light brand fill with ink text (src/functions/color.ts lightFill: ink at 4.5:1, 3:1 on the grounds). */
   --v2-fill: var(--v2-fill-dark, #7aa2f7);
   --v2-on-fill: #1b1d18;
   color-scheme: dark;

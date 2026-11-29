@@ -3,14 +3,14 @@
  * rewritten here (next.config.mjs). The API decides (host → academy, the file is on the live site,
  * a clean PDF) and answers a 302 to a signed URL (or the bytes themselves); this route follows it
  * server side and streams the file as an attachment, so the visitor only ever talks to the
- * academy's own host (lib/site-download.ts).
+ * academy's own host (src/functions/site-download.ts).
  *
  * The size is capped twice: by the declared length before any byte is read, and by counting while
  * the body streams (a chunked answer has no length); nothing is buffered whole.
  *
  * Nothing the visitor sent is passed on: no cookie (the Worker entry has dropped it already), no
  * authorization, no referrer, no forwarded host; only a password-mode site's access value, which the
- * Worker took from the site's own cookie (lib/site-access.ts) and the API checks. Every miss is the same uncached 404.
+ * Worker took from the site's own cookie (src/functions/site-access.ts) and the API checks. Every miss is the same uncached 404.
  */
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
@@ -24,10 +24,10 @@ import {
   downloadMaxBytes,
   downloadResponseHeaders,
   isSiteDownloadKey,
-} from "@/lib/site-download";
-import { MISS_HEADERS, apiRequestHeaders, followableLocation } from "@/lib/site-image";
-import { SITE_ACCESS_HEADER, siteAccessHeaders } from "@/lib/site-access";
-import { normalizeHost } from "@/lib/site-url";
+} from "@/src/functions/site-download";
+import { MISS_HEADERS, apiRequestHeaders, followableLocation } from "@/src/functions/site-image";
+import { SITE_ACCESS_HEADER, siteAccessHeaders } from "@/src/functions/site-access";
+import { normalizeHost } from "@/src/functions/site-url";
 
 export const dynamic = "force-dynamic";
 

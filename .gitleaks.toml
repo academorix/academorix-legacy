@@ -96,7 +96,7 @@ regexes = [
   # packages/academorix/domain/src/site-news.test.ts:26, 58, 192: made-up image ids
   '''^\s*key: "img_abcdefgh12",\s*$''',
   '''^\s*images: \[\{ key: "img_abcdefgh12", alt: \{ en: "Swimmers practising starts" \}, people: "none" \}\],\s*$''',
-  # apps/sites/scripts/site-image.test.mjs:32 and 50: made-up image and staff ids
+  # apps/sites/scripts/__tests__/site-image.test.mjs:32 and 50: made-up image and staff ids
   '''^\s*const KEY = "img_Ab3dEf6hIj9kLm0n";\s*$''',
   '''^\s*assert\.deepEqual\(parseImageRequest\("stf_abcdefgh12", "480"\), \{ key: "stf_abcdefgh12", w: 480 \}\);\s*$''',
   # services/comms/marketing/seed/site-words.json: the eleven translation keys the rule mistakes for secrets

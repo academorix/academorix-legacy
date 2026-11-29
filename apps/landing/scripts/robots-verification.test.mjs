@@ -42,7 +42,7 @@ test("any other origin disallows everything, the AI crawlers by name too", () =>
 });
 
 test("academy sites carry the same crawler list", async () => {
-  const sites = readFileSync(new URL("../../sites/lib/seo.ts", import.meta.url), "utf8");
+  const sites = readFileSync(new URL("../../sites/src/functions/seo.ts", import.meta.url), "utf8");
   const block = sites.slice(sites.indexOf("export const AI_CRAWLERS"));
   const list = [...block.slice(0, block.indexOf("];")).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(list, [...AI_CRAWLERS]);

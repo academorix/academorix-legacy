@@ -13,7 +13,7 @@ Settings → Website is the overview) and is plain text in allow-listed sections
 | `/robots.txt`          | per host; closed for unknown or `noIndex` sites and outside production |
 | `/sitemap.xml`         | per host; indexable pages, one entry per language, with `lastmod` and alternates |
 
-## Search and sharing (`lib/seo.ts`)
+## Search and sharing (`src/functions/seo.ts`)
 
 - **Only production is indexable.** With `ACADEMORIX_APP_ENV` other than `production`, every page
   is `noindex, nofollow` (`X-Robots-Tag` on every answer), `robots.txt` disallows everything
@@ -29,11 +29,11 @@ Settings → Website is the overview) and is plain text in allow-listed sections
   **Icon:** the academy's favicon, else its logo, else `public/icon-default.svg`. `theme-color`
   is the brand colour; `og:locale` is `en_AE` style from the academy's country.
 - Nothing here reads anything but the published document and the academy's public branding. JSON-LD,
-  meta tags, the sitemap and share images carry no person (`lib/ld.ts`, `lib/seo.ts`). The pages themselves
+  meta tags, the sitemap and share images carry no person (`src/functions/ld.ts`, `src/functions/seo.ts`). The pages themselves
   show only the people the consent rules allow: a coach's first name and approved official photo with their
   own yes, a news post's author, gallery photos with consent (AGENTS.md PII rows for the website).
 
-## Visibility (`lib/site-access.ts`, `components/site/holding.tsx`)
+## Visibility (`src/functions/site-access.ts`, `src/components/site/holding.tsx`)
 
 The academy chooses who sees its site in the console (Website → Visibility; marketing `site-visibility.ts`).
 The API enforces it: `/sites/resolve`, `/sites/data`, `/sites/news` and the forms answer a site only when
@@ -73,7 +73,7 @@ the API. No network, nothing deployed; `packages/academorix/cli/src/scripts/depl
 build and the deploy (`SKIP_WORKER_SMOKE=1` skips it).
 
 A host with no published site (an address that was never an academy's, or an academy that has not
-published) gets the neutral Academorix not-found page from the Worker (`lib/no-site.ts`, ACA-2261): a
+published) gets the neutral Academorix not-found page from the Worker (`src/functions/no-site.ts`, ACA-2261): a
 404 in the visit's language with `lang` and `dir` set, light and dark, a link to academorix.com, and the
 same bytes for every such host (no host, path or academy name in it).
 
@@ -173,19 +173,19 @@ find it in the console under Website, Widgets.
 
 A click between two pages of one academy site swaps the page in the browser (the App Router's
 client navigation) instead of loading a document: the header, fonts, stylesheet and the visitor's
-theme stay, the page does not flash. Everything below is pinned by `scripts/site-spa.test.mjs`, the
+theme stay, the page does not flash. Everything below is pinned by `scripts/__tests__/site-spa.test.mjs`, the
 Worker smoke and `apps/e2e/journeys/sites-revamp-06-soft-navigation.spec.ts`.
 
 | Rule | Where |
 | --- | --- |
-| One internal link: `SiteNavLink` (next/link). A `#fragment` on the page, `mailto:`, `tel:`, a download, the consent choices, the `:target` lightbox and every link that leaves the site (`ExtLink`) stay plain anchors; `check-owner-ui.mjs` fails on a plain internal `<a href>` (a reason goes in a `spa:` comment) | `components/site/nav-link.tsx`, re-exported by `kit.tsx` |
+| One internal link: `SiteNavLink` (next/link). A `#fragment` on the page, `mailto:`, `tel:`, a download, the consent choices, the `:target` lightbox and every link that leaves the site (`ExtLink`) stay plain anchors; `check-owner-ui.mjs` fails on a plain internal `<a href>` (a reason goes in a `spa:` comment) | `src/components/site/nav-link.tsx`, re-exported by `kit.tsx` |
 | The editor's preview (`/~preview/<token>/…`) and the widget frames stay documents of their own: `SiteNavLink` gives them a plain anchor (a frame is counted by its parent page and framable only by it) | `ctx.preview`, `ctx.embed`, the forms' `plain` |
 | Language prefix, host-based academy and the `/_` rewrite work as for a document: the client asks the address the visitor sees, the rewrites run on the Worker | `next.config.mjs` |
-| A new page starts at the top (a fragment keeps its fragment, Back and Forward keep the browser's scroll), focus moves to the page's heading, and a polite live region says the page title in the page's language (the title is the academy's own words; no frame phrase needed). Next's own assertive announcer is hidden: this one replaces it | `components/site/route-effects.tsx`, mounted in `app/[locale]/layout.tsx` (revamped site only) |
+| A new page starts at the top (a fragment keeps its fragment, Back and Forward keep the browser's scroll), focus moves to the page's heading, and a polite live region says the page title in the page's language (the title is the academy's own words; no frame phrase needed). Next's own assertive announcer is hidden: this one replaces it | `src/components/site/route-effects.tsx`, mounted in `app/[locale]/layout.tsx` (revamped site only) |
 | The visitor's light / dark choice, the closed app banner and the phone menu hold across a page change (a language switch replaces `<html>`, so the stored theme is put back before paint; the banner hides before paint, since the pre-paint script does not run on a client render) | `route-effects.tsx`, `theme-switch.tsx` `applyStoredTheme`, `app/banner-enhance.tsx` |
-| Prefetch: the main menu only, a full prefetch when the link is in view (production only); cards, footer, phone menu and language links fetch on press. `MENU_PREFETCH` in `frame.tsx` is the one switch (a prefetch is a server render of that page). The client keeps a prefetched page for 60 s, as long as `sites/resolve` is reused | `components/site/frame.tsx`, `next.config.mjs` `staleTimes` |
-| Credentials: a data request or prefetch is a same-origin request like any other; the Worker drops `Cookie` / `Authorization` before the app runs, and `connect-src 'self'` is what lets Next's own requests through (nothing else is allowed) | `custom-worker.mjs`, `lib/edge-request.ts` |
-| Caching: nothing shares a page across academies. A data answer (`RSC: 1`, `?_rsc=`) is `private` / `no-store`, varies on `rsc`, `next-router-state-tree`, `next-router-prefetch`, `next-router-segment-prefetch`, `next-url`, and is never a document (a miss, redirect or outage is an empty HTML answer, so the client loads the address itself). The academy is the `Host` header, the language is the path or the host's default; if a shared edge page cache is ever added, its key is host + path + query + those headers | `asRscAnswer` in `lib/edge-request.ts`, `custom-worker.mjs` |
+| Prefetch: the main menu only, a full prefetch when the link is in view (production only); cards, footer, phone menu and language links fetch on press. `MENU_PREFETCH` in `frame.tsx` is the one switch (a prefetch is a server render of that page). The client keeps a prefetched page for 60 s, as long as `sites/resolve` is reused | `src/components/site/frame.tsx`, `next.config.mjs` `staleTimes` |
+| Credentials: a data request or prefetch is a same-origin request like any other; the Worker drops `Cookie` / `Authorization` before the app runs, and `connect-src 'self'` is what lets Next's own requests through (nothing else is allowed) | `custom-worker.mjs`, `src/functions/edge-request.ts` |
+| Caching: nothing shares a page across academies. A data answer (`RSC: 1`, `?_rsc=`) is `private` / `no-store`, varies on `rsc`, `next-router-state-tree`, `next-router-prefetch`, `next-router-segment-prefetch`, `next-url`, and is never a document (a miss, redirect or outage is an empty HTML answer, so the client loads the address itself). The academy is the `Host` header, the language is the path or the host's default; if a shared edge page cache is ever added, its key is host + path + query + those headers | `asRscAnswer` in `src/functions/edge-request.ts`, `custom-worker.mjs` |
 
 ## Hosts and cookies (ADR-0021 §4)
 
@@ -196,9 +196,9 @@ routes in `wrangler.jsonc` and `apps/edge/src/functions/owned.ts`. `<slug>-sites
 staging's primary host (CTO ruling 27 Nov): the API names it as `primaryHost`, and the retiring
 `<slug>.academorix.online` previews redirect to it, never the reverse. Production's console session cookie is
 `Domain=academorix.com`, so browsers send it to these hosts. The Worker entry
-(`custom-worker.mjs`, `lib/edge-request.ts`) drops `Cookie` and `Authorization` before the app
+(`custom-worker.mjs`, `src/functions/edge-request.ts`) drops `Cookie` and `Authorization` before the app
 runs and any `Set-Cookie` on the way out; only `POST /api/revalidate` keeps `Authorization`.
-Nothing in the app reads a cookie (`scripts/site-edge.test.mjs`). The production cookie also
+Nothing in the app reads a cookie (`scripts/__tests__/site-edge.test.mjs`). The production cookie also
 reaches the staging hosts (same parent domain), so the wrapper is the entry in every environment
 and `build:cf` refuses to build without it (`scripts/check-worker-entry.mjs` checks the
 wiring and runs the edge helpers on real requests).
@@ -290,15 +290,15 @@ Owner, 15 Nov: everything is enabled on day 1, in development, staging and produ
 Plan `docs/plans/sites-builder-2026-11-12.md`, ADR-0021 §7. On for every academy from day 1
 (`sites.renderer` and `sites.builder`, above); an operator can turn it off for one.
 
-- **Which renderer.** `lib/site.ts` asks `GET /sites/resolve?host=…&accept=v2`. The API answers the
+- **Which renderer.** `src/functions/site.ts` asks `GET /sites/resolve?host=…&accept=v2`. The API answers the
   classic document exactly as before unless the academy's live copy is v2; then `renderer: "v2"`
-  and the public v2 document, which `lib/site.ts` keeps in `found.v2` and also turns into a
+  and the public v2 document, which `src/functions/site.ts` keeps in `found.v2` and also turns into a
   classic-shaped shell (`classicShell`) so page lookup, SEO, hreflang, the sitemap, robots and the
   organization / breadcrumb JSON-LD work unchanged. Only the page body (`components/site/`, one file per section kind and
   generated page) and the layout branch on it. A Worker that doesn't send `accept=v2` is served the classic copy: deploy
   this Worker before the API.
 - **Live data.** Programmes, schedule, trials, fees and branches read `GET /sites/data?host=`
-  (`lib/live.ts`), never cached by the Worker (`no-store`). The answer carries only what the
+  (`src/functions/live.ts`), never cached by the Worker (`no-store`). The answer carries only what the
   academy chose one by one, under the labels it typed. If it fails, those sections say "not
   available right now" and the page still answers 200 (no live JSON-LD).
 - **Look.** `public/v3/site.css` (built by `scripts/build-css.mjs` from `styles/v3/*.css`; never edit
@@ -307,7 +307,7 @@ Plan `docs/plans/sites-builder-2026-11-12.md`, ADR-0021 §7. On for every academ
   revamped pages, so a classic document does not change at all. Server components only; the phone menu, schedule groups and questions are
   `<details>`. Academy-typed links to other sites get `rel="nofollow ugc noopener noreferrer"`;
   section anchors are prefixed `s-`.
-- **Checks.** `scripts/site-v2.test.mjs` (view helpers, source guards); `smoke:cf` renders a classic
+- **Checks.** `scripts/__tests__/site-v2.test.mjs` (view helpers, source guards); `smoke:cf` renders a classic
   academy and compares its whole document, `<head>` included, with `scripts/fixtures/classic-*.html`
   (taken from the build before v2 existed; `CLASSIC_SNAPSHOT=capture` retakes them — only when a
   classic change is intended; the comparison ignores how many `async` chunk tags Next writes and is
@@ -337,13 +337,13 @@ the academy, the member and one console origin; ended on sign-out, Publish and a
   and nothing rewrites their output again. A direct visit to `/site-preview/…` is an ordinary
   (missing) site path; `/_/~preview/<token>` reaches the route too, but outside the R1 path rule, so
   it keeps the site's own headers (unframable) and shows a token holder nothing more.
-  `lib/preview-site.ts` asks `GET /sites/preview?host=` with the token in **`X-Preview-Token`**,
+  `src/functions/preview-site.ts` asks `GET /sites/preview?host=` with the token in **`X-Preview-Token`**,
   never in a query, `no-store`; a malformed token is a 404 without a call. The answer is the draft's
   public view, its live data and the console origin; `not_found` (unknown, expired or ended token,
   another academy's host) is a plain 404 — the Worker does not fill it with the published site's
   not-found view. Our code never logs the path or the token; Cloudflare's request log records URLs,
   and the 10-minute token life is the accepted bound.
-- **Headers (R1, `lib/preview.ts`).** Only for a pathname matching `^/(?:(?:en|ar|ru)/)?~preview/`
+- **Headers (R1, `src/functions/preview.ts`).** Only for a pathname matching `^/(?:(?:en|ar|ru)/)?~preview/`
   **and** a 200 answer: `frame-ancestors <console origin>` in place of `'none'`, no
   `X-Frame-Options`, `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow` (in production
   too). The origin is the `data-console-origin` the page was rendered with (from the API answer),
@@ -370,7 +370,7 @@ the academy, the member and one console origin; ended on sign-out, Publish and a
   `data-section` value with the id, never by building a selector. Selected is a solid outline; it
   survives the reload after a save in the page's own history entry (`history.replaceState`).
   Links in the draft don't leave it (only `#…` anchors move) and forms never submit.
-- **Checks.** `scripts/site-preview.test.mjs` (path rule, console origins, the header exception on a
+- **Checks.** `scripts/__tests__/site-preview.test.mjs` (path rule, console origins, the header exception on a
   200 only, the Worker wiring, the rewrites applied as OpenNext chains them, the token in a header, the bridge's rules);
   `smoke:cf` runs a third academy: a valid token answers 200 with the R1 headers and only Next's
   scripts plus the bridge; a wrong or malformed token, a missing draft page and the host's published
@@ -402,7 +402,7 @@ element per widget. **On in every deployed environment from day 1** (`SITES_WIDG
   and words (the site's word catalogue, `widgets` group). The trial widget is the hand-off: the next dates and a
   button to the academy's own booking link (or its `/trial` page) in a new tab, never a form. A 429
   from the API shows "too many requests" with the academy's phone; an outage the quiet line.
-- **Framing (`lib/embed.ts`).** The Worker sends embed paths down their own branch
+- **Framing (`src/functions/embed.ts`).** The Worker sends embed paths down their own branch
   (`custom-worker.mjs`): a 200 is never cached or indexed and stays `frame-ancestors 'none'` unless
   one rule opens it to the embedding page's ONE origin (the `Referer` origin, written on
   `<html data-parent-origin>` and checked again in the Worker): the publishable key's allowed
@@ -422,7 +422,7 @@ element per widget. **On in every deployed environment from day 1** (`SITES_WIDG
   host page with every widget on `http://localhost:3175`. Frames show only behind the Worker entry
   (`pnpm preview:cf` with both variables set): under `next dev` every path keeps the site's
   `frame-ancestors 'none'`, so the page shows the fallback panels.
-- **Checks.** `scripts/site-embed.test.mjs`.
+- **Checks.** `scripts/__tests__/site-embed.test.mjs`.
 
 ## Content control: every word comes from the backend (15 Nov 2026)
 
@@ -434,12 +434,12 @@ academy may reword in the Website editor).
 - **Served with the site.** `/sites/resolve` (and `/sites/data`) carry `words` (per language, every
   phrase by its dotted key, the academy's own words and its trial setting already applied), `terms`
   (the trial free or priced, the VAT note: from the academy's records) and `policies`.
-  `lib/site.ts` keeps the last good copy for an outage; `lib/words.ts` builds the groups the
+  `src/functions/site.ts` keeps the last good copy for an outage; `src/functions/words.ts` builds the groups the
   components read (`ctx.words.content`, `.forms`, `.live` …; `wordsFor(site.words, locale)`).
 - **Keys.** `<area>.<path>` as the domain documents (`SITE_WORD_KEY`): the area is the group
   (`frame`, `labels`, `v2`, `live`, `content`, `booking`, `forms`, `widgets`, `news`, `results`,
   `sections`, `kinds`, `org`), a list item is its index, a counted word ends `.other` / `.few` …
-  `lib/words-types.ts` holds the shapes only; the test `scripts/site-words.test.mjs` pins that the
+  `src/types/words-types.ts` holds the shapes only; the test `scripts/__tests__/site-words.test.mjs` pins that the
   catalogue (`services/comms/marketing/seed/site-words.json`, the first content) has every phrase
   the types declare, in en, ar and ru, with the same placeholders.
 - **Claims.** A plain phrase never says "free", a price or a rate. A claim-bearing phrase has a
@@ -453,26 +453,26 @@ academy may reword in the Website editor).
   sentence. A sentence never uses it.
 - **Languages offered.** One list decides them: the document's `locales` (the default always in it).
   The switcher, hreflang, the sitemap, the generated pages and the route itself (`localeEnabled`,
-  `pageLocales` in `lib/seo.ts`) all follow it, so a language the academy switched off is never
+  `pageLocales` in `src/functions/seo.ts`) all follow it, so a language the academy switched off is never
   offered and its URL answers 404. A language that is enabled but whose page title is missing is not
   offered for that page.
 - **Fonts (Latin, Arabic, Cyrillic).** Every web family has a metric-matched local fallback (`size-adjust`, `ascent-override`,
-  `descent-override`, `line-gap-override`, in `styles/v3/00-fonts.css`) listed right after it in the font
+  `descent-override`, `line-gap-override`, in `src/styles/v3/00-fonts.css`) listed right after it in the font
   stacks, so the swap moves nothing; the layout preloads the two first-paint weights of the visited
   language. The app banner is drawn by the server and shown by the phone media rule; a tiny script
-  (`components/site/app/banner-script.ts`) hides it before paint when it was closed.
+  (`src/components/site/app/banner-script.ts`) hides it before paint when it was closed.
 - **The local stand-in** (`scripts/dev-api.mjs`) serves the same shape, built from the seed file.
 
 ## Offers, the announcement bar and the visitor's theme
 
-- **Offers** (`components/site/sections/fees-offers.tsx`, `lib/offers.ts`): the fees section shows the
+- **Offers** (`src/components/site/sections/fees-offers.tsx`, `src/functions/offers.ts`): the fees section shows the
   offers the academy chose under the plans, as the API serves their terms (`SiteLiveSection.offers`):
   a card per offer with its pictogram, the academy's own name, the terms as one sentence, an
   "Applies to" chip and (while it runs) an "Ends" chip; an offer whose last day has passed sits under
   "Recently ended". The site never works a discount out.
 - **Announcement bar**: checked against the request's time (`announcementState`), so a bar that has
   not started or has ended is not drawn; a link to an offer opens its card (`#offer-<key>`).
-- **Visitor theme control** (`components/site/theme-switch.tsx`, `lib/site-theme.ts`): a System /
+- **Visitor theme control** (`src/components/site/theme-switch.tsx`, `src/functions/site-theme.ts`): a System /
   Light / Dark control in the footer beside the languages and as a row in the phone menu, only while
   the academy's mode is `system`, the preset is not Night and `design.visitorThemeSwitch` is not off.
   The choice lives in `localStorage` only (never a cookie) and a tiny inline script applies it before
@@ -505,7 +505,7 @@ academy may reword in the Website editor).
   any byte is read, and a body with no length is counted while it streams and stopped past the cap (the visitor's
   download fails; nothing is buffered whole). The cap is 20 MB (the editor's limit); `SITES_DOWNLOAD_MAX_BYTES`
   can only lower it.
-- Policy pages draw the safe subset (`lib/policy-text.ts`): `### heading`, `- list`, `**bold**`,
+- Policy pages draw the safe subset (`src/functions/policy-text.ts`): `### heading`, `- list`, `**bold**`,
   `[words](https://… | mailto: | tel: | /page)`; never HTML.
 - A priced trial shows its price under the Book a trial heading and in the sticky bar; a free one says
   nothing of money (the words are the catalogue's `.free` forms).
@@ -530,11 +530,11 @@ academy may reword in the Website editor).
   the two badges and the QR card (on unless false). Partners: a tile without a logo shows the section's
   `icon` (a brand pictogram), else the award mark; a linked tile carries the external mark. A social post
   the server says is `gone` is one quiet line and the title (no card, no link).
-- A programme card shows the team's latest result (`SiteLiveItem.latest`, `lib/latest.ts`): "Latest: won
+- A programme card shows the team's latest result (`SiteLiveItem.latest`, `src/functions/latest.ts`): "Latest: won
   3 to 1 on 8 Nov", in the visitor's language with Latin digits, from the catalogue's three phrases.
 - A hub's free address (the `<slug>` one) forwards to the hub's main address once its own domain is live
-  (`PublicOrgHub.host`, a temporary redirect: `hubForwardTo` in `lib/seo.ts`).
-- Policy text: `lib/policy-text.ts` uses the server's expressions for the address, the link and the
+  (`PublicOrgHub.host`, a temporary redirect: `hubForwardTo` in `src/functions/seo.ts`).
+- Policy text: `src/functions/policy-text.ts` uses the server's expressions for the address, the link and the
   heading (`policySafeHref`, `policyRichProblems` in `@academorix/domain`; a test compares the two
   files); bold may hold a link; a link that leaves the site carries the external mark.
 - News posts draw the editor's italic, bulleted and numbered lists and quotes.
@@ -545,28 +545,28 @@ academy may reword in the Website editor).
 
 A revamped site can offer en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr, es, pt-BR, de and tr (owner's
 order; NOTES `LANGUAGES-15-SITES.md`). The platform's table is `SITE_LOCALE_INFO` in
-`@academorix/domain` (`site-locales.ts`); the sites app reads it through `lib/locales.ts` (type-only
+`@academorix/domain` (`site-locales.ts`); the sites app reads it through `src/functions/locales.ts` (type-only
 imports, so the pure libraries and tests load it) and `locale-codes.mjs` (plain JS, for `next.config.mjs`
-and `security-headers.mjs`); `scripts/site-languages.test.mjs` compares the three line by line.
+and `security-headers.mjs`); `scripts/__tests__/site-languages.test.mjs` compares the three line by line.
 
 - **Routes.** English (the default) unprefixed, every other language under its exact code: `/hi`, `/ur`,
   `/zh-Hans`, `/pt-BR` … (`localeFor`). Another case of a code (`/zh-hans`, `/PT-BR`) is a permanent
   redirect (308, query kept) to the exact code: the Worker entry answers it first for every path
-  (`canonicalLocaleRedirect`, lib/edge-request.ts), and the page route does the same under `next dev`. The language list is the document's enabled
+  (`canonicalLocaleRedirect`, src/functions/edge-request.ts), and the page route does the same under `next dev`. The language list is the document's enabled
   languages (`pageLocales`, `localeEnabled`); a **classic** site keeps en, ar and ru, serves no other
   prefix and does not change. hreflang, the sitemap, the language links, the preview and the widget
   frames (`/~embed/…`, `/embed/<code>/…`) and the Worker's edge paths all read the same list.
 - **Switcher.** Two languages: the header's link to the other language. Three or more: the menu
-  (`components/site/lang-menu.tsx`, sheet `public/v3/generated/lang.css`) in the header (8 px below its
+  (`src/components/site/lang-menu.tsx`, sheet `public/v3/generated/lang.css`) in the header (8 px below its
   button, end-aligned). The footer and the phone menu list up to four side by side and open the menu above
   that (the footer's opens upward, the phone menu's is a row that opens in place). Each language is written in its own script,
   the visited one carries a check and the strong weight, never a flag.
 - **Direction.** `dir` and `lang` on `<html>` and `<body>` from the language: rtl for ar, ur, fa. Mirroring
   follows `dir`; money and times stay left to right inside right-to-left text (`st-ltr`, `isRtl`).
-- **Digits, dates, plurals.** Latin digits in all fifteen: `intl(locale)` (lib/intl.ts) gives the Intl tag
+- **Digits, dates, plurals.** Latin digits in all fifteen: `intl(locale)` (src/functions/intl.ts) gives the Intl tag
   with `-u-nu-latn` (Persian also `-u-ca-gregory`); English keeps en-GB order. "From … to …" and the
-  list comma are per language in `lib/locales.ts`. Plural phrases read the language's CLDR category
-  (`plural()` in lib/words.ts; ar zero to many, ru one few many, fr es pt-BR one many other, zh-Hans
+  list comma are per language in `src/functions/locales.ts`. Plural phrases read the language's CLDR category
+  (`plural()` in src/functions/words.ts; ar zero to many, ru one few many, fr es pt-BR one many other, zh-Hans
   other); a category the catalogue has no text for reads `other`; a language with no phrase at all reads
   English (`wordsFor`).
 - **Fonts (self-hosted, OFL, licences beside the files).** site.css keeps Barlow, Barlow Condensed (Latin),

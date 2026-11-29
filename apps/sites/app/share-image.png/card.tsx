@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-import { SHARE_CARD_SIZE } from "@/lib/seo";
+import { SHARE_CARD_SIZE } from "@/src/functions/seo";
 
 import { hasArabic, rtlWords } from "./arabic-shape";
 import { SHARE_FONT_BASE64 } from "./fonts.embedded";

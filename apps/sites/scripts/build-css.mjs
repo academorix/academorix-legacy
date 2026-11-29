@@ -30,7 +30,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const srcDir = join(root, "styles", "v3");
+const srcDir = join(root, "src", "styles", "v3");
 const themingDir = join(root, "..", "..", "packages", "figentra", "theming");
 const outFile = join(root, "public", "v3", "site.css");
 
@@ -175,8 +175,10 @@ export const DYNAMIC =
 /** Where the site's markup is written: every word there may be a class. */
 const CODE = [
   join(root, "app"),
-  join(root, "components"),
-  join(root, "lib"),
+  join(root, "src", "components"),
+  join(root, "src", "functions"),
+  join(root, "src", "constants"),
+  join(root, "src", "types"),
   join(root, "public"),
   join(root, "..", "..", "packages", "academorix", "brand", "illustrations.ts"),
   join(root, "..", "..", "packages", "academorix", "brand", "avatars.ts"),
@@ -211,7 +213,7 @@ export function codeWords(paths = CODE) {
 /**
  * Brand-kit classes whose names are ordinary words the code uses for something else (`small` a
  * prop, `grid` a variable, `num` a field): no page draws them as a class, so their rules never
- * ship. A page that starts to draw one takes it off this list (the test in scripts/site-v2.test.mjs
+ * ship. A page that starts to draw one takes it off this list (the test in scripts/__tests__/site-v2.test.mjs
  * fails when a component writes one of them as a class).
  */
 export const NOT_DRAWN = new Set([

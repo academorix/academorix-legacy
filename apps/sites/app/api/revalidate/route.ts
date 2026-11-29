@@ -1,7 +1,7 @@
 /**
  * Purge target for a website publish (ADR-0021, row 15.22): marketing's `publishSite` posts the
  * academy's hosts here, and each host's cached `sites/resolve` answer (tag `site:<host>`,
- * lib/site.ts) is expired at once, so the next visit shows the published site.
+ * src/functions/site.ts) is expired at once, so the next visit shows the published site.
  *
  *   POST /api/revalidate   Authorization: Bearer <SITES_REVALIDATE_TOKEN>   { "hosts": ["…"] }
  *                                                                        or { "words": true }  (the catalogue was published: every host)
@@ -12,16 +12,22 @@
  * hosts only; a purge can never change what a host shows, only make it ask the API again.
  *
  * After the answer (SEO-T14): each primary host's indexable pages are sent to IndexNow, so Bing
- * and Yandex recrawl the published site at once (lib/indexnow.ts). Production only, best effort,
+ * and Yandex recrawl the published site at once (src/functions/indexnow.ts). Production only, best effort,
  * never slows or fails the purge; nothing is logged (this app never logs).
  */
 import { revalidateTag } from "next/cache";
 import { after, type NextRequest, NextResponse } from "next/server";
 
-import { indexNowSubmission } from "@/lib/indexnow";
-import { bearerMatches, hostsFrom, siteTag, wantsWords, WORDS_TAG } from "@/lib/revalidate";
-import { sitemapEntries } from "@/lib/seo";
-import { forgetSite, getSite, siteIndexable } from "@/lib/site";
+import { indexNowSubmission } from "@/src/functions/indexnow";
+import {
+  bearerMatches,
+  hostsFrom,
+  siteTag,
+  wantsWords,
+  WORDS_TAG,
+} from "@/src/functions/revalidate";
+import { sitemapEntries } from "@/src/functions/seo";
+import { forgetSite, getSite, siteIndexable } from "@/src/functions/site";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -79,9 +85,9 @@ export async function POST(req: NextRequest) {
   if (wantsWords(body)) revalidateTag(WORDS_TAG, { expire: 0 });
   // `expire: 0`: a publish is shown on the very next visit, not after one more stale render. The
   // kept outage copy goes too: a visibility change purges its hosts, and a site switched away from
-  // live must never be drawn from its old public copy. Here at once (lib/site.ts `forgetSite`);
+  // live must never be drawn from its old public copy. Here at once (src/functions/site.ts `forgetSite`);
   // in every other isolate because the expired tag also renews the host's shared stamp, which no
-  // copy kept before it matches (lib/outage-copy.ts).
+  // copy kept before it matches (src/constants/outage-copy.ts).
   for (const host of hosts) {
     revalidateTag(siteTag(host), { expire: 0 });
     forgetSite(host);

@@ -7,7 +7,7 @@
  *
  * Nothing the visitor sent is passed on: no cookie (the Worker entry has dropped it already), no
  * authorization, no referrer, no forwarded host; only a password-mode site's access value, which the
- * Worker took from the site's own cookie (lib/site-access.ts) and the API checks (an unlocked
+ * Worker took from the site's own cookie (src/functions/site-access.ts) and the API checks (an unlocked
  * visitor's picture comes back with no audience, so it is never cached for anyone else). The API gets the host, the key, the width, and
  * the visitor's address with the Worker's proof (its rate limit); the bucket gets a bare GET.
  * Cached at the CDN for five minutes only when the API said the picture is public; every miss is
@@ -26,10 +26,10 @@ import {
   imageApiUrl,
   imageResponseHeaders,
   parseImageRequest,
-} from "@/lib/site-image";
-import { capBytes } from "@/lib/site-download";
-import { SITE_ACCESS_HEADER, siteAccessHeaders } from "@/lib/site-access";
-import { normalizeHost } from "@/lib/site-url";
+} from "@/src/functions/site-image";
+import { capBytes } from "@/src/functions/site-download";
+import { SITE_ACCESS_HEADER, siteAccessHeaders } from "@/src/functions/site-access";
+import { normalizeHost } from "@/src/functions/site-url";
 
 export const dynamic = "force-dynamic";
 

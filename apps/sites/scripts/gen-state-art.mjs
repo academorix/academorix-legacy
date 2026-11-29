@@ -2,12 +2,12 @@
 /**
  * The brand drawings of the Worker's own pages (docs/standards/ui.md, "Full-page states always carry a
  * brand illustration"): the outage page and the no-site page are answered by the Worker entry,
- * where React does not run and the libraries stay import-free (lib/state-page.ts). Their drawings are
+ * where React does not run and the libraries stay import-free (src/functions/state-page.ts). Their drawings are
  * the brand set's own markup (`illustrationSvg` of `@academorix/brand/illustrations`), painted with the
  * `--illustration-*` variables, left to right and mirrored, written here into outage/art.json with the
  * set's light and dark colours. Nothing is drawn by hand: a change to the set changes this file.
  * Inline in an HTML page the SVG namespace is implied, so the drawings carry no `xmlns`: a Worker
- * page names no address but its own links (lib/no-site.ts links to academorix.com only).
+ * page names no address but its own links (src/functions/no-site.ts links to academorix.com only).
  *
  *   node --conditions=academorix-source scripts/gen-state-art.mjs           write outage/art.json
  *   node --conditions=academorix-source scripts/gen-state-art.mjs --check   fail when it is stale (lint)

@@ -347,6 +347,11 @@
           "file": "apps/ops/src/functions/__tests__/passkey-cancel.test.ts",
           "from": "read(`../../../../packages/figentra/i18n/locales/${lang}.json`)",
           "to": "read(`../../../../../packages/figentra/i18n/locales/${lang}.json`)"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "from": "states: [{ name: \"StatePage\", prop: \"illustration\", def: \"src/components/state-page.tsx\" }],",
+          "to": "states: [\n      { name: \"StatePage\", prop: \"illustration\", def: \"src/components/state-page/state-page.tsx\" },\n    ],"
         }
       ]
     },
@@ -408,6 +413,286 @@
           "file": "apps/oversight/scripts/check-console-rules.mjs",
           "from": "@heroui/react outside lib/notify,",
           "to": "@heroui/react outside components/notify,"
+        }
+      ]
+    },
+    "sites": {
+      "rules": [
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "styles/",
+          "kind": "styles"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/sites/package.json",
+          "from": "check rtl app components lib styles",
+          "to": "check rtl app src"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": "check pressables app components &&",
+          "to": "check pressables app src/components &&"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": "check illustrations app components lib &&",
+          "to": "check illustrations app src &&"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/people-avatars.test.mjs",
+          "from": "[...sources(\"app\"), ...sources(\"components\"), ...sources(\"lib\")]",
+          "to": "[...sources(\"app\"), ...sources(\"src\")]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-booking.test.mjs",
+          "from": "join(\"components\", \"site\",",
+          "to": "join(\"src\", \"components\", \"site\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "[\"app\", \"components\", \"lib\"].flatMap(walk)",
+          "to": "[\"app\", \"src\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "join(\"lib\", \"edge-request.ts\")",
+          "to": "join(\"src\", \"functions\", \"edge-request.ts\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-l10.test.mjs",
+          "from": "walk(\"components/site\")",
+          "to": "walk(\"src/components/site\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-live.test.mjs",
+          "from": "join(\"components\", \"site\",",
+          "to": "join(\"src\", \"components\", \"site\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "[\"app\", \"components\", \"lib\"].flatMap(walk)",
+          "to": "[\"app\", \"src\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "walk(\"components\").concat(walk(\"lib\"), walk(\"styles\"))",
+          "to": "walk(\"src\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "const words = [\"app\", \"components\", \"lib\"]",
+          "to": "const words = [\"app\", \"src\"]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "[\"components\", \"site\",",
+          "to": "[\"src\", \"components\", \"site\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "[\"app\", \"components\", \"lib\"].flatMap(walk)",
+          "to": "[\"app\", \"src\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "existsSync(join(SITES, \"lib\", \"v2-labels.ts\"))",
+          "to": "existsSync(join(SITES, \"src\", \"functions\", \"v2-labels.ts\"))"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "existsSync(join(SITES, \"lib\", \"strings\"))",
+          "to": "existsSync(join(SITES, \"src\", \"functions\", \"strings\"))"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-seo.test.mjs",
+          "from": "for (const dir of [\"app\", \"lib\", \"components\"])",
+          "to": "for (const dir of [\"app\", \"src\"])"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "rel = \"components/site/x.tsx\"",
+          "to": "rel = \"src/components/site/x.tsx\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "for (const dir of [\"app\", \"components\"])",
+          "to": "for (const dir of [\"app\", \"src/components\"])"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "join(\"components\", \"site\", \"frame.tsx\")",
+          "to": "join(\"src\", \"components\", \"site\", \"frame.tsx\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "all(join(\"styles\", \"v3\"))",
+          "to": "all(join(\"src\", \"styles\", \"v3\"))"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "walk(join(\"components\", \"site\"))",
+          "to": "walk(join(\"src\", \"components\", \"site\"))"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "rel = \"components/site/x.tsx\"",
+          "to": "rel = \"src/components/site/x.tsx\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "[\"app\", \"components\"].flatMap(walk)",
+          "to": "[\"app\", \"src/components\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3i.test.mjs",
+          "from": "[\"components\", \"app\"].flatMap(walk)",
+          "to": "[\"src/components\", \"app\"].flatMap(walk)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "for (const folder of [\"app\", \"components\"])",
+          "to": "for (const folder of [\"app\", \"src/components\"])"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "\"lib/v2-labels.ts\", \"lib/strings\"]",
+          "to": "\"src/functions/v2-labels.ts\",\n    \"src/functions/strings\",\n  ]"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "const src = [\"app\", \"components\"]",
+          "to": "const src = [\"app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/sites/scripts/build-css.mjs",
+          "from": "  join(root, \"src\", \"components\"),\n  join(root, \"lib\"),\n",
+          "to": "  join(root, \"src\", \"components\"),\n  join(root, \"src\", \"functions\"),\n  join(root, \"src\", \"constants\"),\n  join(root, \"src\", \"types\"),\n"
+        },
+        {
+          "file": "apps/sites/scripts/check-no-copy.mjs",
+          "from": "const FOLDERS = [\"app\", \"components\"];",
+          "to": "const FOLDERS = [\"app\", \"src/components\"];"
+        },
+        {
+          "file": "apps/sites/scripts/check-owner-ui.mjs",
+          "from": "const FOLDERS = [\"app\", \"components\"];",
+          "to": "const FOLDERS = [\"app\", \"src/components\"];"
+        },
+        {
+          "file": "apps/sites/scripts/check-owner-ui.mjs",
+          "from": "rel.startsWith(\"components/site/widgets/\")",
+          "to": "rel.startsWith(\"src/components/site/widgets/\")"
+        },
+        {
+          "file": "apps/sites/scripts/check-owner-ui.mjs",
+          "from": "the widget frames (components/site/widgets:",
+          "to": "the widget frames (src/components/site/widgets:"
+        },
+        {
+          "file": "apps/sites/scripts/check-states.mjs",
+          "from": "\"styles/v3: the sheet-wide",
+          "to": "\"src/styles/v3: the sheet-wide"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "/import \"@/src/styles/fonts.csscss\";/",
+          "to": "/import \"@\\/src\\/styles\\/fonts\\.css\";/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "for (const file of [\"worker-smoke.mjs\", \"site-v2.test.mjs\"])",
+          "to": "for (const file of [\"worker-smoke.mjs\", \"__tests__/site-v2.test.mjs\"])"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "/import \\{ V3_STYLESHEET_GZIP_BUDGET \\} from \"\\.\\/budgets\\.mjs\";/,",
+          "to": "/import \\{ V3_STYLESHEET_GZIP_BUDGET \\} from \"\\.\\.?\\/budgets\\.mjs\";/,"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-ld.test.mjs",
+          "from": "emittedTypes([\"../lib\", \"../app\"], import.meta.url)",
+          "to": "emittedTypes(\n    [\"../../src/functions\", \"../../src/constants\", \"../../src/types\", \"../../app\"],\n    import.meta.url,\n  )"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "from": "    dirs: [\"app\", \"components\", \"lib\"],\n    renderers: [\"Illustration\"],",
+          "to": "    dirs: [\"app\", \"src\"],\n    renderers: [\"Illustration\"],"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "from": "calls: [{ name: \"statePageHtml\", key: \"art\", def: \"lib/state-page.ts\" }],",
+          "to": "calls: [{ name: \"statePageHtml\", key: \"art\", def: \"src/functions/state-page.ts\" }],"
+        },
+        {
+          "file": "packages/academorix/cli/src/commands/check/pressables.command.mjs",
+          "from": "\"apps/sites/components\",",
+          "to": "\"apps/sites/src/components\","
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "    \"apps/sites/components\",\n  ].map((d) => join(repo, d));",
+          "to": "    \"apps/sites/src/components\",\n  ].map((d) => join(repo, d));"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-illustrations.test.mjs",
+          "from": "    \"apps/sites/components\",\n    \"apps/sites/lib\",\n",
+          "to": "    \"apps/sites/src\",\n"
+        },
+        {
+          "file": "apps/console/scripts/website-matrix.test.mjs",
+          "from": "const SECTIONS = \"apps/sites/components/site/sections/\";",
+          "to": "const SECTIONS = \"apps/sites/src/components/site/sections/\";"
+        },
+        {
+          "file": "apps/e2e/support/sites-revamp/hardcoded-sweep.mjs",
+          "from": "  \"apps/sites/components\",\n  \"apps/sites/lib\",\n",
+          "to": "  \"apps/sites/src\",\n"
+        },
+        {
+          "file": "apps/e2e/support/sites-revamp/matrix.ts",
+          "from": "a file of `apps/sites/components/site/sections/`.",
+          "to": "a file of `apps/sites/src/components/site/sections/`."
+        },
+        {
+          "file": "apps/landing/scripts/data-location-copy.test.mjs",
+          "from": "  \"apps/sites/components\",\n  \"apps/sites/lib\",\n",
+          "to": "  \"apps/sites/src\",\n"
+        },
+        {
+          "file": ".oxfmtrc.jsonc",
+          "from": "apps/sites/scripts/build-css.mjs from apps/sites/styles/v3",
+          "to": "apps/sites/scripts/build-css.mjs from apps/sites/src/styles/v3"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "join(root, \"apps/sites/components/site\")",
+          "to": "join(root, \"apps/sites/src/components/site\")"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "join(root, \"apps/sites/components\")], {",
+          "to": "join(root, \"apps/sites/src/components\")], {"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "/apps\\/sites\\/components\\/site\\/sections\\/contact\\.tsx: 1 anchor site/",
+          "to": "/apps\\/sites\\/src\\/components\\/site\\/sections\\/contact\\.tsx: 1 anchor site/"
         }
       ]
     }

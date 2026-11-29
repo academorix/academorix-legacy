@@ -52,7 +52,9 @@ export const APPS = {
     alias: "src",
     dirs: ["src"],
     renderers: ["SpotIllustration"],
-    states: [{ name: "StatePage", prop: "illustration", def: "src/components/state-page.tsx" }],
+    states: [
+      { name: "StatePage", prop: "illustration", def: "src/components/state-page/state-page.tsx" },
+    ],
     calls: [],
   },
   mobile: {
@@ -77,10 +79,10 @@ export const APPS = {
   sites: {
     root: "apps/sites",
     alias: "",
-    dirs: ["app", "components", "lib"],
+    dirs: ["app", "src"],
     renderers: ["Illustration"],
     states: [],
-    calls: [{ name: "statePageHtml", key: "art", def: "lib/state-page.ts" }],
+    calls: [{ name: "statePageHtml", key: "art", def: "src/functions/state-page.ts" }],
   },
 };
 

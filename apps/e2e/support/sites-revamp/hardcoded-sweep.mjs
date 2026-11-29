@@ -25,8 +25,7 @@ import ts from "typescript";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const AREAS = [
   "apps/sites/app",
-  "apps/sites/components",
-  "apps/sites/lib",
+  "apps/sites/src",
   "apps/console/src/components/website",
   "apps/console/src/routes/website",
   "apps/ops/src",

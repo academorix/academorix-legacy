@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { EmbedFrame } from "@/components/site/widgets/frame";
-import { widgetLive } from "@/components/site/widgets/data";
-import { siteQuery } from "@/components/site/ctx";
-import { embedOptions, isEmbedWidget, refererOrigin, widgetsOn } from "@/lib/embed";
-import { currentSite, requestHost } from "@/lib/site";
-import { httpsUrl, localeFor } from "@/lib/site-url";
-import { fill, wordsFor } from "@/lib/words";
+import { EmbedFrame } from "@/src/components/site/widgets/frame";
+import { widgetLive } from "@/src/components/site/widgets/data";
+import { siteQuery } from "@/src/components/site/ctx";
+import { embedOptions, isEmbedWidget, refererOrigin, widgetsOn } from "@/src/functions/embed";
+import { currentSite, requestHost } from "@/src/functions/site";
+import { httpsUrl, localeFor } from "@/src/functions/site-url";
+import { fill, wordsFor } from "@/src/functions/words";
 
 /*
  * One widget frame: `/~embed/<widget>`, optionally after a language prefix, rewritten here by

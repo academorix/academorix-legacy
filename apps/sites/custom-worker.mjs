@@ -1,27 +1,27 @@
 // The Worker entry of the academy sites (wrangler.jsonc `main`, every environment): OpenNext's
 // generated worker behind one edge step (ADR-0021 §4).
-//   in   the visitor's Cookie / Authorization are dropped before the app runs (lib/edge-request.ts)
+//   in   the visitor's Cookie / Authorization are dropped before the app runs (src/functions/edge-request.ts)
 //   out  no Set-Cookie; CSP, HSTS, nosniff on every answer; X-Robots-Tag: noindex outside
 //        production (security-headers.mjs); the form paths' CSP also allows the security
 //        check's script and frame (challenges.cloudflare.com), every other path keeps the policy
 //   503  a page the app could not draw (the API is unreachable and no copy is held) is answered with
-//        the outage page (lib/outage.ts), never an empty 500
+//        the outage page (src/functions/outage.ts), never an empty 500
 //   404  a page that isn't there is answered with the not-found view rendered on the server
 //        (Next alone sends an empty document for `notFound()` and draws it in the browser)
 //   nosite a host with no published academy site (unknown or unpublished: the view misses too) is
-//        answered with the neutral Academorix not-found page (lib/no-site.ts): 404, lang and dir
+//        answered with the neutral Academorix not-found page (src/functions/no-site.ts): 404, lang and dir
 //        set, light and dark, the same bytes for every such host, drawn as the Worker's state page
-//        with the brand set's `academy` drawing (lib/state-page.ts), never Next's bare 404
+//        with the brand set's `academy` drawing (src/functions/state-page.ts), never Next's bare 404
 //   preview  `/~preview/<token>/…` (the Website editor's draft, plan sites-builder §10) takes its
 //        own branch: the same edge rules and headers, then the R1 exception on a 200 only
-//        (lib/preview.ts); a miss is a plain 404.
+//        (src/functions/preview.ts); a miss is a plain 404.
 //   rsc    a soft navigation or prefetch of the App Router's client (`RSC: 1`, `?_rsc=`) is the page
-//        in another format and follows the page's rules (lib/edge-request.ts `asRscAnswer`): the full
+//        in another format and follows the page's rules (src/functions/edge-request.ts `asRscAnswer`): the full
 //        `Vary`, never shared (`private, no-store`), and a miss, redirect or outage is an empty HTML
 //        answer so the client loads the address itself (a hard navigation draws the 404 view or the
 //        outage page). The credentials are dropped like any request's.
 //   embed  `/~embed/<widget>` (the embeddable widgets, study 03) takes its own branch the same way:
-//        the edge rules and headers, then the embed exception on a 200 only (lib/embed.ts): framable
+//        the edge rules and headers, then the embed exception on a 200 only (src/functions/embed.ts): framable
 //        by the embedding page's one origin when it is on the publishable key's allowed sites (as
 //        the API answers them, remembered a minute per host and key), the console's origin (the
 //        set-up preview) or the local test page; unframable on any miss. A render with a key is
@@ -30,16 +30,16 @@
 //        booking button is counted by the `/~embed/go` route on its way to the academy's page.
 //        Every other path is answered as before.
 //   case   a language code written in another case (`/zh-hans`, `/PT-BR`) answers 308 to the exact
-//        code (lib/edge-request.ts `canonicalLocaleRedirect`), query kept, before anything else.
-//   access  `POST /~site-access` (a password-mode site's holding page, lib/site-access.ts) is answered
+//        code (src/functions/edge-request.ts `canonicalLocaleRedirect`), query kept, before anything else.
+//   access  `POST /~site-access` (a password-mode site's holding page, src/functions/site-access.ts) is answered
 //        here, never by the app: the password goes to the API, a right one sets the site's one access
 //        cookie (the only Set-Cookie an academy site sends) and goes back to the page. On every
 //        other request only that cookie's value travels on to the app, in an internal header the
 //        Worker sets itself; the API checks it on every read (the Worker decides nothing).
 //   body   every request body (any method but GET / HEAD, any content type: the forms' posts, the
 //        password form, the purge) is counted as it streams and refused with 413 past the cap
-//        (lib/edge-request.ts `withBodyCap`), a chunked body with no length included; the password
-//        form holds its own smaller cap (lib/site-access.ts).
+//        (src/functions/edge-request.ts `withBodyCap`), a chunked body with no length included; the password
+//        form holds its own smaller cap (src/functions/site-access.ts).
 // `.open-next/worker.js` is written by `opennextjs-cloudflare build`; scripts/check-worker-entry.mjs
 // fails the build when this file is not the entry.
 import openNext from "./.open-next/worker.js";
@@ -55,7 +55,7 @@ import {
   withSiteAccess,
   withoutCredentials,
   withoutSetCookie,
-} from "./lib/edge-request.ts";
+} from "./src/functions/edge-request.ts";
 import {
   accessCache,
   apiAccess,
@@ -67,11 +67,11 @@ import {
   refererOrigin,
   reportEmbedView,
   withEmbedHeaders,
-} from "./lib/embed.ts";
-import { noSiteResponse } from "./lib/no-site.ts";
-import { isPageRequest, outageResponse } from "./lib/outage.ts";
-import { isConsoleOrigin, isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
-import { handleSiteAccess, isSiteAccessPath } from "./lib/site-access.ts";
+} from "./src/functions/embed.ts";
+import { noSiteResponse } from "./src/functions/no-site.ts";
+import { isPageRequest, outageResponse } from "./src/functions/outage.ts";
+import { isConsoleOrigin, isPreviewPath, withPreviewHeaders } from "./src/functions/preview.ts";
+import { handleSiteAccess, isSiteAccessPath } from "./src/functions/site-access.ts";
 import { withResponseHeaders } from "./security-headers.mjs";
 
 // OpenNext's Durable Objects (queue, tag cache, purge) must be exported by the entry module.
@@ -96,7 +96,7 @@ export default {
         new URL(incoming.url).pathname,
       );
     // The request as the rest of this entry handles it: as it arrived, plus the site's own access
-    // value (a password-mode site, lib/site-access.ts) in the internal header the Worker alone sets.
+    // value (a password-mode site, src/functions/site-access.ts) in the internal header the Worker alone sets.
     // The Cookie itself still goes in `withoutCredentials` below, like every credential.
     const request = withSiteAccess(arrived);
     // One fetch for every path, always through the credential-stripping wrapper.
@@ -122,18 +122,18 @@ export default {
     }
     // The API can not be reached and nothing is held to draw the site with (cold cache): a page a
     // person asked for gets the outage page, a 503 with the catalogue's last good words or the
-    // minimal copy shipped in the build (lib/outage.ts), never an empty 500.
+    // minimal copy shipped in the build (src/functions/outage.ts), never an empty 500.
     if (res.status >= 500 && isPageRequest(request) && !isPreviewPath(path) && !isEmbedPath(path))
       res = outageResponse(request);
     // The editor's preview (R1): no not-found view (that would draw the published site; an unknown
-    // or ended token is a plain 404), then the exception headers on a 200 only (lib/preview.ts).
+    // or ended token is a plain 404), then the exception headers on a 200 only (src/functions/preview.ts).
     // The token is in the path only; nothing here logs it.
     if (isPreviewPath(path))
       return withPreviewHeaders(
         withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV, path),
         env.ACADEMORIX_APP_ENV,
       );
-    // A widget frame (lib/embed.ts): the same edge rules and headers, no not-found view (a widget
+    // A widget frame (src/functions/embed.ts): the same edge rules and headers, no not-found view (a widget
     // that is off or unknown is a plain 404), then the embed exception on a 200 only: framable by
     // the embedding page's one origin when the key's allowed sites, the console origin or
     // SITES_EMBED_FRAMING allow it, else `frame-ancestors 'none'` as today. The key is read
@@ -176,7 +176,7 @@ export default {
       if (view) {
         const drawn = await openNext.fetch(view, env, ctx).catch(() => null);
         // The view misses too: the host has no published site (unknown or unpublished alike, one
-        // uniform answer), so the neutral Academorix page (lib/no-site.ts), never Next's bare 404.
+        // uniform answer), so the neutral Academorix page (src/functions/no-site.ts), never Next's bare 404.
         // An outage (no answer or a 5xx) keeps the plain answer, as before.
         res = drawn?.status === 404 ? noSiteResponse(request) : asNotFound(res, drawn);
       } else if (

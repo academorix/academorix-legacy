@@ -1,14 +1,14 @@
-import { NotFoundView } from "@/components/not-found";
-import { AcademyNotFound } from "@/components/site/not-found";
-import { requestState } from "@/lib/request-state";
-import { currentSite } from "@/lib/site";
+import { NotFoundView } from "@/src/components/not-found/not-found";
+import { AcademyNotFound } from "@/src/components/site/not-found";
+import { requestState } from "@/src/functions/request-state";
+import { currentSite } from "@/src/functions/site";
 
 /**
  * An unknown path on a known academy site (`notFound()` in the page): still a 404, and Next
  * marks it `noindex`. Next draws this boundary in the browser; the deployed Worker replaces the
  * empty document with the same view rendered on the server (`NOT_FOUND_VIEW_PATH`).
  * (A host with no published site, unknown or unpublished, draws nothing here: the Worker answers it
- * with the neutral Academorix page, lib/no-site.ts.)
+ * with the neutral Academorix page, src/functions/no-site.ts.)
  */
 export default async function SiteNotFound() {
   const found = await currentSite();

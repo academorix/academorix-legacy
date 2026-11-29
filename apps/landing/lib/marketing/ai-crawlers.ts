@@ -4,7 +4,7 @@
  * AI crawlers are named on purpose and allowed: answer engines can only describe Academorix
  * correctly if they may read academorix.com. (A Cloudflare zone setting that blocks AI bots at
  * the edge overrides this file; the owner keeps the two in step.) Academy sites keep their own
- * copy of this list in apps/sites/lib/seo.ts, where it follows each academy's "don't index" switch.
+ * copy of this list in apps/sites/src/functions/seo.ts, where it follows each academy's "don't index" switch.
  */
 export const AI_CRAWLERS: readonly string[] = [
   "GPTBot",

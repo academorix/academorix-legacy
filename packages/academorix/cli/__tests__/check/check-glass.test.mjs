@@ -76,7 +76,7 @@ test("the glass utility, the scrim, a phone frame's iOS chrome and fallbacks pas
   );
   assert.deepEqual(
     found(
-      "apps/sites/styles/v3/app/80-app.css",
+      "apps/sites/src/styles/v3/app/80-app.css",
       `.fr-glass-tabbar { backdrop-filter: blur(14px) saturate(1.8); }`,
     ),
     [],

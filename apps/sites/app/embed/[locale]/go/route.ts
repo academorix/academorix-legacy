@@ -2,7 +2,7 @@
  * A press on a widget's booking button (`/~embed/go?to=&w=&key=&p=`, rewritten here by
  * next.config.mjs like every `/~embed/…` address): counted on the embedding site ("pressed Book a
  * place", EmbedUsage) and answered with a 302 to the academy's own page on this same host. Only a
- * path on this site is followed (lib/embed.ts `embedGoOf`), never another host. The count carries
+ * path on this site is followed (src/functions/embed.ts `embedGoOf`), never another host. The count carries
  * the site host, the key, the widget and the embedding origin: nothing about the visitor. Off (a
  * 404) unless SITES_WIDGETS=on, like the frames.
  */
@@ -10,8 +10,8 @@ import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 import type { NextRequest } from "next/server";
 
-import { edgeOf, embedGoOf, reportEmbedView, widgetsOn } from "@/lib/embed";
-import { normalizeHost } from "@/lib/site-url";
+import { edgeOf, embedGoOf, reportEmbedView, widgetsOn } from "@/src/functions/embed";
+import { normalizeHost } from "@/src/functions/site-url";
 
 export const dynamic = "force-dynamic";
 

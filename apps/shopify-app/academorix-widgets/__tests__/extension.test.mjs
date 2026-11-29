@@ -80,7 +80,7 @@ test("one block per widget kind, the same list as the platform and the WordPress
   const domain = read(join(repo, "packages/academorix/domain/src/site-widget-keys.ts"));
   const kinds = /SAVED_WIDGET_KINDS[^=]*=\s*\[([^\]]*)\]/.exec(domain)?.[1].match(/"([a-z-]+)"/g);
   assert.ok(kinds?.length, "the domain's widget list");
-  const sites = read(join(repo, "apps/sites/lib/embed.ts"));
+  const sites = read(join(repo, "apps/sites/src/functions/embed.ts"));
   const embed = /EMBED_WIDGETS = \[([^\]]*)\]/.exec(sites)?.[1].match(/"([a-z-]+)"/g);
   assert.deepEqual([...(embed ?? [])].sort(), [...kinds].sort());
   assert.deepEqual(

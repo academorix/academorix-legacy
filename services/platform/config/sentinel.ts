@@ -22,6 +22,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "AppleWalletTeamId",
   "AppleWalletWwdrCertificate",
   "AppStoreConnectApiKey",
+  "AssistantApprovalLinkKey",
   "BedrockApiKey",
   "BetterAuthApiKey",
   "BetterAuthSecret",

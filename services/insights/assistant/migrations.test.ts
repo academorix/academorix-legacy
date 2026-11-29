@@ -20,6 +20,7 @@ const TENANT_TABLES = [
   "assistant_workflow_runs",
   "assistant_connector_grants",
   "assistant_connector_switches",
+  "assistant_approval_sets",
   "assistant_saved_guides",
   "assistant_channel_providers",
   "assistant_channel_consents",

@@ -21,8 +21,9 @@ import type { DraftChecks } from "./checks";
  * story drafts (11_story_drafts.up.sql), the academy's chat channel providers
  * (17_channel_providers.up.sql), channel consent records and channel links
  * (18_channel_consents.up.sql), approvals for writes outside assistants ask for
- * (23_outside_approvals.up.sql) and the platform tours Ops manages (15_platform_guides.up.sql;
- * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts).
+ * (23_outside_approvals.up.sql), the platform tours Ops manages (15_platform_guides.up.sql;
+ * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts) and the
+ * approval controls of writes previewed in chat apps (19_approval_sets.up.sql).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -222,6 +223,42 @@ export const AssistantConnectorGrantRow = defineEntity({
     expiresAt: ts(),
     lastUsedAt: ts().nullable(),
     revokedAt: ts().nullable(),
+  },
+});
+
+/**
+ * One write the assistant previewed in a chat app, with its three approval controls
+ * (19_approval_sets.up.sql, ACA-2724, approvals/store.ts): hashes only (each control's id, the
+ * confirmation token, the channel and sender); the preview only while the set is open.
+ */
+export const AssistantApprovalSetRow = defineEntity({
+  name: "AssistantApprovalSetRow",
+  tableName: "assistant_approval_sets",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** whatsapp | telegram | apple | email */
+    channel: p.text(),
+    senderHash: p.text(),
+    turnId: p.text(),
+    toolCallId: p.text(),
+    tool: p.text(),
+    confirmationHash: p.text(),
+    approveHash: p.text(),
+    changeHash: p.text(),
+    cancelHash: p.text(),
+    locale: p.text(),
+    previewTitle: p.text().nullable(),
+    previewLines: p.array().columnType("text[]").nullable(),
+    previewAmountMinor: p.bigint("number").nullable(),
+    previewCurrency: p.text().nullable(),
+    createdAt: ts(),
+    expiresAt: ts(),
+    usedAt: ts().nullable(),
+    /** approved | change | cancelled, once used */
+    outcome: p.text().nullable(),
   },
 });
 
@@ -502,6 +539,7 @@ export const ENTITIES = [
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
   AssistantConnectorGrantRow,
+  AssistantApprovalSetRow,
   AssistantChannelProviderRow,
   AssistantChannelConsentRow,
   AssistantChannelLinkRow,

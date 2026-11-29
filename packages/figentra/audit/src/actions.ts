@@ -75,6 +75,8 @@ export type AuditTargetType =
   | "ai_outside_approval"
   // a member's switch for one assistant chat channel or the morning brief (id = the channel)
   | "ai_channel"
+  // a write the assistant previewed in a chat app, with its approval controls (id = the set)
+  | "ai_approval"
   // a member account (services/platform/identity): the id only, never the name or email
   | "user"
   | "setting"
@@ -291,6 +293,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ai_saved_guide: "Saved guide",
   ai_outside_approval: "Outside AI app approval",
   ai_channel: "AI chat channel",
+  ai_approval: "AI approval in a chat app",
   user: "Member",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
@@ -1397,6 +1400,28 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "user",
     "delete",
   ),
+  // A member pressed Approve, Change or Cancel under a write the assistant previewed in a chat app
+  // (WhatsApp, Telegram, Apple Messages, an email link), or a press was refused: the set's id, the
+  // tool, the channel and the outcome or reason only, never the preview (approvals/store.ts)
+  "assistant.approval_approved": a(
+    "AI change approved in a chat app",
+    "settings",
+    "ai_approval",
+    "transition",
+  ),
+  "assistant.approval_changed": a(
+    "AI change sent back to be changed",
+    "settings",
+    "ai_approval",
+    "transition",
+  ),
+  "assistant.approval_cancelled": a(
+    "AI change cancelled in a chat app",
+    "settings",
+    "ai_approval",
+    "transition",
+  ),
+  "assistant.approval_refused": a("AI approval button refused", "settings", "ai_approval", "view"),
   // The assistant saved an app guide for the member: app and step count only (guides.ts)
   "assistant.guide_saved": a("AI guide saved", "settings", "ai_saved_guide", "create"),
   // A write an outside assistant asked for and the person's approval of it (ACA-2723): ids, the

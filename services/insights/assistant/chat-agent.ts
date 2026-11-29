@@ -229,6 +229,21 @@ const save = (a: Caller, s: Saved) =>
 const forget = (a: Caller, turnId: string) =>
   agentTurns.delete(key(a, turnId)).catch(() => undefined);
 
+/**
+ * The pending approval of the person's own paused question (ACA-2724, approvals/store.ts): the
+ * confirmation token and the model's tool call, read server-side so a chat app's approval control
+ * can be checked against the preview it was drawn for. Never sent anywhere; null when the question
+ * is gone, expired, or waits on something else.
+ */
+export async function pendingApprovalOf(
+  a: Caller,
+  turnId: string,
+): Promise<{ token: string; toolCallId: string } | null> {
+  const saved = await load(a, turnId);
+  const p = saved?.state.pending;
+  return p?.kind === "approval" ? { token: p.token, toolCallId: p.toolCallId } : null;
+}
+
 const flagOn = async (a: Caller, k: string) =>
   (await config.capabilityFlag({ key: k }, { authData: a })).on;
 

@@ -9,6 +9,7 @@ import {
   AiFeedbackRow,
   AssistantChannelConsentRow,
   AssistantChannelLinkRow,
+  AssistantApprovalSetRow,
   AssistantConnectorGrantRow,
   AssistantSavedGuideRow,
   AssistantMessageRow,
@@ -28,8 +29,8 @@ import { getOrm } from "./orm";
  * conversations (threads and their messages), their AI drafts and the feedback on them,
  * feedback they gave, their scheduled-workflow opt-ins and run records, and the consents they
  * gave outside assistants (connector grants), their chat channel links and channel consent records
- * (ACA-2755), the approvals outside assistants asked them for (ACA-2723), and the match report
- * drafts they made that no coach
+ * (ACA-2755), the approvals outside assistants asked them for (ACA-2723), their approval controls in
+ * chat apps (ACA-2724), and the match report drafts they made that no coach
  * approved (an approved report is the academy's record families read; it keeps ids only for who
  * made and approved it, and goes with its own retention). Idempotent (a redelivery deletes
  * nothing).
@@ -43,6 +44,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
   workflows: number;
   connectors: number;
   channels: number;
+  approvals: number;
 }> {
   const orm = await getOrm();
   const tenants = await orm.em
@@ -58,6 +60,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
     workflows: 0,
     connectors: 0,
     channels: 0,
+    approvals: 0,
   };
   for (const t of tenants) {
     const tenantID = toPublicId("tenant", t.tenant_id);
@@ -79,6 +82,8 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         await em.nativeDelete(AssistantChannelConsentRow, { userId: msg.userId });
         // The approvals they were asked for by outside assistants (ACA-2723).
         await em.nativeDelete(AssistantOutsideApprovalRow, { userId: msg.userId });
+        // Their approval controls in chat apps (hashes and, while open, a preview).
+        out.approvals += await em.nativeDelete(AssistantApprovalSetRow, { userId: msg.userId });
         // Guides they saved stay with the academy (no personal data in them); their name goes.
         await em.nativeUpdate(
           AssistantSavedGuideRow,

@@ -1,4 +1,4 @@
-import { passkeyErrorName } from "@academorix/identity";
+import { isIdentityError, isPasskeyCancel, passkeyErrorName } from "@academorix/identity";
 import { Copy, FileArrowDown, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Checkbox, InputOTP, Label, REGEXP_ONLY_DIGITS } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -195,6 +195,9 @@ export function TwoStepSetup({
       } catch (err) {
         onEnrolling?.(false);
         const name = passkeyErrorName(err);
+        // A closed, cancelled or timed-out prompt is not an error: the choice stays on screen and
+        // nothing is said (ui.md 5g.8, the console's shared helper).
+        if (isIdentityError(err, "cancelled") || isPasskeyCancel(name)) return;
         const key = `auth.passkey.error.${name}`;
         const errorCode = field(err, "code");
         setError(

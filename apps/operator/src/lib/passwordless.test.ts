@@ -12,7 +12,6 @@ import {
   emailSignInProblem,
   enrolmentNotInvited,
   newVerifier,
-  passkeyProblem,
   PENDING_TTL_MS,
   readPending,
   requestProblemCopy,
@@ -91,15 +90,6 @@ test("a refusal says which line to show", () => {
   assert.equal(emailSignInProblem(new TypeError("fetch failed")), "network");
   assert.equal(emailSignInProblem(err("unknown")), "generic");
   assert.equal(emailSignInProblem(null), "generic");
-});
-
-test("a passkey that was not used is never a silent failure", () => {
-  assert.equal(passkeyProblem({ code: "cancelled" }, ""), "none_used");
-  assert.equal(passkeyProblem({}, "NotAllowedError"), "none_used");
-  assert.equal(passkeyProblem({}, "AbortError"), "none_used");
-  assert.equal(passkeyProblem({}, "NotSupportedError"), "unsupported");
-  assert.equal(passkeyProblem({ code: "network" }, ""), "network");
-  assert.equal(passkeyProblem({}, "UnknownError"), "generic");
 });
 
 test("an enrolment refused for want of an invite is recognised", () => {

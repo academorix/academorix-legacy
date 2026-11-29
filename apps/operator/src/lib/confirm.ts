@@ -8,14 +8,23 @@
 export interface FactorsLike {
   passkeys: number;
   totp: boolean;
+  /** Unused backup codes (ACA-2707: made with any second factor); null or absent: none counted. */
+  backupCodesRemaining?: number | null;
 }
 
-export type GatePlan = { kind: "confirm"; passkey: boolean; totp: boolean } | { kind: "enrol" };
+export type GatePlan =
+  | { kind: "confirm"; passkey: boolean; totp: boolean; backup: boolean }
+  | { kind: "enrol" };
 
+/**
+ * Backup codes are offered only beside a factor they back (the server never takes one alone), so
+ * "Use another way" lists them only for an account that has unused ones (ACA-2707).
+ */
 export function gatePlan(factors: FactorsLike): GatePlan {
   const passkey = factors.passkeys > 0;
   const totp = factors.totp === true;
-  return passkey || totp ? { kind: "confirm", passkey, totp } : { kind: "enrol" };
+  const backup = (passkey || totp) && (factors.backupCodesRemaining ?? 0) > 0;
+  return passkey || totp ? { kind: "confirm", passkey, totp, backup } : { kind: "enrol" };
 }
 
 /**

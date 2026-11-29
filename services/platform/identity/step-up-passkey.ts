@@ -5,19 +5,20 @@ import {
   type AuthenticatorTransportFuture,
 } from "@simplewebauthn/server";
 import { api, type Header } from "encore.dev/api";
+import { info } from "encore.dev/log";
 
 import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { hit } from "../../lib/rate-limit";
+import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { isTrustedHostname } from "./better-auth";
 import { idempotencyStore, passkeyStepUpChallenges, signupAttempts } from "./cache";
 import { db } from "./db";
 import type { NativePasskeyAssertionWire, PasskeyRequestOptionsWire } from "./passkey-sign-in";
 import { recordSecurityEvent } from "./security-events-store";
 import { recordLockEvent } from "./session-lock-events";
-import { passkeyOriginAllowed, reportedOrigin } from "./session-lock-rule";
+import { passkeyClientErrorOf, passkeyOriginAllowed, reportedOrigin } from "./session-lock-rule";
 import { STEP_UP_LIMIT, stampSecondFactor } from "./step-up";
 
 /*
@@ -215,5 +216,58 @@ export const passkeyStepUpVerify = api(
           return { confirmedAt };
         },
       );
+    }),
+);
+
+/** At most this many reports per member per 15 minutes reach the trail; the rest are dropped. */
+export const PASSKEY_REPORT_LIMIT = {
+  bucket: "step-up-passkey-report",
+  max: 20,
+  windowMs: 15 * 60_000,
+} as const satisfies RateLimitRule;
+
+/**
+ * `POST /identity/me/step-up/passkey/failed` — the page says a passkey ceremony failed in the
+ * browser and with which error name (ACA-2707: a ceremony that never reaches `verify` was invisible
+ * in the traces). Recorded as a `passkey.ceremony_failed` security event and an info log line with
+ * the name and the relying party id only. Changes nothing for the session and is not a failed
+ * step-up (it never counts against the step-up or code limits). Its own limit keeps the trail
+ * small; a report over it is dropped quietly.
+ */
+export const reportPasskeyFailure = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/step-up/passkey/failed",
+    tags: ["personal", "lock-open"],
+  },
+  async (req: {
+    idempotencyKey?: Header<"Idempotency-Key">;
+    /** The browser's error name (`DOMException.name`). */
+    code: string;
+  }): Promise<{ recorded: boolean }> =>
+    guard(async () => {
+      const a = caller();
+      if (a.actingFor) return { recorded: false };
+      const code = passkeyClientErrorOf(req.code);
+      const allowed = await hit(signupAttempts, PASSKEY_REPORT_LIMIT, a.userID).then(
+        () => true,
+        () => false,
+      );
+      if (!allowed) return { recorded: false };
+      const rpId = envConfig().passkeyRpId;
+      info("passkey step-up: the browser ceremony failed", {
+        code,
+        rpId,
+        operator: a.operator === true,
+      });
+      await recordSecurityEvent({
+        action: "passkey.ceremony_failed",
+        actorId: a.userID,
+        realm: a.realm ?? null,
+        details: { code, rpId },
+      });
+      return { recorded: true };
     }),
 );

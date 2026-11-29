@@ -321,6 +321,23 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  reportPasskeyFailure: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up/passkey/failed",
+    impl: (c) => (input) => wire(c.enc.identity.reportPasskeyFailure({ code: input.code })),
+  },
+  // Operator recovery (ACA-2707): the requester's own side; the Ops side is in routes-support.ts.
+  myOperatorRecovery: {
+    service: "identity",
+    endpoint: "GET /identity/me/operator-recovery",
+    impl: (c) => () => wire(c.enc.identity.myOperatorRecovery()),
+  },
+  requestOperatorRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/me/operator-recovery",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.requestOperatorRecovery({ idempotencyKey: input.idempotencyKey })),
+  },
   saveMyProfile: {
     service: "identity",
     endpoint: "PATCH /identity/me/profile",

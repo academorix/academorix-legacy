@@ -142,3 +142,38 @@ export const REFUSED_WHILE_LOCKED: readonly string[] = [
 export function refusedWhileLocked(path: string | undefined): boolean {
   return path !== undefined && REFUSED_WHILE_LOCKED.includes(path);
 }
+
+/** Spelled out (Encore's parser and the page share the list). */
+export type PasskeyClientError =
+  | "NotAllowedError"
+  | "AbortError"
+  | "TimeoutError"
+  | "SecurityError"
+  | "InvalidStateError"
+  | "NotSupportedError"
+  | "NotFoundError"
+  | "ConstraintError"
+  | "UnknownError"
+  | "other";
+
+/**
+ * The browser's error names a passkey ceremony can end with (WebAuthn's DOMException names, plus
+ * "other" for anything else). Only the name is ever reported: never a message, a credential id, an
+ * origin the page did not choose, or anything about the person.
+ */
+export const PASSKEY_CLIENT_ERRORS: readonly PasskeyClientError[] = [
+  "NotAllowedError",
+  "AbortError",
+  "TimeoutError",
+  "SecurityError",
+  "InvalidStateError",
+  "NotSupportedError",
+  "NotFoundError",
+  "ConstraintError",
+  "UnknownError",
+  "other",
+];
+
+/** Pure: a reported name read back strictly (anything unknown is "other"). */
+export const passkeyClientErrorOf = (v: unknown): PasskeyClientError =>
+  PASSKEY_CLIENT_ERRORS.find((e) => e === v) ?? "other";

@@ -33,6 +33,7 @@ export function ConsoleLockScreen() {
     ? {
         passkey: security.data.passkeys > 0,
         totp: security.data.totp === true,
+        backup: (security.data.backupCodesRemaining ?? 0) > 0,
         passkeyUsable: passkeysUsableHere(),
         emailCode: security.data.passkeys === 0 && security.data.totp !== true,
       }

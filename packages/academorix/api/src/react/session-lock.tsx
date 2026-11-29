@@ -55,3 +55,14 @@ export const useConfirmSecondFactorWithPasskey = () =>
     (api, input: Parameters<typeof api.confirmSecondFactorWithPasskey>[0]) =>
       api.confirmSecondFactorWithPasskey(input),
   );
+
+/**
+ * Report a passkey ceremony that failed in the browser (`{ code }`: its error name only, ACA-2707).
+ * Fire and forget: no idempotency key (it changes nothing) and no cache to refresh.
+ */
+export const useReportPasskeyFailure = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { code: string }) => api.reportPasskeyFailure(input),
+  });
+};

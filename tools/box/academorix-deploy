@@ -20,6 +20,7 @@
 #   5. box-green ran on H: /work/state/box-green.log has "<H> DONE".
 #   6. (backend modes) the migration-order guard (ACA-2851) allows the roll: run just before the rollout, below
 #      (advisory: it warns and the roll goes on; blocking: a refusal stops it; the release's ci/migration-guard.json).
+# After a successful backend rollout the roll ledger writer (ACA-2851 r3) records it; see the end of this file.
 # The Encore OAuth client is read from Infisical at run time (CTO ruling 25 Nov 2026): encore-login (installed next to
 # this tool, /usr/local/lib/academorix-deploy/encore-login) logs in with the box deploy identity
 # (/etc/academorix-deploy/infisical.env, 0400 academorix-deploy) and hands ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET from
@@ -153,4 +154,26 @@ SHA="$SHA" APP="$APP" ENCORE_ENV="$ENCORE_ENV" API="$API" KEY="$KEY" ${runner[@]
     sleep 10
   done
   echo "rollout $rollout still running after 40 minutes" >&2; exit 1' 2>&1 | tee -a "$LOG"
-rc=${PIPESTATUS[0]}; log "ROLLOUT end $SHA rc=$rc"; exit $rc
+rc=${PIPESTATUS[0]}; log "ROLLOUT end $SHA rc=$rc"
+# Roll ledger (ACA-2851 r3, CTO 29 Nov 2026, FIG-88): only after Encore reported the roll succeeded (rc=0), the INSTALLED
+# writer (a fixed copy next to the guard) appends one record to this environment's ledger through POST
+# /internal/deploy/rolls, with the same DEPLOY_GUARD_TOKEN as the guard (deploy-guard-env; never the rollout's login).
+# The server takes it only while it serves $SHA, one record per Encore deploy. A writer that is not installed or does
+# not record is logged as LEDGER WARNING and changes nothing: the roll stands and this tool keeps the roll's exit code;
+# the guard judges the gap from git history. A failed roll (rc != 0) writes nothing.
+if [ "$rc" = 0 ]; then
+  LEDGER=/usr/local/lib/academorix-deploy/migration-roll-ledger.mjs
+  if [ ! -r "$LEDGER" ] || [ ! -r "${LEDGER%/*}/migration-order-lib.mjs" ] || [ ! -r "$GUARD" ] || [ ! -x "$GUARD_ENV" ]; then
+    log "LEDGER WARNING: not recorded, the writer is not installed ($LEDGER + migration-order-lib.mjs + $GUARD + $GUARD_ENV); the roll stands"
+  else
+    set +e
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$H" \
+      /usr/bin/env -u DEPLOY_IDENTITY -u DEPLOY_INFISICAL_PATH -u INFISICAL_API_URL PATH=/usr/local/bin:/usr/bin:/bin "$GUARD_ENV" "$INF_ENV" -- \
+      node "$LEDGER" --env "$ENCORE_ENV" --release "$SHA" --app "$APP" --git-dir "$H" --writer box 2>&1 | tee -a "$LOG"
+    lrc=${PIPESTATUS[0]}
+    set -e
+    if [ "$lrc" = 0 ]; then log "LEDGER OK $SHA -> $ENCORE_ENV"
+    else log "LEDGER WARNING: not recorded (rc=$lrc; reasons above); the roll stands; rerun the writer while $SHA serves"; fi
+  fi
+fi
+exit $rc

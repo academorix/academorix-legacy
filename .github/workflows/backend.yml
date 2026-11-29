@@ -717,6 +717,7 @@ jobs:
           DEPLOY_GUARD_BASE_URL: ${{ vars.DEPLOY_GUARD_BASE_URL }}
         run: node ci/scripts/migration-deploy-guard.mjs --env "$ENCORE_ENV" --release "$SHA" --app "$ENCORE_APP"
       - if: steps.guard.outputs.ok == 'true'
+        id: rollout
         name: Roll out ${{ inputs.sha || github.sha }} to Encore ${{ env.ENCORE_ENV }}
         env:
           SHA: ${{ inputs.sha || github.sha }}
@@ -775,6 +776,20 @@ jobs:
             sleep 10
           done
           echo "::error::Encore rollout $rollout still running after 40 minutes"; exit 1
+      # Roll ledger (ACA-2851 r3, CTO 29 Nov 2026, FIG-88): only after the roll-out step SUCCEEDED (Encore reported the
+      # roll done, or /health served the commit), append one record to this environment's ledger: the commit and, for
+      # every database, the migration files it carries (name + SHA-256). The server takes it only while it serves this
+      # commit and keeps one record per Encore deploy; the migration-order guard reads the ledger back as each database's
+      # applied set. A failed write leaves a gap the guard judges from git history: it is a warning, never a failed
+      # deploy (the roll stands). Same DEPLOY_GUARD_TOKEN as the guard, from this GitHub Environment.
+      - if: steps.guard.outputs.ok == 'true' && steps.rollout.outcome == 'success'
+        name: Record the roll in the migration ledger (warning only; the roll stands)
+        continue-on-error: true
+        env:
+          SHA: ${{ inputs.sha || github.sha }}
+          DEPLOY_GUARD_TOKEN: ${{ secrets.DEPLOY_GUARD_TOKEN }}
+          DEPLOY_GUARD_BASE_URL: ${{ vars.DEPLOY_GUARD_BASE_URL }}
+        run: node ci/scripts/migration-roll-ledger.mjs --env "$ENCORE_ENV" --release "$SHA" --app "$ENCORE_APP" --writer ci
       # Post-deploy smoke (ACA-8, docs/runbooks/incident.md §1): probe the API's Better Stack checks
       # (infra/platform/config/betterstack.json: /health, /health/deep, sign-in) once, the way the
       # monitors do, so a rollout that would turn them red fails here before it pages the on-call.

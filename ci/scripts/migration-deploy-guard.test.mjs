@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   baseUrlOf,
+  LEDGER_PATH,
   main,
   MIGRATIONS_PATH,
   MODE_FILE,
@@ -166,7 +167,11 @@ function answerFor(applied) {
   };
 }
 
-/** A fake fetch for /health and the migrations endpoint; records every call. */
+/** An empty roll ledger page (round 3): no record yet, so every database is judged as in round 2. */
+const EMPTY_LEDGER = { env: ENV, records: [], trees: {}, next: null };
+const ledgerUrl = (base = BASE) => `${base}${LEDGER_PATH}?after=0&limit=500`;
+
+/** A fake fetch for /health, the migrations endpoint and the (empty) roll ledger; records every call. */
 function fakeFetch({ revision, healthStatus = 200, applied, migrationsStatus = 200, body } = {}) {
   const calls = [];
   const fetch = async (url, init) => {
@@ -187,6 +192,8 @@ function fakeFetch({ revision, healthStatus = 200, applied, migrationsStatus = 2
         json: async () => (body === undefined ? answerFor(applied) : body),
       };
     }
+    if (url.includes(`${LEDGER_PATH}?`))
+      return { ok: true, status: 200, json: async () => EMPTY_LEDGER };
     throw new Error(`unexpected fetch ${url}`);
   };
   return { fetch, calls };
@@ -240,8 +247,9 @@ test("fine: a release adding migrations above every applied version may roll", a
   );
   assert.deepEqual(
     r.fetchCalls.map((c) => c.url),
-    [`${BASE}/health`, `${BASE}${MIGRATIONS_PATH}`],
+    [`${BASE}/health`, `${BASE}${MIGRATIONS_PATH}`, ledgerUrl()],
   );
+  assert.match(r.text, /ledger for staging-gcp: no record yet \(bootstrap/);
 });
 
 test("below applied: safety 15 under applied 19 REFUSES the roll in blocking mode, naming service, file and version", async () => {
@@ -632,8 +640,12 @@ test("the token goes only in X-Deploy-Guard-Token of the one GET to the endpoint
   const fx = fixture();
   const r = await guard(fx);
   assert.equal(r.code, 0, r.text);
-  const [health, migrations, ...rest] = r.fetchCalls;
+  const [health, migrations, rolls, ...rest] = r.fetchCalls;
   assert.deepEqual(rest, []);
+  assert.equal(rolls.url, ledgerUrl());
+  assert.equal(rolls.init.method, "GET");
+  assert.equal(rolls.init.redirect, "error");
+  assert.equal(rolls.init.headers[TOKEN_HEADER], FAKE_TOKEN);
   assert.equal(health.init.method, "GET");
   assert.equal(health.init.headers, undefined);
   assert.equal(migrations.url, `${BASE}${MIGRATIONS_PATH}`);
@@ -678,7 +690,11 @@ test("DEPLOY_GUARD_BASE_URL: an https origin replaces Encore's URL for both call
   assert.equal(r.code, 0, r.text);
   assert.deepEqual(
     r.fetchCalls.map((c) => c.url),
-    ["https://staging.api.example.com/health", `https://staging.api.example.com${MIGRATIONS_PATH}`],
+    [
+      "https://staging.api.example.com/health",
+      `https://staging.api.example.com${MIGRATIONS_PATH}`,
+      ledgerUrl("https://staging.api.example.com"),
+    ],
   );
   for (const bad of [
     "http://staging.api.example.com",
@@ -754,7 +770,9 @@ test("a deploy can never be fed the answers: --applied and --deployed-sha need -
   const fx = fixture();
   const fed = await guard(fx, { args: ["--applied", "/dev/null"] });
   assert.equal(fed.code, 2);
-  assert.match(fed.text, /--deployed-sha and --applied are for --dry-run only/);
+  assert.match(fed.text, /--deployed-sha, --applied and --ledger are for --dry-run only/);
+  const fedLedger = await guard(fx, { args: ["--ledger", "/dev/null"] });
+  assert.equal(fedLedger.code, 2, "a deploy can never be fed a ledger");
   const fedSha = await guard(fx, { args: ["--deployed-sha", fx.release] });
   assert.equal(fedSha.code, 2);
   const r = await main(["--env", "Staging GCP", "--release", "abc"], {});
@@ -804,13 +822,13 @@ function snapshot(dir) {
   return out.sort();
 }
 
-test("never writes: two GETs, read-only git, and no file touched", async () => {
+test("never writes: three GETs, read-only git, and no file touched", async () => {
   const fx = fixture(({ put }) => put("services/care/safety/migrations/20_next.up.sql"));
   const before = snapshot(fx.dir);
   const r = await guard(fx);
   assert.equal(r.code, 0, r.text);
   assert.deepEqual(snapshot(fx.dir), before);
-  assert.equal(r.fetchCalls.length, 2);
+  assert.equal(r.fetchCalls.length, 3);
   for (const f of r.fetchCalls) assert.equal(f.init.method, "GET");
   for (const g of r.gitCalls)
     assert.ok(["rev-parse", "ls-tree", "grep", "cat-file", "log"].includes(g), `git ${g}`);

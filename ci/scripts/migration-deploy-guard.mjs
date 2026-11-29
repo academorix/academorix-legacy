@@ -49,10 +49,21 @@
 //     git rev-parse in the checkout it runs from, and academorix-deploy (which passes its hub as --git-dir) reads the
 //     mode itself and treats any non-zero exit as a warning in advisory mode.
 //
+// THE ROLL LEDGER (round 3, CTO Idris 29 Nov 2026, FIG-88). A third GET, GET <base>/internal/deploy/rolls with the same
+// token, reads the environment's roll ledger: one record per successful roll, written by the deploy paths after the roll
+// (ci/scripts/migration-roll-ledger.mjs), holding for every database the files the rolled commit carries (name +
+// SHA-256) and the applied version the server read. Per database, versions above its FIRST recorded version are judged
+// from the ledger, at or below it from the git inference above (history older than the ledger); the output names that
+// boundary. Plus the hash rule: a release file at or below the highest applied is refused when the ledger holds its
+// number with another name or another SHA-256. A record proves a file ran only when its file list matches git at its
+// commit; otherwise it can only add refusals (migration-order-lib.mjs ledgerJudge). Before any record exists (the first
+// roll after r3 lands writes the first), or when the deployed build has no ledger route (404 from a build before r3),
+// every database is judged as in round 2, and the output says so.
+//
 // --dry-run (local use): the same reads and the same verdicts; it may also take the deployed revision
 // (--deployed-sha) and the applied versions (--applied, JSON {"<database>": <version> | [<versions>] | null}: one
-// number is what Encore records, a list is a whole applied set) by hand. Both are refused without --dry-run, so a
-// deploy can never be fed them.
+// number is what Encore records, a list is a whole applied set) and the ledger (--ledger, one GET answer as JSON) by
+// hand. All three are refused without --dry-run, so a deploy can never be fed them.
 //
 // Exit: 0 the roll may go (advisory: possibly with warnings), 1 REFUSE the roll (blocking, or a release commit git
 // does not have), 2 a wrong command line.
@@ -62,6 +73,7 @@ import { parseArgs } from "node:util";
 
 import {
   deployVerdict,
+  makeBlobHasher,
   makeGit,
   makeTreeReader,
   ranges,
@@ -69,8 +81,11 @@ import {
   revDatabases,
   revDeclarations,
   revInventory,
+  revLedgerDatabases,
   revMigrationHistory,
   serviceOf,
+  treeDigest,
+  upFiles,
 } from "./migration-order-lib.mjs";
 
 export const DEFAULT_APP = "academorix-xt52";
@@ -79,6 +94,14 @@ export const MODE_FILE = "ci/migration-guard.json";
 export const MODES = ["advisory", "blocking"];
 /** The endpoint's path and the header its token goes in. */
 export const MIGRATIONS_PATH = "/internal/deploy/migrations";
+/** The roll ledger's path (round 3); the same token and header. */
+export const LEDGER_PATH = "/internal/deploy/rolls";
+/** Records per ledger page asked for, and the most pages read (a longer ledger is a problem, never cut short). */
+export const LEDGER_PAGE = 500;
+export const LEDGER_MAX_PAGES = 400;
+const SHA256 = /^[0-9a-f]{64}$/;
+const UP_FILE = /^\d{1,15}_[A-Za-z0-9_.-]{1,200}\.up\.sql$/;
+const WRITERS = ["ci", "box", "hand"];
 export const TOKEN_HEADER = "X-Deploy-Guard-Token";
 const ENV_NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const SHA = /^[0-9a-f]{40}$/;
@@ -262,9 +285,150 @@ export function appliedFromJson(text) {
   return out;
 }
 
+function exactKeys(v, keys) {
+  return Object.keys(v).sort().join(",") === [...keys].sort().join(",");
+}
+
+/**
+ * One page of GET /internal/deploy/rolls, strictly: exactly `{ env, records, trees, next }`; every record exactly
+ * id, env, sha, deployId, writer, at, digest, databases (ids ascending, above `after`); every database entry exactly
+ * name, tree, files, applied, dirty, state; every tree named is present and its files hash to its digest. Throws on
+ * anything else, so a changed or foreign answer is never read as "no ledger".
+ * @returns {{ records: Array<object>, trees: Map<string, Array<{ file: string, sha256: string }>>, next: number | null }}
+ */
+export function parseLedgerPage(body, envName, after = 0) {
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    throw new Error("the ledger answer is not a JSON object");
+  if (!exactKeys(body, ["env", "records", "trees", "next"]))
+    throw new Error("the ledger answer is not exactly { env, records, trees, next }");
+  if (body.env !== envName) throw new Error(`the ledger answer is for another environment`);
+  if (!Array.isArray(body.records)) throw new Error("the ledger records are not a list");
+  if (!body.trees || typeof body.trees !== "object" || Array.isArray(body.trees))
+    throw new Error("the ledger trees are not an object");
+  const trees = new Map();
+  for (const [digest, list] of Object.entries(body.trees)) {
+    if (!SHA256.test(digest) || !Array.isArray(list)) throw new Error("a ledger tree is malformed");
+    const files = [];
+    for (const pair of list) {
+      if (
+        !Array.isArray(pair) ||
+        pair.length !== 2 ||
+        typeof pair[0] !== "string" ||
+        !UP_FILE.test(pair[0]) ||
+        typeof pair[1] !== "string" ||
+        !SHA256.test(pair[1])
+      )
+        throw new Error(`ledger tree ${digest.slice(0, 12)}: a file is malformed`);
+      files.push({ file: pair[0], sha256: pair[1] });
+    }
+    if (treeDigest(files) !== digest)
+      throw new Error(`ledger tree ${digest.slice(0, 12)}: its files do not hash to its digest`);
+    trees.set(digest, files);
+  }
+  const records = [];
+  let previous = after;
+  for (const r of body.records) {
+    if (!r || typeof r !== "object" || Array.isArray(r))
+      throw new Error("a ledger record is not an object");
+    if (!exactKeys(r, ["id", "env", "sha", "deployId", "writer", "at", "digest", "databases"]))
+      throw new Error("a ledger record has unexpected fields");
+    if (!Number.isSafeInteger(r.id) || r.id <= previous)
+      throw new Error("ledger record ids are not ascending");
+    previous = r.id;
+    if (r.env !== envName) throw new Error(`ledger record #${r.id} is for another environment`);
+    if (typeof r.sha !== "string" || !SHA.test(r.sha))
+      throw new Error(`ledger record #${r.id}: sha malformed`);
+    if (!WRITERS.includes(r.writer)) throw new Error(`ledger record #${r.id}: writer malformed`);
+    if (typeof r.at !== "string" || typeof r.deployId !== "string" || typeof r.digest !== "string")
+      throw new Error(`ledger record #${r.id}: at, deployId or digest malformed`);
+    if (!Array.isArray(r.databases)) throw new Error(`ledger record #${r.id}: databases malformed`);
+    const databases = new Map();
+    for (const d of r.databases) {
+      if (!d || typeof d !== "object" || Array.isArray(d))
+        throw new Error(`ledger record #${r.id}: a database entry is not an object`);
+      if (!exactKeys(d, ["name", "tree", "files", "applied", "dirty", "state"]))
+        throw new Error(`ledger record #${r.id}: a database entry has unexpected fields`);
+      if (typeof d.name !== "string" || !DB_NAME.test(d.name) || databases.has(d.name))
+        throw new Error(`ledger record #${r.id}: a database name is malformed or repeated`);
+      if (typeof d.tree !== "string" || !trees.has(d.tree))
+        throw new Error(`ledger record #${r.id} (${d.name}): its tree is not in the answer`);
+      if (trees.get(d.tree)?.length !== d.files)
+        throw new Error(`ledger record #${r.id} (${d.name}): its file count is not its tree's`);
+      if (d.applied !== null && (!Number.isSafeInteger(d.applied) || d.applied < 0))
+        throw new Error(`ledger record #${r.id} (${d.name}): applied malformed`);
+      if (typeof d.dirty !== "boolean" || (d.state !== "read" && d.state !== "unreadable"))
+        throw new Error(`ledger record #${r.id} (${d.name}): dirty or state malformed`);
+      databases.set(d.name, {
+        tree: d.tree,
+        files: d.files,
+        applied: d.applied,
+        dirty: d.dirty,
+        state: d.state,
+      });
+    }
+    records.push({ id: r.id, sha: r.sha, writer: r.writer, at: r.at, databases });
+  }
+  const last = records[records.length - 1];
+  if (body.next !== null && (!last || body.next !== last.id))
+    throw new Error("the ledger's next is not its last record");
+  return { records, trees, next: body.next };
+}
+
+/**
+ * The whole ledger of the environment, page by page, with the token in its header. `{ missing: true }` when the first
+ * page answers 404 (the caller has just been served by GET /internal/deploy/migrations with the same token, so the
+ * deployed build has no ledger route: a build from before round 3). Throws on anything else (never with the token).
+ */
+export async function fetchLedger(base, envName, token, fetchImpl = globalThis.fetch) {
+  const records = [];
+  const trees = new Map();
+  let after = 0;
+  for (let page = 0; page < LEDGER_MAX_PAGES; page++) {
+    const url = `${base}${LEDGER_PATH}?after=${after}&limit=${LEDGER_PAGE}`;
+    let failure = "";
+    const res = await fetchImpl(url, {
+      method: "GET",
+      redirect: "error",
+      headers: { [TOKEN_HEADER]: token, Accept: "application/json" },
+      signal: AbortSignal.timeout(60_000),
+    }).catch((e) => {
+      failure = scrub(e instanceof Error ? e.message : String(e), [token]);
+      return null;
+    });
+    if (res === null) throw new Error(failure || "the ledger request failed");
+    if (res.status === 404 && page === 0) return { missing: true, records, trees };
+    if (!res.ok) throw new Error(`${base}${LEDGER_PATH} answered HTTP ${res.status}`);
+    let body;
+    try {
+      body = await res.json();
+    } catch {
+      throw new Error(`${base}${LEDGER_PATH} did not answer JSON`);
+    }
+    const p = parseLedgerPage(body, envName, after);
+    for (const r of p.records) records.push(r);
+    for (const [k, v] of p.trees) trees.set(k, v);
+    if (p.next === null) return { missing: false, records, trees };
+    after = p.next;
+  }
+  throw new Error(`the ledger has more than ${LEDGER_MAX_PAGES} pages; read it in a dry run`);
+}
+
 /** One-line GitHub annotation text (no newlines, % escaped as Actions asks). */
 function annotation(text) {
   return text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+}
+
+/** The per-database boundary line: which versions the ledger judged and which git history did. */
+function ledgerText(summary, top) {
+  if (!summary) return "";
+  if (summary.ignored) return `; ledger not used (${summary.ignored}): git history`;
+  const b = summary.boundary;
+  const fromGit = b > 0 ? `1-${b} from git history (before the ledger)` : "none before the ledger";
+  const fromLedger = top > b ? `, ${b + 1 === top ? top : `${b + 1}-${top}`} from the ledger` : "";
+  const unrecorded = summary.unrecorded.length
+    ? ` (unrecorded ${ranges(summary.unrecorded)}: git history)`
+    : "";
+  return `; ledger since #${summary.firstId} ${summary.firstAt} (${summary.firstSha.slice(0, 10)}, applied ${b}): ${fromGit}${fromLedger}${unrecorded}`;
 }
 
 /**
@@ -290,6 +454,7 @@ export async function main(argv, deps = {}) {
         "dry-run": { type: "boolean", default: false },
         "deployed-sha": { type: "string" },
         applied: { type: "string" },
+        ledger: { type: "string" },
       },
     }));
   } catch (e) {
@@ -312,9 +477,14 @@ export async function main(argv, deps = {}) {
     say(`--app must be an Encore app id (got '${app}')`);
     return { code: 2, lines, mode: null };
   }
-  if (!dry && (values["deployed-sha"] !== undefined || values.applied !== undefined)) {
+  if (
+    !dry &&
+    (values["deployed-sha"] !== undefined ||
+      values.applied !== undefined ||
+      values.ledger !== undefined)
+  ) {
     say(
-      "--deployed-sha and --applied are for --dry-run only: a deploy reads both from the environment",
+      "--deployed-sha, --applied and --ledger are for --dry-run only: a deploy reads them from the environment",
     );
     return { code: 2, lines, mode: null };
   }
@@ -457,6 +627,35 @@ export async function main(argv, deps = {}) {
     }
   }
 
+  // 3b. The roll ledger (round 3): one or more GETs with the same token (or --ledger in a dry run). The deployed build
+  // answering 404 (a build from before round 3; the token was just accepted above) means no ledger: round 2 rules.
+  let ledger = null;
+  let ledgerWhy = "";
+  if (dry && values.ledger !== undefined) {
+    try {
+      const page = parseLedgerPage(JSON.parse(readFile(values.ledger)), envName);
+      if (page.next !== null) throw new Error("give the whole ledger in one answer (next: null)");
+      ledger = { records: page.records, trees: page.trees };
+    } catch (e) {
+      say(`--ledger: ${e instanceof Error ? e.message : String(e)}`);
+      return { code: 2, lines, mode };
+    }
+  } else if (dry && values.applied !== undefined) {
+    ledgerWhy = "none given (dry run with --applied; add --ledger to judge with one)";
+  } else {
+    try {
+      const got = await fetchLedger(base, envName, token, fetchImpl);
+      if (got.missing)
+        ledgerWhy = `the deployed build answers 404 on ${LEDGER_PATH} (a build from before the ledger)`;
+      else ledger = { records: got.records, trees: got.trees };
+    } catch (e) {
+      problems.push(
+        `cannot read the roll ledger from ${base}${LEDGER_PATH} (${scrub(e instanceof Error ? e.message : String(e), [token])})`,
+      );
+      return finish("");
+    }
+  }
+
   // 4. The history that proves the applied set below each database's highest: the first-parent line of the release
   // and of the deployed revision (read-only git log). A shallow clone cannot prove it: a problem like any other.
   let history;
@@ -475,7 +674,49 @@ export async function main(argv, deps = {}) {
     return finish("");
   }
 
-  // 5. The verdict: the release against each database's applied set, file by file.
+  // 5. The verdict: the release against each database's applied set, file by file (with the ledger when there is one).
+  const hasher = makeBlobHasher(git);
+  let releaseHashes = new Map();
+  const ledgerSha = new Map();
+  const verified = new Map();
+  /** "match" when a record's file list for `name` is exactly the commit's (git), "unknown" when git lacks the commit. */
+  const verifyRecord = (record, name) => {
+    const key = `${record.sha}:${name}`;
+    const hit = verified.get(key);
+    if (hit) return hit;
+    let out = "unknown";
+    try {
+      if (resolveCommit(git, record.sha) === record.sha) {
+        if (!ledgerSha.has(record.sha))
+          ledgerSha.set(record.sha, revLedgerDatabases(git, record.sha));
+        const mine = ledgerSha.get(record.sha).databases.find((d) => d.name === name);
+        const d = record.databases.get(name);
+        if (!mine || !d) out = "mismatch";
+        else {
+          const h = hasher(mine.files.map((f) => f.blob));
+          const files = mine.files.map((f) => ({ file: f.file, sha256: h.get(f.blob) ?? "" }));
+          out = treeDigest(files) === d.tree ? "match" : "mismatch";
+        }
+      }
+    } catch {
+      out = "unknown";
+    }
+    verified.set(key, out);
+    return out;
+  };
+  if (ledger && ledger.records.length > 0) {
+    try {
+      const blobs = [];
+      for (const db of rel.databases)
+        for (const e of upFiles(db.entries)) if (e.blob) blobs.push(e.blob);
+      releaseHashes = hasher(blobs);
+    } catch (e) {
+      problems.push(
+        `cannot hash the release's migration files: ${scrub(e instanceof Error ? e.message : String(e))}`,
+      );
+      return finish("");
+    }
+  }
   const v = deployVerdict({
     release: rel.databases,
     deployed: deployedInv,
@@ -483,7 +724,23 @@ export async function main(argv, deps = {}) {
     applied,
     history,
     treeOf: makeTreeReader(git),
+    ledger,
+    hashOf: (e) => (e.blob ? (releaseHashes.get(e.blob) ?? null) : null),
+    verifyRecord,
   });
+  if (ledger === null)
+    say(`${tag}ledger: ${ledgerWhy}; every database is judged from git history (round 2 rules)`);
+  else if (ledger.records.length === 0)
+    say(
+      `${tag}ledger for ${envName}: no record yet (bootstrap: the first successful roll after round 3 lands writes the first); every database is judged from git history (round 2 rules)`,
+    );
+  else {
+    const first = ledger.records[0];
+    const last = ledger.records[ledger.records.length - 1];
+    say(
+      `${tag}ledger for ${envName}: ${ledger.records.length} record(s), #${first.id} ${first.at} (${first.sha.slice(0, 10)}) to #${last.id} ${last.at} (${last.sha.slice(0, 10)}); per database, versions at or below its first recorded version are judged from git history (older than the ledger), versions above it from the ledger`,
+    );
+  }
   for (const db of rel.databases) {
     const a = applied.get(db.name);
     const set = v.sets.get(db.name);
@@ -492,7 +749,7 @@ export async function main(argv, deps = {}) {
       : a.state === "read"
         ? `applied ${a.version ?? "none"}${a.dirty ? " (dirty)" : ""}${
             set
-              ? `; release files in the applied set: ${ranges(set.applied) || "none"}${set.unapplied.length ? `; NOT applied: ${ranges(set.unapplied)}` : ""}`
+              ? `; release files in the applied set: ${ranges(set.applied) || "none"}${set.unapplied.length ? `; NOT applied: ${ranges(set.unapplied)}` : ""}${ledgerText(set.ledger, a.version)}`
               : ""
           }`
         : "unreadable";

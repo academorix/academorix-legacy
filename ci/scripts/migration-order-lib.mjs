@@ -9,6 +9,7 @@
 // Everything here is pure or reads git; nothing writes. A git reader is `git(args, { allowFail })` returning
 // `{ status, stdout }`; `makeGit` builds the real one (plain `git`, optionally `--git-dir`).
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { posix } from "node:path";
 
 /** A file Encore reads as a migration: `<number>_<name>.up.sql` (or `.down.sql`). */
@@ -410,12 +411,16 @@ export function deployVerdict({
   applied,
   history = null,
   treeOf = () => new Set(),
+  ledger = null,
+  hashOf = () => null,
+  verifyRecord = () => "unknown",
 }) {
   const refusals = [];
   const warnings = [];
   const notes = [];
   const sets = new Map();
   const usable = history && !history.shallow ? history : null;
+  const flagged = new Set();
   for (const db of release) {
     const service = serviceOf(db.dir);
     const top = highest(db.entries);
@@ -453,18 +458,42 @@ export function deployVerdict({
       Array.isArray(a.versions) && a.versions.length && a.versions.includes(a.version)
         ? a.versions
         : [a.version];
-    const set = appliedSet({
+    const inferred = appliedSet({
       entries: db.entries,
       deployedEntries: dep,
       recorded,
       history: usable ? (usable.events.get(db.dir) ?? []) : null,
       treeOf: (commit) => treeOf(commit, db.dir),
     });
+    const view = ledger
+      ? ledgerView({ records: ledger.records, trees: ledger.trees, name: db.name })
+      : null;
+    for (const n of view?.notes ?? []) notes.push(`${service}: ${n}`);
+    const set = ledgerJudge({
+      db: db.name,
+      entries: db.entries,
+      highest: a.version,
+      inferred,
+      view,
+      hashOf,
+      verify: (record) => verifyRecord(record, db.name),
+    });
+    for (const m of set.mismatches) {
+      const key = `${m.record.id}:${db.name}`;
+      if (flagged.has(key)) continue;
+      flagged.add(key);
+      refusals.push({
+        db: db.name,
+        service,
+        reason: `ledger record #${m.record.id} (${m.record.sha.slice(0, 10)}, ${m.record.at}) does not match git at that commit for ${db.name}: its file list is not the commit's, so it proves nothing ran (a record written by something other than the deploy path, or a writer fault)`,
+      });
+    }
     sets.set(db.name, {
       applied: set.applied.map((e) => e.number),
       unapplied: set.unapplied.map((u) => u.entry.number),
+      ...(set.summary ? { ledger: set.summary } : {}),
     });
-    let next = Math.max(a.version, top ?? 0) + 1;
+    let next = Math.max(a.version, top ?? 0, set.ledgerTop ?? 0) + 1;
     for (const u of set.unapplied) {
       refusals.push({
         db: db.name,
@@ -473,7 +502,11 @@ export function deployVerdict({
         number: u.entry.number,
         applied: a.version,
         nextFree: next,
-        reason: `${u.entry.file} (number ${u.entry.number}) is not in the applied set of ${db.name} (${u.why}) and is at or below the highest applied version ${a.version}: Encore would skip it`,
+        rule: u.rule,
+        reason:
+          u.rule === "ledger-conflict"
+            ? `${u.entry.file} (number ${u.entry.number}, sha256 ${u.sha256 ?? "unknown"}) is not the file the ledger holds as number ${u.entry.number} of ${db.name}: ${u.why}; at or below the highest applied version ${a.version}, Encore never runs number ${u.entry.number} again`
+            : `${u.entry.file} (number ${u.entry.number}) is not in the applied set of ${db.name} (${u.why}) and is at or below the highest applied version ${a.version}: Encore would skip it`,
       });
       next += 1;
     }
@@ -492,17 +525,289 @@ export function deployVerdict({
   return { ok: refusals.length === 0, refusals, warnings, notes, sets };
 }
 
+// ---- the roll ledger (ACA-2851 r3, CTO Idris 29 Nov 2026, FIG-88) ----------------------------------------------------
+//
+// After every successful roll a deploy path appends one record to the environment's ledger (POST
+// /internal/deploy/rolls, services/platform/config/deploy-ledger.ts): the commit that serves, and for every database the
+// migration files it carries (name + SHA-256) with the applied version the server read from that database when it
+// recorded. The guard reads the records (GET) and judges every release file numbered above a database's FIRST recorded
+// version from them; at or below it (history older than the ledger) the git first-parent inference above still decides.
+
+const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const sha256Hex = (text) => createHash("sha256").update(text, "utf8").digest("hex");
+
+/**
+ * One database's files → their digest: SHA-256 of `[["<file>", "<sha256>"], …]` sorted by file name (code points), as
+ * compact JSON. The server's `treeDigest` (deploy-ledger.ts) computes the same; both test suites pin one vector.
+ * @param {Array<{ file: string, sha256: string }>} files
+ */
+export function treeDigest(files) {
+  const sorted = [...files].sort((a, b) => byCodePoint(a.file, b.file));
+  return sha256Hex(JSON.stringify(sorted.map((f) => [f.file, f.sha256])));
+}
+
+/** A record's content digest as the writer sent it (the server's `contentDigest`): `[env, sha, writer, [[name, tree]]]`. */
+export function rollDigest(env, sha, writer, databases) {
+  const sorted = [...databases].sort((a, b) => byCodePoint(a.name, b.name));
+  return sha256Hex(JSON.stringify([env, sha, writer, sorted.map((d) => [d.name, d.tree])]));
+}
+
+/**
+ * Blob ids → SHA-256 of their contents (the exact bytes git stores), one `git cat-file --batch` for the blobs not seen
+ * before. Throws when git does not have one.
+ */
+export function makeBlobHasher(git) {
+  const cache = new Map();
+  return (blobs) => {
+    const want = [...new Set(blobs)].filter((b) => !cache.has(b));
+    if (want.length) {
+      const out = git(["cat-file", "--batch"], {
+        input: `${want.join("\n")}\n`,
+        buffer: true,
+      }).stdout;
+      let pos = 0;
+      for (const b of want) {
+        const nl = out.indexOf(0x0a, pos);
+        const header = nl < 0 ? "" : out.subarray(pos, nl).toString("utf8");
+        const m = /^([0-9a-f]{40,64}) blob (\d+)$/.exec(header);
+        if (!m || m[1] !== b)
+          throw new Error(`git cat-file: ${b.slice(0, 12)} is not a blob git has`);
+        const size = Number(m[2]);
+        cache.set(
+          b,
+          createHash("sha256")
+            .update(out.subarray(nl + 1, nl + 1 + size))
+            .digest("hex"),
+        );
+        pos = nl + 1 + size + 1;
+      }
+    }
+    return new Map(blobs.map((b) => [b, cache.get(b)]));
+  };
+}
+
+/**
+ * Every database `rev` declares, with its up migration files (name, number, blob): what a ledger record of `rev`
+ * holds. Problems: a declaration the reader cannot parse, a name declared twice.
+ */
+export function revLedgerDatabases(git, rev) {
+  const inv = revInventory(git, rev);
+  const problems = [];
+  const byName = new Map();
+  for (const d of revDeclarations(git, rev)) {
+    if (d.unparsed) {
+      problems.push(`${d.path}: a database declaration the ledger cannot read (${d.unparsed})`);
+      continue;
+    }
+    if (byName.has(d.name)) {
+      problems.push(`database name ${d.name} is declared twice`);
+      continue;
+    }
+    byName.set(d.name, {
+      name: d.name,
+      dir: d.dir,
+      files: upFiles(inv.get(d.dir)).map((e) => ({ file: e.file, number: e.number, blob: e.blob })),
+    });
+  }
+  const databases = [...byName.values()].sort((a, b) => byCodePoint(a.name, b.name));
+  return { databases, problems };
+}
+
+/** The number of an up migration file name, or null. */
+function numberOf(file) {
+  const m = MIGRATION_FILE.exec(file);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * The ledger's view of ONE database, from its records in ledger order:
+ *   - `boundary`: the applied version of the first record that read it (a database with no migration yet counts 0).
+ *     At or below it, history is older than the ledger (git inference decides); above it, the ledger;
+ *   - `intervals`: every version the database moved past after the boundary, as (from, to] ranges, each owned by the
+ *     record whose roll moved it: kind "roll" for the part the record's own files reach (Encore ran exactly that
+ *     record's files numbered in the range), kind "unrecorded" when the movement cannot be the record's own roll (it
+ *     went above the record's highest file, or a record in between could not read the database): something the
+ *     ledger did not record (a failed roll that migrated, a path that writes no record) moved it, and git decides;
+ *   - `entries`: number → every distinct (file, sha256) any record carried for this database (the hash rule);
+ *   - `last`: the applied version of the last record that read it.
+ * An applied version that goes DOWN between two records (the database was rebuilt) starts the view again there.
+ */
+export function ledgerView({ records, trees, name }) {
+  let boundary = null;
+  let first = null;
+  let h = null;
+  let pending = false;
+  let intervals = [];
+  let entries = new Map();
+  const notes = [];
+  const add = (record, files) => {
+    for (const f of files) {
+      const n = numberOf(f.file);
+      if (n === null) continue;
+      const list = entries.get(n) ?? [];
+      if (!list.some((e) => e.file === f.file && e.sha256 === f.sha256))
+        list.push({ file: f.file, sha256: f.sha256, number: n, record });
+      entries.set(n, list);
+    }
+  };
+  for (const record of records) {
+    const d = record.databases.get(name);
+    if (!d) continue;
+    const files = trees.get(d.tree) ?? [];
+    const stamped = d.state === "read" && !d.dirty;
+    const a = stamped ? (d.applied ?? 0) : null;
+    if (a !== null && h !== null && a < h) {
+      notes.push(
+        `ledger record #${record.id} read applied version ${a} after ${h} (the database was rebuilt?): the ledger for ${name} starts again there`,
+      );
+      boundary = null;
+      first = null;
+      h = null;
+      pending = false;
+      intervals = [];
+      entries = new Map();
+    }
+    add(record, files);
+    if (a === null) {
+      pending = true;
+      continue;
+    }
+    if (h === null) {
+      boundary = a;
+      first = record;
+      h = a;
+      pending = false;
+      continue;
+    }
+    if (a > h) {
+      const tops = files.map((f) => numberOf(f.file)).filter((n) => n !== null);
+      const top = tops.length ? Math.max(...tops) : -1;
+      if (pending) intervals.push({ from: h, to: a, kind: "unrecorded", record, files });
+      else {
+        if (top > h) intervals.push({ from: h, to: Math.min(a, top), kind: "roll", record, files });
+        if (a > Math.max(h, top))
+          intervals.push({ from: Math.max(h, top), to: a, kind: "unrecorded", record, files });
+      }
+      h = a;
+    }
+    pending = false;
+  }
+  return { boundary, first, last: h, pending, intervals, entries, notes };
+}
+
+/**
+ * The applied set of ONE database with the ledger (ACA-2851 r3): every release up file numbered at or below the highest
+ * applied version, judged in this order:
+ *   1. hash rule (N2): the ledger holds this number with another file name or another SHA-256 → NOT applied (Encore
+ *      ran at most one file per number, and once past it never runs that number again);
+ *   2. at or below the ledger's boundary (or no ledger for this database): the git inference (`inferred`, r2);
+ *   3. inside a "roll" range: the owning record has no file with this number → NOT applied (that roll moved past it
+ *      running nothing); the record has this exact file → applied, but ONLY when its file list matches git at the
+ *      record's commit (`verify` → "match"). A record git does not have ("unknown") or that does not match
+ *      ("mismatch", reported) proves nothing: git inference decides;
+ *   4. inside an "unrecorded" range or above the last record (the tail): git inference.
+ * So a record can only add refusals unless git confirms it: an extra record never lets an unapplied file pass.
+ */
+export function ledgerJudge({ db, entries, highest: top, inferred, view, hashOf, verify }) {
+  const applied = [];
+  const unapplied = [];
+  const mismatches = [];
+  const inferredApplied = new Set(inferred.applied);
+  const inferredWhy = new Map(inferred.unapplied.map((u) => [u.entry, u.why]));
+  const byInference = (e, how) => {
+    if (inferredApplied.has(e)) applied.push(e);
+    else unapplied.push({ entry: e, why: inferredWhy.get(e) ?? how, rule: "history" });
+  };
+  // A database rebuilt after the last record (applied below it) makes the ledger stale for it: not used at all.
+  const stale = view !== null && view.last !== null && top < view.last;
+  const known = view !== null && !stale ? view.entries : new Map();
+  const usable = view !== null && !stale && view.boundary !== null ? view : null;
+  let ledgerTop = null;
+  for (const n of known.keys()) ledgerTop = Math.max(ledgerTop ?? 0, n);
+  for (const e of upFiles(entries)) {
+    if (e.number > top) continue;
+    const sha256 = hashOf(e);
+    const others = (known.get(e.number) ?? []).filter(
+      (l) => l.file !== e.file || sha256 === null || l.sha256 !== sha256,
+    );
+    if (others.length) {
+      unapplied.push({
+        entry: e,
+        sha256,
+        rule: "ledger-conflict",
+        why: others
+          .map(
+            (l) =>
+              `the ledger holds ${l.file} (sha256 ${l.sha256}), rolled with ${l.record.sha.slice(0, 10)} (ledger #${l.record.id}, ${l.record.at})`,
+          )
+          .join("; "),
+      });
+      continue;
+    }
+    if (usable === null || e.number <= usable.boundary) {
+      byInference(e, "no ledger proof");
+      continue;
+    }
+    const iv = usable.intervals.find((i) => e.number > i.from && e.number <= i.to);
+    if (!iv || iv.kind !== "roll") {
+      byInference(e, "moved by a roll the ledger did not record");
+      continue;
+    }
+    if (!iv.files.some((f) => numberOf(f.file) === e.number)) {
+      unapplied.push({
+        entry: e,
+        rule: "ledger-skip",
+        why: `roll ${iv.record.sha.slice(0, 10)} (ledger #${iv.record.id}, ${iv.record.at}) moved ${db} from ${iv.from} to ${iv.to} without a file numbered ${e.number}, so Encore will never run one`,
+      });
+      continue;
+    }
+    const v = verify(iv.record);
+    if (v === "match") applied.push(e);
+    else {
+      if (v === "mismatch") mismatches.push({ record: iv.record });
+      byInference(e, "the ledger record is not confirmed by git");
+    }
+  }
+  let summary = null;
+  if (stale)
+    summary = {
+      ignored: `applied version ${top} is below the ledger's last ${view.last} (rebuilt after the last record?)`,
+    };
+  else if (usable !== null) {
+    const unrecorded = [];
+    for (const i of usable.intervals)
+      if (i.kind === "unrecorded") for (let n = i.from + 1; n <= i.to; n++) unrecorded.push(n);
+    for (let n = usable.last + 1; n <= top; n++) unrecorded.push(n);
+    summary = {
+      boundary: usable.boundary,
+      firstId: usable.first.id,
+      firstSha: usable.first.sha,
+      firstAt: usable.first.at,
+      last: usable.last,
+      unrecorded,
+    };
+  }
+  return { highest: top, applied, unapplied, mismatches, ledgerTop, summary };
+}
+
 /** The real git reader: plain `git`, optionally against `gitDir`. Read-only subcommands only are ever passed. */
 export function makeGit({ gitDir, cwd } = {}) {
-  return (args, { allowFail = false } = {}) => {
+  return (args, { allowFail = false, input, buffer = false } = {}) => {
     const full = gitDir ? ["--git-dir", gitDir, ...args] : args;
-    const r = spawnSync("git", full, { cwd, encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
+    const r = spawnSync("git", full, {
+      cwd,
+      encoding: buffer ? undefined : "utf8",
+      input,
+      maxBuffer: 512 * 1024 * 1024,
+    });
     const status = r.error ? 127 : (r.status ?? 128);
     if (status !== 0 && !allowFail)
       throw new Error(
-        `git ${args[0]} failed: ${(r.error?.message ?? r.stderr ?? "").trim().slice(0, 300)}`,
+        `git ${args[0]} failed: ${String(r.error?.message ?? r.stderr ?? "")
+          .trim()
+          .slice(0, 300)}`,
       );
-    return { status, stdout: r.stdout ?? "" };
+    return { status, stdout: r.stdout ?? (buffer ? Buffer.alloc(0) : "") };
   };
 }
 

@@ -380,6 +380,71 @@ prove any of this, so it is a problem (advisory warns, blocking refuses); every 
 database's line shows the result: `care/safety (safety): applied 19; release files in the applied set: 1-16, 19; NOT
 applied: 17-18`.
 
+**The roll ledger (round 3, CTO Idris 29 Nov 2026, FIG-88).** Encore keeps one row, so inference from git alone misses
+a roll of a commit on neither first-parent line (a train that migrated, was rolled back and was re-cut: N1) and lets a
+same-number file renamed or edited after a rollback through (N2). So every deploy path now records each SUCCESSFUL
+roll, and the guard reads those records as the applied set.
+
+- *Threat model (stated first; the tests verify only against it).* No production database credential on the box or in
+  CI (unchanged). The ledger cannot be rewritten or deleted through any API: it can only be appended, with the token. A
+  forged or replayed POST without the token gets `404` and writes nothing. With the token (a deploy secret) the worst
+  case is an extra record, and it can never let an UNAPPLIED file pass: a record proves "ran" only when its file list
+  matches git at its commit; otherwise it can only add refusals (chosen approach: "an extra record only makes the guard
+  stricter"). No token or secret value is in a record, an answer, a hash or an audit line. Advisory warns (exit 0),
+  blocking refuses (exit 1).
+- *What a record is.* `POST <base>/internal/deploy/rolls` (config service, `deploy-ledger.ts`; table
+  `deploy_rolls` + `deploy_roll_trees`, config migration 4): `{ env, sha, writer, databases: [{ name, files: [{ file,
+  sha256 }] }] }`, every database the release declares with its up migration files and the SHA-256 of each file's
+  contents. The server accepts it only when `env` is its own environment and `sha` is the revision it is serving
+  (`409` otherwise: a roll that did not finish never serves its commit, so it writes nothing), keeps ONE record per
+  Encore deploy id (taken from the runtime; a replay appends nothing and answers the existing record), and adds per
+  database the applied version it reads from that database itself at that moment (never the caller's word). Records
+  are append-only: no route changes or removes one, RLS ENABLE + FORCE admits rows only inside the ledger store's own
+  transaction, and triggers refuse UPDATE, DELETE and TRUNCATE for everyone. `GET <base>/internal/deploy/rolls?after=<id>`
+  pages through the records (oldest first). Both routes use `DeployGuardToken` exactly as the migrations route does
+  (constant time; unset, short, missing, repeated or wrong: the identical `404` before the body, a database or the
+  ledger is read or written), are rate-limited per address (10 / 60 calls a minute), `sensitive`, and write one audit
+  line per call (`audit deploy.rolls.record` / `audit deploy.rolls.read`: outcome, reason, record id and count,
+  revision; never a token).
+- *The writers.* `ci/scripts/migration-roll-ledger.mjs`, run by `backend.yml` (step "Record the roll in the migration
+  ledger", only when the roll-out step succeeded; `continue-on-error`), by `tools/box/academorix-deploy` (only after
+  `ROLLOUT end <sha> rc=0`; the installed copy, through `deploy-guard-env`) and by `tools/scripts/deploy-backend.sh`
+  (after the rollout). It waits until `/health` reports the release, POSTs, retries a `409`, and compares the digest
+  the server answers with its own: a record for this deploy with OTHER content is reported loudly (`NOT RECORDED: a
+  record for this deploy already exists ... with OTHER content`). A write that fails never fails the deploy (the roll
+  stands); it leaves a gap the guard judges from git, and it can be re-run by hand while the same deploy serves:
+  `DEPLOY_GUARD_TOKEN=… node ci/scripts/migration-roll-ledger.mjs --env <env> --release <sha> --writer hand`.
+- *How the guard reads it.* Per database, the first record that read its applied version sets the **boundary**: at or
+  below it, history is older than the ledger and git first-parent inference decides (round 2); above it, the ledger.
+  Every later increase of the applied version is owned by the record that saw it: the part its own files reach was
+  run by that roll (exactly its files with those numbers); the rest (above the record's highest file, or after a
+  record that could not read the database) was moved by something the ledger did not record (a roll that migrated and
+  then failed, a path that writes no record) and is judged from git, as is everything above the last record (the
+  tail). For a release file at or below the highest applied: (1) **hash rule (N2)**: the ledger holds its number under
+  another name or another SHA-256: refused, naming the file and its hash, the ledger's file, hash, commit and record,
+  and the next free number; (2) at or below the boundary: git; (3) in a range a record's roll owns: no file with that
+  number in the record: refused (`roll <sha> (ledger #n, <time>) moved <db> from 16 to 19 without a file numbered
+  17, so Encore will never run one`); this exact file: applied, but only when the record's file list matches git at
+  its commit (a mismatch is itself a refusal: `ledger record #n ... does not match git at that commit`; a commit git
+  does not have proves nothing and git decides); (4) otherwise: git. The next free number is above the highest
+  applied, the release's highest and the ledger's highest. An applied migration whose contents changed is now
+  refused by the hash rule (round 2 only warned): it never runs again, so revert the edit or move it to a new file.
+- *What the output says.* `ledger for staging-gcp: 14 record(s), #1 <time> (<sha>) to #14 <time> (<sha>); per database,
+  versions at or below its first recorded version are judged from git history (older than the ledger), versions above
+  it from the ledger`, and per database `...; ledger since #1 <time> (<sha>, applied 16): 1-16 from git history (before
+  the ledger), 17-19 from the ledger (unrecorded 18: git history)`.
+- *Bootstrap.* Nothing is migrated in: the first successful roll after round 3 lands writes the first record. Until then
+  the guard prints `ledger for <env>: no record yet (bootstrap: the first successful roll after round 3 lands writes the
+  first); every database is judged from git history (round 2 rules)`. A deployed build from before round 3 answers `404`
+  on the ledger route (the token was just accepted by the migrations route): `ledger: the deployed build answers 404 on
+  /internal/deploy/rolls (a build from before the ledger); every database is judged from git history (round 2 rules)`.
+  Any other failure to read the ledger is a problem like any other (advisory warns, blocking refuses), never "no
+  ledger". In a dry run, `--ledger <file.json>` gives one whole GET answer by hand.
+- *Token.* The same `DeployGuardToken` / `DEPLOY_GUARD_TOKEN` as the migrations route: the writers are the deploy
+  paths that already hold it, in the same stores, so a separate write token would sit next to it and separate nothing;
+  the server-side binding (this environment, this revision, one record per deploy) and the git check are what limit a
+  token holder. No new secret.
+
 **Rollback** (rolling an older release, then rolling forward again):
 
 - rolling back to a release whose migrations are all at or below the applied version passes, with the warning
@@ -399,8 +464,10 @@ applied: 17-18`.
   (the database line shows `NOT applied` for none of them);
 - a dirty `schema_migrations` (a migration stopped half-way) is refused in blocking mode until a human repairs it
   (`encore db` by the owner, never from the box); do not retry over it;
-- a retry from a different commit than the one that migrated is judged like any other release: files it carries that
-  the migrating roll did not carry, numbered at or below the new highest, are flagged.
+- a retry from a different commit than the one that migrated is judged like any other release. The migrating roll
+  wrote no record, so its versions are an unrecorded range: git decides them (files it carries that the migrating
+  roll did not carry are flagged only when that roll's commit is on a first-parent line; see the out-of-model note on
+  failed rolls), and the hash rule still refuses a number a recorded roll carried as another file.
 
 **No database credential (CTO 29 Nov 2026, FIG-88).** Neither box 1 nor CI holds a database credential, and the guard
 runs no Encore CLI and no `psql`. The endpoint answers, per database, the versions Encore recorded in
@@ -433,12 +500,16 @@ file the guard cannot read is blocking.
   it with `git rev-parse` in the checkout it runs from, and `academorix-deploy` reads the mode itself and treats any
   non-zero exit as a warning in advisory mode.
 
-**The flip to blocking** (one reviewed commit, after all of the below):
+**The flip to blocking** (one reviewed commit, after all of the below; CTO ruling 29 Nov 2026: only after round 3 has
+landed and run ONE WEEK on staging):
 
-1. the endpoint is live on staging and production: a release with this change has rolled out to both;
+1. round 3 (the roll ledger) has landed, a release with it has rolled out to staging and production, and staging has
+   run with it for at least one week: every staging roll in that week logged `RECORDED ledger #…` (CI) or `LEDGER OK`
+   (box), and the guard's lines show `ledger for staging-gcp: <n> record(s)` with no finding that a human could not
+   explain;
 2. the owner steps below are done, and the last deploy of each environment logged the guard reading every database
    (`… (safety): applied <n>` lines, no `404`, no warning other than real findings);
-3. box 1 has the three files installed (below) and logged `MIGRATION GUARD OK … (mode advisory)`;
+3. box 1 has the four files installed (below) and logged `MIGRATION GUARD OK … (mode advisory)` and `LEDGER OK`;
 4. change `"mode": "advisory"` to `"mode": "blocking"` in `ci/migration-guard.json`, land it through review, and roll it
    out: from that release on every path refuses. Rolling back to a release from before the flip (or before the file
    existed) is advisory again, by design: the release decides.
@@ -454,7 +525,8 @@ guard can read anything and before the flip:
   Encore refuses to deploy a release that declares a secret with no value, so `DeployGuardToken` must exist in every
   Encore environment before this release rolls out (a throw-away value shorter than 32 characters keeps the endpoint
   closed: it answers `404`);
-- box 1: install `ci/scripts/migration-deploy-guard.mjs`, `ci/scripts/migration-order-lib.mjs` and
+- box 1 (an OWNER step: the folder is root-owned): install `ci/scripts/migration-deploy-guard.mjs`,
+  `ci/scripts/migration-order-lib.mjs`, `ci/scripts/migration-roll-ledger.mjs` (round 3) and
   `tools/box/deploy-guard-env` (executable) into `/usr/local/lib/academorix-deploy/`, with `node` and `jq` on
   `/usr/local/bin:/usr/bin:/bin` for the `academorix-deploy` user, plus the updated `tools/box/academorix-deploy`. Nothing
   else: no Encore auth key, no `encore` or `psql` for the guard, and `encore-login` is unchanged.
@@ -473,14 +545,25 @@ guard can read anything and before the flip:
 - The token reaches a host named only by `DEPLOY_GUARD_BASE_URL` or Encore's own environment URL, over https, with
   redirects refused. Anyone holding the token learns migration numbers only.
 - The audit line goes to the config service's log, not to an academy's audit log (the call has no tenant).
-- The applied set is rebuilt from git: only the first-parent line of the release and of the deployed revision is read.
-  A deploy of a commit on neither line (a train re-cut before it merged, a hand deploy of a side branch, a deploy from
-  outside the repo) is invisible: if it rolled a database past a file it did not carry, the guard cannot see that.
+- Before the ledger's boundary (and in unrecorded ranges) the applied set is rebuilt from git: only the first-parent
+  line of the release and of the deployed revision is read. A deploy of a commit on neither line is invisible there;
+  above the boundary the ledger sees every recorded roll, whatever line its commit is on (round 3).
+- A roll that migrated and then FAILED writes no record (by ruling). If the next successful roll carries a DIFFERENT
+  file with a number that failed roll ran, neither the ledger nor git can tell: the number is in an unrecorded range
+  and git's rule (the recorded number's file is the release's) applies. A human checks the Encore rollout log of the
+  failed roll before re-cutting with changed migrations.
+- A successful roll through a path that writes no record (Encore dashboard, `git push encore`, a writer that failed
+  and was not re-run) is folded into the NEXT record's range: if it skipped a file that the next record carries, the
+  ledger takes it as run by that next roll. Re-run a failed writer while its deploy serves; the other paths stay out
+  of model (unchanged).
+- A token holder can pre-empt the deploy path's record for the current deploy with a false file list. The writer then
+  reports `OTHER content`, and the guard never takes a "ran" from that record unless git confirms it (it can only add
+  refusals). The ledger's own table is written only by the config service; the database console stays the owner's.
   Side-branch commits are left out on purpose: they never rolled, and their renumbering on the way in would read as
   skips (read with them, this repository's own history gives 83 false findings; on the first-parent line, none).
-- Encore records a number, not a file name. When the deployed revision has no file with the recorded number (after a
-  rollback), the release's file with that number is taken as the one that ran; two different files that once shared
-  that number on two lines are caught by the merge-time gate and the sweep, not here.
+- Encore records a number, not a file name. Before the ledger's boundary, when the deployed revision has no file with
+  the recorded number (after a rollback), the release's file with that number is taken as the one that ran (r2); a
+  recorded roll that carried another file with that number is caught by the hash rule (round 3).
 - History before a migration folder moved (Window B) is not read: the move commit adds every file at once, which
   proves nothing is missing below the highest at that point.
 - The guard's verdict is only as good as its last run: before the flip to blocking, advisory rolls may already have

@@ -11,18 +11,25 @@ import { billingPausedNow } from "../../lib/billing-pause";
 import { allowedOn, hasRoleOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "./entities";
-import { absenceStreaks, streaksToAlert } from "./absence-streak";
-import { trainingStreak } from "./training-streak";
+import {
+  absenceStreaks,
+  streaksToAlert,
+} from "./src/modules/attendance/functions/absence-streak.function";
+import { trainingStreak } from "./src/modules/attendance/functions/training-streak.function";
 import {
   attendanceConflictDetected,
   attendanceRejected,
   attendanceSubmitted,
   consecutiveAbsenceDetected,
-} from "./events";
+} from "./src/modules/attendance/events/events.event";
 import { getOrm } from "./orm";
 import { flushOutcomesSoon, outcomeMessages, stageOutcomes } from "./outbox";
-import { settle } from "./outcomes";
-import { absenceAlertAfter, attendanceDefaultStatus, closeAfterHours } from "./settings-read";
+import { settle } from "./src/modules/attendance/functions/outcomes.function";
+import {
+  absenceAlertAfter,
+  attendanceDefaultStatus,
+  closeAfterHours,
+} from "./src/modules/attendance/listeners/settings-read.listener";
 import { recordChanged } from "../../platform/live/events";
 
 /*

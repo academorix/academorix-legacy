@@ -6674,7 +6674,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/academy/attendance/demo-data.ts"
+   "source": "services/academy/attendance/src/database/seeders/demo-data.seeder.ts"
   },
   {
    "key": "attendance.importAttendanceHistory",
@@ -7017,7 +7017,7 @@
     "type": null,
     "hash": "17f36cdc12ba"
    },
-   "source": "services/academy/attendance/missed.ts"
+   "source": "services/academy/attendance/src/modules/attendance/actions/missed.action.ts"
   },
   {
    "key": "attendance.myRegistersToday",
@@ -7156,7 +7156,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/attendance/demo-purge.ts"
+   "source": "services/academy/attendance/src/database/seeders/demo-purge.seeder.ts"
   },
   {
    "key": "attendance.purgeReviewTenant",
@@ -7199,7 +7199,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/attendance/demo-purge.ts"
+   "source": "services/academy/attendance/src/database/seeders/demo-purge.seeder.ts"
   },
   {
    "key": "attendance.purgeSample",
@@ -7242,7 +7242,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/academy/attendance/demo-purge.ts"
+   "source": "services/academy/attendance/src/database/seeders/demo-purge.seeder.ts"
   },
   {
    "key": "attendance.registerSummaries",

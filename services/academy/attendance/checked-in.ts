@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { allowedOn } from "../../lib/relations";
-import { checkedInCounts } from "./checked-in-rule";
+import { checkedInCounts } from "./src/modules/attendance/functions/checked-in-rule.function";
 import { MarkRow, RegisterRow } from "./entities";
 import { getOrm } from "./orm";
 

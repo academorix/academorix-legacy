@@ -188,14 +188,6 @@
     "migrations/6_event_outbox.up.sql",
     "outbox.ts"
   ],
-  "keptAtRootForTheClient": [
-    "entities.ts",
-    "history-import.ts",
-    "api.ts",
-    "credentials.ts",
-    "checked-in.ts",
-    "outbox.ts"
-  ],
   "refreshed": {
     "by": "tri2-tools-move (ACA-1192), restored from 2c155e8e5f and refreshed by script; a reviewer reads the entries below",
     "on": "2026-11-27",
@@ -207,5 +199,9 @@
       "outbox.ts kept (declares the hand-written relayAttendanceOutbox endpoint: stays at the root for the typed client, like checked-in.ts)",
       "outbox.test.ts -> src/__tests__/outbox.test.ts"
     ]
+  },
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
   }
 }

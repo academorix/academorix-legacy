@@ -344,7 +344,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/events.ts",
+   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
    "subscriptions": [
     {
      "name": "commerce-attendance-conflicts",
@@ -363,7 +363,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/events.ts",
+   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
    "subscriptions": [
     {
      "name": "commerce-correct-attendance",
@@ -382,7 +382,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/events.ts",
+   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
    "subscriptions": [
     {
      "name": "reports-attendance-history",
@@ -401,7 +401,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/events.ts",
+   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
    "subscriptions": [
     {
      "name": "commerce-consume-attendance",
@@ -420,7 +420,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/events.ts",
+   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
    "subscriptions": [
     {
      "name": "notifications-register-rejected",
@@ -441,7 +441,7 @@
    "webhookEvents": [
     "attendance.submitted"
    ],
-   "source": "services/academy/attendance/events.ts",
+   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
    "subscriptions": [
     {
      "name": "commerce-attendance-marks",
@@ -776,7 +776,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/events.ts",
+   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
    "subscriptions": [
     {
      "name": "notifications-absence-streaks",
@@ -1775,7 +1775,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/attendance/events.ts",
+   "source": "services/academy/attendance/src/modules/attendance/events/events.event.ts",
    "subscriptions": []
   },
   {
@@ -2432,7 +2432,7 @@
     {
      "name": "attendance-settings-cache",
      "service": "attendance",
-     "source": "services/academy/attendance/settings-read.ts"
+     "source": "services/academy/attendance/src/modules/attendance/listeners/settings-read.listener.ts"
     },
     {
      "name": "branding-cache-settings",

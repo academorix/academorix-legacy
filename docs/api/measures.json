@@ -4,9 +4,9 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2143,
-  "sourceLines": 442854,
+  "sourceLines": 442949,
   "testFiles": 1255,
-  "testLines": 281274,
+  "testLines": 281286,
   "endpoints": 2480
  },
  "casts": {
@@ -301,10 +301,10 @@
    "sharedShare": 0
   },
   "demo-purge.ts": {
-   "files": 28,
-   "lines": 1465,
-   "sharedLines": 254,
-   "sharedShare": 51
+   "files": 27,
+   "lines": 1417,
+   "sharedLines": 245,
+   "sharedShare": 50
   },
   "erasure.test.ts": {
    "files": 43,
@@ -432,8 +432,8 @@
    }
   },
   "attendance": {
-   "sourceLines": 3872,
-   "testLines": 3493,
+   "sourceLines": 3964,
+   "testLines": 3505,
    "casts": {
     "asAny": 0,
     "asNever": 73,
@@ -519,7 +519,7 @@
    }
   },
   "commerce": {
-   "sourceLines": 40310,
+   "sourceLines": 40313,
    "testLines": 23302,
    "casts": {
     "asAny": 1,

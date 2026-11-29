@@ -10,9 +10,9 @@ import {
   attendanceRecorded,
   type AttendanceCorrectedV1,
   type AttendanceRecordedV1,
-} from "./events";
+} from "./src/modules/attendance/events/events.event";
 import { getOrm } from "./orm";
-import { chargeable, type Outcome } from "./outcomes";
+import { chargeable, type Outcome } from "./src/modules/attendance/functions/outcomes.function";
 
 /*
  * attendance's transactional outbox (spec 058 E.13 / E.14, BL 14.18). The per-athlete outcomes

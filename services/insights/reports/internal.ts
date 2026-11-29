@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import type {
   AttendanceHistoryImportedV1,
   AttendanceSubmittedV1,
-} from "../../academy/attendance/events";
+} from "../../academy/attendance/src/modules/attendance/events/events.event";
 import type {
   InvoiceChangedV1,
   PaymentAttemptRecordedV1,

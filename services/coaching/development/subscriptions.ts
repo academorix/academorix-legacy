@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
-import { attendanceSubmitted } from "../../academy/attendance/events";
+import { attendanceSubmitted } from "../../academy/attendance/src/modules/attendance/events/events.event";
 import {
   athleteRegistered,
   athleteUpdated,

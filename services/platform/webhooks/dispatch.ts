@@ -5,7 +5,7 @@ import { request as httpsRequest } from "node:https";
 import type { LookupFunction } from "node:net";
 
 import { athleteRegistered } from "../../academy/people/events";
-import { attendanceSubmitted } from "../../academy/attendance/events";
+import { attendanceSubmitted } from "../../academy/attendance/src/modules/attendance/events/events.event";
 import { invoiceChanged } from "../../money/commerce/events";
 import {
   afterAttempt,

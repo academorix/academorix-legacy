@@ -11,7 +11,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { applyMark, durable, ensureRegister } from "./api";
 import { recordAudit } from "./audit-publish";
-import { tapDebounce } from "./tap-debounce";
+import { tapDebounce } from "./src/modules/attendance/services/tap-debounce.service";
 import {
   checkInMark,
   CREDENTIAL_KINDS,
@@ -21,7 +21,7 @@ import {
   normaliseUid,
   uidHash,
   type CredentialAction,
-} from "./credential-rules";
+} from "./src/modules/attendance/functions/credential-rules.function";
 import {
   AccessCredentialRow,
   CheckinLogRow,
@@ -29,9 +29,9 @@ import {
   MarkRow,
   type AccessCredential,
 } from "./entities";
-import { memberCheckedIn } from "./events";
+import { memberCheckedIn } from "./src/modules/attendance/events/events.event";
 import { getOrm } from "./orm";
-import { lateAfterMinutes } from "./settings-read";
+import { lateAfterMinutes } from "./src/modules/attendance/listeners/settings-read.listener";
 
 /*
  * Gate check-in (blueprint §13.7). Desk staff (`reception.checkin`) issue credentials and

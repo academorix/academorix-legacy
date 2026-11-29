@@ -754,7 +754,7 @@
    "files": 62,
    "source": 28,
    "tests": 26,
-   "lines": 7419,
+   "lines": 7523,
    "database": "attendance",
    "tables": [
     "access_credentials",
@@ -1457,7 +1457,7 @@
    "files": 293,
    "source": 143,
    "tests": 96,
-   "lines": 64594,
+   "lines": 64597,
    "database": "commerce",
    "tables": [
     "attendance_marks",
@@ -2233,7 +2233,7 @@
     "files": 6827,
     "source": 3429,
     "tests": 1241,
-    "lines": 982516
+    "lines": 982618
    },
    "care": {
     "files": 444,
@@ -2257,7 +2257,7 @@
     "files": 329,
     "source": 130,
     "tests": 58,
-    "lines": 31398
+    "lines": 31403
    },
    "id": {
     "files": 39,
@@ -2343,7 +2343,7 @@
     "files": 650,
     "source": 322,
     "tests": 206,
-    "lines": 144681
+    "lines": 144684
    },
    "notify": {
     "files": 386,
@@ -2385,7 +2385,7 @@
     "files": 62,
     "source": 28,
     "tests": 26,
-    "lines": 7419
+    "lines": 7523
    },
    "os:experience": {
     "files": 262,
@@ -2421,7 +2421,7 @@
     "files": 254,
     "source": 118,
     "tests": 84,
-    "lines": 57588
+    "lines": 57591
    },
    "os:scheduling-calendar": {
     "files": 197,
@@ -32815,7 +32815,7 @@
     "ConsecutiveAbsenceDetectedV1"
    ],
    "toPaths": [
-    "services/academy/attendance/events"
+    "services/academy/attendance/src/modules/attendance/events/events.event"
    ]
   },
   {
@@ -33437,7 +33437,7 @@
    ],
    "names": [],
    "toPaths": [
-    "services/academy/attendance/settings-definitions"
+    "services/academy/attendance/src/modules/attendance/attendance.settings"
    ]
   },
   {
@@ -37093,7 +37093,7 @@
     "attendanceSubmitted"
    ],
    "toPaths": [
-    "services/academy/attendance/events"
+    "services/academy/attendance/src/modules/attendance/events/events.event"
    ]
   },
   {
@@ -115459,7 +115459,7 @@
    "toPaths": [
     "services/academy/attendance/api",
     "services/academy/attendance/audit-publish",
-    "services/academy/attendance/tap-debounce",
+    "services/academy/attendance/src/modules/attendance/services/tap-debounce.service",
     "services/academy/attendance/entities"
    ]
   },

@@ -11,7 +11,10 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 
-import { attendanceSubmitted, type AttendanceSubmittedV1 } from "../../academy/attendance/events";
+import {
+  attendanceSubmitted,
+  type AttendanceSubmittedV1,
+} from "../../academy/attendance/src/modules/attendance/events/events.event";
 import { guard, coded } from "../../lib/errors";
 import { MembershipRow, PlanRow, ProductRow } from "./entities";
 import { getOrm } from "./orm";

@@ -78,7 +78,7 @@ const ACADEMY_CALLERS = new Set(
     p.split("/").join(sep),
   ),
 );
-const SERVICES = join(__dirname, "../../../ide", "../../../ide");
+const SERVICES = join(__dirname, "../../..", "../../..");
 
 function* sources(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {

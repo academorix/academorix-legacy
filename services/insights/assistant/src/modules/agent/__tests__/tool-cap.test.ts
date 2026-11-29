@@ -67,7 +67,7 @@ const sections = [
   ...new Set([
     "",
     ...Object.keys(PAGE_TOOLS_BY_SECTION),
-    ...UI_ROUTE_IDS.map((r) => r.split("..")[0]!),
+    ...UI_ROUTE_IDS.map((r) => r.split(".")[0]!),
     "unknown-section",
   ]),
 ];
@@ -86,15 +86,7 @@ const pages: ToolPage[] = sections.flatMap((s) =>
 describe("the request tool cap (ACA-2131)", () => {
   it("is below the engine's own guard for every engine, read from the engine's source", () => {
     const src = readFileSync(
-      join(
-        here,
-        "../../ai_consent",
-        "../../ai_consent",
-        "../../ai_consent",
-        "platform",
-        "ai",
-        "step-call.ts",
-      ),
+      join(here, "../../../..", "../../../..", "../../../..", "platform", "ai", "step-call.ts"),
       "utf8",
     );
     const guard = Number(src.match(/const MAX_TOOLS = (\d+);/)?.[1]);

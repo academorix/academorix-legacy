@@ -19,7 +19,7 @@ import { reviewStepNames, runReviewStep } from "../actions/review-run";
  */
 
 const BUDGET_MB = 100;
-const ROOT = path.resolve(import.meta.dirname, "../../../../../support/src/module");
+const ROOT = path.resolve(import.meta.dirname, "../../../../../..");
 const SKIP = new Set(["node_modules", "encore.gen", "lib", "scripts"]);
 const MB = (n: number) => Math.round(n / 1_048_576);
 const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -27,7 +27,7 @@ const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function subscriptionModules(dir = ROOT): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
-    if (SKIP.has(name) || name.startsWith("..")) continue;
+    if (SKIP.has(name) || name.startsWith(".")) continue;
     const full = path.join(dir, name);
     if (statSync(full).isDirectory()) out.push(...subscriptionModules(full));
     else if (

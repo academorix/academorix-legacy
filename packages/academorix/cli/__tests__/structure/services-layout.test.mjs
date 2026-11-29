@@ -13,6 +13,7 @@ import {
   pendingServiceMoves,
   readerEdits,
 } from "../../src/core/structure/services-apply.function.mjs";
+import { migrationPathEdits } from "../../src/core/structure/services-infra.function.mjs";
 import { buildServicesPlan, groupKeys } from "../../src/core/structure/services-plan.function.mjs";
 import {
   declarationKinds,
@@ -223,5 +224,54 @@ test("readerEdits: a bare name, a folder and a climb out of the folder are repoi
       ["stream.ts", "../actions/stream.ts"],
       ["migrations", "../../../database/migrations"],
     ],
+  );
+});
+
+test("readerEdits: a climb out of the folder is repointed; a comparison, a string method and a title are not paths", () => {
+  const root = mkdtempSync(join(tmpdir(), "reader-edits-"));
+  const svc = join(root, "s");
+  put(root, "s/encore.service.ts", "");
+  put(root, "s/a.test.ts", "");
+  put(root, "s/migrations/1.sql", "");
+  const moves = new Map([
+    [join(svc, "a.test.ts"), join(svc, "src/modules/m/__tests__/a.test.ts")],
+    [join(svc, "migrations/1.sql"), join(svc, "src/database/migrations/1.sql")],
+  ]);
+  const text = [
+    'const here = join(__dirname, "..");',
+    'if (e.name !== "migrations" || name.startsWith("migrations")) {}',
+    'describe("migrations", () => { expect(x).toBe("a.test.ts"); });',
+    'const dir = join(__dirname, "migrations");',
+  ].join("\n");
+  const edits = readerEdits(join(svc, "a.test.ts"), text, moves);
+  // ".." is the root of the old tree: still there, so only the way to it changes; "migrations" moved whole
+  assert.deepEqual(
+    edits.map((e) => [e.spec, e.next]),
+    [
+      ["..", "../../../../.."],
+      ["migrations", "../../../database/migrations"],
+    ],
+  );
+});
+
+test("infra: the migrations literal of a database declaration reaches src/database/migrations", () => {
+  const text = 'export const db = new SQLDatabase("demo", { migrations: "./migrations" });\n';
+  const edits = migrationPathEdits(
+    "/r/s/src/infra/database.ts",
+    text,
+    "/r/s/src/database/migrations",
+  );
+  assert.deepEqual(
+    edits.map((e) => e.next),
+    ["../database/migrations"],
+  );
+  const done = text.replace("./migrations", "../database/migrations");
+  assert.deepEqual(
+    migrationPathEdits("/r/s/src/infra/database.ts", done, "/r/s/src/database/migrations"),
+    [],
+  );
+  assert.deepEqual(
+    migrationPathEdits("/r/s/x.ts", 'SQLDatabase.named("tenancy")', "/r/s/src/database/migrations"),
+    [],
   );
 });

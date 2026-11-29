@@ -21,8 +21,7 @@ import { newPublicId } from "@academorix/db";
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const n of readdirSync(dir)) {
-    if (n === "node_modules" || n === "encore.gen" || n.startsWith("../../config/__tests__"))
-      continue;
+    if (n === "node_modules" || n === "encore.gen" || n.startsWith(".")) continue;
     const p = join(dir, n);
     if (statSync(p).isDirectory()) walk(p, out);
     else if (n.endsWith(".ts") && !n.endsWith(".test.ts")) out.push(p);

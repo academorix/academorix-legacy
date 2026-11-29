@@ -11,7 +11,7 @@ import { asLocale, normalizePath } from "../../promotions/functions/promotion-ru
  * (`WEBSITE_LOCALES`), this service (`locales.ts`) and the landing (`apps/landing/lib/i18n/locale.ts`, which
  * also marks Beta). The tests read the SOURCE of the other two and fail on any difference.
  */
-const root = resolve(__dirname, "../../../../../support/s");
+const root = resolve(__dirname, "../../../../../../..");
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
 
 const apiList = (): { id: string; beta: boolean }[] => {
@@ -34,7 +34,7 @@ const apiUnion = (): string[] => {
 };
 
 const wireUnion = (): string[] => {
-  const src = read("services/platform/website/src/modules/website/functions/content-wire.ts");
+  const src = read("services/platform/website/content-wire.ts");
   const at = src.indexOf("export type ContentLocale");
   const end = src.indexOf(";", at);
   return [...src.slice(at, end).matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!);

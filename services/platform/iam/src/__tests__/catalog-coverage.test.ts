@@ -34,12 +34,7 @@ const RESERVED: Record<string, string> = {
  */
 function sources(dir: string, skipPatterns: RegExp[] = [], out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
-    if (
-      name === "node_modules" ||
-      name === "encore.gen" ||
-      name.startsWith("../modules/custom_roles")
-    )
-      continue;
+    if (name === "node_modules" || name === "encore.gen" || name.startsWith(".")) continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) {
       sources(p, skipPatterns, out);
@@ -105,7 +100,7 @@ describe("IAM permission catalog coverage", () => {
   // Test 1: every used key is in the catalog
   it("knows every permission key used in services", () => {
     const missing: Array<{ file: string; key: string }> = [];
-    const SERVICES = join(__dirname, "../../../activity/s");
+    const SERVICES = join(__dirname, "../../../..");
 
     for (const file of sources(SERVICES)) {
       const src = readFileSync(file, "utf8");
@@ -123,7 +118,7 @@ describe("IAM permission catalog coverage", () => {
   // Test 1b (row 15.29): the keys the CLIENTS read are guarded too. A `useCan("key")` with a key
   // the catalogue does not hold answers "no" for everybody and hides a screen with no error.
   it("knows every permission key a client reads (useCan)", () => {
-    const ROOT = join(__dirname, "../../../a");
+    const ROOT = join(__dirname, "../../../../..");
     const clientFiles = (dir: string, out: string[] = []): string[] => {
       let names: string[];
       try {
@@ -132,12 +127,7 @@ describe("IAM permission catalog coverage", () => {
         return out; // the folder may not exist in this worktree
       }
       for (const name of names) {
-        if (
-          name === "node_modules" ||
-          name === "encore.gen" ||
-          name.startsWith("../modules/custom_roles")
-        )
-          continue;
+        if (name === "node_modules" || name === "encore.gen" || name.startsWith(".")) continue;
         const p = join(dir, name);
         if (statSync(p).isDirectory()) clientFiles(p, out);
         else if (
@@ -199,7 +189,7 @@ describe("IAM permission catalog coverage", () => {
     const reservedSet = new Set(Object.keys(RESERVED));
 
     // Scan services/
-    const SERVICES = join(__dirname, "../../../activity/s");
+    const SERVICES = join(__dirname, "../../../..");
     const servicesFiles = sources(SERVICES);
 
     // Scan packages/ (excluding academorix/iam/src/permissions.ts and roles.ts)

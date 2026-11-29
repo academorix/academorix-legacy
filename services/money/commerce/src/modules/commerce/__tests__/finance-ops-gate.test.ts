@@ -112,7 +112,7 @@ describe("finance-ops gate: which endpoints it covers", () => {
   });
 
   it("finance gates the P&L and budget edits; the overview and the budget list stay open", () => {
-    const dir = join(__dirname, "../../../../../finance/src/modules/finance");
+    const dir = join(__dirname, "../../../../../finance");
     expect(endpointsGatedAs([join(dir, "api.ts")], "financeOps")).toEqual(["pnl"]);
     expect(endpointsGatedAs([join(dir, "budgets.ts")], "financeOps")).toEqual(["saveBudget"]);
     expect(endpointsGatedAs([join(dir, "overview.ts")], "financeOps")).toEqual([]);

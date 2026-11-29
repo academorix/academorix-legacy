@@ -107,7 +107,7 @@ function scanSettingsPrefixes(
   });
 
   const importTarget = (from: string, spec: string): string | undefined => {
-    if (!spec.startsWith("..")) return undefined;
+    if (!spec.startsWith(".")) return undefined;
     const base = resolve(dirname(from), spec.replace(/\.js$/, ".ts"));
     return [base, `${base}.ts`, join(base, "index.ts")].find(
       (f) => f.endsWith(".ts") && load(f) !== undefined,
@@ -364,14 +364,14 @@ const problems = (scan: { sites: Site[]; gaps: Gap[] }, root = "/"): string[] =>
   ...scan.gaps.map((g) => `${relative(root, g.file)}:${g.line} ${g.why}`),
 ];
 
-const SERVICES = resolve(__dirname, "../../../../../../pla");
+const SERVICES = resolve(__dirname, "../../../../../..");
 const SKIP_DIRS = new Set(["node_modules", "encore.gen", "dist"]);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const path = join(dir, e.name);
     if (e.isDirectory())
-      return SKIP_DIRS.has(e.name) || e.name.startsWith("..") ? [] : sourceFiles(path);
+      return SKIP_DIRS.has(e.name) || e.name.startsWith(".") ? [] : sourceFiles(path);
     return e.isFile() &&
       e.name.endsWith(".ts") &&
       !e.name.endsWith(".test.ts") &&

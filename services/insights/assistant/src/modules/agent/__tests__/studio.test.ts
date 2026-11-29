@@ -17,7 +17,7 @@ import { NO_PROFILE } from "../../chat/functions/profile";
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-const serviceDir = join(here, "../../ai_consent");
+const serviceDir = join(here, "../../../..");
 
 const board = (id: string, title: string, team: string | null = "U12 Blue") => ({
   id,

@@ -16,6 +16,10 @@ import {
   pendingServiceMoves,
   rewritePathStrings,
 } from "../../core/structure/services-apply.function.mjs";
+import {
+  applyMigrationPaths,
+  pendingMigrationPaths,
+} from "../../core/structure/services-infra.function.mjs";
 import { buildServicesPlan } from "../../core/structure/services-plan.function.mjs";
 import {
   resourceInventory,
@@ -62,7 +66,8 @@ export default defineCommand({
     ...structureOptions,
     phase: {
       type: "string",
-      summary: "with --apply: moves | alias | strings | all (default all); commit between phases",
+      summary:
+        "with --apply: moves | alias | strings | infra | all (default all); commit between phases",
     },
     service: {
       type: "string",
@@ -95,7 +100,7 @@ export default defineCommand({
         return 1;
       }
       const phase = ctx.options.phase ?? "all";
-      if (!["moves", "alias", "strings", "all"].includes(phase)) {
+      if (!["moves", "alias", "strings", "infra", "all"].includes(phase)) {
         ctx.io.err(`structure services: unknown phase ${phase}`);
         return 2;
       }
@@ -119,6 +124,12 @@ export default defineCommand({
         ctx.io.out(`strings: ${changed.length} file(s) rewritten`);
         for (const f of changed) ctx.io.out(`  ${f}`);
       }
+      if (phase === "infra" || phase === "all") {
+        const changed = applyMigrationPaths(repo);
+        ctx.io.out(
+          `infra: ${changed.length} database declaration(s) point at src/database/migrations`,
+        );
+      }
       if (phase === "alias" || phase === "all") {
         const changed = applyLibAlias(repo);
         ctx.io.out(`alias: ${changed.length} file(s) rewritten to #lib/*`);
@@ -128,7 +139,10 @@ export default defineCommand({
     return runStructure(ctx, {
       area: "services",
       buildPlan: () => mergeApplied(repo, buildServicesPlan(repo), committed),
-      pending: (plan) => pendingServiceMoves(repo, plan).length + pendingLibAlias(repo),
+      pending: (plan) =>
+        pendingServiceMoves(repo, plan).length +
+        pendingLibAlias(repo) +
+        pendingMigrationPaths(repo),
       apply: () => {},
       summarize: (plan) => [
         `services ${plan.summary.services}, moves ${plan.summary.moves}, undecided ${plan.summary.undecided}`,

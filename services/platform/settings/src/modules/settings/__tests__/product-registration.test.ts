@@ -20,7 +20,7 @@ import {
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../../../../../../../ser");
+const root = resolve(here, "../../../../../../..");
 
 interface Placement {
   products: string[];
@@ -107,7 +107,7 @@ describe("products register their own settings (PL-8j)", () => {
     const owners = new Map<string, Set<SettingsProduct>>();
     for (const { product, file } of PRODUCT_DEFINITIONS)
       for (const def of Object.values(file)) {
-        const prefix = def.key.split("..")[0]!;
+        const prefix = def.key.split(".")[0]!;
         const set = owners.get(prefix) ?? new Set<SettingsProduct>();
         set.add(product);
         owners.set(prefix, set);

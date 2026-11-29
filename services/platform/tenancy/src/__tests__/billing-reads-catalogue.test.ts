@@ -77,7 +77,7 @@ describe("tenancy charges from the billing catalogue", () => {
   it("no founding-offer, price-book or trial constant is read straight from the code", () => {
     const bad: string[] = [];
     for (const f of files) {
-      if (f === "../modules/tenancy/actions/plans.ts") continue; // the code's trial length is the fallback for a trial made without one
+      if (f === "plans.ts") continue; // the code's trial length is the fallback for a trial made without one
       const src = strip(readFileSync(join(__dirname, f), "utf8"));
       for (const name of [
         "FOUNDING_OFFERS",

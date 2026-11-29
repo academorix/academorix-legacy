@@ -149,8 +149,7 @@ function sourceFiles(): string[] {
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       if (e.isDirectory()) {
-        if (e.name !== "../../../database/migrations" && e.name !== "node_modules")
-          walk(join(dir, e.name));
+        if (e.name !== "migrations" && e.name !== "node_modules") walk(join(dir, e.name));
       } else if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts"))
         out.push(join(dir, e.name));
     }

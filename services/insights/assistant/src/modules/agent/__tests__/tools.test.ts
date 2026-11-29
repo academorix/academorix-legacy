@@ -21,8 +21,8 @@ const files = [
     .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
     .map((f) => join(here, "tools", f)),
   join(here, "../functions/ask-options.ts"),
-  join(here, "../../ai_consent", "context.ts"),
-  join(here, "../../ai_consent", "ai-access-log.ts"),
+  join(here, "../../../..", "context.ts"),
+  join(here, "../../../..", "ai-access-log.ts"),
 ];
 
 const MESSAGING_ALLOWED = new Set(["messageContacts", "previewThread", "startThread"]);

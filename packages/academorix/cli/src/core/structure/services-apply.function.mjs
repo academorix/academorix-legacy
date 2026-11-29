@@ -133,13 +133,70 @@ export function moveTable(plan, only) {
 
 const PATH_TOKEN = /^[\w@./-]+$/;
 const FILE_EXT = /\.(?:tsx?|mjs|json|sql|md|ya?ml)$/;
+/** Calls whose string arguments are names to compare or titles, never paths to read. */
+const NAME_METHODS = new Set([
+  "startsWith",
+  "endsWith",
+  "includes",
+  "indexOf",
+  "lastIndexOf",
+  "has",
+  "test",
+  "match",
+  "matchAll",
+  "replace",
+  "replaceAll",
+  "split",
+  "localeCompare",
+]);
+const TITLE_CALLS = new Set(["describe", "it", "test", "suite", "bench", "expect"]);
+
+/** Whether a literal is compared with a name, passed to a string method or used as a title (not a path that is read). */
+function isNameContext(ts, node) {
+  const p = node.parent;
+  if (ts.isBinaryExpression(p)) {
+    const k = p.operatorToken.kind;
+    if (
+      k === ts.SyntaxKind.EqualsEqualsToken ||
+      k === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+      k === ts.SyntaxKind.ExclamationEqualsToken ||
+      k === ts.SyntaxKind.ExclamationEqualsEqualsToken
+    )
+      return true;
+  }
+  if (ts.isCaseClause(p)) return true;
+  if (ts.isCallExpression(p) && p.arguments.includes(node)) {
+    const c = p.expression;
+    if (ts.isIdentifier(c) && TITLE_CALLS.has(c.text)) return true;
+    if (ts.isPropertyAccessExpression(c)) {
+      const n = c.name.text;
+      if (NAME_METHODS.has(n) || /^to[A-Z]/.test(n) || TITLE_CALLS.has(n)) return true;
+    }
+  }
+  return false;
+}
+
+/** Old files under a folder that moved with all of its files (`migrations`), else null. */
+function movedFolderTarget(target, movesAbs, allOld) {
+  const under = [...allOld].filter((f) => f.startsWith(`${target}/`));
+  if (!under.length || !under.every((f) => movesAbs.has(f))) return null;
+  const first = under[0];
+  const tail = first.slice(target.length + 1);
+  const to = movesAbs.get(first);
+  const dir = to.slice(0, to.length - tail.length - 1);
+  // every file keeps its place under that one new folder
+  return under.every((f) => movesAbs.get(f) === `${dir}/${f.slice(target.length + 1)}`)
+    ? dir
+    : null;
+}
 
 /**
  * Edits for the string literals of a file that reads its neighbours by path (`join(__dirname, "stream.ts")`, `new URL("../..", import.meta.url)`):
- * each literal that names a moved file or folder, or climbs out of a folder that moved, is rewritten to reach the same target from the new folder.
- * Module specifiers are the move engine's business and are skipped here.
+ * each literal that names a moved file or a folder that moved whole, or climbs out of a folder, is rewritten to reach the same target from the new folder.
+ * Module specifiers are the move engine's business, and a literal that is compared with a name or is a title is left alone.
+ * @param allOld - every file of the old tree (absolute), to tell a folder that moved whole from one that only lost files.
  */
-export function readerEdits(file, text, movesAbs) {
+export function readerEdits(file, text, movesAbs, allOld = new Set(movesAbs.keys())) {
   const ts = loadTypescript();
   const oldDir = dirname(file);
   const newDir = dirname(movesAbs.get(file) ?? file);
@@ -151,28 +208,21 @@ export function readerEdits(file, text, movesAbs) {
     if (lit && lit.text.length < 200 && PATH_TOKEN.test(lit.text)) {
       const start = lit.getStart(sf) + 1;
       const v = lit.text;
-      if (
-        !skipAt.has(start) &&
-        !ts.isImportDeclaration(node.parent) &&
-        !ts.isExportDeclaration(node.parent)
-      ) {
+      const spec =
+        skipAt.has(start) ||
+        ts.isImportDeclaration(node.parent) ||
+        ts.isExportDeclaration(node.parent);
+      if (!spec && !isNameContext(ts, lit)) {
         const dotted = v.startsWith(".");
         const trailing = v.endsWith("/");
         const bare = !dotted && (FILE_EXT.test(v) || v === "migrations");
         if (dotted || bare) {
-          const target = resolve(oldDir, v);
+          const target = resolve(oldDir, v.replace(/\/$/, ""));
           const moved = movesAbs.get(target);
-          const exists = moved !== undefined || existsSync(target);
-          const movedDir = !moved && [...movesAbs.keys()].some((k) => k.startsWith(`${target}/`));
-          if (exists || movedDir) {
-            let nextTarget = moved ?? target;
-            if (movedDir) {
-              // a folder whose files all moved to one new folder keeps its identity through its files
-              const hit = [...movesAbs].find(([k]) => k.startsWith(`${target}/`));
-              const tail = hit[0].slice(target.length + 1);
-              nextTarget = hit[1].slice(0, hit[1].length - tail.length - 1);
-            }
-            let rel = posix(relative(newDir, nextTarget)) || ".";
+          const folder = moved === undefined ? movedFolderTarget(target, movesAbs, allOld) : null;
+          if (moved !== undefined || folder !== null || existsSync(target) || allOld.has(target)) {
+            const next = moved ?? folder ?? target;
+            let rel = posix(relative(newDir, next)) || ".";
             if (dotted && !rel.startsWith(".")) rel = `./${rel}`;
             if (trailing && !rel.endsWith("/")) rel += "/";
             if (rel !== v) edits.push({ spec: v, start, length: v.length, next: rel });
@@ -202,10 +252,11 @@ export function planServicesMove(repo, plan, only) {
   });
   // folder readers: literal paths that name a moved neighbour, or climb out of a moved folder
   const movesAbs = new Map(moved.moves.map((m) => [m.from, m.to]));
+  const allOld = new Set(unitFiles(join(repo, "services")).map((f) => join(repo, "services", f)));
   const byFile = new Map(moved.edits.map((e) => [e.file, e]));
   for (const rel of moved.folderReaders) {
     const file = join(repo, rel);
-    const found = readerEdits(file, readFileSync(file, "utf8"), movesAbs);
+    const found = readerEdits(file, readFileSync(file, "utf8"), movesAbs, allOld);
     if (!found.length) continue;
     const entry = byFile.get(file);
     if (entry) entry.changes.push(...found);

@@ -9,7 +9,7 @@ import { idem } from "#lib/testing";
 import { CRON_CATALOGUE } from "../functions/cron-catalogue.function";
 import { supportWorld, type SupportWorld } from "../../../contracts/testing/test-world";
 
-const servicesDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../../module");
+const servicesDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 
 /** Every `new CronJob("name", { title, every | schedule })` under services/, sorted by name. */
 function scanCronJobs() {

@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const services = join(__dirname, "../modules", "../modules");
+const services = join(__dirname, "../../..", "../../..");
 
 /** [file, the endpoint's path] for every endpoint that answers with a signed upload or download link. */
 const LINK_ENDPOINTS: [file: string, path: string][] = [

@@ -114,11 +114,7 @@ describe("the capability → tier map (owner's final call, 28 Nov 2026)", () => 
  * map in services/, minus the GPU meters (external.ts EXTERNAL_CAPABILITIES / POOL_CAPABILITIES),
  * which are metered work, never a model call.
  */
-const SERVICES = join(
-  __dirname,
-  "../../../../../activity/src/module",
-  "../../../../../activity/src/module",
-);
+const SERVICES = join(__dirname, "../../../../..", "../../../../..");
 const DOTTED = /^[a-z][a-z0-9-]*\.[a-z0-9.-]+$/;
 
 /** The quoted strings inside a `[ … ]` or `{ … }` body (values and keys alike). */
@@ -149,7 +145,7 @@ function gpuMeters(): Set<string> {
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
   for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === "node_modules" || e.name.startsWith("..") || e.name === "encore.gen") continue;
+    if (e.name === "node_modules" || e.name.startsWith(".") || e.name === "encore.gen") continue;
     const p = join(dir, e.name);
     if (e.isDirectory()) out.push(...sourceFiles(p));
     else if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts") && !e.name.endsWith(".d.ts"))

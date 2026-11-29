@@ -13,7 +13,7 @@ import { ERASURE_SERVICES } from "../functions/erasure-services";
  * data could still be there when the academy reads "erased").
  */
 
-const servicesDir = fileURLToPath(new URL("../../../../../support/src/module", import.meta.url));
+const servicesDir = fileURLToPath(new URL("../../../../../..", import.meta.url));
 const SKIP = new Set(["node_modules", "encore.gen", ".encore", "scripts"]);
 const CALL =
   /(?:handleTenantErasure|reportErasureHandled)\(\s*(?:\([^)]*\)\s*=>\s*[\w.]+\([^)]*\)|[\w.]+)\s*,\s*"([a-z-]+)"/g;

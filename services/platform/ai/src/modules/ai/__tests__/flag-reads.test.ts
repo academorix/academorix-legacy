@@ -21,7 +21,7 @@ describe("ENGINE_FLAG_KEYS", () => {
   it("lists every flag the engine reads, and nothing it doesn't", () => {
     const read = new Set<string>();
     for (const f of readdirSync(__dirname))
-      if (f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== "../functions/flag-reads.ts")
+      if (f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== "flag-reads.ts")
         for (const m of readFileSync(join(__dirname, f), "utf8").matchAll(READ)) read.add(m[1]!);
     expect([...read].sort()).toEqual([...ENGINE_FLAG_KEYS].sort());
     // The config batch takes at most 40 keys.

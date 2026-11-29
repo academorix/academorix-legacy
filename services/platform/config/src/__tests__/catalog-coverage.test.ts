@@ -23,7 +23,7 @@ import { describe, expect, it } from "vitest";
  *   (`enabledModules`) and are exempt from the unused check.
  */
 
-const ROOT = join(__dirname, "../../../a");
+const ROOT = join(__dirname, "../../../../..");
 const SERVICES = join(ROOT, "services");
 const APPS = join(ROOT, "apps");
 const PACKAGES = join(ROOT, "packages");
@@ -62,8 +62,7 @@ function serverReads(src: string): string[] {
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === "encore.gen" || name.startsWith("../modules/config"))
-      continue;
+    if (name === "node_modules" || name === "encore.gen" || name.startsWith(".")) continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) sources(p, out);
     else if ((name.endsWith(".ts") || name.endsWith(".tsx")) && !name.endsWith(".test.ts"))

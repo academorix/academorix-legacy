@@ -30,7 +30,10 @@ const FILES = [
   join(__dirname, "../actions/trials.ts"),
   join(__dirname, "../actions/trial-video.ts"),
 ];
-const TRIAL_DAY = join(__dirname, "../../../../../../vision/video-analysis/trial-day-api.ts");
+const TRIAL_DAY = join(
+  __dirname,
+  "../../../../../../vision/video-analysis/src/modules/trial_day/actions/trial-day-api.ts",
+);
 const as = (authData: AuthData) => ({ authData });
 
 /** Switches `trials` for one academy as an operator would, then drops the gate's cached answers. */

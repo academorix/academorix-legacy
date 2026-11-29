@@ -32,7 +32,7 @@ const catalog = (l: string) =>
     readFileSync(resolve(here, `../../../packages/figentra/i18n/locales/${l}.json`), "utf8"),
   ) as Record<string, unknown>;
 const exclude = (t: string) => specialTerms(t).length > 0;
-const root = resolve(here, "../../../assi");
+const root = resolve(here, "../../../../..");
 
 describe("generated help corpus", () => {
   it.each(HELP_LOCALES)("%s is current with the catalog and the Help Centre articles", (l) => {

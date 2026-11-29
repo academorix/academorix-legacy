@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
  * it, and only safety defines it. A new caller fails this test until it is argued for in the PR
  * and added to the list below, with the reason.
  */
-const ROOT = fileURLToPath(new URL("../../../documents/src/modules/do", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
 const ALLOWED = new Set([
   "care/safety/src/modules/read_model/actions/member-erasure.ts", // the definition
   "care/medical/src/modules/medical/listeners/member-erasure.ts", // which athlete is the erased user themself

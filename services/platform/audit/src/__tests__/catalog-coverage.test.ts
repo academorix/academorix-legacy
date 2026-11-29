@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * forever while the event is lost. This scans the services tree, so a new writer fails here
  * instead of in production.
  */
-const SERVICES = join(__dirname, "../../../activity/s");
+const SERVICES = join(__dirname, "../../../..");
 // Also catches a ternary (`action: cond ? "a.b" : "a.c"`), which hid four uncatalogued actions;
 // `tx.audit({ action })` (commerce) hid four more, incl. invoice.late_fee_charged.
 const ACTION =
@@ -20,8 +20,7 @@ const UNION = /action:\s*"[a-z_]+\.[a-z_.]+"(?:\s*\|\s*"[a-z_]+\.[a-z_.]+")+/g;
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === "encore.gen" || name.startsWith("../modules/audit"))
-      continue;
+    if (name === "node_modules" || name === "encore.gen" || name.startsWith(".")) continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) sources(p, out);
     else if (name.endsWith(".ts") && !name.endsWith(".test.ts")) out.push(p);

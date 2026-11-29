@@ -133,14 +133,14 @@ describe("review academy purge (per service, the only purge production runs)", (
 
 // --- the full run (opt-in: it seeds through every service) ---------------------------------------
 
-const ROOT = path.resolve(import.meta.dirname, "../../../../../support/src/module");
+const ROOT = path.resolve(import.meta.dirname, "../../../../../..");
 const SKIP = new Set(["node_modules", "encore.gen", "lib", "scripts"]);
 
 /** Every module that declares a Subscription, so the run's events flow as in production. */
 function subscriptionModules(dir = ROOT): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
-    if (SKIP.has(name) || name.startsWith("..")) continue;
+    if (SKIP.has(name) || name.startsWith(".")) continue;
     const full = path.join(dir, name);
     if (statSync(full).isDirectory()) out.push(...subscriptionModules(full));
     else if (

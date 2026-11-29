@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * check: the endpoint's options object must carry the flag.
  */
 
-const services = join(__dirname, "../../../activity/src/module", "../../../activity/src/module");
+const services = join(__dirname, "../../..", "../../..");
 const ENDPOINTS: [file: string, marker: string][] = [
   ["platform/ai/src/modules/ai/actions/api.ts", "async (req: GenerateRequest)"],
   ["platform/ai/src/modules/ai/actions/api.ts", 'path: "/ai/stream"'],

@@ -29,6 +29,17 @@ export interface MetaAdChoiceWire {
   active: boolean;
 }
 
+/**
+ * How boosts are approved in the caller's academy, as the server answers it for this member (round 2,
+ * boost-approval.ts). The console words the approval from it and never works it out itself.
+ */
+export interface BoostApprovalWire {
+  /** "Require a second approver for boosts" is on: two different people, always. */
+  secondApproverRequired: boolean;
+  /** This member may approve a boost they send, after confirming it's them (a step-up). */
+  canSelfApprove: boolean;
+}
+
 export interface MetaAdsWire {
   /** Ops switched the connector on for this academy (`marketing.metaAds`). */
   available: boolean;
@@ -52,6 +63,8 @@ export interface MetaAdsWire {
   connectedAt: string | null;
   /** When Meta's access runs out (about 60 days after connect); connect again before then. */
   accessEndsAt: string | null;
+  /** How a boost sent from here is approved (the New boost drawer words its last step from it). */
+  boostApproval: BoostApprovalWire;
   version: number;
 }
 
@@ -124,7 +137,12 @@ export interface BoostDetailWire extends BoostSummaryWire {
   picture: BoostPictureWire | null;
   /** The server's answers for this caller and this boost. */
   canManage: boolean;
+  /** This member may approve it now (after a step-up when `approveNeedsStepUp`). */
   canApprove: boolean;
+  /** This member made or sent it: approving asks them to confirm it's them first. */
+  approveNeedsStepUp: boolean;
+  /** The academy requires a second approver for boosts. */
+  secondApproverRequired: boolean;
 }
 
 /** One athlete tagged in an advert's picture and whether their photo consent covers advertising. */
@@ -158,5 +176,6 @@ export interface BoostPicturesWire {
 export interface BoostListWire {
   available: boolean;
   canManage: boolean;
+  approval: BoostApprovalWire;
   items: BoostSummaryWire[];
 }

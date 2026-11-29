@@ -1,10 +1,12 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { emptyAudience, META_AGE_MIN, type MarketingContent } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config, marketing, people, tenancy } from "~encore/clients";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { config, marketing, people, settings, tenancy } from "~encore/clients";
 
 import { buildTestWorld, letters, type TestWorld } from "../../academy/people/testing";
+import type { AuthData } from "../../lib/auth-data";
 import { gateTestOperator, idem, outcomeOf } from "../../lib/testing";
+import { auditRecorded } from "../../platform/audit/events";
 import { onBoostAthleteUpdated, onBoostConsentChanged } from "./boost-consent";
 import { stopSpending, syncTenantBoosts } from "./boost-core";
 import { setMetaAdsFetchForTests } from "./meta-ads-config";
@@ -23,8 +25,10 @@ import { tid } from "./tenant-sql";
  *
  *   switches      `marketing.boost` and `marketing.metaAds` (Ops, off by default) and the add-on
  *                 refuse on the server; pause, end and cancel are never gated
- *   two people    the member who made or sent a boost can't approve it; approval claims it once
- *                 (a replay with another key is refused, Meta is asked once)
+ *   approval      another member approves; the member who made or sent a boost only after a step-up
+ *                 (audited with its reference, each step-up spent once), never while the academy's
+ *                 "Require a second approver for boosts" is on (round 2, at the end); approval claims
+ *                 it once (a replay with another key is refused, Meta is asked once)
  *   adults only   the advert's targeting is the circle and age 18+, nothing else; no member's name,
  *                 address or id reaches Meta; the budget is the integer minor units the academy set
  *   consent       the own-channel part is a campaign requested by the sender and approved by the
@@ -268,11 +272,12 @@ describe("drafts", () => {
   });
 });
 
-describe("approval: two people, once", () => {
-  it("the member who made or sent a boost can't approve it", async () => {
+describe("approval: once, by another member or after a step-up", () => {
+  it("the member who made or sent a boost can't approve it without confirming it's them", async () => {
     const w = await waiting();
     expect(w.state).toBe("submitted");
-    expect(w.canApprove).toBe(false);
+    // Round 2: the sender may approve their own boost, but only after a step-up (tests at the end).
+    expect(w).toMatchObject({ canApprove: true, approveNeedsStepUp: true });
     expect(
       await outcomeOf(
         marketing.approveBoost(
@@ -280,8 +285,8 @@ describe("approval: two people, once", () => {
           { authData: A.owner },
         ),
       ),
-    ).toBe("marketing_boost_another_member_must_approve");
-    // Made by the admin, sent by the owner: neither may approve.
+    ).toBe("step_up_required");
+    // Made by the admin, sent by the owner: neither may approve without a step-up.
     const d = await marketing.createBoost(input(), { authData: A.admin });
     const s = await marketing.submitBoost(
       { idempotencyKey: idem(), boostId: d.id, version: d.version },
@@ -294,7 +299,7 @@ describe("approval: two people, once", () => {
           { authData: A.admin },
         ),
       ),
-    ).toBe("marketing_boost_another_member_must_approve");
+    ).toBe("step_up_required");
     expect(
       await outcomeOf(
         marketing.approveBoost(
@@ -1141,5 +1146,257 @@ describe("the advert's picture and photo consent (b1)", () => {
       failureReason: "The launch stopped before it finished",
     });
     expect(madeOnMeta("campaign").at(-1)?.deleted).toBe(true);
+  });
+});
+
+// --- round 2: approval after a step-up, and the academy's second-approver setting (ACA-1521 s1) ---------
+
+const SECOND_APPROVER = "marketing.boost.requireSecondApprover";
+
+/** A second factor proved just now on this session (lib/step-up.ts reads `secondFactorAt`). */
+const stepped = (a: AuthData, at = new Date()): AuthData => ({
+  ...a,
+  secondFactorAt: at.toISOString(),
+  secondFactor: "totp",
+});
+
+async function setSecondApprover(w: TestWorld, value: boolean): Promise<void> {
+  await settings.putValue(
+    { idempotencyKey: idem(), scope: "tenant", key: SECOND_APPROVER, value },
+    { authData: w.owner },
+  );
+}
+
+/** A Meta-only boost made and sent by `w`'s owner, waiting for approval. */
+async function waitingIn(w: TestWorld) {
+  const d = await marketing.createBoost(input({ ownChannels: [] }), { authData: w.owner });
+  return marketing.submitBoost(
+    { idempotencyKey: idem(), boostId: d.id, version: d.version },
+    { authData: w.owner },
+  );
+}
+
+const approve = (b: { id: string; version: number }, a: AuthData, key = idem()) =>
+  marketing.approveBoost(
+    { idempotencyKey: key, boostId: b.id, version: b.version },
+    { authData: a },
+  );
+
+const stepUpColumn = async (w: TestWorld, boostId: string) => {
+  const [row] = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+    em.execute<{ approval_step_up: string | null; approved_by: string | null }[]>(
+      `SELECT approval_step_up, approved_by::text AS approved_by FROM boosts
+        WHERE tenant_id = ?::uuid AND id = ?::uuid`,
+      [tid(em), fromPublicId("boost", boostId)],
+    ),
+  );
+  return row;
+};
+
+describe("approval round 2: your own boost after a step-up", () => {
+  beforeAll(async () => {
+    for (const w of [A, B]) {
+      await setFlag(w.tenantId, "marketing.boost", true);
+      await setFlag(w.tenantId, "marketing.metaAds", true);
+      const c = await marketing.metaAdsConnection({ authData: w.owner });
+      if (c.status !== "connected" || !c.adAccount) await connectMeta(w);
+    }
+  });
+
+  afterAll(async () => {
+    for (const w of [A, B]) await setSecondApprover(w, false);
+  });
+
+  it("the setting is off by default: the sender may approve, after confirming it's them", async () => {
+    const w = await waitingIn(A);
+    expect(w).toMatchObject({
+      state: "submitted",
+      canApprove: true,
+      approveNeedsStepUp: true,
+      secondApproverRequired: false,
+    });
+    const list = await marketing.boosts({}, { authData: A.owner });
+    expect(list.approval).toEqual({ secondApproverRequired: false, canSelfApprove: true });
+    const conn = await marketing.metaAdsConnection({ authData: A.owner });
+    expect(conn.boostApproval).toEqual({ secondApproverRequired: false, canSelfApprove: true });
+    // Another member sees it as theirs to approve, with no step-up first.
+    const other = await marketing.boost({ boostId: w.id }, { authData: A.admin });
+    expect(other).toMatchObject({ canApprove: true, approveNeedsStepUp: false });
+  });
+
+  it("refuses a self-approval without a step-up, with a stale one, and in a support session", async () => {
+    const w = await waitingIn(A);
+    const before = madeOnMeta("campaign").length;
+    expect(await outcomeOf(approve(w, A.owner))).toBe("step_up_required");
+    const stale = stepped(A.owner, new Date(Date.now() - 11 * 60_000));
+    expect(await outcomeOf(approve(w, stale))).toBe("step_up_required");
+    // An operator acting for the member never proves the member's factor.
+    const acting: AuthData = {
+      ...stepped(A.owner),
+      actingFor: {
+        operatorUserID: newPublicId("user"),
+        operatorName: "Support",
+        grantID: "sag_boostround2",
+        grantScope: "academy",
+        sessionID: "ims_boostround2",
+        special: false,
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      },
+    };
+    expect(await outcomeOf(approve(w, acting))).toBe("step_up_required");
+    // Nothing reached Meta and the boost still waits.
+    expect(madeOnMeta("campaign")).toHaveLength(before);
+    const still = await marketing.boost({ boostId: w.id }, { authData: A.owner });
+    expect(still).toMatchObject({ state: "submitted", approvedByName: "" });
+    expect((await stepUpColumn(A, w.id))?.approval_step_up).toBeNull();
+  });
+
+  it("allows a self-approval with a step-up and audits who, when and the step-up's reference", async () => {
+    const audits = vi.spyOn(auditRecorded, "publish");
+    try {
+      const w = await waitingIn(A);
+      const me = stepped(A.owner);
+      const before = Date.now();
+      const live = await approve(w, me);
+      expect(live.state).toBe("active");
+      expect(live.approvedByName).toBeTruthy();
+      expect(live.approvedByName).toBe(live.submittedByName);
+
+      const approved = audits.mock.calls
+        .map((c) => c[0])
+        .filter((m) => m.action === "boost.approved" && m.target.id === w.id);
+      expect(approved).toHaveLength(1);
+      const entry = approved[0];
+      if (!entry) throw new Error("the approval was audited");
+      expect(entry).toMatchObject({ tenantId: A.tenantId, actor: { userId: A.owner.userID } });
+      const change = (field: string) => entry.changes.find((c) => c.field === field)?.after;
+      const stepUpId = change("stepUpId");
+      expect(stepUpId).toMatch(/^sup_[0-9a-f]{32}$/);
+      expect(change("stepUpAt")).toBe(me.secondFactorAt);
+      expect(change("stepUpWay")).toBe("totp");
+      expect(change("approval")).toBe("own_after_step_up");
+      expect(Date.parse(String(change("approvedAt")))).toBeGreaterThanOrEqual(before - 5_000);
+      // No person's detail and never the session: the reference is a hash.
+      expect(JSON.stringify(entry.changes)).not.toContain(A.owner.userID);
+
+      // The row keeps the reference; the database allows an own approval only with one.
+      const row = await stepUpColumn(A, w.id);
+      expect(row?.approval_step_up).toBe(stepUpId);
+      expect(row?.approved_by).toBe(fromPublicId("user", A.owner.userID));
+    } finally {
+      audits.mockRestore();
+    }
+  });
+
+  it("spends a step-up once: a second own approval with it is refused until the member confirms again", async () => {
+    const me = stepped(A.owner);
+    const first = await waitingIn(A);
+    const second = await waitingIn(A);
+    const key = idem();
+    expect((await approve(first, me, key)).state).toBe("active");
+    // The same request again replays the answer (same key); another boost with the same step-up is refused.
+    expect((await approve(first, me, key)).state).toBe("active");
+    const before = madeOnMeta("campaign").length;
+    expect(await outcomeOf(approve(second, me))).toBe("step_up_required");
+    expect(madeOnMeta("campaign")).toHaveLength(before);
+    expect((await marketing.boost({ boostId: second.id }, { authData: A.owner })).state).toBe(
+      "submitted",
+    );
+    // A new confirmation (a later moment) approves it.
+    const again = stepped(A.owner, new Date(Date.now() + 1_000));
+    expect((await approve(second, again)).state).toBe("active");
+  });
+
+  it("another member still approves without a step-up, recorded as the second person", async () => {
+    const audits = vi.spyOn(auditRecorded, "publish");
+    try {
+      const w = await waitingIn(A);
+      expect((await approve(w, A.admin)).state).toBe("active");
+      const entry = audits.mock.calls
+        .map((c) => c[0])
+        .find((m) => m.action === "boost.approved" && m.target.id === w.id);
+      const change = (field: string) => entry?.changes.find((c) => c.field === field)?.after;
+      expect(change("approval")).toBe("another_member");
+      expect(change("stepUpId")).toBeNull();
+      expect((await stepUpColumn(A, w.id))?.approval_step_up).toBeNull();
+    } finally {
+      audits.mockRestore();
+    }
+  });
+});
+
+describe("approval round 2: 'Require a second approver for boosts'", () => {
+  it("only owners and admins change it, through the settings service", async () => {
+    expect(
+      await outcomeOf(
+        settings.putValue(
+          { idempotencyKey: idem(), scope: "tenant", key: SECOND_APPROVER, value: true },
+          { authData: A.coach },
+        ),
+      ),
+    ).not.toBe("ok");
+    await setSecondApprover(A, true);
+    const list = await marketing.boosts({}, { authData: A.owner });
+    expect(list.approval).toEqual({ secondApproverRequired: true, canSelfApprove: false });
+  });
+
+  it("with it on, a self-approval is refused even with a step-up; two people are required", async () => {
+    await setSecondApprover(A, true);
+    const w = await waitingIn(A);
+    expect(w).toMatchObject({
+      canApprove: false,
+      approveNeedsStepUp: false,
+      secondApproverRequired: true,
+    });
+    const before = madeOnMeta("campaign").length;
+    for (const a of [A.owner, stepped(A.owner)])
+      expect(await outcomeOf(approve(w, a))).toBe("marketing_boost_another_member_must_approve");
+    // Made by the admin and sent by the owner: neither may approve it, step-up or not.
+    const d = await marketing.createBoost(input({ ownChannels: [] }), { authData: A.admin });
+    const s = await marketing.submitBoost(
+      { idempotencyKey: idem(), boostId: d.id, version: d.version },
+      { authData: A.owner },
+    );
+    for (const a of [A.admin, stepped(A.admin), stepped(A.owner)])
+      expect(await outcomeOf(approve(s, a))).toBe("marketing_boost_another_member_must_approve");
+    expect(madeOnMeta("campaign")).toHaveLength(before);
+    // A second person approves it.
+    const other = await marketing.boost({ boostId: w.id }, { authData: A.admin });
+    expect(other).toMatchObject({ canApprove: true, approveNeedsStepUp: false });
+    expect((await approve(w, A.admin)).state).toBe("active");
+  });
+
+  it("is per academy: one academy's setting never decides another's approvals", async () => {
+    await setSecondApprover(A, true);
+    // B never turned it on: its sender approves their own boost after a step-up.
+    const bList = await marketing.boosts({}, { authData: B.owner });
+    expect(bList.approval).toEqual({ secondApproverRequired: false, canSelfApprove: true });
+    const theirs = await waitingIn(B);
+    expect(theirs).toMatchObject({ canApprove: true, approveNeedsStepUp: true });
+    expect((await approve(theirs, stepped(B.owner))).state).toBe("active");
+    // A still requires two people.
+    const ours = await waitingIn(A);
+    expect(await outcomeOf(approve(ours, stepped(A.owner)))).toBe(
+      "marketing_boost_another_member_must_approve",
+    );
+    // B turning it on and off again writes B's academy only (the tenant is the session's).
+    await setSecondApprover(B, true);
+    await setSecondApprover(B, false);
+    expect((await marketing.boosts({}, { authData: A.owner })).approval).toEqual({
+      secondApproverRequired: true,
+      canSelfApprove: false,
+    });
+    // B's members can't approve, read or see A's boost, whatever its setting.
+    expect(await outcomeOf(approve(ours, stepped(B.owner)))).toBe("marketing_boost_not_found");
+    expect(await outcomeOf(marketing.boost({ boostId: ours.id }, { authData: B.owner }))).toBe(
+      "marketing_boost_not_found",
+    );
+    // A off again: its sender may approve after a step-up, B unchanged.
+    await setSecondApprover(A, false);
+    expect((await approve(ours, stepped(A.owner))).state).toBe("active");
+    expect((await marketing.boosts({}, { authData: B.owner })).approval).toEqual({
+      secondApproverRequired: false,
+      canSelfApprove: true,
+    });
   });
 });

@@ -1,8 +1,10 @@
 import {
+  boostApprovalView,
   boostMaxSpendMinor,
   boostPictureCheck,
   boostShownStatus,
   isBoostPromote,
+  judgeBoostApproval,
   isMarketingChannel,
   validateBoostDraft,
   validateBoostMeta,
@@ -22,8 +24,15 @@ import { people } from "~encore/clients";
 import { can, requirePermission } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { STEP_UP_REQUIRED } from "../../lib/step-up";
 import { cleanFilters, evaluate } from "./audiences";
 import { recordAudit } from "./audit-publish";
+import {
+  boostApprovalOf,
+  secondApproverRequired,
+  stepUpReference,
+  type StepUpReference,
+} from "./boost-approval";
 import {
   attachOwnCampaign,
   BoostAccountChanged,
@@ -71,9 +80,15 @@ import type {
 
 /*
  * Boost (ACA-1521, ideas bank B5): one guided flow, never an ads manager. Reads need
- * `marketing.view`; writes `marketing.manage`; approval `marketing.approve` by a member who neither
- * made nor sent the boost (the two-person rule of campaigns, 2.6), because approving spends the
- * academy's money on Meta and sends to its members.
+ * `marketing.view`; writes `marketing.manage`; approval `marketing.approve`, because approving
+ * spends the academy's money on Meta and sends to its members. Round 2 (CTO ruling 29 Nov, the
+ * approved board): the member who made or sent a boost may approve it themselves ONLY after a step-up
+ * (their second factor proved in the last few minutes, lib/step-up.ts), each own approval with its own
+ * step-up, audited with the step-up's reference (boost-approval.ts). The academy's setting "Require a
+ * second approver for boosts" (off by default) restores the two-person rule of campaigns (2.6): while
+ * it is on, an own boost is refused even with a step-up. The rule is domain `judgeBoostApproval`; the
+ * console words the approval from the server's answers (`canApprove`, `approveNeedsStepUp`,
+ * `secondApproverRequired`, `approval`).
  *
  * Switches, all the server's own: the marketing module, `marketing.boost` per academy (Ops, off by
  * default), and for the Meta part `marketing.metaAds` (Ops, off by default), the Ads connector
@@ -242,10 +257,19 @@ async function pictureOf(
 }
 
 async function detail(a: Caller, b: BoostRecord): Promise<BoostDetailWire> {
-  const [names, picture] = await Promise.all([
+  const [names, picture, required] = await Promise.all([
     namesOf([b.createdBy, b.submittedBy, b.approvedBy]),
     pictureOf(a, b.meta?.imageKey),
+    secondApproverRequired(a.tenantID),
   ]);
+  const approval = boostApprovalView({
+    state: b.state,
+    approver: a.userID,
+    createdBy: b.createdBy,
+    submittedBy: b.submittedBy,
+    mayApprove: can(a, "marketing.approve", null),
+    secondApproverRequired: required,
+  });
   const name = (id: string | null) => (id ? (names.get(id) ?? "") : "");
   return {
     ...summary(b),
@@ -277,11 +301,9 @@ async function detail(a: Caller, b: BoostRecord): Promise<BoostDetailWire> {
     endedAt: b.endedAt,
     picture,
     canManage: can(a, "marketing.manage", null),
-    canApprove:
-      b.state === "submitted" &&
-      can(a, "marketing.approve", null) &&
-      a.userID !== b.createdBy &&
-      a.userID !== b.submittedBy,
+    canApprove: approval.canApprove,
+    approveNeedsStepUp: approval.approveNeedsStepUp,
+    secondApproverRequired: required,
   };
 }
 
@@ -401,11 +423,17 @@ export const boosts = api(
       const a = me();
       await gate.requireModule("marketing", a.tenantID);
       view(a);
-      const [items, available] = await Promise.all([
+      const [items, available, approval] = await Promise.all([
         inTenant(a, (em) => listBoosts(em, pageLimit(req.limit, 50))),
         boostOn(a.tenantID),
+        boostApprovalOf(a),
       ]);
-      return { available, canManage: can(a, "marketing.manage", null), items: items.map(summary) };
+      return {
+        available,
+        canManage: can(a, "marketing.manage", null),
+        approval,
+        items: items.map(summary),
+      };
     }),
 );
 
@@ -726,11 +754,60 @@ export const cancelBoost = api(
     }),
 );
 
+const notWaiting = () =>
+  coded.failedPrecondition(
+    "marketing_boost_not_waiting_for_approval",
+    "This boost isn't waiting for approval",
+  );
+
+const anotherMember = () =>
+  coded.permissionDenied(
+    "marketing_boost_another_member_must_approve",
+    "Your academy requires a second approver: another member must approve a boost you made or sent",
+  );
+
+/** The existing step-up refusal: the console's "Confirm it's you" dialog opens on its code. */
+const stepUpRequired = () => coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
+
+/** Postgres' answer when the step-up reference was already spent (migration 55's unique index). */
+const stepUpSpent = (e: unknown): boolean =>
+  e instanceof Error && e.message.includes("boosts_approval_step_up_once");
+
 /**
- * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`, by a member who neither made nor
- * sent the boost. Claims the boost (submitted → launching, once), makes the advert in the academy's
- * ad account and the own-channel campaign, then → active. A Meta refusal leaves it `failed` with
- * the reason (nothing half-made spends: meta-ads-graph.ts deletes what it made).
+ * Who may approve this boost now (domain `judgeBoostApproval`): the server's own reads of the
+ * academy's setting and the session's step-up, never a request field. Returns the step-up to record,
+ * and whether the approver made or sent the boost.
+ */
+async function approvalOrRefuse(
+  a: Caller,
+  b: BoostRecord,
+): Promise<{ own: boolean; stepUp: StepUpReference | null }> {
+  const stepUp = stepUpReference(a);
+  const verdict = judgeBoostApproval({
+    state: b.state,
+    approver: a.userID,
+    createdBy: b.createdBy,
+    submittedBy: b.submittedBy,
+    mayApprove: can(a, "marketing.approve", null),
+    secondApproverRequired: await secondApproverRequired(a.tenantID),
+    freshStepUp: stepUp !== null,
+  });
+  if (verdict.ok) return { own: verdict.own, stepUp };
+  if (verdict.refusal === "not_waiting") throw notWaiting();
+  if (verdict.refusal === "another_member") throw anotherMember();
+  if (verdict.refusal === "step_up") throw stepUpRequired();
+  throw coded.permissionDenied("missing_permission", "missing permission marketing.approve");
+}
+
+/**
+ * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`. A member who neither made nor sent
+ * the boost approves it as before; the member who made or sent it only after a step-up (a fresh
+ * second factor, `step_up_required` otherwise), never while the academy requires a second approver
+ * (`marketing_boost_another_member_must_approve`). Claims the boost (submitted → launching, once),
+ * makes the advert in the academy's ad account and the own-channel campaign, then → active. Audited
+ * (`boost.approved`: the approver, the moment and the step-up's reference, moment and way). A Meta
+ * refusal leaves it `failed` with the reason (nothing half-made spends: meta-ads-graph.ts deletes
+ * what it made).
  */
 export const approveBoost = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/approve" },
@@ -742,16 +819,7 @@ export const approveBoost = api(
       await requireBoost(a);
       const b = await mustLoad(a, req.boostId);
       if (b.version !== req.version) throw reload();
-      if (b.state !== "submitted")
-        throw coded.failedPrecondition(
-          "marketing_boost_not_waiting_for_approval",
-          "This boost isn't waiting for approval",
-        );
-      if (b.createdBy === a.userID || b.submittedBy === a.userID)
-        throw coded.permissionDenied(
-          "marketing_boost_another_member_must_approve",
-          "Another member must approve a boost you made or sent",
-        );
+      const { own: selfApproval, stepUp } = await approvalOrRefuse(a, b);
       if (Date.parse(b.endsAt) <= Date.now())
         throw coded.failedPrecondition(
           "marketing_boost_dates_passed",
@@ -777,11 +845,23 @@ export const approveBoost = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // An own approval asks the setting once more just before the claim (it may have been
+          // turned on since the check above); the step-up's reference is spent by the claim itself.
+          if (selfApproval && (await secondApproverRequired(a.tenantID))) throw anotherMember();
+          const approvedAt = new Date().toISOString();
           const claimed = await inTenant(a, async (em) => {
-            const ok = await moveBoost(em, b.id, ["submitted"], "launching", req.version, {
-              approved_by: fromPublicId("user", a.userID),
-              approved_at: new Date().toISOString(),
-            });
+            let ok: boolean;
+            try {
+              ok = await moveBoost(em, b.id, ["submitted"], "launching", req.version, {
+                approved_by: fromPublicId("user", a.userID),
+                approved_at: approvedAt,
+                approval_step_up: selfApproval ? (stepUp?.id ?? null) : null,
+              });
+            } catch (e) {
+              // This step-up already approved another boost: each own approval needs its own.
+              if (stepUpSpent(e)) throw stepUpRequired();
+              throw e;
+            }
             if (!ok) return false;
             await recordAudit(a, a.tenantID, {
               action: "boost.approved",
@@ -789,6 +869,15 @@ export const approveBoost = api(
               target: { type: "boost", id: b.id, label: b.name },
               changes: [
                 { field: "state", before: "submitted", after: "launching", class: "public" },
+                { field: "approvedAt", after: approvedAt, class: "public" },
+                {
+                  field: "approval",
+                  after: selfApproval ? "own_after_step_up" : "another_member",
+                  class: "public",
+                },
+                { field: "stepUpId", after: stepUp?.id ?? null, class: "public" },
+                { field: "stepUpAt", after: stepUp?.at ?? null, class: "public" },
+                { field: "stepUpWay", after: stepUp?.way ?? null, class: "public" },
               ],
               idempotencyKey: req.idempotencyKey,
             });

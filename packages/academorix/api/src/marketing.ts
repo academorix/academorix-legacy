@@ -908,6 +908,17 @@ export interface MetaAdChoice {
   active: boolean;
 }
 
+/**
+ * How boosts are approved in the caller's academy, as the server answers it for this member (ACA-1521
+ * round 2). The console words the approval from it; it never works the rule out itself.
+ */
+export interface BoostApproval {
+  /** "Require a second approver for boosts" is on: two different people, always. */
+  secondApproverRequired: boolean;
+  /** This member may approve a boost they send, after confirming it's them (a step-up). */
+  canSelfApprove: boolean;
+}
+
 /** `GET /marketing/meta-ads` — the academy's Meta connection with the server's answers. Never a token. */
 export interface MetaAdsView {
   /** Ops switched the connector on for this academy (`marketing.metaAds`). */
@@ -932,6 +943,8 @@ export interface MetaAdsView {
   connectedAt: Iso | null;
   /** When Meta's access runs out (about 60 days after connect). */
   accessEndsAt: Iso | null;
+  /** How a boost sent from here is approved (the New boost drawer words its last step from it). */
+  boostApproval: BoostApproval;
   version: number;
 }
 
@@ -1028,13 +1041,19 @@ export interface BoostDetail extends BoostSummary {
   picture: BoostPicture | null;
   /** The server's answers for this caller and this boost. */
   canManage: boolean;
+  /** This member may approve it now (after a step-up when `approveNeedsStepUp`). */
   canApprove: boolean;
+  /** This member made or sent it: approving asks them to confirm it's them first. */
+  approveNeedsStepUp: boolean;
+  /** The academy requires a second approver for boosts. */
+  secondApproverRequired: boolean;
 }
 
 export interface BoostList {
   /** Boost is switched on for this academy. */
   available: boolean;
   canManage: boolean;
+  approval: BoostApproval;
   items: readonly BoostSummary[];
 }
 

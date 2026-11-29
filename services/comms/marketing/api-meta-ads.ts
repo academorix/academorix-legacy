@@ -9,6 +9,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, refusedRaw, type RateLimitRule } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
+import { boostApprovalOf } from "./boost-approval";
 import { stopSpending } from "./boost-core";
 import { idempotencyStore, sendLimits } from "./cache";
 import { gate } from "./gate";
@@ -62,10 +63,11 @@ export const META_CALLBACK_RULE: RateLimitRule = {
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
 async function wireOf(a: Caller, c: MetaConnectionRow | null): Promise<MetaAdsWire> {
-  const [available, boostAvailable, app] = await Promise.all([
+  const [available, boostAvailable, app, boostApproval] = await Promise.all([
     metaAdsOn(a.tenantID),
     boostOn(a.tenantID),
     hasAdsApp(a.tenantID),
+    boostApprovalOf(a),
   ]);
   const names = await namesOf([c?.connectedBy ?? null]);
   const connected = c?.status === "connected";
@@ -103,6 +105,7 @@ async function wireOf(a: Caller, c: MetaConnectionRow | null): Promise<MetaAdsWi
     connectedByName: c?.connectedBy ? (names.get(c.connectedBy) ?? "") : "",
     connectedAt: iso(c?.connectedAt ?? null),
     accessEndsAt: connected ? iso(c?.tokenExpiresAt ?? null) : null,
+    boostApproval,
     version: c?.version ?? 0,
   };
 }

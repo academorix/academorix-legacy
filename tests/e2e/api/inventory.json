@@ -153099,7 +153099,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/comms/marketing/api-meta-ads.ts:195"
+   "source": "services/comms/marketing/api-meta-ads.ts:198"
   },
   {
    "service": "marketing",
@@ -153131,7 +153131,7 @@
      "statesSwept"
     ]
    },
-   "source": "services/comms/marketing/api-boost.ts:1078"
+   "source": "services/comms/marketing/api-boost.ts:1167"
   },
   {
    "service": "marketing",
@@ -161133,7 +161133,7 @@
     ],
     "name": "BoostPicturesWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:432"
+   "source": "services/comms/marketing/api-boost.ts:460"
   },
   {
    "service": "marketing",
@@ -162252,6 +162252,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -162390,6 +162396,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -162406,7 +162414,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:735"
+   "source": "services/comms/marketing/api-boost.ts:812"
   },
   {
    "service": "marketing",
@@ -163525,6 +163533,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -163663,6 +163677,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -163679,7 +163695,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:690"
+   "source": "services/comms/marketing/api-boost.ts:718"
   },
   {
    "service": "marketing",
@@ -164798,6 +164814,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -164936,6 +164958,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -164952,7 +164976,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:1028"
+   "source": "services/comms/marketing/api-boost.ts:1117"
   },
   {
    "service": "marketing",
@@ -166071,6 +166095,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -166209,6 +166239,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -166225,7 +166257,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:919"
+   "source": "services/comms/marketing/api-boost.ts:1008"
   },
   {
    "service": "marketing",
@@ -167344,6 +167376,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -167482,6 +167520,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -167498,7 +167538,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:968"
+   "source": "services/comms/marketing/api-boost.ts:1057"
   },
   {
    "service": "marketing",
@@ -168617,6 +168657,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -168755,6 +168801,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -168771,7 +168819,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:644"
+   "source": "services/comms/marketing/api-boost.ts:672"
   },
   {
    "service": "marketing",
@@ -169890,6 +169938,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -170028,6 +170082,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -170044,7 +170100,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:566"
+   "source": "services/comms/marketing/api-boost.ts:594"
   },
   {
    "service": "marketing",
@@ -171145,6 +171201,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -171283,6 +171345,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -171299,7 +171363,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:413"
+   "source": "services/comms/marketing/api-boost.ts:441"
   },
   {
    "service": "marketing",
@@ -173414,6 +173478,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -173552,6 +173622,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -173568,7 +173640,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:496"
+   "source": "services/comms/marketing/api-boost.ts:524"
   },
   {
    "service": "marketing",
@@ -173603,6 +173675,22 @@
      },
      "canManage": {
       "type": "boolean"
+     },
+     "approval": {
+      "type": "object",
+      "properties": {
+       "secondApproverRequired": {
+        "type": "boolean"
+       },
+       "canSelfApprove": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "secondApproverRequired",
+       "canSelfApprove"
+      ],
+      "name": "BoostApprovalWire"
      },
      "items": {
       "type": "array",
@@ -173751,11 +173839,12 @@
     "required": [
      "available",
      "canManage",
+     "approval",
      "items"
     ],
     "name": "BoostListWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:397"
+   "source": "services/comms/marketing/api-boost.ts:419"
   },
   {
    "service": "marketing",
@@ -175850,6 +175939,12 @@
      "canApprove": {
       "type": "boolean"
      },
+     "approveNeedsStepUp": {
+      "type": "boolean"
+     },
+     "secondApproverRequired": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -175988,6 +176083,8 @@
      "picture",
      "canManage",
      "canApprove",
+     "approveNeedsStepUp",
+     "secondApproverRequired",
      "id",
      "name",
      "state",
@@ -176004,7 +176101,7 @@
     ],
     "name": "BoostDetailWire"
    },
-   "source": "services/comms/marketing/api-boost.ts:448"
+   "source": "services/comms/marketing/api-boost.ts:476"
   },
   {
    "service": "marketing",
@@ -190804,6 +190901,22 @@
       "type": "string",
       "nullable": true
      },
+     "boostApproval": {
+      "type": "object",
+      "properties": {
+       "secondApproverRequired": {
+        "type": "boolean"
+       },
+       "canSelfApprove": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "secondApproverRequired",
+       "canSelfApprove"
+      ],
+      "name": "BoostApprovalWire"
+     },
      "version": {
       "type": "number"
      }
@@ -190823,11 +190936,12 @@
      "connectedByName",
      "connectedAt",
      "accessEndsAt",
+     "boostApproval",
      "version"
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:215"
+   "source": "services/comms/marketing/api-meta-ads.ts:218"
   },
   {
    "service": "marketing",
@@ -190869,7 +190983,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:142"
+   "source": "services/comms/marketing/api-meta-ads.ts:145"
   },
   {
    "service": "marketing",
@@ -191037,6 +191151,22 @@
       "type": "string",
       "nullable": true
      },
+     "boostApproval": {
+      "type": "object",
+      "properties": {
+       "secondApproverRequired": {
+        "type": "boolean"
+       },
+       "canSelfApprove": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "secondApproverRequired",
+       "canSelfApprove"
+      ],
+      "name": "BoostApprovalWire"
+     },
      "version": {
       "type": "number"
      }
@@ -191056,11 +191186,12 @@
      "connectedByName",
      "connectedAt",
      "accessEndsAt",
+     "boostApproval",
      "version"
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:288"
+   "source": "services/comms/marketing/api-meta-ads.ts:291"
   },
   {
    "service": "marketing",
@@ -191218,6 +191349,22 @@
       "type": "string",
       "nullable": true
      },
+     "boostApproval": {
+      "type": "object",
+      "properties": {
+       "secondApproverRequired": {
+        "type": "boolean"
+       },
+       "canSelfApprove": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "secondApproverRequired",
+       "canSelfApprove"
+      ],
+      "name": "BoostApprovalWire"
+     },
      "version": {
       "type": "number"
      }
@@ -191237,11 +191384,12 @@
      "connectedByName",
      "connectedAt",
      "accessEndsAt",
+     "boostApproval",
      "version"
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:111"
+   "source": "services/comms/marketing/api-meta-ads.ts:114"
   },
   {
    "service": "marketing",

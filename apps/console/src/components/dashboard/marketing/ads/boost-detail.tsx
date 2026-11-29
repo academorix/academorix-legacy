@@ -11,15 +11,26 @@ import { useT } from "@/lib/i18n";
 import { ConfirmDialog, ResourceDetail, type DetailSection } from "../../crud";
 import { formatDate, formatNumber } from "../../format";
 import { DetailSkeleton, ErrorNote } from "../../ui";
-import { AUDIENCE_AGE_FLOOR, mayDecide, pictureGate } from "./ads-model";
+import { AUDIENCE_AGE_FLOOR, detailApprovalNote, mayDecide, pictureGate } from "./ads-model";
+import { useOwnApproval } from "./approve-own";
 import { BoostStatusChip } from "./status-chip";
 
 /*
  * One boost (760 px drawer): what it promotes, its picture's consent check now, the area and the
  * fixed adults-only floor, the budget and who pays, and Meta's figures as Meta reports them. A
  * boost waiting for approval offers Approve and Send back only when the server's `canApprove`
- * says this member may (never the member who made or sent it); approving names the amount.
+ * says this member may; approving names the amount. Round 2: when the server says this member
+ * made or sent it (`approveNeedsStepUp`), approving asks "Confirm it's you" after the question
+ * ("You submit it, so you approve it"); while the academy requires a second approver the server
+ * answers `canApprove: false` for them and the note says another member approves.
  */
+
+/** The approval note's words, by the server's answers (ads-model `detailApprovalNote`). */
+const NOTE_KEY = {
+  self: "marketing.ads.detail.approveNoteSelf",
+  second_approver: "marketing.ads.detail.approveNote",
+  approver: "marketing.ads.detail.approveNoteApprover",
+} as const;
 
 type Translate = ReturnType<typeof useT>;
 
@@ -140,11 +151,40 @@ export function BoostDetailDrawer({
   const q = useBoost(boostId);
   const approve = useApproveBoost();
   const sendBack = useReturnBoost();
+  const own = useOwnApproval();
   const [asking, setAsking] = useState(false);
   const b = q.data && q.data.id === boostId ? q.data : null;
   const decide = b ? mayDecide(b.state, b.canApprove) : false;
+  const note = b ? detailApprovalNote(b) : null;
   const amount =
     b?.meta && formatMoney({ amountMinor: b.meta.maxSpendMinor, currency: b.meta.currency });
+
+  const doApprove = async () => {
+    if (!b) return;
+    try {
+      if (b.approveNeedsStepUp) {
+        // The question is answered: close it, then "Confirm it's you" before the approval goes.
+        setAsking(false);
+        const done = await own.approveOwn(
+          {
+            what: t("marketing.ads.stepUp.what", { name: b.name }),
+            detail: amount
+              ? t("marketing.ads.stepUp.detail", { amount })
+              : t("marketing.ads.stepUp.detailOwn"),
+          },
+          (idempotencyKey) =>
+            approve.mutateAsync({ boostId: b.id, version: b.version, idempotencyKey }),
+        );
+        if (done) notify.success(t("marketing.ads.done.approve"));
+        return;
+      }
+      await approve.mutateAsync({ boostId: b.id, version: b.version });
+      notify.success(t("marketing.ads.done.approve"));
+      setAsking(false);
+    } catch (e) {
+      notify.apiError(e);
+    }
+  };
 
   const doReturn = async () => {
     if (!b) return;
@@ -177,13 +217,11 @@ export function BoostDetailDrawer({
         sections={
           b
             ? [
-                ...(b.state === "submitted" && !b.canApprove
+                ...(note
                   ? [
                       {
                         title: t("marketing.ads.detail.approval"),
-                        content: (
-                          <Notice kind="info">{t("marketing.ads.detail.approveNote")}</Notice>
-                        ),
+                        content: <Notice kind="info">{t(NOTE_KEY[note])}</Notice>,
                       },
                     ]
                   : []),
@@ -211,28 +249,24 @@ export function BoostDetailDrawer({
             ? amount
               ? {
                   title: t("marketing.ads.approve.title", { amount }),
-                  body: t("marketing.ads.approve.body", { amount, name: b.name }),
+                  body: b.approveNeedsStepUp
+                    ? t("marketing.ads.approve.bodySelf", { amount, name: b.name })
+                    : t("marketing.ads.approve.body", { amount, name: b.name }),
                   confirmLabel: t("marketing.ads.action.approve"),
                 }
               : {
                   title: t("marketing.ads.approve.titleOwn", { name: b.name }),
-                  body: t("marketing.ads.approve.bodyOwn"),
+                  body: b.approveNeedsStepUp
+                    ? t("marketing.ads.approve.bodyOwnSelf")
+                    : t("marketing.ads.approve.bodyOwn"),
                   confirmLabel: t("marketing.ads.action.approveOwn"),
                 }
             : null
         }
-        onConfirm={async () => {
-          if (!b) return;
-          try {
-            await approve.mutateAsync({ boostId: b.id, version: b.version });
-            notify.success(t("marketing.ads.done.approve"));
-            setAsking(false);
-          } catch (e) {
-            notify.apiError(e);
-          }
-        }}
+        onConfirm={doApprove}
         onOpenChange={setAsking}
       />
+      {own.dialog}
     </>
   );
 }

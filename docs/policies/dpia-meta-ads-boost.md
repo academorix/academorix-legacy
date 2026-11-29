@@ -20,8 +20,10 @@ connection), `meta-ads-gates.ts` (switches and add-on), `api-meta-ads.ts`, `boos
   screen (OAuth with PKCE). Academorix keeps a long-lived access token, sealed, and the list of ad
   accounts and Facebook pages Meta offered, and the manager picks one account and one page.
 - **Boost.** One short guided flow, never an ads manager: a name, the advert's headline, text and a
-  link to the academy's own page, an area around the venue, a daily budget and dates. A second member
-  approves it (never the one who made or sent it). Academorix then makes the advert in the academy's
+  link to the academy's own page, an area around the venue, a daily budget and dates. The member who
+  sends it approves it after a step-up (their second factor proved just now, audited; round 2), or,
+  when the academy turns on "Require a second approver for boosts", another member approves it
+  (never the one who made or sent it). Academorix then makes the advert in the academy's
   ad account (the academy pays Meta directly; Academorix never holds the money) and, when the boost
   also names the academy's own channels, schedules an ordinary marketing campaign to members who
   opted in.
@@ -49,7 +51,7 @@ connection), `meta-ads-gates.ts` (switches and add-on), `api-meta-ads.ts`, `boos
 | A forged or replayed OAuth callback | Random 32-byte state, only its SHA-256 stored, consumed once atomically, ten minutes, bound to the academy and member; PKCE; an unknown, used or expired state never reaches Meta; callback rate-limited per network; `sensitive` (no URL in traces); fixed return address with one word | `meta-ads.test.ts` (single use, expired, unknown, oversize, cancelled) |
 | A switch or the add-on ended between press and callback | The callback asks both again for the stored academy before exchanging the code | `meta-ads.test.ts` |
 | Another academy reads or acts on a connection or a boost | Tenant from AuthData only; tables RLS ENABLE + FORCE; a foreign boost id answers not found | `meta-ads.test.ts`, `boost.test.ts`, `isolation.test.ts`, `migrations.test.ts` |
-| One member spends the academy's money alone, or twice | Approval needs `marketing.approve` by a member who neither made nor sent the boost (server check + database CHECK); approval claims the row once by version (a replay with the same key replays the answer, another key is refused; Meta is asked once) | `boost.test.ts` |
+| One member spends the academy's money alone, or twice | Approval needs `marketing.approve`. The member who made or sent the boost approves only after a fresh step-up on their own session (never a support session), each step-up approving one boost (its hashed reference under a unique index), audited with who, when and the step-up's reference; with the academy's "Require a second approver for boosts" on, only a member who neither made nor sent it approves (server check + database CHECK, a failed setting read counts as on); approval claims the row once by version (a replay with the same key replays the answer, another key is refused; Meta is asked once) | `boost.test.ts` (round 2), domain `boost-approval.test.ts`, `migrations.test.ts` |
 | An advert reaches a child, or carries a person | Targeting is built in one place: a circle and age 18–65, nothing else; an advert with a `{{…}}` field is refused; no member data is ever sent | `boost.test.ts`, `boost.test.ts` in the domain |
 | An advert shows a child without consent that covers advertising | The picture check (`boostPictureCheck`, `pictureConsent`) runs on the server at send, at approval, just before Meta is asked and hourly while it runs; an untagged picture of athletes never passes; a Consent Centre Photo or Marketing no, or people's photo no / archive, pauses every advert whose picture tags the athlete at once (`boost-consent.ts`, reason `consent_withdrawn`), and it runs again only once every tagged athlete is covered; the console only shows the check (Continue disabled with the reason) | `boost.test.ts` (picture and photo consent), domain `boost.test.ts` |
 | The own-channel part breaks marketing consent | It is an ordinary campaign requested by the sender and approved by the approver; the dispatcher re-checks every rule at send (guardians and adult athletes only, opt-in in both layers, allow-listed fields, never a child's name) | `boost.test.ts`, the campaign suite |

@@ -50,7 +50,8 @@ import { tid } from "./tenant-sql";
  *               academy's ad account (meta-ads-graph.ts `createMetaBoost`: built paused, switched on
  *               last, deleted if any step fails) and the own-channel campaign, then → active
  *   own         a bulk marketing campaign, `scheduled` now, requested by the member who sent the
- *               boost and approved by the approver (never the same member): the campaign dispatcher
+ *               boost and approved by the approver (the same member only when they approved their own
+ *               boost after a step-up, boost-approval.ts): the campaign dispatcher
  *               re-checks every consent rule at send (guardians and adult athletes, opt-in in both
  *               layers, allow-listed fields only)
  *   stop        `stopSpending` pauses every advert that may be spending (disconnect, a switch off,
@@ -335,6 +336,7 @@ export type BoostColumn =
   | "submitted_at"
   | "approved_by"
   | "approved_at"
+  | "approval_step_up"
   | "launched_at"
   | "paused_by"
   | "paused_at"
@@ -353,6 +355,7 @@ const BOOST_SETTABLE: readonly string[] = [
   "submitted_at",
   "approved_by",
   "approved_at",
+  "approval_step_up",
   "launched_at",
   "paused_by",
   "paused_at",

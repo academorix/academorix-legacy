@@ -166,6 +166,22 @@ export namespace marketing {
         can: AutomationCanWire
     }
 
+    /**
+     * How boosts are approved in the caller's academy, as the server answers it for this member (round 2,
+     * boost-approval.ts). The console words the approval from it and never works it out itself.
+     */
+    export interface BoostApprovalWire {
+        /**
+         * "Require a second approver for boosts" is on: two different people, always.
+         */
+        secondApproverRequired: boolean
+
+        /**
+         * This member may approve a boost they send, after confirming it's them (a step-up).
+         */
+        canSelfApprove: boolean
+    }
+
     export interface BoostDetailWire {
         meta: BoostMetaWire | null
         ownContent: src.MarketingContent | null
@@ -195,7 +211,21 @@ export namespace marketing {
          */
         canManage: boolean
 
+        /**
+         * This member may approve it now (after a step-up when `approveNeedsStepUp`).
+         */
         canApprove: boolean
+
+        /**
+         * This member made or sent it: approving asks them to confirm it's them first.
+         */
+        approveNeedsStepUp: boolean
+
+        /**
+         * The academy requires a second approver for boosts.
+         */
+        secondApproverRequired: boolean
+
         id: string
         name: string
         state: src.BoostState
@@ -253,6 +283,7 @@ export namespace marketing {
     export interface BoostListWire {
         available: boolean
         canManage: boolean
+        approval: BoostApprovalWire
         items: BoostSummaryWire[]
     }
 
@@ -1003,6 +1034,11 @@ export namespace marketing {
          * When Meta's access runs out (about 60 days after connect); connect again before then.
          */
         accessEndsAt: string | null
+
+        /**
+         * How a boost sent from here is approved (the New boost drawer words its last step from it).
+         */
+        boostApproval: BoostApprovalWire
 
         version: number
     }
@@ -3473,10 +3509,14 @@ export namespace marketing {
         }
 
         /**
-         * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`, by a member who neither made nor
-         * sent the boost. Claims the boost (submitted → launching, once), makes the advert in the academy's
-         * ad account and the own-channel campaign, then → active. A Meta refusal leaves it `failed` with
-         * the reason (nothing half-made spends: meta-ads-graph.ts deletes what it made).
+         * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`. A member who neither made nor sent
+         * the boost approves it as before; the member who made or sent it only after a step-up (a fresh
+         * second factor, `step_up_required` otherwise), never while the academy requires a second approver
+         * (`marketing_boost_another_member_must_approve`). Claims the boost (submitted → launching, once),
+         * makes the advert in the academy's ad account and the own-channel campaign, then → active. Audited
+         * (`boost.approved`: the approver, the moment and the step-up's reference, moment and way). A Meta
+         * refusal leaves it `failed` with the reason (nothing half-made spends: meta-ads-graph.ts deletes
+         * what it made).
          */
         public async approveBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
             // Convert our params into the objects we need for the request

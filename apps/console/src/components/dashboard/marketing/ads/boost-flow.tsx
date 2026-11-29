@@ -1,7 +1,9 @@
 import type { BoostPicture, MetaAdsView } from "@academorix/api";
 import {
+  useApproveBoost,
   useBoostPictures,
   useCreateBoost,
+  useMe,
   useMetaAdsConnection,
   useSubmitBoost,
 } from "@academorix/api/react";
@@ -28,6 +30,7 @@ import { useMarketingPolicy, zonedWallToIso } from "../shared";
 import {
   AUDIENCE_AGE_FLOOR,
   PROMOTE_OPTIONS,
+  approvalWording,
   audienceProblems,
   budgetProblems,
   emptyBoostFlow,
@@ -36,8 +39,10 @@ import {
   pictureGate,
   promoteProblems,
   toBoostInput,
+  type ApprovalWording,
   type BoostFlowValues,
 } from "./ads-model";
+import { useOwnApproval } from "./approve-own";
 import { BoostPreview } from "./boost-preview";
 
 /*
@@ -46,9 +51,13 @@ import { BoostPreview } from "./boost-preview";
  * picture any tagged athlete's consent doesn't cover can't go on), the audience (an area around a
  * venue, and the locked under-18 row: the audience starts at 18 for every boost, never an option),
  * then the total budget and the dates. The live preview beside the drawer draws the advert as it
- * is typed (`boost-preview.tsx`; a Preview segment on narrow screens). Sending creates the boost and
- * sends it for approval; a member who neither made nor sent it approves it before it reaches Meta.
- * The academy pays Meta from its own ad account; Academorix never holds ad money.
+ * is typed (`boost-preview.tsx`; a Preview segment on narrow screens). The last step follows the
+ * server's `boostApproval` for this member (round 2): when they may approve what they send, it says
+ * "You submit it, so you approve it" and the button is "Approve and send to Meta" (the boost is made,
+ * sent, and approved after "Confirm it's you"; cancelling that leaves it waiting for approval);
+ * while the academy requires a second approver, or the member can't approve, it is sent for approval
+ * and another member approves it. The academy pays Meta from its own ad account; Academorix never
+ * holds ad money.
  */
 
 type Translate = ReturnType<typeof useT>;
@@ -61,6 +70,8 @@ interface Venue {
 
 interface FlowData {
   meta: MetaAdsView;
+  /** The member's own name, for "<name> approves <amount>" (board BoostFlowP2). */
+  approverName: string;
   currency: string;
   pictures: readonly BoostPicture[];
   venues: readonly Venue[];
@@ -357,6 +368,47 @@ function AudienceStep({ values: v, data, set, errors, showErrors }: Step) {
   );
 }
 
+// --- the approval, as the server answers it -----------------------------------------------------------
+
+/** "You submit it, so you approve it", or who approves instead (ads-model `approvalWording`). */
+function approvalText(
+  t: Translate,
+  wording: ApprovalWording,
+  name: string,
+  total: string,
+): { title: string; body: string } {
+  if (wording === "self")
+    return {
+      title: t("marketing.ads.flow.selfTitle"),
+      body: t("marketing.ads.flow.selfBody", { name, amount: total }),
+    };
+  return {
+    title: t("marketing.ads.detail.approval"),
+    body:
+      wording === "second_approver"
+        ? t("marketing.ads.detail.approveNote")
+        : t("marketing.ads.detail.approveNoteApprover"),
+  };
+}
+
+function ApprovalNote({ data, totalMinor }: { data: FlowData; totalMinor: number | null }) {
+  const t = useT();
+  const words = approvalText(
+    t,
+    approvalWording(data.meta.boostApproval),
+    data.approverName,
+    formatMoney({ amountMinor: totalMinor ?? 0, currency: data.currency }),
+  );
+  return (
+    <Notice kind="info">
+      <span className="grid gap-1">
+        <b className="font-semibold">{words.title}</b>
+        <span>{words.body}</span>
+      </span>
+    </Notice>
+  );
+}
+
 // --- step 4: budget and dates -----------------------------------------------------------------------
 
 function BudgetStep({ values: v, data, set, errors, showErrors }: Step) {
@@ -424,14 +476,14 @@ function BudgetStep({ values: v, data, set, errors, showErrors }: Step) {
         <p className="type-small font-semibold">{t("marketing.ads.flow.neverHolds")}</p>
         <p className="type-small text-muted">{t("marketing.ads.flow.neverHoldsBody")}</p>
       </div>
-      <Notice kind="info">{t("marketing.ads.detail.approveNote")}</Notice>
+      <ApprovalNote data={data} totalMinor={v.totalMinor} />
     </div>
   );
 }
 
 // --- the flow ---------------------------------------------------------------------------------------
 
-function boostFlow(t: Translate) {
+function boostFlow(t: Translate, wording: ApprovalWording) {
   return defineCreateFlow<BoostFlowValues, FlowData>({
     id: "m10.boost",
     resource: "boosts",
@@ -440,7 +492,8 @@ function boostFlow(t: Translate) {
     module: "M10",
     title: t("marketing.ads.flow.title"),
     description: t("marketing.ads.flow.description"),
-    submitLabel: t("marketing.ads.flow.submit"),
+    submitLabel:
+      wording === "self" ? t("marketing.ads.action.approve") : t("marketing.ads.flow.submit"),
     review: true,
     initialValues: () => emptyBoostFlow("https://"),
     steps: [
@@ -544,6 +597,15 @@ function boostFlow(t: Translate) {
             }),
           },
           { label: t("marketing.ads.detail.paidBy"), value: t("marketing.ads.detail.paidByValue") },
+          {
+            label: t("marketing.ads.detail.approval"),
+            value: approvalText(
+              t,
+              wording,
+              d.approverName,
+              formatMoney({ amountMinor: v.totalMinor ?? 0, currency: d.currency }),
+            ).body,
+          },
         ],
       },
     ],
@@ -562,11 +624,20 @@ export function NewBoostRoute() {
   const structure = useStructure();
   const create = useCreateBoost();
   const submit = useSubmitBoost();
+  const approve = useApproveBoost();
+  const own = useOwnApproval();
+  const me = useMe();
   const link = siteLink(tenant?.slug);
+  // The server's answer for this member; until it is read, the boost is only sent for approval.
+  const wording: ApprovalWording = meta.data
+    ? approvalWording(meta.data.boostApproval)
+    : "second_approver";
   const flow = useMemo(() => {
-    const f = boostFlow(t);
+    const f = boostFlow(t, wording);
     return { ...f, initialValues: () => emptyBoostFlow(link) };
-  }, [t, link]);
+  }, [t, link, wording]);
+  const user = me.data?.user;
+  const approverName = user ? `${user.firstName} ${user.lastName}`.trim() : "";
 
   // Nothing to boost from yet (Boost off, or no ad account chosen): back to Channels, said once.
   useEffect(() => {
@@ -592,6 +663,7 @@ export function NewBoostRoute() {
     meta.data && ready && currency && pictures.data && structure.data
       ? {
           meta: meta.data,
+          approverName,
           currency,
           pictures: pictures.data.items,
           venues,
@@ -600,32 +672,63 @@ export function NewBoostRoute() {
       : undefined;
 
   return (
-    <CreateFlow
-      data={data}
-      flow={flow}
-      preview={(v, d) => (
-        <BoostPreview
-          pageName={d.meta.page?.name ?? tenant?.name ?? ""}
-          pictures={d.pictures}
-          values={v}
-        />
-      )}
-      size="lg"
-      onSubmit={async (v, ctx) => {
-        if (!data) return;
-        const input = toBoostInput(v, {
-          idempotencyKey: ctx.idempotencyKey,
-          toInstant: (wall) => zonedWallToIso(wall, data.timeZone),
-          place: data.venues.find((x) => x.id === v.venue)?.place ?? null,
-        });
-        if (!input) throw new Error(t("marketing.ads.flow.error.incomplete"));
-        const made = await create.mutateAsync(input);
-        await submit.mutateAsync({ boostId: made.id, version: made.version });
-        notify.success(t("marketing.ads.flow.made"), {
-          description: t("marketing.ads.detail.approveNote"),
-        });
-        return { to: "/marketing/ads" };
-      }}
-    />
+    <>
+      <CreateFlow
+        data={data}
+        flow={flow}
+        preview={(v, d) => (
+          <BoostPreview
+            pageName={d.meta.page?.name ?? tenant?.name ?? ""}
+            pictures={d.pictures}
+            values={v}
+          />
+        )}
+        size="lg"
+        onSubmit={async (v, ctx) => {
+          if (!data) return;
+          const input = toBoostInput(v, {
+            idempotencyKey: ctx.idempotencyKey,
+            toInstant: (wall) => zonedWallToIso(wall, data.timeZone),
+            place: data.venues.find((x) => x.id === v.venue)?.place ?? null,
+          });
+          if (!input) throw new Error(t("marketing.ads.flow.error.incomplete"));
+          const made = await create.mutateAsync(input);
+          const sent = await submit.mutateAsync({ boostId: made.id, version: made.version });
+          // "You submit it, so you approve it": only when the server says this member may.
+          if (sent.approveNeedsStepUp && sent.canApprove) {
+            const most = sent.meta
+              ? formatMoney({ amountMinor: sent.meta.maxSpendMinor, currency: sent.meta.currency })
+              : null;
+            try {
+              const done = await own.approveOwn(
+                {
+                  what: t("marketing.ads.stepUp.what", { name: sent.name }),
+                  detail: most
+                    ? t("marketing.ads.stepUp.detail", { amount: most })
+                    : t("marketing.ads.stepUp.detailOwn"),
+                },
+                (idempotencyKey) =>
+                  approve.mutateAsync({ boostId: sent.id, version: sent.version, idempotencyKey }),
+              );
+              if (done) notify.success(t("marketing.ads.done.approve"));
+              else notify.info(t("marketing.ads.flow.madeWaiting"));
+            } catch (e) {
+              // The boost is made and waits for approval; the refusal says why it didn't go.
+              notify.apiError(e);
+            }
+            return { to: "/marketing/ads" };
+          }
+          notify.success(t("marketing.ads.flow.made"), {
+            description: t(
+              sent.secondApproverRequired
+                ? "marketing.ads.detail.approveNote"
+                : "marketing.ads.detail.approveNoteApprover",
+            ),
+          });
+          return { to: "/marketing/ads" };
+        }}
+      />
+      {own.dialog}
+    </>
   );
 }

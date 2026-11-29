@@ -11,6 +11,7 @@ import {
   AUDIENCE_ROWS,
   BOOST_STATUS_LOOK,
   META_RETURN_KIND,
+  approvalWording,
   audienceProblems,
   boostPreview,
   boostRowActions,
@@ -18,6 +19,7 @@ import {
   budgetProblems,
   channelsHrefFor,
   comingChannels,
+  detailApprovalNote,
   emptyBoostFlow,
   flowDays,
   mayDecide,
@@ -46,6 +48,7 @@ const meta = (over: Partial<MetaAdsView> = {}): MetaAdsView => ({
   connectedByName: "Dalia Ghanem",
   connectedAt: "2026-11-18T08:00:00.000Z",
   accessEndsAt: "2027-01-17T08:00:00.000Z",
+  boostApproval: { secondApproverRequired: false, canSelfApprove: true },
   version: 3,
   ...over,
 });
@@ -217,6 +220,38 @@ describe("status words", () => {
     assert.equal(mayDecide("submitted", true), true);
     assert.equal(mayDecide("submitted", false), false);
     assert.equal(mayDecide("draft", true), false);
+  });
+
+  it("words the New boost drawer's approval from the server's boostApproval, in both modes", () => {
+    assert.equal(approvalWording({ secondApproverRequired: false, canSelfApprove: true }), "self");
+    assert.equal(
+      approvalWording({ secondApproverRequired: true, canSelfApprove: false }),
+      "second_approver",
+    );
+    assert.equal(
+      approvalWording({ secondApproverRequired: false, canSelfApprove: false }),
+      "approver",
+    );
+    // The server's yes wins: the console never second-guesses it from the setting.
+    assert.equal(approvalWording({ secondApproverRequired: true, canSelfApprove: true }), "self");
+  });
+
+  it("notes a waiting boost's approval from the server's answers only", () => {
+    const d = (
+      over: Partial<Parameters<typeof detailApprovalNote>[0]>,
+    ): Parameters<typeof detailApprovalNote>[0] => ({
+      state: "submitted",
+      canApprove: false,
+      approveNeedsStepUp: false,
+      secondApproverRequired: false,
+      ...over,
+    });
+    assert.equal(detailApprovalNote(d({ canApprove: true, approveNeedsStepUp: true })), "self");
+    assert.equal(detailApprovalNote(d({ canApprove: true })), null);
+    assert.equal(detailApprovalNote(d({ secondApproverRequired: true })), "second_approver");
+    assert.equal(detailApprovalNote(d({})), "approver");
+    for (const state of BOOST_STATES.filter((s) => s !== "submitted"))
+      assert.equal(detailApprovalNote(d({ state, canApprove: true })), null);
   });
 
   it("adds Meta's figures as Meta reports them, never across currencies", () => {

@@ -1,4 +1,6 @@
 import type {
+  BoostApproval,
+  BoostDetail,
   BoostInput,
   BoostPicture,
   BoostSummary,
@@ -21,8 +23,9 @@ import {
 /*
  * Marketing → Ads (ACA-1521, boards BoostConnect, BoostFlowP1, BoostFlowP2): the pure rules the
  * Boosts and Channels tabs and the New boost drawer draw from. No React, no fetch: the screens
- * read the server's answers (`available`, `canManage`, `canApprove`, a picture's `ok`) and only
- * decide how to show them. The server enforces every rule again.
+ * read the server's answers (`available`, `canManage`, `canApprove`, `approveNeedsStepUp`,
+ * `boostApproval`, a picture's `ok`) and only decide how to show them. The server enforces every
+ * rule again.
  */
 
 // --- tabs and channels ---------------------------------------------------------------------------
@@ -187,6 +190,36 @@ export function boostRowActions(state: BoostState, canManage: boolean): BoostRow
 /** Approve or send back: only on a boost waiting for approval, and only when the server says so. */
 export const mayDecide = (state: BoostState, canApprove: boolean): boolean =>
   canApprove && state === "submitted";
+
+// --- approval (round 2) -----------------------------------------------------------------------------
+
+/**
+ * How the approval is worded (board BoostFlowP2 "You submit it, so you approve it"; CTO ruling 29 Nov):
+ *   self             this member approves what they send, after confirming it's them (a step-up)
+ *   second_approver  the academy requires a second approver: another member approves
+ *   approver         a member who can approve boosts approves it (this one can't)
+ * Always from the server's answers (`boostApproval`, `canApprove`, `approveNeedsStepUp`,
+ * `secondApproverRequired`); nothing here decides who may approve.
+ */
+export type ApprovalWording = "self" | "second_approver" | "approver";
+
+/** The New boost drawer's last step, from the server's `boostApproval` for this member. */
+export function approvalWording(a: BoostApproval): ApprovalWording {
+  if (a.canSelfApprove) return "self";
+  return a.secondApproverRequired ? "second_approver" : "approver";
+}
+
+/**
+ * A boost's approval note for this member: null when it isn't waiting, or when they decide it with
+ * no step-up first (the Approve button says enough).
+ */
+export function detailApprovalNote(
+  b: Pick<BoostDetail, "state" | "canApprove" | "approveNeedsStepUp" | "secondApproverRequired">,
+): ApprovalWording | null {
+  if (b.state !== "submitted") return null;
+  if (b.canApprove) return b.approveNeedsStepUp ? "self" : null;
+  return b.secondApproverRequired ? "second_approver" : "approver";
+}
 
 // --- figures --------------------------------------------------------------------------------------
 

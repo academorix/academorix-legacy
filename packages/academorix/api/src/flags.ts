@@ -1777,6 +1777,14 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: true,
   },
+  /**
+   * K1 (ACA-703): ⌘K starts a form with what was typed filled in ("New athlete: Sara Ali", "New
+   * team", "Send an announcement"). The form opens empty of everything else and nothing is saved
+   * until the person finishes it; each row is offered only where the person may open that form.
+   * On in staging, off in development and production until a Platform Operator turns it on for an
+   * academy (unheld ideas, owner 28 Nov late: every new feature off by default per academy).
+   */
+  "palette.actions": onInStagingOnly("Command center: start a form from what was typed", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

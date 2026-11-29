@@ -3,7 +3,9 @@
  * draft puts the draft here, in memory and never in the URL, and opens /communication/announcements/new;
  * the composer starts from it (title, body, the suggested audience and channels), labelled as an
  * AI draft until the person changes it. Nothing is sent until the person goes through the flow
- * and presses Send. Pure (one in-memory slot, like the Coach Studio hand-off).
+ * and presses Send. Pure (one in-memory slot, like the Coach Studio hand-off). The command center's
+ * "Send an announcement: “…”" (K1, ACA-703) hands over typed words the same way, as a plain title
+ * that is not an AI draft (`fromAssistant` false, so no AI draft label).
  */
 
 import type { AnnouncementPersona } from "@academorix/domain";
@@ -17,6 +19,8 @@ export interface AnnouncementPrefill {
   personas: AnnouncementPersona[];
   push: boolean;
   email: boolean;
+  /** An AI draft (labelled as one until changed); false for words the person typed in ⌘K. */
+  fromAssistant: boolean;
 }
 
 const PERSONAS: readonly AnnouncementPersona[] = ["guardian", "athlete", "coach", "staff"];
@@ -37,6 +41,19 @@ export function prefillFromDraft(draft: {
     personas: personas.length ? personas : ["guardian"],
     push: draft.channels.includes("push"),
     email: draft.channels.includes("email"),
+    fromAssistant: true,
+  };
+}
+
+/** ⌘K's "Send an announcement: “…”": the typed words as the title; the usual audience and channels. */
+export function prefillFromTyped(text: string): AnnouncementPrefill {
+  return {
+    title: text.trim().split(/\s+/).join(" ").slice(0, 120),
+    body: "",
+    personas: ["guardian"],
+    push: true,
+    email: true,
+    fromAssistant: false,
   };
 }
 

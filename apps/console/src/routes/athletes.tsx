@@ -7,9 +7,13 @@ import {
   useCreateAthlete,
 } from "@academorix/api/react";
 import { fullName, maskDocumentNumber, type FieldError } from "@academorix/domain";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AthleteProfileRoute } from "@/components/dashboard/athletes/athlete-profile";
+import {
+  clearAthleteNameHandOff,
+  peekAthleteNameHandOff,
+} from "@/components/platform/command-center/form-handoff";
 import { notify } from "@/components/platform/notify";
 import { ImportAthletesRoute } from "@/components/dashboard/athletes/import-flow";
 import { QuickAddAthleteRoute } from "@/components/dashboard/athletes/quick-add-flow";
@@ -43,8 +47,14 @@ export function RegisterAthleteRoute() {
     errors: [],
   });
   const priceText = usePriceText();
-  // oxlint-disable-next-line react/refs -- the flow reads the server-error ref when it validates a step, never while rendering
-  const flow = useMemo(() => buildRegisterFlow(serverErrors, t, priceText), [t, priceText]);
+  // A name typed in ⌘K ("New athlete: “Sara Ali”", K1), read once when the form opens (then forgotten).
+  const [prefill] = useState(() => peekAthleteNameHandOff());
+  useEffect(() => clearAthleteNameHandOff(), []);
+  const flow = useMemo(
+    // oxlint-disable-next-line react/refs -- the flow reads the server-error ref when it validates a step, never while rendering
+    () => buildRegisterFlow(serverErrors, t, priceText, prefill),
+    [t, priceText, prefill],
+  );
   // Only plans that can still be chosen: a plan switched off on the Fee plans page stays on the
   // memberships already on it but is no longer offered to a new registration.
   const data =

@@ -865,4 +865,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the new console shell, on everywhere; the console lead removes the flag with the old shell",
   },
+  "palette.actions": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "on in staging (K1, ACA-703); production per academy until an operator turns it on (unheld ideas, 28 Nov)",
+    removal: "ACA-703, then onFromLaunch",
+  },
 };

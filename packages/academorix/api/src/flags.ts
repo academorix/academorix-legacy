@@ -1261,6 +1261,19 @@ export const CAPABILITY_FLAGS = {
    * for the demo academy only. The residency CHECK is never behind this flag.
    */
   "ai.policies": offEverywhere("Academorix AI: AI policies and where AI data goes", true),
+  /**
+   * The academy's ceiling for each assistant chat channel and the morning brief (ACA-2755,
+   * services/insights/assistant/consent-channels-rule.ts `CHANNEL_FLAG`): with the academy's AI
+   * switch, a member may switch the channel on for themself only while its flag is on, and nothing
+   * goes to the channel while it is off. Off in every environment and out of every all-on list;
+   * staging turns them on for the demo academy only. Switching off, STOP and unlink never need
+   * a flag.
+   */
+  "ai.channels.whatsapp": offEverywhere("Academorix AI: the Assistant on WhatsApp", true),
+  "ai.channels.telegram": offEverywhere("Academorix AI: the Assistant on Telegram", true),
+  "ai.channels.email": offEverywhere("Academorix AI: the Assistant by email", true),
+  "ai.channels.apple": offEverywhere("Academorix AI: the Assistant on Apple Messages", true),
+  "ai.morningBrief": offEverywhere("Academorix AI: the morning brief", true),
   /** Persona additions (§2, phase 4 column): one switch per persona. */
   "ai.personas.coach": onFromLaunch("Academorix AI: coach additions (phase 4)", true),
   "ai.personas.family": onFromLaunch("Academorix AI: family additions (phase 4)", true),

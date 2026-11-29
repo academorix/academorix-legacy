@@ -18,7 +18,8 @@ import type { DraftChecks } from "./checks";
  * opt-ins and runs (5_workflow_runs.up.sql), outside assistant consents (7_connector_grants.up.sql),
  * saved AI guides (9_saved_guides.up.sql), Match Day reports (10_match_reports.up.sql), auto
  * story drafts (11_story_drafts.up.sql), the academy's chat channel providers
- * (17_channel_providers.up.sql) and the platform tours Ops manages (15_platform_guides.up.sql;
+ * (17_channel_providers.up.sql), channel consent records and channel links
+ * (18_channel_consents.up.sql) and the platform tours Ops manages (15_platform_guides.up.sql;
  * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts).
  */
 
@@ -114,6 +115,11 @@ export const AssistantThreadRow = defineEntity({
      * answer keeps the "Sample result" block (14_sample_marks.up.sql). Never cleared.
      */
     sample: p.boolean().default(false),
+    /**
+     * The chat channel the conversation took place on (whatsapp | telegram | email | apple); null
+     * = in the app. A channel transcript is kept 90 days at most (thread-retention.ts, ACA-2755).
+     */
+    channel: p.text().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
     lastMessageAt: ts(),
@@ -231,6 +237,58 @@ export const AssistantChannelProviderRow = defineEntity({
     place: p.text(),
     recordedBy: publicIdRef("user").nullable(),
     recordedAt: ts(),
+  },
+});
+
+/**
+ * One consent record for one of a person's channel switches in one academy
+ * (18_channel_consents.up.sql; ACA-2755, consent-channels.ts). Never edited: the latest row is
+ * the answer, no row is no; only the person's own switch records a yes.
+ */
+export const AssistantChannelConsentRow = defineEntity({
+  name: "AssistantChannelConsentRow",
+  tableName: "assistant_channel_consents",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiChannelConsent"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** whatsapp | telegram | email | apple | morning_brief */
+    channel: p.text(),
+    granted: p.boolean(),
+    /** settings | stop_reply | unlink */
+    source: p.text(),
+    actorId: publicIdRef("user").nullable(),
+    /** The consent text a yes was given against; null for a no. */
+    textVersion: p.text().nullable(),
+    recordedAt: ts(),
+  },
+});
+
+/**
+ * A person's link between one channel sender and their account in one academy
+ * (18_channel_consents.up.sql). Only the sender id's SHA-256 and a four-character hint are kept.
+ */
+export const AssistantChannelLinkRow = defineEntity({
+  name: "AssistantChannelLinkRow",
+  tableName: "assistant_channel_links",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiChannelLink"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** whatsapp | telegram | email | apple */
+    channel: p.text(),
+    /** SHA-256 hex of the channel and the normalised sender id (consent-channels-rule.ts). */
+    senderHash: p.text(),
+    /** •••1234: what the person sees of the sender. */
+    senderHint: p.text(),
+    verifiedAt: ts().nullable(),
+    createdAt: ts(),
+    expiresAt: ts(),
+    lastUsedAt: ts().nullable(),
+    revokedAt: ts().nullable(),
+    revokedReason: p.text().nullable(),
   },
 });
 
@@ -362,6 +420,8 @@ export const ENTITIES = [
   AssistantWorkflowRunRow,
   AssistantConnectorGrantRow,
   AssistantChannelProviderRow,
+  AssistantChannelConsentRow,
+  AssistantChannelLinkRow,
   AssistantSavedGuideRow,
   AssistantPlatformGuideRow,
   MatchReportRow,

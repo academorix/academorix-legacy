@@ -1,5 +1,6 @@
 import { CronJob } from "encore.dev/cron";
 
+import { purgeChannelLinksDaily } from "./consent-channels";
 import { purgeConnectorGrantsDaily } from "./connectors";
 import { purgeOldMatchReportsDaily } from "./match-report-retention";
 import { purgeOldDraftsDaily } from "./drafts";
@@ -61,6 +62,16 @@ export const _connectorGrantExpiry = new CronJob("assistant-connector-expiry", {
   title: "Purge outside assistant consents 30 days after they expired or were revoked",
   schedule: "40 3 * * *",
   endpoint: purgeConnectorGrantsDaily,
+});
+
+/**
+ * Chat channel links (consent-channels.ts, ACA-2755): a link stops carrying messages at its expiry
+ * (90 days) or when it is revoked; the row is deleted 30 days later.
+ */
+export const _channelLinkExpiry = new CronJob("assistant-channel-link-expiry", {
+  title: "Purge chat channel links 30 days after they expired or were revoked",
+  schedule: "44 3 * * *",
+  endpoint: purgeChannelLinksDaily,
 });
 
 /** Auto story drafts are kept 90 days after they were made (stories/retention.ts). */

@@ -6,6 +6,8 @@ import { accountErased, type AccountErasedV1 } from "../../platform/identity/eve
 import {
   AiDraftRow,
   AiFeedbackRow,
+  AssistantChannelConsentRow,
+  AssistantChannelLinkRow,
   AssistantConnectorGrantRow,
   AssistantSavedGuideRow,
   AssistantMessageRow,
@@ -23,7 +25,8 @@ import { getOrm } from "./orm";
  * asked for in every academy — saved chat prompts, the assistant waitlist entry, their saved
  * conversations (threads and their messages), their AI drafts and the feedback on them,
  * feedback they gave, their scheduled-workflow opt-ins and run records, and the consents they
- * gave outside assistants (connector grants), and the match report drafts they made that no coach
+ * gave outside assistants (connector grants), their chat channel links and channel consent records
+ * (ACA-2755), and the match report drafts they made that no coach
  * approved (an approved report is the academy's record families read; it keeps ids only for who
  * made and approved it, and goes with its own retention). Idempotent (a redelivery deletes
  * nothing).
@@ -36,6 +39,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
   threads: number;
   workflows: number;
   connectors: number;
+  channels: number;
 }> {
   const orm = await getOrm();
   const tenants = await orm.em
@@ -50,6 +54,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
     threads: 0,
     workflows: 0,
     connectors: 0,
+    channels: 0,
   };
   for (const t of tenants) {
     const tenantID = toPublicId("tenant", t.tenant_id);
@@ -66,6 +71,9 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         await em.nativeDelete(AssistantWorkflowRunRow, { subjectId: msg.userId });
         // Their outside assistant consents (no app keeps a working token).
         out.connectors += await em.nativeDelete(AssistantConnectorGrantRow, { userId: msg.userId });
+        // Their chat channel links and the consent records of their channel switches (ACA-2755).
+        out.channels += await em.nativeDelete(AssistantChannelLinkRow, { userId: msg.userId });
+        await em.nativeDelete(AssistantChannelConsentRow, { userId: msg.userId });
         // Guides they saved stay with the academy (no personal data in them); their name goes.
         await em.nativeUpdate(
           AssistantSavedGuideRow,

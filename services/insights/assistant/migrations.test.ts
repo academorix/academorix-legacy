@@ -21,6 +21,8 @@ const TENANT_TABLES = [
   "assistant_connector_grants",
   "assistant_saved_guides",
   "assistant_channel_providers",
+  "assistant_channel_consents",
+  "assistant_channel_links",
 ];
 
 describe("assistant migrations", () => {

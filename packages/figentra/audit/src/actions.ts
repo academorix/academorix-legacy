@@ -69,6 +69,8 @@ export type AuditTargetType =
   // an outside AI app's consent to read the member's data; a guide the assistant saved
   | "ai_connector_grant"
   | "ai_saved_guide"
+  // a member's switch for one assistant chat channel or the morning brief (id = the channel)
+  | "ai_channel"
   // a member account (services/platform/identity): the id only, never the name or email
   | "user"
   | "setting"
@@ -272,6 +274,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ai_workflow: "AI workflow",
   ai_connector_grant: "AI app connection",
   ai_saved_guide: "Saved guide",
+  ai_channel: "AI chat channel",
   user: "Member",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
@@ -1232,6 +1235,27 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "AI chat channel provider removed",
     "settings",
     "ai_settings",
+    "delete",
+  ),
+  // A member's assistant channel switch, unlink, STOP and leaver erasure: the channel, on / off and
+  // counts only, never a sender id (insights/assistant/consent-channels.ts, ACA-2755)
+  "assistant.channel_consent_changed": a(
+    "AI chat channel switched on or off",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
+  "assistant.channel_unlinked": a("AI chat channel unlinked", "settings", "ai_channel", "delete"),
+  "assistant.channel_stopped": a(
+    "AI chat channel stopped by STOP",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
+  "assistant.channels_erased": a(
+    "AI chat channels erased for a member who left",
+    "settings",
+    "user",
     "delete",
   ),
   // The assistant saved an app guide for the member: app and step count only (guides.ts)

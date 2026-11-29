@@ -4,10 +4,15 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useEffect, useRef, useState } from "react";
 
 import type { AcademorixClient } from "../client";
+import { endpointKeys } from "../generated/query-keys";
+import {
+  useMessageContactsFor,
+  useMessageSearchFor,
+  useReportMessageMutation,
+} from "../generated/hooks/messaging";
 import type { MessagingEvent } from "../http/messaging-stream";
 import { useApi } from "./api-context";
 import { usePresenceRoom, useRealtime } from "./collaboration";
-import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
@@ -19,7 +24,41 @@ import { useIdempotentWrite } from "./idempotent-write";
  * Delivery (2.70): a `message` frame that reaches this device is acknowledged once with
  * `markDelivered` (the sender's bubble moves from sent to delivered); fetching the inbox or a
  * thread acknowledges on the server by itself.
+ *
+ * Generated (ACA-183): the contacts and message search reads and twelve writes come from
+ * `generated/hooks/messaging.ts` (`pnpm gen:hooks`; resource "messages" in services/endpoints.json,
+ * the "messaging" domain of hooks.config.json). A write refreshes messages, the notification inbox
+ * and the audit log. This file keeps the names and arguments screens import.
+ *
+ * Stays here, with its reason:
+ *   - `useMessageInbox`, `useMessageThread`: they follow the messaging stream and poll only while
+ *     the socket is down, a switch a generated read cannot take.
+ *   - `useThreadPreview`: a POST read (who will be in the thread), which the registry counts as a write.
+ *   - `useMarkDelivered`: advisory and takes no idempotency key, so it is not a registry write.
+ *   - `useReportMessage`: the generated write plus a refresh of safety's reads.
+ *   - the stream, presence and typing hooks: realtime state, no endpoint.
  */
+
+export {
+  useArchiveThreadMutation as useArchiveThread,
+  useEditMessageMutation as useEditMessage,
+  useHideMessageMutation as useHideMessage,
+  useMuteThreadMutation as useMuteThread,
+  usePinThreadMutation as usePinThread,
+  useReactToMessageMutation as useReactToMessage,
+  useReplyPrivatelyMutation as useReplyPrivately,
+  useSendBroadcastMutation as useSendBroadcast,
+  useSendMessageMutation as useSendMessage,
+  useStartGroupMutation as useStartGroup,
+  useStartThreadMutation as useStartThread,
+} from "../generated/hooks/messaging";
+
+export const useMessageContacts = (q: string, enabled = true) =>
+  useMessageContactsFor(q.trim() ? { q: q.trim() } : undefined, enabled);
+
+/** Full-text search across messages in threads the caller belongs to. */
+export const useMessageSearch = (q: string, opts: { enabled?: boolean } = {}) =>
+  useMessageSearchFor((opts.enabled ?? true) && q.trim().length >= 2 ? { q: q.trim() } : null);
 
 const FALLBACK_POLL_MS = 60_000;
 
@@ -79,15 +118,11 @@ export const messagingKeys = {
   inbox: (scope: "mine" | "oversight" = "mine", folder: InboxFolder = "all", q = "") =>
     ["messages", "inbox", scope, folder, q] as const,
   thread: (id: string) => ["messages", "thread", id] as const,
-  contacts: (q: string) => ["messages", "contacts", q] as const,
+  contacts: (q: string) => endpointKeys.messaging.messageContactsFor(q ? { q } : {}),
   preview: (ids: readonly string[], group = false) =>
     ["messages", "preview", group ? "group" : "direct", [...ids].sort().join(",")] as const,
-  search: (q: string) => ["messages", "search", q] as const,
+  search: (q: string) => endpointKeys.messaging.messageSearchFor({ q }),
 };
-
-function useMessagingWrite<K extends keyof AcademorixClient>(method: K) {
-  return useIdempotentWrite(method, { roots: ["messages", "notifications", "audit"] });
-}
 
 export const useMessageInbox = (
   opts: {
@@ -131,16 +166,6 @@ export const useMessageThread = (id: Id<"thread"> | null | undefined) => {
   });
 };
 
-export const useMessageContacts = (q: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: messagingKeys.contacts(q.trim()),
-    queryFn: () => api.messageContacts(q.trim() ? { q: q.trim() } : undefined),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
-};
-
 /** Who will be in the thread (the automatic guardian copy) before sending. */
 export const useThreadPreview = (userIds: readonly Id<"user">[], group = false) => {
   const api = useApi();
@@ -152,11 +177,6 @@ export const useThreadPreview = (userIds: readonly Id<"user">[], group = false) 
     retry: false,
   });
 };
-
-export const useStartThread = () => useMessagingWrite("startThread");
-export const useSendBroadcast = () => useMessagingWrite("sendBroadcast");
-/** A group (`userIds`) or team (`teamId`) conversation: every member sees every reply. */
-export const useStartGroup = () => useMessagingWrite("startGroup");
 /**
  * Tell the server this device received new messages without opening them (a push arrived):
  * one thread, or all of the caller's. Advisory, so a failure is silent.
@@ -168,20 +188,9 @@ export const useMarkDelivered = () => {
     retry: false,
   });
 };
-export const useSendMessage = () => useMessagingWrite("sendMessage");
-export const useReplyPrivately = () => useMessagingWrite("replyPrivately");
-export const useHideMessage = () => useMessagingWrite("hideMessage");
-/** Mute push / email / SMS for one thread (`until`: 8h / 1w / forever / off). */
-export const useMuteThread = () => useMessagingWrite("muteThread");
-/** Add / remove the caller's reaction (`on`). */
-export const useReactToMessage = () => useMessagingWrite("reactToMessage");
-/** The sender edits inside the academy's edit window; the original is kept. */
-export const useEditMessage = () => useMessagingWrite("editMessage");
-export const usePinThread = () => useMessagingWrite("pinThread");
-export const useArchiveThread = () => useMessagingWrite("archiveThread");
 /** Raises a safeguarding concern; also refreshes safety's reads. */
 export const useReportMessage = () => {
-  const m = useMessagingWrite("reportMessage");
+  const m = useReportMessageMutation();
   const qc = useQueryClient();
   return {
     ...m,
@@ -191,18 +200,6 @@ export const useReportMessage = () => {
       return r;
     },
   };
-};
-
-/** Full-text search across messages in threads the caller belongs to. */
-export const useMessageSearch = (q: string, opts: { enabled?: boolean } = {}) => {
-  const api = useApi();
-  const { enabled = true } = opts;
-  return useQuery({
-    queryKey: messagingKeys.search(q.trim()),
-    queryFn: () => api.searchMessages({ q: q.trim() }),
-    placeholderData: keepPreviousData,
-    enabled: enabled && q.trim().length >= 2,
-  });
 };
 
 /**

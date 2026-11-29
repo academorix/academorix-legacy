@@ -15,7 +15,7 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...args: never[]) => Promise<infer R> ? R : never;
 const E = endpointSpecs.notifications;
 
-/** `POST /notifications/:id/act` (notifications.actOnNotification); the idempotency key is added here. Refreshes: notifications, admin, events, event, family. */
+/** `POST /notifications/:id/act` (notifications.actOnNotification); the idempotency key is added here. Refreshes: notifications, events, event, family. */
 export const useActOnNotificationMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.actOnNotification, (api, input: In<"actOnNotification">) => api.actOnNotification(input), options);
 
@@ -31,7 +31,7 @@ export const useAdminDeliveryLog = (params?: In<"adminDeliveryLog">) =>
 export const useAdminNotificationSettings = () =>
   useEndpointQuery(E.adminNotificationSettings, {}, (api) => api.adminNotificationSettings());
 
-/** `POST /notifications/jobs/:id/discard` (notifications.discardBackgroundJob); the idempotency key is added here. Refreshes: notifications, admin. */
+/** `POST /notifications/jobs/:id/discard` (notifications.discardBackgroundJob); the idempotency key is added here. Refreshes: notifications. */
 export const useDiscardBackgroundJobMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.discardBackgroundJob, (api, input: In<"discardBackgroundJob">) => api.discardBackgroundJob(input), options);
 
@@ -51,23 +51,23 @@ export const useNotificationPreferences = () =>
 export const useNotifications = (params?: In<"notifications">) =>
   useEndpointQuery<NonNullable<In<"notifications">>, Out<"notifications">>(E.notifications, params ?? {}, (api, p) => api.notifications(p), { keepPrevious: true });
 
-/** `POST /notifications/push-devices` (notifications.registerPushDevice); the idempotency key is added here. Refreshes: notifications, admin. */
+/** `POST /notifications/push-devices` (notifications.registerPushDevice); the idempotency key is added here. Refreshes: notifications. */
 export const useRegisterPushDeviceMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.registerPushDevice, (api, input: In<"registerPushDevice">) => api.registerPushDevice(input), options);
 
-/** `POST /notifications/jobs/:id/retry` (notifications.retryBackgroundJob); the idempotency key is added here. Refreshes: notifications, admin. */
+/** `POST /notifications/jobs/:id/retry` (notifications.retryBackgroundJob); the idempotency key is added here. Refreshes: notifications. */
 export const useRetryBackgroundJobMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.retryBackgroundJob, (api, input: In<"retryBackgroundJob">) => api.retryBackgroundJob(input), options);
 
-/** `POST /notifications/admin/deliveries/:id/retry` (notifications.retryDelivery); the idempotency key is added here. Refreshes: notifications, admin. */
+/** `POST /notifications/admin/deliveries/:id/retry` (notifications.retryDelivery); the idempotency key is added here. Refreshes: notifications. */
 export const useRetryDeliveryMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.retryDelivery, (api, input: In<"retryDelivery">) => api.retryDelivery(input), options);
 
-/** `PUT /notifications/admin/templates/:key/:locale` (notifications.saveTemplateCopy); the idempotency key is added here. Refreshes: notifications, admin. */
+/** `PUT /notifications/admin/templates/:key/:locale` (notifications.saveTemplateCopy); the idempotency key is added here. Refreshes: notifications. */
 export const useSaveNotificationTemplateCopyMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.saveNotificationTemplateCopy, (api, input: In<"saveNotificationTemplateCopy">) => api.saveNotificationTemplateCopy(input), options);
 
-/** `POST /notifications/admin/announcements` (notifications.sendAnnouncement); the idempotency key is added here. Refreshes: notifications, admin, announcements. */
+/** `POST /notifications/admin/announcements` (notifications.sendAnnouncement); the idempotency key is added here. Refreshes: notifications, announcements. */
 export const useSendAnnouncementMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.sendAnnouncement, (api, input: In<"sendAnnouncement">) => api.sendAnnouncement(input), options);
 
@@ -75,14 +75,14 @@ export const useSendAnnouncementMutation = (options?: EndpointMutationOptions) =
 export const useNotificationTemplateCopyFor = (params: NonNullable<In<"notificationTemplateCopy">> | null | undefined) =>
   useEndpointQuery<object, Out<"notificationTemplateCopy">>(E.notificationTemplateCopyFor, params ?? {}, (api) => api.notificationTemplateCopy(params as In<"notificationTemplateCopy">), { enabled: params != null });
 
-/** `POST /notifications/admin/test-send` (notifications.testNotificationChannel); the idempotency key is added here. Refreshes: notifications, admin. */
+/** `POST /notifications/admin/test-send` (notifications.testNotificationChannel); the idempotency key is added here. Refreshes: notifications. */
 export const useTestNotificationChannelMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.testNotificationChannel, (api, input: In<"testNotificationChannel">) => api.testNotificationChannel(input), options);
 
-/** `PATCH /notifications/admin/settings` (notifications.updateNotificationDefaults); the idempotency key is added here. Refreshes: notifications, admin. */
+/** `PATCH /notifications/admin/settings` (notifications.updateNotificationDefaults); the idempotency key is added here. Refreshes: notifications. */
 export const useUpdateNotificationDefaultsMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.updateNotificationDefaults, (api, input: In<"updateNotificationDefaults">) => api.updateNotificationDefaults(input), options);
 
-/** `PATCH /notifications/preferences` (notifications.updateNotificationPreferences); the idempotency key is added here. Refreshes: notifications, admin. */
+/** `PATCH /notifications/preferences` (notifications.updateNotificationPreferences); the idempotency key is added here. Refreshes: notifications. */
 export const useUpdateNotificationPreferencesMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.updateNotificationPreferences, (api, input: In<"updateNotificationPreferences">) => api.updateNotificationPreferences(input), options);

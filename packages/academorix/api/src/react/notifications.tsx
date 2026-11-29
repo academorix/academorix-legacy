@@ -21,14 +21,15 @@ import { optimisticUpdate } from "./optimistic";
 
 /*
  * Notification center hooks. Every key sits under "notifications" (the user's inbox and
- * preferences) or "admin" (console reads), so a write refreshes exactly what it touches.
+ * preferences, and the console's reads), so a write refreshes exactly what it touches.
  *
  * Generated (ACA-183): the inbox, counts, preferences and the console's reads (settings, audience
  * options, delivery log, template copy, email preview) and nine writes come from
  * `generated/hooks/notifications.ts` (`pnpm gen:hooks`; resource "notifications" in
- * services/endpoints.json, the "notifications" domain of hooks.config.json). The console reads keep
- * the "admin" key root, so a write that refreshes it reaches them; a write refreshes "notifications"
- * and so every read of the domain. This file keeps the names and arguments screens import.
+ * services/endpoints.json, the "notifications" domain of hooks.config.json). Every read is keyed
+ * ["notifications", <name>, params] (the console's reads used to sit under "admin", whose writes
+ * refresh the dashboards, not these), and a write refreshes "notifications". This file keeps the
+ * names and arguments screens import.
  *
  * Stays here, with its reason:
  *   - `useMarkNotifications`: answers at once (inbox rows and the badge) and restores them on a failure.

@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 667,
+  "withResource": 681,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -56813,8 +56813,12 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -56908,8 +56912,12 @@
    "audit": [
     "message.edited"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -56998,8 +57006,12 @@
    "audit": [
     "message.hidden"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57137,7 +57149,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "messages",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -57282,8 +57294,12 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57327,8 +57343,12 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57597,8 +57617,12 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57649,8 +57673,12 @@
     "message_thread.created",
     "record.viewed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57699,8 +57727,12 @@
    "audit": [
     "message.reported"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57744,7 +57776,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "messages",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -57797,8 +57829,12 @@
     "message.sent",
     "message_thread.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57848,8 +57884,12 @@
     "message.sent",
     "record.viewed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57900,8 +57940,12 @@
     "message.sent",
     "message_thread.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -57951,8 +57995,12 @@
     "message.sent",
     "message_thread.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "messages",
+   "invalidates": [
+    "messages",
+    "notifications",
+    "audit"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

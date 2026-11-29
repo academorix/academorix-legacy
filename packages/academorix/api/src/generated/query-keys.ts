@@ -3490,6 +3490,132 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  messaging: {
+    /** `PUT /messages/threads/:threadId/archive` (messaging.archiveThread) */
+    archiveThread: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["threadId", "on"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /messages/:messageId` (messaging.editMessage) */
+    editMessage: {
+      resource: "messages",
+      op: "update",
+      method: "PATCH",
+      params: ["messageId", "body"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /messages/:messageId/hide` (messaging.hideMessage) */
+    hideMessage: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["messageId"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /messages/contacts` (messaging.messageContacts) */
+    messageContactsFor: {
+      resource: "messages",
+      op: "list",
+      method: "GET",
+      params: ["q"],
+      key: ["messages", "contacts"],
+    },
+    /** `PUT /messages/threads/:threadId/mute` (messaging.muteThread) */
+    muteThread: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["threadId", "until"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /messages/threads/:threadId/pin` (messaging.pinThread) */
+    pinThread: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["threadId", "on"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /messages/:messageId/reactions` (messaging.reactToMessage) */
+    reactToMessage: {
+      resource: "messages",
+      op: "action",
+      method: "PUT",
+      params: ["messageId", "emoji", "on"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/threads/:threadId/reply-privately` (messaging.replyPrivately) */
+    replyPrivately: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["threadId", "body"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/:messageId/report` (messaging.reportMessage) */
+    reportMessage: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["messageId", "athleteId", "note"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /messages/search` (messaging.searchMessages) */
+    messageSearchFor: {
+      resource: "messages",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit", "q"],
+      key: ["messages", "search"],
+    },
+    /** `POST /messages/broadcasts` (messaging.sendBroadcast) */
+    sendBroadcast: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["body", "fileIds", "subject", "teamId"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/threads/:threadId/messages` (messaging.sendMessage) */
+    sendMessage: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["threadId", "body", "fileIds", "mentions", "replyToMessageId"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/groups` (messaging.startGroup) */
+    startGroup: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "body", "fileIds", "mentions", "subject", "teamId", "userIds"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `POST /messages/threads` (messaging.startThread) */
+    startThread: {
+      resource: "messages",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "body", "fileIds", "mentions", "subject", "userIds"],
+      invalidates: ["messages", "notifications", "audit"],
+      idempotent: true,
+    },
+  },
   notifications: {
     /** `POST /notifications/:id/act` (notifications.actOnNotification) */
     actOnNotification: {
@@ -3497,7 +3623,7 @@ export const endpointSpecs = {
       op: "action",
       method: "POST",
       params: ["id", "action"],
-      invalidates: ["notifications", "admin", "events", "event", "family"],
+      invalidates: ["notifications", "events", "event", "family"],
       idempotent: true,
     },
     /** `GET /notifications/admin/audience/options` (notifications.adminAudienceOptions) */
@@ -3505,7 +3631,7 @@ export const endpointSpecs = {
       resource: "notifications",
       op: "list",
       method: "GET",
-      key: ["admin", "audienceOptions"],
+      key: ["notifications", "audienceOptions"],
     },
     /** `GET /notifications/admin/deliveries` (notifications.adminDeliveryLog) */
     adminDeliveryLog: {
@@ -3513,14 +3639,14 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["announcementId", "category", "channel", "cursor", "limit", "q", "status"],
-      key: ["admin", "deliveryLog"],
+      key: ["notifications", "deliveryLog"],
     },
     /** `GET /notifications/admin/settings` (notifications.adminNotificationSettings) */
     adminNotificationSettings: {
       resource: "notifications",
       op: "list",
       method: "GET",
-      key: ["admin", "notificationSettings"],
+      key: ["notifications", "notificationSettings"],
     },
     /** `POST /notifications/jobs/:id/discard` (notifications.discardBackgroundJob) */
     discardBackgroundJob: {
@@ -3528,7 +3654,7 @@ export const endpointSpecs = {
       op: "action",
       method: "POST",
       params: ["id"],
-      invalidates: ["notifications", "admin"],
+      invalidates: ["notifications"],
       idempotent: true,
     },
     /** `GET /notifications/admin/email-branding/preview` (notifications.emailBrandingPreview) */
@@ -3537,7 +3663,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["locale", "template"],
-      key: ["admin", "emailBrandingPreview"],
+      key: ["notifications", "emailBrandingPreview"],
     },
     /** `GET /notifications/counts` (notifications.notificationCounts) */
     notificationCounts: {
@@ -3567,7 +3693,7 @@ export const endpointSpecs = {
       op: "action",
       method: "POST",
       params: ["platform", "token"],
-      invalidates: ["notifications", "admin"],
+      invalidates: ["notifications"],
       idempotent: true,
     },
     /** `POST /notifications/jobs/:id/retry` (notifications.retryBackgroundJob) */
@@ -3576,7 +3702,7 @@ export const endpointSpecs = {
       op: "action",
       method: "POST",
       params: ["id"],
-      invalidates: ["notifications", "admin"],
+      invalidates: ["notifications"],
       idempotent: true,
     },
     /** `POST /notifications/admin/deliveries/:id/retry` (notifications.retryDelivery) */
@@ -3585,7 +3711,7 @@ export const endpointSpecs = {
       op: "action",
       method: "POST",
       params: ["id"],
-      invalidates: ["notifications", "admin"],
+      invalidates: ["notifications"],
       idempotent: true,
     },
     /** `PUT /notifications/admin/templates/:key/:locale` (notifications.saveTemplateCopy) */
@@ -3594,7 +3720,7 @@ export const endpointSpecs = {
       op: "update",
       method: "PUT",
       params: ["key", "locale", "body", "channel", "status", "subject"],
-      invalidates: ["notifications", "admin"],
+      invalidates: ["notifications"],
       idempotent: true,
     },
     /** `POST /notifications/admin/announcements` (notifications.sendAnnouncement) */
@@ -3603,7 +3729,7 @@ export const endpointSpecs = {
       op: "action",
       method: "POST",
       params: ["audience", "body", "channels", "pinned", "sendAt", "title", "translations"],
-      invalidates: ["notifications", "admin", "announcements"],
+      invalidates: ["notifications", "announcements"],
       idempotent: true,
     },
     /** `GET /notifications/admin/templates/:key/:locale` (notifications.templateCopy) */
@@ -3612,7 +3738,7 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       params: ["key", "locale"],
-      key: ["admin", "templateCopy"],
+      key: ["notifications", "templateCopy"],
     },
     /** `POST /notifications/admin/test-send` (notifications.testNotificationChannel) */
     testNotificationChannel: {
@@ -3620,7 +3746,7 @@ export const endpointSpecs = {
       op: "action",
       method: "POST",
       params: ["channel"],
-      invalidates: ["notifications", "admin"],
+      invalidates: ["notifications"],
       idempotent: true,
     },
     /** `PATCH /notifications/admin/settings` (notifications.updateNotificationDefaults) */
@@ -3629,7 +3755,7 @@ export const endpointSpecs = {
       op: "action",
       method: "PATCH",
       params: ["children", "digestAt", "fallback", "matrix", "mode", "quietHours", "timezone"],
-      invalidates: ["notifications", "admin"],
+      invalidates: ["notifications"],
       idempotent: true,
     },
     /** `PATCH /notifications/preferences` (notifications.updateNotificationPreferences) */
@@ -3638,7 +3764,7 @@ export const endpointSpecs = {
       op: "action",
       method: "PATCH",
       params: ["patch"],
-      invalidates: ["notifications", "admin"],
+      invalidates: ["notifications"],
       idempotent: true,
     },
   },
@@ -6900,6 +7026,10 @@ export const endpointKeys = {
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
+  messaging: {
+    messageContactsFor: (params: object = {}) => endpointKey(endpointSpecs.messaging.messageContactsFor, params),
+    messageSearchFor: (params: object = {}) => endpointKey(endpointSpecs.messaging.messageSearchFor, params),
+  },
   notifications: {
     adminAudienceOptions: () => endpointKey(endpointSpecs.notifications.adminAudienceOptions),
     adminDeliveryLog: (params: object = {}) => endpointKey(endpointSpecs.notifications.adminDeliveryLog, params),
@@ -7180,7 +7310,8 @@ export const resourceRoots = {
   matchReports: ["matchReports"],
   medical: ["medical"],
   memberships: ["memberships"],
-  notifications: ["admin", "notifications"],
+  messages: ["messages"],
+  notifications: ["notifications"],
   ocr: ["ocr"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],

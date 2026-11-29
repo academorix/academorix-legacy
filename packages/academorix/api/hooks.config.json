@@ -3604,7 +3604,10 @@
         },
         "notifications.adminNotificationSettings": {
           "hooks": [
-            { "name": "useAdminNotificationSettings", "key": ["admin", "notificationSettings"] }
+            {
+              "name": "useAdminNotificationSettings",
+              "key": ["notifications", "notificationSettings"]
+            }
           ]
         },
         "notifications.templateCopy": {
@@ -3613,7 +3616,7 @@
               "name": "useNotificationTemplateCopyFor",
               "call": "notificationTemplateCopy",
               "nullable": true,
-              "key": ["admin", "templateCopy"]
+              "key": ["notifications", "templateCopy"]
             }
           ]
         },
@@ -3622,7 +3625,7 @@
             {
               "name": "useEmailBrandingPreviewFor",
               "keepPrevious": true,
-              "key": ["admin", "emailBrandingPreview"]
+              "key": ["notifications", "emailBrandingPreview"]
             }
           ]
         },
@@ -3631,7 +3634,7 @@
             {
               "name": "useAdminAudienceOptions",
               "staleTime": 300000,
-              "key": ["admin", "audienceOptions"]
+              "key": ["notifications", "audienceOptions"]
             }
           ]
         },
@@ -3641,7 +3644,7 @@
               "name": "useAdminDeliveryLog",
               "keepPrevious": true,
               "infinite": false,
-              "key": ["admin", "deliveryLog"]
+              "key": ["notifications", "deliveryLog"]
             }
           ]
         },
@@ -3681,6 +3684,44 @@
             }
           ]
         }
+      }
+    },
+    "messaging": {
+      "resources": ["messages"],
+      "endpoints": {
+        "messaging.messageContacts": {
+          "hooks": [
+            {
+              "name": "useMessageContactsFor",
+              "gate": true,
+              "keepPrevious": true,
+              "key": ["messages", "contacts"]
+            }
+          ]
+        },
+        "messaging.searchMessages": {
+          "hooks": [
+            {
+              "name": "useMessageSearchFor",
+              "nullable": true,
+              "keepPrevious": true,
+              "infinite": false,
+              "key": ["messages", "search"]
+            }
+          ]
+        },
+        "messaging.startThread": { "hooks": [{ "name": "useStartThreadMutation" }] },
+        "messaging.sendBroadcast": { "hooks": [{ "name": "useSendBroadcastMutation" }] },
+        "messaging.startGroup": { "hooks": [{ "name": "useStartGroupMutation" }] },
+        "messaging.sendMessage": { "hooks": [{ "name": "useSendMessageMutation" }] },
+        "messaging.replyPrivately": { "hooks": [{ "name": "useReplyPrivatelyMutation" }] },
+        "messaging.hideMessage": { "hooks": [{ "name": "useHideMessageMutation" }] },
+        "messaging.muteThread": { "hooks": [{ "name": "useMuteThreadMutation" }] },
+        "messaging.reactToMessage": { "hooks": [{ "name": "useReactToMessageMutation" }] },
+        "messaging.editMessage": { "hooks": [{ "name": "useEditMessageMutation" }] },
+        "messaging.pinThread": { "hooks": [{ "name": "usePinThreadMutation" }] },
+        "messaging.archiveThread": { "hooks": [{ "name": "useArchiveThreadMutation" }] },
+        "messaging.reportMessage": { "hooks": [{ "name": "useReportMessageMutation" }] }
       }
     }
   }

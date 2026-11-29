@@ -5775,5 +5775,127 @@
     "resource": "notifications",
     "invalidates": ["notifications"],
     "idempotent": true
+  },
+  "messaging.messageContacts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/messages/contacts",
+    "resource": "messages"
+  },
+  "messaging.searchMessages": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/messages/search",
+    "resource": "messages"
+  },
+  "messaging.startThread": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/threads",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.sendBroadcast": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/broadcasts",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.startGroup": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/groups",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.sendMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/threads/:threadId/messages",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.replyPrivately": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/threads/:threadId/reply-privately",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.hideMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/:messageId/hide",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.muteThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/threads/:threadId/mute",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.reactToMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/:messageId/reactions",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.editMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/messages/:messageId",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.pinThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/threads/:threadId/pin",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.archiveThread": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/messages/threads/:threadId/archive",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
+  },
+  "messaging.reportMessage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/messages/:messageId/report",
+    "resource": "messages",
+    "invalidates": ["messages", "notifications", "audit"],
+    "idempotent": true
   }
 }

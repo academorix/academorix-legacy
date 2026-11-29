@@ -2670,6 +2670,12 @@ a later decision differ, the later one is written there.
   **MUST** A consent line is the checkbox's own label (`label.st-check.st-consent` around the box and the sentence),
   unticked until the visitor ticks it, the wording unchanged; a 44 px target, the box on the first line of a
   sentence that wraps, a policy link inside it underlined in the link colour (ACA-1022).
+  **MUST** A choice is a real radio inside its own label. A short one in a row is a radio line (`label.st-check`, a
+  44 px target, the dot on the first line); a longer one, or a booking step, is a choice card (`.st-daycard`: a label
+  around the radio, or a link with `aria-current` and `data-selected`), one fine edge, no shadow, 44 px at least. Hover
+  is the faint glow and press the card's press scale; the chosen one takes the shared chosen look (accent tint, bold,
+  the link edge) and the filled dot, never colour alone; the focus ring rings the whole card or line; a switched-off
+  one is muted with its reason in words, shows the not-allowed sign and has no hover or press (SITE-T28, ACA-2652).
 
 ### 5g.7 Data display
 
@@ -3214,6 +3220,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 29 Nov 2026 | Academy websites: choices are real radios in their labels, radio lines and choice cards in one look (44 px, the shared chosen look and the dot, switched-off ones never press) (5g.6, SITE-T28, ACA-2652) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |

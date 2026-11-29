@@ -26,11 +26,14 @@
 #   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; its own target,
 #                                                             #   not in `all`: frontends.yml runs it for staging;
 #                                                             #   routes on the sites zone, checked after: ACA-2095)
-#   bash tools/scripts/deploy-frontends.sh staging edge       # the edge Worker (ACA-2088), STAGING ONLY and not in
-#                                                             #   `all`: bindings check, deploy, then the route step
-#                                                             #   (cf-edge-routes.mjs staging --check-only first, the
-#                                                             #   real run only if it passed). Production's edge is
-#                                                             #   deployed by frontends.yml behind the owner's approval.
+#   bash tools/scripts/deploy-frontends.sh staging edge       # the edge Worker (ACA-2088), not in `all`: bindings
+#                                                             #   check, deploy, then the route step (cf-edge-routes.mjs
+#                                                             #   staging --check-only first, the real run only if it
+#                                                             #   passed)
+#   bash tools/scripts/deploy-frontends.sh prod edge          # production edge, DEPLOY ONLY (CTO 29 Nov, ACA-2864):
+#                                                             #   bindings check and `wrangler deploy --env ""`, and NO
+#                                                             #   route step: production's routes wait for ACA-2088
+#                                                             #   step 4 (frontends.yml, behind the owner's approval)
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
 #   bash tools/scripts/deploy-frontends.sh staging all --plan      # list the steps this run would take, in order,
@@ -46,9 +49,9 @@
 # empty values) so a human can fill it; __unset__ is treated as not set.
 #
 # DEPLOY_SECRETS_IN_ENV=1 (box 1's frontends wrapper, tools/box/academorix-deploy-frontends, ACA-2864): the
-# Cloudflare token and the optional keys are ALREADY in this process's environment, read by the wrapper from its
-# owner-only settings files, so no Infisical call is made (as in GitHub Actions); the typed-commit prompt is
-# replaced by the gates academorix-deploy ran before it started the wrapper.
+# Cloudflare token and the optional keys are ALREADY in this process's environment, read by the wrapper from
+# Infisical <env>:/box/deploy with the box's own deploy identity, so no Infisical call is made here (as in GitHub
+# Actions); the typed-commit prompt is replaced by the gates academorix-deploy ran before it started the wrapper.
 #
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
@@ -114,11 +117,12 @@ case "$env_name" in
     cookie_domain=""; console_apex=""; same_origin=1; var_api=(--var "API_ORIGIN:$api") ;;
   *) echo "environment must be staging, staging-aws, prod, dev or preview" >&2; exit 1 ;;
 esac
-# The edge Worker and its route step (ACA-2088) run here for staging only. Production's edge, and its
-# routes, move one host at a time through frontends.yml behind the owner's approval (the cutover, step
-# 4): any other environment stops here, before a key is read, with no wrangler and no route command.
-if [[ $target == edge && $env_name != staging ]]; then
-  echo "edge: $env_name is not deployed here — only staging; production's edge goes through frontends.yml (docs/runbooks/edge.md). Nothing ran." >&2
+# The edge Worker (ACA-2088) runs here for staging (deploy + route step) and for production as a DEPLOY ONLY
+# (CTO 29 Nov): production's routes move one host at a time through frontends.yml behind the owner's approval
+# (the cutover, step 4), so this script has no production route step at all (edge_routes refuses anything but
+# staging). Any other environment stops here, before a key is read, with no wrangler and no route command.
+if [[ $target == edge && $env_name != staging && $env_name != prod ]]; then
+  echo "edge: $env_name is not deployed here — only staging (deploy + routes) and prod (deploy only); docs/runbooks/edge.md. Nothing ran." >&2
   exit 1
 fi
 app_env="$([[ $env_name == prod ]] && echo production || echo staging)"
@@ -164,7 +168,12 @@ if ((!plan)); then
   missing=()
   have="$(present_keys)"
   for k in "${OPTIONAL_KEYS[@]}"; do grep -qx "$k" <<<"$have" || missing+=("$k"); done
-  grep -qx CLOUDFLARE_API_TOKEN <<<"$have" || { echo "CLOUDFLARE_API_TOKEN missing in Infisical $infisical_env:/ci" >&2; exit 1; }
+  if [[ -n "${DEPLOY_SECRETS_IN_ENV:-}" && -z "${GITHUB_ACTIONS:-}" ]]; then
+    token_home="the environment (box wrapper: Infisical $infisical_env:/box/deploy)"
+  else
+    token_home="Infisical $infisical_env:/ci"
+  fi
+  grep -qx CLOUDFLARE_API_TOKEN <<<"$have" || { echo "CLOUDFLARE_API_TOKEN missing in $token_home" >&2; exit 1; }
 
   if [[ " $* " == *" --ensure-keys "* ]]; then
     exists="$(existing_keys)"
@@ -403,27 +412,41 @@ deploy_sites() {
   )
 }
 
-# The edge Worker (ACA-2088, docs/runbooks/edge.md), STAGING ONLY: the same steps as the edge job of
-# frontends.yml, in the same order, with the route step made safe. A failed step stops the rest
-# (`|| return 1`: errexit does not hold everywhere a function is called), so a failed bindings check
+# The edge Worker (ACA-2088, docs/runbooks/edge.md): the same steps as the edge job of frontends.yml, in the
+# same order, with the route step made safe. Staging: bindings check, deploy, route step. Production (CTO 29
+# Nov): bindings check and deploy of the top-level Worker (`--env ""`, as frontends.yml; its `routes` are
+# empty), then it STOPS: no route command, check-only or real, until ACA-2088 step 4. A failed step stops
+# the rest (`|| return 1`: errexit does not hold everywhere a function is called), so a failed bindings check
 # or a failed deploy never reaches the routes, and a refused check-only never reaches the real run.
 # The Cloudflare account id is an id, not a secret: /ci's value when it has one, else the one in
 # apps/edge/wrangler.jsonc (the way ensure_worker reads a Worker's). The token only comes through vault().
 deploy_edge() {
-  [[ $env_name == staging ]] || { echo "edge: only staging runs here" >&2; return 1; }
+  local edge_env
+  local edge_wrangler_env=()
+  case "$env_name" in
+    staging) edge_env=staging; edge_wrangler_env=(--env staging) ;;
+    prod) edge_env=production; edge_wrangler_env=(--env "") ;;
+    *) echo "edge: only staging and prod run here" >&2; return 1 ;;
+  esac
   local account="${CLOUDFLARE_ACCOUNT_ID:-}"
   [[ -n "$account" ]] || account="$(sed -nE 's/.*"account_id": *"([0-9a-f]{32})".*/\1/p' apps/edge/wrangler.jsonc | head -1)"
   [[ -n "$account" ]] || { echo "edge: no Cloudflare account id (CLOUDFLARE_ACCOUNT_ID, or account_id in apps/edge/wrangler.jsonc)" >&2; return 1; }
   echo "== edge: every bound Worker exists"
-  CLOUDFLARE_ACCOUNT_ID="$account" vault node tools/scripts/cf-edge-bindings.mjs staging || return 1
+  CLOUDFLARE_ACCOUNT_ID="$account" vault node tools/scripts/cf-edge-bindings.mjs "$edge_env" || return 1
   echo "== edge: deploy"
-  (cd apps/edge && vault pnpm exec wrangler deploy --env staging) || return 1
+  (cd apps/edge && vault pnpm exec wrangler deploy "${edge_wrangler_env[@]}") || return 1
+  if [[ $env_name == prod ]]; then
+    echo "== edge: production is deploy only: no route step here (ACA-2088 step 4 moves production's routes, through frontends.yml)"
+    return 0
+  fi
   edge_routes "$account"
 }
 
 # The route step: what the zone would change is checked first (read only; it refuses on any refusal of
 # the plan or on a plan that touches a production pattern), and only a passing check runs the real thing.
+# Staging only: there is no production route step in this script (the guard below refuses one outright).
 edge_routes() {
+  [[ $env_name == staging ]] || { echo "edge: the route step runs on staging only; production's routes wait for ACA-2088 step 4" >&2; return 1; }
   local account="$1"
   echo "== edge: routes, check only"
   CLOUDFLARE_ACCOUNT_ID="$account" vault node tools/scripts/cf-edge-routes.mjs staging --check-only \
@@ -474,8 +497,9 @@ run_step() {
   local name="$1" rc
   if ((plan)); then
     echo "plan: $name$(plan_target "$name")"
-    # The edge target ends with its own route step (check-only first, then the real run).
-    if [[ $name == edge ]]; then echo "plan: edge route step"; fi
+    # The staging edge target ends with its own route step (check-only first, then the real run); the
+    # production edge is deploy only and lists none.
+    if [[ $name == edge && $env_name == staging ]]; then echo "plan: edge route step"; fi
     return 0
   fi
   # A plain statement (not `( … ) || …`), so errexit holds inside the subshell and its functions.

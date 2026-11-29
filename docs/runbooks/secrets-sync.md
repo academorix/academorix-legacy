@@ -104,8 +104,11 @@ workflow's `job_workflow_ref`, and put its id in a variable of its own.
 - Workers of `dev`, `staging-aws` and `preview`, and Encore `staging-aws` / `prod-aws`: add rows when those
   environments carry secrets.
 - Box 1's frontends deploy tool (`tools/box/academorix-deploy-frontends`, in git since ACA-2864; see
-  `docs/runbooks/box-frontends-deploy.md`): its settings files (`/etc/academorix-deploy/frontends-<env>.env`) are
-  owner-only and not in git; add rows once it is moved to Infisical like the backend tool (below).
+  `docs/runbooks/box-frontends-deploy.md`): no settings files any more. It reads `CLOUDFLARE_API_TOKEN`, the optional
+  `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_AUD` and public build keys, and `SEED_KEY` / `SEED_API_URL` (staging `seed`)
+  from Infisical `<env>:/box/deploy` at run time, with the same box deploy identity as the backend tool (below).
+  Its `runtime` rows in `manifest.yaml` are not added yet (they would make the daily doctor report the names
+  missing until the owner adds them; box-frontends-deploy.md lists the owner steps).
 
 ## Box 1: the deploy tool reads its Encore login from Infisical at run time
 

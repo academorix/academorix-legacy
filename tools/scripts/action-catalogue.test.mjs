@@ -347,15 +347,15 @@ test("resolvePermissions(…).mayHave / .has gate in a refusal; a refused predic
 import { resolvePermissions } from "@academorix/iam";
 import { tenantCaller } from "../lib/authz";
 
-const canManage = (a) => resolvePermissions(toIamGrants(a), null).mayHave("things.manage");
+const canManage = (a) => resolvePermissions(toIamGrants(a), a.root).mayHave("things.manage");
 const seesAll = (a) =>
-  resolvePermissions(toIamGrants(a), null).has("things.view") ||
-  resolvePermissions(toIamGrants(a), null).has("things.manage");
+  resolvePermissions(toIamGrants(a), a.root).has("things.view") ||
+  resolvePermissions(toIamGrants(a), a.root).has("things.manage");
 function mayHave(a, permission) {
-  return resolvePermissions(toIamGrants(a), null).mayHave(permission);
+  return resolvePermissions(toIamGrants(a), a.root).mayHave(permission);
 }
 function staffAnd(a) {
-  return mayHave(a, "things.staff") && resolvePermissions(toIamGrants(a), null).has("things.both");
+  return mayHave(a, "things.staff") && resolvePermissions(toIamGrants(a), a.root).has("things.both");
 }
 function twoAnswers(a, own) {
   if (own) return true;
@@ -365,7 +365,7 @@ function twoAnswers(a, own) {
 export const manage = api({ expose: true, auth: true, method: "POST", path: "/m" }, async () => {
   const a = tenantCaller();
   if (!canManage(a)) throw new Error("no");
-  const p = resolvePermissions(toIamGrants(a), null);
+  const p = resolvePermissions(toIamGrants(a), a.root);
   if (!p.has("things.local")) throw new Error("no");
   if (!staffAnd(a) || !mayHave(a, "things.view")) {
     throw new Error("no");

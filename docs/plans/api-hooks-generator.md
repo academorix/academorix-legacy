@@ -34,6 +34,19 @@ tenant-and-scope rule refuses as a parameter, and access's revoke has no idempot
 owner decision on the rule before they can move. Scheduling's move and cancel (a session `scope`: this
 one or the series) stay hand-written for the same reason.
 
+**Step 2, ACA-183 (29 Nov 2026):** commerce (52 reads), then support, safety, reports, marketing,
+academy admin, finance, development, documents, wearables, organizations and held invites moved,
+one commit each, with `gate: "opts"` (a trailing `opts: { enabled?: boolean } = {}`, the form 25
+hand hooks took) and a type-alias reader that counts brackets. A moved file keeps every exported
+name and argument (a one-line wrapper where the old argument differs, a `...For` generated name
+under it) and lists what stays hand-written with a reason: a `scope` / `scopePath` / `tenantId`
+parameter (the rule above), a bare-id write (`mutate(id)`), a read that takes two client arguments,
+a POST read, a poll decided from the answer or a caller option, an export that follows its job.
+The `*Keys` objects of a moved domain are built from `endpointKeys`, so a hand-written write that
+refreshes one still reaches the generated read. Not moved yet, in file size order: index,
+assistant, studio, onboarding, community, signup, staff, facilities, front desk, activity,
+notifications, messaging, theming, video, website, skills and the files of three hooks or fewer.
+
 ## Problem
 
 One API is described four times, by hand, and the copies drift:

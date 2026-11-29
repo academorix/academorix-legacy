@@ -18,6 +18,7 @@ export type {
   LinkedAccount,
   LookupResult,
   PasskeySummary,
+  RegisteredPasskey,
   SecondFactor,
   SessionSummary,
   SignInMethod,

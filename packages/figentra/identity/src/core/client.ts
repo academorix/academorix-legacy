@@ -5,6 +5,7 @@ import type {
   LinkedAccount,
   LookupResult,
   PasskeySummary,
+  RegisteredPasskey,
   SecondFactor,
   SessionSummary,
   SignInOutcome,
@@ -164,7 +165,7 @@ export interface IdentityClient {
   revokeSession(sessionId: string): Promise<void>;
   revokeOtherSessions(): Promise<void>;
 
-  registerPasskey(input?: { name?: string }): Promise<PasskeySummary>;
+  registerPasskey(input?: { name?: string }): Promise<RegisteredPasskey>;
   listPasskeys(): Promise<readonly PasskeySummary[]>;
   removePasskey(id: string): Promise<void>;
 

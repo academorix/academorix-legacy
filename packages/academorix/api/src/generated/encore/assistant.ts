@@ -878,6 +878,39 @@ export namespace assistant {
     }
 
     /**
+     * What a question came back as.
+     */
+    export type DocsHelpOutcome = "answered" | "not_found" | "declined"
+
+    /**
+     * One cited page, numbered 1 to n in the order the answer first cites it.
+     */
+    export interface DocsHelpSource {
+        n: number
+        /**
+         * The page path without its language ("/getting-started/owners"); the Help Centre adds the reader's.
+         */
+        path: string
+
+        title: string
+    }
+
+    export interface DocsHelpWire {
+        outcome: DocsHelpOutcome
+        /**
+         * answered: plain sentences with [n] marks for `sources`; declined: the fixed line in the
+         * visitor's language; not_found: empty (the Help Centre shows its own words).
+         */
+        answer: string
+
+        sources: DocsHelpSource[]
+        /**
+         * True only for a model's answer.
+         */
+        aiGenerated: boolean
+    }
+
+    /**
      * What is stored on the draft row (`ai_drafts.checks`) so a reviewer can see why it was held.
      */
     export interface DraftChecks {
@@ -1341,6 +1374,8 @@ export namespace assistant {
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.discardMatchReport = this.discardMatchReport.bind(this)
             this.discardStoryDraft = this.discardStoryDraft.bind(this)
+            this.docsHelp = this.docsHelp.bind(this)
+            this.docsHelpStatus = this.docsHelpStatus.bind(this)
             this.editAssistantTermDraft = this.editAssistantTermDraft.bind(this)
             this.editStoryDraft = this.editStoryDraft.bind(this)
             this.generateMatchReports = this.generateMatchReports.bind(this)
@@ -1866,6 +1901,28 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts/${encodeURIComponent(id)}/discard`, undefined, {headers})
             return await resp.json() as stories.StoryDraftWire
+        }
+
+        public async docsHelp(params: {
+    question: string
+    locale?: string
+}): Promise<DocsHelpWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/public/docs-help`, JSON.stringify(params))
+            return await resp.json() as DocsHelpWire
+        }
+
+        /**
+         * `GET /assistant/public/docs-help/status` — whether the Help Centre shows the Assistant (no sign-in).
+         */
+        public async docsHelpStatus(): Promise<{
+    enabled: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/public/docs-help/status`)
+            return await resp.json() as {
+    enabled: boolean
+}
         }
 
         public async editAssistantTermDraft(id: string, params: {

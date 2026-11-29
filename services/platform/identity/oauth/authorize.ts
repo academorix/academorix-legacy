@@ -10,6 +10,7 @@ import { envConfig, type EnvConfig } from "../../../lib/env-config";
 import { coded, guard } from "../../../lib/errors";
 import { hit, type RateLimitRule } from "../../../lib/rate-limit";
 import { signupAttempts } from "../cache";
+import { db } from "../db";
 import { isLocal } from "../secrets";
 import { resolveClient } from "./clients";
 import { oauthDiscoveryOn, oauthIssuer, oauthResources, oauthScopeCatalogue } from "./config";
@@ -21,6 +22,7 @@ import {
   chosenScopes,
   clientDomain,
   connectorClientKey,
+  consentDecider,
   oauthError,
   redirectBack,
   redirectMatches,
@@ -44,10 +46,14 @@ import { createGrant, getClient, grantsOfUser, insertCode, randomSecret } from "
  *                                   goes back to the client's exact redirect with a code or
  *                                   `access_denied`
  *
- * Who may decide: a person's own browser session (`session_cookie`), from the sign-in host's own
- * pages. Never a bearer token, an API key, an OAuth token, a support session or an authority
- * principal: an outside assistant can never approve itself, and no request parameter skips the
- * screen (there is no `prompt=none`; every grant is a press of Allow).
+ * Who may decide (`consentDecider` in rules.ts): a person's own browser session (`session_cookie`),
+ * from the sign-in host's own pages; or the Academorix phone app's own session (a bearer whose
+ * session row identity marked `mobile` at sign-in), from the app's "Connect an outside assistant"
+ * sheet (ACA-2726, apps/mobile/app/ai/connect.tsx), which a universal link to `/oauth/authorize`
+ * opens with the same query string. Never any other bearer token, an API key, an OAuth token, a
+ * workflow's AuthData, a support session or an authority principal: an outside assistant can never
+ * approve itself, and no request parameter skips the screen (there is no `prompt=none`; every grant
+ * is a press of Allow).
  *
  * The academy is the session's active academy (AGENTS.md rule 10): the person changes it with the
  * academy switcher on the screen (`useSwitchTenant`), never with a request parameter, and the
@@ -57,6 +63,12 @@ import { createGrant, getClient, grantsOfUser, insertCode, randomSecret } from "
 /** Whether this environment serves the authorization server at all (tests stand in for production). */
 export const authorizeDeps = {
   served: (): boolean => oauthDiscoveryOn(envConfig()),
+  /** `session.client` of a live session row (`mobile` for the phone app's own sign-in), or null. */
+  sessionClient: async (sessionID: string): Promise<string | null> => {
+    const row = await db.queryRow<{ client: string | null }>`
+      SELECT "client" FROM "session" WHERE id = ${sessionID} AND "expiresAt" > now()`;
+    return row?.client ?? null;
+  },
 };
 
 /**
@@ -106,23 +118,44 @@ function originOfRequest(): string | undefined {
   );
 }
 
-/** Who may see the screen and decide: a person's own browser session in an academy. */
-function assertDecider(a: AuthData, origin: string | undefined): AuthData & { tenantID: string } {
-  if (a.actingFor)
-    throw coded.permissionDenied(
-      "identity_not_available_in_support_session",
-      "not available in a support session",
-    );
-  if (a.method !== "session_cookie" || !a.sessionID)
+/**
+ * Who may see the screen and decide (`consentDecider`): a person's own browser session from the
+ * sign-in host's page, or the phone app's own session, in an academy.
+ */
+async function assertDecider(
+  a: AuthData,
+  origin: string | undefined,
+): Promise<AuthData & { tenantID: string }> {
+  const sessionID = a.sessionID;
+  const verdict = consentDecider({
+    method: a.method,
+    sessionID,
+    // Only a bearer's session row is read: a cookie is decided by its Origin, never by the row.
+    sessionClient:
+      a.method === "bearer" && sessionID && !a.actingFor && !a.purpose
+        ? await authorizeDeps.sessionClient(sessionID).catch(() => null)
+        : null,
+    originAllowed: oauthOriginAllowed(origin, envConfig(), isLocal()),
+    originPresent: origin !== undefined,
+    supportSession: !!a.actingFor,
+    purpose: a.purpose ?? null,
+  });
+  if (!verdict.ok) {
+    if (verdict.refusal === "support_session")
+      throw coded.permissionDenied(
+        "identity_not_available_in_support_session",
+        "not available in a support session",
+      );
+    if (verdict.refusal === "origin")
+      throw coded.permissionDenied(
+        "identity_not_available_from_this_page",
+        "not available from this page",
+      );
     throw coded.permissionDenied(
       "identity_oauth_browser_only",
-      "connect an app from your browser, signed in as yourself",
+      "connect an app from your browser or the Academorix app, signed in as yourself",
     );
-  if (!oauthOriginAllowed(origin, envConfig(), isLocal()))
-    throw coded.permissionDenied(
-      "identity_not_available_from_this_page",
-      "not available from this page",
-    );
+  }
   const tenantID = a.tenantID;
   if (!tenantID)
     throw coded.failedPrecondition(
@@ -248,7 +281,7 @@ export async function oauthConsentFor(
   now = new Date(),
 ): Promise<OAuthConsentView> {
   assertServed();
-  const d = assertDecider(a, origin);
+  const d = await assertDecider(a, origin);
   const e = await evaluate(d, query, now);
   const empty = {
     client: null,
@@ -305,7 +338,7 @@ export async function oauthDecisionFor(
   now = new Date(),
 ): Promise<{ redirectUrl: string }> {
   assertServed();
-  const d = assertDecider(a, origin);
+  const d = await assertDecider(a, origin);
   await hit(signupAttempts, OAUTH_DECISION_LIMIT, d.userID);
   const issuer = oauthIssuer(envConfig());
   const e = await evaluate(d, req.query, now);

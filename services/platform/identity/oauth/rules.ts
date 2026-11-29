@@ -727,6 +727,59 @@ export function grantRefusal(
   return null;
 }
 
+// --- who may decide on the consent screen -------------------------------------------------------
+
+/** What identity knows about the caller asking to see the consent screen or to decide on it. */
+export interface DeciderFacts {
+  /** How the credential arrived (`AuthData.method`). */
+  method: string;
+  /** The session the credential belongs to; null for an OAuth token's, an API key's or a workflow's AuthData. */
+  sessionID: string | null;
+  /**
+   * `session.client` of that session row, read by identity (never from the request): `mobile` is
+   * the phone app's own sign-in (set from the app's user agent when the session was created),
+   * `desktop` the desktop app's; null for a browser's.
+   */
+  sessionClient: string | null;
+  /** The request's Origin is the sign-in host's or the console's own page (`oauthOriginAllowed`). */
+  originAllowed: boolean;
+  /** The request carried an Origin at all (a native app sends none; a web page always does). */
+  originPresent: boolean;
+  /** A support session (`AuthData.actingFor`). */
+  supportSession: boolean;
+  /** Set only on AuthData issued for an AI workflow (member-auth): never a person pressing. */
+  purpose: string | null;
+}
+
+export type DeciderVerdict =
+  | { ok: true; via: "browser" | "phone_app" }
+  | { ok: false; refusal: "support_session" | "browser_only" | "origin" };
+
+/**
+ * Who may see the consent screen and press Allow (threat SA: an outside assistant can never approve
+ * itself). Two ways, both a person's own session in a first-party surface:
+ *
+ *   browser    a browser session cookie, from the sign-in host's or the console's own page (the
+ *              Origin stops another site's page from deciding)
+ *   phone_app  the Academorix phone app's own session (a bearer whose session row identity marked
+ *              `mobile` at sign-in), from its "Connect an outside assistant" sheet (ACA-2726); a
+ *              native app sends no Origin, so a request that carries another site's is refused
+ *
+ * Everything else is refused: a support session; an OAuth access token's AuthData, an API key's or
+ * a workflow's (no session, or a purpose); a JWT; the desktop app's session or any other bearer.
+ */
+export function consentDecider(f: DeciderFacts): DeciderVerdict {
+  if (f.supportSession) return { ok: false, refusal: "support_session" };
+  if (!f.sessionID || f.purpose) return { ok: false, refusal: "browser_only" };
+  if (f.method === "session_cookie")
+    return f.originAllowed ? { ok: true, via: "browser" } : { ok: false, refusal: "origin" };
+  if (f.method === "bearer" && f.sessionClient === "mobile")
+    return !f.originPresent || f.originAllowed
+      ? { ok: true, via: "phone_app" }
+      : { ok: false, refusal: "origin" };
+  return { ok: false, refusal: "browser_only" };
+}
+
 /** The registry facts a region check needs (`@academorix/domain` DataRegion). */
 export interface RegionFacts {
   id: string;

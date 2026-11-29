@@ -26,6 +26,7 @@ import {
   clientMetadataFrom,
   codeExchangeProblem,
   connectorClientKey,
+  consentDecider,
   grantRefusal,
   isInternalAddress,
   metadataDocumentUrl,
@@ -738,5 +739,87 @@ describe("where the server lives", () => {
   it("production stays dark: no machine endpoint answers there", () => {
     expect(OAUTH_DISCOVERY_ON.production).toBe(false);
     expect(OAUTH_DISCOVERY_ON.staging).toBe(true);
+  });
+});
+
+describe("consentDecider: only a person's own first-party session presses Allow (ACA-2726)", () => {
+  const browser = {
+    method: "session_cookie",
+    sessionID: "ses_1",
+    sessionClient: null,
+    originAllowed: true,
+    originPresent: true,
+    supportSession: false,
+    purpose: null,
+  };
+  const phone = {
+    ...browser,
+    method: "bearer",
+    sessionClient: "mobile",
+    originAllowed: false,
+    originPresent: false,
+  };
+
+  it("the browser on the sign-in host's own page decides", () =>
+    expect(consentDecider(browser)).toEqual({ ok: true, via: "browser" }));
+
+  it("another site's page can't decide with the browser's cookie", () =>
+    expect(consentDecider({ ...browser, originAllowed: false })).toEqual({
+      ok: false,
+      refusal: "origin",
+    }));
+
+  it("the phone app's own session decides, with no Origin (a native app sends none)", () =>
+    expect(consentDecider(phone)).toEqual({ ok: true, via: "phone_app" }));
+
+  it("the phone app's session carried by another site's page is refused (its Origin)", () =>
+    expect(consentDecider({ ...phone, originPresent: true })).toEqual({
+      ok: false,
+      refusal: "origin",
+    }));
+
+  it("an OAuth access token's AuthData (no session) never decides: the assistant can't approve itself", () =>
+    expect(consentDecider({ ...phone, sessionID: null })).toEqual({
+      ok: false,
+      refusal: "browser_only",
+    }));
+
+  it("a workflow's AuthData (a purpose) never decides, even with a session id", () =>
+    expect(consentDecider({ ...phone, purpose: "ai.workflow.coach_brief" })).toEqual({
+      ok: false,
+      refusal: "browser_only",
+    }));
+
+  it("a bearer that isn't the phone app's session is refused (the desktop app, an unmarked one)", () => {
+    expect(consentDecider({ ...phone, sessionClient: "desktop" })).toEqual({
+      ok: false,
+      refusal: "browser_only",
+    });
+    expect(consentDecider({ ...phone, sessionClient: null })).toEqual({
+      ok: false,
+      refusal: "browser_only",
+    });
+  });
+
+  it("a JWT or an API key is refused, whatever its session row says", () => {
+    expect(consentDecider({ ...phone, method: "jwt" })).toMatchObject({ ok: false });
+    expect(consentDecider({ ...phone, method: "api_key" })).toMatchObject({ ok: false });
+  });
+
+  it("the phone app's session marker never stands in for a browser's Origin", () =>
+    expect(consentDecider({ ...browser, sessionClient: "mobile", originAllowed: false })).toEqual({
+      ok: false,
+      refusal: "origin",
+    }));
+
+  it("a support session is refused first, on either way in", () => {
+    expect(consentDecider({ ...browser, supportSession: true })).toEqual({
+      ok: false,
+      refusal: "support_session",
+    });
+    expect(consentDecider({ ...phone, supportSession: true })).toEqual({
+      ok: false,
+      refusal: "support_session",
+    });
   });
 });

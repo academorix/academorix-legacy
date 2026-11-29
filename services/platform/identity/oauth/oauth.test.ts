@@ -30,9 +30,10 @@ import { metadataAnswer, registerAnswer, revokeAnswer, tokenAnswer } from "./tok
  * Covered: the whole flow (consent, Allow, code, tokens, refresh, introspection, revoke); PKCE
  * downgrade; redirect mismatch; code and refresh token replay (the family is revoked); a
  * cross-tenant token; tenant isolation of the grants; the refusals (switch off, grant revoked,
- * scope missing, region unknown, consent missing); self-approval (no bearer, API key, support
- * session or request parameter can approve); the safety-line denylist (a forbidden scope is never
- * offered or granted); registration and client authentication.
+ * scope missing, region unknown, consent missing); self-approval (no bearer but the phone app's
+ * own session, no API key, OAuth token, workflow, support session or request parameter can
+ * approve); the phone app's consent sheet (ACA-2726); the safety-line denylist (a forbidden scope
+ * is never offered or granted); registration and client authentication.
  */
 
 const password = randomBytes(18).toString("base64url");
@@ -825,5 +826,165 @@ describe("clients", () => {
       n: number;
     }>`SELECT count(*)::int AS n FROM oauth_grants WHERE revoked_at IS NULL`;
     expect(after?.n).toBe(before?.n);
+  });
+});
+
+describe("the phone app's sheet is a consent screen too (ACA-2726)", () => {
+  /** The person as the phone app presents them: its own session as a bearer, marked `mobile`. */
+  async function phoneApp(token: string): Promise<AuthData> {
+    await db.exec`UPDATE "session" SET "client" = 'mobile' WHERE token = ${token}`;
+    const a = await resolveAuth({ authorization: `Bearer ${token}` });
+    expect(a.method).toBe("bearer");
+    expect(a.sessionID).not.toBeNull();
+    return a;
+  }
+
+  it("the app's own session sees the screen and its Allow gives the client a code (no Origin)", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-phone", [tA]);
+    const a = await phoneApp(p.token);
+    const query = authorizeQuery();
+    const view = await oauthConsentFor(a, query, undefined);
+    expect(view).toMatchObject({ outcome: "consent", academy: { id: tA } });
+    const spy = vi.spyOn(auditRecorded, "publish");
+    const { redirectUrl } = await oauthDecisionFor(
+      a,
+      { query, allow: true, scopes: ["billing.read"] },
+      undefined,
+    );
+    const back = new URL(redirectUrl);
+    expect(back.origin + back.pathname).toBe(REDIRECT);
+    expect(back.searchParams.get("code") ?? "").not.toBe("");
+    expect(spy.mock.calls.map((c) => c[0].action)).toContain("oauth.grant_issued");
+    // The grant is the session's academy and person, never anything the query names.
+    const listed = await identity.oauthGrants({ authData: a });
+    expect(listed.grants.some((g) => g.academy.id === tA)).toBe(true);
+  });
+
+  it("Cancel from the app tells the client access_denied and grants nothing", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-phone-no", [tA]);
+    const a = await phoneApp(p.token);
+    const query = authorizeQuery();
+    const { redirectUrl } = await oauthDecisionFor(a, { query, allow: false }, undefined);
+    expect(new URL(redirectUrl).searchParams.get("error")).toBe("access_denied");
+    expect((await identity.oauthGrants({ authData: a })).grants).toEqual([]);
+  });
+
+  it("an OAuth token's AuthData (no session) can't decide: the assistant never approves itself", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-phone-self", [tA]);
+    const a = await phoneApp(p.token);
+    const asAssistant: AuthData = { ...a, sessionID: null };
+    expect(
+      await outcomeOf(
+        oauthDecisionFor(
+          asAssistant,
+          { query: authorizeQuery(), allow: true, scopes: ["billing.read"] },
+          undefined,
+        ),
+      ),
+    ).toBe("identity_oauth_browser_only");
+    const asWorkflow: AuthData = { ...a, purpose: "ai.workflow.coach_brief" };
+    expect(await outcomeOf(oauthConsentFor(asWorkflow, authorizeQuery(), undefined))).toBe(
+      "identity_oauth_browser_only",
+    );
+  });
+
+  it("another bearer session (the desktop app, an unmarked one) is still refused", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-phone-desk", [tA]);
+    await db.exec`UPDATE "session" SET "client" = 'desktop' WHERE token = ${p.token}`;
+    const desk = await resolveAuth({ authorization: `Bearer ${p.token}` });
+    expect(await outcomeOf(oauthConsentFor(desk, authorizeQuery(), undefined))).toBe(
+      "identity_oauth_browser_only",
+    );
+  });
+
+  it("the app's session carried by another site's page is refused by its Origin", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-phone-site", [tA]);
+    const a = await phoneApp(p.token);
+    expect(
+      await outcomeOf(
+        oauthDecisionFor(
+          a,
+          { query: authorizeQuery(), allow: true, scopes: ["billing.read"] },
+          "https://evil.example",
+        ),
+      ),
+    ).toBe("identity_not_available_from_this_page");
+  });
+
+  it("a support session in the app is refused", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-phone-support", [tA]);
+    const a = await phoneApp(p.token);
+    const inSupport: AuthData = {
+      ...a,
+      actingFor: {
+        operatorUserID: "usr_op",
+        operatorName: "Support",
+        grantID: "sag_1",
+        grantScope: "academy",
+        sessionID: "ims_1",
+        special: false,
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      },
+    };
+    expect(await outcomeOf(oauthConsentFor(inSupport, authorizeQuery(), undefined))).toBe(
+      "identity_not_available_in_support_session",
+    );
+  });
+
+  it("the grant made in the app is for the app's active academy only: academy B never reads it", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-phone-two", [tA, tB]);
+    const a = await phoneApp(p.token);
+    const t = await (async () => {
+      const pk = pkce();
+      const query = authorizeQuery({}, pk.challenge);
+      const { redirectUrl } = await oauthDecisionFor(
+        a,
+        { query, allow: true, scopes: ["billing.read"] },
+        undefined,
+      );
+      const code = new URL(redirectUrl).searchParams.get("code") ?? "";
+      const r = await exchange(code, pk.verifier);
+      expect(r.status).toBe(200);
+      return str(bodyOf(r).access_token);
+    })();
+    const seen = await introspectToken(t, resource());
+    expect(seen).toMatchObject({ active: true, tenantId: tA });
+    expect(grantAcademyMatches({ tenantId: seen.tenantId ?? "" }, tB)).toBe(false);
+  });
+
+  it("revoked from Connected apps in the phone app, every token stops at once", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-phone-revoke", [tA]);
+    const a = await phoneApp(p.token);
+    const pk = pkce();
+    const query = authorizeQuery({}, pk.challenge);
+    const { redirectUrl } = await oauthDecisionFor(
+      a,
+      { query, allow: true, scopes: ["billing.read"] },
+      undefined,
+    );
+    const r = await exchange(new URL(redirectUrl).searchParams.get("code") ?? "", pk.verifier);
+    const access = str(bodyOf(r).access_token);
+    expect((await introspectToken(access, resource())).active).toBe(true);
+    const [g] = (await identity.oauthGrants({ authData: a })).grants;
+    await identity.revokeOAuthGrant({ id: g?.id ?? "" }, { authData: a });
+    const after = await introspectToken(access, resource());
+    expect(after.active).toBe(false);
+    expect(["token_revoked", "grant_revoked"]).toContain(after.refusal);
   });
 });

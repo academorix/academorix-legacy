@@ -293,6 +293,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | The Assistant has fixed places per page type; what it would send or change is a draft | [The Assistant's fixed places](#the-assistants-fixed-places) |
 | MUST | AI-made text carries the AI draft label until a person edits or approves it | [§4](#4-visual-rules) |
 | MUST | Assistant answers render only the fixed block catalogue, never model markup | [Assistant answers](#assistant-answers-blocks-questions-approvals) |
+| MUST | A card inside an outside assistant (MCP Apps) is a Stackra-parts bundle that draws only the tool's own result, never a control that approves | [Cards inside outside assistants](#cards-inside-outside-assistants-mcp-apps-aca-2727) |
 | MUST | AI moves around the app only through catalogued UI actions and guide anchors | [AI-driven changes](#ai-driven-changes-and-guides-adr-0037-plan-ai-full-scope-6-15) |
 | SHOULD | New design work uses the approved dark, lifted surfaces | [5g.12](#5g12-theming-and-platforms) |
 
@@ -2520,6 +2521,37 @@ links; `lib/oauth-connect.ts`); without the app the web page above shows. The pa
   with a code"), each a `surface` card with what it may do, when access ends, when it was last used and Revoke
   (`danger-soft`, 44 pt, behind the native destructive confirm). Nothing connected is the `Empty` with a description.
 
+### Cards inside outside assistants (MCP Apps, ACA-2727)
+
+An outside assistant (Claude, ChatGPT and other MCP Apps hosts) connected with OAuth can draw some tool answers as a
+card in a sandboxed frame inside its own chat. The cards are ours, but the frame and the chat around them are the
+host's; they follow this file inside the frame. No board: each card is a composition of existing parts only.
+
+- **MUST** Four cards, one single-file bundle each, built by the console from `@stackra/ui` parts and nothing else
+  (`apps/console/src/mcp-apps`, `pnpm mcp-apps:gen`): **KPIs** (`KpiGroup` + `Kpi`), **table** (`Table`, with the
+  summary as a `KpiGroup` above it), **chart** (`BarChart`, the summary above it) and the **approval preview**
+  (`Surface` + `Text` lines + a warning `Chip` + the info `Alert`). The look is the console's: brand `tokens.css`,
+  theming `theme.css` / `roles.css` / `surfaces.css` and `stackra-bridge.css`; never Stackra's own theme, never the
+  host's colours.
+- **MUST** The card draws only the card model the server attached to that one tool result, which is a projection of
+  what the tool returned (`@academorix/domain` `mcpCardFor`). It never fetches, never links out, never names a record
+  id and never shows a handle. Figures, money and dates come preformatted from the tool or are formatted with
+  `@academorix/i18n` formatters in the host's locale; words are `ai.mcpCard.*` catalogue keys.
+- **MUST** The approval preview has no Approve, Deny or any other control. It shows the server-built preview, the
+  "Waiting for approval" chip and the notice "Approve or decline it in Academorix. A yes typed in this chat approves
+  nothing."; once the write ran, one success line. The person approves only in Academorix (ACA-2723).
+- **MUST** Light and dark from the host's theme (else the system's), right-to-left from the host's locale (`dir` on the
+  document), the card's name is the region's accessible name, a table and a chart carry their label, the chart its
+  data table, a held-back record ("about a child without AI consent") is a muted count line, never a name.
+- **MUST** One surface (the frame's own edge is the host's), the console's spacing scale, no shadow, no illustration,
+  no AI mark, no glass; the caption "From Academorix" in muted small text under the title.
+- **MUST** The bundle's own content-security policy: `default-src 'none'`, its one script and one style by hash,
+  images and fonts from `data:` only, `connect-src 'none'`, `form-action 'none'`, `base-uri 'none'`; the resource's
+  `_meta.ui.csp` declares no outside domain.
+- States: before the result arrives, a muted "Waiting for the answer…" line; a result with no card model (an error, a
+  tool without a card), the muted "This answer has no card. The assistant shows it as text."; an empty list, the
+  table's own empty state "Nothing to show.".
+
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
@@ -3642,6 +3674,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 29 Nov 2026 | Cards inside outside assistants (MCP Apps): four Stackra-parts cards (KPIs, table, chart, approval preview without controls), the console's look, light + dark + RTL from the host, a strict CSP, only the tool's own result (5e, ACA-2727) |
 | 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |

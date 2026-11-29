@@ -34594,5 +34594,16 @@
   "mobile.safety.consentKind.transport.descriptionSelf": "آپ اکیڈمی کے عملے یا منظور شدہ ڈرائیوروں کے ساتھ میچوں، ٹورنامنٹس اور تقریبات میں جا سکتے ہیں۔",
   "mobile.safety.consentKind.data_sharing.descriptionSelf": "آپ کے نتائج اور حاضری ان لیگز اور فیڈریشنز کے ساتھ شیئر کی جا سکتی ہیں جن میں آپ حصہ لیتے ہیں۔",
   "mobile.safety.consentKind.marketing.descriptionSelf": "آپ کی تصاویر یا ویڈیو اکیڈمی کی ویب سائٹ اور سوشل چینلز پر آ سکتی ہیں۔",
-  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "جب اکیڈمی کسی ٹیم کے مہارت چیلنج لیڈر بورڈ پر نام دکھاتی ہے تو آپ کا پہلا نام آپ کے اسکور کے ساتھ ٹیم کے ساتھیوں اور ان کے خاندانوں کو نظر آ سکتا ہے۔ اس کے بغیر وہ صرف ایک گمنام درجہ دیکھتے ہیں۔ کوچ ہمیشہ پوری ٹیم دیکھتے ہیں۔"
+  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "جب اکیڈمی کسی ٹیم کے مہارت چیلنج لیڈر بورڈ پر نام دکھاتی ہے تو آپ کا پہلا نام آپ کے اسکور کے ساتھ ٹیم کے ساتھیوں اور ان کے خاندانوں کو نظر آ سکتا ہے۔ اس کے بغیر وہ صرف ایک گمنام درجہ دیکھتے ہیں۔ کوچ ہمیشہ پوری ٹیم دیکھتے ہیں۔",
+  "console.staffPhoto.approvedOn": "{date} کو منظور",
+  "console.staffPhoto.characterShows": "جب تک ایڈمن آپ کی تصویر منظور نہیں کرتا، آپ کا کردار دکھائی دیتا ہے۔",
+  "console.staffPhoto.keepsShowing": "جب تک ایڈمن نئی تصویر منظور نہیں کرتا، آپ کی منظور شدہ تصویر دکھائی دیتی رہتی ہے۔",
+  "console.staffPhoto.notChecked": "جانچ نہیں ہو سکی",
+  "console.staffPhoto.sentAt": "{when} کو بھیجی گئی",
+  "console.staffPhoto.showingEverywhere": "ہر اس جگہ دکھائی دے رہی ہے جہاں آپ عملے کے طور پر نظر آتے ہیں",
+  "console.staffPhoto.showingNow": "ابھی دکھائی دے رہی ہے",
+  "console.staffPhoto.staff.approved": "عملے کی فہرستوں، کوچ کارڈ اور سیشن کی تفصیلات میں دکھائی دیتی ہے۔",
+  "console.staffPhoto.staff.character": "تصویر منظور ہونے تک کردار دکھائی دیتا ہے۔",
+  "console.staffPhoto.staff.pendingOverApproved": "ایک نئی تصویر منظوری کی منتظر ہے؛ منظور شدہ تصویر دکھائی دیتی رہتی ہے۔",
+  "console.staffPhoto.uploadNew": "نئی تصویر اپ لوڈ کریں"
 }

@@ -34594,5 +34594,16 @@
   "mobile.safety.consentKind.transport.descriptionSelf": "आप अकादमी स्टाफ़ या स्वीकृत ड्राइवरों के साथ मैचों, टूर्नामेंट और कार्यक्रमों में जा सकते हैं।",
   "mobile.safety.consentKind.data_sharing.descriptionSelf": "आपके नतीजे और उपस्थिति उन लीग और फ़ेडरेशनों के साथ साझा की जा सकती है जिनमें आप खेलते हैं।",
   "mobile.safety.consentKind.marketing.descriptionSelf": "आपकी फ़ोटो या वीडियो अकादमी की वेबसाइट और सोशल चैनलों पर दिख सकते हैं।",
-  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "जब अकादमी किसी टीम के स्किल चैलेंज लीडरबोर्ड पर नाम दिखाती है, तो आपका पहला नाम आपके स्कोर के साथ टीम के साथियों और उनके परिवारों को दिख सकता है। इसके बिना वे केवल एक गुमनाम रैंक देखते हैं। कोच हमेशा पूरी टीम देखते हैं।"
+  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "जब अकादमी किसी टीम के स्किल चैलेंज लीडरबोर्ड पर नाम दिखाती है, तो आपका पहला नाम आपके स्कोर के साथ टीम के साथियों और उनके परिवारों को दिख सकता है। इसके बिना वे केवल एक गुमनाम रैंक देखते हैं। कोच हमेशा पूरी टीम देखते हैं।",
+  "console.staffPhoto.approvedOn": "{date} को मंज़ूर",
+  "console.staffPhoto.characterShows": "जब तक एडमिन आपकी फ़ोटो मंज़ूर नहीं करता, आपका किरदार दिखता है।",
+  "console.staffPhoto.keepsShowing": "जब तक एडमिन नई फ़ोटो मंज़ूर नहीं करता, आपकी मंज़ूर फ़ोटो दिखती रहती है।",
+  "console.staffPhoto.notChecked": "जाँच नहीं हो सकी",
+  "console.staffPhoto.sentAt": "{when} को भेजी गई",
+  "console.staffPhoto.showingEverywhere": "हर उस जगह दिख रही है जहाँ आप स्टाफ़ के रूप में आते हैं",
+  "console.staffPhoto.showingNow": "अभी दिख रही है",
+  "console.staffPhoto.staff.approved": "स्टाफ़ सूचियों, कोच कार्ड और सेशन विवरण में दिखती है।",
+  "console.staffPhoto.staff.character": "फ़ोटो मंज़ूर होने तक किरदार दिखता है।",
+  "console.staffPhoto.staff.pendingOverApproved": "एक नई फ़ोटो मंज़ूरी की प्रतीक्षा में है; मंज़ूर फ़ोटो दिखती रहती है।",
+  "console.staffPhoto.uploadNew": "नई फ़ोटो अपलोड करें"
 }

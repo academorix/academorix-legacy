@@ -302,3 +302,11 @@ test("a relative-looking token that names nothing in the old tree is left alone 
     table,
   );
 });
+
+test("a bare ./ or ../ (the start of a glob such as ./*) is not a reference", () => {
+  const text = "| @academorix/backend-kit | . ./* | and ../ and ./ alone |\n";
+  assert.equal(
+    run(text, "docs/plans/p.md", { newFile: "apps/docs/src/internal/standards/p.md" }),
+    text,
+  );
+});

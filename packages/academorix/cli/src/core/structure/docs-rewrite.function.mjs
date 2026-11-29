@@ -235,6 +235,8 @@ export function rewriteReferences({ text, file, newFile = file, exists, mapper, 
     const token = m[0];
     const start = m.index;
     if (taken(start, start + token.length)) continue;
+    // A bare `./` or `../` names no file (it is the start of a glob or of path arithmetic): nothing to follow.
+    if (/^(?:\.\.?\/)+$/.test(token)) continue;
     const r = relink(token, { dotted: true, exact: true });
     if (r === null) {
       note(start, token, "climb to a folder whose files went to different homes");

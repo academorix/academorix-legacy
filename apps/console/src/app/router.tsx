@@ -395,6 +395,11 @@ const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
 const AppsPage = named(() => import("@/components/dashboard/apps/apps-page"), "AppsPage");
+// The Apps store's install hand-off (ACA-2606): /apps/<appId> opens the app's install drawer.
+const AppInstallPage = named(
+  () => import("@/components/dashboard/apps/install-drawer"),
+  "AppInstallPage",
+);
 const StreamingAppPage = named(
   () => import("@/components/dashboard/apps/streaming-app-page"),
   "StreamingAppPage",
@@ -1721,6 +1726,11 @@ export const routes: RouteObject[] = [
           {
             path: "apps/streaming",
             element: page("console.apps.streaming.title", <StreamingAppPage />),
+          },
+          // The store hands off with the app's id only; the server decides the rest (ACA-2606).
+          {
+            path: "apps/:appId",
+            element: page("console.apps.install.pageTitle", <AppInstallPage />),
           },
           { path: "search", element: page("console.search.title", <SearchResults />) },
           {

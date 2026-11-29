@@ -118,6 +118,11 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One command menu (Recent, Navigation, Create, Commands, Help, `?` shortcuts) | [5g.3](#5g3-navigation) |
 | MUST | Every page, tab, view, filter, drawer, step and layer has an address; addresses carry ids only, never names or values | [5g.3](#5g3-navigation) |
 | MUST | The Apps store installs nothing: Install links to the console's app drawer with the app id only; price, plan and permission are the server's | [App install hand-off](#app-install-hand-off-apps-store-aca-2606) |
+| MUST | Every first-party app shows its tile from the one app icon family (`AppTile`, `@academorix/brand/app-icons`); a partner app shows only its own mark, or its name | [App icon tile](#app-icon-tile) |
+| MUST | "Works with" names partners with their marks from `provider-marks.ts` only, never a drawn or derived mark; "Works with, not endorsed by" on every store page | [Works-with item](#works-with-item) |
+| MUST | A store app card says name, maker, one line and one fact chip from the catalogue; no rating, "popular" label, install count or ranking; a Coming app has no price and no Install | [Store app card and spotlight](#store-app-card-and-spotlight) |
+| MUST | A spotlight shows a Live app (catalogue status), an adult cast photograph from the photo library and a product fragment with sample data | [Store app card and spotlight](#store-app-card-and-spotlight) |
+| MUST | An app page is the same parts in the same order: head with the price card, gallery, what it does, reads and changes, if you remove it, questions, related apps | [App page parts](#app-page-parts) |
 | MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
 | MUST | Console navigation never opens a new tab by itself (only the person's Open in a new tab or ⌘ click does); leaving carries the new-tab mark and "(opens in a new tab)" | [Action links](#action-links-and-the-new-tab-mark), [5g.3](#5g3-navigation) |
 | MUST | Language shown in its own script, never a flag | [§4](#4-visual-rules) |
@@ -1555,6 +1560,102 @@ the words under the name. The journey frame wears the theme runtime's colours (A
 until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
 (the installed HeroUI Pro has none), never a browser `<input type="time">`.
 
+### Apps store patterns (apps.academorix.com, ACA-2603 to ACA-2609)
+
+The store is a public site of the landing (`apps/web`, route group `(apps-store)`), drawn with the landing's kit and
+tokens, light and dark, left to right and right to left. Boards: the `AppsStore*` set of the landing canvas (v94):
+AppsStoreIcons, AppsStoreHome, AppsStoreCategory, AppsStoreApp, AppsStoreInstall, AppsStoreRequest,
+AppsStoreLanding and AppsStoreHub, each light, dark, Arabic and phone. Every fact on a store page (status, price,
+category, partners, what an app reads and changes) comes from the catalogue (`lib/apps-store/catalogue.ts`, the price
+book, the one status source the landing's "Coming" badges use); content holds words only. Nothing ranks an app: no
+rating, review count, "popular" label, install count or "most used" order exists in the model or on a page.
+
+#### App icon tile
+
+- **One family for our own apps.** Every first-party app (an add-on, or a service of ours such as Payments or Text
+  messages) has one tile from `@academorix/brand/app-icons` (`APP_ICON_NAMES`, 25 tiles, board AppsStoreIcons), drawn
+  by `AppTile` (`apps/web/components/land/kit/app-tile.tsx`). A new app gets its tile in that file first; no screen
+  draws one.
+- **Anatomy.** The dark illustration panel in light and in dark pages (the tile wears the dark illustration tokens,
+  `--illustration-*` under `.dark`); four thin backdrop bars and three unequal speed bars trailing the object on the
+  start side, all on the brand lean (10 degrees); one object in brand lime, about half the tile: a unit pictogram or
+  an illustration object of the brand set, never a new drawing. Colours only from the illustration tokens: never a
+  colour per app, never a word inside, never a partner mark inside.
+- **Corner** `--radius-app-tile` (22.5 %, see Radius roles). On a dark page the tile carries a 1 px inner ring of the
+  primary at 34 %, so it does not sink into the page.
+- **Sizes** 128, 96, 72, 56, 48 and 40 px show the bars; at 32 px and below the bars drop and the object fills the
+  tile. In use: store card 56, app page head 104, spotlight and price lines 40, console lists and category rows 32.
+- **Right to left** the art mirrors, as the illustrations and the product lock-ups do.
+- **Coming** apps keep their tile; the status chip beside the name carries the word, never a greyed tile.
+- **Partner apps never get a tile.** A partner's app shows the partner's own mark from `provider-marks.ts`
+  (`ProviderTile`), unaltered, or, with no approved file, its name alone (UAE PASS until the official kit file is in
+  the repository, Zendesk, Freshdesk, Tawk.to). The Academorix app keeps its own icon (the A on volt).
+- **Accessibility.** Beside the app's written name the tile is decorative (`aria-hidden`); a tile standing alone is
+  `role="img"` named "<app> app icon".
+
+#### Works-with item
+
+- **The line.** "Works with" in muted 13 px, then each partner in the catalogue's order: its mark (`ProviderTile`
+  size `xs`) and its product name in the body face, semibold. Our own option is written as words ("Academorix's
+  account"). A partner with no approved mark is its name alone. A Coming partner carries the Coming chip (`Status`).
+- **The strip** ("Works with the services you already use"): one outlined chip per partner, 48 px high, the mark and
+  the name, the Coming chip inside it; the strip's link opens the full directory. Partners come from the catalogue
+  (`worksWith` and the connections), never a hand-written list.
+- **Marks** only from `provider-marks.ts` (Simple Icons and the official files). One-colour marks take the brand colour
+  on light and the foreground on dark (logos README); file marks (Unifonic, Footbar) are shown unaltered. Never a
+  drawn, traced, recoloured or derived mark; a board's stand-in is replaced by the official file or by the name.
+- **Never an endorsement.** Every store page carries "Works with, not endorsed by. Marks belong to their owners." in its
+  fine print, and the strip's lede says the same.
+
+#### Store app card and spotlight
+
+- **Card** (board AppsStoreHome, AppsStoreCategory): one surface (`rounded-surface`, 1 px separator edge, no shadow),
+  24 px padding (20 on phones). Top row: the tile (56) or the partner's mark, the name (17 px semibold) and the maker
+  under it ("By Academorix" for our own apps); a status chip at the inline end only when the app is not Live (Coming,
+  Beta). Then one muted line (the catalogue's tagline, two lines at most), one **fact chip** and the works-with line.
+- **The fact chip** is the catalogue's answer for the chosen plan, never typed: the price line from the price book
+  (tag icon, AED with two decimals, "AED 29.00 a month"), "Free to connect" (link icon), "Included on every plan"
+  (check icon), or "Needs <plan>" (lock icon). A plan agreed in a contract shows no amount. **A Coming app shows no
+  price and no Install**, only its status, line and partners.
+- **Grids**: three columns from 900 px, two from 600 px, one on phones; 16 px gaps (12 on phones). Shelves are built on
+  facts (free on every plan, add-ons on your invoice for the chosen plan, coming next), never on popularity.
+- **The chosen plan** is one control in the store's header ("Prices for <plan>", the shared picker, ui.md "Choosing
+  a value"); every price on the page follows it at once; Pro is the first choice.
+- **Link**: when the app page exists the whole card is one link (`MoreLabel` inside, no nested link); until then the
+  card is not a link. An Install is a hand-off to the console (below), never a store action.
+- **Spotlight**: two wide cards (one column on phones). A photo band of a named **adult** cast member from the photo
+  library (`PHOTOS[id].person` set; never a child on a public page), with a product fragment at the inline end (one
+  ring, sample academy data, the fragment's words in the page's language). Under it: the eyebrow "In the spotlight", a
+  title (24 px bold), one paragraph, the app line (tile 40, name, its fact chip as words), works-with, and "See <app>"
+  (`More`). Only a **Live** app (catalogue status, Ops record first) may be spotlighted; any other is left out.
+- **Category card**: the category's brand illustration on the illustration panel (16:9 top), the name, the number of
+  apps the catalogue files there (a count of apps, never of installs) and a row of up to four tiles at 28 px. "All
+  apps" closes the grid with the 3D A.
+- **Motion**: checklist C1. Cards rise into place on entry, 60 ms apart (`Stagger`), and prices roll (`Roll`), once
+  per page view; under reduced motion everything is settled at once.
+
+#### App page parts
+
+The app page (board AppsStoreApp, ACA-2605) is the same parts in the same order for every app:
+
+1. **Breadcrumb** (Apps › category › app), then the **head**: tile 104, the name in the display face, maker and
+   works-with, the tagline as the lede, three fact chips (where it works, what renews, its category).
+2. **Price card** at the inline end (sticky from 1024 px): the amount in the display face (`formatMoney`, AED with two
+   decimals) with "a month, on <plan>", **Add to your academy** (the hand-off below, external mark), who may add it
+   ("An owner adds it; staff ask an owner, with the price") and one muted line (the invoice of the 1st, the first
+   partial month, the plans that include it). A Coming app has no price card: its status chip stands there instead.
+3. **Gallery**: up to six frames in a scroller with "1 of 6", the previous and next buttons and captions; frame one may
+   be the video poster (an adult cast photograph, captions in English and Arabic); every other frame is a product
+   fragment drawn from the product with sample data, never another company's screenshot.
+4. **What it does**: three cards, each a pictogram, a title and one line.
+5. **What it reads and changes**: three rows, Reads / Changes / Never, each a soft chip with its icon and the
+   catalogue's words (`DATA_KINDS`), the same words the install drawer shows.
+6. **If you remove it**: one notice row that says what goes back to how it was.
+7. **Questions** (the landing's `Faq`), then **Related apps** (cards of the same category, "See the category").
+8. The side column under the price card: **Price by plan** (each plan's line from the price book, the chosen plan
+   highlighted, "From the price book, in AED, no VAT charged"), **Works with**, **Before you add it** (requirements with
+   icons). On phones the price card follows the head and the side column follows the gallery.
+
 ### App install hand-off (Apps store, ACA-2606)
 
 The Apps store (apps.academorix.com) never installs anything itself. Its **Install** is a plain link to
@@ -1594,6 +1695,18 @@ AppsStoreInstall, AppsStoreInstallPhone, light and dark):
   says why when its data is about families' children), and a link to where it is set up.
 - **Production**: the drawer's route, the Requests tab and the install endpoints follow the store's
   one switch (`APPS_STORE_IN_PRODUCTION`): closed in production until the owner opens the store.
+
+**The integrations hub** (board AppsStoreHub, the landing's Integrations page, ACA-2609) is the other way in. Every
+connection lives inside an app of the store, and the hub says which one:
+
+- **Hero**: the 3D A in the middle with the connections around it, each its own mark (or its name) on a white
+  tile; a Live connection on a solid line with a lime dot, a Coming one on a dashed line with the Coming chip; a
+  legend under the actions ("Live today: 9", "Coming: 9": counts of connections from the catalogue, never of
+  installs) and "Works with, not endorsed by". The picture is decorative; the directory below is its text.
+- **Directory** ("Every connection, by what it does"): one card per connection, mark, name, what it does, its status
+  chip and "In the app: <app>"; **Open the Apps store** leaves the landing for the store (external mark).
+- **Request slab**: the lime band that opens the request (ACA-2607), the same words as the store's.
+- Nothing on the hub installs or prices anything: the app's card in the store and the console's drawer do.
 
 ### Assistant answers (blocks, questions, approvals)
 
@@ -2065,6 +2178,10 @@ generated). No screen and no component sets its own.
   swap shapes.
 - Avatars keep their own shape. A part nested in a padded parent takes the parent's radius less the padding.
 - An academy does not choose corners in the console or Ops.
+- **One corner outside the four roles: the app tile.** `--radius-app-tile` (22.5 %, `@academorix/brand/tokens.css`)
+  rounds the app icon tile and nothing else (the Apps store, the console's install drawer and app lists). It is a
+  share of the tile, so a 128 px and a 32 px tile keep one shape. A screen reads it through the tile component
+  (`AppTile`, or the drawer's tile), never as a corner of a card, a button or a photo.
 
 ### Surfaces
 
@@ -4201,6 +4318,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 29 Nov 2026 | Apps store patterns (ACA-2603, CTO ruling 1, boards AppsStore* v94): the app icon tile (one family of 25, `--radius-app-tile` 22.5 %, bars from 40 px), the works-with item and strip, the store app card, spotlight and category card, the app page parts, and the integrations hub beside the install hand-off (5 "Apps store patterns"; Radius roles) |
 | 29 Nov 2026 | App install hand-off (ACA-2606, boards AppsStoreInstall and AppsStoreInstallPhone): the store's Install links to `<console>/apps/<appId>` with the id only; the 560 install drawer with Academy, Access, On, the server's quote, Add or Send request, and the next step after install (5 "App install hand-off") |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |

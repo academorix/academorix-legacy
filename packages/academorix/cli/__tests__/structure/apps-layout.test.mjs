@@ -448,6 +448,20 @@ test("folderRenames and replaceFolderPaths rename a folder that moved whole, and
   assert.equal(r.count, 2);
 });
 
+test('urlRefs sees the own folder written fileURLToPath(new URL(".", import.meta.url)) inside a join', () => {
+  const repo = join(base, `refs${(n += 1)}`);
+  mkdirSync(join(repo, "src/components/x/__tests__"), { recursive: true });
+  const text = 'const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..");\n';
+  const r = rewriteRelativeRefs(
+    text,
+    urlRefs,
+    join(repo, "components/x"),
+    join(repo, "src/components/x/__tests__"),
+    () => undefined,
+  );
+  assert.match(r.text, /new URL\("\.", import\.meta\.url\)\), "\.\.", "\.\.", "\.\.", "\.\."\)/);
+});
+
 test("cssRefs finds @import, @source and url()", () => {
   const css =
     '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';

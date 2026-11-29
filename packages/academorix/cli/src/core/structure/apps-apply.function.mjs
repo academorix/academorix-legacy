@@ -106,11 +106,15 @@ const segmentArgs = (quote) => (next) =>
         .map((x) => `, ${quote}${x}${quote}`)
         .join("");
 
-/** The file's own folder written in place: import.meta.dirname, __dirname, or `dirname(fileURLToPath(import.meta.url))`. */
+/**
+ * The file's own folder written in place: import.meta.dirname, __dirname, `dirname(fileURLToPath(import.meta.url))` or
+ * `fileURLToPath(new URL(".", import.meta.url))`.
+ */
 const SELF_DIRS = [
   "import\\.meta\\.dirname",
   "__dirname",
   "dirname\\(\\s*fileURLToPath\\(\\s*import\\.meta\\.url\\s*\\)\\s*\\)",
+  "fileURLToPath\\(\\s*new\\s+URL\\(\\s*[\"']\\.\\/?[\"']\\s*,\\s*import\\.meta\\.url\\s*\\)\\s*\\)",
 ];
 
 /** The names bound to the file's own folder (`const here = dirname(fileURLToPath(import.meta.url))`). */

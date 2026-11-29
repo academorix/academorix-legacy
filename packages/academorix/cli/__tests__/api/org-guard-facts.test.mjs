@@ -65,10 +65,10 @@ const CASES = {
 };
 
 const API = `import { api } from "encore.dev/api";
-import { guard } from "../../lib/errors";
-import { caller } from "../../lib/authz";
-import { requireOrgPermission } from "./org-guard";
-import { requireOrgPermission as other } from "./not-the-guard";
+import { guard } from "#lib/errors";
+import { caller } from "#lib/authz";
+import { requireOrgPermission } from "../../org/services/org-guard";
+import { requireOrgPermission as other } from "../services/not-the-guard";
 const shape = (x: unknown) => String(x);
 ${Object.entries(CASES)
   .map(
@@ -96,7 +96,7 @@ const files = {
   "/repo/services/lib/errors.ts": ERRORS,
   "/repo/services/lib/authz.ts": `export function caller() { return { tenantID: "t" }; }`,
   [`/repo/${ORG_GUARDS.requireOrgPermission.files[0]}`]: GUARD,
-  "/repo/services/platform/tenancy/not-the-guard.ts": ELSEWHERE,
+  "/repo/services/platform/tenancy/src/modules/tenancy/services/not-the-guard.ts": ELSEWHERE,
   "/repo/services/platform/tenancy/src/modules/tenancy/actions/api.ts": API,
   [`/repo/${ORG_ACTIONS_FILE}`]: ACTIONS,
 };

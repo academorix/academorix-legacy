@@ -20,7 +20,8 @@
 //      of the action table (an unknown or computed action is not taken).
 // Anything else leaves the write undeclared. Nothing here is a list of exempt endpoints.
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
+import { isFollowedSpecifier, resolveImport } from "./resolve-import.function.mjs";
 
 /**
  * The organization guards, each named with the files that define it.
@@ -73,9 +74,7 @@ export function createOrgGuardReader(ts, { read } = {}) {
   const actionTables = new Map();
 
   function resolveRelative(fromFile, spec) {
-    const base = resolve(dirname(fromFile), spec);
-    for (const c of [`${base}.ts`, join(base, "index.ts")]) if (exists(c)) return c;
-    return null;
+    return resolveImport(fromFile, spec, exists);
   }
 
   function load(file) {
@@ -102,7 +101,7 @@ export function createOrgGuardReader(ts, { read } = {}) {
       } else if (
         ts.isImportDeclaration(st) &&
         ts.isStringLiteral(st.moduleSpecifier) &&
-        st.moduleSpecifier.text.startsWith(".") &&
+        isFollowedSpecifier(st.moduleSpecifier.text) &&
         st.importClause &&
         !st.importClause.isTypeOnly
       ) {

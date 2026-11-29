@@ -335,9 +335,12 @@ export const VenueCameraRow = defineEntity({
     id: publicIdPk("venueCamera"),
     ...scopedColumns(),
     venueId: publicIdRef("resource"),
-    spaceId: publicIdRef("resource"),
+    /** Null only for a phone camera not named yet in the console (a draft). */
+    spaceId: publicIdRef("resource").nullable(),
     name: p.text(),
     connection: p.text(),
+    /** An own-stream or phone camera is a draft until "Add the camera"; it is removed at this time if not. */
+    draftUntil: ts().nullable(),
     recorderId: publicIdRef("venueRecorder").nullable(),
     deviceKey: p.text().nullable(),
     picture: p.boolean().nullable(),
@@ -459,6 +462,89 @@ export const LiveInputRow = defineEntity({
   },
 });
 
+/** A one-time code that pairs a phone camera with one venue (ACA-2830); its SHA-256 sits in recorder_keys. */
+export const PhoneCodeRow = defineEntity({
+  name: "PhoneCodeRow",
+  tableName: "camera_phone_codes",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("phoneCameraCode"),
+    ...scopedColumns(),
+    venueId: publicIdRef("resource"),
+    expiresAt: ts(),
+    usedAt: ts().nullable(),
+    cameraId: publicIdRef("venueCamera").nullable(),
+    revokedAt: ts().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
+/**
+ * The live input of a camera that streams itself (ACA-2830): the provider's reference, never its key (the provider
+ * holds the only copy; `keyTail` is its last four characters), the connection the provider last reported, and what
+ * the consent gate last did to it.
+ */
+export const StreamInputRow = defineEntity({
+  name: "StreamInputRow",
+  tableName: "camera_stream_inputs",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("cameraStreamInput"),
+    ...tenantColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    provider: p.text(),
+    inputRef: p.text(),
+    keyTail: p.text().nullable(),
+    keyShownAt: ts().nullable(),
+    keyShownBy: publicIdRef("user").nullable(),
+    connected: p.boolean().nullable(),
+    checkedAt: ts().nullable(),
+    firstPictureAt: ts().nullable(),
+    armedEventId: publicIdRef("event").nullable(),
+    armedAt: ts().nullable(),
+    disabledAt: ts().nullable(),
+    recordEventId: publicIdRef("event").nullable(),
+    recordAt: ts().nullable(),
+    version: p.integer(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** One window a streaming camera recorded a session, from the gate's arm to its stop (counts only). */
+export const StreamWindowRow = defineEntity({
+  name: "StreamWindowRow",
+  tableName: "camera_stream_windows",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("cameraStreamWindow"),
+    ...scopedColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    eventId: publicIdRef("event"),
+    armedAt: ts(),
+    stoppedAt: ts().nullable(),
+    stopReason: p.text().nullable(),
+    checkedIn: p.integer(),
+  },
+});
+
+/** A live input no camera uses any more, switched off and kept until its recordings reach the 30-day rule. */
+export const StreamRetiredRow = defineEntity({
+  name: "StreamRetiredRow",
+  tableName: "camera_stream_retired",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("cameraStreamInput"),
+    ...tenantColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    provider: p.text(),
+    inputRef: p.text(),
+    retiredAt: ts(),
+    reason: p.text(),
+  },
+});
+
 export const ENTITIES = [
   ProfileRow,
   BlockRow,
@@ -478,6 +564,10 @@ export const ENTITIES = [
   RecordingRow,
   LiveViewRow,
   LiveInputRow,
+  PhoneCodeRow,
+  StreamInputRow,
+  StreamWindowRow,
+  StreamRetiredRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -495,3 +585,7 @@ export type VenueCameraRecord = InferEntity<typeof VenueCameraRow>;
 export type RecordingRecord = InferEntity<typeof RecordingRow>;
 export type LiveViewRecord = InferEntity<typeof LiveViewRow>;
 export type LiveInputRecord = InferEntity<typeof LiveInputRow>;
+export type PhoneCodeRecord = InferEntity<typeof PhoneCodeRow>;
+export type StreamInputRecord = InferEntity<typeof StreamInputRow>;
+export type StreamWindowRecord = InferEntity<typeof StreamWindowRow>;
+export type StreamRetiredRecord = InferEntity<typeof StreamRetiredRow>;

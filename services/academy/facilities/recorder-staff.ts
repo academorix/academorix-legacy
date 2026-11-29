@@ -1,5 +1,6 @@
 import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import {
+  cameraLiveState,
   CAMERAS_PER_RECORDER_MAX,
   formatPairingCode,
   PAIRING_CODE_TTL_MS,
@@ -25,8 +26,10 @@ import {
   RecorderRow,
   RecordingRow,
   SessionRecordingRow,
+  StreamInputRow,
   VenueCameraRow,
   type FoundCameraRecord,
+  type StreamInputRecord,
   type RecorderCodeRecord,
   type RecorderRecord,
   type VenueCameraRecord,
@@ -56,6 +59,7 @@ import type {
   VenueCamerasWire,
 } from "./recorder-wire";
 import { getOrm } from "./orm";
+import { afterStreamCameraRemoved } from "./stream-gate";
 import { actorIdOf, supportReason } from "./venues";
 
 /*
@@ -69,14 +73,14 @@ import { actorIdOf, supportReason } from "./venues";
 
 const DAY = 86_400_000;
 
-const stale = () =>
+export const stale = () =>
   coded.aborted(
     "facilities_camera_changed_while_you_were",
     "this changed while you were looking: reload and try again",
   );
 
 /** A venue of the academy the caller may see with `permission`, or not_found (no existence leak). */
-function venueOr404(
+export function venueOr404(
   places: readonly RecorderPlace[],
   a: AuthData,
   venueId: string,
@@ -314,11 +318,15 @@ export const venueCameras = api(
       const { places, sessions } = await placesAndSessions(a, now - 7 * DAY, now + DAY);
       const venue = venueOr404(places, a, req.venueId, "cameras.view");
       const data = await withTenant(await getOrm(), a, async (em) => {
+        // Drafts (a camera that streams itself still being set up, a phone not named yet) are not listed.
         const cameras = await em.find(
           VenueCameraRow,
-          { venueId: venue.id, removedAt: null },
+          { venueId: venue.id, removedAt: null, draftUntil: null },
           { orderBy: { name: "asc", id: "asc" } },
         );
+        const streams = cameras.length
+          ? await em.find(StreamInputRow, { cameraId: { $in: cameras.map((c) => c.id) } })
+          : [];
         const recorders = await em.find(
           RecorderRow,
           { venueId: venue.id, revokedAt: null },
@@ -352,7 +360,7 @@ export const venueCameras = api(
               { orderBy: { startedAt: "desc" }, limit: 500 },
             )
           : [];
-        return { cameras, recorders, found, switches, leases, recordings };
+        return { cameras, recorders, found, switches, leases, recordings, streams };
       });
       const on = new Set(data.switches.map((s) => s.eventId));
       const names = await teamNames(
@@ -369,6 +377,7 @@ export const venueCameras = api(
           on,
           recorder: c.recorderId ? (recorderById.get(c.recorderId) ?? null) : null,
           leased: data.leases.some((l) => l.cameraId === c.id),
+          stream: data.streams.find((x) => x.cameraId === c.id) ?? null,
           recordings: data.recordings.filter((r) => r.cameraId === c.id),
           now,
         }),
@@ -393,7 +402,8 @@ export const venueCameras = api(
     }),
 );
 
-function cameraWire(
+/** A camera as the cameras list and the Vision home show it (state, sessions, recorder, last recording). */
+export function cameraWire(
   c: VenueCameraRecord,
   ctx: {
     places: readonly RecorderPlace[];
@@ -402,28 +412,41 @@ function cameraWire(
     on: ReadonlySet<string>;
     recorder: RecorderRecord | null;
     leased: boolean;
+    stream: StreamInputRecord | null;
     recordings: readonly { eventId: string; startedAt: Date; endedAt: Date }[];
     now: number;
   },
 ): VenueCameraWire {
-  const watched = watchedSpaceIds(ctx.places, c.spaceId);
+  const watched = watchedSpaceIds(ctx.places, c.spaceId ?? "");
   const mine = ctx.sessions
     .filter((s) => s.status !== "cancelled" && s.resourceIds.some((r) => watched.has(r)))
     .sort((x, y) => Date.parse(x.start) - Date.parse(y.start) || x.id.localeCompare(y.id));
   const running = mine.find((s) => Date.parse(s.start) <= ctx.now && ctx.now < Date.parse(s.end));
   const next = mine.find((s) => Date.parse(s.start) > ctx.now && ctx.on.has(s.id));
   const recorded = running ? ctx.on.has(running.id) : false;
-  const state = recorderCameraState(
-    {
-      recorderLastSeenAt: ctx.recorder?.lastSeenAt ? ctx.recorder.lastSeenAt.toISOString() : null,
-      picture: c.picture ?? null,
-      offlineSince: c.offlineSince ? c.offlineSince.toISOString() : null,
-      leased: ctx.leased,
-      inRecordedSession: recorded,
-      sessionStart: running ? running.start : null,
-    },
-    ctx.now,
-  );
+  // A camera that streams itself reads the provider's connection and the gate's arm; a recorder's camera reads
+  // the recorder's reports and its lease.
+  const state = ctx.stream
+    ? cameraLiveState({
+        armed: !!running && ctx.stream.armedEventId === running.id,
+        connected: ctx.stream.connected ?? null,
+        inRecordedSession: recorded,
+        offlineSince: c.offlineSince ? c.offlineSince.toISOString() : null,
+        sessionStart: running ? running.start : null,
+      })
+    : recorderCameraState(
+        {
+          recorderLastSeenAt: ctx.recorder?.lastSeenAt
+            ? ctx.recorder.lastSeenAt.toISOString()
+            : null,
+          picture: c.picture ?? null,
+          offlineSince: c.offlineSince ? c.offlineSince.toISOString() : null,
+          leased: ctx.leased,
+          inRecordedSession: recorded,
+          sessionStart: running ? running.start : null,
+        },
+        ctx.now,
+      );
   const last = ctx.recordings[0];
   let lastRecording: VenueCameraWire["lastRecording"] = null;
   if (last) {
@@ -445,7 +468,7 @@ function cameraWire(
     id: c.id,
     name: c.name,
     venueId: c.venueId,
-    spaceId: c.spaceId,
+    spaceId: c.spaceId ?? "",
     spaceName: space ? space.name : "",
     connection: c.connection,
     recorderId: c.recorderId ?? null,
@@ -591,7 +614,9 @@ export const addRecorderCameras = api(
               reason: supportReason(a),
               idempotencyKey: req.idempotencyKey,
             });
-          return { cameras: out.made.map((c) => ({ id: c.id, name: c.name, spaceId: c.spaceId })) };
+          return {
+            cameras: out.made.map((c) => ({ id: c.id, name: c.name, spaceId: c.spaceId ?? "" })),
+          };
         },
       );
     }),
@@ -610,7 +635,7 @@ async function recorderOr404(
   return r;
 }
 
-async function cameraOr404(
+export async function cameraOr404(
   em: EntityManager,
   a: AuthData,
   cameraId: string,
@@ -658,6 +683,11 @@ export const updateVenueCamera = api(
             const c = await cameraOr404(em, a, req.cameraId);
             requirePermission(a, "cameras.manage", c.scopePath);
             if (c.version !== req.version) throw stale();
+            if (c.draftUntil)
+              throw coded.failedPrecondition(
+                "facilities_camera_not_added",
+                "finish adding this camera first",
+              );
             const space = places.find((p) => p.id === req.spaceId);
             if (!space || !isSpaceUnder(places, c.venueId, space.id))
               throw coded.invalidArgument(
@@ -695,7 +725,12 @@ export const updateVenueCamera = api(
             reason: supportReason(a),
             idempotencyKey: req.idempotencyKey,
           });
-          return { id: saved.id, name: saved.name, spaceId: saved.spaceId, version: saved.version };
+          return {
+            id: saved.id,
+            name: saved.name,
+            spaceId: saved.spaceId ?? "",
+            version: saved.version,
+          };
         },
       );
     }),
@@ -746,6 +781,8 @@ export const removeVenueCamera = api(
             reason: supportReason(a),
             idempotencyKey: req.idempotencyKey,
           });
+          // A camera that streams itself stops at once and its input is retired; a phone's credential goes.
+          await afterStreamCameraRemoved(a.tenantID, c);
           return { removed: true };
         },
       );

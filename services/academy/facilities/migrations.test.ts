@@ -27,6 +27,10 @@ describe("facilities migrations", () => {
       "camera_recordings",
       "camera_live_views",
       "camera_live_inputs",
+      "camera_phone_codes",
+      "camera_stream_inputs",
+      "camera_stream_windows",
+      "camera_stream_retired",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,

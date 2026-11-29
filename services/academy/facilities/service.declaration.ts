@@ -42,6 +42,10 @@ against scheduling's sessions by the same conflict engine.`,
       "RecordingRow",
       "LiveViewRow",
       "LiveInputRow",
+      "PhoneCodeRow",
+      "StreamInputRow",
+      "StreamWindowRow",
+      "StreamRetiredRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
@@ -63,6 +67,20 @@ against scheduling's sessions by the same conflict engine.`,
         title: "Purge venue recordings 30 days after they were made",
         schedule: "40 3 * * *",
         endpoint: { file: "./recorder-retention", export: "recorderRetentionDaily" },
+      },
+      {
+        name: "facilities-stream-gate",
+        export: "_streamGate",
+        title: "Run the consent gate for cameras that stream themselves",
+        schedule: "* * * * *",
+        endpoint: { file: "./stream-gate", export: "streamGateTick" },
+      },
+      {
+        name: "facilities-stream-retention",
+        export: "_streamRetention",
+        title: "Tidy camera drafts and purge camera stream recordings after 30 days",
+        schedule: "50 3 * * *",
+        endpoint: { file: "./stream-retention", export: "streamRetentionDaily" },
       },
     ],
   },
@@ -218,6 +236,35 @@ against scheduling's sessions by the same conflict engine.`,
       // The coach live view, the recorder's side: no session (the box's credential header).
       // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
       { export: "recorderLiveCheck", file: "./live-view-device" },
+      // Cameras that stream themselves (ACA-2830), staff side: behind two flags read before the permission, each row
+      // checked at its own scope.
+      // the flag check (requireCamerasOn) runs before the permission, and the venue and space are checked at their own scope
+      { export: "createStreamCamera", file: "./stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "streamCamera", file: "./stream-staff" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "showStreamKey", file: "./stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "addStreamCamera", file: "./stream-staff" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "createPhoneCode", file: "./stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "phoneCode", file: "./stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and the row is checked at its own scope
+      { export: "cancelPhoneCode", file: "./stream-staff" },
+      // the flag check (requireCamerasOn) runs before the permission, and each row is filtered by its own scope
+      { export: "camerasOverview", file: "./cameras-overview" },
+      // The phone's side: no session (a one-time code, then the phone's credential header).
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "pairPhone", file: "./phone-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "phoneState", file: "./phone-device" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "phoneRecord", file: "./phone-device" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "streamGateTick", file: "./stream-gate" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "streamRetentionDaily", file: "./stream-retention" },
     ],
   },
 });

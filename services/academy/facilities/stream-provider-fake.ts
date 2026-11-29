@@ -1,0 +1,151 @@
+import { randomBytes, randomUUID } from "node:crypto";
+
+import type { CameraStreamProvider, ProviderIngest } from "./stream-provider";
+
+/*
+ * The fake camera stream provider (ACA-2830, ADR 0017 style): deterministic shapes, a call log tests assert on, no
+ * network, never a real picture or a real key. The registry hands it out only under `encore test` and on a
+ * developer's own machine (`stream-provider-registry.ts`); staging and production never get it.
+ */
+
+export interface FakeStreamCall {
+  op:
+    | "createInput"
+    | "ingest"
+    | "newKey"
+    | "connected"
+    | "arm"
+    | "stop"
+    | "resume"
+    | "purgeRecordings"
+    | "deleteInput";
+  ref: string;
+}
+
+interface FakeInput {
+  key: string;
+  enabled: boolean;
+  recording: boolean;
+  connected: boolean | null;
+  recordings: { uid: string; created: Date }[];
+}
+
+export class FakeCameraStreams implements CameraStreamProvider {
+  readonly key = "fake";
+  readonly calls: FakeStreamCall[] = [];
+  readonly inputs = new Map<string, FakeInput>();
+  /** Tests: make the next calls of these operations fail (a provider outage). */
+  failing = new Set<FakeStreamCall["op"]>();
+  /** Tests: the shape the next ingest answers with ("whip" is what a refused answer looks like). */
+  ingestShape: "good" | "plain_rtmp" | "whip" = "good";
+
+  private log(op: FakeStreamCall["op"], ref: string): void {
+    this.calls.push({ op, ref });
+    if (this.failing.has(op)) throw new Error(`fake stream ${op} failed`);
+  }
+
+  private get(ref: string): FakeInput {
+    const i = this.inputs.get(ref);
+    if (!i) throw new Error("fake stream input not found");
+    return i;
+  }
+
+  /** Tests: the camera starts (or stops) sending a picture. */
+  setConnected(ref: string, connected: boolean | null): void {
+    this.get(ref).connected = connected;
+  }
+
+  /** Tests: the provider made a recording at `created`. */
+  addRecording(ref: string, created: Date): void {
+    this.get(ref).recordings.push({ uid: randomUUID(), created });
+  }
+
+  reset(): void {
+    this.calls.length = 0;
+    this.inputs.clear();
+    this.failing.clear();
+    this.ingestShape = "good";
+  }
+
+  async createInput(input: { tenantId: string; cameraId: string }): Promise<{ inputRef: string }> {
+    const inputRef = `fake_stream_${randomUUID()}`;
+    this.log("createInput", inputRef);
+    this.inputs.set(inputRef, {
+      key: `fakekey${randomBytes(16).toString("hex")}`,
+      enabled: true,
+      recording: false,
+      connected: false,
+      recordings: [],
+    });
+    void input;
+    return { inputRef };
+  }
+
+  async ingest(inputRef: string): Promise<ProviderIngest> {
+    this.log("ingest", inputRef);
+    const i = this.get(inputRef);
+    if (this.ingestShape === "plain_rtmp")
+      return { rtmps: { url: "rtmp://live.invalid/live/", key: i.key }, srt: null };
+    if (this.ingestShape === "whip")
+      return { rtmps: { url: "https://live.invalid/webRTC/publish", key: i.key }, srt: null };
+    return {
+      rtmps: { url: "rtmps://live.invalid:443/live/", key: i.key },
+      srt: {
+        url: `srt://live.invalid:778?streamid=${i.key}&passphrase=${randomBytes(8).toString("hex")}`,
+      },
+    };
+  }
+
+  async newKey(input: {
+    tenantId: string;
+    cameraId: string;
+    inputRef: string;
+  }): Promise<{ inputRef: string }> {
+    this.log("newKey", input.inputRef);
+    const made = await this.createInput(input);
+    await this.stop(input.inputRef);
+    return made;
+  }
+
+  async connected(inputRef: string): Promise<boolean | null> {
+    this.log("connected", inputRef);
+    const i = this.get(inputRef);
+    return i.enabled ? i.connected : false;
+  }
+
+  async arm(inputRef: string): Promise<void> {
+    this.log("arm", inputRef);
+    const i = this.get(inputRef);
+    i.enabled = true;
+    i.recording = true;
+  }
+
+  async stop(inputRef: string): Promise<void> {
+    this.log("stop", inputRef);
+    const i = this.get(inputRef);
+    i.enabled = false;
+    i.recording = false;
+  }
+
+  async resume(inputRef: string): Promise<void> {
+    this.log("resume", inputRef);
+    const i = this.get(inputRef);
+    i.enabled = true;
+    i.recording = false;
+  }
+
+  async purgeRecordings(inputRef: string, before: Date): Promise<number> {
+    this.log("purgeRecordings", inputRef);
+    const i = this.inputs.get(inputRef);
+    if (!i) return 0;
+    const keep = i.recordings.filter((r) => r.created.getTime() >= before.getTime());
+    const gone = i.recordings.length - keep.length;
+    i.recordings = keep;
+    return gone;
+  }
+
+  async deleteInput(inputRef: string): Promise<void> {
+    this.log("deleteInput", inputRef);
+    this.inputs.delete(inputRef);
+  }
+}

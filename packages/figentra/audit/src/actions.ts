@@ -1554,6 +1554,69 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "venue_camera",
     "delete",
   ),
+  // Cameras that stream themselves (ACA-2830): ids, counts, hold words and the key's last four characters at most.
+  // A stream key, an ingest address, a phone credential, a name or a consent answer is never in a record.
+  "camera.stream_key_shown": a(
+    "Camera stream key shown once",
+    "facilities",
+    "venue_camera",
+    "view",
+  ),
+  "camera.stream_key_replaced": a(
+    "Camera stream key replaced",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  "camera.stream_added": a(
+    "Camera that streams itself added",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.stream_draft_expired": a(
+    "Unfinished camera removed after a day",
+    "facilities",
+    "venue_camera",
+    "delete",
+  ),
+  "camera.stream_armed": a(
+    "Camera stream recording armed by the consent gate",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.stream_stopped": a(
+    "Camera stream recording stopped",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.stream_purged": a(
+    "Camera stream recordings purged after 30 days",
+    "facilities",
+    "venue_camera",
+    "delete",
+  ),
+  "camera.phone_code_created": a(
+    "Phone camera pairing code made",
+    "facilities",
+    "venue_camera",
+    "create",
+  ),
+  "camera.phone_code_cancelled": a(
+    "Phone camera pairing code cancelled",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  "camera.phone_paired": a("Phone camera paired", "facilities", "venue_camera", "create"),
+  "camera.phone_record_set": a(
+    "Record pressed or stopped on a phone camera",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
   "recorder.code_created": a(
     "Recorder pairing code made",
     "facilities",

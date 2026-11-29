@@ -7,6 +7,7 @@
 // pull-request previews) it serves the API under its own origin (same-origin-api.ts). On staging it
 // forwards only Dev tools' two prefixes to the API, after verifying the Cloudflare Access token
 // itself (dev-tools-proxy.ts, access-jwt.ts); production forwards neither.
+import { appLinks } from "./app-links.ts";
 import { customHostRoute } from "./custom-host.ts";
 import { oauthProxy } from "./oauth-proxy.ts";
 import { devToolsProxy, devToolsProxyOn } from "./dev-tools-proxy.ts";
@@ -46,6 +47,11 @@ interface Env {
   CF_ACCESS_AUD?: string;
   /** Worker secret binding, set by the owner: proves to the API that a forwarded client IP is ours. */
   EDGE_WORKER_SHARED_SECRET?: string;
+  /**
+   * The phone app's signing certificates (`AB:CD:…`, comma-separated; public values, a Worker var),
+   * for the sign-in host's `assetlinks.json` (app-links.ts); unset = 404, links open in the browser.
+   */
+  ANDROID_CERT_SHA256?: string;
 }
 
 export interface PublicMeta {
@@ -117,6 +123,9 @@ export default {
     // The OAuth authorization server's machine endpoints on the sign-in host (ACA-2714).
     const oauth = await oauthProxy(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
     if (oauth) return secured(oauth, url.pathname);
+    // The phone app's link files on the sign-in host (ACA-2726): its consent link opens the app.
+    const links = appLinks(url, (env.APEX ?? APEX).toLowerCase(), env.ANDROID_CERT_SHA256);
+    if (links) return secured(links, url.pathname);
     if (sameOriginApiOn(env.API_PROXY)) {
       const proxied = await sameOriginApi(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
       // A WebSocket upgrade can't be re-wrapped; it passes through untouched.

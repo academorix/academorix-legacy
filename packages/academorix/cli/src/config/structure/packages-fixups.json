@@ -113,6 +113,66 @@
       "file": "packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs",
       "find": "import type { GuideManifestEntry } from \"../guide-anchors\";",
       "replace": "import type { GuideManifestEntry } from \"../onboarding/guide-anchors\";"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "find": "read(`../src/presets/generated/${p.id}.json`)",
+      "replace": "read(`../../src/presets/generated/${p.id}.json`)"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "find": "at(\"../src/presets/generated\")",
+      "replace": "at(\"../../src/presets/generated\")"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "find": "at(\"../assets/swatches\")",
+      "replace": "at(\"../../assets/swatches\")"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "find": "at(\"../../../../apps/console/src/components/appearance\")",
+      "replace": "at(\"../../../../../apps/console/src/components/appearance\")"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "find": "at(\"../../../../apps/console/src/components/dashboard/settings\")",
+      "replace": "at(\"../../../../../apps/console/src/components/dashboard/settings\")"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "find": "at(\"../../../../apps/mobile/components/appearance\")",
+      "replace": "at(\"../../../../../apps/mobile/components/appearance\")"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "find": "read(\"../LICENSES/NOTICE\")",
+      "replace": "read(\"../../LICENSES/NOTICE\")"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/vendored.test.ts",
+      "find": "walk(at(\"../src\"))",
+      "replace": "walk(at(\"../../src\"))"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/roles-probe.test.ts",
+      "find": "at(\"../../../../apps/console/\")",
+      "replace": "at(\"../../../../../apps/console/\")"
+    },
+    {
+      "file": "packages/figentra/theming/test/__tests__/site-css.test.ts",
+      "find": "new URL(\"../../../package.json\", import.meta.url)",
+      "replace": "new URL(\"../../package.json\", import.meta.url)"
+    },
+    {
+      "file": "packages/academorix/brand/__tests__/key-green.test.mjs",
+      "find": "read(`../../../${p}`)",
+      "replace": "read(`../../../../${p}`)"
+    },
+    {
+      "file": "packages/academorix/brand/package.json",
+      "find": "--test key-green.test.mjs",
+      "replace": "--test __tests__/key-green.test.mjs"
     }
   ]
 }

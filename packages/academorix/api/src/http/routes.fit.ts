@@ -478,6 +478,22 @@ export const ROUTE_SERVES = {
   academySignIns: fits<Serves<Wire<"identity", "academySignIns">, Out<"academySignIns">>>(true),
   resetStaffSecondStep:
     fits<Serves<Wire<"identity", "resetStaffSecondStep">, Out<"resetStaffSecondStep">>>(true),
+  changeMyPassword:
+    fits<Serves<Wire<"identity", "changeMyPassword">, Out<"changeMyPassword">>>(true),
+  myEmailChange: fits<Serves<Wire<"identity", "myEmailChange">, Out<"myEmailChange">>>(true),
+  changeMyEmail: fits<Serves<Wire<"identity", "changeMyEmail">, Out<"changeMyEmail">>>(true),
+  confirmMyEmail: fits<Serves<Wire<"identity", "confirmMyEmail">, Out<"confirmMyEmail">>>(true),
+  cancelMyEmailChange:
+    fits<Serves<Wire<"identity", "cancelMyEmailChange">, Out<"cancelMyEmailChange">>>(true),
+  undoEmailChange: fits<Serves<Wire<"identity", "undoEmailChange">, Out<"undoEmailChange">>>(true),
+  proposeStaffEmail:
+    fits<Serves<Wire<"identity", "proposeStaffEmail">, Out<"proposeStaffEmail">>>(true),
+  staffEmailProposal:
+    fits<Serves<Wire<"identity", "staffEmailProposal">, Out<"staffEmailProposal">>>(true),
+  withdrawStaffEmailProposal:
+    fits<Serves<Wire<"identity", "withdrawStaffEmailProposal">, Out<"withdrawStaffEmailProposal">>>(
+      true,
+    ),
   verificationBadges: fits<Serves<Wire<"verification", "badges">, Out<"verificationBadges">>>(true),
   submitOcrJob: fits<Serves<Wire<"ocr", "submitJob">, Out<"submitOcrJob">>>(true),
   ocrJob: fits<Serves<Wire<"ocr", "getJob">, Out<"ocrJob">>>(true),

@@ -835,6 +835,24 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Change email, change password and an owner's or admin's proposed address (ACA-2771,
+   * `services/platform/identity/email-change.ts`, `email-change-proposal.ts`, `password-change.ts`): a code to the new
+   * address and a 7-day undo for the old one; the current password (or a step-up) for a new password. A kill switch read
+   * per request by the identity service: off, or a store that cannot be read, and those endpoints answer not_found as if
+   * they did not exist; the undo link always works (a change already made is never stranded). On in development and
+   * staging; OFF in production until the change-email boards exist (ACA-2786 item 2) and the flows have passed their
+   * staging run, when a Platform Operator turns it on. Never in an all-on list. Global only: no academy or user can
+   * switch it.
+   */
+  "identity.accountChanges": {
+    label: "Change email and password; owners and admins propose a staff member's email",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Session tokens hardened (ACA-2783, `services/platform/identity/refresh-tokens.ts`): the phone and desktop apps trade
    * their session token for a ten-minute access JWT and a single-use rotating refresh token (`/identity/tokens/start`).
    * A kill switch read by the identity service (30 s cache): off, or a store that cannot be read, and the start is

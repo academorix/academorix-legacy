@@ -815,6 +815,83 @@
     "invalidates": ["security"],
     "idempotent": true
   },
+  "identity.changeMyPassword": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/password",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true
+  },
+  "identity.myEmailChange": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me/email/change",
+    "resource": "security"
+  },
+  "identity.changeMyEmail": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/email/change",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true
+  },
+  "identity.confirmMyEmail": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/me/email/confirm",
+    "resource": "security",
+    "invalidates": ["security", "me"],
+    "idempotent": true
+  },
+  "identity.cancelMyEmailChange": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/identity/me/email/change",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true
+  },
+  "identity.undoEmailChange": {
+    "expose": true,
+    "auth": false,
+    "method": "POST",
+    "path": "/identity/email/undo",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true
+  },
+  "identity.proposeStaffEmail": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/staff/:userId/email/propose",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true
+  },
+  "identity.staffEmailProposal": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/staff/:userId/email/proposal",
+    "resource": "security"
+  },
+  "identity.withdrawStaffEmailProposal": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/identity/staff/:userId/email/proposal",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true
+  },
   "identity.requestDataExport": {
     "expose": true,
     "auth": true,

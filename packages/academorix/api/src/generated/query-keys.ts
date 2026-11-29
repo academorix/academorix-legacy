@@ -2370,6 +2370,48 @@ export const endpointSpecs = {
       paginated: "cursor",
       key: ["security", "signIns"],
     },
+    /** `DELETE /identity/me/email/change` (identity.cancelMyEmailChange) */
+    cancelMyEmailChange: {
+      resource: "security",
+      op: "delete",
+      method: "DELETE",
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `POST /identity/me/email/change` (identity.changeMyEmail) */
+    changeMyEmail: {
+      resource: "security",
+      op: "create",
+      method: "POST",
+      params: ["newEmail"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `POST /identity/me/password` (identity.changeMyPassword) */
+    changeMyPassword: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["currentPassword", "newPassword", "signOutOtherDevices"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `POST /identity/me/email/confirm` (identity.confirmMyEmail) */
+    confirmMyEmail: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["code"],
+      invalidates: ["security", "me"],
+      idempotent: true,
+    },
+    /** `GET /identity/me/email/change` (identity.myEmailChange) */
+    myEmailChange: {
+      resource: "security",
+      op: "list",
+      method: "GET",
+      key: ["security", "emailChange"],
+    },
     /** `GET /identity/me/security` (identity.mySecurity) */
     mySecurity: {
       resource: "security",
@@ -2386,12 +2428,47 @@ export const endpointSpecs = {
       paginated: "cursor",
       key: ["security", "history"],
     },
+    /** `POST /identity/staff/:userId/email/propose` (identity.proposeStaffEmail) */
+    proposeStaffEmail: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["userId", "newEmail"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
     /** `POST /identity/staff/:userId/second-step/reset` (identity.resetStaffSecondStep) */
     resetStaffSecondStep: {
       resource: "security",
       op: "action",
       method: "POST",
       params: ["userId", "reason"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `GET /identity/staff/:userId/email/proposal` (identity.staffEmailProposal) */
+    staffEmailProposal: {
+      resource: "security",
+      op: "list",
+      method: "GET",
+      params: ["userId"],
+      key: ["security", "staffEmailProposal"],
+    },
+    /** `POST /identity/email/undo` (identity.undoEmailChange) */
+    undoEmailChange: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["token"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
+    /** `DELETE /identity/staff/:userId/email/proposal` (identity.withdrawStaffEmailProposal) */
+    withdrawStaffEmailProposal: {
+      resource: "security",
+      op: "delete",
+      method: "DELETE",
+      params: ["userId"],
       invalidates: ["security"],
       idempotent: true,
     },
@@ -3850,9 +3927,11 @@ export const endpointKeys = {
   security: {
     academySignInsPage: (params: object = {}) => endpointKey(endpointSpecs.security.academySignInsPage, params),
     infiniteAcademySignInsPage: (params: object = {}) => infiniteKey(endpointSpecs.security.academySignInsPage, params),
+    myEmailChange: () => endpointKey(endpointSpecs.security.myEmailChange),
     mySecurity: () => endpointKey(endpointSpecs.security.mySecurity),
     mySignInHistoryPage: (params: object = {}) => endpointKey(endpointSpecs.security.mySignInHistoryPage, params),
     infiniteMySignInHistoryPage: (params: object = {}) => infiniteKey(endpointSpecs.security.mySignInHistoryPage, params),
+    staffEmailProposal: (userId: unknown) => endpointKey(endpointSpecs.security.staffEmailProposal, { userId }),
   },
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),

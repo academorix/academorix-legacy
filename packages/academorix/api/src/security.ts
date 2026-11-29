@@ -60,9 +60,73 @@ export interface SignInEvent {
   newDevice: boolean;
 }
 
+/** How a sign-in went (ACA-2771). */
+export type SignInOutcome = "succeeded" | "password_failed" | "locked";
+
+/** A row of the member's own history: a sign-in or a refused password try, last 90 days (ACA-2771). */
+export interface MySignInEvent extends SignInEvent {
+  /** `password`, `passkey`, `email_link`, `email_code`, `google`, `apple`, `uae_pass`, `sso`; null when not recorded. */
+  method: string | null;
+  /** ISO 3166 country code from the edge (a country only); null when unknown. */
+  country: string | null;
+  outcome: SignInOutcome;
+}
+
 export interface SignInHistoryPage {
-  items: SignInEvent[];
+  items: MySignInEvent[];
   nextCursor: string | null;
+}
+
+/** What `changeMyPassword` answers (ACA-2771). */
+export interface PasswordChanged {
+  /** Other sessions the change signed out. */
+  signedOutOthers: number;
+  /** The account had no password and set its first one. */
+  firstPassword: boolean;
+}
+
+/** The member's waiting address change and the last change's undo window (ACA-2771). */
+export interface MyEmailChange {
+  pending: {
+    newEmail: string;
+    proposedBy: "self" | "academy";
+    academyId: string | null;
+    academyName: string | null;
+    expiresAt: string;
+  } | null;
+  undoUntil: string | null;
+  managedBySso: boolean;
+}
+
+/** What `changeMyEmail` answers: where the code went and until when it works. */
+export interface EmailChangeStarted {
+  sentTo: string;
+  expiresAt: string;
+}
+
+/** What `confirmMyEmail` answers: the address now, and the previous one's undo window. */
+export interface EmailChanged {
+  email: string;
+  undoUntil: string;
+  /** A bearer app's replaced session token (never for a cookie session). */
+  sessionToken?: string;
+}
+
+/** What the undo link answers. */
+export interface EmailChangeUndone {
+  restored: true;
+  recovery: "reset_link_sent" | "ops_recovery";
+}
+
+/** What `proposeStaffEmail` answers. */
+export interface StaffEmailProposal {
+  userId: string;
+  expiresAt: string;
+}
+
+/** This academy's waiting proposal for a staff member. */
+export interface StaffEmailProposalStatus {
+  pending: { newEmail: string; proposedAt: string; expiresAt: string } | null;
 }
 
 /** A sign-in by one of the active academy's members (row 12.33). */
@@ -92,4 +156,35 @@ export interface SecurityApi {
   resetStaffSecondStep(
     input: Idempotent & { userId: Id<"user">; reason: string },
   ): Promise<StaffSecondStepReset>;
+  /**
+   * `POST /identity/me/password` — change (or set a first) password: the current one, or a fresh
+   * second step for an account without one; other devices signed out unless kept (ACA-2771).
+   */
+  changeMyPassword(
+    input: Idempotent & {
+      currentPassword?: string;
+      newPassword: string;
+      signOutOtherDevices?: boolean;
+    },
+  ): Promise<PasswordChanged>;
+  /** `GET /identity/me/email/change` — the waiting address change and the undo window (ACA-2771). */
+  myEmailChange(): Promise<MyEmailChange>;
+  /** `POST /identity/me/email/change` — after a fresh second step, a code to the new address. */
+  changeMyEmail(input: Idempotent & { newEmail: string }): Promise<EmailChangeStarted>;
+  /** `POST /identity/me/email/confirm` — the code from the new address changes it. */
+  confirmMyEmail(input: Idempotent & { code: string }): Promise<EmailChanged>;
+  /** `DELETE /identity/me/email/change` — withdraw the waiting change. */
+  cancelMyEmailChange(input: Idempotent): Promise<{ cancelled: boolean }>;
+  /** `POST /identity/email/undo` — "This wasn't me" from the previous address (no session). */
+  undoEmailChange(input: Idempotent & { token: string }): Promise<EmailChangeUndone>;
+  /** `POST /identity/staff/:userId/email/propose` — an owner or admin proposes (`staff.email.propose`). */
+  proposeStaffEmail(
+    input: Idempotent & { userId: Id<"user">; newEmail: string },
+  ): Promise<StaffEmailProposal>;
+  /** `GET /identity/staff/:userId/email/proposal` — this academy's waiting proposal. */
+  staffEmailProposal(userId: Id<"user">): Promise<StaffEmailProposalStatus>;
+  /** `DELETE /identity/staff/:userId/email/proposal` — withdraw this academy's proposal. */
+  withdrawStaffEmailProposal(
+    input: Idempotent & { userId: Id<"user"> },
+  ): Promise<{ withdrawn: boolean }>;
 }

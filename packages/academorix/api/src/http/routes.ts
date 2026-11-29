@@ -753,6 +753,77 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  // --- account changes (ACA-2771, services/platform/identity/{password-change,email-change*}.ts) ---
+  changeMyPassword: {
+    service: "identity",
+    endpoint: "POST /identity/me/password",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.changeMyPassword({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.currentPassword !== undefined ? { currentPassword: i.currentPassword } : {}),
+          newPassword: i.newPassword,
+          ...(i.signOutOtherDevices !== undefined
+            ? { signOutOtherDevices: i.signOutOtherDevices }
+            : {}),
+        }),
+      ),
+  },
+  myEmailChange: {
+    service: "identity",
+    endpoint: "GET /identity/me/email/change",
+    impl: (c) => () => wire(c.enc.identity.myEmailChange()),
+  },
+  changeMyEmail: {
+    service: "identity",
+    endpoint: "POST /identity/me/email/change",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.changeMyEmail({ idempotencyKey: i.idempotencyKey, newEmail: i.newEmail }),
+      ),
+  },
+  confirmMyEmail: {
+    service: "identity",
+    endpoint: "POST /identity/me/email/confirm",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.confirmMyEmail({ idempotencyKey: i.idempotencyKey, code: i.code })),
+  },
+  cancelMyEmailChange: {
+    service: "identity",
+    endpoint: "DELETE /identity/me/email/change",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.cancelMyEmailChange({ idempotencyKey: i.idempotencyKey })),
+  },
+  undoEmailChange: {
+    service: "identity",
+    endpoint: "POST /identity/email/undo",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.undoEmailChange({ idempotencyKey: i.idempotencyKey, token: i.token })),
+  },
+  proposeStaffEmail: {
+    service: "identity",
+    endpoint: "POST /identity/staff/:userId/email/propose",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.proposeStaffEmail(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          newEmail: i.newEmail,
+        }),
+      ),
+  },
+  staffEmailProposal: {
+    service: "identity",
+    endpoint: "GET /identity/staff/:userId/email/proposal",
+    impl: (c) => (userId) => wire(c.enc.identity.staffEmailProposal(userId)),
+  },
+  withdrawStaffEmailProposal: {
+    service: "identity",
+    endpoint: "DELETE /identity/staff/:userId/email/proposal",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.withdrawStaffEmailProposal(i.userId, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
     service: "tenancy",

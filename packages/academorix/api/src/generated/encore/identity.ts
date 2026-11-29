@@ -168,12 +168,44 @@ export namespace identity {
         expiresAt: string
     }
 
+    export interface CancelMyEmailChangeRequest {
+        idempotencyKey: string
+    }
+
     export interface ChangeMemberRequest {
         idempotencyKey: string
         role?: string
         admin?: boolean
         reach?: src.AuthorityReach
         status?: "active" | "suspended"
+    }
+
+    export interface ChangeMyEmailRequest {
+        idempotencyKey: string
+        newEmail: string
+    }
+
+    export interface ChangeMyPasswordRequest {
+        idempotencyKey: string
+        /**
+         * Required when the account has a password. A credential: never logged.
+         */
+        currentPassword?: string
+
+        /**
+         * A credential: never logged.
+         */
+        newPassword: string
+
+        /**
+         * Sign every other device out (default true).
+         */
+        signOutOtherDevices?: boolean
+    }
+
+    export interface ConfirmMyEmailRequest {
+        idempotencyKey: string
+        code: string
     }
 
     export interface CreateApiKeyRequest {
@@ -336,6 +368,46 @@ export namespace identity {
             required: boolean
         } | null
         startUrl: string | null
+    }
+
+    export interface EmailChangeStartedWire {
+        /**
+         * Where the code went (the address the person typed).
+         */
+        sentTo: string
+
+        /**
+         * The code stops working at this time (ISO).
+         */
+        expiresAt: string
+    }
+
+    export interface EmailChangeUndoneWire {
+        restored: true
+        /**
+         * `reset_link_sent`: a password-reset link went to the restored address; `ops_recovery`: Ops.
+         */
+        recovery: "reset_link_sent" | "ops_recovery"
+    }
+
+    export interface EmailChangedWire {
+        /**
+         * The account's address now.
+         */
+        email: string
+
+        /**
+         * The previous address can undo the change until this time (ISO).
+         */
+        undoUntil: string
+
+        setCookie?: string
+        /**
+         * A bearer app's new session token (the frozen desktop console, the phone app on its session
+         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
+         * session (whose token a page must never read). The API client hands it to the app's token store.
+         */
+        sessionToken?: string
     }
 
     export interface ExchangeRequest {
@@ -560,6 +632,19 @@ export namespace identity {
         avatar: MemberAvatarWire | null
     }
 
+    export interface MyEmailChangeWire {
+        pending: PendingEmailChangeWire | null
+        /**
+         * The last change can still be undone from the previous address until this time (ISO).
+         */
+        undoUntil: string | null
+
+        /**
+         * The address is managed by a single sign-on: it can't be changed here.
+         */
+        managedBySso: boolean
+    }
+
     export interface MyOperatorRecoveryResponse {
         /**
          * The latest request (null: never asked).
@@ -636,6 +721,42 @@ export namespace identity {
          * when there is no open reset window.
          */
         resetSetupUntil: string | null
+    }
+
+    /**
+     * One row of the person's own history: a sign-in, or a refused password try (ACA-2771).
+     */
+    export interface MySignInEventWire {
+        /**
+         * How it was made (`password`, `passkey`, `email_link`, `email_code`, `google`, `apple`, `uae_pass`, `sso`); null when not recorded.
+         */
+        method: string | null
+
+        /**
+         * The edge's ISO 3166 country code (a country only: never a city or an IP); null when unknown.
+         */
+        country: string | null
+
+        /**
+         * `succeeded`; `password_failed` (a wrong password); `locked` (the try that paused password sign-in).
+         */
+        outcome: SignInOutcome
+
+        /**
+         * ISO time of the sign-in.
+         */
+        at: string
+
+        /**
+         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
+         */
+        browser: string | null
+
+        os: string | null
+        /**
+         * First time this device signed in to the account.
+         */
+        newDevice: boolean
     }
 
     /**
@@ -800,6 +921,18 @@ export namespace identity {
         deviceType: string | null
     }
 
+    export interface PasswordChangedWire {
+        /**
+         * Other sessions ended by the change.
+         */
+        signedOutOthers: number
+
+        /**
+         * The account had no password before (it set its first one).
+         */
+        firstPassword: boolean
+    }
+
     export interface PasswordPolicyRequest {
         /**
          * A reset link's token: answers that account's rule. Omit for sign-up (the platform rule).
@@ -811,6 +944,34 @@ export namespace identity {
         minLength: number
         maxLength: number
         breachCheck: boolean
+    }
+
+    export interface PendingEmailChangeWire {
+        /**
+         * The address the change moves to (the person typed it, or their academy proposed it).
+         */
+        newEmail: string
+
+        /**
+         * `academy`: an owner or admin of one of their academies proposed it.
+         */
+        proposedBy: "self" | "academy"
+
+        /**
+         * The proposing academy (`ten_…`) and its name; null for the person's own request.
+         */
+        academyId: string | null
+
+        academyName: string | null
+        /**
+         * The code stops working at this time (ISO).
+         */
+        expiresAt: string
+    }
+
+    export interface ProposeStaffEmailRequest {
+        idempotencyKey: string
+        newEmail: string
     }
 
     /**
@@ -1004,24 +1165,6 @@ export namespace identity {
         idleLockMinutes: number
     }
 
-    export interface SignInEventWire {
-        /**
-         * ISO time of the sign-in.
-         */
-        at: string
-
-        /**
-         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
-         */
-        browser: string | null
-
-        os: string | null
-        /**
-         * First time this device signed in to the account.
-         */
-        newDevice: boolean
-    }
-
     export interface SignInHistoryRequest {
         limit?: number
         /**
@@ -1039,9 +1182,14 @@ export namespace identity {
     }
 
     export interface SignInHistoryResponse {
-        items: SignInEventWire[]
+        items: MySignInEventWire[]
         nextCursor: string | null
     }
+
+    /**
+     * A literal union (not derived from the list): Encore's API parser reads it on the wire.
+     */
+    export type SignInOutcome = "succeeded" | "password_failed" | "locked"
 
     export interface SignupAvailabilityResponse {
         /**
@@ -1130,6 +1278,25 @@ export namespace identity {
             steps: TestStep[]
         } | null
         revision: number
+    }
+
+    export interface StaffEmailProposalStatusWire {
+        /**
+         * This academy's waiting proposal for the member, or null.
+         */
+        pending: {
+            newEmail: string
+            proposedAt: string
+            expiresAt: string
+        } | null
+    }
+
+    export interface StaffEmailProposalWire {
+        userId: string
+        /**
+         * The proposal (and its code) stops working at this time (ISO).
+         */
+        expiresAt: string
     }
 
     export interface StaffSecondStepResetWire {
@@ -1235,6 +1402,18 @@ export namespace identity {
         refreshExpiresAt: string
     }
 
+    export interface UndoEmailChangeRequest {
+        /**
+         * The undo page's own key: a retried request answers what the first one did.
+         */
+        idempotencyKey: string
+
+        /**
+         * The token of the link mailed to the previous address. A credential: never logged.
+         */
+        token: string
+    }
+
     export interface UserAppearanceWire {
         /**
          * light | dark | system
@@ -1252,6 +1431,10 @@ export namespace identity {
         textSize: string
 
         updatedAt: string
+    }
+
+    export interface WithdrawStaffEmailProposalRequest {
+        idempotencyKey: string
     }
 
     export class ServiceClient {
@@ -1272,8 +1455,12 @@ export namespace identity {
             this.authorizeDesktop = this.authorizeDesktop.bind(this)
             this.authorizeRealmHostCode = this.authorizeRealmHostCode.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
+            this.cancelMyEmailChange = this.cancelMyEmailChange.bind(this)
             this.cancelMyOperatorRecovery = this.cancelMyOperatorRecovery.bind(this)
             this.changeAuthorityMember = this.changeAuthorityMember.bind(this)
+            this.changeMyEmail = this.changeMyEmail.bind(this)
+            this.changeMyPassword = this.changeMyPassword.bind(this)
+            this.confirmMyEmail = this.confirmMyEmail.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
             this.dataExportStatus = this.dataExportStatus.bind(this)
@@ -1294,6 +1481,7 @@ export namespace identity {
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
+            this.myEmailChange = this.myEmailChange.bind(this)
             this.myOperatorRecovery = this.myOperatorRecovery.bind(this)
             this.mySecurity = this.mySecurity.bind(this)
             this.mySecurityEvents = this.mySecurityEvents.bind(this)
@@ -1309,6 +1497,7 @@ export namespace identity {
             this.passkeyStepUpOptions = this.passkeyStepUpOptions.bind(this)
             this.passkeyStepUpVerify = this.passkeyStepUpVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
+            this.proposeStaffEmail = this.proposeStaffEmail.bind(this)
             this.refreshTokens = this.refreshTokens.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
@@ -1341,12 +1530,15 @@ export namespace identity {
             this.ssoSamlAcs = this.ssoSamlAcs.bind(this)
             this.ssoSamlMetadata = this.ssoSamlMetadata.bind(this)
             this.ssoStart = this.ssoStart.bind(this)
+            this.staffEmailProposal = this.staffEmailProposal.bind(this)
             this.startTokens = this.startTokens.bind(this)
             this.stepUp = this.stepUp.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
             this.testAcademySso = this.testAcademySso.bind(this)
             this.testAuthoritySso = this.testAuthoritySso.bind(this)
             this.testOrganizationSso = this.testOrganizationSso.bind(this)
+            this.undoEmailChange = this.undoEmailChange.bind(this)
+            this.withdrawStaffEmailProposal = this.withdrawStaffEmailProposal.bind(this)
         }
 
         /**
@@ -1518,6 +1710,24 @@ export namespace identity {
         }
 
         /**
+         * `DELETE /identity/me/email/change` — see the header.
+         */
+        public async cancelMyEmailChange(params: CancelMyEmailChangeRequest): Promise<{
+    cancelled: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/identity/me/email/change`, undefined, {headers})
+            return await resp.json() as {
+    cancelled: boolean
+}
+        }
+
+        /**
          * `POST /identity/me/operator-recovery/cancel` — withdraw one's own request while it is pending
          * (found the device again, or asked by mistake). Recorded (`operator_recovery.cancelled`); the
          * requester may ask again later. A request that was already decided can't be withdrawn.
@@ -1559,6 +1769,71 @@ export namespace identity {
             return await resp.json() as {
     member: AuthorityMemberWire
 }
+        }
+
+        /**
+         * `POST /identity/me/email/change` — see the header.
+         */
+        public async changeMyEmail(params: ChangeMyEmailRequest): Promise<EmailChangeStartedWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                newEmail: params.newEmail,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/email/change`, JSON.stringify(body), {headers})
+            return await resp.json() as EmailChangeStartedWire
+        }
+
+        /**
+         * `POST /identity/me/password` — see the header.
+         */
+        public async changeMyPassword(params: ChangeMyPasswordRequest): Promise<PasswordChangedWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                currentPassword:     params.currentPassword,
+                newPassword:         params.newPassword,
+                signOutOtherDevices: params.signOutOtherDevices,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/password`, JSON.stringify(body), {headers})
+            return await resp.json() as PasswordChangedWire
+        }
+
+        /**
+         * `POST /identity/me/email/confirm` — see the header.
+         */
+        public async confirmMyEmail(params: ConfirmMyEmailRequest): Promise<EmailChangedWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code: params.code,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/email/confirm`, JSON.stringify(body), {headers})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as EmailChangedWire
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         /**
@@ -1831,6 +2106,15 @@ export namespace identity {
         }
 
         /**
+         * `GET /identity/me/email/change` — see the header.
+         */
+        public async myEmailChange(): Promise<MyEmailChangeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/email/change`)
+            return await resp.json() as MyEmailChangeWire
+        }
+
+        /**
          * `GET /identity/me/operator-recovery` — the caller's own request and whether they may enrol now.
          */
         public async myOperatorRecovery(): Promise<MyOperatorRecoveryResponse> {
@@ -1876,7 +2160,8 @@ export namespace identity {
         }
 
         /**
-         * `GET /identity/me/security/history` — the caller's own recent sign-ins, newest first.
+         * `GET /identity/me/security/history` — the caller's own sign-ins and refused password tries of the
+         * last 90 days, newest first (device label, method, country, outcome).
          */
         public async mySignInHistory(params: SignInHistoryRequest): Promise<SignInHistoryResponse> {
             // Convert our params into the objects we need for the request
@@ -2022,6 +2307,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/policy`, JSON.stringify(params))
             return await resp.json() as PasswordPolicyResponse
+        }
+
+        /**
+         * `POST /identity/staff/:userId/email/propose` — see the header.
+         */
+        public async proposeStaffEmail(userId: string, params: ProposeStaffEmailRequest): Promise<StaffEmailProposalWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                newEmail: params.newEmail,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/staff/${encodeURIComponent(userId)}/email/propose`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffEmailProposalWire
         }
 
         /**
@@ -2576,6 +2880,15 @@ export namespace identity {
         }
 
         /**
+         * `GET /identity/staff/:userId/email/proposal` — see the header.
+         */
+        public async staffEmailProposal(userId: string): Promise<StaffEmailProposalStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/staff/${encodeURIComponent(userId)}/email/proposal`)
+            return await resp.json() as StaffEmailProposalStatusWire
+        }
+
+        /**
          * `POST /identity/tokens/start` — the phone or desktop app trades its own session token (sent as
          * the bearer) for a refresh family. Only that app's own session (`session.client`), never a
          * browser cookie, a support or realm-host session, an access JWT or an API key.
@@ -2663,6 +2976,43 @@ export namespace identity {
             const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/sso/test`)
             return await resp.json() as {
     startUrl: string
+}
+        }
+
+        /**
+         * `POST /identity/email/undo` — see the header. Public: the link's token is the only proof.
+         */
+        public async undoEmailChange(params: UndoEmailChangeRequest): Promise<EmailChangeUndoneWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                token: params.token,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/email/undo`, JSON.stringify(body), {headers})
+            return await resp.json() as EmailChangeUndoneWire
+        }
+
+        /**
+         * `DELETE /identity/staff/:userId/email/proposal` — see the header.
+         */
+        public async withdrawStaffEmailProposal(userId: string, params: WithdrawStaffEmailProposalRequest): Promise<{
+    withdrawn: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/identity/staff/${encodeURIComponent(userId)}/email/proposal`, undefined, {headers})
+            return await resp.json() as {
+    withdrawn: boolean
 }
         }
     }

@@ -27,6 +27,38 @@ export const academySignInsFixture: Res<identity.ServiceClient, "academySignIns"
   nextCursor: null,
 };
 
+/** `DELETE /identity/me/email/change` (identity.cancelMyEmailChange) */
+export const cancelMyEmailChangeFixture: Res<identity.ServiceClient, "cancelMyEmailChange"> = {
+  cancelled: false,
+};
+
+/** `POST /identity/me/email/change` (identity.changeMyEmail) */
+export const changeMyEmailFixture: Res<identity.ServiceClient, "changeMyEmail"> = {
+  sentTo: "sentTo",
+  expiresAt: "expiresAt",
+};
+
+/** `POST /identity/me/password` (identity.changeMyPassword) */
+export const changeMyPasswordFixture: Res<identity.ServiceClient, "changeMyPassword"> = {
+  signedOutOthers: 1,
+  firstPassword: false,
+};
+
+/** `POST /identity/me/email/confirm` (identity.confirmMyEmail) */
+export const confirmMyEmailFixture: Res<identity.ServiceClient, "confirmMyEmail"> = {
+  email: "email",
+  undoUntil: "undoUntil",
+  setCookie: "setCookie",
+  sessionToken: "sessionToken",
+};
+
+/** `GET /identity/me/email/change` (identity.myEmailChange) */
+export const myEmailChangeFixture: Res<identity.ServiceClient, "myEmailChange"> = {
+  pending: null,
+  undoUntil: null,
+  managedBySso: false,
+};
+
 /** `GET /identity/me/security` (identity.mySecurity) */
 export const mySecurityFixture: Res<identity.ServiceClient, "mySecurity"> = {
   passkeys: 1,
@@ -45,6 +77,9 @@ export const mySecurityFixture: Res<identity.ServiceClient, "mySecurity"> = {
 export const mySignInHistoryFixture: Res<identity.ServiceClient, "mySignInHistory"> = {
   items: [
     {
+      method: null,
+      country: null,
+      outcome: "succeeded",
       at: "at",
       browser: null,
       os: null,
@@ -54,16 +89,47 @@ export const mySignInHistoryFixture: Res<identity.ServiceClient, "mySignInHistor
   nextCursor: null,
 };
 
+/** `POST /identity/staff/:userId/email/propose` (identity.proposeStaffEmail) */
+export const proposeStaffEmailFixture: Res<identity.ServiceClient, "proposeStaffEmail"> = {
+  userId: "userId",
+  expiresAt: "expiresAt",
+};
+
 /** `POST /identity/staff/:userId/second-step/reset` (identity.resetStaffSecondStep) */
 export const resetStaffSecondStepFixture: Res<identity.ServiceClient, "resetStaffSecondStep"> = {
   userId: "userId",
   enrolUntil: "enrolUntil",
 };
 
+/** `GET /identity/staff/:userId/email/proposal` (identity.staffEmailProposal) */
+export const staffEmailProposalFixture: Res<identity.ServiceClient, "staffEmailProposal"> = {
+  pending: null,
+};
+
+/** `POST /identity/email/undo` (identity.undoEmailChange) */
+export const undoEmailChangeFixture: Res<identity.ServiceClient, "undoEmailChange"> = {
+  restored: true,
+  recovery: "reset_link_sent",
+};
+
+/** `DELETE /identity/staff/:userId/email/proposal` (identity.withdrawStaffEmailProposal) */
+export const withdrawStaffEmailProposalFixture: Res<identity.ServiceClient, "withdrawStaffEmailProposal"> = {
+  withdrawn: false,
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const securityFixtures = {
   "identity.academySignIns": { method: "GET", path: "/identity/security/sign-ins", response: academySignInsFixture },
+  "identity.cancelMyEmailChange": { method: "DELETE", path: "/identity/me/email/change", response: cancelMyEmailChangeFixture },
+  "identity.changeMyEmail": { method: "POST", path: "/identity/me/email/change", response: changeMyEmailFixture },
+  "identity.changeMyPassword": { method: "POST", path: "/identity/me/password", response: changeMyPasswordFixture },
+  "identity.confirmMyEmail": { method: "POST", path: "/identity/me/email/confirm", response: confirmMyEmailFixture },
+  "identity.myEmailChange": { method: "GET", path: "/identity/me/email/change", response: myEmailChangeFixture },
   "identity.mySecurity": { method: "GET", path: "/identity/me/security", response: mySecurityFixture },
   "identity.mySignInHistory": { method: "GET", path: "/identity/me/security/history", response: mySignInHistoryFixture },
+  "identity.proposeStaffEmail": { method: "POST", path: "/identity/staff/:userId/email/propose", response: proposeStaffEmailFixture },
   "identity.resetStaffSecondStep": { method: "POST", path: "/identity/staff/:userId/second-step/reset", response: resetStaffSecondStepFixture },
+  "identity.staffEmailProposal": { method: "GET", path: "/identity/staff/:userId/email/proposal", response: staffEmailProposalFixture },
+  "identity.undoEmailChange": { method: "POST", path: "/identity/email/undo", response: undoEmailChangeFixture },
+  "identity.withdrawStaffEmailProposal": { method: "DELETE", path: "/identity/staff/:userId/email/proposal", response: withdrawStaffEmailProposalFixture },
 } as const;

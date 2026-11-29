@@ -3,6 +3,10 @@
 // Worker through its service binding. The app sees the original URL, headers and body; nothing is
 // read, logged or stored here. Reserved and unknown hosts answer 404 from the edge itself.
 // Runbook: docs/runbooks/edge.md.
+//
+// What the edge answers itself: a branded 404 page for a host nobody serves (unknown, reserved, or one
+// that stays out of the edge: api., downloads., assets., investors.), never the console; a permanent
+// redirect (docs. → help.); and the academy-host rule for X-Tenant-Hint (below).
 import {
   type AppKey,
   BINDINGS,
@@ -11,6 +15,7 @@ import {
   resolveHost,
   TABLES,
 } from "./table.ts";
+import { notFoundHtml, pageLang } from "./state-page.ts";
 
 /** A service binding (Cloudflare `Fetcher`); only `fetch` is used. */
 export interface Fetcher {
@@ -61,19 +66,63 @@ export const sitesResolveLookup: CustomHostLookup = async (host, env) => {
   }
 };
 
-const notFound = (why: "reserved" | "unknown"): Response =>
-  new Response("Not found", {
+/** Headers of the pages the edge draws itself (the 404 and the 301): the ADR 0014 §9 set. */
+export const EDGE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  "Content-Security-Policy":
+    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "Strict-Transport-Security": "max-age=31536000",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+};
+
+/** The branded 404 page (src/state-page.ts) in the visitor's language: English or Arabic. */
+const notFound = (req: Request, why: "reserved" | "unknown" | "excluded"): Response =>
+  new Response(notFoundHtml(pageLang(req.headers.get("Accept-Language"))), {
     status: 404,
     headers: {
-      "Content-Type": "text/plain; charset=utf-8",
+      ...EDGE_SECURITY_HEADERS,
+      "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "public, max-age=300",
+      Vary: "Accept-Language",
       "X-Robots-Tag": "noindex, nofollow",
       [EDGE_HEADER]: why,
     },
   });
 
+/** A permanent redirect to the same path and query on `host` (docs. → help.). */
+const redirectTo = (host: string, url: URL): Response =>
+  new Response(null, {
+    status: 301,
+    headers: {
+      ...EDGE_SECURITY_HEADERS,
+      Location: `https://${host}${url.pathname}${url.search}`,
+      "Cache-Control": "public, max-age=300",
+      [EDGE_HEADER]: "redirect",
+    },
+  });
+
+/**
+ * ADR 0014 §5: an academy host's page sends `X-Tenant-Hint: <public tenant id>` on its API calls,
+ * and the server takes it only for a tenant the caller belongs to. The edge never makes a hint up
+ * (the id comes from the API's Bootstrap Config; the edge knows a slug at most, and the console's
+ * same-origin `/api` proxy forwards the page's own header, so overwriting it would break the per-tab
+ * academy). What it does: the header the visitor sent is handed on ONLY to the console on an academy
+ * host (an `<slug>.academorix.com` host or an academy's own domain), and dropped on every other
+ * host (landing, help, ops, pitch, sites, the console's own hosts), where no academy is chosen.
+ */
+export const TENANT_HINT_HEADER = "X-Tenant-Hint";
+
 export function edgeEnv(env: Env): EdgeEnv | null {
   return env.EDGE_ENV === "staging" || env.EDGE_ENV === "production" ? env.EDGE_ENV : null;
+}
+
+/** The request without the visitor's X-Tenant-Hint; everything else unchanged. */
+function withoutHint(req: Request): Request {
+  const headers = new Headers(req.headers);
+  headers.delete(TENANT_HINT_HEADER);
+  return new Request(req, { headers });
 }
 
 export async function handle(
@@ -85,9 +134,12 @@ export async function handle(
   // Fail closed: a Worker without its environment never guesses a table.
   if (!which)
     return new Response("Edge misconfigured", { status: 500, headers: { [EDGE_HEADER]: "error" } });
-  const host = normaliseHost(new URL(req.url).hostname);
+  const url = new URL(req.url);
+  const host = normaliseHost(url.hostname);
   const r = resolveHost(host, TABLES[which]);
-  if (r.kind === "reserved" || r.kind === "unknown") return notFound(r.kind);
+  if (r.kind === "reserved" || r.kind === "unknown" || r.kind === "excluded")
+    return notFound(req, r.kind);
+  if (r.kind === "redirect") return redirectTo(r.to, url);
   let key: AppKey = r.app;
   if (
     r.kind === "custom" &&
@@ -98,7 +150,9 @@ export async function handle(
   const target = env[BINDINGS[key] as keyof Env] as Fetcher | undefined;
   if (!target || typeof target.fetch !== "function")
     return new Response("Edge misconfigured", { status: 502, headers: { [EDGE_HEADER]: "error" } });
-  const res = await target.fetch(req);
+  const academyHost = key === "console" && (r.kind === "slug" || r.kind === "custom");
+  const forwarded = !academyHost && req.headers.has(TENANT_HINT_HEADER) ? withoutHint(req) : req;
+  const res = await target.fetch(forwarded);
   // A WebSocket upgrade (101) can't be re-wrapped; it passes through untouched.
   if (res.status === 101) return res;
   const out = new Response(res.body, res);

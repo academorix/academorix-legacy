@@ -54,8 +54,9 @@ const APP_DIRS: Record<AppKey, { dir: string; production: string | null; staging
     ops: { dir: "operator", production: "", staging: "staging" },
     web: { dir: "web", production: "", staging: "staging" },
     sites: { dir: "sites", production: "", staging: "staging" },
-    // The oversight demo address is its own env; its `staging` is on academorix.online.
-    oversight: { dir: "oversight", production: "demo", staging: null },
+    // Oversight is "Beta, by invitation": no production Worker behind the edge (owner 29 Nov). Its staging
+    // Worker is the one the staging edge binds; its demo address is not on the edge in any environment.
+    oversight: { dir: "oversight", production: null, staging: "staging" },
     pitch: { dir: "pitch", production: "", staging: null },
   };
 const block = (key: AppKey, e: EdgeEnv) => {
@@ -137,8 +138,11 @@ test("ACA-2171: staging academy sites are one label under the zone, so Universal
   const route = ROUTES.staging.find((r) => r.pattern === "*-sites-staging.academorix.com/*");
   assert.equal(route?.probe, "edge-check-sites-staging.academorix.com");
   assert.equal(route?.fallback, "academorix-sites-staging");
-  // Production academy hosts are unchanged.
-  assert.deepEqual(TABLES.production.families, [{ suffix: "sites.academorix.com", app: "sites" }]);
+  // Production academy hosts: the interim apex and the sites' own domain (ACA-2095).
+  assert.deepEqual(TABLES.production.families, [
+    { suffix: "sites.academorix.com", app: "sites" },
+    { suffix: "academorix.site", app: "sites" },
+  ]);
 });
 
 // --- reserved hosts -------------------------------------------------------------------------------
@@ -386,11 +390,19 @@ test("every app host on academorix.com (custom domains + zone routes, the ACA-20
         if (!r.custom_domain && r.zone_name !== "academorix.com") continue;
         if (!/(^|\.)academorix\.com(\/|$)|^\*\/\*$/.test(pattern)) continue;
         const got = resolveHost(sampleHost(pattern), TABLES[e]);
+        // docs.academorix.com is the docs Worker's old Custom Domain: the edge answers it with a
+        // permanent redirect to help.
+        if (got.kind === "redirect") {
+          assert.equal(key, "docs", `${e}: ${pattern}`);
+          assert.equal(got.to, "help.academorix.com");
+          seen++;
+          continue;
+        }
         assert.ok(
-          got.kind !== "unknown" && got.kind !== "reserved",
+          got.kind !== "unknown" && got.kind !== "reserved" && got.kind !== "excluded",
           `${e}: ${pattern} (${key}) is not in the table`,
         );
-        assert.equal((got as { app: string }).app, key, `${e}: ${pattern} must go to ${key}`);
+        assert.equal(got.app, key, `${e}: ${pattern} must go to ${key}`);
         seen++;
       }
     }
@@ -401,7 +413,6 @@ test("every app host on academorix.com (custom domains + zone routes, the ACA-20
 test("the hosts of the 23 Nov host check are all in the production table", () => {
   const want: Record<string, string> = {
     "help.academorix.com": "docs",
-    "oversight-demo.academorix.com": "oversight",
     "oryx.sites.academorix.com": "sites",
     "ops.academorix.com": "ops",
     "pitch.academorix.com": "pitch",
@@ -411,7 +422,13 @@ test("the hosts of the 23 Nov host check are all in the production table", () =>
   };
   for (const [host, app] of Object.entries(want))
     assert.equal((resolveHost(host, TABLES.production) as { app: string }).app, app, host);
-  for (const host of ["support.academorix.com", "crm.academorix.com", "errors.academorix.com"])
+  for (const host of [
+    "support.academorix.com",
+    "crm.academorix.com",
+    "errors.academorix.com",
+    // Oversight has no production Worker: its demo host is a branded 404, not a binding.
+    "oversight-demo.academorix.com",
+  ])
     assert.equal(resolveHost(host, TABLES.production).kind, "reserved");
   for (const host of [
     "staging.help.academorix.com",
@@ -472,19 +489,19 @@ for (const e of EDGE_ENVS) {
 test("staging: the edge owns every staging host, and no retired route", () => {
   assert.deepEqual(
     new Set(OWNED.staging),
-    new Set(ROUTES.staging.filter((r) => !r.retired).map((r) => r.pattern)),
+    new Set(ROUTES.staging.filter((r) => !r.retired && !r.excluded).map((r) => r.pattern)),
   );
   for (const e of EDGE_ENVS)
     for (const r of ROUTES[e].filter((x) => x.retired))
       assert.equal(OWNED[e].includes(r.pattern), false, `${e}: ${r.pattern} is retired`);
 });
 
-test("production moves follow the order help → sites → oversight → the rest", () => {
-  const groups = [
-    ["help.academorix.com/*"],
-    ["*.sites.academorix.com/*"],
-    ["oversight-demo.academorix.com/*"],
-  ];
+test("production moves follow the order help → sites → the rest (Oversight has no production route)", () => {
+  assert.equal(
+    ROUTES.production.some((r) => r.pattern.startsWith("oversight")),
+    false,
+  );
+  const groups = [["help.academorix.com/*"], ["*.sites.academorix.com/*"]];
   const owned = new Set(OWNED.production);
   const rest = ROUTES.production.map((r) => r.pattern).filter((p) => !groups.flat().includes(p));
   const stages = [...groups, rest];

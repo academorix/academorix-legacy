@@ -2,14 +2,22 @@
 // the request's host with src/table.ts and hands the request to the app's Worker through a service
 // binding. Runbook: docs/runbooks/edge.md.
 //
-// Routes: NONE here on purpose. Which zone routes the edge owns is src/owned.ts, applied after each
-// deploy by tools/scripts/cf-edge-routes.mjs (it takes a route over, or hands it back to its
-// fallback). wrangler cannot do that: it refuses a route pattern that already exists for another
-// Worker or for no Worker (the ACA-2032 exclusions), and it never hands a route back.
+// ROUTES: this file is the one place the routes are DECLARED (`env.declared-production` and
+// `env.declared-staging` below). They are declared, not attached: wrangler refuses a route pattern
+// that already belongs to another Worker or to no Worker (the ACA-2032 exclusions), and it never
+// hands a route back. So the deployed blocks (the top level = production, `env.staging`) keep
+// `"routes": []`, and tools/scripts/cf-edge-routes.mjs attaches the patterns of src/owned.ts after each
+// deploy (it takes a route over, or hands it back to its fallback). Production attaches NOTHING until
+// step 4 of ACA-2088 (src/owned.ts `production` is empty); moving a host there is one line.
+// src/edge.test.ts fails when a declared block, src/owned.ts and ROUTES in src/table.ts disagree.
+// The two `declared-*` blocks are never deployed: CI deploys the top level and `--env staging` only,
+// and a test pins it. Never run `wrangler deploy --env declared-...` by hand.
 //
 // CI deploys it (.github/workflows/frontends.yml, job `edge`): staging on push to main, production
 // by workflow_dispatch (env prod, target edge) after the owner's /approve. No secret, no storage.
 // Bindings are names of other Workers on this account; each must exist before the first deploy.
+// Oversight has no production binding: it is "Beta, by invitation" and has no production Worker
+// (owner 29 Nov); its production hosts answer the edge's branded 404. Staging binds it.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "academorix-edge",
@@ -32,11 +40,10 @@
   "routes": [],
   "services": [
     { "binding": "CONSOLE", "service": "academorix-console" },
+    { "binding": "WEB", "service": "academorix-web" },
     { "binding": "DOCS", "service": "academorix-docs" },
     { "binding": "OPS", "service": "academorix-operator" },
-    { "binding": "WEB", "service": "academorix-web" },
     { "binding": "SITES", "service": "academorix-sites" },
-    { "binding": "OVERSIGHT", "service": "academorix-oversight-demo" },
     { "binding": "PITCH", "service": "academorix-pitch" },
   ],
   // wrangler does not inherit `vars`, `services` or `observability`: staging repeats them.
@@ -53,14 +60,70 @@
         "API_ORIGIN": "https://staging.api.academorix.com",
       },
       "routes": [],
-      // Staging has no oversight or pitch host on this zone (oversight staging is on
-      // academorix.online; pitch has one Worker).
+      // Every staging host goes through this Worker. Pitch has one Worker and no staging host;
+      // Oversight (staging only) is its staging Worker.
       "services": [
         { "binding": "CONSOLE", "service": "academorix-console-staging" },
         { "binding": "DOCS", "service": "academorix-docs-staging" },
         { "binding": "OPS", "service": "academorix-operator-staging" },
         { "binding": "WEB", "service": "academorix-web-staging" },
         { "binding": "SITES", "service": "academorix-sites-staging" },
+        { "binding": "OVERSIGHT", "service": "academorix-oversight-staging" },
+      ],
+    },
+    // DECLARED, NEVER DEPLOYED. The production routes of the edge Worker (ACA-2088 step 1), attached
+    // by cf-edge-routes.mjs from src/owned.ts: none until step 4. The hosts below are the whole set
+    // the edge can own (ROUTES in src/table.ts, minus the retired and the excluded). The `*/*` entry
+    // is the fallback for custom hostnames (Cloudflare for SaaS).
+    "declared-production": {
+      "name": "academorix-edge",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": false,
+      "observability": { "enabled": false },
+      // Hosts that stay OUT of the edge: no route, ever (src/table.ts EXCLUDED_HOSTS, a test pins it).
+      "vars": {
+        "EDGE_EXCLUDED_HOSTS": "api.academorix.com staging.api.academorix.com downloads.academorix.com assets.academorix.com investors.academorix.com",
+      },
+      "routes": [
+        { "pattern": "help.academorix.com/*", "zone_name": "academorix.com" }, // help centre (docs Worker); the old Custom Domain stays underneath for the 24 h watch
+        { "pattern": "*.sites.academorix.com/*", "zone_name": "academorix.com" }, // academy websites, interim apex (one label)
+        { "pattern": "*.academorix.site/*", "zone_name": "academorix.site" }, // academy websites on their own domain, zone academorix.site (not this zone: cf-edge-routes does not apply it yet)
+        { "pattern": "academorix.com/*", "zone_name": "academorix.com" }, // landing
+        { "pattern": "www.academorix.com/*", "zone_name": "academorix.com" }, // landing (the app redirects www to the apex)
+        { "pattern": "auth.academorix.com/*", "zone_name": "academorix.com" }, // sign-in (console)
+        { "pattern": "console.academorix.com/*", "zone_name": "academorix.com" }, // console
+        { "pattern": "go.academorix.com/*", "zone_name": "academorix.com" }, // short links (console)
+        { "pattern": "ops.academorix.com/*", "zone_name": "academorix.com" }, // Ops (behind Cloudflare Access)
+        { "pattern": "pitch.academorix.com/*", "zone_name": "academorix.com" }, // pitch deck
+        { "pattern": "docs.academorix.com/*", "zone_name": "academorix.com" }, // 301 to help.academorix.com, answered by the edge itself
+        { "pattern": "apps.academorix.com/*", "zone_name": "academorix.com" }, // apps store (a route group of the landing Worker, ACA-2603)
+        { "pattern": "support.academorix.com/*", "zone_name": "academorix.com" }, // reserved: branded 404 until its app exists (ACA-2119)
+        { "pattern": "crm.academorix.com/*", "zone_name": "academorix.com" }, // reserved: branded 404 until its app exists
+        { "pattern": "errors.academorix.com/*", "zone_name": "academorix.com" }, // reserved: branded 404 until its app exists (ACA-2121)
+        { "pattern": "*.academorix.com/*", "zone_name": "academorix.com" }, // academy hosts <slug>.academorix.com (console; the page's own X-Tenant-Hint is handed on, ADR 0014 §5); everything else on the zone: branded 404
+        { "pattern": "*/*", "zone_name": "academorix.com" }, // custom hostnames (Cloudflare for SaaS fallback): the console, or sites by lookup
+      ],
+    },
+    // DECLARED, NEVER DEPLOYED. The staging routes, ATTACHED by cf-edge-routes.mjs from src/owned.ts
+    // (every staging host). The retired two-level `*.sites-staging.academorix.com/*` is not declared.
+    "declared-staging": {
+      "name": "academorix-edge-staging",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": false,
+      "observability": { "enabled": false },
+      "vars": {
+        "EDGE_EXCLUDED_HOSTS": "api.academorix.com staging.api.academorix.com downloads.academorix.com assets.academorix.com investors.academorix.com",
+      },
+      "routes": [
+        { "pattern": "staging.help.academorix.com/*", "zone_name": "academorix.com" }, // help
+        { "pattern": "*-sites-staging.academorix.com/*", "zone_name": "academorix.com" }, // academy sites, one label (ACA-2171)
+        { "pattern": "staging.ops.academorix.com/*", "zone_name": "academorix.com" }, // Ops
+        { "pattern": "staging.console.academorix.com/*", "zone_name": "academorix.com" }, // console
+        { "pattern": "staging.academorix.com/*", "zone_name": "academorix.com" }, // landing
+        { "pattern": "apps-staging.academorix.com/*", "zone_name": "academorix.com" }, // apps store
+        { "pattern": "oversight-staging.academorix.com/*", "zone_name": "academorix.com" }, // Oversight (staging only)
       ],
     },
   },

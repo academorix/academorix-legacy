@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } f
 import { endpointSpecs } from "../query-keys";
 
 /*
- * workforce: hooks for 15 registry endpoint(s). Tenant and scope are never parameters
+ * workforce: hooks for 22 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -23,9 +23,17 @@ export const useApplyWorkforceTaskTemplateMutation = (options?: EndpointMutation
 export const useArchiveWorkforceTaskTemplateMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.archiveWorkforceTaskTemplate, (api, input: In<"archiveWorkforceTaskTemplate">) => api.archiveWorkforceTaskTemplate(input), options);
 
+/** `POST /workforce/devices` (workforce.askDevice); the idempotency key is added here. Refreshes: workforceDevices. */
+export const useAskWorkforceDeviceMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.askWorkforceDevice, (api, input: In<"askWorkforceDevice">) => api.askWorkforceDevice(input), options);
+
 /** `POST /workforce/tasks/:id/cancel` (workforce.cancelTask); the idempotency key is added here. Refreshes: workforceTasks, workforceChecklists, workforceInsight. */
 export const useCancelWorkforceTaskMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.cancelWorkforceTask, (api, input: In<"cancelWorkforceTask">) => api.cancelWorkforceTask(input), options);
+
+/** `POST /workforce/clock` (workforce.clock); the idempotency key is added here. Refreshes: workforceClock, workforcePresence, workforceInsight. */
+export const useClockWorkforceMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.clockWorkforce, (api, input: In<"clockWorkforce">) => api.clockWorkforce(input), options);
 
 /** `POST /workforce/tasks/:id/done` (workforce.completeTask); the idempotency key is added here. Refreshes: workforceTasks, workforceChecklists, workforceInsight. */
 export const useCompleteWorkforceTaskMutation = (options?: EndpointMutationOptions) =>
@@ -47,6 +55,14 @@ export const useWorkforceHoursToPay = (params: NonNullable<In<"workforceHoursToP
 export const useWorkforceChecklists = (params?: In<"workforceChecklists">) =>
   useEndpointQuery<NonNullable<In<"workforceChecklists">>, Out<"workforceChecklists">>(E.workforceChecklists, params ?? {}, (api, p) => api.workforceChecklists(p));
 
+/** `GET /workforce/clock` (workforce.listClock). */
+export const useWorkforceClock = (params?: In<"workforceClock">) =>
+  useEndpointQuery<NonNullable<In<"workforceClock">>, Out<"workforceClock">>(E.workforceClock, params ?? {}, (api, p) => api.workforceClock(p));
+
+/** `GET /workforce/devices` (workforce.listDevices). */
+export const useWorkforceDevices = (params?: In<"workforceDevices">) =>
+  useEndpointQuery<NonNullable<In<"workforceDevices">>, Out<"workforceDevices">>(E.workforceDevices, params ?? {}, (api, p) => api.workforceDevices(p));
+
 /** `GET /workforce/shifts` (workforce.listShifts). */
 export const useWorkforceShifts = (params?: In<"workforceShifts">) =>
   useEndpointQuery<NonNullable<In<"workforceShifts">>, Out<"workforceShifts">>(E.workforceShifts, params ?? {}, (api, p) => api.workforceShifts(p));
@@ -59,9 +75,21 @@ export const useWorkforceTaskTemplates = (params?: In<"workforceTaskTemplates">)
 export const useWorkforceTasks = (params?: In<"workforceTasks">) =>
   useEndpointQuery<NonNullable<In<"workforceTasks">>, Out<"workforceTasks">>(E.workforceTasks, params ?? {}, (api, p) => api.workforceTasks(p));
 
+/** `POST /workforce/presence/proof` (workforce.provePresence); the idempotency key is added here. Refreshes: workforcePresence. */
+export const useProveWorkforcePresenceMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.proveWorkforcePresence, (api, input: In<"proveWorkforcePresence">) => api.proveWorkforcePresence(input), options);
+
 /** `POST /workforce/tasks/:id/reopen` (workforce.reopenTask); the idempotency key is added here. Refreshes: workforceTasks, workforceChecklists, workforceInsight. */
 export const useReopenWorkforceTaskMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.reopenWorkforceTask, (api, input: In<"reopenWorkforceTask">) => api.reopenWorkforceTask(input), options);
+
+/** `POST /workforce/presence/challenge` (workforce.requestPresenceChallenge); the idempotency key is added here. Refreshes: workforcePresence. */
+export const useRequestWorkforcePresenceChallengeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.requestWorkforcePresenceChallenge, (api, input: In<"requestWorkforcePresenceChallenge">) => api.requestWorkforcePresenceChallenge(input), options);
+
+/** `POST /workforce/devices/:id/revoke` (workforce.revokeDevice); the idempotency key is added here. Refreshes: workforceDevices. */
+export const useRevokeWorkforceDeviceMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.revokeWorkforceDevice, (api, input: In<"revokeWorkforceDevice">) => api.revokeWorkforceDevice(input), options);
 
 /** `PATCH /workforce/tasks/:id` (workforce.updateTask); the idempotency key is added here. Refreshes: workforceTasks, workforceChecklists, workforceInsight. */
 export const useUpdateWorkforceTaskMutation = (options?: EndpointMutationOptions) =>

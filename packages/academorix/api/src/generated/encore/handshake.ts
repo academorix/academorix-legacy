@@ -50,6 +50,12 @@ export namespace handshake {
     export interface ConfirmHandshakeRequest {
         code: string
         representative: WireRepresentative
+        /**
+         * The presence proof (`wpp_…`) the person's bound phone just made for this visit (purpose `inspection_visit`,
+         * no subject; ACA-1975), or a manager's manual entry for them. Spent once by this confirmation; omitted, the
+         * visit is confirmed without one and the inspector sees none.
+         */
+        presenceProofId?: string
     }
 
     /**
@@ -65,6 +71,7 @@ export namespace handshake {
         phase: WirePhase
         confirmedAt: string
         representative: WireRepresentative
+        presence?: WirePresence
     }
 
     export interface HandshakeStatusResponse {
@@ -77,6 +84,10 @@ export namespace handshake {
         confirmedAt?: string
         confirmedVia?: "academy_app" | "licence_contact"
         representative?: WireRepresentative
+        /**
+         * The confirming person's presence proof, when the confirmation carried one.
+         */
+        presence?: WirePresence
     }
 
     export interface LicenceContactResponse {
@@ -108,6 +119,29 @@ export namespace handshake {
     export type WireLanguage = "en" | "ar" | "ru"
 
     export type WirePhase = "start" | "close" | "reveal"
+
+    /**
+     * The confirming person's presence proof (ACA-1975): a yes / no and the server's time. Nothing biometric, no
+     * signature and no device id crosses to the inspector.
+     */
+    export interface WirePresence {
+        method: WirePresenceMethod
+        /**
+         * True only for a bound phone's signature that verified.
+         */
+        verified: boolean
+
+        /**
+         * When the workforce service recorded the proof (ISO).
+         */
+        at: string
+    }
+
+    /**
+     * `device`: the confirming person's bound phone signed a challenge after its own Face ID or fingerprint check.
+     * `manual`: a manager recorded the person's presence for the visit (never a yes).
+     */
+    export type WirePresenceMethod = "device" | "manual"
 
     export interface WireRepresentative {
         role: WireRepresentativeRole
@@ -154,7 +188,8 @@ export namespace handshake {
         /**
          * `POST /inspections/handshake/confirm`: the academy's person on duty types the code on the inspector's
          * phone. The academy is the session's active one (never a parameter); the role must hold
-         * `inspections.confirm`; an operator in a support session cannot confirm for the academy.
+         * `inspections.confirm`; an operator in a support session cannot confirm for the academy. With
+         * `presenceProofId` the person's presence proof is spent once the code matched (ACA-1975).
          */
         public async confirmInspectionHandshake(params: ConfirmHandshakeRequest): Promise<HandshakeConfirmationResponse> {
             // Now make the actual call to the API

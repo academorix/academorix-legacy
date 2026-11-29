@@ -479,6 +479,7 @@ export * from "./ocr";
 export * from "./wallet-passes";
 export * from "./workforce-board";
 export * from "./workforce";
+export * from "./inspection-handshake";
 export * from "./webhooks";
 export * from "./forms";
 

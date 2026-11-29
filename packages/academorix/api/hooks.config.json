@@ -1442,7 +1442,10 @@
         "workforceTaskTemplates",
         "workforceChecklists",
         "workforceShifts",
-        "workforceInsight"
+        "workforceInsight",
+        "workforceDevices",
+        "workforcePresence",
+        "workforceClock"
       ],
       "endpoints": {
         "workforce.listTasks": {
@@ -1529,6 +1532,34 @@
               "key": ["workforceInsight", "hours"]
             }
           ]
+        },
+        "workforce.listDevices": {
+          "hooks": [{ "name": "useWorkforceDevices", "call": "workforceDevices" }]
+        },
+        "workforce.askDevice": {
+          "hooks": [{ "name": "useAskWorkforceDeviceMutation", "call": "askWorkforceDevice" }]
+        },
+        "workforce.revokeDevice": {
+          "hooks": [{ "name": "useRevokeWorkforceDeviceMutation", "call": "revokeWorkforceDevice" }]
+        },
+        "workforce.requestPresenceChallenge": {
+          "hooks": [
+            {
+              "name": "useRequestWorkforcePresenceChallengeMutation",
+              "call": "requestWorkforcePresenceChallenge"
+            }
+          ]
+        },
+        "workforce.provePresence": {
+          "hooks": [
+            { "name": "useProveWorkforcePresenceMutation", "call": "proveWorkforcePresence" }
+          ]
+        },
+        "workforce.listClock": {
+          "hooks": [{ "name": "useWorkforceClock", "call": "workforceClock", "infinite": false }]
+        },
+        "workforce.clock": {
+          "hooks": [{ "name": "useClockWorkforceMutation", "call": "clockWorkforce" }]
         }
       }
     }

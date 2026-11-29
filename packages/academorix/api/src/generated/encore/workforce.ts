@@ -86,7 +86,8 @@ export namespace workforce {
 
         platform: DevicePlatform
         /**
-         * The PUBLIC half of the key the phone made in its secure chip: base64url, no padding.
+         * The PUBLIC half of the key the phone made in its secure chip: base64url, no padding. P-256 as SPKI DER or the raw
+         * uncompressed point (the iOS export), or RSA of at least 2048 bits as SPKI DER.
          */
         publicKey: string
     }
@@ -196,6 +197,19 @@ export namespace workforce {
         reason?: string | null
     }
 
+    export interface ChallengeRequest {
+        idempotencyKey: string
+        /**
+         * clock_in | clock_out | inspection_visit
+         */
+        purpose: PresencePurpose
+
+        /**
+         * What it will prove: the inspection handshake id for a visit; none for the clock.
+         */
+        subject?: string
+    }
+
     export type ChecklistKind = "opening" | "closing"
 
     /**
@@ -235,6 +249,16 @@ export namespace workforce {
         tasks: contracts.WorkforceTaskWire[]
     }
 
+    /**
+     * A clock event's presence proof: the bound phone's signed yes, its device id and when the server recorded it.
+     */
+    export interface ClockEventProofWire {
+        proofId: string
+        deviceId: string | null
+        verified: boolean
+        at: string
+    }
+
     export interface ClockEventWire {
         id: string
         staffId: string | null
@@ -257,6 +281,11 @@ export namespace workforce {
 
         reason: string | null
         enteredBy: string | null
+        /**
+         * The presence proof that backed a phone event (ACA-1975); null without one. Never a signature or anything biometric.
+         */
+        proof: ClockEventProofWire | null
+
         createdAt: string
     }
 
@@ -296,6 +325,11 @@ export namespace workforce {
          * When the phone saw the moment (ISO): older than two minutes marks the event offline.
          */
         phoneSeenAt?: string
+
+        /**
+         * The caller's presence proof (`wpp_…`, from POST /workforce/presence/proof) for this kind; spent by this event.
+         */
+        proofId?: string
     }
 
     export type ClockWord = ClockFlag | "duplicate_in" | "no_open_in" | "weak_location"
@@ -992,6 +1026,29 @@ export namespace workforce {
         reason: string
     }
 
+    export interface ManualRequest {
+        idempotencyKey: string
+        /**
+         * The staff member (`usr_…`) whose presence the manager records. Never the manager themself.
+         */
+        staffId: string
+
+        /**
+         * Only inspection_visit: a clock event without a phone is `POST /workforce/clock/manual`.
+         */
+        purpose: PresencePurpose
+
+        /**
+         * The inspection handshake id, when known.
+         */
+        subject?: string
+
+        /**
+         * Why the phone could not answer (10 to 500 characters); kept with the entry and in the audit.
+         */
+        reason: string
+    }
+
     export interface MyShiftWire {
         assignmentId: string
         assignmentStatus: AssignmentStatus
@@ -1167,6 +1224,62 @@ export namespace workforce {
     }
 
     export type PlanSeverity = "block" | "warn"
+
+    export interface PresenceChallengeWire {
+        id: string
+        /**
+         * The bound phone (`wdv_…`) that must answer.
+         */
+        deviceId: string
+
+        purpose: PresencePurpose
+        subject: string | null
+        expiresAt: string
+        /**
+         * The exact UTF-8 text the phone signs with its bound key (ECDSA P-256 SHA-256, or RSA PKCS#1 v1.5 SHA-256).
+         */
+        text: string
+    }
+
+    export type PresenceMethod = "device" | "manual"
+
+    export interface PresenceProofWire {
+        id: string
+        staffId: string | null
+        method: PresenceMethod
+        /**
+         * The yes / no: true only for a device proof whose signature verified. A manual entry is never a yes.
+         */
+        verified: boolean
+
+        deviceId: string | null
+        purpose: PresencePurpose
+        subject: string | null
+        /**
+         * The server's time.
+         */
+        at: string
+
+        /**
+         * Whether it was already spent by the thing it proves.
+         */
+        spent: boolean
+    }
+
+    export type PresencePurpose = "clock_in" | "clock_out" | "inspection_visit"
+
+    export interface ProofRequest {
+        idempotencyKey: string
+        /**
+         * The challenge (`wpc_…`) being answered.
+         */
+        challengeId: string
+
+        /**
+         * The bound key's signature over the challenge's `text`, base64url. Checked and dropped, never stored.
+         */
+        signature: string
+    }
 
     /**
      * Whether a period can be published:
@@ -1663,12 +1776,15 @@ export namespace workforce {
             this.listTemplates = this.listTemplates.bind(this)
             this.myShifts = this.myShifts.bind(this)
             this.planCheck = this.planCheck.bind(this)
+            this.provePresence = this.provePresence.bind(this)
             this.publishRota = this.publishRota.bind(this)
             this.readTimesheet = this.readTimesheet.bind(this)
+            this.recordManualPresence = this.recordManualPresence.bind(this)
             this.rejectDevice = this.rejectDevice.bind(this)
             this.rejectSwap = this.rejectSwap.bind(this)
             this.reopenTask = this.reopenTask.bind(this)
             this.requestLeave = this.requestLeave.bind(this)
+            this.requestPresenceChallenge = this.requestPresenceChallenge.bind(this)
             this.revokeDevice = this.revokeDevice.bind(this)
             this.saveAvailability = this.saveAvailability.bind(this)
             this.setLeaveBalance = this.setLeaveBalance.bind(this)
@@ -1924,6 +2040,7 @@ export namespace workforce {
                 lat:         params.lat,
                 lng:         params.lng,
                 phoneSeenAt: params.phoneSeenAt,
+                proofId:     params.proofId,
                 shiftId:     params.shiftId,
             }
 
@@ -2388,6 +2505,23 @@ export namespace workforce {
             return await resp.json() as PlanCheckWire
         }
 
+        public async provePresence(params: ProofRequest): Promise<PresenceProofWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                challengeId: params.challengeId,
+                signature:   params.signature,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/presence/proof`, JSON.stringify(body), {headers})
+            return await resp.json() as PresenceProofWire
+        }
+
         public async publishRota(params: PublishRequest): Promise<PublishWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2419,6 +2553,25 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/workforce/timesheet`, undefined, {query})
             return await resp.json() as ReadTimesheetResponse
+        }
+
+        public async recordManualPresence(params: ManualRequest): Promise<PresenceProofWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                purpose: params.purpose,
+                reason:  params.reason,
+                staffId: params.staffId,
+                subject: params.subject,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/presence/manual`, JSON.stringify(body), {headers})
+            return await resp.json() as PresenceProofWire
         }
 
         public async rejectDevice(id: string, params: DecideRequest): Promise<DeviceWire> {
@@ -2483,6 +2636,23 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/leave`, JSON.stringify(body), {headers})
             return await resp.json() as LeaveRequestedWire
+        }
+
+        public async requestPresenceChallenge(params: ChallengeRequest): Promise<PresenceChallengeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                purpose: params.purpose,
+                subject: params.subject,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/presence/challenge`, JSON.stringify(body), {headers})
+            return await resp.json() as PresenceChallengeWire
         }
 
         public async revokeDevice(id: string, params: DecideRequest): Promise<DeviceWire> {

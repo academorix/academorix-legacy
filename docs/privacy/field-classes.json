@@ -11,14 +11,14 @@
  "summary": {
   "services": 43,
   "servicesWithClasses": 7,
-  "entities": 383,
-  "fields": 4503,
-  "classed": 718,
+  "entities": 387,
+  "fields": 4551,
+  "classed": 766,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 644,
+   "internal": 692,
    "personal": 38,
    "special": 28,
    "secret": 2
@@ -389,6 +389,24 @@
      "missing": [],
      "unknown": []
     },
+    "PhoneCodeRow": {
+     "table": "camera_phone_codes",
+     "fields": {
+      "cameraId": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "expiresAt": "internal",
+      "id": "internal",
+      "revokedAt": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "usedAt": "internal",
+      "venueId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "ProfileRow": {
      "table": "facility_profiles",
      "fields": {
@@ -492,6 +510,63 @@
      "missing": [],
      "unknown": []
     },
+    "StreamInputRow": {
+     "table": "camera_stream_inputs",
+     "fields": {
+      "armedAt": "internal",
+      "armedEventId": "internal",
+      "cameraId": "internal",
+      "checkedAt": "internal",
+      "connected": "internal",
+      "createdAt": "internal",
+      "disabledAt": "internal",
+      "firstPictureAt": "internal",
+      "id": "internal",
+      "inputRef": "internal",
+      "keyShownAt": "internal",
+      "keyShownBy": "internal",
+      "keyTail": "internal",
+      "provider": "internal",
+      "recordAt": "internal",
+      "recordEventId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StreamRetiredRow": {
+     "table": "camera_stream_retired",
+     "fields": {
+      "cameraId": "internal",
+      "id": "internal",
+      "inputRef": "internal",
+      "provider": "internal",
+      "reason": "internal",
+      "retiredAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "StreamWindowRow": {
+     "table": "camera_stream_windows",
+     "fields": {
+      "armedAt": "internal",
+      "cameraId": "internal",
+      "checkedIn": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "stopReason": "internal",
+      "stoppedAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "VenueCameraRow": {
      "table": "venue_cameras",
      "fields": {
@@ -499,6 +574,7 @@
       "createdAt": "internal",
       "createdBy": "internal",
       "deviceKey": "internal",
+      "draftUntil": "internal",
       "id": "internal",
       "lastPictureAt": "internal",
       "name": "internal",

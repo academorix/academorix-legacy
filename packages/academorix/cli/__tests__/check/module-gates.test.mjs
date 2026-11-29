@@ -128,7 +128,7 @@ const GATES = {
   },
   globalIds: { gate: "server", paths: ["platform/person-registry"] },
   coaches: { gate: "none", paths: ["academy/staff/coaches.ts"], reason: "the staff module's" },
-  trials: { gate: "server", paths: ["academy/people/trials"] },
+  trials: { gate: "server", paths: ["academy/people/src/modules/trials"] },
   studio: {
     gate: "server",
     paths: ["coaching/studio"],
@@ -398,11 +398,11 @@ test("must fail: an ungated endpoint appended next to gated ones in facilities/e
 test("must fail: a new file under people/trials with an ungated endpoint", () => {
   const files = {
     ...FILES,
-    "academy/people/trials/trial-notes.ts": endpoint("trialNotes", ""),
+    "academy/people/src/modules/trials/actions/trial-notes.ts": endpoint("trialNotes", ""),
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
-  assert.equal(f[0].path, "services/academy/people/trials/trial-notes.ts");
+  assert.equal(f[0].path, "services/academy/people/src/modules/trials/actions/trial-notes.ts");
   assert.match(f[0].message, /`trialNotes` in module `trials`/);
 });
 

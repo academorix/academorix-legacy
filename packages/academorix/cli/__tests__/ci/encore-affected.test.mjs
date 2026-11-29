@@ -86,7 +86,7 @@ const FIXTURE = {
   "services/academy/people/src/modules/athletes/services/core.ts":
     "export const normalise = (s: string) => s.trim();\n",
   "services/academy/people/src/modules/athletes/actions/athletes.ts":
-    'import { api } from "encore.dev/api";\nimport { normalise } from "./core";\nimport { AppError } from "../../lib/errors";\n' +
+    'import { api } from "encore.dev/api";\nimport { normalise } from "../services/core";\nimport { AppError } from "#lib/errors";\n' +
     "export const getAthlete = api({}, async () => ({ name: normalise(' a ') }));\n" +
     "export const listAthletes = api<{}, {}>({}, async () => ({}));\n",
   "services/academy/people/src/infra/topics.ts":
@@ -122,13 +122,13 @@ const FIXTURE = {
 
   "services/care/safety/encore.service.ts": service("safety"),
   "services/care/safety/subscriptions.ts":
-    'import { Subscription } from "encore.dev/pubsub";\nimport { athleteChanged as changed } from "../../academy/people/events";\n' +
+    'import { Subscription } from "encore.dev/pubsub";\nimport { athleteChanged as changed } from "../../academy/people/src/infra/topics";\n' +
     'export const _ = new Subscription(changed, "safety-athlete", { handler: async () => {} });\n',
   "services/care/safety/login.test.ts": "export {};\n",
 
   "services/insights/feed/encore.service.ts": service("feed"),
   "services/insights/feed/flow.test.ts":
-    'import { athleteChanged } from "../../academy/people/events";\n',
+    'import { athleteChanged } from "../../academy/people/src/infra/topics";\n',
 
   "services/platform/quiet/encore.service.ts": service("quiet"),
   "services/platform/quiet/api.ts":
@@ -161,7 +161,7 @@ test("the fixture's graph: tests, services, endpoints, callers, subscribers", ()
   ]);
   assert.deepEqual(
     [...repo.subscribers.get("care/safety/subscriptions.ts")],
-    ["academy/people/events"],
+    ["academy/people/src/infra/topics"],
   );
 });
 
@@ -307,10 +307,10 @@ test("endpoints and subscriptions are read from the source", () => {
     [
       ...subscriptionTopics(
         "care/safety/subs.ts",
-        'import * as ev from "../../academy/people/events";\nimport { local } from "./local";\nnew Subscription(ev.x, "a", {});\nnew Subscription<T>(local, "b", {});\nnew Subscription(inFile, "c", {});',
+        'import * as ev from "../../academy/people/src/infra/topics";\nimport { local } from "./local";\nnew Subscription(ev.x, "a", {});\nnew Subscription<T>(local, "b", {});\nnew Subscription(inFile, "c", {});',
       ),
     ].sort(),
-    ["academy/people/events", "care/safety/local", "care/safety/subs"],
+    ["academy/people/src/infra/topics", "care/safety/local", "care/safety/subs"],
   );
 });
 
@@ -684,7 +684,10 @@ test("the auth handler is a foundation: a change to it runs the full suite (M2)"
   );
   const s = selectEncoreTests([AUTH_HANDLER], repo2);
   assert.equal(s.mode, "full");
-  assert.match(s.reason, /platform\/identity\/auth\.ts \(the auth handler/);
+  assert.match(
+    s.reason,
+    /platform\/identity\/src\/modules\/identity\/services\/auth\.ts \(the auth handler/,
+  );
   assert.deepEqual(shardPlan(s, {}), { shards: FULL_SHARDS, minutes: 0 });
   // Only that file: its test and its neighbours stay a normal selection.
   assert.equal(foundationReason("services/platform/identity/auth.test.ts", []), null);
@@ -695,10 +698,10 @@ test("the auth handler is a foundation: a change to it runs the full suite (M2)"
 test("a change under the marketing pages runs the public help corpus test", () => {
   const d = fixtureRepo();
   const t = "insights/assistant/src/__tests__/public-help-corpus.test.ts";
-  mkdirSync(join(d, "services/insights/assistant"), { recursive: true });
+  mkdirSync(join(d, "services/insights/assistant/src/__tests__"), { recursive: true });
   writeFileSync(
     join(d, "services", t),
-    'import { AI_PAGES } from "../../../apps/landing/lib/marketing/content/docs/ai";\n',
+    'import { AI_PAGES } from "../../../../../apps/landing/lib/marketing/content/docs/ai";\n',
   );
   const r = scanRepo(d);
   // A file the test imports, and one only its imports reach (the scan stops at services/).

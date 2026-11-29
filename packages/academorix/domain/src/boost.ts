@@ -1,5 +1,6 @@
 import { currencyExponent } from "./billing";
 import { isMarketingChannel, placeholdersIn, type MarketingChannel } from "./marketing";
+import { isSiteImageKey, siteImageVisible, type SiteImagePeople } from "./site-image";
 
 /*
  * Boost (ACA-1521, ideas bank B5): one short guided flow, never an ads manager (DH-0126). The
@@ -46,8 +47,91 @@ export const BOOST_STATES: readonly BoostState[] = [
 
 export const isBoostState = (s: string): s is BoostState => BOOST_STATES.some((x) => x === s);
 
-/** Why a boost is paused: a member pressed Pause, or the server stopped spending on its own. */
-export type BoostPauseReason = "member" | "switched_off" | "add_on_ended" | "disconnected";
+/**
+ * Why a boost is paused: a member pressed Pause, or the server stopped spending on its own (a switch
+ * or the add-on ended, a disconnect, or a family took back the consent its picture needs).
+ */
+export type BoostPauseReason =
+  | "member"
+  | "switched_off"
+  | "add_on_ended"
+  | "disconnected"
+  | "consent_withdrawn";
+
+/** What a boost promotes (the flow's first step): the list's label and the words' starting point. */
+export type BoostPromote = "trial" | "event" | "open_day" | "post";
+
+export const BOOST_PROMOTES: readonly BoostPromote[] = ["trial", "event", "open_day", "post"];
+
+export const isBoostPromote = (v: unknown): v is BoostPromote =>
+  typeof v === "string" && BOOST_PROMOTES.some((x) => x === v);
+
+/** Meta's review of the advert, from the ad's `effective_status` (null: Meta has not said). */
+export type BoostMetaReview = "in_review" | "approved" | "not_approved";
+
+const IN_REVIEW = new Set(["PENDING_REVIEW", "IN_PROCESS"]);
+const NOT_APPROVED = new Set(["DISAPPROVED", "WITH_ISSUES"]);
+const APPROVED = new Set([
+  "ACTIVE",
+  "PAUSED",
+  "CAMPAIGN_PAUSED",
+  "ADSET_PAUSED",
+  "ARCHIVED",
+  "PREAPPROVED",
+  "PENDING_BILLING_INFO",
+]);
+
+/** Meta's word for an ad's state → its review, or null for a word that says nothing about it. */
+export function metaReviewOf(effectiveStatus: string): BoostMetaReview | null {
+  if (IN_REVIEW.has(effectiveStatus)) return "in_review";
+  if (NOT_APPROVED.has(effectiveStatus)) return "not_approved";
+  if (APPROVED.has(effectiveStatus)) return "approved";
+  return null;
+}
+
+/**
+ * How a boost is shown in the console: one word with an icon (board BoostFlowP2), from its state
+ * and, for an advert, what Meta said in its review. Never colour alone; the console maps each to
+ * its icon and words.
+ */
+export type BoostShownStatus =
+  | "draft"
+  | "waiting_approval"
+  | "sending"
+  | "in_review"
+  | "running"
+  | "paused"
+  | "finished"
+  | "not_approved"
+  | "stopped"
+  | "cancelled";
+
+export function boostShownStatus(
+  state: BoostState,
+  onMeta: boolean,
+  review: BoostMetaReview | null,
+): BoostShownStatus {
+  switch (state) {
+    case "draft":
+      return "draft";
+    case "submitted":
+      return "waiting_approval";
+    case "launching":
+      return "sending";
+    case "active":
+      if (onMeta && review === "not_approved") return "not_approved";
+      if (onMeta && review !== "approved") return "in_review";
+      return "running";
+    case "paused":
+      return "paused";
+    case "ended":
+      return "finished";
+    case "failed":
+      return review === "not_approved" ? "not_approved" : "stopped";
+    case "cancelled":
+      return "cancelled";
+  }
+}
 
 const NEXT: Readonly<Record<BoostState, readonly BoostState[]>> = {
   draft: ["submitted", "cancelled"],
@@ -104,6 +188,14 @@ export interface BoostArea {
 
 /** The paid Meta part of a boost (absent = own channels only). */
 export interface BoostMetaPart {
+  /** What the advert promotes (the list's label). Absent on a boost made before the flow asked. */
+  promote?: BoostPromote;
+  /**
+   * The advert's picture: a picture of the academy's media (`img_…`, marketing `site_images`), or
+   * null for an advert without one. Every athlete tagged in it must have photo consent that covers
+   * advertising, checked by the server at send, at approval and every hour while it runs.
+   */
+  imageKey?: string | null;
   /** The advert's headline (≤ 40). */
   headline: string;
   /** The advert's text (≤ 500). */
@@ -144,6 +236,16 @@ export function boostDays(startsAt: string, endsAt: string): number {
   return Number.isFinite(ms) && ms > 0 ? Math.ceil(ms / DAY_MS) : 0;
 }
 
+/**
+ * A total budget spread over the days a boost runs: the daily budget Meta takes, rounded DOWN so
+ * the most it can spend never passes the total (integer minor units; 0 when the dates are unset).
+ */
+export function dailyFromTotal(totalMinor: number, startsAt: string, endsAt: string): number {
+  const days = boostDays(startsAt, endsAt);
+  if (days <= 0 || !Number.isSafeInteger(totalMinor) || totalMinor <= 0) return 0;
+  return Math.floor(totalMinor / days);
+}
+
 /** The most a boost can spend: its daily budget for every day it runs (integer minor units). */
 export function boostMaxSpendMinor(dailyBudgetMinor: number, startsAt: string, endsAt: string) {
   return dailyBudgetMinor * boostDays(startsAt, endsAt);
@@ -176,6 +278,14 @@ function areaProblem(a: BoostArea | null | undefined): string | null {
 /** Problems with the paid Meta part (empty = valid). */
 export function validateBoostMeta(m: BoostMetaPart): string[] {
   const problems: string[] = [];
+  if (m.promote !== undefined && !isBoostPromote(m.promote))
+    problems.push("Pick what the advert promotes");
+  if (
+    m.imageKey !== undefined &&
+    m.imageKey !== null &&
+    !(isSiteImageKey(m.imageKey) && m.imageKey.startsWith("img_"))
+  )
+    problems.push("Pick a picture from your academy's media");
   const headline = m.headline?.trim() ?? "";
   const text = m.primaryText?.trim() ?? "";
   if (!headline) problems.push("Write the advert's headline");
@@ -286,4 +396,36 @@ export function metaAmountToMinor(text: string, currency: string): number | null
 export function maskAdAccountId(id: string): string {
   const digits = id.replace(/\D/g, "");
   return digits.length >= 4 ? `•••• ${digits.slice(-4)}` : "••••";
+}
+
+/** Who is in an advert's picture, as the media library declares it (never public). */
+export interface BoostPictureDeclaration {
+  people: SiteImagePeople;
+  /** The athletes tagged (`ath_…`). */
+  athletes: readonly string[];
+}
+
+/** The photo-consent check of an advert's picture: each tagged athlete, and whether all are covered. */
+export interface BoostPictureCheck {
+  /** True when the picture may go in an advert now. */
+  ok: boolean;
+  athletes: { id: string; covered: boolean }[];
+}
+
+/**
+ * May this picture go in an advert now (pure)? Nobody or staff in it, or athletes who are all
+ * tagged and whose photo consent all covers advertising (`covered`: people's photo answer, the
+ * Consent Centre's Photo yes and its Marketing yes, the public rule of the academy's website).
+ * An untagged picture of athletes, a missing declaration or one athlete not covered is a no.
+ */
+export function boostPictureCheck(
+  d: BoostPictureDeclaration | null | undefined,
+  covered: (athleteId: string) => boolean,
+): BoostPictureCheck {
+  if (!d) return { ok: false, athletes: [] };
+  const athletes = [...new Set(d.athletes)].map((id) => ({ id, covered: covered(id) }));
+  const ok = siteImageVisible({ people: d.people, athletes: [...d.athletes] }, (id) =>
+    athletes.some((a) => a.id === id && a.covered),
+  );
+  return { ok, athletes };
 }

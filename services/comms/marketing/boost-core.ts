@@ -1,10 +1,13 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import {
   boostMaySpend,
+  boostPictureCheck,
   sendTimes,
   type AudienceFilters,
   type BoostMetaPart,
+  type BoostMetaReview,
   type BoostPauseReason,
+  type BoostPictureCheck,
   type BoostState,
   type MarketingChannel,
   type MarketingContent,
@@ -26,6 +29,7 @@ import {
 } from "./meta-ads-core";
 import {
   createMetaBoost,
+  metaAdReview,
   metaCampaignResults,
   MetaLaunchStopped,
   MetaTokenInvalid,
@@ -34,6 +38,7 @@ import {
 } from "./meta-ads-graph";
 import { getOrm } from "./orm";
 import { readSettings } from "./settings";
+import { boostPictureLink, boostPictureRow, consentsFor, picturesOf } from "./site-images";
 import { tid } from "./tenant-sql";
 
 /*
@@ -50,6 +55,10 @@ import { tid } from "./tenant-sql";
  *               layers, allow-listed fields only)
  *   stop        `stopSpending` pauses every advert that may be spending (disconnect, a switch off,
  *               the add-on ended); the hourly check also ends boosts past their end date
+ *   picture     an advert's picture is a picture of the academy's media; every athlete tagged in it
+ *               needs photo consent that covers advertising (`pictureConsent`), checked at send, at
+ *               approval, again just before Meta is asked, and every hour while it runs; a family
+ *               taking the consent back pauses the advert at once (`stopBoostsShowing`)
  *   race        a launch switches its advert on only inside `goLiveIfStillLaunching`: a lock on the
  *               boost row (and a share lock on the connection row) while it checks the boost is
  *               still launching on the same connected ad account and asks Meta. A stop moves a
@@ -75,9 +84,17 @@ export interface BoostRecord {
   /** The ad account the advert was made in (backend only, never on a wire). */
   metaAdAccountId: string | null;
   metaCampaignId: string | null;
+  /** Meta's id of the ad (backend only): its review is read from it. */
+  metaAdId: string | null;
   spendMinor: number;
   impressions: number;
   clicks: number;
+  /** The people Meta says saw the advert. */
+  reach: number;
+  /** The leads Meta reports; null while Meta reports none. */
+  signUps: number | null;
+  /** Meta's review of the advert; null until Meta says. */
+  metaReview: BoostMetaReview | null;
   resultsAt: string | null;
   failureReason: string | null;
   pauseReason: BoostPauseReason | null;
@@ -108,9 +125,13 @@ interface BoostSql {
   campaign_id: string | null;
   meta_ad_account_id: string | null;
   meta_campaign_id: string | null;
+  meta_ad_id: string | null;
   spend_minor: string | number;
   impressions: string | number;
   clicks: string | number;
+  reach: string | number;
+  sign_ups: string | number | null;
+  meta_review: BoostMetaReview | null;
   results_at: Date | string | null;
   failure_reason: string | null;
   pause_reason: BoostPauseReason | null;
@@ -129,8 +150,8 @@ interface BoostSql {
 }
 
 export const BOOST_COLUMNS = `id::text AS id, name, state, starts_at, ends_at, meta, own_channels, own_content,
-  own_audience, campaign_id::text AS campaign_id, meta_ad_account_id, meta_campaign_id, spend_minor, impressions, clicks,
-  results_at, failure_reason, pause_reason, created_by::text AS created_by,
+  own_audience, campaign_id::text AS campaign_id, meta_ad_account_id, meta_campaign_id, meta_ad_id,
+  spend_minor, impressions, clicks, reach, sign_ups, meta_review, results_at, failure_reason, pause_reason, created_by::text AS created_by,
   submitted_by::text AS submitted_by, submitted_at, approved_by::text AS approved_by, approved_at,
   launched_at, paused_by::text AS paused_by, paused_at, ended_at, created_at, updated_at, version`;
 
@@ -153,9 +174,13 @@ export function toBoost(r: BoostSql): BoostRecord {
     campaignId: r.campaign_id ? toPublicId("campaign", r.campaign_id) : null,
     metaAdAccountId: r.meta_ad_account_id,
     metaCampaignId: r.meta_campaign_id,
+    metaAdId: r.meta_ad_id,
     spendMinor: num(r.spend_minor),
     impressions: num(r.impressions),
     clicks: num(r.clicks),
+    reach: num(r.reach),
+    signUps: r.sign_ups === null ? null : num(r.sign_ups),
+    metaReview: r.meta_review,
     resultsAt: isoOrNull(r.results_at),
     failureReason: r.failure_reason,
     pauseReason: r.pause_reason,
@@ -354,17 +379,55 @@ const CAST: Readonly<Record<string, string>> = {
   ended_at: "?::timestamptz",
 };
 
-/** Store Meta's counts for a boost (inside `withTenant`). */
-async function storeResults(
-  em: EntityManager,
-  id: string,
-  r: { spendMinor: number; impressions: number; clicks: number },
-): Promise<void> {
+/** What a results read stores: Meta's figures and its review, nothing worked out here. */
+interface StoredResults {
+  spendMinor: number;
+  impressions: number;
+  clicks: number;
+  reach: number;
+  signUps: number | null;
+  metaReview: BoostMetaReview | null;
+}
+
+/** Store Meta's counts and review for a boost (inside `withTenant`). */
+async function storeResults(em: EntityManager, id: string, r: StoredResults): Promise<void> {
   await em.execute(
-    `UPDATE boosts SET spend_minor = ?, impressions = ?, clicks = ?, results_at = now()
+    `UPDATE boosts SET spend_minor = ?, impressions = ?, clicks = ?, reach = ?, sign_ups = ?,
+            meta_review = ?, results_at = now()
       WHERE tenant_id = ?::uuid AND id = ?::uuid`,
-    [r.spendMinor, r.impressions, r.clicks, tid(em), fromPublicId("boost", id)],
+    [
+      r.spendMinor,
+      r.impressions,
+      r.clicks,
+      r.reach,
+      r.signUps,
+      r.metaReview,
+      tid(em),
+      fromPublicId("boost", id),
+    ],
   );
+}
+
+// --- the picture's consent ---------------------------------------------------------------------------
+
+/**
+ * The photo-consent check of an advert's picture now: who is tagged (the strictest declaration of
+ * the media) and whether each one's consent covers advertising (`consentsFor`: people's photo
+ * answer, the Consent Centre's Photo yes and its Marketing yes; a failed read is a no). A picture
+ * that is gone answers `{ ok: false, gone: true }`; no picture is fine.
+ */
+export async function pictureConsent(
+  tenantId: string,
+  imageKey: string | null | undefined,
+): Promise<BoostPictureCheck & { gone: boolean }> {
+  if (!imageKey) return { ok: true, athletes: [], gone: false };
+  const orm = await getOrm();
+  const row = await withTenant(orm, { tenantID: tenantId }, (em) => boostPictureRow(em, imageKey));
+  if (!row) return { ok: false, athletes: [], gone: true };
+  const covered = await consentsFor(tenantId, row.declaration.athletes).catch(
+    () => new Map<string, boolean>(),
+  );
+  return { ...boostPictureCheck(row.declaration, (id) => covered.get(id) === true), gone: false };
 }
 
 /** The own-channel campaign made at approval (or why it could not be), on the boost (inside `withTenant`). */
@@ -471,7 +534,7 @@ export type LaunchOutcome =
        */
       stop: () => Promise<void>;
     }
-  | { ok: false; reason: "reconnect" | "meta_refused" | "stopped" };
+  | { ok: false; reason: "reconnect" | "meta_refused" | "stopped" | "picture" };
 
 /**
  * Make the boost's advert in the academy's ad account (the boost is `launching`). The start is
@@ -487,6 +550,19 @@ export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<La
   const accountId = use.connection.adAccountId;
   const pageId = use.connection.pageId;
   if (!accountId || !pageId) return { ok: false, reason: "reconnect" };
+  // The picture's consent once more, just before Meta is asked (a family may have taken it back
+  // since the approval's check), and a fresh signed link Meta copies the picture from.
+  let pictureUrl: string | null = null;
+  if (b.meta.imageKey) {
+    const check = await pictureConsent(tenantId, b.meta.imageKey);
+    if (!check.ok) return { ok: false, reason: "picture" };
+    const link = await boostPictureLink(tenantId, b.meta.imageKey, 1600).catch((e: unknown) => {
+      warn("boost picture link failed", { error: e instanceof Error ? e.name : "unknown" });
+      return null;
+    });
+    pictureUrl = link?.url ?? null;
+    if (!pictureUrl) return { ok: false, reason: "picture" };
+  }
   const now = Date.now();
   const startsAt = Date.parse(b.startsAt) > now ? b.startsAt : new Date(now).toISOString();
   try {
@@ -503,6 +579,7 @@ export async function launchOnMeta(tenantId: string, b: BoostRecord): Promise<La
         dailyBudgetMinor: b.meta.dailyBudgetMinor,
         startsAt,
         endsAt: b.endsAt,
+        pictureUrl,
       },
       (campaignId) => storeMetaCampaign(tenantId, b.id, accountId, campaignId),
       (switchOn) => goLiveIfStillLaunching(tenantId, b.id, accountId, switchOn),
@@ -603,13 +680,18 @@ export async function kickDispatch(tenantId: string): Promise<void> {
 
 // --- results and stopping ------------------------------------------------------------------------------
 
-/** Read Meta's counts for a boost and store them. Errors leave the stored counts as they were. */
+/**
+ * Read Meta's counts and its review of the ad for a boost and store them. Errors leave the stored
+ * figures as they were.
+ */
 export async function refreshResults(tenantId: string, b: BoostRecord): Promise<BoostRecord> {
   if (!b.meta || !b.metaCampaignId) return b;
   try {
     const { token, connection } = await metaTokenFor(tenantId, false);
     if (b.metaAdAccountId && connection.adAccountId !== b.metaAdAccountId) return b;
-    const r = await metaCampaignResults(token, b.metaCampaignId, b.meta.currency);
+    const counts = await metaCampaignResults(token, b.metaCampaignId, b.meta.currency);
+    const review = b.metaAdId ? await metaAdReview(token, b.metaAdId) : null;
+    const r: StoredResults = { ...counts, metaReview: review ?? b.metaReview };
     const orm = await getOrm();
     await withTenant(orm, { tenantID: tenantId }, (em) => storeResults(em, b.id, r));
     return { ...b, ...r, resultsAt: new Date().toISOString() };
@@ -749,9 +831,28 @@ export async function stopSpending(
 }
 
 /**
+ * Pause every advert whose picture shows this athlete (a family took back the photo consent the
+ * picture needs, or the athlete is no longer shown): a launch is failed, a running advert paused on
+ * Meta, best effort, and the row records why (`consent_withdrawn`). Returns how many were stopped.
+ */
+export async function stopBoostsShowing(tenantId: string, athleteId: string): Promise<number> {
+  const orm = await getOrm();
+  const live = await withTenant(orm, { tenantID: tenantId }, (em) => liveBoosts(em));
+  const showing = live.filter((b) => b.meta?.imageKey && boostMaySpend(b.state));
+  if (!showing.length) return 0;
+  const pictures = new Set(await picturesOf(tenantId, athleteId));
+  let stopped = 0;
+  for (const b of showing)
+    if (b.meta?.imageKey && pictures.has(b.meta.imageKey))
+      if (await stopOne(tenantId, b, "consent_withdrawn", null, null)) stopped++;
+  return stopped;
+}
+
+/**
  * The hourly check for one academy: a boost past its end date ends; a running advert pauses when
- * Boost or the connector is switched off or the add-on ended; an interrupted launch is stopped;
- * every running advert's counts are refreshed.
+ * Boost or the connector is switched off or the add-on ended; one whose picture's consent no longer
+ * covers advertising pauses; an interrupted launch is stopped; every running advert's counts and
+ * Meta's review are refreshed.
  */
 export async function syncTenantBoosts(tenantId: string, now = new Date()): Promise<void> {
   const orm = await getOrm();
@@ -761,6 +862,14 @@ export async function syncTenantBoosts(tenantId: string, now = new Date()): Prom
   const app = await hasAdsApp(tenantId);
   if (live.some((b) => b.meta && boostMaySpend(b.state)) && (!switchedOn || !app))
     await stopSpending(tenantId, switchedOn ? "add_on_ended" : "switched_off", null);
+  // An advert's picture whose consent no longer covers advertising stops at once (a lost event is
+  // caught here); it runs again only once every tagged athlete is covered again (resume re-checks).
+  const pictured = await withTenant(orm, { tenantID: tenantId }, (em) => liveBoosts(em));
+  for (const b of pictured)
+    if (b.meta?.imageKey && boostMaySpend(b.state)) {
+      const check = await pictureConsent(tenantId, b.meta.imageKey);
+      if (!check.ok) await stopOne(tenantId, b, "consent_withdrawn", null, null);
+    }
   const again = await withTenant(orm, { tenantID: tenantId }, (em) => liveBoosts(em));
   for (const b of again) {
     if (b.state === "launching" && now.getTime() - Date.parse(b.updatedAt) > LAUNCH_STUCK_MS) {

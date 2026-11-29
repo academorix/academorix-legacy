@@ -8,7 +8,14 @@ import { useT } from "@/lib/i18n";
 import { clsx } from "clsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { Field, type FieldValue, type FormField, type FormValues, validateField } from "../crud";
+import {
+  Field,
+  type FieldValue,
+  type FormField,
+  type FormValues,
+  useMediaQuery,
+  validateField,
+} from "../crud";
 import { ScopeNames } from "../tenancy/scope-picker";
 import {
   OverlayForm,
@@ -30,6 +37,7 @@ import {
 } from "../drawer";
 import { formatDate } from "../format";
 import { FormSkeleton } from "../ui";
+import { ViewSegment } from "../layout/view-segment";
 import { FieldHelp } from "../help/field-help";
 import { isPlanLimitFailure, isReadOnlyFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { fieldErrorsOf, mapFieldErrors } from "@/components/platform/errors";
@@ -89,6 +97,12 @@ export interface CreateFlowProps<V extends FlowValues, D> {
   pager?: RecordPagerSpec;
   /** The record being edited: a new record starts the form afresh in the same drawer. */
   recordKey?: string;
+  /**
+   * A live preview of the values as typed (ui.md 5g.5, "anything with a visible result"). A route
+   * drawer shows it as the pane beside the drawer from 1024 px; narrower, or in a focus sheet or a
+   * stacked drawer, a Preview segment above the step switches to it. Not on the Review step.
+   */
+  preview?: (values: V, data: D) => ReactNode;
 }
 
 // --- review formatting ---------------------------------------------------------------
@@ -149,7 +163,18 @@ function FlowBody<V extends FlowValues, D>({
   subtitle,
   owner,
   pager,
-}: CreateFlowProps<V, D> & { mode: FlowMode; data: D; owner: string | null }) {
+  preview,
+  previewInline,
+  onValues,
+}: CreateFlowProps<V, D> & {
+  mode: FlowMode;
+  data: D;
+  owner: string | null;
+  /** The preview is not in a pane beside the drawer: a segment above the step switches to it. */
+  previewInline: boolean;
+  /** The values as typed, for the pane beside the drawer (drawn by the overlay, outside this body). */
+  onValues?: (values: V) => void;
+}) {
   const pagerState = useRecordPager(pager);
   /** Set by "Save and next"; Save, Enter in a field and a failed save leave it false. */
   const andNext = useRef(false);
@@ -183,6 +208,9 @@ function FlowBody<V extends FlowValues, D>({
     return changed || draft.stepIndex > 0 ? { ...draft, values: merged } : null;
   });
   const [values, setValues] = useState<V>(() => restored?.values ?? initial);
+  useEffect(() => onValues?.(values), [onValues, values]);
+  // Below the pane's width: the step or its live preview, one at a time.
+  const [showing, setShowing] = useState<"step" | "preview">("step");
   const [intentKey, setIntentKey] = useState(() => restored?.key ?? newIdempotencyKey());
   const [showRestored, setShowRestored] = useState(Boolean(restored));
 
@@ -294,6 +322,8 @@ function FlowBody<V extends FlowValues, D>({
   const step = steps[index]!;
   const isReview = flow.review && index === steps.length - 1;
   const isLast = index === steps.length - 1;
+  const inlinePreview = preview && previewInline && !isReview ? preview : null;
+  const previewShown = inlinePreview !== null && showing === "preview";
   const fields = (step.fields?.(data, values) ?? []).filter(
     (f) => !f.hidden?.(values as FormValues),
   );
@@ -369,6 +399,7 @@ function FlowBody<V extends FlowValues, D>({
   };
 
   const advance = () => {
+    setShowing("step");
     setSubmitted((s) => new Set(s).add(index));
     // Every earlier step must still be valid (a later edit can invalidate one).
     for (let i = 0; i <= index; i++) {
@@ -514,55 +545,78 @@ function FlowBody<V extends FlowValues, D>({
           ) : null}
         </div>
 
-        <Form id={formId} isDirty={dirty && !finished} onSubmit={advance}>
-          {isReview ? (
-            <Review
-              data={data}
-              flow={flow}
-              steps={steps.slice(0, -1)}
-              values={values}
-              onEdit={goTo}
-            />
-          ) : (
-            <div className="space-y-5">
-              {fields.length ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {fields.map((f, i) => (
-                    <Fragment key={f.name}>
-                      {f.section && f.section !== fields[i - 1]?.section ? (
-                        <h4 className="type-label border-b border-separator pb-1 pt-2 text-muted sm:col-span-2">
-                          {f.section}
-                        </h4>
-                      ) : null}
-                      <div
-                        className={
-                          f.wide ||
-                          f.kind === "textarea" ||
-                          f.kind === "multiselect" ||
-                          (f.kind === "scope" && f.multiple)
-                            ? "sm:col-span-2"
-                            : undefined
-                        }
-                        data-field={f.name}
-                      >
-                        <Field
-                          error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
-                          field={f}
-                          value={(values[f.name] ?? null) as FieldValue}
-                          onBlur={() => setTouched((prev) => new Set(prev).add(f.name))}
-                          onChange={(v) =>
-                            set(f.name as keyof V & string, v as V[keyof V & string])
+        {inlinePreview ? (
+          <ViewSegment<"step" | "preview">
+            ariaLabel={t("console.drawer.preview")}
+            options={[
+              { id: "step", label: step.title },
+              { id: "preview", label: t("console.drawer.preview") },
+            ]}
+            size="sm"
+            value={showing}
+            onChange={setShowing}
+          />
+        ) : null}
+        {inlinePreview && previewShown ? (
+          <section
+            aria-label={t("console.drawer.preview")}
+            className="rounded-surface border border-separator"
+          >
+            {inlinePreview(values, data)}
+          </section>
+        ) : null}
+
+        <div hidden={previewShown}>
+          <Form id={formId} isDirty={dirty && !finished} onSubmit={advance}>
+            {isReview ? (
+              <Review
+                data={data}
+                flow={flow}
+                steps={steps.slice(0, -1)}
+                values={values}
+                onEdit={goTo}
+              />
+            ) : (
+              <div className="space-y-5">
+                {fields.length ? (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {fields.map((f, i) => (
+                      <Fragment key={f.name}>
+                        {f.section && f.section !== fields[i - 1]?.section ? (
+                          <h4 className="type-label border-b border-separator pb-1 pt-2 text-muted sm:col-span-2">
+                            {f.section}
+                          </h4>
+                        ) : null}
+                        <div
+                          className={
+                            f.wide ||
+                            f.kind === "textarea" ||
+                            f.kind === "multiselect" ||
+                            (f.kind === "scope" && f.multiple)
+                              ? "sm:col-span-2"
+                              : undefined
                           }
-                        />
-                      </div>
-                    </Fragment>
-                  ))}
-                </div>
-              ) : null}
-              {step.render?.({ values, data, set, errors, showErrors })}
-            </div>
-          )}
-        </Form>
+                          data-field={f.name}
+                        >
+                          <Field
+                            error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
+                            field={f}
+                            value={(values[f.name] ?? null) as FieldValue}
+                            onBlur={() => setTouched((prev) => new Set(prev).add(f.name))}
+                            onChange={(v) =>
+                              set(f.name as keyof V & string, v as V[keyof V & string])
+                            }
+                          />
+                        </div>
+                      </Fragment>
+                    ))}
+                  </div>
+                ) : null}
+                {step.render?.({ values, data, set, errors, showErrors })}
+              </div>
+            )}
+          </Form>
+        </div>
       </div>
     </ResourceDrawer>
   );
@@ -639,6 +693,16 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
   // Drafts belong to one academy × one user; wait for the session so the right one is read.
   const me = useMe();
   const owner = draftOwner(me.data?.activeTenantId, me.data?.user.id);
+  // The live preview: a pane beside a route drawer at the overlay's own width (1024 px and up);
+  // otherwise a segment inside the body. The body hands its values up for the pane.
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const paned =
+    Boolean(props.preview) && mode.kind === "route" && props.flow.tier === "drawer" && wide;
+  const [live, setLive] = useState<V | null>(null);
+  const pane =
+    paned && props.preview && live && props.data !== undefined
+      ? props.preview(live, props.data)
+      : undefined;
   const body =
     props.data === undefined || (me.isLoading && !me.data) ? (
       <FlowLoading title={props.flow.title} />
@@ -649,6 +713,8 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
         data={props.data}
         mode={mode}
         owner={owner}
+        previewInline={!paned}
+        onValues={paned ? setLive : undefined}
       />
     );
   if (mode.kind === "stacked")
@@ -670,6 +736,7 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
       ariaLabel={props.flow.title}
       kind={props.flow.id}
       prev={props.prev}
+      preview={pane}
       size={props.size ?? props.flow.size}
     >
       {body}

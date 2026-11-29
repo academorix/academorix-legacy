@@ -521,6 +521,8 @@ export const SERVICE_ERROR_CODES = [
   "marketing_boost_not_a_draft",
   "marketing_boost_not_found",
   "marketing_boost_not_waiting_for_approval",
+  "marketing_boost_picture_consent",
+  "marketing_boost_picture_missing",
   "marketing_boost_switched_off",
   "marketing_meta_ads_account_inactive",
   "marketing_meta_ads_account_in_use",

@@ -242,9 +242,27 @@ export namespace src {
     }
 
     /**
-     * Why a boost is paused: a member pressed Pause, or the server stopped spending on its own.
+     * Meta's review of the advert, from the ad's `effective_status` (null: Meta has not said).
      */
-    export type BoostPauseReason = "member" | "switched_off" | "add_on_ended" | "disconnected"
+    export type BoostMetaReview = "in_review" | "approved" | "not_approved"
+
+    /**
+     * Why a boost is paused: a member pressed Pause, or the server stopped spending on its own (a switch
+     * or the add-on ended, a disconnect, or a family took back the consent its picture needs).
+     */
+    export type BoostPauseReason = "member" | "switched_off" | "add_on_ended" | "disconnected" | "consent_withdrawn"
+
+    /**
+     * What a boost promotes (the flow's first step): the list's label and the words' starting point.
+     */
+    export type BoostPromote = "trial" | "event" | "open_day" | "post"
+
+    /**
+     * How a boost is shown in the console: one word with an icon (board BoostFlowP2), from its state
+     * and, for an advert, what Meta said in its review. Never colour alone; the console maps each to
+     * its icon and words.
+     */
+    export type BoostShownStatus = "draft" | "waiting_approval" | "sending" | "in_review" | "running" | "paused" | "finished" | "not_approved" | "stopped" | "cancelled"
 
     /**
      * The life of a boost. Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.

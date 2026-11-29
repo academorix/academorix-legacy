@@ -186,6 +186,11 @@ export namespace marketing {
         pausedAt: string | null
         endedAt: string | null
         /**
+         * The advert's picture and its photo-consent check now, or null without one.
+         */
+        picture: BoostPictureWire | null
+
+        /**
          * The server's answers for this caller and this boost.
          */
         canManage: boolean
@@ -194,6 +199,21 @@ export namespace marketing {
         id: string
         name: string
         state: src.BoostState
+        /**
+         * How the console shows it: one word with an icon (domain `boostShownStatus`).
+         */
+        shownStatus: src.BoostShownStatus
+
+        /**
+         * Meta's review of the advert; null until Meta says (or no advert).
+         */
+        metaReview: src.BoostMetaReview | null
+
+        /**
+         * What the advert promotes; null for own channels only or an older boost.
+         */
+        promote: src.BoostPromote | null
+
         startsAt: string
         endsAt: string
         onMeta: boolean
@@ -237,6 +257,16 @@ export namespace marketing {
     }
 
     export interface BoostMetaInput {
+        /**
+         * trial · event · open_day · post
+         */
+        promote?: string
+
+        /**
+         * A picture of the academy's media (`img_…`), or null / absent for none.
+         */
+        imageKey?: string | null
+
         headline: string
         primaryText: string
         link: string
@@ -248,6 +278,16 @@ export namespace marketing {
     }
 
     export interface BoostMetaWire {
+        /**
+         * What the advert promotes; null on a boost made before the flow asked.
+         */
+        promote: src.BoostPromote | null
+
+        /**
+         * The advert's picture (a key of the academy's media), or null.
+         */
+        imageKey: string | null
+
         headline: string
         primaryText: string
         link: string
@@ -292,6 +332,47 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    /**
+     * One athlete tagged in an advert's picture and whether their photo consent covers advertising.
+     */
+    export interface BoostPictureAthleteWire {
+        /**
+         * `ath_…`
+         */
+        id: string
+
+        /**
+         * The athlete's name, for the academy's staff (never on a public page, never sent to Meta).
+         */
+        name: string
+
+        covered: boolean
+    }
+
+    /**
+     * A picture of the academy's media as Boost's picture step shows it: who is in it, the check (`ok`:
+     * every tagged athlete is covered; a picture of nobody or staff passes) and a five-minute thumbnail
+     * link (null when the derived copy isn't ready).
+     */
+    export interface BoostPictureWire {
+        key: string
+        people: src.SiteImagePeople
+        ok: boolean
+        athletes: BoostPictureAthleteWire[]
+        url: string | null
+        /**
+         * True when the picture was removed from the media (a draft that used it must pick another).
+         */
+        gone: boolean
+    }
+
+    export interface BoostPicturesWire {
+        items: BoostPictureWire[]
+    }
+
+    /**
+     * Meta's figures for an advert, exactly as Meta reports them (nothing worked out by Academorix).
+     */
     export interface BoostResultsWire {
         /**
          * Integer minor units of the ad account's currency.
@@ -301,6 +382,16 @@ export namespace marketing {
         currency: string
         impressions: number
         clicks: number
+        /**
+         * The people Meta says saw the advert.
+         */
+        reach: number
+
+        /**
+         * The leads Meta reports for the advert; null while Meta reports none ("No figures yet").
+         */
+        signUps: number | null
+
         updatedAt: string | null
     }
 
@@ -308,6 +399,21 @@ export namespace marketing {
         id: string
         name: string
         state: src.BoostState
+        /**
+         * How the console shows it: one word with an icon (domain `boostShownStatus`).
+         */
+        shownStatus: src.BoostShownStatus
+
+        /**
+         * Meta's review of the advert; null until Meta says (or no advert).
+         */
+        metaReview: src.BoostMetaReview | null
+
+        /**
+         * What the advert promotes; null for own channels only or an older boost.
+         */
+        promote: src.BoostPromote | null
+
         startsAt: string
         endsAt: string
         onMeta: boolean
@@ -3114,6 +3220,7 @@ export namespace marketing {
             this.audiences = this.audiences.bind(this)
             this.automations = this.automations.bind(this)
             this.boost = this.boost.bind(this)
+            this.boostPictures = this.boostPictures.bind(this)
             this.boosts = this.boosts.bind(this)
             this.campaign = this.campaign.bind(this)
             this.campaignResults = this.campaignResults.bind(this)
@@ -3587,6 +3694,17 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/boosts/${encodeURIComponent(boostId)}`)
             return await resp.json() as BoostDetailWire
+        }
+
+        /**
+         * `GET /marketing/boost-pictures` — the academy's ready pictures for an advert, newest first, each
+         * with its photo-consent check now (who is tagged, whose consent covers advertising) and a
+         * five-minute thumbnail link. `marketing.view` and Boost switched on.
+         */
+        public async boostPictures(): Promise<BoostPicturesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/boost-pictures`)
+            return await resp.json() as BoostPicturesWire
         }
 
         /**
@@ -4189,7 +4307,8 @@ export namespace marketing {
 
         /**
          * `POST /marketing/meta-ads/disconnect` — stop using the academy's Meta ad account: every running
-         * advert is paused first, the grant is removed at Meta (best effort) and the token is purged. Never
+         * advert is paused first, the token is purged, anything a launch switched on meanwhile is paused
+         * with the token in hand, then the grant is removed at Meta (best effort). Never
          * gated by a switch, the add-on or the module: an academy can always stop. `marketing.manage`.
          */
         public async disconnectMetaAds(params: Idem): Promise<MetaAdsWire> {

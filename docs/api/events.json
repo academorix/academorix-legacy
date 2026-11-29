@@ -3,7 +3,7 @@
  "version": 1,
  "totals": {
   "topics": 133,
-  "subscriptions": 293,
+  "subscriptions": 295,
   "cronJobs": 128,
   "services": 49
  },
@@ -321,6 +321,11 @@
      "name": "development-athlete-facts",
      "service": "development",
      "source": "services/coaching/development/subscriptions.ts"
+    },
+    {
+     "name": "marketing-boost-athletes",
+     "service": "marketing",
+     "source": "services/comms/marketing/boost-consent.ts"
     },
     {
      "name": "marketing-site-image-athletes",
@@ -830,6 +835,11 @@
      "name": "development-consent-centre-photo",
      "service": "development",
      "source": "services/coaching/development/subscriptions.ts"
+    },
+    {
+     "name": "marketing-boost-consent",
+     "service": "marketing",
+     "source": "services/comms/marketing/boost-consent.ts"
     },
     {
      "name": "marketing-site-image-consent",

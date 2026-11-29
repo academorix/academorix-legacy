@@ -11,7 +11,10 @@
  *   - listing ad accounts and pages answers more fields than the connector asked for (a page
  *     access token, an owner), so the parsers' dropping is tested;
  *   - what Boost makes (campaign, ad set, creative, ad) is kept with the parameters sent, so a test
- *     can read the targeting and the budget Meta would have received.
+ *     can read the targeting, the budget and the picture link Meta would have received;
+ *   - the insights read answers spend, impressions, clicks, reach and an `actions` list (with a
+ *     `lead` row only when a test set sign-ups), and an ad's read answers its `effective_status`
+ *     (a test sets Meta's review with `setReview`).
  *
  * No real token, account or person: every value is an obvious fixture.
  */
@@ -48,7 +51,19 @@ export interface FakeMetaGraph {
   /** The next call whose path contains `match` answers this Graph error. */
   failNext(match: string, error: { code: number; message: string; status?: number }): void;
   /** Set the spend and counts the insights read answers for a campaign. */
-  setInsights(campaignId: string, v: { spend: string; impressions: string; clicks: string }): void;
+  setInsights(campaignId: string, v: FakeInsights): void;
+  /** Set the effective status an ad's read answers (Meta's review: PENDING_REVIEW, DISAPPROVED …). */
+  setReview(adId: string, effectiveStatus: string): void;
+}
+
+/** What the insights read answers for one campaign (Graph sends numbers as text). */
+export interface FakeInsights {
+  spend: string;
+  impressions: string;
+  clicks: string;
+  reach?: string;
+  /** The `lead` action's value; absent = Meta reports no leads (no `lead` row). */
+  leads?: string;
 }
 
 export const FAKE_AD_ACCOUNT_ID = "act_100200300400";
@@ -84,7 +99,8 @@ export function createFakeMetaGraph(): FakeMetaGraph {
   const codes = new Set<string>();
   const shortTokens = new Set<string>();
   const longTokens = new Set<string>();
-  const insights = new Map<string, { spend: string; impressions: string; clicks: string }>();
+  const insights = new Map<string, FakeInsights>();
+  const reviews = new Map<string, string>();
   const failures: { match: string; code: number; message: string; status?: number }[] = [];
   let seq = 0;
   const next = (prefix: string) => `${prefix}${++seq}`;
@@ -191,7 +207,18 @@ export function createFakeMetaGraph(): FakeMetaGraph {
     const ins = /^\/(\d+)\/insights$/.exec(path);
     if (ins && method === "GET") {
       const v = insights.get(ins[1] ?? "");
-      return json(200, { data: v ? [v] : [] });
+      if (!v) return json(200, { data: [] });
+      const row = {
+        spend: v.spend,
+        impressions: v.impressions,
+        clicks: v.clicks,
+        reach: v.reach ?? "0",
+        actions: [
+          { action_type: "link_click", value: v.clicks },
+          ...(v.leads === undefined ? [] : [{ action_type: "lead", value: v.leads }]),
+        ],
+      };
+      return json(200, { data: [row] });
     }
 
     const one = /^\/(\d+)$/.exec(path);
@@ -208,7 +235,7 @@ export function createFakeMetaGraph(): FakeMetaGraph {
         if (params.status) obj.status = params.status;
         return json(200, { success: true });
       }
-      return json(200, { id: obj.id, effective_status: obj.status });
+      return json(200, { id: obj.id, effective_status: reviews.get(obj.id) ?? obj.status });
     }
     return graphError(100, `Unsupported request ${method} ${path}`);
   }
@@ -231,6 +258,9 @@ export function createFakeMetaGraph(): FakeMetaGraph {
     },
     setInsights(campaignId, v) {
       insights.set(campaignId, v);
+    },
+    setReview(adId, effectiveStatus) {
+      reviews.set(adId, effectiveStatus);
     },
   };
 }

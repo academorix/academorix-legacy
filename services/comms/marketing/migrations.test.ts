@@ -168,6 +168,37 @@ describe("marketing migrations", () => {
     ).rejects.toThrow(/content_check|check constraint/);
   });
 
+  it("a boost keeps Meta's counts and review in range (migration 54)", async () => {
+    const orm = await getOrm();
+    const tenant = newPublicId("tenant");
+    const t = fromPublicId("tenant", tenant);
+    const insert = (extra: string, values: string) =>
+      withTenant(orm, { tenantID: tenant }, (em) =>
+        em.execute(
+          `INSERT INTO boosts (tenant_id, id, name, state, starts_at, ends_at, meta, created_by,
+             created_at, updated_at${extra})
+           VALUES (?::uuid, ?::uuid, 'Open day', 'draft', now(), now() + interval '1 day',
+             '{"headline":"Open day"}'::jsonb, ?::uuid, now(), now()${values})`,
+          [t, randomUUID(), randomUUID()],
+        ),
+      );
+    // The defaults: no reach yet, sign-ups not reported, no review.
+    await insert("", "");
+    const [row] = await withTenant(orm, { tenantID: tenant }, (em) =>
+      em.execute<{ reach: string; sign_ups: string | null; meta_review: string | null }[]>(
+        `SELECT reach::text AS reach, sign_ups::text AS sign_ups, meta_review FROM boosts`,
+      ),
+    );
+    expect(row).toEqual({ reach: "0", sign_ups: null, meta_review: null });
+    await expect(insert(", meta_review", ", 'maybe'")).rejects.toThrow(/boosts_meta_review_check/);
+    await expect(insert(", reach", ", -1")).rejects.toThrow(/boosts_reach_check/);
+    await expect(insert(", sign_ups", ", -1")).rejects.toThrow(/boosts_reach_check/);
+    await expect(insert(", pause_reason", ", 'bored'")).rejects.toThrow(
+      /boosts_pause_reason_check/,
+    );
+    await insert(", pause_reason, meta_review", ", 'consent_withdrawn', 'not_approved'");
+  });
+
   it("a form request that is not pending cannot hold the family's details (F7)", async () => {
     const orm = await getOrm();
     const tenant = newPublicId("tenant");

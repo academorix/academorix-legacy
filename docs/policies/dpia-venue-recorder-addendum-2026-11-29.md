@@ -26,8 +26,8 @@ equipment room. It:
 6. forgets everything once it is unpaired: its first request after that is refused, and it deletes every file in
    its buffer and its pairing, then shows the Pair screen again (section 5, T5).
 
-Later (not in this build): a live feed over SRT (ACA-2833's coach live view), and serving the local buffer to
-the replay desk (ACA-2828).
+Later: the coach live view (ACA-2833, section 7 below; the server, contract and gates are built, the box's own live
+serving is not yet), and serving the local buffer to the replay desk (ACA-2828).
 
 ## 2. Data
 
@@ -95,3 +95,32 @@ With the controls above the residual risk is **low to medium**, the same as matc
 encrypted, 30 days, revocable). **Decision:** proceed behind the switches, off in production; the field test with
 the owner's test kit (two ONVIF and RTSP cameras and one mini PC) is an owner step before any academy switch is
 turned on.
+
+## 7. The coach live view (ACA-2833, Cameras 4; ADR 0081)
+
+Written 29 Nov 2026 with the server build. It applies parent DPIA section 9 ("Live view: coaches only, inside the
+academy app. Never families, never public. A live link shows where children are right now, so it is never sent by
+message or push") to the venue's cameras.
+
+| Question | Answer |
+| --- | --- |
+| Who can watch | A coach or head coach of the team whose session runs in the camera's space (`cameras.live.view`, restricted: never reached by `"*"`, so an owner or admin needs a coach grant on that team). Guardians, athletes, viewers and anyone without a session are told the camera does not exist |
+| When | Only while that session is armed: recording switched on and the consent gate arming now (section 4). A view is a two-minute grant the app renews every minute and the server decides again each time: a child without a filming consent checking in, a withdrawal, the end of the session or a switch going off ends every view within a minute |
+| Switches | `venue.cameras.available`, `venue.cameras` and `venue.cameras.liveView` (the academy's live view switch), all off in every environment and in no all-on list |
+| How, at the venue | From the recorder over the venue's network: the recorder announces a private (`https://`, private address or `.local`) address, never a public one; the coach's app gets a one-time ticket (one connection, one minute) that the recorder checks with the server before serving; the recorder's poll lists the open views so it cuts the rest |
+| How, away from the venue | WebRTC playback (WHEP) from the streaming provider; the recorder feeds it over SRT or RTMPS only while a remote view is open; WHIP is never used (ADR 0034 section 7, CD-21). No real provider plays an SRT input over WHEP today (Cloudflare Stream does not), so in staging and production the remote way is not offered until the CTO and owner choose one (ADR 0081) |
+| What is stored | `camera_live_views` (camera, session, the coach's user id, the way, times, a SHA-256 of the ticket) and `camera_live_inputs` (a provider reference per camera), both under RLS. No picture, frame, name, check-in or consent answer. The provider's ingest address goes to the recorder only and is never stored, logged or audited |
+| Audit | `camera.live_view_opened` and `camera.live_view_ended`: ids, the way and the reason word; never a name |
+| Families | Unchanged: they watch community live streams over signed HLS and never see a live view entry |
+
+| # | Threat | Control | Test |
+| --- | --- | --- | --- |
+| L1 | A family member or the public watches children live | Restricted permission on coaches' own teams; no unauthenticated way to open a view; the venue address must be private; tickets are one-time and short | `services/academy/facilities/live-view.test.ts` "who may watch" (guardian, athlete, owner without a coach grant, another team's coach: not_found; no session: unauthenticated); domain `facilities/live-view.test.ts` "venue addresses" |
+| L2 | A child without consent is shown live | The view opens and renews only while the gate arms; holds end it at the next renewal; the recorder's poll drops ended views | `live-view.test.ts` "consent gate" (an athlete without consent checks in: the renewal is refused and the view ends; the recorder's poll no longer lists it) |
+| L3 | A live link is forwarded | No link is ever sent by message or push; a ticket opens one connection in one minute and is checked with the server; a provider playback address expires with the grant | `live-view.test.ts` "a ticket opens one connection" |
+| L4 | WHIP ingest (not recorded, WebRTC only) | `isLiveViewIngest` refuses it; a provider feed in another protocol is dropped, never sent to the recorder | domain `live-view.test.ts` "ingest"; `live-view.test.ts` "no WHIP ingest" |
+| L5 | A recorder of one academy checks another academy's ticket | The ticket is looked up under the recorder's own academy (RLS) and must name one of that recorder's cameras | `live-view.test.ts` "another academy's recorder can't use the ticket" |
+
+Residual risk: **low to medium**, as for recording. Not built yet: the recorder's own live serving on the venue
+network (a WebRTC server bound to the venue interface, its TLS name, the SRT feed); it changes T4 (a listener on the
+venue network only, behind the ticket check) and gets its own row here when it lands.

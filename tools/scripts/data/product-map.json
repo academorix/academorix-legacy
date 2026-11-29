@@ -2078,7 +2078,7 @@
    "files": 29,
    "source": 18,
    "tests": 7,
-   "lines": 2176,
+   "lines": 2194,
    "database": "wallet",
    "tables": [
     "wallet_passes"
@@ -2233,7 +2233,7 @@
     "files": 6829,
     "source": 3431,
     "tests": 1241,
-    "lines": 982914
+    "lines": 982932
    },
    "care": {
     "files": 444,
@@ -2463,7 +2463,7 @@
     "files": 12744,
     "source": 6643,
     "tests": 2358,
-    "lines": 1807106
+    "lines": 1807124
    },
    "os:verification": {
     "files": 52,

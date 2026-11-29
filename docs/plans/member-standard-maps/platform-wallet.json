@@ -17,11 +17,6 @@
   ],
   "moves": [
     {
-      "from": "domain.ts",
-      "to": "src/modules/wallet/functions/domain.function.ts",
-      "purpose": "Pure wallet-pass logic: the QR token and its hash, the Apple pass.json, manifest and .pkpass zip container, and the Google Wallet generic object, with no I/O and no secrets."
-    },
-    {
       "from": "apple.ts",
       "to": "src/modules/wallet/drivers/apple-wallet.driver.ts",
       "purpose": "Builds a signed .pkpass by signing the pass manifest with the Pass Type ID certificate (detached PKCS#7) and zipping the files."
@@ -86,7 +81,8 @@
     "resolve.ts",
     "node-forge.d.ts",
     "migrations/1_wallet.up.sql",
-    "migrations/2_own_passes.up.sql"
+    "migrations/2_own_passes.up.sql",
+    "domain.ts"
   ],
   "stubs": [],
   "refreshed": {
@@ -98,5 +94,10 @@
       "own-passes-domain.test.ts -> src/__tests__/own-passes-domain.test.ts",
       "own-passes.test.ts -> src/__tests__/own-passes.test.ts"
     ]
+  },
+  "keptAtRootForTheClient": ["domain.ts"],
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
   }
 }

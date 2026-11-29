@@ -1,7 +1,12 @@
+// Academorix file contract:
+// Purpose: Builds the Add to Google Wallet link as a savetopay JWT signed by the issuer's service account.
+// Boundary: what google-wallet.driver declares and nothing the rest of the wallet module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { importPKCS8, SignJWT } from "jose";
 
-import { googleSavePayload, type PassFace } from "./domain";
-import type { GoogleWalletConfig } from "./secrets";
+import { googleSavePayload, type PassFace } from "../../../../domain";
+import type { GoogleWalletConfig } from "../services/secrets.service";
 
 /** The "Add to Google Wallet" link: a `savetopay` JWT signed by the issuer's service account. */
 export async function googleSaveUrl(face: PassFace, cfg: GoogleWalletConfig): Promise<string> {

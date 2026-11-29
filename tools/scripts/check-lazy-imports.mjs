@@ -24,7 +24,8 @@ export const HEAVY = {
   ai: 'lazyRequire<typeof import("ai")>("ai") as in services/platform/ai/engine.ts',
   "@ai-sdk/amazon-bedrock": "lazyRequire as in services/platform/ai/engine.ts",
   "@ai-sdk/anthropic": "lazyRequire as in services/platform/ai/engine.ts",
-  "node-forge": "lazyRequire as in services/platform/wallet/apple.ts",
+  "node-forge":
+    "lazyRequire as in services/platform/wallet/src/modules/wallet/drivers/apple-wallet.driver.ts",
   "@node-saml/node-saml": "lazyRequire as in services/platform/identity/sso.ts",
   qrcode: "lazyRequire as in services/money/commerce/pdf/invoice-document.tsx",
   jsonwebtoken:

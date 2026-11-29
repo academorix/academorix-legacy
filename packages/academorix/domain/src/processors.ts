@@ -401,7 +401,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "Academorix makes the pass file itself; no call to an Apple server stores the name.",
-    evidence: "services/platform/wallet/apple.ts",
+    evidence: "services/platform/wallet/src/modules/wallet/drivers/apple-wallet.driver.ts",
   }),
   E({
     key: "googleWallet",
@@ -415,7 +415,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Off for UAE academies: Google would store member names abroad (owner, 12 Nov).",
-    evidence: "services/platform/wallet/google.ts",
+    evidence: "services/platform/wallet/src/modules/wallet/drivers/google-wallet.driver.ts",
     regionKey: "googleWallet",
   }),
   E({

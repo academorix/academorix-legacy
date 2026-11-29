@@ -4,7 +4,7 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2143,
-  "sourceLines": 443594,
+  "sourceLines": 443612,
   "testFiles": 1255,
   "testLines": 281332,
   "endpoints": 2480
@@ -1592,7 +1592,7 @@
    }
   },
   "wallet": {
-   "sourceLines": 1098,
+   "sourceLines": 1116,
    "testLines": 1017,
    "casts": {
     "asAny": 0,

@@ -20027,6 +20027,8 @@
   "ops.tenants.title": "آکادمی‌ها",
   "setting.ai.academy.features": "قابلیت‌های هوش مصنوعی آکادمی",
   "setting.ai.academy.features.description": "بخش‌هایی از هوش مصنوعی Academorix که برای همه‌ی اعضای این آکادمی روشن است.",
+  "setting.ai.tools.generated.on": "ابزارهای هوش مصنوعی ساخته‌شده",
+  "setting.ai.tools.generated.on.description": "کارهایی از فهرست آکادمی شما که هوش مصنوعی Academorix می‌تواند برای اعضایتان انجام دهد. هر کدام تا وقتی روشنش نکنید خاموش می‌ماند و هر تغییری همچنان منتظر تأیید خود آن شخص است.",
   "setting.ai.credits.memberCap": "اعتبار هوش مصنوعی هر عضو در ماه",
   "setting.ai.credits.memberCap.description": "هر عضو در یک ماه تقویمی چند اعتبار هوش مصنوعی می‌تواند مصرف کند، یا 0 برای بدون محدودیت عضو. برای یک عضو می‌توانید عددی متفاوت تعیین کنید. اعتبارهای خریداری‌شده هرگز آن را بالا نمی‌برند.",
   "setting.ai.academyKey.anthropic": "کلید API اختصاصی Claude",

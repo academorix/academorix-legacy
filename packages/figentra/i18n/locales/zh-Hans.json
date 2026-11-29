@@ -6509,5 +6509,7 @@
   "error.code.session_locked": "此会话已锁定。请解锁后继续。",
   "console.shortcuts.hint.lock": "锁定所有控制台标签页。您仍保持登录；使用通行密钥或验证码解锁。",
   "settings.item.website-visibility": "网站可见性",
-  "settings.item.website-visibility.description": "即将上线、密码、开放或维护。"
+  "settings.item.website-visibility.description": "即将上线、密码、开放或维护。",
+  "setting.ai.tools.generated.on": "生成的 AI 工具",
+  "setting.ai.tools.generated.on.description": "Academorix AI 可以为你的成员使用的、来自学院目录的操作。每项在你开启前都保持关闭，任何更改仍须等待本人批准。"
 }

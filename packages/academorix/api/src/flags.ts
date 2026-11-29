@@ -1263,6 +1263,17 @@ export const CAPABILITY_FLAGS = {
    * Production waits for the switch-on gates. Read on every use: off = every staff scope stops.
    */
   "ai.connectors.staff": offEverywhere("Academorix AI: staff connect outside assistants", true),
+  /**
+   * Generated AI tools (ACA-2721, services/insights/assistant/agent/tools/generated.ts): the
+   * catalogue actions the safety lines allow (L0-L1 reads, L2 acts behind the person's approval),
+   * each with an output allow-list and an eval case. With this flag on an academy still offers none
+   * until its owner or admin switches each tool on (tenant setting `ai.tools.generated.on`, empty
+   * by default). Off in every environment and out of every all-on list; staging turns it on for the
+   * demo academy only (a tenant override). Production waits for the switch-on gates (Oryx live,
+   * legal v1.0.2, the role-gate fixes, the privacy sign-off). Read on every use: off = no generated
+   * tool is offered or runs anywhere (threat model R-6).
+   */
+  "ai.tools.generated": offEverywhere("Academorix AI: tools generated from the catalogue", true),
   /** Persona additions (§2, phase 4 column): one switch per persona. */
   "ai.personas.coach": onFromLaunch("Academorix AI: coach additions (phase 4)", true),
   "ai.personas.family": onFromLaunch("Academorix AI: family additions (phase 4)", true),

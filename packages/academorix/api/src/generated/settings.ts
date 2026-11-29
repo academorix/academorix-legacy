@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1c7p5dx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "10xhe28";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -25,6 +25,7 @@ export type SettingKey =
   | "ai.preferences.length"
   | "ai.preferences.tone"
   | "ai.provider"
+  | "ai.tools.generated.on"
   | "ai.video.ask.outsideUs"
   | "ai.video.ask.outsideUs.wordingAccepted"
   | "appearance.appIcon"
@@ -442,6 +443,7 @@ export interface SettingValues {
   "ai.preferences.length": "short" | "detailed";
   "ai.preferences.tone": "friendly" | "formal";
   "ai.provider": "default" | "anthropic" | "bedrock";
+  "ai.tools.generated.on": unknown;
   "ai.video.ask.outsideUs": boolean;
   "ai.video.ask.outsideUs.wordingAccepted": string;
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
@@ -1342,6 +1344,25 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.aiProvider.bedrock"
       }
     ]
+  }),
+  "ai.tools.generated.on": /* @__PURE__ */ formMeta("ai.tools.generated.on", {
+    "module": "assistant",
+    "type": "json",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "tools",
+      "generated",
+      "actions",
+      "assistant"
+    ],
+    "page": "assistant",
+    "group": "academy",
+    "order": 10,
+    "customPage": "sidekick"
   }),
   "ai.video.ask.outsideUs": /* @__PURE__ */ formMeta("ai.video.ask.outsideUs", {
     "module": "ai",
@@ -10256,6 +10277,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.preferences.tone.description",
   "setting.ai.provider",
   "setting.ai.provider.description",
+  "setting.ai.tools.generated.on",
+  "setting.ai.tools.generated.on.description",
   "setting.ai.video.ask.outsideUs",
   "setting.ai.video.ask.outsideUs.description",
   "setting.ai.video.ask.outsideUs.wordingAccepted",

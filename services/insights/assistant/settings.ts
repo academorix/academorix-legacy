@@ -34,6 +34,12 @@ import { defineSettings } from "@academorix/settings";
  *
  *   ai.academy.features      the academy's AI ceiling: chat & page drafts, family billing help,
  *                            Studio drafts, scheduled briefs, web search, UI tools, guides (§14)
+ *   ai.tools.generated.on   the generated AI tools the academy switched on (ACA-2721): tool names
+ *                            from agent/tools/generated-table.ts, empty by default, so every
+ *                            generated tool stays off per academy until an owner or admin turns
+ *                            it on; read per use while `ai.tools.generated` is on. A name that is
+ *                            not a generated tool switches nothing on; a stored value that fails
+ *                            the validator reads as empty (fail closed).
  *   stories.autoPublishScoreCards   auto stories (plan ai-full-scope §17, read by
  *                            stories/generator.ts): a score card with no child in it (no tag, no
  *                            photo, no name) posts to the team's community stories without waiting
@@ -62,6 +68,36 @@ export const PREFERENCE_KEYS = {
 
 /** The academy's AI ceiling (tenant scope). */
 export const ACADEMY_FEATURES_KEY = "ai.academy.features";
+
+/** The generated AI tools the academy switched on (tenant scope, ACA-2721). */
+export const GENERATED_TOOLS_ON_KEY = "ai.tools.generated.on";
+/** At most this many names (well above the generated table's size). */
+export const GENERATED_TOOLS_ON_MAX = 1000;
+const GENERATED_TOOL_NAME = /^[a-z][a-z0-9_]{0,95}$/;
+
+/** `ai.tools.generated.on`: a list of distinct tool names (lower case, digits, underscores). */
+export function generatedToolsOnError(v: unknown): string | null {
+  if (!Array.isArray(v)) return "ai.tools.generated.on is a list of tool names";
+  if (v.length > GENERATED_TOOLS_ON_MAX)
+    return `ai.tools.generated.on holds at most ${GENERATED_TOOLS_ON_MAX} tool names`;
+  const seen = new Set<string>();
+  for (const name of v) {
+    if (typeof name !== "string" || !GENERATED_TOOL_NAME.test(name))
+      return "ai.tools.generated.on holds tool names (lower case, digits and underscores)";
+    if (seen.has(name)) return `ai.tools.generated.on names ${name} twice`;
+    seen.add(name);
+  }
+  return null;
+}
+
+/**
+ * The tool names switched on, from a stored `ai.tools.generated.on`. A value the validator refuses
+ * (a hand edit, an old shape) reads as none switched on, never as all.
+ */
+export function parseGeneratedToolsOn(v: unknown): ReadonlySet<string> {
+  if (generatedToolsOnError(v) !== null || !Array.isArray(v)) return new Set();
+  return new Set(v.filter((n): n is string => typeof n === "string"));
+}
 
 const oneOf =
   (allowed: readonly string[], what: string) =>
@@ -235,6 +271,24 @@ export default defineSettings("assistant", {
     },
     keywords: ["ai", "academy", "features", "web search", "studio", "briefs"],
     order: 8,
+    ui: { customPage: "sidekick" },
+  },
+  [GENERATED_TOOLS_ON_KEY]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "academy",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "json",
+    default: [],
+    validate: generatedToolsOnError,
+    i18n: {
+      label: "setting.ai.tools.generated.on",
+      description: "setting.ai.tools.generated.on.description",
+    },
+    keywords: ["ai", "tools", "generated", "actions", "assistant"],
+    order: 10,
     ui: { customPage: "sidekick" },
   },
   "stories.autoPublishScoreCards": {

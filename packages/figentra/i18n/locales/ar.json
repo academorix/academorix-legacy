@@ -23326,6 +23326,8 @@
   "scope.team.other": "فرق",
   "setting.ai.academy.features": "ميزات الذكاء الاصطناعي في الأكاديمية",
   "setting.ai.academy.features.description": "مجالات Academorix AI المفعّلة للجميع في هذه الأكاديمية.",
+  "setting.ai.tools.generated.on": "أدوات الذكاء الاصطناعي المُولَّدة",
+  "setting.ai.tools.generated.on.description": "إجراءات من كتالوج أكاديميتك يمكن لذكاء Academorix الاصطناعي استخدامها لأعضائك. تبقى كل أداة متوقفة حتى تشغّلها، وأي تغيير ينتظر دائمًا موافقة الشخص نفسه.",
   "setting.ai.credits.memberCap": "أرصدة الذكاء الاصطناعي لكل عضو شهريًا",
   "setting.ai.credits.memberCap.description": "عدد أرصدة الذكاء الاصطناعي التي يمكن لكل عضو استخدامها في الشهر، أو 0 بلا حد للعضو. يمكنك تحديد عدد مختلف لعضو واحد. الأرصدة المشتراة لا ترفع هذا الحد.",
   "setting.ai.academyKey.anthropic": "مفتاح Claude API الخاص بأكاديميتك",

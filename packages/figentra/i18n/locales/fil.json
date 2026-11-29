@@ -20027,6 +20027,8 @@
   "ops.tenants.title": "Mga akademya",
   "setting.ai.academy.features": "Mga feature ng AI ng akademya",
   "setting.ai.academy.features.description": "Mga bahagi ng Academorix AI na naka-on para sa lahat sa akademyang ito.",
+  "setting.ai.tools.generated.on": "Mga ginawang AI tool",
+  "setting.ai.tools.generated.on.description": "Mga aksyon mula sa katalogo ng iyong akademya na magagamit ng Academorix AI para sa iyong mga miyembro. Naka-off ang bawat isa hangga't hindi mo ito binubuksan, at hinihintay pa rin ng anumang pagbabago ang sariling pag-apruba ng tao.",
   "setting.ai.credits.memberCap": "Buwanang AI credit kada miyembro",
   "setting.ai.credits.memberCap.description": "Ilang AI credit ang puwedeng gamitin ng bawat miyembro sa isang kalendaryong buwan, o 0 kung walang limitasyon sa miyembro. Puwede kang magtakda ng ibang bilang para sa isang miyembro. Hindi ito tinataasan ng mga biniling credit.",
   "setting.ai.academyKey.anthropic": "Sariling Claude API key",

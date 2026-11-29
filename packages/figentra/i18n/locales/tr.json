@@ -20031,6 +20031,8 @@
   "ops.tenants.title": "Akademiler",
   "setting.ai.academy.features": "Akademi AI özellikleri",
   "setting.ai.academy.features.description": "Bu akademideki herkes için açılan Academorix AI alanları.",
+  "setting.ai.tools.generated.on": "Oluşturulan yapay zekâ araçları",
+  "setting.ai.tools.generated.on.description": "Academorix AI'ın üyeleriniz için kullanabileceği, akademinizin kataloğundaki işlemler. Siz açana kadar her biri kapalı kalır ve her değişiklik yine kişinin kendi onayını bekler.",
   "setting.ai.credits.memberCap": "Üye başına aylık AI kredisi",
   "setting.ai.credits.memberCap.description": "Her üyenin bir takvim ayında kullanabileceği AI kredisi sayısı; üye sınırı istemiyorsanız 0. Tek bir üye için farklı bir sayı belirleyebilirsiniz. Satın alınan krediler bu sınırı asla yükseltmez.",
   "setting.ai.academyKey.anthropic": "Kendi Claude API anahtarınız",

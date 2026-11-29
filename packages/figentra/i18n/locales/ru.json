@@ -23326,6 +23326,8 @@
   "scope.team.other": "Команды",
   "setting.ai.academy.features": "Функции ИИ академии",
   "setting.ai.academy.features.description": "Разделы Academorix AI, включённые для всех в этой академии.",
+  "setting.ai.tools.generated.on": "Сгенерированные инструменты ИИ",
+  "setting.ai.tools.generated.on.description": "Действия из каталога вашей академии, которые Academorix AI может выполнять для ваших участников. Каждое выключено, пока вы его не включите, а любое изменение по-прежнему ждёт одобрения самого человека.",
   "setting.ai.credits.memberCap": "ИИ-кредиты на участника в месяц",
   "setting.ai.credits.memberCap.description": "Сколько ИИ-кредитов каждый участник может использовать за календарный месяц, или 0 — без лимита. Для одного участника можно задать другое число. Купленные кредиты этот лимит не увеличивают.",
   "setting.ai.academyKey.anthropic": "Собственный ключ Claude API",

@@ -25923,6 +25923,8 @@
   "scope.team.other": "Équipes",
   "setting.ai.academy.features": "Fonctions d’IA de l’académie",
   "setting.ai.academy.features.description": "Domaines de l’IA Academorix activés pour tous les membres de cette académie.",
+  "setting.ai.tools.generated.on": "Outils d'IA générés",
+  "setting.ai.tools.generated.on.description": "Les actions du catalogue de votre académie qu'Academorix AI peut utiliser pour vos membres. Chacune reste désactivée tant que vous ne l'activez pas, et toute modification attend toujours l'accord de la personne elle-même.",
   "setting.ai.credits.memberCap": "Crédits d’IA par membre et par mois",
   "setting.ai.credits.memberCap.description": "Nombre de crédits d’IA que chaque membre peut utiliser par mois civil, ou 0 pour ne fixer aucune limite par membre. Vous pouvez fixer un autre nombre pour un membre. Les crédits achetés ne le relèvent jamais.",
   "setting.ai.academyKey.anthropic": "Votre propre clé API Claude",

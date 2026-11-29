@@ -468,6 +468,18 @@ describe("AI capability flags (plan 2026-11-11)", () => {
   });
 });
 
+describe("generated AI tools (ACA-2721)", () => {
+  it("are off in every environment; only an operator or one academy (the staging demo) turns them on", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect([env, defaultFlags(env)["ai.tools.generated"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "user", true)).toBe(
+      "not_overridable",
+    );
+  });
+});
+
 describe("sign-up region picker (ADR 0046 Phase 0)", () => {
   it("is off everywhere and only a platform operator can turn it on", () => {
     for (const env of ["development", "staging", "production"] as const)

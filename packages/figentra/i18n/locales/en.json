@@ -23326,6 +23326,8 @@
   "scope.team.other": "Teams",
   "setting.ai.academy.features": "Academy AI features",
   "setting.ai.academy.features.description": "Areas of Academorix AI switched on for everyone in this academy.",
+  "setting.ai.tools.generated.on": "Generated AI tools",
+  "setting.ai.tools.generated.on.description": "Actions from your academy's catalogue that Academorix AI may use for your members. Each one stays off until you switch it on, and any change still waits for the person's own approval.",
   "setting.ai.credits.memberCap": "AI credits per member each month",
   "setting.ai.credits.memberCap.description": "How many AI credits each member may use in a calendar month, or 0 for no member limit. You can set a different number for one member. Purchased credits never raise it.",
   "setting.ai.academyKey.anthropic": "Your own Claude API key",

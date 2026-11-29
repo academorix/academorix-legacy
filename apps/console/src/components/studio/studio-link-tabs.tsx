@@ -1,5 +1,7 @@
 import { Tabs } from "@heroui/react";
-import { createElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
+
+import { LinkTabAnchor } from "@/components/platform/link-tab-anchor";
 
 /*
  * Tabs used as links (ui.md "Tabs or segments", 5g.3): HeroUI Tabs whose every tab is an anchor
@@ -7,7 +9,8 @@ import { createElement, type ReactNode } from "react";
  * `aria-current="page"` as well as selected. Activation is manual: the arrow keys only move focus
  * along the tabs, and Enter / Space (or a press) follows the link, so arrowing never leaves the page.
  * The tab element is React Aria's own (an anchor because the tab has an `href`, with every state on
- * it); the render override only adds `aria-current`, which React Aria's tab does not pass through.
+ * it); the render override draws it through `LinkTabAnchor`, which only adds `aria-current`, the one
+ * prop React Aria's tab does not pass through.
  */
 export interface LinkTab<T extends string> {
   id: T;
@@ -38,10 +41,7 @@ export function StudioLinkTabs<T extends string>({
               id={tab.id}
               render={(props) =>
                 "href" in props ? (
-                  createElement("a", {
-                    ...props,
-                    "aria-current": tab.id === current ? "page" : undefined,
-                  })
+                  <LinkTabAnchor {...props} isCurrent={tab.id === current} />
                 ) : (
                   <div {...props} />
                 )

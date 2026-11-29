@@ -2696,7 +2696,10 @@ neighbouring bands never share a layout. These four are offered to any landing p
 - **Breadcrumbs.** **MUST** From 1024 px, built from the nav registry (`nav.ts`) by `Breadcrumbs`; a page adds its
   record crumb through `usePageCrumb`. Never a hand-built trail. Phones show the title only.
 - **Current place.** **MUST** The current page, tab or step carries `aria-current` and a visible mark (the lean
-  tick or the accent tint with the strong weight), never colour alone.
+  tick or the accent tint with the strong weight), never colour alone. A link tab (HeroUI `Tabs.Tab` with an
+  `href`, whose anchor React Aria draws without `aria-current`) renders that anchor through `LinkTabAnchor`
+  (console `components/platform/link-tab-anchor.tsx`), which adds only `aria-current`; check-pressables lists
+  it as a React Aria render target, and nowhere else writes the anchor by hand.
 - **Tabs and segments.** 5e "Tabs or segments". **MUST** Page tabs sync the address (`?tab=`) and scroll sideways
   on a phone.
 - **Back.** Sub-pages use `SubPageHeader` (section 5 "Sub-pages"); a drawer shows Back only when stacked; mobile

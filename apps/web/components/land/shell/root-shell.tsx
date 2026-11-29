@@ -3,11 +3,12 @@ import type { ReactNode } from "react";
 import { Providers } from "@/app/providers";
 import { HelpChat } from "@/components/land/help-chat";
 import { DraftTools } from "@/components/sanity/draft-tools";
-import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
+import { LOCALE_META, localePath, type Locale } from "@/lib/i18n/locale";
 import { getLibrary, getNavigation, getSiteSettings } from "@/lib/marketing/content";
 import { organizationId, websiteLd } from "@/lib/marketing/ld";
+import { SEARCH_PATH } from "@/lib/marketing/search";
 import { organizationLd, pricingCountries } from "@/lib/marketing/seo";
-import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
+import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/marketing/site";
 import { manifestPath } from "@/lib/marketing/web-app";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
@@ -159,6 +160,8 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                     url: SITE_URL,
                     inLanguage: LOCALE_META[locale].htmlLang,
                     publisherId: organizationId(SITE_URL),
+                    // ACA-2482: the website's search page in this language (`/search?q=`).
+                    searchUrl: absoluteUrl(localePath(SEARCH_PATH, locale)),
                   })}
                 />
                 <DraftTools editing={Boolean(editing)} />

@@ -2309,6 +2309,11 @@ export namespace marketing {
         languages: src.SiteLanguageReadiness[]
     }
 
+    /**
+     * What `GET /sites/search` answers: the matching pages, the language read, the total.
+     */
+    export type SiteSearchWire = src.SiteSearchResult
+
     export interface SiteShareImageWire {
         /**
          * The image's public https address (its EXIF-free 1024 px copy in the brand-assets bucket) for
@@ -2559,15 +2564,6 @@ export namespace marketing {
     }
 
     export interface StartRequest {
-        platform: string
-        shop: string
-        /**
-         * A path on the shop for "Back to your site" (optional).
-         */
-        returnPath?: string
-    }
-
-    export interface StartRequest {
         workerToken?: string
         forwardedFor?: string
         /**
@@ -2607,6 +2603,15 @@ export namespace marketing {
          * Set by the Worker when the form runs in a widget frame.
          */
         embed?: src.SiteFormEmbed | null
+    }
+
+    export interface StartRequest {
+        platform: string
+        shop: string
+        /**
+         * A path on the shop for "Back to your site" (optional).
+         */
+        returnPath?: string
     }
 
     export interface StartSitePolicyRequest {
@@ -2977,6 +2982,7 @@ export namespace marketing {
             this.siteQuoteAsks = this.siteQuoteAsks.bind(this)
             this.siteReferences = this.siteReferences.bind(this)
             this.siteSchedule = this.siteSchedule.bind(this)
+            this.siteSearch = this.siteSearch.bind(this)
             this.siteTeams = this.siteTeams.bind(this)
             this.siteTemplates = this.siteTemplates.bind(this)
             this.siteVersion = this.siteVersion.bind(this)
@@ -6170,6 +6176,39 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/schedule`)
             return await resp.json() as src.SiteScheduleViewWire
+        }
+
+        public async siteSearch(params: {
+    host: string
+    /**
+     * The visitor's words (at most `SITE_SEARCH_LIMITS.query` characters are read).
+     */
+    q?: string
+
+    /**
+     * The visited language; a language the site doesn't publish reads the default one.
+     */
+    locale?: string
+
+    /**
+     * A password-mode site's visitor access value (site-visibility.ts).
+     */
+    siteAccess?: string
+}): Promise<SiteSearchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-site-access": params.siteAccess,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                host:   params.host,
+                locale: params.locale,
+                q:      params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/search`, undefined, {headers, query})
+            return await resp.json() as SiteSearchWire
         }
 
         /**

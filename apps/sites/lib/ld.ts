@@ -26,7 +26,10 @@ import type {
  *                   (`trialEventsLd`); a trial with no date emits nothing, weekly slots are never
  *                   turned into dates
  *
- * No WebSite / SearchAction: an academy site has no search endpoint (add it with one).
+ *   home page       also a WebSite with a SearchAction (ACA-2482) on a redesigned site whose
+ *                   generated search page answers `/search?q=` (`websiteLd`; the route leaves it
+ *                   out when the academy wrote its own page at `/search`, or on a classic site,
+ *                   which has no search page)
  */
 
 const CONTEXT = "https://schema.org";
@@ -301,6 +304,49 @@ export function academyLd(o: {
       ...(geo ? { geo } : {}),
       ...(map ? { hasMap: map } : {}),
       parentOrganization: { "@id": id },
+    },
+  ];
+}
+
+/** The WebSite node's id: one per site, the same in every language. */
+export const websiteId = (origin: string): string => `${origin}/#website`;
+
+/** The query parameter of the site's search page (`/search?q=`, components/site/generated/search.tsx). */
+export const SEARCH_PARAM = "q";
+
+/**
+ * The academy site as a WebSite (ACA-2482), published by the academy's organization node, with a
+ * SearchAction whose target is the site's own search page in the visited language
+ * (`<searchUrl>?q={search_term_string}`). Only https URLs: anything else leaves the node out.
+ */
+export function websiteLd(o: {
+  name: string;
+  /** `https://<host>`, no trailing slash. */
+  origin: string;
+  /** The home page in the visited language. */
+  url: string;
+  /** The search page in the visited language (`https://<host>/ar/search`). */
+  searchUrl: string;
+  locale: SiteLocale;
+}) {
+  if (!o.name.trim() || !https(o.url) || !https(o.searchUrl) || !https(o.origin)) return [];
+  return [
+    {
+      "@context": CONTEXT,
+      "@type": "WebSite",
+      "@id": websiteId(o.origin),
+      name: o.name,
+      url: o.url,
+      inLanguage: o.locale,
+      publisher: { "@id": organizationId(o.origin) },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: `${o.searchUrl}?${SEARCH_PARAM}={search_term_string}`,
+        },
+        "query-input": "required name=search_term_string",
+      },
     },
   ];
 }

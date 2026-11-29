@@ -3833,6 +3833,43 @@ export namespace src {
         emailed: boolean
     }
 
+    /**
+     * One page that matched, in the visited language.
+     */
+    export interface SiteSearchHit {
+        /**
+         * The page's path in the document (`/`, `/programmes`): the caller adds the language.
+         */
+        path: string
+
+        title: string
+        /**
+         * Up to `SITE_SEARCH_LIMITS.snippet` characters of the page's own words, around the match.
+         */
+        snippet: string
+    }
+
+    /**
+     * What the search answers.
+     */
+    export interface SiteSearchResult {
+        /**
+         * The query as it was read (trimmed and cut to the limit).
+         */
+        query: string
+
+        /**
+         * The language the pages were read in (the visited one when the site publishes it).
+         */
+        locale: SiteLocale
+
+        hits: SiteSearchHit[]
+        /**
+         * Pages that matched, before the `results` cut.
+         */
+        total: number
+    }
+
     export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection | SiteEventsSection
 
     export type SiteSectionV2 = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | SiteGallerySection | SiteQuotesSection | SiteProgrammesSection | SiteScheduleSection | SiteTrialsSection | SiteFeesSection | SiteBranchesSection | SiteCoachesSection | SiteNewsSection | SiteResultsSection | SiteVideoSection | SiteDownloadSection | SiteMapSection | SiteSocialSection | SiteOpenDaySection | SitePartnersSection | SiteFormSection | SiteAppSection

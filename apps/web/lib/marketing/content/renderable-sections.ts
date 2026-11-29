@@ -260,6 +260,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "safetyQuestions",
   "safetyRow",
   "securityHero",
+  "siteSearch",
   "solutionCards",
   "solutionIndex",
   "solutionIntegrations",

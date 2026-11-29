@@ -61,6 +61,8 @@
 @import "./land/library-templates.css";
 @import "./land/flows.css";
 @import "./land/certificate-check.css";
+/* The website's search page (`/search`, ACA-2482). */
+@import "./land/site-search.css";
 /* The states: error pages, cookie banner, preview bar, announcement entrance (components/land/states). */
 @import "./land/states.css";
 /* The end of a product page: one row of related cards. */

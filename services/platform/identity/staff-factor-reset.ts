@@ -13,6 +13,7 @@ import { recordAudit } from "./audit-publish";
 import { unusedBackupCodes } from "./backup-codes";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
+import { forgetFactorAnswers } from "./factor-enforcement";
 import { sendAuthEmail } from "./mailer";
 import { withUser } from "./membership-store";
 import { resetOperatorFactorIn, type OperatorFactorResetResult } from "./operator-factor-reset";
@@ -48,8 +49,9 @@ import {
  * (an authenticator code, a backup code or a passkey; never the code emailed to their own address) and
  * types a reason. In one transaction the member's passkeys, authenticator, backup codes, code lockout
  * and every session are removed (the same core as the operator reset, operator-factor-reset.ts) and
- * the membership's set-up window opens for 7 days (`factor_reset_enrol_until`): the member's next
- * sign-in goes to set-up first, and the academy's own factor requirement waits for it. The member is
+ * the membership's set-up window opens for 7 days (`factor_reset_enrol_until`): while it is open and
+ * they have no factor, set-up is due at once (`enrolmentDue`, factor-enforcement.ts removes their
+ * academy access), so their next sign-in in any app goes to set-up first. The member is
  * emailed after the commit (one "factor removed" mail per kind; delivery never fails the reset).
  *
  * Refused (one value-free answer each, recorded as `member_factor_reset.refused` with the refusal's
@@ -297,8 +299,11 @@ async function applyReset(
   const tx = await db.begin();
   try {
     const applied = await resetIn(tx, a, target, tenantUuid, role);
-    if (applied.ok) await tx.commit();
-    else await tx.rollback();
+    if (applied.ok) {
+      await tx.commit();
+      // No cached "not due" answer of theirs survives the reset on this instance.
+      forgetFactorAnswers(target.id);
+    } else await tx.rollback();
     return applied;
   } catch (e) {
     await tx.rollback();

@@ -38,6 +38,7 @@ export namespace config {
             this.healthDeep = this.healthDeep.bind(this)
             this.myConfig = this.myConfig.bind(this)
             this.readDeployRolls = this.readDeployRolls.bind(this)
+            this.recordDeployRetire = this.recordDeployRetire.bind(this)
             this.recordDeployRoll = this.recordDeployRoll.bind(this)
         }
 
@@ -85,6 +86,10 @@ export namespace config {
 
         public async readDeployRolls(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/internal/deploy/rolls`, body, options)
+        }
+
+        public async recordDeployRetire(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/internal/deploy/retires`, body, options)
         }
 
         public async recordDeployRoll(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {

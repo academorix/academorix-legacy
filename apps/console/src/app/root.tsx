@@ -79,6 +79,7 @@ import {
 } from "@academorix/web-ui/lock";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConsoleLockScreen } from "@/components/security/lock-screen";
+import { StepUpPrompt } from "@/components/security/step-up-prompt";
 import { sessionLock } from "@/lib/session-lock";
 
 declare module "react-aria-components" {
@@ -283,6 +284,8 @@ export function ConsoleGate() {
   return (
     // Nothing of the console is mounted behind the lock screen: the shell and routes unmount.
     <LockGate lockScreen={<ConsoleLockScreen />} store={sessionLock}>
+      {/* ACA-2769: "Confirm it's you" for any request refused with step_up_required. */}
+      <StepUpPrompt />
       <ConsoleRefine>
         <MemberConfigSync
           key={me?.activeTenantId ?? "none"}

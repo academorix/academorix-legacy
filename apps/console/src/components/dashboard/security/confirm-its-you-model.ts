@@ -1,72 +1,39 @@
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import type { UnlockFactors } from "@academorix/web-ui/lock";
 
 /*
- * Pure rules for the "Confirm it's you" dialog (R1-79). The server's step-up (`POST
- * /identity/me/step-up`, identity/step-up.ts) takes one code: an authenticator-app code or a
- * backup code, 1 to 64 characters. It answers with stable codes; this file turns the code the
- * person typed into a check and a refusal into the words to show. Nothing is stored.
+ * Pure rules for the "Confirm it's you" dialog (ACA-2769): which ways to offer, from the server's
+ * answer about the account (`GET /identity/me/security`). A way the account lacks is never offered.
+ *
+ *   - the passkey: the account has one (it runs only where this browser can make a passkey prompt);
+ *   - the authenticator code: two-step verification is on;
+ *   - a backup code: unused ones are left (they prove an enrolled factor, never stand alone);
+ *   - the code emailed to the member's own address: only an account with neither a passkey nor an
+ *     authenticator app. The server refuses it to anyone else, to operators and Oversight
+ *     officials, and for an act that needs more than the mailbox (it answers
+ *     `step_up_authenticator_required` for those, which this dialog never opens for).
  */
 
-export const STEP_UP_CODE_MAX = 64;
-
-export type CodeProblem = "empty" | "too_long";
-
-/** The typed code, trimmed (spaces in "123 456" are the person's, the server trims the ends only). */
-export function cleanCode(raw: string): string {
-  return raw.trim();
+/** The part of `GET /identity/me/security` the dialog reads. */
+export interface SecurityFactsLike {
+  passkeys: number;
+  totp: boolean | null | undefined;
+  backupCodesRemaining?: number | null;
 }
 
-export function codeProblem(raw: string): CodeProblem | null {
-  const code = cleanCode(raw);
-  if (!code) return "empty";
-  if (code.length > STEP_UP_CODE_MAX) return "too_long";
-  return null;
-}
-
-export type ConfirmRefusal = "no_factor" | "bad_code" | "sign_in_again" | "rate_limited" | "other";
-
-/** What a refusal means for the person; `code` is the stable error code of the failed request. */
-export function confirmRefusal(code: string | undefined): ConfirmRefusal {
-  switch (code) {
-    case "identity_step_up_no_factor":
-      return "no_factor";
-    case "identity_step_up_bad_code":
-      return "bad_code";
-    case "identity_sign_in_again_to_confirm":
-    case "identity_session_has_ended_sign_in_again":
-      return "sign_in_again";
-    case "rate_limited":
-      return "rate_limited";
-    default:
-      return "other";
-  }
-}
-
-const REFUSAL_KEYS: Readonly<Record<ConfirmRefusal, AcademorixMessageKey>> = {
-  no_factor: "console.security.confirm.noFactor",
-  bad_code: "console.security.confirm.badCode",
-  sign_in_again: "console.security.confirm.signInAgain",
-  rate_limited: "console.security.confirm.rateLimited",
-  other: "console.security.confirm.failed",
-};
-
-export const refusalKey = (r: ConfirmRefusal): AcademorixMessageKey => REFUSAL_KEYS[r];
-
-export const problemKey = (p: CodeProblem): AcademorixMessageKey =>
-  p === "empty" ? "console.security.confirm.empty" : "console.security.confirm.tooLong";
-
-/**
- * ACA-2437: identity refuses adding or removing a passkey from a session that proved no second
- * factor while the account already has one (Better Auth answers `SECOND_FACTOR_REQUIRED`). The
- * identity client maps it to `second_factor_required` (ACA-2432); the raw code in `detail` is read
- * too, so the dialog opens whichever client mapping is in place.
- */
-export function needsFactor(e: unknown): boolean {
-  if (typeof e !== "object" || e === null) return false;
-  const x = e as { name?: unknown; code?: unknown; detail?: unknown };
-  if (x.name !== "IdentityError") return false;
-  return (
-    x.code === "second_factor_required" ||
-    (typeof x.detail === "string" && x.detail.toUpperCase() === "SECOND_FACTOR_REQUIRED")
-  );
+/** The ways to offer, or null while the account's factors are not known yet. */
+export function confirmFactorsOf(
+  s: SecurityFactsLike | null | undefined,
+  passkeyUsable: boolean,
+): UnlockFactors | null {
+  if (!s) return null;
+  const passkey = s.passkeys > 0;
+  const totp = s.totp === true;
+  return {
+    passkey,
+    totp,
+    // Backup codes prove an enrolled factor; without one the server takes none.
+    backup: (passkey || totp) && (s.backupCodesRemaining ?? 0) > 0,
+    passkeyUsable,
+    emailCode: !passkey && !totp,
+  };
 }

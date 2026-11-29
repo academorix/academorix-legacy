@@ -248,10 +248,9 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   // ACA-2764: the backup codes issued with a new passkey (an account that had none left), shown
   // once here; never stored anywhere else.
   const [issued, setIssued] = useState<readonly string[]>([]);
-  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
-  // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
-  const signInAgain = useSignInAgain();
-  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
+  // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2432, ACA-2769):
+  // a passkey on this session, a code, or a backup code, then the change runs once more.
+  const retry = useConfirmThenRetry();
   // The desktop app's window is not a web page, so a passkey can't be made in it (the prompt
   // fails with NotAllowedError): the action is not offered there, with a line saying where it is.
   const inApp = isDesktop();
@@ -433,10 +432,9 @@ export function TwoFactorCard() {
   const [starting, setStarting] = useState(false);
   // Turn off for an account with no password: no password step, the wait on its button.
   const [direct, setDirect] = useState<"disable" | null>(null);
-  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
-  // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
-  const signInAgain = useSignInAgain();
-  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
+  // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2432, ACA-2769):
+  // a passkey on this session, a code, or a backup code, then the change runs once more.
+  const retry = useConfirmThenRetry();
   const noPassword = mine?.hasPassword === false;
 
   const turnOff = (pw?: string) =>
@@ -700,8 +698,8 @@ export function BackupCodesCard() {
   const { t } = useI18n();
   const mine = useMySecurity().data;
   const refreshStatus = useRefreshMySecurity();
-  const signInAgain = useSignInAgain();
-  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
+  // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2769).
+  const retry = useConfirmThenRetry();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [codes, setCodes] = useState<readonly string[]>([]);

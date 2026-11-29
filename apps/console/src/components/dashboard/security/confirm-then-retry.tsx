@@ -1,4 +1,4 @@
-import { useMySecurity } from "@academorix/api/react";
+import { stableErrorCode } from "@academorix/api";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import { ConfirmItsYou } from "./confirm-its-you";
@@ -10,20 +10,19 @@ import {
 } from "./confirm-then-retry-model";
 
 /*
- * A factor change that identity may refuse until this session proves a factor (ACA-2432): run it,
- * and on that refusal open "Confirm it's you" (an authenticator or backup code, the server's
- * step-up, which marks this session), then run it once more. Render `dialog` once in the card.
- * `message` turns a refusal that is NOT handled that way into its line (passkey only: sign in with
- * the passkey; a stale session: sign in again), or null; a closed dialog says nothing.
- * `onSignInAgain` (ACA-2437): the dialog also offers signing in again with a factor, then coming
- * back; choosing it closes the dialog as a no.
+ * A factor change identity may refuse until this session proves a factor (ACA-2432, ACA-2437,
+ * fresh since ACA-2769): run it, and on that refusal open "Confirm it's you" (the shared second
+ * step: a passkey on this session, an authenticator or backup code, or the emailed code where it
+ * counts; the server's step-up marks this session), then run it once more. Render `dialog` once in
+ * the card. `message` turns a refusal that is NOT handled that way into its line (an act the
+ * mailbox can't confirm: turn on a factor first; a stale session: sign in again), or null; a closed
+ * dialog says nothing.
  */
-export function useConfirmThenRetry(opts: { onSignInAgain?: () => void } = {}): {
+export function useConfirmThenRetry(): {
   run: <T>(reason: string, action: () => Promise<T>) => Promise<T>;
   message: (e: unknown) => ReturnType<typeof refusalKey> | "declined";
   dialog: ReactNode;
 } {
-  const factors = useMySecurity().data;
   const [reason, setReason] = useState<string | null>(null);
   const answer = useRef<((ok: boolean) => void) | null>(null);
 
@@ -34,25 +33,26 @@ export function useConfirmThenRetry(opts: { onSignInAgain?: () => void } = {}): 
     resolve?.(ok);
   }, []);
 
+  const route = useCallback((e: unknown) => refusalRoute(e, stableErrorCode(e)), []);
+
   const run = useCallback(
     <T,>(why: string, action: () => Promise<T>) =>
       confirmThenRetry(action, {
-        route: (e) => refusalRoute(e, factors),
+        route,
         confirm: () =>
           new Promise<boolean>((resolve) => {
             answer.current = resolve;
             setReason(why);
           }),
       }),
-    [factors],
+    [route],
   );
 
   const message = useCallback(
-    (e: unknown) => (isConfirmDeclined(e) ? "declined" : refusalKey(refusalRoute(e, factors))),
-    [factors],
+    (e: unknown) => (isConfirmDeclined(e) ? "declined" : refusalKey(route(e))),
+    [route],
   );
 
-  const { onSignInAgain } = opts;
   const dialog = (
     <ConfirmItsYou
       isOpen={reason !== null}
@@ -64,14 +64,6 @@ export function useConfirmThenRetry(opts: { onSignInAgain?: () => void } = {}): 
         // close on its own (Cancel, Escape) answers no.
         queueMicrotask(() => settle(false));
       }}
-      onSignInAgain={
-        onSignInAgain
-          ? () => {
-              settle(false);
-              onSignInAgain();
-            }
-          : undefined
-      }
     />
   );
 

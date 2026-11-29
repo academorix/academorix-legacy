@@ -1,39 +1,34 @@
 /*
- * A factor change identity refused for this session (ACA-2432), and what the page does about it.
- * Identity's factor-bound guard covers accounts with no password (they sign in by link, SSO, UAE
- * PASS or a social account, so a later sign-in never asks for their authenticator) and operators:
- * once the account has a factor, turning it off, new backup codes or adding / removing a passkey
- * needs a session that proved one.
+ * A factor change identity refused for this session (ACA-2432, ACA-2437; fresh since ACA-2769), and
+ * what the page does about it. Once the account has a factor, removing a passkey, turning the
+ * authenticator off, reading or re-keying it, finishing an enrolment and changing the address need a
+ * session that proved a strong factor in the last few minutes (identity/member-factor-rule.ts).
  *
- *   second_factor_required, authenticator on   → "Confirm it's you" (a code, `POST /identity/me/
- *                                                step-up`, which marks this session), then the
+ *   second_factor_required (identity client)   → "Confirm it's you" (passkey on this session,
+ *   step_up_required (API)                       authenticator code, backup code or, for a member
+ *                                                with neither factor, the emailed code), then the
  *                                                same action once more
- *   second_factor_required, passkey only       → a line they can follow: sign in with the passkey
+ *   step_up_authenticator_required (API)       → a line: turn on an authenticator or a passkey first
  *   unauthenticated (SESSION_NOT_FRESH)        → a line: sign in again first
  *
  * Pure, so the refusal → confirm → retry order is tested without React.
  */
 
-export type RefusalRoute = "confirm" | "passkey_sign_in" | "fresh_sign_in" | null;
+export type RefusalRoute = "confirm" | "turn_on_factor" | "fresh_sign_in" | null;
 
-/** The account's factors, as `GET /identity/me/security` answers them. */
-export interface FactorsLike {
-  totp: boolean;
-  passkeys: number;
-}
+const fieldOf = (e: unknown, k: string): unknown =>
+  e !== null && typeof e === "object" ? Reflect.get(e, k) : undefined;
 
-const codeOf = (e: unknown): unknown =>
-  e !== null && typeof e === "object" ? (e as { code?: unknown }).code : undefined;
-
-/** What a refusal leads to, from the identity error's code and the account's factors. */
-export function refusalRoute(e: unknown, factors: FactorsLike | null | undefined): RefusalRoute {
-  const code = codeOf(e);
+/**
+ * What a refusal leads to, from the error's code and, for an API error, its stable code (the caller
+ * reads it with `stableErrorCode` from `@academorix/api`; passed in so this file stays pure).
+ */
+export function refusalRoute(e: unknown, stable?: string): RefusalRoute {
+  const code = fieldOf(e, "code");
+  if (code === "second_factor_required" || stable === "step_up_required") return "confirm";
+  if (stable === "step_up_authenticator_required") return "turn_on_factor";
   if (code === "unauthenticated") return "fresh_sign_in";
-  if (code !== "second_factor_required") return null;
-  if (factors?.totp) return "confirm";
-  if ((factors?.passkeys ?? 0) > 0) return "passkey_sign_in";
-  // No factor the page knows of: the code dialog is still the one way to prove one.
-  return "confirm";
+  return null;
 }
 
 /** The person closed "Confirm it's you": nothing to say, the action simply did not happen. */
@@ -69,11 +64,11 @@ export function refusalKey(
   route: RefusalRoute,
 ):
   | "auth.error.secondFactorRequired"
-  | "auth.error.secondFactorPasskey"
+  | "error.code.step_up_authenticator_required"
   | "auth.error.freshSignIn"
   | null {
   if (route === "confirm") return "auth.error.secondFactorRequired";
-  if (route === "passkey_sign_in") return "auth.error.secondFactorPasskey";
+  if (route === "turn_on_factor") return "error.code.step_up_authenticator_required";
   if (route === "fresh_sign_in") return "auth.error.freshSignIn";
   return null;
 }

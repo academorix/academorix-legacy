@@ -115,6 +115,7 @@ export const STRINGS: Record<string, string> = {
   "Search integrations": "Поиск интеграций",
   "All categories": "Все категории",
   Category: "Категория",
+  "Show categories": "Показать категории",
   Status: "Статус",
   "All {count}": "Все {count}",
   "Live {count}": "Работают {count}",

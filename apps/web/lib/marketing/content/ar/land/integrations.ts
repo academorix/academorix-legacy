@@ -110,6 +110,7 @@ export const STRINGS: Record<string, string> = {
   "Search integrations": "ابحث في التكاملات",
   "All categories": "كل الفئات",
   Category: "الفئة",
+  "Show categories": "اعرض الفئات",
   Status: "الحالة",
   "All {count}": "الكل {count}",
   "Live {count}": "متاح {count}",

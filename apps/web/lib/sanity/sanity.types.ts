@@ -9119,6 +9119,7 @@ export type IntegrationsDirectory = {
   searchLabel: string;
   allCategories: string;
   categoryLabel: string;
+  categoryTrigger: string;
   statusLabel: string;
   allStatus: string;
   liveStatus: string;

@@ -8,39 +8,9 @@
  */
 import type { CopyLocale } from "@/lib/i18n/locale";
 
-export interface FrameWords {
-  /** The label of a console frame's region. */
-  console: string;
-  /** The label of a phone frame's region. */
-  app: string;
-  /** What a press on a control that does nothing here answers. */
-  hint: string;
-  close: string;
-  /** "Details: <row>", the name of a row's button. */
-  details: string;
-  /** The group of options of a segmented control or a row of tabs. */
-  options: string;
-  /** The row of screen buttons under a phone that has several screens. */
-  screens: string;
-  /** One screen button: "Screen {n} of {m}". */
-  screenN: string;
-  /** A screen that scrolls. */
-  scroll: string;
-  /** The inline form an "Add" button opens: its name, the field, the buttons, the name of an item added empty. */
-  addForm: string;
-  addName: string;
-  addSubmit: string;
-  addCancel: string;
-  addEmpty: string;
-  /** A board card that can be moved: its role description, and what is said as it is lifted, moved, dropped, put back. */
-  cardRole: string;
-  /** "{name}" is the card's own title. */
-  cardLift: string;
-  /** "{n}" is the column's place, "{m}" how many columns there are. */
-  cardMoved: string;
-  cardDrop: string;
-  cardBack: string;
-}
+import type { FrameWords } from "./content/schema/site";
+
+export type { FrameWords };
 
 export const FRAME_WORDS_EN: FrameWords = {
   console: "Example of the console",

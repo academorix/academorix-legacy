@@ -15,6 +15,7 @@ import {
   typed,
 } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
+import { homeAiSidekick } from "./home-ai-sidekick";
 
 export const homePricing = defineSection(
   "homePricing",
@@ -837,11 +838,6 @@ export const homeCta = defineSection(
       "Home: the closing band, the same fields as the call to action; the speed bars sweep behind the headline.",
   },
 );
-
-export const homeAiSidekick = defineSection("homeAiSidekick", "Academorix AI sidekick (home)", [], {
-  description:
-    "Home: Academorix AI played for the owner, a coach, a family and Vision, with the trust strip. Its words and scripts are code (ai-sidekick-*.ts, English and Arabic); this places the band.",
-});
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   homeCta,

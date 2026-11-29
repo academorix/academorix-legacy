@@ -96,7 +96,7 @@ describe("account mail stays on the root (ACA-2163)", () => {
       "platform/iam/invites.ts",
       "platform/iam/invite-reminders.ts",
       "platform/identity/mailer.ts",
-      "platform/support/notify.ts",
+      "platform/support/src/modules/support_access/services/notify.service.ts",
       "platform/support/help.ts",
       "platform/support/operator-console.ts",
       "platform/support/academy-invites.ts",

@@ -11,7 +11,7 @@
  *
  * Deterministic: `_id` is `<type>-<id>` with a `-ar` / `-ru` suffix, `_key`s hash their path.
  * After import, editors own the topics: an edit in the Studio shows on the topic's routes within
- * the support service's cache TTL (services/platform/support/help-topics.ts).
+ * the support service's cache TTL (services/platform/support/src/modules/help_desk/services/help-topics.service.ts).
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

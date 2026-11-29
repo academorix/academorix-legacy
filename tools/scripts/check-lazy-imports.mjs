@@ -27,7 +27,8 @@ export const HEAVY = {
   "node-forge": "lazyRequire as in services/platform/wallet/apple.ts",
   "@node-saml/node-saml": "lazyRequire as in services/platform/identity/sso.ts",
   qrcode: "lazyRequire as in services/money/commerce/pdf/invoice-document.tsx",
-  jsonwebtoken: "lazyRequire as in services/platform/support/intercom.ts",
+  jsonwebtoken:
+    "lazyRequire as in services/platform/support/src/modules/support_chat/queries/intercom.query.ts",
   "@better-auth/infra": "lazyRequire as in services/platform/identity/better-auth.ts",
 };
 

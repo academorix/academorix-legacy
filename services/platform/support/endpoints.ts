@@ -17,9 +17,13 @@ import {
   OperatorRosterRow,
   SupportGrantRow,
 } from "./entities";
-import { closeEnrolment } from "./internal";
-import { auditTarget, endGrant, grantTarget } from "./lifecycle";
-import { notifyGrantor } from "./notify";
+import { closeEnrolment } from "./src/modules/support_access/actions/internal.action";
+import {
+  auditTarget,
+  endGrant,
+  grantTarget,
+} from "./src/modules/support_access/services/lifecycle.service";
+import { notifyGrantor } from "./src/modules/support_access/services/notify.service";
 import { getOrm } from "./orm";
 import {
   effectiveStatus,

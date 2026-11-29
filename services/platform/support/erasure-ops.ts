@@ -5,11 +5,11 @@ import { tenancy } from "~encore/clients";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { operatorWith } from "./authority";
+import { operatorWith } from "./src/modules/operator_roster/services/authority.service";
 import { idempotencyStore } from "./cache";
 import { academyOf, operatorFor } from "./operator-console";
-import { operatorReason } from "./settings-read";
-import { logOperatorAction } from "./trail";
+import { operatorReason } from "./src/modules/support_chat/services/settings-read.service";
+import { logOperatorAction } from "./src/modules/operator_roster/services/trail.service";
 
 /*
  * Operator-started academy erasure (ACA-2110; pilot agreement v1.3 clause 9.3,

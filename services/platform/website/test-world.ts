@@ -6,7 +6,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { getOrm } from "./orm";
 import { LOCATION_FROM_SOURCE } from "./provider-locations";
-import { operatorWithCapabilities } from "../support/test-world";
+import { operatorWithCapabilities } from "../support/src/contracts/testing/test-world";
 
 /*
  * Helpers for the website tests: operators on the roster (with and without `website`, fresh and stale

@@ -8,13 +8,24 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow, OperatorTenantLogRow } from "./entities";
-import { capabilitiesOf, operatorWith } from "./authority";
-import { operatorSignInOn, reopenEnrolment, rosterAdd, rosterRemove } from "./internal";
+import {
+  capabilitiesOf,
+  operatorWith,
+} from "./src/modules/operator_roster/services/authority.service";
+import {
+  operatorSignInOn,
+  reopenEnrolment,
+  rosterAdd,
+  rosterRemove,
+} from "./src/modules/support_access/actions/internal.action";
 import { rosterOf } from "./operator";
 import { logOperatorAction, operatorFor } from "./operator-console";
 import { getOrm } from "./orm";
 import { validReason } from "./policy";
-import { operatorReason, operatorReasonRule } from "./settings-read";
+import {
+  operatorReason,
+  operatorReasonRule,
+} from "./src/modules/support_chat/services/settings-read.service";
 import type {
   OperatorChangeSource,
   OperatorChangeWire,

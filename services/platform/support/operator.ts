@@ -16,15 +16,19 @@ import {
   OperatorRosterRow,
   SupportGrantRow,
 } from "./entities";
-import { operatorWith } from "./authority";
-import { auditTarget } from "./lifecycle";
-import { notifyGrantor } from "./notify";
+import { operatorWith } from "./src/modules/operator_roster/services/authority.service";
+import { auditTarget } from "./src/modules/support_access/services/lifecycle.service";
+import { notifyGrantor } from "./src/modules/support_access/services/notify.service";
 import { getOrm } from "./orm";
 import { effectiveStatus, requireOperatorFlag } from "./policy";
-import { operatorReason } from "./settings-read";
+import { operatorReason } from "./src/modules/support_chat/services/settings-read.service";
 import { anyGrantPrivileged, fromAcademy, fromAccount, withPrivileged } from "./store";
-import { logOperatorAction } from "./trail";
-import { growthSeries, paymentsSummary, revenueSummary } from "./ops-metrics";
+import { logOperatorAction } from "./src/modules/operator_roster/services/trail.service";
+import {
+  growthSeries,
+  paymentsSummary,
+  revenueSummary,
+} from "./src/modules/operator_console/functions/ops-metrics.function";
 import type {
   EnteredSessionWire,
   OperatorGrantWire,

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { settings, website } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { operatorWithCapabilities } from "../support/test-world";
+import { operatorWithCapabilities } from "../support/src/contracts/testing/test-world";
 import { outcome } from "./test-world";
 
 /*

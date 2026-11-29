@@ -26,8 +26,8 @@ import {
   statusAfterResolve,
   validMessage,
   type TicketAuthor,
-} from "./ticket-policy";
-import { logOperatorActionQuietly } from "./trail";
+} from "./src/modules/help_desk/functions/ticket-policy.function";
+import { logOperatorActionQuietly } from "./src/modules/operator_roster/services/trail.service";
 import type {
   OperatorTicketWire,
   SupportFileRequestWire,

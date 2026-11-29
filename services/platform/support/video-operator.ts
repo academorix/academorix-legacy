@@ -12,11 +12,11 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import type { VideoOperatorRunsWire } from "../../vision/video-analysis/operator-runs-wire";
 import type { VideoSamplePurgeWire } from "../../vision/video-analysis/sample-purge-wire";
-import { operatorWith } from "./authority";
+import { operatorWith } from "./src/modules/operator_roster/services/authority.service";
 import { idempotencyStore } from "./cache";
 import { operatorFor } from "./operator-console";
-import { operatorReason } from "./settings-read";
-import { logOperatorAction } from "./trail";
+import { operatorReason } from "./src/modules/support_chat/services/settings-read.service";
+import { logOperatorAction } from "./src/modules/operator_roster/services/trail.service";
 
 /*
  * The operator app's video analysis view (lead's queue, step 2; Ops board OpsVideoRuns). Served

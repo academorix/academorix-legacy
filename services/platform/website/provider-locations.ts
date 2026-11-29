@@ -73,7 +73,7 @@ export const LOCATION_FROM_SOURCE: Readonly<Record<string, LocationSource>> = {
     sources: ["https://www.intercom.com/legal/subprocessors"],
     readOn: "2026-11-27",
     regionChoice:
-      "Workspace hosting in the US (default), the EU (Dublin, AWS eu-west-1) or Australia (Sydney, AWS ap-southeast-2). The EU is the closest to the UAE, and our setting support.intercom.region defaults to eu (services/platform/support/settings.ts).",
+      "Workspace hosting in the US (default), the EU (Dublin, AWS eu-west-1) or Australia (Sydney, AWS ap-southeast-2). The EU is the closest to the UAE, and our setting support.intercom.region defaults to eu (services/platform/support/src/modules/support_chat/support_chat.settings.ts).",
     followUp: null,
     listed: false,
   },

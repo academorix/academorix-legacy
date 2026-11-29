@@ -20,7 +20,10 @@ import {
 } from "./file-request-store";
 import { getOrm } from "./orm";
 import { refuseInsideSession, rootPathOf } from "./policy";
-import { statusAfterMessage, validMessage } from "./ticket-policy";
+import {
+  statusAfterMessage,
+  validMessage,
+} from "./src/modules/help_desk/functions/ticket-policy.function";
 import {
   announceTicket,
   notifyReply,
@@ -29,7 +32,7 @@ import {
   requireSupportOperator,
   visibleTicket,
 } from "./tickets";
-import { logOperatorActionQuietly } from "./trail";
+import { logOperatorActionQuietly } from "./src/modules/operator_roster/services/trail.service";
 import type { SupportFileRequestWire, SupportTicketMessageWire } from "./wire";
 
 /*

@@ -11,11 +11,17 @@ import type {
   ProviderSwitchRules,
 } from "../ai/provider-switch-api";
 import type { OpsProviderSwitch, SwitchChange } from "../ai/provider-switch";
-import { capabilitiesOf, operatorWith } from "./authority";
+import {
+  capabilitiesOf,
+  operatorWith,
+} from "./src/modules/operator_roster/services/authority.service";
 import { idempotencyStore } from "./cache";
 import { operatorFor } from "./operator-console";
-import { operatorReason } from "./settings-read";
-import { logOperatorAction, logOperatorActionQuietly } from "./trail";
+import { operatorReason } from "./src/modules/support_chat/services/settings-read.service";
+import {
+  logOperatorAction,
+  logOperatorActionQuietly,
+} from "./src/modules/operator_roster/services/trail.service";
 
 /*
  * Ops > AI providers: the provider switch (ACA-1386, AI-D8), served here like the other operator

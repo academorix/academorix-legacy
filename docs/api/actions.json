@@ -84759,7 +84759,7 @@
     "type": null,
     "hash": "cd3388bd47ad"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.addOperatorNote",
@@ -85073,7 +85073,7 @@
     "type": null,
     "hash": "fed8f3d1daf5"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.cancelOperatorErasure",
@@ -85399,7 +85399,7 @@
     "type": null,
     "hash": "cd3388bd47ad"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.discardOperatorNotificationCopyDraft",
@@ -85536,7 +85536,7 @@
     "type": null,
     "hash": "d76f0b65afd1"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.ensurePreviewOperator",
@@ -85715,7 +85715,7 @@
     "type": null,
     "hash": "d1a3130cc288"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.extendTrial",
@@ -85993,7 +85993,7 @@
     "type": "ImpersonationContextWire",
     "hash": "8729ef064b6e"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.inviteOperator",
@@ -86082,7 +86082,7 @@
     "type": null,
     "hash": "75554560f34c"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.issueAcademyInvite",
@@ -86220,7 +86220,7 @@
     "type": null,
     "hash": "a7c49a921a92"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.listTickets",
@@ -86449,7 +86449,7 @@
     "type": null,
     "hash": "237fe4e3288d"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.operatorAiFeedback",
@@ -86494,7 +86494,7 @@
     "type": "OperatorFeedbackWire",
     "hash": "f85c0cca7e07"
    },
-   "source": "services/platform/support/ai-operator.ts"
+   "source": "services/platform/support/src/modules/operator_ai/queries/ai-operator.query.ts"
   },
   {
    "key": "support.operatorAiProviderSwitch",
@@ -86584,7 +86584,7 @@
     "type": "AiSpendWire",
     "hash": "6e8e29d806ab"
    },
-   "source": "services/platform/support/ai-operator.ts"
+   "source": "services/platform/support/src/modules/operator_ai/queries/ai-operator.query.ts"
   },
   {
    "key": "support.operatorAnnouncement",
@@ -86717,7 +86717,7 @@
     "type": null,
     "hash": "d9d6c78c2c49"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.operatorChangeHistory",
@@ -86808,7 +86808,7 @@
     "type": "OpsRequirementDetailWire",
     "hash": "3870e86e020e"
    },
-   "source": "services/platform/support/requirements.ts"
+   "source": "services/platform/support/src/modules/operator_roster/actions/requirements.action.ts"
   },
   {
    "key": "support.operatorErasure",
@@ -87215,7 +87215,7 @@
     "type": "OperatorJobsWire",
     "hash": "2b2caffc411b"
    },
-   "source": "services/platform/support/ops-jobs.ts"
+   "source": "services/platform/support/src/modules/ops_monitoring/actions/ops-jobs.action.ts"
   },
   {
    "key": "support.operatorLeads",
@@ -87305,7 +87305,7 @@
     "type": null,
     "hash": "427ffeee4e5e"
    },
-   "source": "services/platform/support/ops-releases-live.ts"
+   "source": "services/platform/support/src/modules/operator_console/actions/ops-releases-live.action.ts"
   },
   {
    "key": "support.operatorNotificationCopy",
@@ -87673,7 +87673,7 @@
     "type": "OpsRequirementDetailWire",
     "hash": "3870e86e020e"
    },
-   "source": "services/platform/support/requirements.ts"
+   "source": "services/platform/support/src/modules/operator_roster/actions/requirements.action.ts"
   },
   {
    "key": "support.operatorRequirementsQueue",
@@ -87719,7 +87719,7 @@
     "type": null,
     "hash": "eecae38d8812"
    },
-   "source": "services/platform/support/requirements.ts"
+   "source": "services/platform/support/src/modules/operator_roster/actions/requirements.action.ts"
   },
   {
    "key": "support.operatorResolveTicket",
@@ -87819,7 +87819,7 @@
     "type": null,
     "hash": "9d514e9d72eb"
    },
-   "source": "services/platform/support/ops-jobs.ts"
+   "source": "services/platform/support/src/modules/ops_monitoring/actions/ops-jobs.action.ts"
   },
   {
    "key": "support.operatorRoster",
@@ -88091,7 +88091,7 @@
     "type": "OperatorRequestLogWire",
     "hash": "490b37568c31"
    },
-   "source": "services/platform/support/operator-requests.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/operator-requests.action.ts"
   },
   {
    "key": "support.operatorTenants",
@@ -88500,7 +88500,7 @@
     "type": "BootstrapWire",
     "hash": "197a90b61063"
    },
-   "source": "services/platform/support/ops-bootstrap.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/ops-bootstrap.action.ts"
   },
   {
    "key": "support.postTicketMessage",
@@ -88685,7 +88685,7 @@
     "type": null,
     "hash": "d76f0b65afd1"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.recordScheduledOperatorAction",
@@ -88728,7 +88728,7 @@
     "type": null,
     "hash": "d76f0b65afd1"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.reinstateTenant",
@@ -88868,7 +88868,7 @@
     "type": null,
     "hash": "3ae7e9fb4116"
    },
-   "source": "services/platform/support/internal.ts"
+   "source": "services/platform/support/src/modules/support_access/actions/internal.action.ts"
   },
   {
    "key": "support.removeOperatorRoster",
@@ -89893,7 +89893,7 @@
     "type": "SupportChatIdentityWire",
     "hash": "e14560c3783b"
    },
-   "source": "services/platform/support/chatwoot.ts"
+   "source": "services/platform/support/src/modules/support_chat/queries/chatwoot.query.ts"
   },
   {
    "key": "support.supportRouting",

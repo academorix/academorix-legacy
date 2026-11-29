@@ -6,8 +6,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { support } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { CRON_CATALOGUE } from "./cron-catalogue";
-import { supportWorld, type SupportWorld } from "./test-world";
+import { CRON_CATALOGUE } from "./src/modules/ops_monitoring/functions/cron-catalogue.function";
+import { supportWorld, type SupportWorld } from "./src/contracts/testing/test-world";
 
 const servicesDir = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 

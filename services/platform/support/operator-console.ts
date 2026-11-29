@@ -29,11 +29,20 @@ import { idempotencyStore } from "./cache";
 import { OperatorTenantLogRow, SupportGrantRow } from "./entities";
 import { leadlessAcademies, liveStates, paymentsOf, tenantWire } from "./operator";
 import { getOrm } from "./orm";
-import { capabilitiesOf, operatorWith } from "./authority";
+import {
+  capabilitiesOf,
+  operatorWith,
+} from "./src/modules/operator_roster/services/authority.service";
 import { requireOperatorFlag, validReason } from "./policy";
-import { operatorReason, operatorReasonRule } from "./settings-read";
+import {
+  operatorReason,
+  operatorReasonRule,
+} from "./src/modules/support_chat/services/settings-read.service";
 import { fromAcademy, withPrivileged } from "./store";
-import { logOperatorAction, trailPlacesRefusal } from "./trail";
+import {
+  logOperatorAction,
+  trailPlacesRefusal,
+} from "./src/modules/operator_roster/services/trail.service";
 import type {
   OperatorDpaAcceptanceWire,
   OperatorFlagWire,
@@ -90,7 +99,7 @@ export async function academyOf(id: string) {
   return t;
 }
 
-export { logOperatorAction } from "./trail";
+export { logOperatorAction } from "./src/modules/operator_roster/services/trail.service";
 
 /** The trail row + the academy's audit entry for one operator action. */
 async function recordAction(

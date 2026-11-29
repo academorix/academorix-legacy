@@ -10,8 +10,12 @@ import { idem, testSlug } from "../../lib/testing";
 import { getOrm } from "./orm";
 import { keyMatches } from "./ops-platform";
 import { requireOperatorFlag } from "./policy";
-import { operatorWithCapabilities, supportWorld, type SupportWorld } from "./test-world";
-import { operatorSignInGate } from "./internal";
+import {
+  operatorWithCapabilities,
+  supportWorld,
+  type SupportWorld,
+} from "./src/contracts/testing/test-world";
+import { operatorSignInGate } from "./src/modules/support_access/actions/internal.action";
 
 /*
  * Ops auth hardening (ADR-0015 follow-up), support's half:

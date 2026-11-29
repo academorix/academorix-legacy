@@ -7,7 +7,7 @@ import type { ActingFor, AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { ImpersonationRequestRow } from "../support/entities";
 import { getOrm as supportOrm } from "../support/orm";
-import { supportWorld, type SupportWorld } from "../support/test-world";
+import { supportWorld, type SupportWorld } from "../support/src/contracts/testing/test-world";
 import { AI_PROVIDERS } from "./config";
 import { fakeAi } from "./fake-ai";
 

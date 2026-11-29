@@ -4,7 +4,10 @@ import { identity, notifications } from "~encore/clients";
 import { guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { capabilitiesOf, operatorWith } from "./authority";
+import {
+  capabilitiesOf,
+  operatorWith,
+} from "./src/modules/operator_roster/services/authority.service";
 import { logOperatorAction, operatorFor } from "./operator-console";
 import { validReason } from "./policy";
 

@@ -7,9 +7,12 @@ import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import type { AuthData } from "../../lib/auth-data";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
-import { operatorWith } from "./authority";
-import { operatorReason } from "./settings-read";
-import { logOperatorAction, trailPlacesRefusal } from "./trail";
+import { operatorWith } from "./src/modules/operator_roster/services/authority.service";
+import { operatorReason } from "./src/modules/support_chat/services/settings-read.service";
+import {
+  logOperatorAction,
+  trailPlacesRefusal,
+} from "./src/modules/operator_roster/services/trail.service";
 
 /*
  * Operator-issued academy invites (invite-only sign-up, row sec-invite-only). Same gate as the

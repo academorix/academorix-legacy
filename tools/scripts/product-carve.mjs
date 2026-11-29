@@ -216,7 +216,7 @@ export function carveReport(root, map, unitId, side, { base = "launch-base", ste
     unitId.split("/").at(-1),
   ]);
   const cronLines = grepLines(
-    "services/platform/support/cron-catalogue.ts",
+    "services/platform/support/src/modules/ops_monitoring/functions/cron-catalogue.function.ts",
     decl.crons.map((c) => c.name),
   );
   // A path is the carve's own when the rules place it on this side, new files of a lane step included.
@@ -233,7 +233,7 @@ export function carveReport(root, map, unitId, side, { base = "launch-base", ste
       [...s.files].some((f) =>
         [
           "services/platform/tenancy/erasure-services.ts",
-          "services/platform/support/cron-catalogue.ts",
+          "services/platform/support/src/modules/ops_monitoring/functions/cron-catalogue.function.ts",
         ].includes(f),
       ),
   );

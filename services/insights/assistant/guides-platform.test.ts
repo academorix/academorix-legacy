@@ -15,7 +15,7 @@ import { assistant } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
-import { operatorWithCapabilities } from "../../platform/support/test-world";
+import { operatorWithCapabilities } from "../../platform/support/src/contracts/testing/test-world";
 import { changedFields, checkPlatformGuide, overlayTours } from "./guides-platform";
 import { PLATFORM_TOURS_SEED } from "./generated/platform-tours-seed";
 

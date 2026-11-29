@@ -1,0 +1,738 @@
+// Academorix file contract:
+// Purpose: Static catalogue of every Encore cron job in the backend (name, purpose, schedule, service) for the ops console.
+// Boundary: what cron-catalogue.function declares and nothing the rest of the ops_monitoring module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+import type { OperatorCronWire } from "../../../../wire";
+
+/*
+ * Every Encore CronJob in services/ (ACA-505, the ops console’s Technical ops): name, what it
+ * does, its schedule (`every 5m` or a UTC cron expression) and the service folder. Encore has no
+ * runtime listing, so this is kept in step with the source by cron-catalogue.test.ts, which scans
+ * every `new CronJob(` and prints the exact rows to paste when one is added, renamed or removed.
+ * Run history and next run live in the Encore Cloud dashboard (Crons).
+ */
+export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
+  {
+    name: "ai-usage-retention",
+    title: "Fold AI usage detail past the retention period into monthly totals",
+    schedule: "55 3 * * *",
+    service: "platform/ai",
+  },
+  {
+    name: "ai-video-reservation-expiry",
+    title: "Give back Video Analytics reservations a lost job never settled or released",
+    schedule: "every 1h",
+    service: "platform/ai",
+  },
+  {
+    name: "assistant-coach-brief",
+    title: "Academorix AI: coach morning brief (opted-in coaches, flag off by default)",
+    schedule: "0 4 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-connector-expiry",
+    title: "Purge outside assistant consents 30 days after they expired or were revoked",
+    schedule: "40 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-draft-retention",
+    title: "Purge AI drafts older than 90 days",
+    schedule: "45 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-family-weekly",
+    title: "Academorix AI: family weekly summary (opted-in guardians, flag off by default)",
+    schedule: "0 15 * * 0",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-match-report-retention",
+    title:
+      "Purge match report drafts after 90 days and approved reports after 7 years (2 if no child) from approval",
+    schedule: "57 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-prompt-retention",
+    title: "Purge saved AI chat prompts older than 90 days",
+    schedule: "50 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-story-draft-retention",
+    title: "Purge auto story drafts older than 90 days",
+    schedule: "59 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-thread-retention",
+    title: "Purge saved AI conversations idle for more than 90 days",
+    schedule: "55 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-workflow-run-retention",
+    title: "Purge AI workflow run records older than 90 days",
+    schedule: "58 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "attendance-outbox-relay",
+    title: "Relay attendance outcomes (recorded / corrected) left in the outbox",
+    schedule: "every 1m",
+    service: "academy/attendance",
+  },
+  {
+    name: "audit-retention-sweep",
+    title: "Purge an erased academy's audit log once retention.audit.years ends",
+    schedule: "every 24h",
+    service: "platform/audit",
+  },
+  {
+    name: "calendar-sync-renew-channels",
+    title: "Renew calendar push channels / Graph subscriptions close to expiry",
+    schedule: "every 1h",
+    service: "academy/calendar-sync",
+  },
+  {
+    name: "commerce-credit-expiry",
+    title: "Expire wallet credit past its last day (breakage posting)",
+    schedule: "15 0 * * *",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-dunning",
+    title: "Membership billing + dunning (reminders, autopay retries, final notice, suspension)",
+    schedule: "0 5 * * *",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-funding-holds",
+    title: "Release booking funding holds nobody confirmed",
+    schedule: "every 1m",
+    service: "money/commerce/entitlements",
+  },
+  {
+    name: "commerce-fx-backfill",
+    title: "Convert invoices, payments and refunds that have no frozen reporting-currency rate",
+    schedule: "40 4 * * *",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-guest-contacts-purge",
+    title: "Delete guest invoice contact addresses past their retention",
+    schedule: "40 1 * * *",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-outbox-relay",
+    title: "Relay commerce's audit + domain events left in the outbox",
+    schedule: "every 1m",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-reconcile",
+    title: "Stripe ↔ ledger reconciliation of each academy's connected account",
+    schedule: "30 4 * * *",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-retention-sweep",
+    title:
+      "Purge an erased academy's ledger and financial records once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-settings-move",
+    title: "Copy any not-yet-moved commerce settings row into the Settings Service",
+    schedule: "17 * * * *",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-unit-expiry",
+    title: "Expire session units past their last day; 7- and 1-day expiry notices",
+    schedule: "20 0 * * *",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-unresolved-reservations",
+    title: "Queue reservations still waiting 24 h after their session ended",
+    schedule: "every 1h",
+    service: "money/commerce/entitlements",
+  },
+  {
+    name: "commerce-zatca-submit",
+    title: "ZATCA Phase 2: clear (B2B) / report (B2C) signed invoices, with retries",
+    schedule: "every 5m",
+    service: "money/commerce",
+  },
+  {
+    name: "community-consent-reconcile",
+    title:
+      "Community: re-read people's photo consent and the Consent Centre's answers (a lost event)",
+    schedule: "every 15m",
+    service: "comms/community",
+  },
+  {
+    name: "community-purge",
+    title:
+      "Community: expire stories, drop removed media, purge past retention, delete old replays",
+    schedule: "10 * * * *",
+    service: "comms/community",
+  },
+  {
+    name: "config-betterstack-heartbeat",
+    title: "Better Stack heartbeat: the cron scheduler is running",
+    schedule: "every 1h",
+    service: "platform/config",
+  },
+  {
+    name: "development-goals-daily",
+    title: "Goals: auto-achieve, mark missed, due-soon notices",
+    schedule: "30 3 * * *",
+    service: "coaching/development",
+  },
+  {
+    name: "development-outbox-relay",
+    title: "Relay development's goal and audit events left in the outbox",
+    schedule: "every 1m",
+    service: "coaching/development",
+  },
+  {
+    name: "documents-expiry-reminders",
+    title: "Document expiry reminders to guardians (30 / 14 / 7 / 0 days, once each)",
+    schedule: "0 6 * * *",
+    service: "care/documents",
+  },
+  {
+    name: "files-export-purge",
+    title: "Remove export files a day after they were made",
+    schedule: "every 1h",
+    service: "platform/files",
+  },
+  {
+    name: "files-object-cleanup",
+    title: "Retry object removals that failed, and flag the stuck ones",
+    schedule: "every 1h",
+    service: "platform/files",
+  },
+  {
+    name: "files-scan-sweep",
+    title: "Read virus-scan verdicts for queued uploads; alert when one is overdue",
+    schedule: "every 1m",
+    service: "platform/files",
+  },
+  {
+    name: "finance-deliver",
+    title: "Deliver finance's pending audit events and ledger postings",
+    schedule: "every 5m",
+    service: "money/finance",
+  },
+  {
+    name: "finance-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "money/finance",
+  },
+  {
+    name: "finance-retention-sweep",
+    title:
+      "Purge an erased academy's payroll and expense records once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
+    service: "money/finance",
+  },
+  {
+    name: "frontdesk-visitor-retention",
+    title: "Redact visitor names 30 days after sign-out",
+    schedule: "30 2 * * *",
+    service: "academy/front-desk",
+  },
+  {
+    name: "iam-invite-reminder-sweep",
+    title: "Remind inviters and invitees once before a staff invite expires",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
+    name: "iam-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
+    name: "identity-breach-recheck",
+    title: "Re-check passwords accepted while the breach lookup was unavailable",
+    schedule: "17 * * * *",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-erase-deleted-accounts",
+    title: "Erase accounts older than 30 days after deletion request",
+    schedule: "3 2 * * *",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-pending-reconcile",
+    title: "Re-publish email-verified for pending memberships of verified users",
+    schedule: "41 * * * *",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-purge-data-exports",
+    title: "Delete account data export files whose download link has expired",
+    schedule: "23 3 * * *",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-purge-sign-in-residue",
+    title: "Delete expired sign-in links, codes and Ops sign-in requests",
+    schedule: "37 3 * * *",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-security-events-purge",
+    title: "Purge security events older than two years",
+    schedule: "every 24h",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-sso-domain-sweep",
+    title: "Re-check single-sign-on email domains",
+    schedule: "every 24h",
+    service: "platform/identity",
+  },
+  {
+    name: "identity-verify-code-length",
+    title: "Check the SMS Verify code length is six",
+    schedule: "11 * * * *",
+    service: "platform/identity",
+  },
+  {
+    name: "marketing-crm-leads-sync",
+    title: "Send website leads to the Twenty CRM (retry with backoff + 30-day purge)",
+    schedule: "every 5m",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-dispatch",
+    title: "Send due marketing campaigns (quiet hours, caps, per-tenant batches)",
+    schedule: "every 1m",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-site-downloads-sweep",
+    title: "Website downloads: delete PDFs no website document has used for 30 days",
+    schedule: "every 1h",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-site-forms-sweep",
+    title: "Website forms: delete unconfirmed requests after 24 hours, batch the staff notice",
+    schedule: "every 5m",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-site-images-sweep",
+    title: "Website pictures: re-read photo consent, delete withdrawn and long-unused pictures",
+    schedule: "every 1h",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-site-post-check",
+    title: "Website: mark social post cards whose post is gone",
+    schedule: "30 3 * * *",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-site-schedules",
+    title: "Website: publish what was scheduled for now",
+    schedule: "every 1m",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-website-leads-retry",
+    title: "Email website form submissions the landing could not deliver (retry + 30-day purge)",
+    schedule: "every 5m",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-widget-connect-sweep",
+    title: "Website widget connect: delete requests that ended a day ago",
+    schedule: "every 24h",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-widget-keys-sweep",
+    title: "Website widget keys: delete keys stopped 90 days ago and old usage counts",
+    schedule: "every 24h",
+    service: "comms/marketing",
+  },
+  {
+    name: "medical-alert-flag-republish",
+    title:
+      "Medical alert flag: republish records still on an older rule (emergency information only)",
+    schedule: "15 * * * *",
+    service: "care/medical",
+  },
+  {
+    name: "medical-clearance-lifecycle",
+    title:
+      "Medical clearances: expiry reminders (30 / 14 / 7 / 0 days) and the lapse to ineligible",
+    schedule: "30 4 * * *",
+    service: "care/medical",
+  },
+  {
+    name: "messaging-retention",
+    title: "Purge messages past retention (7 years with a minor, 2 years otherwise)",
+    schedule: "30 3 * * *",
+    service: "comms/messaging",
+  },
+  {
+    name: "notifications-background-jobs",
+    title: "Background jobs: resume a queued import / export whose worker stopped, or fail it",
+    schedule: "every 1m",
+    service: "platform/notifications",
+  },
+  {
+    name: "notifications-betterstack-heartbeat",
+    title:
+      "Better Stack heartbeat: ping when deliveries are flowing (nothing stuck over 10 minutes)",
+    schedule: "every 5m",
+    service: "platform/notifications",
+  },
+  {
+    name: "notifications-deliveries",
+    title:
+      "Send due / deferred notifications, retry failed deliveries, release scheduled announcements",
+    schedule: "every 1m",
+    service: "platform/notifications",
+  },
+  {
+    name: "notifications-digests",
+    title: "Send daily digests at each recipient's digest time",
+    schedule: "every 15m",
+    service: "platform/notifications",
+  },
+  {
+    name: "notifications-whatsapp-templates",
+    title: "Sync WhatsApp template approval status from Meta",
+    schedule: "every 1h",
+    service: "platform/notifications",
+  },
+  {
+    name: "notifications-workflows",
+    title: "Run due workflow steps: WhatsApp receipt timeouts, SMS / email fallback, retries",
+    schedule: "every 1m",
+    service: "platform/notifications",
+  },
+  {
+    name: "ocr-sweep",
+    title: "Document scans: expire stale reviews and purge extracted values past retention",
+    schedule: "45 3 * * *",
+    service: "platform/ocr",
+  },
+  {
+    name: "ops-bootstrap",
+    title:
+      "Add the first Ops operators from the OpsBootstrapOperators secret (once, on an empty roster)",
+    schedule: "every 10m",
+    service: "platform/support",
+  },
+  {
+    name: "people-enrollment-sweep",
+    title: "Expire place offers, auto-offer freed places, complete due transfers",
+    schedule: "every 5m",
+    service: "academy/people/crm",
+  },
+  {
+    name: "people-facts-sweep",
+    title:
+      "Republish athlete snapshots (photo consent, name, status) that were committed but not published",
+    schedule: "every 2m",
+    service: "academy/people",
+  },
+  {
+    name: "people-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "academy/people",
+  },
+  {
+    name: "people-website-leads-purge",
+    title: "Delete unconverted website leads after 12 months",
+    schedule: "30 2 * * *",
+    service: "academy/people/crm",
+  },
+  {
+    name: "person-registry-link-expiry",
+    title: "Expire Academorix ID link requests unanswered for 14 days",
+    schedule: "15 3 * * *",
+    service: "platform/person-registry",
+  },
+  {
+    name: "reports-digests",
+    title: "Send scheduled report digests",
+    schedule: "every 15m",
+    service: "insights/reports",
+  },
+  {
+    name: "reports-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "insights/reports",
+  },
+  {
+    name: "reports-weekly-digests",
+    title: "Weekly digests (academy day + hour, default Sunday 18:00): staff and families",
+    schedule: "every 1h",
+    service: "insights/reports",
+  },
+  {
+    name: "safety-credential-expiry",
+    title: "Staff credentials: expiry reminders (30 / 14 / 7 / 0 days) and assignment blocking",
+    schedule: "0 4 * * *",
+    service: "care/safety",
+  },
+  {
+    name: "safety-emergency-betterstack-heartbeat",
+    title:
+      "Better Stack heartbeat: ping when emergency alerts can fan out (nothing stuck over 2 minutes)",
+    schedule: "every 5m",
+    service: "care/safety",
+  },
+  {
+    name: "safety-emergency-sweep",
+    title:
+      "Emergency alerts: stage the hand-off again for sends that were interrupted, page on-call when one gives up",
+    schedule: "every 1m",
+    service: "care/safety",
+  },
+  {
+    name: "safety-late-pickups",
+    title: "Late pickup: children still waiting after their session ended (count only)",
+    schedule: "every 5m",
+    service: "care/safety",
+  },
+  {
+    name: "safety-no-lead-reminder",
+    title:
+      "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily)",
+    schedule: "0 7 * * *",
+    service: "care/safety",
+  },
+  {
+    name: "safety-retention-sweep",
+    title: "Purge sealed safeguarding cases once the child is 25 and retention.safeguarding ends",
+    schedule: "every 24h",
+    service: "care/safety",
+  },
+  {
+    name: "scheduling-coach-reminders",
+    title: "Coach session reminders and RSVP summaries, at each coach's own lead",
+    schedule: "every 15m",
+    service: "academy/scheduling",
+  },
+  {
+    name: "scheduling-smart-rsvp-reminders",
+    title: "Smart RSVP reminder: regular attendees who haven't answered, once per session",
+    schedule: "every 15m",
+    service: "academy/scheduling",
+  },
+  {
+    name: "scheduling-waitlist-offers",
+    title: "Lapse expired waitlist offers and offer freed places",
+    schedule: "every 5m",
+    service: "academy/scheduling",
+  },
+  {
+    name: "skills-clip-retention",
+    title: "Skills challenges: purge raw clips after the academy's retention (30 days at most)",
+    schedule: "25 3 * * *",
+    service: "vision/video-analysis",
+  },
+  {
+    name: "studio-event-map-retention",
+    title: "Shot & event maps: delete events past each academy's retention window",
+    schedule: "20 3 * * *",
+    service: "coaching/studio",
+  },
+  {
+    name: "support-api-request-log-retention",
+    title: "Drop API key request log rows older than 90 days",
+    schedule: "35 3 * * *",
+    service: "platform/support",
+  },
+  {
+    name: "support-grant-expiry",
+    title: "Expire support access grants, end their sessions and notify the grantor",
+    schedule: "every 5m",
+    service: "platform/support",
+  },
+  {
+    name: "support-health-sample",
+    title: "Keep an hourly sample of the platform health counts for the ops dashboard",
+    schedule: "every 1h",
+    service: "platform/support",
+  },
+  {
+    name: "tenancy-custom-domain-health",
+    title: "Check that live custom domains still have their records and certificate",
+    schedule: "0 2 * * *",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-custom-domain-sweep",
+    title: "Re-check custom domains that aren't live yet",
+    schedule: "every 5m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-demo-seed-recover",
+    title: "Republish a lost demo-world seed step (up to 4 times) before the run reads interrupted",
+    schedule: "every 5m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-dunning-sweep",
+    title: "Apply automatic read-only / suspended stages to unpaid academies",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-erasure-certificate-sweep",
+    title: "Issue missed certificates of erasure and delete those past their audit retention",
+    schedule: "every 24h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-erasure-sweep",
+    title: "Publish erasure `due` once a closing academy's grace period ends",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-founding-notice-sweep",
+    title: "Founding academies: notice of the first charge before the free months end",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-type-modules-move",
+    title: "Business type: move config's overrides of true into each academy's added modules, once",
+    schedule: "every 10m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-org-owner-backfill",
+    title: "Organisations with no member: the user owning every academy becomes owner",
+    schedule: "every 6h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-org-rollups",
+    title: "Organisation home: refresh dirty and hour-old academy roll-ups",
+    schedule: "every 10m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-realm-host-sweep",
+    title: "Re-check organization and authority sign-in hosts",
+    schedule: "every 24h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-staff-photo-purge",
+    title: "Delete official photos of people who left 30 days ago",
+    schedule: "every 6h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-staff-transfer-sweep",
+    title: "Complete approved staff transfers on their effective date",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-trial-sweep",
+    title: "Trial reminders on day 10 and 14; read-only after day 15",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-workflows",
+    title: "Run due workflow steps: scope-node provisioning, retries, crashed-worker leases",
+    schedule: "every 1m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "verification-evidence-retention",
+    title: "Identity checks: delete provider-held evidence past its retention deadline",
+    schedule: "30 3 * * *",
+    service: "platform/verification",
+  },
+  {
+    name: "video-batch-poll",
+    title: "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)",
+    schedule: "every 10m",
+    service: "vision/video-analysis",
+  },
+  {
+    name: "video-highlights-retention",
+    title: "Video highlights: delete reels after the season ends",
+    schedule: "45 3 * * *",
+    service: "vision/video-analysis",
+  },
+  {
+    name: "video-raw-retention",
+    title: "Video analysis: purge raw match video 30 days after upload",
+    schedule: "15 3 * * *",
+    service: "vision/video-analysis",
+  },
+  {
+    name: "video-trial-retention",
+    title: "Trial-day video: delete trialists' clips and stats after the trial closes",
+    schedule: "55 3 * * *",
+    service: "vision/video-analysis",
+  },
+  {
+    name: "webhooks-purge-deliveries",
+    title: "Webhooks: delete delivery-log rows older than 30 days",
+    schedule: "45 3 * * *",
+    service: "platform/webhooks",
+  },
+  {
+    name: "website-content-counts-retention",
+    title: "Purge website redirect and fallback counters older than 90 days",
+    schedule: "20 3 * * *",
+    service: "platform/website",
+  },
+  {
+    name: "website-publish-due-pages",
+    title: "Publish the website pages that were scheduled",
+    schedule: "every 1m",
+    service: "platform/website",
+  },
+];

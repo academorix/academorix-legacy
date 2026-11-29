@@ -345,7 +345,9 @@ test("retention per privacy policy v1.0.1: at most 24 months after the last cont
 });
 
 test("support.chat.provider stays none: the platform default is unchanged", () => {
-  const settings = read("services/platform/support/settings.ts");
+  const settings = read(
+    "services/platform/support/src/modules/support_chat/support_chat.settings.ts",
+  );
   const entry = settings.slice(settings.indexOf('"support.chat.provider"'));
   assert.match(entry.slice(0, 600), /default:\s*"none"/);
   assert.doesNotMatch(main, /support\.chat\.provider/);

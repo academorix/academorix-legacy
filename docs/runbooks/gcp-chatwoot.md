@@ -14,7 +14,7 @@ Status: **built, not applied.** The code is `infra/figentra-ops/chatwoot/`, one 
 Today Chatwoot runs on AWS (`infra/platform`, `docs/runbooks/ops-integrations-uae.md`).
 
 `support.chat.provider` stays `none` (ADR 0055, CTO ruling 3): its default in
-`services/platform/support/settings.ts` is `"none"`, it is an operator-only platform setting, and nothing in the
+`services/platform/support/src/modules/support_chat/support_chat.settings.ts` is `"none"`, it is an operator-only platform setting, and nothing in the
 repository sets it to `chatwoot`, so no widget is live. Nothing in this root changes it: turning the in-app
 chat on is the separate step in `docs/runbooks/ops-integrations-uae.md` section 1, after a CTO yes, and the
 widget's Cloudflare Access Bypass comes first (section 2).
@@ -220,7 +220,7 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
 7. Rack::Attack counts by client IP: confirm on the first serve that Rails sees the caller's address (Cloud Run's
    `X-Forwarded-For`), not one shared front-end address, before relying on its per-IP limits.
 8. The in-app chat pin (`pinnedChatwootOrigin` in `@academorix/api`, and the `support.chatwoot.baseUrl`
-   validator in `services/platform/support/settings.ts`) accepts exactly `https://desk.figentra.com`: staging
+   validator in `services/platform/support/src/modules/support_chat/support_chat.settings.ts`) accepts exactly `https://desk.figentra.com`: staging
    uses the same host with its test inbox's token, so the old staging-host gap (G11 in
    `docs/runbooks/uae-environment-checklist.md`) no longer applies. Only relevant when
    `support.chat.provider` is turned on.

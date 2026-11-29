@@ -34,7 +34,7 @@ await engine.completeStep(stepKey(runId, "whatsapp"), { delivered: true });     
    (with the cron, in `jobs.ts`) calls `engine.tickUntilIdle()`; `poke` publishes to it.
 3. `jobs.ts`: a literal `<service>-workflows` CronJob every minute → an internal endpoint that calls
    `engine.tickUntilIdle()` — retries, timers, async-step timeouts, crashed-worker leases and
-   outbox leftovers. Add the cron to `services/platform/support/cron-catalogue.ts`.
+   outbox leftovers. Add the cron to `services/platform/support/src/modules/ops_monitoring/functions/cron-catalogue.function.ts`.
 4. The runs view: three literal endpoints (`GET /<service>/workflow-runs`, `GET …/:id`,
    `POST …/:id/cancel`) over `services/lib/workflow-runs.ts` — tenant scope from `AuthData`
    (`workflows.view`, `workflows.manage` to cancel), `system=true` for platform operators only —

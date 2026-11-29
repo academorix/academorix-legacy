@@ -22,7 +22,7 @@ import people from "../../academy/people/settings-definitions";
 import safety from "../../care/safety/settings-definitions";
 import scheduling from "../../academy/scheduling/settings-definitions";
 import studio from "../../coaching/studio/settings-definitions";
-import support from "../support/settings";
+import support from "../support/src/modules/support_chat/support_chat.settings";
 import tenancy from "../tenancy/settings";
 import verification from "../verification/settings-definitions";
 import videoAnalysis from "../../vision/video-analysis/settings-definitions";

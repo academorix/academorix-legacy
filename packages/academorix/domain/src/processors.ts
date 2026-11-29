@@ -565,7 +565,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "when_configured",
     turnedOnBy: "operator",
     note: "Ids only; live when its secret is set.",
-    evidence: "services/platform/support/ops-slack.ts",
+    evidence: "services/platform/support/src/modules/ops_monitoring/services/ops-slack.service.ts",
   }),
   // --- analytics and ads (consent) --------------------------------------------------------------------------
   E({
@@ -709,7 +709,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "The chat provider defaults to none; an operator picks Chatwoot, the academy turns the chat on, and a guardian consents. Traffic passes through Cloudflare's Tunnel.",
-    evidence: "services/platform/support/chatwoot.ts, docs/adr/0055",
+    evidence:
+      "services/platform/support/src/modules/support_chat/queries/chatwoot.query.ts, docs/adr/0055",
   }),
   E({
     key: "twentyCrm",

@@ -10,11 +10,11 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { idempotencyStore } from "./cache";
 import { SupportTicketRow } from "./entities";
-import { helpLinks } from "./help-links";
-import { helpFor, helpPersonasOf } from "./help-topics";
+import { helpLinks } from "./src/modules/help_desk/functions/help-links.function";
+import { helpFor, helpPersonasOf } from "./src/modules/help_desk/services/help-topics.service";
 import { getOrm } from "./orm";
 import { refuseInsideSession, rootPathOf } from "./policy";
-import { supportSettings } from "./settings-read";
+import { supportSettings } from "./src/modules/support_chat/services/settings-read.service";
 import type { HelpWire, SupportTicketWire } from "./wire";
 
 /*

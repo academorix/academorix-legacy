@@ -4,7 +4,7 @@ import { ai } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
 import { assistOn } from "./ai-assist";
-import { capabilitiesOf } from "./authority";
+import { capabilitiesOf } from "./src/modules/operator_roster/services/authority.service";
 import { academyOf, operatorFor } from "./operator-console";
 import {
   allowedActions,

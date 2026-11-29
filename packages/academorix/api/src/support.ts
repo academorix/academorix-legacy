@@ -1038,7 +1038,7 @@ export const CHATWOOT_PRODUCTION_ORIGIN = "https://desk.figentra.com";
 /**
  * The only Chatwoot origin the apps and the server accept: Figentra Desk. Never an operator-chosen
  * host: the console loads a script from it and the app hands it the member's identity. Keep in step
- * with the `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
+ * with the `support.chatwoot.baseUrl` validator (services/platform/support/src/modules/support_chat/support_chat.settings.ts).
  */
 export const CHATWOOT_ORIGIN_PATTERN = /^https:\/\/desk\.figentra\.com$/;
 

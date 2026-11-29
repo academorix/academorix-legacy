@@ -51,11 +51,6 @@
   ],
   "moves": [
     {
-      "from": "api.ts",
-      "to": "src/modules/support_access/actions/support.action.ts",
-      "purpose": "Member-facing endpoints of support access: create, list and revoke a Support Grant, read a grant's activity, and the session banner answer."
-    },
-    {
       "from": "internal.ts",
       "to": "src/modules/support_access/actions/internal.action.ts",
       "purpose": "Internal endpoints for the auth handler and every tenant service: operator check, impersonation context, begin and end of a recorded request, operator roster add, remove and capabilities, the operator trail writers, the dev roster seed and the grant expiry sweep."
@@ -71,39 +66,14 @@
       "purpose": "Sends the grantor their notice (email and in-app) on every create, enter, revoke and expiry of a grant, best effort and deduplicated."
     },
     {
-      "from": "store.ts",
-      "to": "src/modules/support_access/services/store.service.ts",
-      "purpose": "Database access for grants and sessions: the privileged cross-academy reads, the grant lookups, ending rows, the activity list and the grant wire shaping."
-    },
-    {
-      "from": "policy.ts",
-      "to": "src/modules/support_access/functions/policy.function.ts",
-      "purpose": "Rules of support access: allowed grant durations, reason bounds, owner and academy-grant visibility, session-effective status, operator flag and second-factor checks, special-category route test."
-    },
-    {
       "from": "jobs.ts",
       "to": "src/modules/support_access/listeners/support-grant-expiry.listener.ts",
       "purpose": "Declares the support-grant-expiry cron job that calls the expiry sweep every five minutes."
     },
     {
-      "from": "entities.ts",
-      "to": "src/modules/support_access/models/entities.model.ts",
-      "purpose": "ORM entities for every support table (grants, account grants, tickets and messages, impersonation sessions and requests, operator roster, roster changes, operator tenant log) and the ENTITIES list."
-    },
-    {
-      "from": "help.ts",
-      "to": "src/modules/help_desk/actions/help.action.ts",
-      "purpose": "In-app help for a route (GET /support/help) and the contact-support endpoint that files a Support Ticket (POST /support/tickets)."
-    },
-    {
       "from": "help-topics.ts",
       "to": "src/modules/help_desk/services/help-topics.service.ts",
       "purpose": "Reads the published help topics from the Studio over Sanity's public CDN, caches them per locale, filters by persona and falls back to the article map."
-    },
-    {
-      "from": "tickets.ts",
-      "to": "src/modules/help_desk/actions/tickets.action.ts",
-      "purpose": "Support Ticket endpoints: the member's list, view, reply and close, and the operator's queue, view, reply and resolve."
     },
     {
       "from": "ticket-policy.ts",
@@ -146,34 +116,9 @@
       "purpose": "Writes rows to the append-only operator trail (operator_tenant_log), loudly or best effort."
     },
     {
-      "from": "ops-platform.ts",
-      "to": "src/modules/operator_roster/actions/ops-platform.action.ts",
-      "purpose": "Operator console endpoints for release minimums, the operator roster (list, set, invite, remove, reset factor), the trail and the change history."
-    },
-    {
-      "from": "operator.ts",
-      "to": "src/modules/operator_console/actions/operator.action.ts",
-      "purpose": "Operator endpoints for the academy lists (tenants, subscriptions, growth, payments, open grants), suspend, reinstate, dunning hold, billing-country review, and entering and exiting a Support Grant session."
-    },
-    {
-      "from": "operator-console.ts",
-      "to": "src/modules/operator_console/actions/operator-console.action.ts",
-      "purpose": "Ops console MVP: one academy's page and payments, notes, trial, go-live, plan, founding offer, credit, owner email, access request, leads, flags, platform banner and health."
-    },
-    {
-      "from": "academy-invites.ts",
-      "to": "src/modules/operator_console/actions/academy-invites.action.ts",
-      "purpose": "Operator endpoints and helpers to issue, list and revoke academy invites and release a founding-offer place."
-    },
-    {
       "from": "ops-metrics.ts",
       "to": "src/modules/operator_console/functions/ops-metrics.function.ts",
       "purpose": "Pure revenue, payments and growth summaries for the ops dashboard."
-    },
-    {
-      "from": "test-outbox.ts",
-      "to": "src/modules/operator_console/actions/test-outbox.action.ts",
-      "purpose": "Preview-only endpoints to read and clear the recorded outbox and to create the preview operator account."
     },
     {
       "from": "ops-jobs.ts",
@@ -186,16 +131,6 @@
       "purpose": "Static catalogue of every Encore cron job in the backend (name, purpose, schedule, service) for the ops console."
     },
     {
-      "from": "health-history.ts",
-      "to": "src/modules/ops_monitoring/actions/health-history.action.ts",
-      "purpose": "Hourly health sampling and the operator health-history endpoint."
-    },
-    {
-      "from": "health-history-model.ts",
-      "to": "src/modules/ops_monitoring/functions/health-history-model.function.ts",
-      "purpose": "Pure model of a health sample and how samples read back as a series."
-    },
-    {
       "from": "ops-slack.ts",
       "to": "src/modules/ops_monitoring/services/ops-slack.service.ts",
       "purpose": "Turns tenant lifecycle audit events into non-personal Slack messages and posts them to the ops webhook."
@@ -206,16 +141,6 @@
       "purpose": "Subscribes to audit.recorded and hands each event to the ops Slack poster."
     },
     {
-      "from": "ai-assist.ts",
-      "to": "src/modules/operator_ai/actions/ai-assist.action.ts",
-      "purpose": "Operator assist endpoints: ticket triage and academy AI health summary behind the ai.operator.assist flag."
-    },
-    {
-      "from": "ai-assist-rule.ts",
-      "to": "src/modules/operator_ai/functions/ai-assist-rule.function.ts",
-      "purpose": "Pure part of operator assist: triage categories, prompts, refusal rules, result parsing and health facts."
-    },
-    {
       "from": "ai-operator.ts",
       "to": "src/modules/operator_ai/queries/ai-operator.query.ts",
       "purpose": "Operator reads of Academorix AI spend and feedback counts, served here for the operator app."
@@ -224,11 +149,6 @@
       "from": "test-world.ts",
       "to": "src/contracts/testing/test-world.ts",
       "purpose": "Shared test setup: operator accounts with capabilities, grants and tickets for the support tests and for other services' tests."
-    },
-    {
-      "from": "wire.ts",
-      "to": "src/contracts/types/wire.type.ts",
-      "purpose": "Wire types of the support endpoints, shared by every module."
     },
     {
       "from": "academy-invites.test.ts",
@@ -331,20 +251,12 @@
       "purpose": "Tests of the ticket endpoints."
     },
     {
-      "from": "erasure-ops.ts",
-      "to": "src/modules/operator_roster/actions/erasure-ops.action.ts"
-    },
-    {
       "from": "help-links.ts",
       "to": "src/modules/help_desk/functions/help-links.function.ts"
     },
     {
       "from": "operator-requests.ts",
       "to": "src/modules/support_access/actions/operator-requests.action.ts"
-    },
-    {
-      "from": "ops-assistant.ts",
-      "to": "src/modules/operator_ai/actions/ops-assistant.action.ts"
     },
     {
       "from": "ops-bootstrap.ts",
@@ -355,21 +267,8 @@
       "to": "src/modules/operator_console/actions/ops-releases-live.action.ts"
     },
     {
-      "from": "ops-starter-policies.ts",
-      "to": "src/modules/operator_roster/actions/ops-starter-policies.action.ts"
-    },
-    {
       "from": "requirements.ts",
       "to": "src/modules/operator_roster/actions/requirements.action.ts"
-    },
-    {
-      "from": "video-operator.ts",
-      "to": "src/modules/operator_console/actions/video-operator.action.ts",
-      "purpose": "serves the Ops app's video runs view: runs per academy, how they ended and the GPU time they held."
-    },
-    {
-      "from": "ops-assistant-rule.ts",
-      "to": "src/modules/operator_ai/functions/ops-assistant-rule.function.ts"
     },
     {
       "from": "academy-offers.test.ts",
@@ -410,6 +309,46 @@
     {
       "from": "reason-rule.test.ts",
       "to": "src/__tests__/reason-rule.test.ts"
+    },
+    {
+      "from": "ai-provider-switch.test.ts",
+      "to": "src/__tests__/ai-provider-switch.test.ts",
+      "purpose": "Tests the operator AI provider switch endpoints (read and set) through the support test world."
+    },
+    {
+      "from": "ai-provider-switch-notice.test.ts",
+      "to": "src/__tests__/ai-provider-switch-notice.test.ts",
+      "purpose": "Tests the notice an operator gets when the AI provider switch changes, through the support test world."
+    },
+    {
+      "from": "api-key-requests.test.ts",
+      "to": "src/__tests__/api-key-requests.test.ts",
+      "purpose": "Tests the developer API's request log per key (recorded into the key's academy, read by owners and admins, dropped after 90 days)."
+    },
+    {
+      "from": "declaration-order.test.ts",
+      "to": "src/__tests__/declaration-order.test.ts",
+      "purpose": "Pins what the conversion of this service to a declaration must not change (getTicket's rules and answer shape)."
+    },
+    {
+      "from": "file-requests.test.ts",
+      "to": "src/__tests__/file-requests.test.ts",
+      "purpose": "Tests the staff-initiated file requests inside a support case (an operator asks, the member sends a private upload, opened through a signed link)."
+    },
+    {
+      "from": "ops-notification-copy.test.ts",
+      "to": "src/__tests__/ops-notification-copy.test.ts",
+      "purpose": "Tests the support gate in front of the platform notification wording (every operator reads; platform_config writes with a fresh factor and a reason)."
+    },
+    {
+      "from": "routing.test.ts",
+      "to": "src/__tests__/routing.test.ts",
+      "purpose": "Tests routingOf and GET /support/routing (each academy reads its own routing)."
+    },
+    {
+      "from": "type-modules.test.ts",
+      "to": "src/__tests__/type-modules.test.ts",
+      "purpose": "Tests the ops write that adds a module to an academy's business type (platform_config, fresh factor, audited)."
     }
   ],
   "keep": [
@@ -430,7 +369,39 @@
     "ops-auth.test.ts",
     "ops-jobs.test.ts",
     "orm.ts",
-    "migrations/9_request_log_tenant_idx.up.sql"
+    "migrations/9_request_log_tenant_idx.up.sql",
+    "ai-provider-switch.ts",
+    "api-key-requests.ts",
+    "endpoints.ts",
+    "file-request-store.ts",
+    "file-requests.ts",
+    "ops-notification-copy.ts",
+    "queries/get-ticket.query.ts",
+    "routing.ts",
+    "service.declaration.ts",
+    "migrations/10_api_key_requests.up.sql",
+    "migrations/11_support_file_requests.up.sql",
+    "api.ts",
+    "entities.ts",
+    "ai-assist.ts",
+    "academy-invites.ts",
+    "wire.ts",
+    "operator-console.ts",
+    "ops-starter-policies.ts",
+    "ops-assistant.ts",
+    "ops-assistant-rule.ts",
+    "operator.ts",
+    "ops-platform.ts",
+    "test-outbox.ts",
+    "help.ts",
+    "policy.ts",
+    "store.ts",
+    "health-history.ts",
+    "health-history-model.ts",
+    "erasure-ops.ts",
+    "tickets.ts",
+    "video-operator.ts",
+    "ai-assist-rule.ts"
   ],
   "stubs": [],
   "refreshed": {
@@ -460,5 +431,57 @@
       "ops-bootstrap.test.ts -> src/modules/support_access/actions/__tests__/ops-bootstrap.action.test.ts",
       "reason-rule.test.ts -> src/__tests__/reason-rule.test.ts"
     ]
+  },
+  "supplemented": {
+    "by": "window B WB-4 map-supplements.json",
+    "why": "Window B integrate-finish (CTO, 29 Nov): map every file the 27 Nov refresh missed, so platform/support moves. Nothing new is placed in a module: the 11 unmapped sources (the AI provider switch, the API key request log, the support file requests, the ops notification wording gate, routing, the service declaration with its endpoints and get-ticket query, and migrations 10 and 11) stay where they are, and their 8 tests go to src/__tests__ (none reads a file by its location). A later map refresh may still give the sources a module.",
+    "entries": [
+      "ai-provider-switch.test.ts -> src/__tests__/ai-provider-switch.test.ts",
+      "ai-provider-switch-notice.test.ts -> src/__tests__/ai-provider-switch-notice.test.ts",
+      "api-key-requests.test.ts -> src/__tests__/api-key-requests.test.ts",
+      "declaration-order.test.ts -> src/__tests__/declaration-order.test.ts",
+      "file-requests.test.ts -> src/__tests__/file-requests.test.ts",
+      "ops-notification-copy.test.ts -> src/__tests__/ops-notification-copy.test.ts",
+      "routing.test.ts -> src/__tests__/routing.test.ts",
+      "type-modules.test.ts -> src/__tests__/type-modules.test.ts",
+      "ai-provider-switch.ts kept",
+      "api-key-requests.ts kept",
+      "endpoints.ts kept",
+      "file-request-store.ts kept",
+      "file-requests.ts kept",
+      "ops-notification-copy.ts kept",
+      "queries/get-ticket.query.ts kept",
+      "routing.ts kept",
+      "service.declaration.ts kept",
+      "migrations/10_api_key_requests.up.sql kept",
+      "migrations/11_support_file_requests.up.sql kept"
+    ]
+  },
+  "keptAtRootForTheClient": [
+    "entities.ts",
+    "ai-assist.ts",
+    "academy-invites.ts",
+    "wire.ts",
+    "operator-console.ts",
+    "ops-starter-policies.ts",
+    "ops-assistant.ts",
+    "ops-assistant-rule.ts",
+    "operator.ts",
+    "ops-platform.ts",
+    "test-outbox.ts",
+    "help.ts",
+    "policy.ts",
+    "store.ts",
+    "health-history.ts",
+    "health-history-model.ts",
+    "erasure-ops.ts",
+    "tickets.ts",
+    "video-operator.ts",
+    "ai-assist-rule.ts"
+  ],
+  "keptAsGeneratedRoots": ["api.ts"],
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
   }
 }

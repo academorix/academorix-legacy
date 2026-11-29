@@ -241,7 +241,7 @@ has an account then, so nothing is lost, and the application is **deleted** as s
 
 ## 4. Chatwoot's widget Bypass (later, when the widget is switched on)
 
-**Not now.** `support.chat.provider` is `none` (the default in `services/platform/support/settings.ts`, an
+**Not now.** `support.chat.provider` is `none` (the default in `services/platform/support/src/modules/support_chat/support_chat.settings.ts`, an
 operator-only platform setting; nothing in the repository sets it to `chatwoot`), so no widget is live and the
 whole host stays behind `Figentra Desk (agents)`. When the CTO says yes to the in-app chat
 (`docs/runbooks/ops-integrations-uae.md` section 1), Idris adds the application below **before** the setting

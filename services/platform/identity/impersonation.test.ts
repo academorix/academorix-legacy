@@ -3,7 +3,7 @@ import { finance, support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
-import { supportWorld, type SupportWorld } from "../support/test-world";
+import { supportWorld, type SupportWorld } from "../support/src/contracts/testing/test-world";
 import { resolveAuth } from "./auth";
 import { forgetSupportCaches, isCredentialRoute, isImpersonatedRequest } from "./impersonation";
 

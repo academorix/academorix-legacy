@@ -1952,7 +1952,7 @@
    "files": 115,
    "source": 62,
    "tests": 40,
-   "lines": 19810,
+   "lines": 20072,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2233,7 +2233,7 @@
     "files": 6829,
     "source": 3431,
     "tests": 1241,
-    "lines": 982898
+    "lines": 982913
    },
    "care": {
     "files": 444,
@@ -2287,7 +2287,7 @@
     "files": 4169,
     "source": 2246,
     "tests": 1084,
-    "lines": 543516
+    "lines": 543763
    },
    "shop": {
     "files": 69,
@@ -2343,7 +2343,7 @@
     "files": 650,
     "source": 322,
     "tests": 206,
-    "lines": 144684
+    "lines": 144689
    },
    "notify": {
     "files": 386,
@@ -2445,7 +2445,7 @@
     "files": 139,
     "source": 78,
     "tests": 44,
-    "lines": 22435
+    "lines": 22692
    },
    "os:tasks-approvals": {
     "files": 59,
@@ -33727,13 +33727,13 @@
   },
   {
    "path": "services/platform/support/academy-invites.ts",
-   "line": 71,
+   "line": 74,
    "lines": [
-    71,
-    164,
-    220,
-    242,
-    280
+    74,
+    167,
+    223,
+    245,
+    283
    ],
    "from": "services/platform/support",
    "to": "services/platform/tenancy",
@@ -33830,34 +33830,6 @@
    ]
   },
   {
-   "path": "services/platform/support/ai-operator.ts",
-   "line": 4,
-   "lines": [
-    4,
-    34
-   ],
-   "from": "services/platform/support",
-   "to": "services/insights/assistant",
-   "via": "relative",
-   "fromProduct": "platform",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:support-onboarding"
-   ],
-   "toLabels": [
-    "tamo",
-    "os:unknown"
-   ],
-   "names": [
-    "OperatorFeedbackWire",
-    "operatorFeedback"
-   ],
-   "toPaths": [
-    "services/insights/assistant/operator-feedback-wire",
-    "services/insights/assistant/operator-feedback.ts"
-   ]
-  },
-  {
    "path": "services/platform/support/operator-console.ts",
    "line": 14,
    "lines": [
@@ -33885,17 +33857,17 @@
   },
   {
    "path": "services/platform/support/operator-console.ts",
-   "line": 242,
+   "line": 251,
    "lines": [
-    242,
-    276,
-    433,
-    467,
-    541,
-    647,
-    696,
-    880,
-    1140
+    251,
+    285,
+    442,
+    476,
+    550,
+    656,
+    705,
+    889,
+    1149
    ],
    "from": "services/platform/support",
    "to": "services/platform/tenancy",
@@ -33926,9 +33898,9 @@
   },
   {
    "path": "services/platform/support/operator-console.ts",
-   "line": 344,
+   "line": 353,
    "lines": [
-    344
+    353
    ],
    "from": "services/platform/support",
    "to": "services/money/commerce",
@@ -33951,9 +33923,9 @@
   },
   {
    "path": "services/platform/support/operator.ts",
-   "line": 113,
+   "line": 117,
    "lines": [
-    113
+    117
    ],
    "from": "services/platform/support",
    "to": "services/care/safety",
@@ -33975,9 +33947,9 @@
   },
   {
    "path": "services/platform/support/operator.ts",
-   "line": 159,
+   "line": 163,
    "lines": [
-    159
+    163
    ],
    "from": "services/platform/support",
    "to": "services/money/commerce",
@@ -34000,14 +33972,14 @@
   },
   {
    "path": "services/platform/support/operator.ts",
-   "line": 196,
+   "line": 200,
    "lines": [
-    196,
-    218,
-    324,
-    325,
-    403,
-    468
+    200,
+    222,
+    328,
+    329,
+    407,
+    472
    ],
    "from": "services/platform/support",
    "to": "services/platform/tenancy",
@@ -34057,10 +34029,38 @@
    ]
   },
   {
-   "path": "services/platform/support/trail.ts",
-   "line": 2,
+   "path": "services/platform/support/src/modules/operator_ai/queries/ai-operator.query.ts",
+   "line": 9,
    "lines": [
-    2
+    9,
+    39
+   ],
+   "from": "services/platform/support",
+   "to": "services/insights/assistant",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:support-onboarding"
+   ],
+   "toLabels": [
+    "tamo",
+    "os:unknown"
+   ],
+   "names": [
+    "OperatorFeedbackWire",
+    "operatorFeedback"
+   ],
+   "toPaths": [
+    "services/insights/assistant/operator-feedback-wire",
+    "services/insights/assistant/operator-feedback.ts"
+   ]
+  },
+  {
+   "path": "services/platform/support/src/modules/operator_roster/services/trail.service.ts",
+   "line": 7,
+   "lines": [
+    7
    ],
    "from": "services/platform/support",
    "to": "packages/academorix/domain",
@@ -119326,30 +119326,6 @@
    ]
   },
   {
-   "path": "services/platform/support/help-links.ts",
-   "line": 2,
-   "lines": [
-    2
-   ],
-   "from": "services/platform/support",
-   "to": "services/platform/support",
-   "via": "relative",
-   "fromProduct": "academorix",
-   "toProduct": "platform",
-   "fromLabels": [
-    "os:support-onboarding"
-   ],
-   "toLabels": [
-    "os:support-onboarding"
-   ],
-   "names": [
-    "HelpWire"
-   ],
-   "toPaths": [
-    "services/platform/support/wire"
-   ]
-  },
-  {
    "path": "services/platform/support/help.ts",
    "line": 11,
    "lines": [
@@ -119390,9 +119366,9 @@
   },
   {
    "path": "services/platform/support/operator.ts",
-   "line": 27,
+   "line": 31,
    "lines": [
-    27
+    31
    ],
    "from": "services/platform/support",
    "to": "services/platform/support",
@@ -119411,14 +119387,38 @@
     "revenueSummary"
    ],
    "toPaths": [
-    "services/platform/support/ops-metrics"
+    "services/platform/support/src/modules/operator_console/functions/ops-metrics.function"
    ]
   },
   {
-   "path": "services/platform/support/ops-metrics.ts",
-   "line": 15,
+   "path": "services/platform/support/src/modules/help_desk/functions/help-links.function.ts",
+   "line": 7,
    "lines": [
-    15
+    7
+   ],
+   "from": "services/platform/support",
+   "to": "services/platform/support",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:support-onboarding"
+   ],
+   "toLabels": [
+    "os:support-onboarding"
+   ],
+   "names": [
+    "HelpWire"
+   ],
+   "toPaths": [
+    "services/platform/support/wire"
+   ]
+  },
+  {
+   "path": "services/platform/support/src/modules/operator_console/functions/ops-metrics.function.ts",
+   "line": 20,
+   "lines": [
+    20
    ],
    "from": "services/platform/support",
    "to": "services/platform/support",

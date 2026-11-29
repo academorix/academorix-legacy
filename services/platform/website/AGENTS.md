@@ -46,7 +46,7 @@ The owner signs in to Ops only. Rules the design rests on:
   after 90 days by the cron `website-content-counts-retention`). Both need the landing's edge proof
   (`x-academorix-edge-proof` = `EdgeWorkerSharedSecret`, `BEACON_NEEDS_EDGE_PROOF` on in `limit-rule.ts`); without it
   they answer `website_not_found` and count nothing.
-- Crons live in `jobs.ts` (and are listed in `platform/support/cron-catalogue.ts`).
+- Crons live in `jobs.ts` (and are listed in `platform/support/src/modules/ops_monitoring/functions/cron-catalogue.function.ts`).
 - Secret: `SanityOpsToken` (Editor token for the content engine), read only through `readAppSecret`; unset =
   the bridge answers `website_content_unavailable` (503). Value set by the owner, never in a file.
 - Pure rules (no Encore): `promotion-rule.ts`, `catalogue-rule.ts`, `status-rule.ts`, `provider-rule.ts`,

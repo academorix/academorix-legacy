@@ -2,7 +2,7 @@
  * In-app help (056 §5, row 12.38): `helpTopic` documents are listed by the console help panel and
  * the mobile help screen for the routes they name; `helpCategory` groups them. Both are translated
  * per document (EN / AR / RU, same slug) and read — published only — by
- * `services/platform/support/help-topics.ts` through the public CDN, so an edit shows up within
+ * `services/platform/support/src/modules/help_desk/services/help-topics.service.ts` through the public CDN, so an edit shows up within
  * that cache's TTL without a deploy.
  */
 import FolderIcon from "@sanity/icons/Folder";

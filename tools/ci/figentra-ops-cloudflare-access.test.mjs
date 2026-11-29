@@ -267,7 +267,9 @@ test("the widget path table cites the Chatwoot v4.19.1 source for every bypassed
   for (const [, path, source] of rows)
     assert.match(source, /`[\w./-]+\.(rb|js|ts|vue|erb|json|yml):\d+(-\d+)?`/, path);
   // later, not now: support.chat.provider is none, so no widget is live
-  const settings = read("services/platform/support/settings.ts");
+  const settings = read(
+    "services/platform/support/src/modules/support_chat/support_chat.settings.ts",
+  );
   const entry = settings.slice(settings.indexOf('"support.chat.provider"'));
   assert.match(entry.slice(0, 200), /default:\s*"none"/);
   assert.match(widget, /\*\*Not now\.\*\*/);

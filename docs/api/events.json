@@ -500,7 +500,7 @@
     {
      "name": "support-ops-slack",
      "service": "support",
-     "source": "services/platform/support/subscriptions.ts"
+     "source": "services/platform/support/src/modules/ops_monitoring/listeners/subscriptions.listener.ts"
     }
    ]
   },
@@ -2492,7 +2492,7 @@
     {
      "name": "support-settings-cache",
      "service": "support",
-     "source": "services/platform/support/settings-read.ts"
+     "source": "services/platform/support/src/modules/support_chat/services/settings-read.service.ts"
     },
     {
      "name": "video-skills-settings-cache",
@@ -3787,7 +3787,7 @@
    "service": "support",
    "schedule": null,
    "every": "10m",
-   "source": "services/platform/support/jobs.ts"
+   "source": "services/platform/support/src/modules/support_access/listeners/support-grant-expiry.listener.ts"
   },
   {
    "name": "people-enrollment-sweep",
@@ -3927,14 +3927,14 @@
    "service": "support",
    "schedule": "35 3 * * *",
    "every": null,
-   "source": "services/platform/support/jobs.ts"
+   "source": "services/platform/support/src/modules/support_access/listeners/support-grant-expiry.listener.ts"
   },
   {
    "name": "support-grant-expiry",
    "service": "support",
    "schedule": null,
    "every": "5m",
-   "source": "services/platform/support/jobs.ts"
+   "source": "services/platform/support/src/modules/support_access/listeners/support-grant-expiry.listener.ts"
   },
   {
    "name": "support-health-sample",

@@ -183,11 +183,13 @@ jobs:
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run lint typecheck build --concurrency="$c" "${scope[@]}"
-      - name: Repository checks (ci/scripts tests; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; glass only through the utility; one link rule; unique migration numbers; per-package lint warning budget)
+      - name: Repository checks (ci/scripts tests; the venue recorder's tests and types; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; glass only through the utility; one link rule; unique migration numbers; per-package lint warning budget)
         # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
-        run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm glass:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
+        # workers/venue-recorder (ACA-2832) is not a workspace either (no package.json, no npm dependency):
+        # recorder:test runs its node --test suite (lease, offline catch-up, outbound only, unpaired) and its tsc.
+        run: pnpm ci:scripts:test && pnpm recorder:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm glass:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
       - name: Repository layout (report only, never fails the job; docs/standards/repo-layout.md)
         # Stage 0 of the reorganising plan: prints the findings and exits 0; --strict is the lead's call.
         run: pnpm layout:check

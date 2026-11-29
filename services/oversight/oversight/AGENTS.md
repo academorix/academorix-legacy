@@ -50,6 +50,13 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
    through the neutral port in telephony.ts (Unifonic first, Twilio second); a vendor is live only once its
    credential is set, the fake only where fakes are allowed. A caller's number is masked at the edge and
    never stored, logged or returned.
+11. Inspector device keys (ACA-860, row IN-7): `getInspectorDeviceKey` hands an inspector their own key only
+   (the official from the session, nothing to ask for), 32 bytes from `randomBytes`, never derived. Stored
+   only sealed under `OversightDeviceKeyEncryptionKey` (read through `readAppSecret`; the dev key only in
+   local runs, tests and previews), bound to the authority, the official and the key id. Never log, audit,
+   cache or trace a key's value: the route is `sensitive: true` and answers `Cache-Control: no-store`; an
+   audit line carries the key id only. One key is answered for 30 days, then the next ask rotates it and the
+   old key is handed as `previous` for 14 days after its rotation, then deleted (purge job); never longer.
 
 ## PII
 
@@ -59,4 +66,5 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
 | Audit lines: an official's user id and role, catalogue keys, code-like parameters, register references, masked references | `authority_audit_lines` (append-only, hash-chained) | the authority's chairman (the auditor inside a granted window, not built yet); lines about academies outside the reader's reach are left out; never a name, a child or a typed reason |
 | Video and voice answer setting: on / off per kind, retention months, the changing official's user id | `authority_answer_media_settings` | the authority's officials who read it (chairman, head of licensing, inspector, technical director) |
 | Recording permits: the inspector's user id and role, the academy's register reference, the visit's and the item's references, the notice version and when it was shown, limits, `retain_until` | `visit_answer_recordings` (deleted at `retain_until`, at most 12 months) | the authority's officials through the service only; no endpoint lists them yet; never a name, a face or a voice (the clip is a `visit_video` / `visit_voice_note` file, private, signed per opening) |
+| Inspector device keys (ACA-860): the official's user id, the key id, when it was drawn, rotates and was retired; the key itself AES-256-GCM sealed under `OversightDeviceKeyEncryptionKey` | `inspector_device_keys` (two slots per official; deleted 14 days after its rotation at the latest) | the official it was drawn for, through `getInspectorDeviceKey` only (never another official, never logged, audited or traced by value); audit lines name the key id |
 | Call desk caller (telephony port, ACA-890): the caller's number masked at the edge (`+971 50 ••• 0047`) and the vendor's opaque call id | in memory only until the call desk is built; never the number as received | the authority's call-centre officials once the desk exists; never logged, never sent to a client unmasked |

@@ -21,6 +21,8 @@ Nothing reads `app.tenant_id`.
 | `setAnswerMediaSettings` | PUT | `/oversight/answer-media/settings` | official holding `oversight.answers.settings` (head of licensing only; ACA-878) | turns each kind on or off and sets the retention, 1 to 12 months; a shorter retention shortens what is kept; audited (`settings`: who, when, the after in `what`, the before in `detail`); the same values again is `oversight_nothing_changed` |
 | `permitAnswerRecording` | POST | `/oversight/answer-media/permits` | official holding `oversight.answers.permit` (inspector only; ACA-878) | a recording permit, issued only after the notice; refused while the kind is off (`oversight_unsupported_type`), on a mystery visit (`oversight_wrong_kind`), without this notice version shown in the last 15 minutes and the people present told (`oversight_precondition_failed`), or for an academy outside reach or of another authority (`oversight_not_found`); audited (`answer`, with the new recording's id) |
 | `runAnswerMediaPurge` | POST | `/internal/oversight/answer-media/purge` | internal, cron `oversight-answer-media-purge` (daily 03:15 UTC) | deletes every recording past its retention, one authority per transaction, with one system line per authority |
+| `getInspectorDeviceKey` | GET | `/oversight/inspector/device/key` | official: inspector (`conductInspections`) | the key the caller's device seals its offline outbox with (the caller's own; nothing to ask for): `keyId`, `key` (32 bytes, base64url), `officialId` (the caller's user id), `issuedAt`, `expiresAt` (12 hours ahead at most, never past the rotation) and `previous` (the key the last rotation retired, for 14 days, or null). The first ask draws the key, the first ask after 30 days rotates it (each one audited, `granted`); `sensitive`, `Cache-Control: no-store` |
+| `runDeviceKeyPurge` | POST | `/internal/oversight/device-keys/purge` | internal, cron `oversight-device-key-purge` (daily 03:45 UTC) | deletes every device key 14 days past its rotation, one authority per transaction, with one system line per authority |
 | `getOversightMapTiles` | GET | `/oversight/map/tiles` | official: chairman, head of licensing, inspector, safeguarding lead, analyst (the `map` section) | whether the map has tiles, the provider the next style load will use, the two same-origin style addresses and the attribution to show; `available: false` when neither Esri nor the cell's tiles can serve |
 | `getOversightMapTileStyle` | GET (raw) | `/oversight/map/tiles/style/:theme` | the map roles | the provider's style with every tile, sprite and glyph address rewritten to the routes below, no token; `X-Tile-Provider` names who served it |
 | `getOversightMapTile` / `getOversightMapTileSprite` / `getOversightMapTileGlyphs` | GET (raw) | `/oversight/map/tiles/{tile,sprite,glyphs}/:provider/:theme/...` | the map roles | one proxied piece; the upstream address comes only from the provider's own style; 1 200 requests a minute per authority (`resource_exhausted` with Retry-After) |
@@ -56,8 +58,39 @@ A line holds the actor (an official's user id and role, or the system), the kind
 `AuditKind`), a catalogue sentence (`oversight.audit.text.*`) with code-like parameters (no space
 fits, so never a name or a typed reason), the academy (`one` with its register reference, `all`,
 `hidden` with no reference) and a reference already masked. Names are joined by the reader. Lines
-written today: reading the log (`read_audit_log`) and a register import (`register_replaced`, system,
-how many academies).
+written today: reading the log (`read_audit_log`), a register import (`register_replaced`, system,
+how many academies) and an inspector's device key drawn or rotated (`device_key_issued`,
+`device_key_rotated`) or purged (`device_keys_purged`, system).
+
+## The inspector's device key (device-key.ts, device-key-store.ts, device-key-api.ts; ACA-860)
+
+Row IN-7: the inspector's offline outbox is encrypted at rest on the device (`@academorix/oversight-api`
+`device-vault`, AES-256-GCM per entry) with a key this service gives the signed-in official. The device
+imports it non-extractable and keeps it in memory only; storage holds ciphertext.
+
+- **Drawn here, at random**: 32 bytes from `randomBytes` on the first ask, one key per official of an
+  authority (`inspector_device_keys`, migration 4, RLS on `authority_id`). Never worked out from the
+  official, the device or anything else.
+- **Sealed at rest**: AES-256-GCM under the keyring `OversightDeviceKeyEncryptionKey` (`<kid>:<base64 32
+  bytes>[,…]`, the first entry seals), with the authority, the official and the key id as additional data,
+  so a sealed key moved to another row does not open. A key that will not open (changed, or its keyring
+  entry removed) is deleted and a new one drawn: what was sealed under it is lost with it, never opened
+  some other way. Local runs, tests and previews use the development key; elsewhere an unset secret refuses
+  (the inspector app then keeps its outbox in memory only and says so).
+- **Rotation**: the same key is answered for 30 days (`rotateAt`). The first ask after that draws a new key
+  and hands the old one beside it as `previous` until 14 days after its `rotateAt` (the device vault's own
+  limit for anything sealed), so the device re-seals what it still holds instead of losing an unsent visit.
+  A key asked for only after those 14 days is replaced with no `previous`. Serialised per official by an
+  advisory lock: two tabs asking at once get one key.
+- **Ending access**: the device never stores the key, so ending the official's sessions (sign-out
+  everywhere, removal from the authority, a revoked device's session) leaves only ciphertext behind; the
+  next key goes only to a signed-in official.
+- **Retention**: the daily `oversight-device-key-purge` deletes every key 14 days past its `rotateAt`,
+  current or previous (one system line per authority, `device_keys_purged`), so no key lives longer than
+  44 days.
+- **Audit**: a first key (`device_key_issued`) and a rotation (`device_key_rotated`, with the replaced key
+  id) are `granted` lines in the same transaction; answering the same key again writes nothing. Lines carry
+  key ids only, never a key.
 
 ## Guards and the inspection spine's rules (route-guards.ts, presence-rules.ts; ACA-883)
 

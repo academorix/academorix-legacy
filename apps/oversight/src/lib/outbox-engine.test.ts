@@ -5,7 +5,12 @@ import { importDeviceKey, type VaultStorage } from "@academorix/oversight-api/de
 
 import { createOutboxEngine, type EngineDeps, type EngineEvent } from "./outbox-engine.ts";
 import { META, type OutboxStore } from "./outbox-store.ts";
-import { openInspectorVault, vaultStore, type SeqLocks } from "./outbox-vault.ts";
+import {
+  openInspectorVault,
+  rekeyInspectorVault,
+  vaultStore,
+  type SeqLocks,
+} from "./outbox-vault.ts";
 import type { OutboxDraft, OutboxItem, OutboxPayload } from "./outbox.ts";
 
 /*
@@ -837,4 +842,52 @@ test("another official's sealed work goes unread once the authority's limit has 
   await later.setMeta(META.foreignUnsentMaxDays, 2);
   (await harness({ ownerId: "o2", browserOnline: () => false }, later)).engine.dispose();
   assert.equal((await (await device.page("o1")).load("o1")).items.length, 0);
+});
+
+test("after the server rotates the key, what waits under the old one is re-sealed: read, numbered on, nothing lost", async () => {
+  const device = newDevice();
+  const a = await harness({ browserOnline: () => false }, await device.page());
+  const ds = [draft(answerOf("a")), draft({ kind: "note", text: "Kept.across.the.rotation" })];
+  await a.engine.enqueue({ drafts: ds });
+  await a.engine.idle();
+  const before = a.engine.getSnapshot().items.map((i) => i.seq);
+  a.engine.dispose();
+
+  // The server's answer after 30 days: a new key, the old one handed beside it (`previous`).
+  const old = await keyOf("o1");
+  const bytes = new Uint8Array(32).map((_, i) => (i * 13 + 5) & 255);
+  const rotated = await importDeviceKey({
+    keyId: "dk_o1_rotated",
+    key: btoa(String.fromCharCode(...bytes))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replace(/=+$/, ""),
+    officialId: "o1",
+    issuedAt: "2026-12-27T08:00:00Z",
+    expiresAt: "2026-12-27T20:00:00Z",
+  });
+  // Under the new key alone the old work is out of reach: that is what the re-seal is for.
+  const unseen = vaultStore(openInspectorVault(device.storage, rotated));
+  assert.deepEqual((await unseen.load("o1")).items, []);
+
+  assert.ok((await rekeyInspectorVault(device.storage, old, rotated)) >= ds.length);
+  const raw = device.raw();
+  assert.ok(!raw.includes('"keyId":"dk_o1"'), "nothing is left under the old key");
+  assert.ok(!raw.includes("Kept.across.the.rotation"), "still sealed");
+
+  const b = await harness(
+    { browserOnline: () => false },
+    vaultStore(openInspectorVault(device.storage, rotated)),
+  );
+  await b.engine.enqueue({ drafts: [draft(answerOf("c"))] });
+  await b.engine.idle();
+  const items = b.engine.getSnapshot().items;
+  assert.deepEqual(
+    items.map((i) => i.key),
+    [...ds.map((d) => d.key), items[2]?.key],
+  );
+  const seqs = items.map((i) => i.seq);
+  assert.deepEqual(seqs.slice(0, 2), before);
+  assert.equal(new Set(seqs).size, seqs.length);
+  assert.ok((seqs[2] ?? 0) > Math.max(...before), "the counter carried on");
 });

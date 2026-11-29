@@ -11,17 +11,17 @@
  "summary": {
   "services": 44,
   "servicesWithClasses": 8,
-  "entities": 383,
-  "fields": 4485,
-  "classed": 656,
+  "entities": 384,
+  "fields": 4494,
+  "classed": 665,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 582,
+   "internal": 590,
    "personal": 38,
    "special": 28,
-   "secret": 2
+   "secret": 3
   }
  },
  "services": {
@@ -1180,6 +1180,22 @@
       "cells": "internal",
       "registerRows": "internal",
       "workedOutAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "InspectorDeviceKeyRow": {
+     "table": "inspector_device_keys",
+     "fields": {
+      "authorityId": "internal",
+      "issuedAt": "internal",
+      "keyBlob": "secret",
+      "keyId": "internal",
+      "officialId": "internal",
+      "retiredAt": "internal",
+      "rotateAt": "internal",
+      "sealKeyId": "internal",
+      "slot": "internal"
      },
      "missing": [],
      "unknown": []

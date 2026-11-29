@@ -18,6 +18,11 @@ export type { DeviceAuditEvent } from "../contracts/field";
  * cannot open them) and wait for their owner to sign in and send them, but never longer than
  * `OTHER_OFFICIAL_MAX_AGE_DAYS`: past it a sweep deletes them.
  *
+ * The server rotates an official's key every 30 days (services/oversight, ACA-860). For 14 days after a
+ * rotation it hands the retired key beside the new one (`InspectorDeviceKey.previous`), and the device
+ * re-seals the official's own entries under the new key (`rekeyDeviceOutbox`), keeping each entry's id
+ * and sealing time, so a rotation never strands an unsent visit. The retired key is then dropped.
+ *
  * On a shared phone the signed-in official is told (IN-6): how many items of another official wait,
  * that only their owner can send them by signing in on this phone, and the day they are deleted
  * (`othersOnDevice`). The official may discard them sooner, never read or send them, and only
@@ -121,9 +126,13 @@ function additionalData(e: Pick<SealedEntry, "id" | "keyId" | "officialId" | "se
   );
 }
 
-/** Imports the server's key for this session: AES-GCM, non-extractable, encrypt and decrypt only. */
-export async function importDeviceKey(given: InspectorDeviceKey): Promise<DeviceKey> {
-  const raw = fromBase64Url(given.key);
+async function importRaw(
+  keyId: string,
+  key: string,
+  officialId: string,
+  expiresAt: string,
+): Promise<DeviceKey> {
+  const raw = fromBase64Url(key);
   if (raw.length !== 32)
     throw new DeviceVaultError("unreadable", "The device key is not 32 bytes.");
   const cryptoKey = await subtle().importKey("raw", raw, { name: "AES-GCM" }, false, [
@@ -131,12 +140,25 @@ export async function importDeviceKey(given: InspectorDeviceKey): Promise<Device
     "decrypt",
   ]);
   raw.fill(0);
-  return {
-    keyId: given.keyId,
-    officialId: given.officialId,
-    expiresAt: given.expiresAt,
-    cryptoKey,
-  };
+  return { keyId, officialId, expiresAt, cryptoKey };
+}
+
+/** Imports the server's key for this session: AES-GCM, non-extractable, encrypt and decrypt only. */
+export function importDeviceKey(given: InspectorDeviceKey): Promise<DeviceKey> {
+  return importRaw(given.keyId, given.key, given.officialId, given.expiresAt);
+}
+
+/**
+ * Imports the key the server's last rotation retired, handed beside the current one for 14 days
+ * (`previous`), the same way: non-extractable, in memory only. `null` when the answer has none. It is
+ * used once, to re-seal what the device still holds under it (`rekeyDeviceOutbox`), never to seal.
+ */
+export async function importPreviousDeviceKey(
+  given: InspectorDeviceKey,
+): Promise<DeviceKey | null> {
+  const previous = given.previous;
+  if (!previous || previous.keyId === given.keyId) return null;
+  return importRaw(previous.keyId, previous.key, given.officialId, previous.retiredAt);
 }
 
 /** Seals one entry under the session's key. */
@@ -355,6 +377,83 @@ export interface DeviceOutbox {
   readonly persisted: boolean;
   /** Deletes the whole outbox from the device (the account's erase, a reset of the device). */
   forget(): void;
+}
+
+/**
+ * Re-seals the official's own entries sealed under `previous` (the key the server's last rotation
+ * retired) under `current`, keeping each entry's id and sealing time, so the order of what waits and
+ * the age rules are unchanged. Entries of another official, entries already under `current` and entries
+ * that will not open under `previous` are left as they are; an entry `current` has already written
+ * under the same id meanwhile wins over the old one. Nothing is written unencrypted at any point.
+ * Answers how many entries were re-sealed; with no storage, blocked storage or another official's
+ * keys, nothing is done.
+ */
+export async function rekeyDeviceOutbox(
+  storage: VaultStorage | null,
+  previous: DeviceKey,
+  current: DeviceKey,
+  options: { storageKey?: string } = {},
+): Promise<number> {
+  if (!storage) return 0;
+  if (previous.officialId !== current.officialId || previous.keyId === current.keyId) return 0;
+  const storageKey = options.storageKey ?? DEVICE_OUTBOX_STORAGE_KEY;
+  const read = (): unknown[] => {
+    try {
+      const raw = storage.getItem(storageKey);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+  const underPrevious = (e: unknown): e is SealedEntry =>
+    isSealedEntry(e) && isOwnEntry(previous, e);
+
+  const resealed = new Map<string, { from: SealedEntry; to: SealedEntry }>();
+  for (const e of read()) {
+    if (!underPrevious(e)) continue;
+    try {
+      const value = await openEntry(previous, e);
+      const to = await sealEntry(current, e.id, value, new Date(e.sealedAt));
+      resealed.set(e.id, { from: e, to });
+    } catch (error) {
+      if (error instanceof DeviceVaultError && error.code === "no_crypto") throw error;
+      // An entry that will not open under the old key stays as it is: never guessed, never dropped here.
+    }
+  }
+  if (!resealed.size) return 0;
+
+  // Merged into what storage holds NOW, so a write made meanwhile is kept.
+  const now = read();
+  const ownIds = new Set(
+    now
+      .filter((e): e is SealedEntry => isSealedEntry(e) && isOwnEntry(current, e))
+      .map((e) => e.id),
+  );
+  let count = 0;
+  const next: unknown[] = [];
+  for (const e of now) {
+    const swap = underPrevious(e) ? resealed.get(e.id) : undefined;
+    // Only the very entry that was opened is swapped: one rewritten meanwhile is left for the next pass.
+    if (
+      !swap ||
+      !isSealedEntry(e) ||
+      swap.from.sealedAt !== e.sealedAt ||
+      swap.from.data !== e.data
+    ) {
+      next.push(e);
+      continue;
+    }
+    count += 1;
+    // The new key already holds this id (written meanwhile): that newer entry stands, the old one goes.
+    if (!ownIds.has(e.id)) next.push(swap.to);
+  }
+  try {
+    storage.setItem(storageKey, JSON.stringify(next));
+  } catch {
+    return 0; // blocked or full storage: the entries stay under the old key for the next try
+  }
+  return count;
 }
 
 /**

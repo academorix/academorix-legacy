@@ -4,7 +4,7 @@
  "totals": {
   "topics": 130,
   "subscriptions": 291,
-  "cronJobs": 126,
+  "cronJobs": 127,
   "services": 49
  },
  "topics": [
@@ -3824,6 +3824,13 @@
    "schedule": "15 3 * * *",
    "every": null,
    "source": "services/oversight/oversight/answer-media-api.ts"
+  },
+  {
+   "name": "oversight-device-key-purge",
+   "service": "oversight",
+   "schedule": "45 3 * * *",
+   "every": null,
+   "source": "services/oversight/oversight/device-key-api.ts"
   },
   {
    "name": "oversight-figures",

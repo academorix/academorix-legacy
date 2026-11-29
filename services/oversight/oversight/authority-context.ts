@@ -56,3 +56,15 @@ export function withAnswerMediaPurgeList<T>(orm: Orm, fn: (em: Em) => Promise<T>
     return fn(em);
   });
 }
+
+/**
+ * The device key purge job's list of authorities holding a key past its last usable day: SELECT only
+ * (the `inspector_device_keys_purge_list` policy), never a write. Each authority's deletion then runs
+ * in `withAuthority` (ACA-860).
+ */
+export function withDeviceKeyPurgeList<T>(orm: Orm, fn: (em: Em) => Promise<T>): Promise<T> {
+  return withGlobal(orm, async (em) => {
+    await em.execute("select set_config('app.oversight_device_key_purge', 'on', true)");
+    return fn(em);
+  });
+}

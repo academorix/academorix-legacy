@@ -6,7 +6,7 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
-import { makeRecord, BaseClient, type CallParameters } from "./base";
+import { makeRecord, mustBeSet, BaseClient, type CallParameters } from "./base";
 
 /**
  * oversight: the backend of the authorities' command centre (ACA-845; CTO ruling of 26 Nov: its own
@@ -201,6 +201,37 @@ export namespace oversight {
         figures: FigureCounts
     }
 
+    export interface InspectorDeviceKeyResponse {
+        /**
+         * Names the key: every entry the device seals carries it.
+         */
+        keyId: string
+
+        /**
+         * 32 random bytes, base64url (AES-256-GCM). The device keeps it in memory only.
+         */
+        key: string
+
+        /**
+         * The official it was given to: the caller's user id.
+         */
+        officialId: string
+
+        issuedAt: string
+        /**
+         * Ask again after this: at most 12 hours ahead, never past the key's rotation.
+         */
+        expiresAt: string
+
+        /**
+         * The key this one replaced, for 14 days after its rotation: the device re-seals what it still
+         * holds under it, then forgets it. Null when there is none.
+         */
+        previous: PreviousDeviceKeyAnswer | null
+
+        cacheControl: string
+    }
+
     export interface OversightMapTilesResponse {
         /**
          * False when neither Esri nor the cell's tiles can serve: the map draws no base layer.
@@ -267,6 +298,15 @@ export namespace oversight {
         retainUntil: string
     }
 
+    /**
+     * The previous key handed out beside the current one, for re-sealing what the device holds.
+     */
+    export interface PreviousDeviceKeyAnswer {
+        keyId: string
+        key: string
+        retiredAt: string
+    }
+
     export interface SetAnswerMediaSettingsRequest {
         videoAnswers: boolean
         voiceAnswers: boolean
@@ -281,6 +321,7 @@ export namespace oversight {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.getAnswerMediaSettings = this.getAnswerMediaSettings.bind(this)
+            this.getInspectorDeviceKey = this.getInspectorDeviceKey.bind(this)
             this.getOversightFigures = this.getOversightFigures.bind(this)
             this.getOversightMapTile = this.getOversightMapTile.bind(this)
             this.getOversightMapTileGlyphs = this.getOversightMapTileGlyphs.bind(this)
@@ -299,6 +340,19 @@ export namespace oversight {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/oversight/answer-media/settings`)
             return await resp.json() as AnswerMediaSettingsResponse
+        }
+
+        /**
+         * `GET /oversight/inspector/device/key` — the key the caller's device seals its outbox with.
+         */
+        public async getInspectorDeviceKey(): Promise<InspectorDeviceKeyResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/inspector/device/key`)
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as InspectorDeviceKeyResponse
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
         }
 
         /**

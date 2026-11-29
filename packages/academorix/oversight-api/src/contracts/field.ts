@@ -378,6 +378,21 @@ export interface InspectorDeviceKey {
   issuedAt: IsoDateTime;
   /** After it the device asks again; the same `keyId` is answered while the key is not rotated. */
   expiresAt: IsoDateTime;
+  /**
+   * The key the server's last rotation retired (every 30 days), handed for 14 days after it so the
+   * device re-seals what it still holds under it (`device-vault` `rekeyDeviceOutbox`); then `null`.
+   * Never used to seal anything new.
+   */
+  previous?: InspectorDeviceKeyPrevious | null;
+}
+
+/** A retired device key, handed beside the current one for re-sealing only. */
+export interface InspectorDeviceKeyPrevious {
+  keyId: string;
+  /** 32 bytes as base64url, like `InspectorDeviceKey.key`. Never kept on the device. */
+  key: string;
+  /** When the rotation retired it. */
+  retiredAt: IsoDateTime;
 }
 
 /** The inspector app: the caller's own day. What waits on the phone is the app's own outbox. */

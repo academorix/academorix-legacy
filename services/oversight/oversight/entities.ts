@@ -1,7 +1,7 @@
 import { defineEntity, p } from "@mikro-orm/core";
 
 /*
- * oversight's tables (migrations 1 and 2). Every one is authority-owned under RLS on `authority_id`
+ * oversight's tables (migrations 1 to 4). Every one is authority-owned under RLS on `authority_id`
  * (`app.authority_id`, see authority-context.ts); the store writes through `em.execute` inside
  * `withAuthority`. Register references, office / area ids, sport keys, licence words, dates and
  * counts of academies only: no person and no name.
@@ -134,6 +134,27 @@ export const AnswerRecordingRow = defineEntity({
   },
 });
 
+/**
+ * An inspector's device key (migration 4, ACA-860): two slots per official, `current` and `previous`.
+ * The key itself is only ever stored sealed (`sealKeyId` names the keyring entry, `keyBlob` the
+ * AES-256-GCM envelope); written by device-key-store.ts through `em.execute`.
+ */
+export const InspectorDeviceKeyRow = defineEntity({
+  name: "InspectorDeviceKeyRow",
+  tableName: "inspector_device_keys",
+  properties: {
+    authorityId: p.text().primary(),
+    officialId: p.text().primary(),
+    slot: p.text().primary(),
+    keyId: p.text(),
+    sealKeyId: p.text(),
+    keyBlob: p.text(),
+    issuedAt: ts(),
+    rotateAt: ts(),
+    retiredAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   RegisterAcademyRow,
   FigureCellRow,
@@ -141,4 +162,5 @@ export const ENTITIES = [
   AuthorityAuditLineRow,
   AnswerMediaSettingsRow,
   AnswerRecordingRow,
+  InspectorDeviceKeyRow,
 ];

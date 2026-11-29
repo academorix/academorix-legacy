@@ -1457,7 +1457,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     service: "oversight",
     domain: "inspections",
     group: "field",
-    note: "the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it, `expiresAt` when the device asks again. `Cache-Control: no-store`; never logged or audited by value; the device holds it in memory only and drops it at sign-out",
+    note: "the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it (every 30 days), `expiresAt` when the device asks again (12 hours at most), `previous` the key the last rotation retired for 14 days after it (the device re-seals what it holds under it, then drops it) or `null`. Drawn at random and kept sealed by services/oversight; `Cache-Control: no-store`; never logged, traced or audited by value; the device holds it in memory only and drops it at sign-out",
   },
   reportDeviceEvent: {
     verb: "POST",

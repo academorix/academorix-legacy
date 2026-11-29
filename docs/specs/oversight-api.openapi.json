@@ -6235,7 +6235,7 @@
      "inspections"
     ],
     "summary": "The key the caller's device seals its outbox with.",
-    "description": "the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it, `expiresAt` when the device asks again. `Cache-Control: no-store`; never logged or audited by value; the device holds it in memory only and drops it at sign-out\n\nContract: The key the caller's device seals its outbox with. Needs `can.conductInspections`; the caller's own key only. Never cached on the client (`gcTime: 0`).\n\nWho: `can.conductInspections`. Levels: B.",
+    "description": "the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it (every 30 days), `expiresAt` when the device asks again (12 hours at most), `previous` the key the last rotation retired for 14 days after it (the device re-seals what it holds under it, then drops it) or `null`. Drawn at random and kept sealed by services/oversight; `Cache-Control: no-store`; never logged, traced or audited by value; the device holds it in memory only and drops it at sign-out\n\nContract: The key the caller's device seals its outbox with. Needs `can.conductInspections`; the caller's own key only. Never cached on the client (`gcTime: 0`).\n\nWho: `can.conductInspections`. Levels: B.",
     "parameters": [
      {
       "$ref": "#/components/parameters/RequestId"
@@ -58510,6 +58510,17 @@
      "expiresAt": {
       "type": "string",
       "description": "After it the device asks again; the same `keyId` is answered while the key is not rotated."
+     },
+     "previous": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InspectorDeviceKeyPrevious"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The key the server's last rotation retired (every 30 days), handed for 14 days after it so the\ndevice re-seals what it still holds under it (`device-vault` `rekeyDeviceOutbox`); then `null`.\nNever used to seal anything new."
      }
     },
     "required": [
@@ -58521,6 +58532,29 @@
     ],
     "additionalProperties": false,
     "description": "The key the signed-in inspector's device seals its outbox with (IN-7). The server keeps one key\nper official and gives it only to that official's own session; the device holds it in memory\nonly (never in storage, a cache, a log or the outbox itself) and asks again after a reload.\nEvery entry the device keeps is AES-256-GCM sealed under it and bound to the official, so an\noutbox read without the session is ciphertext (`@academorix/oversight-api/device-vault`)."
+   },
+   "InspectorDeviceKeyPrevious": {
+    "type": "object",
+    "properties": {
+     "keyId": {
+      "type": "string"
+     },
+     "key": {
+      "type": "string",
+      "description": "32 bytes as base64url, like `InspectorDeviceKey.key`. Never kept on the device."
+     },
+     "retiredAt": {
+      "type": "string",
+      "description": "When the rotation retired it."
+     }
+    },
+    "required": [
+     "keyId",
+     "key",
+     "retiredAt"
+    ],
+    "additionalProperties": false,
+    "description": "A retired device key, handed beside the current one for re-sealing only."
    },
    "InspectorHome": {
     "type": "object",

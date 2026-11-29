@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import {
+  applyFixups,
   applyPackageMoves,
   repairMovedPaths,
 } from "../../src/core/structure/packages-apply.function.mjs";
@@ -231,4 +232,18 @@ test("one package can be re-planned on its own", () => {
   const merged = replacePackage(committed, fresh, "a");
   assert.deepEqual(merged.summary, summarize(merged.packages));
   assert.equal(merged.summary.moves, 0);
+});
+
+test("a hand fix is applied once and a fix that no longer fits is reported", () => {
+  const file = `${PKG}/src/core/alpha.ts`;
+  const fixups = [{ file, find: "beta + 1", replace: "beta + 2" }];
+  assert.deepEqual(applyFixups(repo, fixups), { applied: [file], unmatched: [] });
+  assert.ok(read(file).includes("beta + 2"));
+  assert.deepEqual(
+    applyFixups(repo, fixups),
+    { applied: [], unmatched: [] },
+    "second run: nothing",
+  );
+  const stale = [{ file, find: "gone", replace: "also gone" }];
+  assert.deepEqual(applyFixups(repo, stale).unmatched, [`${file}: gone`]);
 });

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "note": "Hand fixes of moved files that no rule can find; each is applied once by `academorix structure packages --apply` (find -> replace in the file at its new path).",
+  "fixups": [
+    {
+      "file": "packages/figentra/settings/src/core/__tests__/define.test.ts",
+      "find": "walk(join(__dirname));",
+      "replace": "walk(join(__dirname, \"..\", \"..\"));"
+    },
+    {
+      "file": "packages/figentra/i18n/src/check/__tests__/check-cli.test.ts",
+      "find": "const pkg = join(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\");",
+      "replace": "const pkg = join(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"..\");"
+    },
+    {
+      "file": "packages/academorix/api/src/http/__tests__/contract.test.ts",
+      "find": "resolve(here, \"__recorded__\",",
+      "replace": "resolve(here, \"..\", \"__recorded__\","
+    }
+  ]
+}

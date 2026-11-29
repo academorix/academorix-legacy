@@ -59,6 +59,7 @@ export default defineCommand({
         for (const f of r.folderReaders) ctx.io.out(`  reads its own folder, check by hand: ${f}`);
         for (const u of r.unresolvedInMovedFiles)
           ctx.io.err(`  did not resolve before the move: ${u.file}: ${u.spec}`);
+        for (const u of r.fixupsUnmatched) ctx.io.err(`  fixup no longer fits: ${u}`);
         for (const b of r.broken) ctx.io.err(`  broken after the move: ${b}`);
         if (r.broken.length)
           throw new Error(`${r.broken.length} specifier(s) broken after the move`);

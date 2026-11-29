@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   applyPlan,
   planMove,
@@ -15,6 +16,9 @@ import {
   verifyResolves,
 } from "./move-engine.function.mjs";
 import { pendingMoves } from "./packages-plan.function.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+export const FIXUPS_FILE = join(here, "../../config/structure/packages-fixups.json");
 
 const SCAN = ["services", "apps", "packages", "tools", "ci", "tests", "infra", "workers"];
 const LITERAL_EXT = /\.(?:[cm]?tsx?|[cm]?jsx?|jsonc?)$/;
@@ -120,7 +124,7 @@ export function rewritePathStrings(repoRoot, oldToNew, packageRoots) {
   return changed;
 }
 
-const URL_LITERAL = /new URL\(\s*(["'`])(\.{1,2}\/[^"'`$\n]*)/g;
+const URL_LITERAL = /new URL\(\s*(["'`])(\.{1,2}(?:\/[^"'`$\n]*)?)/g;
 
 /**
  * `new URL("../x/", import.meta.url)` (also a template that starts with a path) in a file that moved: the path is kept pointing at the same place, from the new folder.
@@ -158,6 +162,28 @@ export function repairMovedPaths(repoRoot, moves) {
     changed.push(posixPath(relative(repoRoot, to)));
   }
   return changed;
+}
+
+/**
+ * The hand fixes a moved file needs that no rule can find (a test that joins its own folder with a name, a package root found by counting `..`): each is `{ file, find, replace }` in packages-fixups.json, applied once.
+ * @returns `{ applied, unmatched }`: files changed, and fixups whose file has neither the old nor the new text.
+ */
+export function applyFixups(
+  repoRoot,
+  fixups = JSON.parse(readFileSync(FIXUPS_FILE, "utf8")).fixups,
+) {
+  const applied = [];
+  const unmatched = [];
+  for (const f of fixups) {
+    const abs = join(repoRoot, f.file);
+    const text = readText(abs);
+    if (text === undefined) continue; // the package is not moved yet
+    if (text.includes(f.find)) {
+      writeFileSync(abs, text.replace(f.find, f.replace));
+      applied.push(f.file);
+    } else if (!text.includes(f.replace)) unmatched.push(`${f.file}: ${f.find}`);
+  }
+  return { applied, unmatched };
 }
 
 /**
@@ -209,6 +235,7 @@ export function applyPackageMoves(repoRoot, plan) {
   const roots = [...new Set(pending.map((m) => m.from.split("/").slice(0, 3).join("/")))];
   const strings = rewritePathStrings(repoRoot, oldToNew, roots);
   const urls = repairMovedPaths(repoRoot, pending);
+  const fixups = applyFixups(repoRoot);
   const finalOf = (f) => moves.get(f) ?? f;
   const touched = [
     ...new Set([...engine.edits.map((e) => finalOf(e.file)), ...moves.values()]),
@@ -229,6 +256,8 @@ export function applyPackageMoves(repoRoot, plan) {
     literalsRewritten: [...extra.values()].reduce((n, l) => n + l.length, 0),
     stringFilesRewritten: strings.length,
     urlsRepaired: urls.length,
+    fixupsApplied: fixups.applied.length,
+    fixupsUnmatched: fixups.unmatched,
     folderReaders: engine.folderReaders,
     unresolvedInMovedFiles: engine.unresolved,
     broken,

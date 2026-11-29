@@ -1,7 +1,8 @@
 # 0081 — The coach live view: venue first, WHEP from a provider second, ingest never WHIP
 
-- Status: Accepted for the server, the contract and the gates (ACA-2833, Cameras 4). The real remote provider is
-  an open decision (section 4).
+- Status: Accepted for the server, the contract and the gates (ACA-2833, Cameras 4). The remote provider: the owner
+  picked option (a), our own SRT to WHEP media server in the region; it is built in its own follow-up (see "The
+  remote provider").
 - Date: 2026-11-29
 - Deciders: CTO (Vision plan, 29 Nov 2026); drafted by Claude
 - Builds on: ADR 0034 (video provider, section 7: no WHIP ingest; decisions CD-21), the venue recorder (ACA-2832,
@@ -47,12 +48,12 @@ automatic consent gate (`recordingGate`, ACA-2832).
    is stored. Opening and ending a view are audited (`camera.live_view_opened`, `camera.live_view_ended`) with ids
    and the way only.
 
-## The remote provider (open decision)
+## The remote provider (option (a) chosen; built in a follow-up)
 
 Cloudflare Stream, our video provider (ADR 0034), **does not play an SRT or RTMPS input over WHEP**: its WebRTC
 documentation (`developers.cloudflare.com/stream/webrtc-beta/`, read 2026-11-29) says "WHIP and WHEP must be used
 together: we do not yet support inputs using RTMP/SRT to be played using WHEP". The plan's remote way (SRT or RTMPS
-in, WHEP out) therefore has no real provider today. So, until a decision:
+in, WHEP out) therefore has no real provider today. So, until the chosen server is built:
 
 - the provider registry offers the **fake only where the fake may run** (tests, a developer's machine) and **no
   provider** in staging and production; the remote way is then simply not offered (`no_way` when the venue way is
@@ -61,6 +62,12 @@ in, WHEP out) therefore has no real provider today. So, until a decision:
   WHEP (for example on the venue box's GPU when "live, later" lands, or a small regional relay); (b) a provider that
   plays SRT or RTMPS over WHEP; (c) WHIP to Cloudflare for the view-only feed, which needs an owner decision because
   it reverses CD-21 for this path (the recording would still be the recorder's own file, not the provider's).
+
+**Decision (owner, 29 Nov 2026): option (a).** A WebRTC media server of our own, in the region, takes the
+recorder's SRT feed and serves WHEP to the coach. Ingest stays SRT or RTMPS (CD-21 unchanged). Its build is a
+separate follow-up with its own threat rows and DPIA section; it is **not** part of the ACA-2833 recut. Until it
+lands, the registry still offers no provider in staging and production, so the remote way is not offered there, and
+the venue way waits for the recorder's own live serving.
 
 Changing the provider is one adapter and its secret, as in ADR 0034.
 

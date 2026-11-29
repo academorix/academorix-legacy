@@ -9,7 +9,7 @@ import {
   type FamilyConsentDocumentKind,
 } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { CirclePause, Database, Globe, Persons } from "@gravity-ui/icons";
+import { CirclePause, Database, MapPin, Persons } from "@gravity-ui/icons";
 import { Button, Card, Checkbox } from "@heroui/react";
 import { useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate } from "react-router";
@@ -51,7 +51,9 @@ const POINTS: readonly {
     body: FAMILY_CONSENT_WORDING_KEYS.storage,
   },
   {
-    icon: Globe,
+    // A line that says where data is processed: the map pin, then the place in words, never the
+    // globe (that is the language switcher's) and never a flag (ui.md "Flags", CTO 30 Nov 2026).
+    icon: MapPin,
     title: "familyConsent.point.processing.title",
     body: FAMILY_CONSENT_WORDING_KEYS.processing,
   },

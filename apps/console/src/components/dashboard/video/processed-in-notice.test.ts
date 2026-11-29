@@ -30,12 +30,34 @@ describe("ProcessedInNotice", () => {
     assert.doesNotMatch(notice, /runner/, "the notice never reads a runner name");
   });
 
-  it("is the neutral Notice with the globe, a title and one line (never colour alone)", () => {
+  it("is the neutral Notice with the map pin, then the place in words (never colour alone)", () => {
     assert.match(notice, /<Notice[\s\S]*kind="info"/);
-    assert.match(notice, /icon=\{Globe\}/);
-    assert.match(notice, /t\("console\.video\.processedIn\.eu"\)/);
-    assert.match(notice, /t\("console\.video\.processedIn\.us"\)/);
+    assert.match(notice, /import \{ MapPin \} from "@gravity-ui\/icons";/);
+    assert.match(notice, /icon=\{MapPin\}/);
+    // The place is in words: the title names the EU or the US, and one line follows.
+    assert.match(
+      notice,
+      /title=\{place === "eu" \? t\("console\.video\.processedIn\.eu"\) : t\("console\.video\.processedIn\.us"\)\}/,
+    );
     assert.match(notice, /\{t\("console\.video\.processedIn\.body"\)\}/);
+  });
+
+  it("never draws the globe or a flag, and the pin is decorative and not flipped in RTL", () => {
+    // The globe is reserved for the language switcher (ui.md "Processing location", CTO 30 Nov 2026).
+    assert.doesNotMatch(notice, /\bGlobe\b/);
+    assert.doesNotMatch(
+      notice,
+      /country-flag-icons|<\w*Flag/,
+      "a processing place is never a flag",
+    );
+    assert.doesNotMatch(
+      notice,
+      /rtl:|-scale-x-|\bmirror/,
+      "the pin points down; it is never flipped",
+    );
+    // `Notice` draws the icon it is given decorative, so the words carry the place.
+    const shared = read("../../platform/notice.tsx");
+    assert.match(shared, /<IconCmp aria-hidden className="size-5" \/>/);
   });
 
   it("shows on match review only beside results (review or approved), from the server's place", () => {

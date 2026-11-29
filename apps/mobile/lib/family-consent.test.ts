@@ -66,6 +66,23 @@ describe("the consent step sends nothing to analytics or notifications", () => {
   });
 });
 
+describe("the processing point is a location line (ui.md Flags, CTO 30 Nov 2026)", () => {
+  const src = readFileSync(
+    fileURLToPath(new URL("../app/family-consent.tsx", import.meta.url)),
+    "utf8",
+  );
+
+  it("uses the map pin, then the place in words, never the globe", () => {
+    expect(src).toMatch(
+      /icon: MapPin,\s*title: "familyConsent\.point\.processing\.title",\s*body: FAMILY_CONSENT_WORDING_KEYS\.processing,/,
+    );
+    expect(src).not.toMatch(/\bGlobe\b/);
+    // Read out as one row (title, then the words that name the places); the pin is not mirrored.
+    expect(src).toMatch(/accessibilityLabel=\{`\$\{t\(p\.title\)\}\. \$\{t\(p\.body\)\}`\}/);
+    expect(src).toMatch(/<Icon as=\{p\.icon\} size=\{20\} color="foreground" \/>/);
+  });
+});
+
 describe("the step answers with the words this build carries (round-1 review D1)", () => {
   const src = readFileSync(
     fileURLToPath(new URL("../app/family-consent.tsx", import.meta.url)),

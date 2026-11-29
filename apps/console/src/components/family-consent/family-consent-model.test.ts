@@ -69,6 +69,21 @@ test("the report searches guardians and children, and counts who still has to an
   assert.equal(familyConsentOutstanding({ askAgain: 2, required: 3 }), 5);
 });
 
+test("the processing point uses the map pin, then the place in words, never the globe (ui.md Flags)", () => {
+  const src = readFileSync(
+    fileURLToPath(new URL("./family-consent-step.tsx", import.meta.url)),
+    "utf8",
+  );
+  assert.match(
+    src,
+    /icon: MapPin,\s*title: "familyConsent\.point\.processing\.title",\s*body: FAMILY_CONSENT_WORDING_KEYS\.processing,/,
+  );
+  assert.doesNotMatch(src, /\bGlobe\b/, "the globe is the language switcher's");
+  // The pin is decorative; the place is the words beside it.
+  assert.match(src, /<Icon aria-hidden className="size-4" \/>/);
+  assert.match(src, /<p className="type-small text-muted">\{t\(p\.body\)\}<\/p>/);
+});
+
 test("the step answers with the words this bundle carries, and asks to reload otherwise", () => {
   const src = readFileSync(
     fileURLToPath(new URL("./family-consent-step.tsx", import.meta.url)),

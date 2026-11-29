@@ -3471,6 +3471,133 @@ export const endpointSpecs = {
       key: ["websiteStructure", "websiteStructureCheck"],
     },
   },
+  workforce: {
+    /** `POST /workforce/task-templates/:id/apply` (workforce.applyTaskTemplate) */
+    applyWorkforceTaskTemplate: {
+      resource: "workforceTaskTemplates",
+      op: "action",
+      method: "POST",
+      params: ["id", "shiftId"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/task-templates/:id/archive` (workforce.archiveTaskTemplate) */
+    archiveWorkforceTaskTemplate: {
+      resource: "workforceTaskTemplates",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["workforceTaskTemplates"],
+      idempotent: true,
+    },
+    /** `POST /workforce/tasks/:id/cancel` (workforce.cancelTask) */
+    cancelWorkforceTask: {
+      resource: "workforceTasks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/tasks/:id/done` (workforce.completeTask) */
+    completeWorkforceTask: {
+      resource: "workforceTasks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/tasks` (workforce.createTask) */
+    createWorkforceTask: {
+      resource: "workforceTasks",
+      op: "create",
+      method: "POST",
+      params: ["dueOn", "shiftId", "staffId", "title"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/task-templates` (workforce.createTaskTemplate) */
+    createWorkforceTaskTemplate: {
+      resource: "workforceTaskTemplates",
+      op: "create",
+      method: "POST",
+      params: ["items", "kind", "name", "venueId"],
+      invalidates: ["workforceTaskTemplates"],
+      idempotent: true,
+    },
+    /** `GET /workforce/hours-to-pay` (workforce.hoursToPay) */
+    workforceHoursToPay: {
+      resource: "workforceInsight",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["workforceInsight", "hours"],
+    },
+    /** `GET /workforce/checklists` (workforce.listChecklists) */
+    workforceChecklists: {
+      resource: "workforceChecklists",
+      op: "list",
+      method: "GET",
+      params: ["kind", "on", "venueId"],
+    },
+    /** `GET /workforce/shifts` (workforce.listShifts) */
+    workforceShifts: {
+      resource: "workforceShifts",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "from", "limit", "status", "to", "venueId"],
+    },
+    /** `GET /workforce/task-templates` (workforce.listTaskTemplates) */
+    workforceTaskTemplates: {
+      resource: "workforceTaskTemplates",
+      op: "list",
+      method: "GET",
+      params: ["archived", "cursor", "kind", "limit", "venueId"],
+    },
+    /** `GET /workforce/tasks` (workforce.listTasks) */
+    workforceTasks: {
+      resource: "workforceTasks",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "from", "limit", "mine", "shiftId", "staffId", "state", "to"],
+    },
+    /** `POST /workforce/tasks/:id/reopen` (workforce.reopenTask) */
+    reopenWorkforceTask: {
+      resource: "workforceTasks",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `PATCH /workforce/tasks/:id` (workforce.updateTask) */
+    updateWorkforceTask: {
+      resource: "workforceTasks",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "staffId", "title"],
+      invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `PATCH /workforce/task-templates/:id` (workforce.updateTaskTemplate) */
+    updateWorkforceTaskTemplate: {
+      resource: "workforceTaskTemplates",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "items", "name", "venueId"],
+      invalidates: ["workforceTaskTemplates"],
+      idempotent: true,
+    },
+    /** `GET /workforce/insight` (workforce.workforceInsight) */
+    workforceInsight: {
+      resource: "workforceInsight",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["workforceInsight", "overview"],
+    },
+  },
   workforceBoard: {
     /** `GET /workforce/insight/period` (workforce.insightPeriod) */
     workforcePeriod: {
@@ -3703,6 +3830,14 @@ export const endpointKeys = {
     websiteStructure: () => endpointKey(endpointSpecs.websiteContent.websiteStructure),
     websiteStructureCheck: () => endpointKey(endpointSpecs.websiteContent.websiteStructureCheck),
   },
+  workforce: {
+    workforceHoursToPay: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceHoursToPay, params),
+    workforceChecklists: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceChecklists, params),
+    workforceShifts: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceShifts, params),
+    workforceTaskTemplates: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTaskTemplates, params),
+    workforceTasks: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTasks, params),
+    workforceInsight: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceInsight, params),
+  },
   workforceBoard: {
     workforcePeriod: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforcePeriod, params),
     workforceToday: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforceToday, params),
@@ -3770,4 +3905,9 @@ export const resourceRoots = {
   websiteStatus: ["websiteStatus"],
   websiteStructure: ["websiteStructure"],
   workforceBoard: ["workforceBoard"],
+  workforceChecklists: ["workforceChecklists"],
+  workforceInsight: ["workforceInsight"],
+  workforceShifts: ["workforceShifts"],
+  workforceTaskTemplates: ["workforceTaskTemplates"],
+  workforceTasks: ["workforceTasks"],
 } as const;

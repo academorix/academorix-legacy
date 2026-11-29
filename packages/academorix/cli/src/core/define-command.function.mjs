@@ -18,5 +18,7 @@ export function defineCommand(def) {
   }
   if (typeof def.run !== "function")
     throw new Error(`command ${def.group} ${def.name} needs a run function`);
+  if (def.passthrough !== undefined && typeof def.passthrough !== "boolean")
+    throw new Error(`command ${def.group} ${def.name}: passthrough must be a boolean`);
   return def;
 }

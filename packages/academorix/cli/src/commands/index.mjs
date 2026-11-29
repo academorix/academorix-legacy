@@ -4,8 +4,11 @@
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md
 
+import { toolCommands } from "./tools.registry.mjs";
+
 /** @type {import("../contracts/command.contract.mjs").RegistryEntry[]} */
 export const commands = [
+  ...toolCommands,
   {
     group: "agents",
     name: "check",
@@ -33,7 +36,7 @@ export const commands = [
   {
     group: "structure",
     name: "tools",
-    summary: "plan the move of tools/ into the CLI (root scripts become commands)",
+    summary: "plan and apply the move of tools/ into the CLI (root scripts become commands)",
     load: () => import("./structure/tools.command.mjs"),
   },
   {

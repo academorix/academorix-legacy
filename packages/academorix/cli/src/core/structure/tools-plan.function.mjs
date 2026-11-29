@@ -6,7 +6,13 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename, dirname, extname, join, posix } from "node:path";
-import { fileGroups, generatedData, rootScripts } from "../../config/tools-map.config.mjs";
+import {
+  RUNWAY_BIN,
+  fileGroups,
+  generatedData,
+  rootScripts,
+  runwayCommands,
+} from "../../config/tools-map.config.mjs";
 
 export const CLI = "packages/academorix/cli";
 export const TOOL_DIRS = [
@@ -96,7 +102,8 @@ export function targetOf(path, group, kind) {
     );
   switch (kind) {
     case "script":
-      if (ext === "") return `${within(`${CLI}/src/scripts`)}/${base}`.replace(/\/\//g, "/"); // an extensionless script keeps its name
+      if (ext === "" || ext === ".sh")
+        return `${within(`${CLI}/src/scripts`)}/${base}`.replace(/\/\//g, "/"); // an extensionless script keeps its name
       return `${within(`${CLI}/src/scripts`)}/${stem}.script${ext}`.replace(/\/\//g, "/");
     case "lib":
       return `${within(`${CLI}/src/core`)}/${stem}.function${ext}`.replace(/\/\//g, "/");
@@ -106,6 +113,7 @@ export function targetOf(path, group, kind) {
         "/",
       );
     case "test":
+      if (ext === ".sh") return `${within(`${CLI}/__tests__`)}/${base}`.replace(/\/\//g, "/");
       return `${within(`${CLI}/__tests__`)}/${stem}.test${ext}`.replace(/\/\//g, "/");
     case "fixture":
       return `${CLI}/__tests__/fixtures/${group}/${path.replace(/^tools\/[^/]+\//, "")}`;
@@ -272,8 +280,16 @@ export function buildToolsPlan(root) {
     )
     .map(([p, f]) => ({ from: p, to: f.to }));
   // every runnable tool that no root script reaches still gets a command, so units, workflows and the box can call it: `<group> <name>`
-  const covered = new Set(scriptsPart.commands.flatMap((c) => c.impl));
-  const taken = new Set(scriptsPart.commands.map((c) => c.command));
+  const runwayCmds = Object.entries(runwayCommands).map(([name, [impl, ...fixedArgs]]) => ({
+    command: `runway ${name}`,
+    impl: [impl],
+    ...(fixedArgs.length ? { fixedArgs } : {}),
+  }));
+  const covered = new Set([...scriptsPart.commands.flatMap((c) => c.impl), RUNWAY_BIN]);
+  const taken = new Set([
+    ...scriptsPart.commands.map((c) => c.command),
+    ...runwayCmds.map((c) => c.command),
+  ]);
   const extraCommands = [];
   for (const [path, f] of Object.entries(files)) {
     if (f.kind !== "script" || covered.has(path)) continue;
@@ -286,6 +302,7 @@ export function buildToolsPlan(root) {
     taken.add(command);
     extraCommands.push(entry);
   }
+  extraCommands.push(...runwayCmds);
   extraCommands.sort((a, b) => a.command.localeCompare(b.command));
   const commandTree = {};
   for (const c of scriptsPart.commands) {

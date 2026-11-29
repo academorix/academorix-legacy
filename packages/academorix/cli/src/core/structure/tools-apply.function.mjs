@@ -1,0 +1,395 @@
+// Academorix file contract:
+// Purpose: applies the reviewed tools plan in three phases: `moves` (git mv of every tool file), `registry` (a thin command wrapper per tool, the registry rows and the old-name table), `rewrite` (every reference to a moved file or a removed root script, in workflows, hooks, package.json files, configs, docs and the moved files themselves).
+// Boundary: idempotent (a second run changes nothing); only git mv and plain text edits; skips docs/history, docs/plans, docs/adr, docs/oversight, .agents/specs, .agents/skills, the lockfile and the plan itself; never touches a file's behaviour beyond the path it names.
+// Runtime: node
+// Governing contract: .generated/structure/tools.json (the plan the owner approved on 29 Nov, "go tools")
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
+import { RUNWAY_BIN } from "../../config/tools-map.config.mjs";
+import { CLI } from "./tools-plan.function.mjs";
+
+const CLI_BIN = `${CLI}/bin/academorix.mjs`;
+const git = (root, ...args) =>
+  execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+
+/** Tracked text files whose references are rewritten: everything except history, records and binaries. */
+const SKIP = [
+  /^docs\/(history|plans|adr|oversight)\//,
+  /^\.agents\/(specs|skills)\//,
+  /^pnpm-lock\.yaml$/,
+  /^\.generated\//,
+  /^tools\/scripts\/codemods\/move-plans\//,
+  /\.(png|jpe?g|gif|webp|svg|ico|woff2?|ttf|otf|pdf|zip|mp4|mov|patch|lockb|wasm)$/i,
+];
+
+// ---- phase 1: moves ----------------------------------------------------------------------------------
+
+export function pendingMoves(root, plan) {
+  const tracked = new Set(git(root, "ls-files").split("\n"));
+  return Object.keys(plan.files).filter((from) => tracked.has(from));
+}
+
+export function applyMoves(root, plan, { only } = {}) {
+  const moved = [];
+  for (const [from, { to, group }] of Object.entries(plan.files).sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    if (only && group !== only) continue;
+    if (!existsSync(join(root, from))) continue;
+    mkdirSync(join(root, dirname(to)), { recursive: true });
+    git(root, "mv", from, to);
+    moved.push(from);
+  }
+  return moved;
+}
+
+// ---- phase 2: wrappers and registry ------------------------------------------------------------------
+
+/** One step of an old script body, with every path mapped to its new place and every `pnpm <old script>` turned into the command. */
+function translateStep(plan, step) {
+  const argv = step.argv;
+  if (step.shell)
+    return { shell: step.shell, ...(step.tolerateFailure ? { tolerateFailure: true } : {}) };
+  const out = argv.map((tok) => {
+    const mapped = plan.files[tok.replace(/^\.\//, "")]
+      ? `@repo/${plan.files[tok.replace(/^\.\//, "")].to}`
+      : tok;
+    return tok.startsWith("./") && !mapped.startsWith("@repo/") ? tok : mapped;
+  });
+  if (out[0] === "pnpm" && plan.rootScripts[out[1]]?.command && !plan.rootScripts[out[1]].keep) {
+    return {
+      argv: [
+        "node",
+        `@repo/${CLI_BIN}`,
+        ...plan.rootScripts[out[1]].command.split(" "),
+        ...out.slice(2),
+      ],
+      ...(step.tolerateFailure ? { tolerateFailure: true } : {}),
+    };
+  }
+  return { argv: out, ...(step.tolerateFailure ? { tolerateFailure: true } : {}) };
+}
+
+/** The spec of every command: { group, name, summary, spec: { default, variants } | { tests } }. */
+export function buildCommandSpecs(plan) {
+  const specs = new Map();
+  const get = (command, summary) => {
+    if (!specs.has(command)) {
+      const [group, name = "default"] = command.split(" ");
+      specs.set(command, { group, name, summary, spec: {} });
+    }
+    return specs.get(command);
+  };
+  for (const [script, rule] of Object.entries(plan.rootScripts)) {
+    if (rule.keep) continue;
+    const [group, ...words] = rule.command.split(" ");
+    if (rule.kind === "test-run") {
+      const name = words[0];
+      get(`test ${name}`, `run the ${name} tool tests`).spec = { tests: name };
+      continue;
+    }
+    const flags = words.filter((w) => w.startsWith("--"));
+    const named = words.find((w) => !w.startsWith("--"));
+    const command = named ? `${group} ${named}` : group;
+    const entry = get(command, `${command} (was pnpm ${script})`);
+    const steps = rule.steps.map((s) =>
+      translateStep(plan, { ...s, ...(rule.shell ? { shell: rule.was } : {}) }),
+    );
+    if (flags.length) (entry.spec.variants ??= {})[flags[0]] = steps;
+    else entry.spec.default = steps;
+  }
+  for (const c of plan.extraCommands) {
+    const [impl] = c.impl;
+    const dest = plan.files[impl]?.to;
+    const entry = get(c.command, `${c.command} (runs ${posix.basename(impl)})`);
+    const ext = posix.extname(impl);
+    const program = ext === ".sh" || ext === "" ? "bash" : "node";
+    entry.spec.default = [{ argv: [program, `@repo/${dest}`, ...(c.fixedArgs ?? [])] }];
+  }
+  get("test all", "run every tool test").spec = { tests: "all" };
+  return [...specs.values()].sort((a, b) =>
+    `${a.group} ${a.name}`.localeCompare(`${b.group} ${b.name}`),
+  );
+}
+
+const q = (s) => JSON.stringify(s);
+
+function wrapperText({ group, name, summary, spec }) {
+  const body = JSON.stringify(spec, null, 2).replace(/\n/g, "\n  ");
+  return `// Academorix file contract:
+// Purpose: \`academorix ${group}${name === "default" ? "" : ` ${name}`}\`: ${summary}.
+// Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by \`academorix structure tools --apply\`, replace it with native code when the tool is rewritten.
+// Runtime: node
+// Governing contract: .generated/structure/tools.json
+import { defineCommand } from "../../core/define-command.function.mjs";
+import { runSteps } from "../../core/run-steps.function.mjs";
+
+const spec = ${body};
+
+export default defineCommand({
+  group: ${q(group)},
+  name: ${q(name)},
+  summary: ${q(summary)},
+  passthrough: true,
+  run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
+});
+`;
+}
+
+function write(root, rel, text) {
+  const abs = join(root, rel);
+  if (existsSync(abs) && readFileSync(abs, "utf8") === text) return false;
+  mkdirSync(dirname(abs), { recursive: true });
+  writeFileSync(abs, text);
+  return true;
+}
+
+export function applyRegistry(root, plan) {
+  const specs = buildCommandSpecs(plan);
+  const written = [];
+  for (const s of specs)
+    if (write(root, `${CLI}/src/commands/${s.group}/${s.name}.command.mjs`, wrapperText(s)))
+      written.push(`${s.group} ${s.name}`);
+  const rows = specs
+    .map(
+      (s) => `  {
+    group: ${q(s.group)},
+    name: ${q(s.name)},
+    summary: ${q(s.summary)},
+    load: () => import("./${s.group}/${s.name}.command.mjs"),
+  },`,
+    )
+    .join("\n");
+  write(
+    root,
+    `${CLI}/src/commands/tools.registry.mjs`,
+    `// Academorix file contract:
+// Purpose: the registry rows of the commands that wrap the moved tools (one row per \`src/commands/<group>/<name>.command.mjs\` written by the tools move).
+// Boundary: data only; written by \`academorix structure tools --apply\`.
+// Runtime: node
+// Governing contract: .generated/structure/tools.json
+
+/** @type {import("../contracts/command.contract.mjs").RegistryEntry[]} */
+export const toolCommands = [
+${rows}
+];
+`,
+  );
+  const legacy = {};
+  for (const [script, rule] of Object.entries(plan.rootScripts).sort(([a], [b]) =>
+    a.localeCompare(b),
+  ))
+    if (!rule.keep) legacy[script] = rule.command;
+  write(
+    root,
+    `${CLI}/src/config/legacy-scripts.config.mjs`,
+    `// Academorix file contract:
+// Purpose: the old root package.json script names and the commands they became: \`academorix gen:client\` runs \`gen client\` and says so.
+// Boundary: data only; written by \`academorix structure tools --apply\`, never by hand.
+// Runtime: node
+// Governing contract: .generated/structure/tools.json
+export const legacyScripts = ${JSON.stringify(legacy, null, 2)};
+`,
+  );
+  return { written: written.length, commands: specs.length };
+}
+
+/** The tools-move code and tables name the old paths on purpose. */
+const OWN = new Set([
+  `${CLI}/src/config/tools-map.config.mjs`,
+  `${CLI}/src/config/legacy-scripts.config.mjs`,
+  `${CLI}/src/core/structure/tools-plan.function.mjs`,
+  `${CLI}/src/core/structure/tools-apply.function.mjs`,
+  `${CLI}/src/commands/structure/tools.command.mjs`,
+  `${CLI}/__tests__/core/structure/tools-plan.test.mjs`,
+  `${CLI}/__tests__/core/structure/tools-apply.test.mjs`,
+]);
+
+// ---- phase 3: references -----------------------------------------------------------------------------
+
+const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
+const DATA = /\.(json|jsonc|ya?ml|sh|toml)$/;
+const MD = /\.(md|mdx)$/;
+const TOKEN = /(?<![\w./@~-])(\.{1,2}\/[\w@.\-/*]*)/g;
+const EXT = [
+  "",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".js",
+  ".mjs",
+  ".json",
+  "/index.ts",
+  "/index.tsx",
+  "/index.js",
+];
+
+/** First command that runs a script file, for `node tools/ci/x.mjs` -> `check x`. */
+function fileCommands(plan) {
+  const map = new Map();
+  for (const c of [...plan.commands, ...plan.extraCommands]) {
+    if (!c.impl?.length || c.fixedArgs?.length) continue;
+    for (const f of c.impl)
+      if (!map.has(f) && plan.files[f]?.kind === "script") map.set(f, c.command);
+  }
+  return map;
+}
+
+/** Reserved node flags that take a path: a script path after them is a loader, not the program. */
+const VALUE_FLAGS = new Set([
+  "--import",
+  "--require",
+  "-r",
+  "--loader",
+  "--experimental-loader",
+  "-e",
+  "--eval",
+  "-p",
+  "--print",
+  "--conditions",
+  "-C",
+]);
+
+export function rewriteReferences(root, plan, { dry = false } = {}) {
+  const tracked = git(root, "ls-files").split("\n").filter(Boolean);
+  const oldToNew = new Map(Object.entries(plan.files).map(([o, v]) => [o, v.to]));
+  const newToOld = new Map([...oldToNew].map(([o, n]) => [n, o]));
+  const oldOf = (f) => newToOld.get(f) ?? f;
+  const mapPath = (p) => oldToNew.get(p) ?? p;
+  // old tree: every tracked path as it was before the moves
+  const oldSet = new Set(tracked.map(oldOf));
+  const oldDirs = new Set(["."]);
+  for (const f of oldSet)
+    for (let d = posix.dirname(f); d !== "." && !oldDirs.has(d); d = posix.dirname(d))
+      oldDirs.add(d);
+  const resolveOld = (p) => {
+    for (const e of EXT) if (oldSet.has(p + e)) return { path: p + e, ext: e };
+    if (oldDirs.has(p)) return { path: p, ext: "" };
+    return null;
+  };
+  const cmdOf = fileCommands(plan);
+  const oldPaths = [...oldToNew.keys()].sort((a, b) => b.length - a.length);
+  const pathRe = new RegExp(
+    `(?<![\\w@.-])(${oldPaths.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\w-]|\\.[\\w])`,
+    "g",
+  );
+  const names = Object.entries(plan.rootScripts)
+    .filter(([, r]) => !r.keep)
+    .map(([n]) => n)
+    .sort((a, b) => b.length - a.length);
+  const nameRe = new RegExp(
+    `\\bpnpm (?:run )?(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\w:-])`,
+    "g",
+  );
+  const invokeRe = new RegExp(
+    `\\b(node|bash|sh)((?:\\s+-[\\w-]+(?:=\\S+)?)*)\\s+((?:\\.{1,2}\\/)*)(${oldPaths.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\w-]|\\.[\\w])`,
+    "g",
+  );
+  const bareRe = new RegExp(
+    `(?<=^|\\brun:\\s*|\\|\\s*|&&\\s*|;\\s*|\\bexec\\s+|-\\s+|"|')((?:\\.{1,2}\\/)*)(${oldPaths
+      .filter((p) => cmdOf.has(p) && p.endsWith(".sh"))
+      .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|")})(?![\\w-]|\\.[\\w])`,
+    "gm",
+  );
+
+  const changed = [];
+  for (const file of tracked) {
+    const oldFile = oldOf(file);
+    if (SKIP.some((re) => re.test(file) || re.test(oldFile))) continue;
+    if (
+      OWN.has(file) ||
+      (file.startsWith(`${CLI}/src/commands/`) && file.endsWith("tools.registry.mjs"))
+    )
+      continue;
+    if (!CODE.test(file) && !DATA.test(file) && !MD.test(file) && !/(^|\/)[^./]+$/.test(file))
+      continue;
+    let text;
+    try {
+      text = readFileSync(join(root, file), "utf8");
+    } catch {
+      continue;
+    }
+    if (text.includes("\0")) continue;
+    const src = text;
+    const oldDir = posix.dirname(oldFile);
+    const newDir = posix.dirname(file);
+    const asDoc = MD.test(file);
+
+    // 1. root script names: `pnpm gen:client:check` -> `pnpm academorix gen client --check`
+    text = text.replace(nameRe, (m, n) => `pnpm academorix ${plan.rootScripts[n].command}`);
+
+    // 2. a command line that runs a moved script: `node tools/ci/x.mjs a` -> `node <prefix>packages/academorix/cli/bin/academorix.mjs ci x a`
+    text = text.replace(invokeRe, (m, interp, flags, prefix, p) => {
+      if (flags && flags.split(/\s+/).some((f) => VALUE_FLAGS.has(f))) return m;
+      if (p === RUNWAY_BIN)
+        return asDoc ? "pnpm academorix runway" : `node ${prefix}${CLI_BIN} runway`;
+      const cmd = cmdOf.get(p);
+      if (!cmd) return m;
+      return asDoc ? `pnpm academorix ${cmd}` : `node ${prefix}${CLI_BIN} ${cmd}`;
+    });
+    text = text.replace(bareRe, (m, prefix, p) => {
+      const cmd = cmdOf.get(p);
+      if (!cmd) return m;
+      return asDoc ? `pnpm academorix ${cmd}` : `node ${prefix}${CLI_BIN} ${cmd}`;
+    });
+
+    // 3. any other mention of a moved path (data files, imports by full path, prose)
+    text = text.replace(pathRe, (m, p) => mapPath(p));
+
+    // 4. relative specifiers and paths that cross a moved file, and root-depth idioms, in this file's new place
+    const fix = (s) => {
+      const cut = s.search(/[#?]/);
+      const pathPart = cut === -1 ? s : s.slice(0, cut);
+      const tail = cut === -1 ? "" : s.slice(cut);
+      const trailing = pathPart.endsWith("/") && pathPart.length > 2 ? "/" : "";
+      const target = posix.normalize(posix.join(oldDir, pathPart));
+      if (target.startsWith("..")) return s;
+      const hit = resolveOld(target);
+      if (!hit) return s;
+      const newTarget = mapPath(target);
+      if (newTarget === target && newDir === oldDir) return s;
+      const toFile = hit.ext
+        ? posix.relative(newDir, mapPath(hit.path)).slice(0, -hit.ext.length)
+        : null;
+      let rel = (toFile ?? posix.relative(newDir, newTarget)) || ".";
+      if (!rel.startsWith(".")) rel = `./${rel}`;
+      return rel + trailing + tail;
+    };
+    if (CODE.test(file) || DATA.test(file) || /(^|\/)[^./]+$/.test(file))
+      text = text.replace(TOKEN, (m, s) => fix(s));
+    else
+      text = text
+        .replace(/\]\((\.{1,2}\/[^)\s]+)\)/g, (m, s) => (fix(s) === s ? m : `](${fix(s)})`))
+        .replace(/`(\.{1,2}\/[^`\s]+)`/g, (m, s) => (fix(s) === s ? m : `\`${fix(s)}\``));
+    if (oldDir !== newDir) {
+      // `join(here, "..", "..")` and `"$(dirname "${BASH_SOURCE[0]}")/../.."`: the climb to the repository root changes with the folder's depth
+      const climb = (k) => {
+        const target = posix.normalize(posix.join(oldDir, "../".repeat(k)));
+        if (target !== ".") return null;
+        const rel = posix.relative(newDir, ".");
+        return rel.split("/").every((x) => x === "..") ? rel.split("/").length : null;
+      };
+      text = text.replace(/((?:(["'])\.\.\2\s*,\s*)*)(["'])\.\.\3/g, (m, lead, _q, quote) => {
+        const k = (m.match(/\.\./g) ?? []).length;
+        const next = climb(k);
+        if (!next || next === k) return m;
+        return Array.from({ length: next }, () => `${quote}..${quote}`).join(", ");
+      });
+      text = text.replace(
+        /(dirname\s+"?\$\{?(?:BASH_SOURCE(?:\[0\])?|0)\}?"?\)?)((?:\/\.\.)+)/g,
+        (m, head, ups) => {
+          const k = ups.split("/..").length - 1;
+          const next = climb(k);
+          return !next || next === k ? m : `${head}${"/..".repeat(next)}`;
+        },
+      );
+    }
+    if (text !== src) {
+      changed.push(file);
+      if (!dry) writeFileSync(join(root, file), text);
+    }
+  }
+  return changed;
+}

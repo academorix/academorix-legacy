@@ -16,6 +16,7 @@
  * @typedef {object} CommandContext
  * @property {string} repoRoot      absolute path of the repository root
  * @property {string[]} args        positional arguments after the command name
+ * @property {string[]} rawArgs     every argument after the command name, unparsed
  * @property {Record<string, string | boolean | string[] | undefined>} options  parsed options
  * @property {{ out(line: string): void, err(line: string): void }} io  where output goes (tests capture it)
  */
@@ -26,6 +27,7 @@
  * @property {string} name          kebab-case command name, for example "cli"
  * @property {string} summary       one line shown by `academorix help`
  * @property {Record<string, CommandOption>} [options]
+ * @property {boolean} [passthrough]  take every argument raw (ctx.rawArgs) and parse none: a moved tool keeps its own flags
  * @property {(ctx: CommandContext) => Promise<number | void> | number | void} run  returns an exit code (default 0)
  */
 

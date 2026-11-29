@@ -57,7 +57,7 @@ export const rootScripts = {
   "api:role-gates:check": "api role-gates",
   "api:registry:check": "api registry",
   "events:check": "events versions",
-  "catalog:fix": "fix catalog",
+  "catalog:fix": "check catalog --fix",
   // generators (each pair `x` / `x:check` is one command with --check)
   "gen:client": "gen client",
   "gen:client:check": "gen client --check",
@@ -250,3 +250,30 @@ export const generatedData = new Set([
   "tools/scripts/data/write-permissions.json",
   "tools/scripts/data/product-map.json",
 ]);
+
+/**
+ * `runway <sub>` mirrors what tools/runway/bin/runway.mjs offers (ruling of 29 Nov: `runway check|plan|shadow`, plus its other subcommands).
+ * Each runs one tool with fixed leading arguments; everything after the subcommand is passed through.
+ */
+export const runwayCommands = {
+  validate: ["tools/ci/check-runway.mjs", "--rules", "R1,R2,R3"],
+  check: ["tools/ci/check-runway.mjs"],
+  plan: ["tools/ci/deploy-plan.mjs"],
+  shadow: ["tools/runway/src/shadow.mjs"],
+  "secrets-check": ["tools/runway/src/secrets.mjs"],
+  matrix: ["tools/runway/src/matrix.mjs"],
+  explain: ["tools/runway/src/explain.mjs"],
+};
+
+/** The old runway entry point: `tools/runway/bin/runway.mjs <sub>` becomes `runway <sub>`, so it gets no command of its own. */
+export const RUNWAY_BIN = "tools/runway/bin/runway.mjs";
+
+/** The temporary shims left at old paths for callers outside the repo (ruling of 29 Nov); each is removed after the box cutover. */
+export const shimPaths = [
+  "tools/scripts/full-checks.sh",
+  "tools/scripts/api-inventory.mjs",
+  "tools/scripts/seed-env.sh",
+  "tools/box/academorix-deploy",
+  "tools/scripts/deploy-backend.sh",
+  "tools/scripts/deploy-frontends.sh",
+];

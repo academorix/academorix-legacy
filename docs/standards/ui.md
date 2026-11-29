@@ -72,12 +72,12 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Full-page states always carry a brand illustration: the app's shared state page (heading, one line, actions) with a drawing from the brand set, decorative, light + dark + RTL; no new art (`check-state-illustrations`) | [Full-page states](#full-page-states-always-carry-a-brand-illustration-owner-28-nov-2026) |
 | MUST | Brand patterns from `brand-pattern-*`, faded; the slash field on stages only | [5g.1](#5g1-foundations) |
 | MUST | People show `PersonAvatar` (photo where consented and chosen, else their cast character from their public id); never initials; letters only for a team, branch, academy or venue | [§4](#4-visual-rules) |
-| MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | No stand-in people anywhere: never a grey bar, grey circle, generic person glyph or "Lorem" line for a person or their words, in product, boards, shots, decks or emails | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Three or more people in one place: `AvatarGroup` with "+N" and every name in the label | [Avatar group](#avatar-group) |
 | MUST | A country name has its flag; a language never does | [Flags](#flags) |
 | MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
-| MUST | Marketing and boards use realistic photos of a fictional cast; no real child, academy or sportswear brand | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Marketing and boards use realistic photos of a fictional cast; no real child, academy or sportswear brand | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 
 **Layout and responsive**
 
@@ -103,8 +103,13 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A sidebar group only opens or closes; only a page navigates; the collapsed rail opens a flyout | [§4](#4-visual-rules) |
 | MUST | Sidebar "Automatic": full at 1280 and up, the rail below, hover expands it | [§4](#4-visual-rules) |
 | MUST | Three rail styles (Grouped default, Two-level, Workspace) with the same pages, chosen per person | [Navigation style](#navigation-style) |
-| MUST | Rail head: academy switcher and compose pencil, then search with ⌘K; `/` focuses search; C composes | [5g.3](#5g3-navigation), [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
-| MUST | Back and Forward before the breadcrumb in every top bar; history is not in the rail | [5g.3](#5g3-navigation) |
+| MUST | Rail head: academy switcher and compose pencil, then search with ⌘K; `/` focuses search; C composes | [5g.3](#5g3-navigation), [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
+| MUST | Back and Forward (⌘[ ⌘]): before the breadcrumb in the web top bar; in the desktop app in the title bar beside History, never twice; history is never in the rail | [5g.3](#5g3-navigation) |
+| MUST | The rail ends with Pinned (pages, saved views and records, each a typed id and never a name, up to 12, on every device) and Recent (the ⌘K Recent list, five shown), on the web and in the desktop app; a short window folds Recent first, then Pinned, then the group labels | [5g.3](#5g3-navigation) |
+| MUST | The sidebar toggle is ⌘B (Ctrl+B elsewhere), and `[` outside a field, on the web and in the desktop app: one key everywhere | [5g.3](#5g3-navigation), [Desktop window chrome](#desktop-window-chrome-owner-29-nov-2026-aca-2858) |
+| MUST | Desktop app: one 44 px title bar (window buttons, sidebar toggle, Back, Forward, History, tabs, New tab); Windows draws its own caption buttons, which we do not mirror; Arabic mirrors all but them and the macOS window buttons | [Desktop window chrome](#desktop-window-chrome-owner-29-nov-2026-aca-2858) |
+| MUST | Desktop tabs, desktop only (the web keeps the browser's): ⌘T, ⌘W, ⇧⌘T, ⌃⇥; drag to reorder or out to a new window; ⇧⌘N moves a tab to a new window; 200 px narrowing to 132 px, then a scrolling strip with All tabs | [Desktop window chrome](#desktop-window-chrome-owner-29-nov-2026-aca-2858) |
+| MUST | Desktop History, desktop only (the clock, ⌘Y on macOS and Ctrl+H on Windows and Linux, the History menu): Today, Yesterday, Recently closed; "Clear history" runs at once with an Undo toast; in memory only, cleared on quit and sign-out | [Desktop window chrome](#desktop-window-chrome-owner-29-nov-2026-aca-2858) |
 | MUST | Breadcrumbs from 1024 px, from the nav registry only | [5g.3](#5g3-navigation) |
 | MUST | The current page, tab or step has `aria-current` and a visible mark | [5g.3](#5g3-navigation) |
 | MUST | Tabs move between parts and change the address; segments choose a view of the same content (2 to 4); never both at one level, never tabs in tabs | [Tabs or segments](#tabs-or-segments) |
@@ -113,7 +118,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One command menu (Recent, Navigation, Create, Commands, Help, `?` shortcuts) | [5g.3](#5g3-navigation) |
 | MUST | Every page, tab, view, filter, drawer, step and layer has an address; addresses carry ids only, never names or values | [5g.3](#5g3-navigation) |
 | MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
-| MUST | Console navigation never opens a new tab; leaving carries the new-tab mark and "(opens in a new tab)" | [Action links](#action-links-and-the-new-tab-mark) |
+| MUST | Console navigation never opens a new tab by itself (only the person's Open in a new tab or ⌘ click does); leaving carries the new-tab mark and "(opens in a new tab)" | [Action links](#action-links-and-the-new-tab-mark), [5g.3](#5g3-navigation) |
 | MUST | Language shown in its own script, never a flag | [§4](#4-visual-rules) |
 | MUST | Every language choice is the one shared Language switcher (`@academorix/i18n/web`, the phone sheet); no flags, no regions, no "Beta" tag | [Language switcher](#language-switcher) |
 
@@ -129,15 +134,19 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A pressed button shows loading and ignores repeat presses; writes carry an idempotency key | [5g.4](#5g4-actions) |
 | MUST | Hide what the person may not do (server answer); disable only with a reason | [5g.4](#5g4-actions) |
 | MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
-| MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | A locked session shows one lock screen that never prompts by itself; the page behind unmounts | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Every second step offers "Use another way" with only the factors the account has (from the server, after the first factor); a failed passkey says why in plain words | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
 | SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
 | MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
 | MUST | Single-letter shortcuts never fire in a field; the innermost ⌘↵ wins | [5g.4](#5g4-actions) |
-| MUST | Right-click and long-press show the same actions as the `•••` menu | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
-| MUST | Row swipe on phones only | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | One menu per thing: right-click (Control-click), Shift+F10, the menu key and long press open its `•••` list from the one command registry, which ⌘K, the desktop app's menus and the shortcuts sheet read too (same words, icons, keys and order) | [Context menus](#context-menus-owner-29-nov-2026-aca-2857) |
+| MUST | Context menu order: Open, Open in a new tab, Open in a new window (desktop only), Copy link; the thing's own actions; danger last after a line; a disabled item keeps its reason as its second line | [Context menus](#context-menus-owner-29-nov-2026-aca-2857) |
+| MUST | No context menu on fields, selected text, empty page or chrome, or public pages; never the only way to an action | [Context menus](#context-menus-owner-29-nov-2026-aca-2857) |
+| MUST | Phone: a long press with a light haptic opens the platform's own menu; its confirmations are the system alert | [Context menus](#context-menus-owner-29-nov-2026-aca-2857) |
+| MUST | The web and desktop context menu is Stackra's web menu copied into our UI package under ADR 0052 (source named in the `NOTICE`), not a wrap of `@stackra/ui` (ADR 0071 is only Proposed) | [Context menus](#context-menus-owner-29-nov-2026-aca-2857) |
+| MUST | Row swipe on phones only | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | A standalone link is a quiet action link, never underlined text; three or more action cards put the icon above | [Action links](#action-links-and-the-new-tab-mark) |
 
 **Interaction states**
@@ -159,7 +168,7 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | Pick the overlay by need: page, route drawer, focus modal, dialog (yes or no only), popover, menu, tooltip, side panel, phone sheet | [5g.5](#5g5-overlays-and-layering) |
 | MUST | Every drawer, dialog and focus modal dims the page (scrim) and makes it inert; side panels that work with the page do not | [Overlays](#overlays-every-drawer-dialog-and-sheet-dims-the-page-owner-14-nov) |
-| MUST | Create and edit open as route drawers: 560, 760, 1040 or full; resizable, remembered; standard below 1100 px | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026), [5g.5](#5g5-overlays-and-layering) |
+| MUST | Create and edit open as route drawers: 560, 760, 1040 or full; resizable, remembered; standard below 1100 px | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026), [5g.5](#5g5-overlays-and-layering) |
 | MUST | Drawer anatomy: head, step strip, one notice slot, one field column, sticky foot | [5g.5](#5g5-overlays-and-layering) |
 | MUST | Stacks: at most three layers, two visible; results return chosen and marked "Added"; Escape closes the top | [5g.5](#5g5-overlays-and-layering), [Overlays](#overlays-every-drawer-dialog-and-sheet-dims-the-page-owner-14-nov) |
 | MUST | Flows with drafts never ask on close; forms without drafts ask inside the overlay | [5g.5](#5g5-overlays-and-layering), [Confirming](#confirming-one-rule) |
@@ -173,7 +182,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | The Assistant, Activity and Help share one docked slot; one open at a time | [The Assistant's fixed places](#the-assistants-fixed-places), [§4](#4-visual-rules) |
 | MUST | Z-order: page, sticky bars, docked panels, drawers, dialogs, popovers and tooltips, toasts; screens never write `z-index` | [5g.5](#5g5-overlays-and-layering) |
 | MUST | One modal layer takes input at a time; never open an overlay while another closes | [5g.5](#5g5-overlays-and-layering) |
-| SHOULD | No overlay opens on page load unless the address asks for it | [5g.5](#5g5-overlays-and-layering) |
+| SHOULD | No overlay opens on page load unless the address asks for it, a blocking decision needs it (Update required) or it is the day's one What's New | [5g.5](#5g5-overlays-and-layering), [What's New](#whats-new-owner-29-nov-2026-aca-2859) |
 
 **Forms**
 
@@ -198,7 +207,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One rich text editor for more than a line in every product app: the platform `RichTextEditor`, never another editor library (TipTap, ProseMirror …); text messages and push stay plain with a counter | [5g.6](#5g6-forms), [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 | MUST | Inputs 16 px on phones; the keyboard never hides the field or the primary | [5g.6](#5g6-forms) |
 | SHOULD | About 8 fields a step; correct `autocomplete` and keyboard types | [5g.6](#5g6-forms) |
-| MUST | Settings show the result, never a provider dropdown | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Settings show the result, never a provider dropdown | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | Settings rows from the settings registry; a default with a personal twin shows `AudienceNote` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 
 **Data display**
@@ -228,7 +237,7 @@ holds the detail; the section wins if a line here reads differently.
 
 | Tag | Rule | See |
 | --- | --- | --- |
-| MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear) |
+| MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only, except the new-version toast | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear), [App updates](#app-updates-owner-29-nov-2026-aca-2860) |
 | MUST | A toast's close sits inside it: an "Esc" keycap (an X on touch) named "Dismiss"; Esc closes the newest toast before the dialog under it | [Feedback](#feedback-toasts-alerts-and-notices-owner-ok-19-nov-2026) |
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
 | MUST | One app-strip slot: the most severe true banner, decided once per page visit, painted at once from the kept answer | [App strip](#the-app-strip-one-slot-most-severe-first) |
@@ -240,7 +249,11 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Guided journeys show done, to finish, current, upcoming from `stepState` | [Guided journeys](#guided-journeys-four-step-states) |
 | MUST | Confetti once, at the end of a guided journey only | [5c](#5c-celebration-confetti-once) |
 | MUST | No sound except the desktop app's first-run welcome | [§4](#4-visual-rules) |
-| MUST | Set-up mode is one app strip; the set-up guide floats from the rail footer | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Set-up mode is one app strip; the set-up guide floats from the rail footer | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
+| MUST | What's New: one source in Ops; only what is true for the person (role, products, add-ons, flags); once per release after any other dialog, at most one a day; never on the kiosk, the check-in station or in a live session; closing it any way marks the release seen on every device | [What's New](#whats-new-owner-29-nov-2026-aca-2859) |
+| MUST | What's New: one update is a dialog (words at the start, media at the end, a deep link and "Read the guide"); several are cards ("2 of 3", Skip all); steps are a slider; the history is under Help; the phone swipes cards in a sheet; never words inside a picture | [What's New](#whats-new-owner-29-nov-2026-aca-2859) |
+| MUST | App updates: one Ops control per app and platform; a soft prompt for a newer version (web toast, desktop "Restart to update", phone banner); "Update required" only below the minimum supported version, drafts saved first | [App updates](#app-updates-owner-29-nov-2026-aca-2860) |
+| MUST | An update never interrupts a payment, a check-in, a register, a live session or a form being sent; the prompt waits and the screen says so | [App updates](#app-updates-owner-29-nov-2026-aca-2860) |
 
 **Content**
 
@@ -254,7 +267,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Plurals through the i18n plural rules; never glued sentences | [5g.9](#5g9-content) |
 | MUST | Every string in en, ar and ru; room for 30 % longer text | [5g.9](#5g9-content) |
 | MUST | Logical properties only; mixed content isolated; physical only with a reason | [5g.9](#5g9-content) |
-| MUST | No annotations on product screens or screen boards | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | No annotations on product screens or screen boards | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | SHOULD | Assistant wording per the AI voice guide; Arabic terms per the glossary | [§6](#6-copy) |
 
 **Accessibility**
@@ -280,7 +293,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Durations and easing from the motion tokens only; transform and opacity only, no layout animation | [5g.11](#5g11-motion), [§4](#4-visual-rules) |
 | MUST | Mobile uses interruptible springs, except linear progress | [§4](#4-visual-rules) |
 | MUST | Under reduced motion everything is 0 ms except sprint and sweep at 120 ms; nothing counts, slides, tilts or loops | [5g.11](#5g11-motion) |
-| MUST | Nothing loops except real progress, the AI streak and a landing product demo while on screen (the loop rule; mobile also: live pulse, story or clip progress); motion never carries meaning alone | [5g.11](#5g11-motion), [5i](#5i-mobile-the-look) |
+| MUST | Nothing loops except real progress, the AI streak, a landing product demo while on screen and a What's New clip while its dialog is open, with its pause button (the loop rule; mobile also: live pulse, story or clip progress); motion never carries meaning alone | [5g.11](#5g11-motion), [5i](#5i-mobile-the-look), [What's New](#whats-new-owner-29-nov-2026-aca-2859) |
 | MUST | Landing demos and reveals start by the one in-view rule (`useDemoInView`: 25 % of the element or 200 px, never on mount); a looped demo shows its first change within 1.5 s and pauses on hover, focus, a hidden tab and off screen | [5g.11](#5g11-motion) |
 | MUST | Landing motion comes from the one kit (`components/land/kit/motion-kit.tsx`); no private `IntersectionObserver`, `setInterval` loop or motion-library import (the oxlint guard) | [5g.11](#5g11-motion) |
 | MUST | AI motion: only the streak and one edge sweep | [§4](#4-visual-rules) |
@@ -293,9 +306,9 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | Light, dark and "Match device"; every screen works in both and inside any academy's colours | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Academy theming comes from `packages/figentra/theming`; never compute a colour in a screen | [§1](#1-sources-of-truth-in-order) |
-| MUST | The academy's look loads before the first paint | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | The academy's look loads before the first paint | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | Presets never change status colours, the AI lime, keylines, corners or fonts; academies never choose corners | [5g.12](#5g12-theming-and-platforms) |
-| MUST | AI is shown by one mark and one edge in brand lime; never a sparkle, purple or a glow | [§4](#4-visual-rules), [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | AI is shown by one mark and one edge in brand lime; never a sparkle, purple or a glow | [§4](#4-visual-rules), [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | The Assistant has fixed places per page type; what it would send or change is a draft | [The Assistant's fixed places](#the-assistants-fixed-places) |
 | MUST | AI-made text carries the AI draft label until a person edits or approves it | [§4](#4-visual-rules) |
 | MUST | Assistant answers render only the fixed block catalogue, never model markup | [Assistant answers](#assistant-answers-blocks-questions-approvals) |
@@ -313,7 +326,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Frame polish: true proportions and screen radius, thin titanium bezel, slim side buttons, true Dynamic Island, home indicator or gesture bar, 9:41 status bar, one two-layer shadow, no glare, content clipped to the corners | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Images and video reserve their box (no layout shift) | [5g.13](#5g13-performance-that-the-person-feels) |
 | SHOULD | Images sized for their slot, WebP, lazy below the fold | [5g.13](#5g13-performance-that-the-person-feels) |
-| MUST | The player card is a real flip card (a crossfade under reduced motion) | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | The player card is a real flip card (a crossfade under reduced motion) | [5f](#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026) |
 | MUST | Coach Studio v2 frame: header, tool rail, context bar, the to-scale board, session strip, side panel | [Coach Studio v2](#coach-studio-v2-studiolayoutv2) |
 
 **Platforms**
@@ -321,7 +334,7 @@ holds the detail; the section wins if a line here reads differently.
 | Tag | Rule | See |
 | --- | --- | --- |
 | MUST | Web: one lazy chunk per route behind a skeleton; links out with `noopener` and the new-tab mark | [5g.12](#5g12-theming-and-platforms) |
-| MUST | Desktop app: app feel under `html[data-desktop]`, no white flash, title-bar classes, links out in the system browser | [Desktop shell feel](#desktop-shell-feel) |
+| MUST | Desktop app: app feel under `html[data-desktop]`, no white flash, one title-bar row (window buttons, sidebar toggle, Back, Forward, History, tabs), links out in the system browser | [Desktop shell feel](#desktop-shell-feel), [Desktop window chrome](#desktop-window-chrome-owner-29-nov-2026-aca-2858) |
 | MUST | Desktop first-run welcome: one pattern, under five seconds, skippable, permissions asked only with a reason | [§4](#4-visual-rules) |
 | MUST | Email: one surface edge to edge below 600 px, one centred card from 600 px, never a card on a band; phone layout is the inline default | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Email: compact header (mark and name in one row, at most 56 px) on the same surface; no dark block in the light scheme | [5g.12](#5g12-theming-and-platforms) |
@@ -354,6 +367,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | No child's name or person-linked amount in a push, URL, analytics event or promotion | [5g.14](#5g14-privacy-in-the-interface) |
 | MUST | Avatars are never a likeness and never derived from personal data | [§4](#4-visual-rules) |
 | MUST | Replays and analytics masked and off on medical and safeguarding routes | [5g.14](#5g14-privacy-in-the-interface) |
+| MUST | Desktop Names hidden (View › Hide names, the title-bar chip, on by itself while locked): the window's chrome shows a record's kind, never a person's name; the page is unchanged | [Desktop window chrome](#desktop-window-chrome-owner-29-nov-2026-aca-2858), [5g.14](#5g14-privacy-in-the-interface) |
+| MUST | A context menu on a special-category record: today's allowed actions only; no copy, new tab or window, bulk, Assistant, export or print; Open says the read is logged | [Context menus](#context-menus-owner-29-nov-2026-aca-2857), [5g.14](#5g14-privacy-in-the-interface) |
 | MUST | Link previews: absolute `og:image` and `twitter:image` per host; our cards are 1200 x 630 PNG with size and alt, `summary_large_image`, one per language, smoke-checked | [5g.15](#5g15-link-preview-cards) |
 | MUST | Public links through our short-link engine (tracked, QR, no personal data in a slug or parameter); secret or personal links (invites, sign-in, recovery, pay, messages about a child) as untracked expiring codes on our own host; files as signed URLs | [5g.16](#5g16-links-one-rule-adr-owner-23-nov-2026) |
 | MUST | No outside shortener; no click or open tracking or tracking parameter on a transactional, auth or child message link (`check-links`) | [5g.16](#5g16-links-one-rule-adr-owner-23-nov-2026) |
@@ -468,7 +483,8 @@ surface with an icon, never a colour of its own (owner decision 14 Nov, on recom
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
-/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker
+/ Shift+F10 / long-press → `ContextMenu` with the visible `•••` menu's actions, read from the one command registry
+(5g.4 "Context menus"); colour input → HeroUI Pro colour picker
 (suggested colours beside it → `SwatchPicker`, HeroUI `ColorSwatchPicker`, `components/platform/swatch-picker`); a time of day → HeroUI v3 `TimeField`, a date range →
 HeroUI v3 `DateRangePicker` (from `@heroui/react`: the installed HeroUI Pro has neither; owner
 decision 2026-11-11), never a browser `<input type="time">` or two loose date fields; files → HeroUI Pro dropzone via
@@ -858,22 +874,100 @@ a screen never re-implements any of it.
 - No rubber-band overscroll of the page, no pinch-zoom (View → Zoom in / out / Actual size stay).
 - Chrome (navigation, buttons, tabs, table headers, menus) cannot be selected or dragged; content text
   and fields stay selectable. Images and links are not dragged out of the window.
-- A right-click shows the system's Cut / Copy / Paste only on a field or on selected text, the page's
-  own `ContextMenu` where there is one, and nothing elsewhere (Inspect in development builds only).
+- A right-click shows the system's Cut / Copy / Paste only on a field or on selected text, the thing's context
+  menu on anything that has one, links, sidebar pages and tabs included (5g.4 "Context menus"), and nothing
+  elsewhere (Inspect in development builds only).
 - Cursors are the console's own: the hand on buttons, switches, tabs, menu rows and every other
   clickable control, as on the web. Focus rings for keyboard focus only (the console's baseline).
 - The window: minimum size enforced, size and position remembered, and its own background is the
   theme's ground (Night / Paper) before the page paints, so there is no white flash.
 - Any link that is not the console's opens in the system browser; the window only ever shows console
   routes (the shell's navigation guard, not each screen).
-- macOS title bar: an overlay, so the console's header sits level with the window buttons. They stay
-  on the left in every language and are hidden in native full screen, so the inset is physical and
-  conditional; a screen never writes it itself. Whatever is in the window's top-left corner takes one
-  class from `styles.css`: `titlebar-pad-top` (a block starts below the buttons: the sidebar header),
-  `titlebar-pad-lights` (a top row starts beside them: the welcome's header) or `titlebar-nav` (the top
-  bar, when it reaches the corner). `data-tauri-drag-region` marks what drags the window (the top bar,
-  the sidebar header, a `titlebar-strip` on sign-in and onboarding); controls inside are not part of
-  it. One switch turns it off: `OVERLAY_TITLE_BAR` in `apps/console/src-tauri/src/shell.rs`.
+- macOS title bar: see "Desktop window chrome" (below), the one rule for the title bar: one 44 px row with the
+  window buttons at its start, the sidebar toggle, Back, Forward, History and the tabs; the rail and the top bar
+  start under it. The window buttons stay on the left in every language and are hidden in native full screen, so
+  the inset is physical and conditional; a screen never writes it itself.
+  - **Today's mechanism is being replaced.** The code still marks what drags the window with
+    `data-tauri-drag-region`, still switches the overlay with `OVERLAY_TITLE_BAR` in
+    `apps/console/src-tauri/src/shell.rs`, and still places the window's top-left corner with the `titlebar-pad-top`,
+    `titlebar-pad-lights` and `titlebar-nav` classes in `styles.css`. The desktop app is Electron (CTO, 27 Nov
+    2026), so the ACA-2858 build rewrites this mechanism for Electron and then rewrites this bullet. Until then no
+    screen adds a new use of these names, and nothing in this file is a rule about them.
+
+### Desktop window chrome (owner, 29 Nov 2026; ACA-2858)
+
+The desktop app's window: one title bar like Linear's, tabs, History and a Names hidden mode, in the app only
+(`html[data-desktop]`). On the web the browser keeps its own tabs, back button and history; the rail's Pinned and
+Recent are the same on both (5g.3). Boards: `DesktopWindow`, `DesktopTabStates`, `DesktopHistory`,
+`DesktopHistoryMenu`, `DesktopOnWindows`, `DesktopWindowAr` (each with its `Light…` twin) and `RailPinnedRecents`.
+DH-0090 ("app tabs after launch", and history in the desktop header only) is superseded by ACA-2858: tabs ship with
+the desktop app, Back and Forward stay in every web top bar (5g.3) and only History is desktop-only. The DH-0090
+record lives in the hub, outside this repository, and is marked superseded there. Built after the Window B merge and
+the command registry (ACA-2856); it holds from the PR that builds it.
+
+**Title bar.**
+
+- **MUST** One row, 44 px, across the whole window: the window buttons (macOS), the sidebar toggle (⌘B, and `[`
+  outside a field: the one key on the web and in the app, 5g.3), Back, Forward, History, then the tab strip with
+  New tab at its end, and the "Names hidden" chip at the end while that mode is on. Every button in it is named,
+  with its key in its tooltip. The rail and the page start under the row, and the top bar under it starts at the
+  breadcrumb: Back and Forward are never drawn twice (5g.3).
+- **MUST** The row is solid on the ground with one hairline under it: nothing scrolls under it, so it is not glass
+  (5e "Glass, on the floating tier only"). Its empty part drags the window; its controls never do.
+- **MUST** Windows: the same row, the app icon at its start and the system's own caption buttons (Minimise,
+  Maximise, Close) at the right, where Windows draws them. They are Windows' own, never ours to draw or restyle.
+- **MUST** Right to left: the row mirrors (tabs run from the right; Back, Forward and the strip's arrows mirror),
+  except the window buttons. The macOS traffic lights never move: they stay at the top left in every language
+  (section 4 "Desktop shell feel"). On Windows the caption buttons are drawn by Windows, so we do not mirror them
+  and the row only leaves them room.
+
+**Tabs.**
+
+- **MUST** A tab is one console page with its own address. ⌘T opens a tab, ⌘W closes the current one, ⇧⌘T reopens
+  the last one closed, ⌃⇥ and ⌃⇧⇥ move to the next and the previous, ⌘1 to ⌘8 jump to a tab and ⌘9 to the last;
+  ⌘ click or a menu's Open in a new tab opens a link in a new tab. Keys come from the one shortcut table.
+- **MUST** A tab shows its section's icon (a person's `PersonAvatar` at 16 px) and its title, and a close button
+  ("Close <title>") on the current tab and the one pointed at. It has every state of 5e plus Locked and Name hidden;
+  the current tab takes the selected look (C2).
+- **MUST** Tabs are 200 px and narrow together to 132 px; past that the strip scrolls sideways, its cut edge fades
+  and shows its arrow, and the current tab is always in view. "All tabs" (with the count) then appears: a popover
+  that lists the window's tabs with a search, closes one from its row and ticks the current one. The full title is
+  in the tab's tooltip and in All tabs.
+- **MUST** Drag a tab to reorder it, drop it outside the strip to make it a new window, or on another window's strip
+  to move it there; Escape puts it back. The page keeps its place and its unsaved draft. Without dragging, the
+  tab's context menu does the same (5g.4 "Context menus"): Move to a new window ⇧⌘N, Duplicate tab, Copy link,
+  Pin <name> (to the rail's Pinned); Close tab ⌘W, Close other tabs; Reopen closed tab ⇧⌘T.
+- **MUST** ⇧⌘N is "Move to a new window" and nothing else: one key, one command. The File menu's "Open schedule in a
+  new window" has no key; ⌘K and the File menu reach it.
+
+**History.**
+
+- **MUST** History is desktop-only and its key is ⌘Y on macOS and Ctrl+H on Windows and Linux (Ctrl+Y is Redo
+  there), shown by the one key formatter. The clock in the title bar opens History below it, lined up with its start
+  edge: a search field (`/`), the pages opened in this app newest first under Today and Yesterday, each with its
+  icon, title, kind and time, then Recently closed. A page open in a tab says "In a tab", and choosing it goes to
+  that tab, never a second copy. ↑ ↓ move, Return opens in this tab, ⌘↵ in a new tab (here, in the popover, and
+  nowhere else: on a rail item it is ⌘ click, because ⌘↵ is a view's primary), Escape closes and focus goes back to
+  the clock; a new window says "Nothing here yet". It is read, so it is never glass.
+- **MUST** The History menu in the macOS menu bar holds the same, from the one command registry: Back ⌘[, Forward
+  ⌘], Home ⇧⌘H, Reopen closed tab ⇧⌘T, Recently closed (with Reopen all), Today's and Yesterday's pages, Show all
+  history (⌘Y) and Clear history.
+- **MUST** "Clear history" is the one label in both places (the popover and the History menu): no ellipsis and no
+  confirmation. It empties both lists at once and shows an Undo toast ("History cleared", Undo), because History
+  is in memory only and a mistaken clear costs little; Undo puts both lists back, and the toast is the result of
+  what the person just did (5g.8).
+- **MUST** History is kept in memory only, for this run of the app: no name is written to the device (AGENTS.md PII
+  table, desktop row). Quitting or signing out clears it. It is not the rail's Recent, the shorter ⌘K list (5g.3).
+
+**Names hidden.**
+
+- **MUST** Turned on from View › Hide names and off from the same item or the "Names hidden" chip in the title bar.
+  While on, the window's chrome shows a record's kind ("Athlete", "Invoice", "Medical card") wherever a title would
+  name a person or something tied to one: tab titles, the window title (Mission Control, the Window menu, the
+  Dock), History, All tabs, the rail's Pinned and Recent and menu labels ("Pin Athlete"). Pages, teams, venues and
+  saved views keep their names. The page itself never changes: what the person shows on it is their choice.
+- **MUST** While the app is locked it applies by itself: every tab shows the lock screen, and the tab strip, Back,
+  Forward, History and New tab do nothing until unlock ("Lock screen").
 
 ## 5. Behaviour every screen has
 
@@ -917,7 +1011,8 @@ itself.
 
 A full-page state is one that takes the place of a whole page or screen: not found (a route, a
 record, an academy host), something went wrong (a route error boundary, a page that failed to load),
-no access, module off or not in the plan, coming soon, update required, maintenance, outage, offline
+no access, module off or not in the plan, coming soon, update required (in the desktop app and the phone app;
+the web console asks in a dialog, "App updates"), maintenance, outage, offline
 (when it replaces the page), suspended, a link, invite or code that is gone, and the end of a public
 flow that replaces its page (paid, booked).
 
@@ -953,7 +1048,7 @@ flow that replaces its page (paid, booked).
 | --- | --- |
 | Offline (replacing the page), not available in this build | `error` (no cloud-off drawing) |
 | Maintenance, outage | `error` (no wrench or cone) |
-| Update required | `onboarding` (no download or refresh) |
+| Update required (desktop and phone) | `onboarding` (no download or refresh drawing; the desktop page's progress is a bar and words beside it) |
 | A link, invite or code that is gone | `error` (no broken link) |
 | Module off, coming soon | `onboarding` (a stopwatch about to start) |
 | No access, a private or locked page | `primer-biometric` (a padlock) |
@@ -1068,6 +1163,9 @@ PIN lock (5f) is a different lock and keeps its own screen.
   width.
 - **MUST** A sensitive write's step-up ("Confirm it's you") follows the same press-to-start rule: the
   passkey prompt opens only from its button.
+- **MUST** In the desktop app every tab shows the lock screen, Names hidden applies to the window's chrome, and the
+  tab strip, Back, Forward, History and New tab do nothing until unlock
+  ([Desktop window chrome](#desktop-window-chrome-owner-29-nov-2026-aca-2858)).
 
 ### Choosing a value: one picker, chosen by case
 
@@ -1309,6 +1407,97 @@ HeroUI Native `Alert` and `useToast` with the same words and durations. It is He
   status: neutral fill, the one edge, no bar, no red; the time sits above as a small muted eyebrow. Red is for errors.
 - **One per level.** App strip, page, section, overlay, field, toast: Notices ("Where a notice may appear") stays the
   rule; this section only changes how each one looks.
+
+### What's New (owner, 29 Nov 2026; ACA-2859)
+
+One way to say what changed, in the console, the desktop app and the phone app. Boards: `WhatsNewDialog`,
+`WhatsNewSeveral`, `WhatsNewVideo` and `WhatsNewHistory` (each also dark, Arabic and Arabic dark) and the phone's
+`WhatsNewPhone` (the same four). It replaces today's console dialog (`components/platform/whats-new.tsx`) from the PR
+that builds it.
+
+- **MUST** One source: the release notes kept in Ops per app and platform (board `OpsReleases`), each update with
+  its product, version, words, media and two links. The dialog, the phone sheet, the history page and the help
+  centre's and landing's changelogs all read it; nothing is typed into a screen. All 15 languages, Arabic right to
+  left.
+- **MUST** Only what is true for the person, from the server: their role, the academy's products, add-ons and
+  modules, and feature flags; a note behind a flag stays hidden while the flag is off, in the dialog and in the
+  history alike. The console and the desktop app show console and desktop news; the phone app shows phone-app news
+  only and never a card that sends the person to the console. A release from before the person's account was made
+  is not news.
+- **MUST** When: once per release, only after any other dialog, drawer or sheet has closed, at most one a day.
+  Never on the kiosk or the check-in station and never during a live session.
+- **MUST** Closing it in any way (Close, Escape, Skip all, Done, a swipe down) marks the release as seen for that
+  person on every device; it never comes back by itself.
+- **MUST** One update is a dialog (940 × 540, never a focus modal): the words on the start side, the media on the
+  end side on the illustration panel. The words: a "New" chip,
+  the product and version, the title, one line and at most one muted line; then "Read the guide" (its help
+  article) and the primary, which deep-links to the feature ("Open the command centre"; a link that leaves
+  carries the new-tab mark). Close ("Close What's new") sits at the top end. Below 900 px it is a sheet with the
+  media on top.
+- **MUST** Several updates are cards, one at a time: "2 of 3", Back and Next (Done on the last) and Skip all, which
+  closes them and marks the release as seen.
+- **MUST** An update with steps (at most six) shows them as a slider inside its card ("Step 2 of 3", named
+  previous and next buttons): each step moves on after 6 s while its bar fills, pauses on hover and focus, and waits for a press
+  under reduced motion (the carousel rules, 5g.11).
+- **MUST** Media is a picture, a live mock of the product or a short clip, made from the product with the sample
+  academy and the fictional cast, and named for what it shows. No words inside a picture: captions in the reader's
+  language, one clip per language. A clip has no sound, loops while the dialog is open, and has a pause button and
+  a captions switch; under reduced motion it shows its still frame and plays only when pressed; a clip that cannot
+  play shows the still and "This video can't play right now." with Read the guide.
+- **MUST** History: Help › What's new (the Help panel lists it; on the phone Me › Help and support): every release
+  newest first with its version, date and a "New" chip until seen; a product filter (one choice, each with its
+  count); each update with its picture, product, title, line and the same two actions; "Full changelog" with the
+  new-tab mark; a skeleton while it loads.
+- **MUST** Phone: a bottom sheet of cards that swipe sideways, the next one peeking, a light haptic as each settles
+  (`@/lib/haptics`); Skip all at the top and Done on the last card; a swipe down closes it.
+- **MUST** The dialog and the sheet are named "What's new"; the card count and the step are said ("2 of 3"); swipes,
+  arrows, Back and Next follow the reading direction in Arabic.
+
+### App updates (owner, 29 Nov 2026; ACA-2860)
+
+How every app moves to a new version: quietly by default. Updates download in the background and apply at the next
+start; the person is asked only when a reload or a restart helps, and stopped only below the minimum supported
+version. Boards: `AppUpdateConsole` and `AppUpdateDesktop` (each also dark, Arabic and Arabic dark) and the phone's
+`AppUpdatePhone` (the same four).
+
+- **MUST** One control in Ops per app and platform (web console; desktop on macOS, Windows and Linux; iOS; Android):
+  the latest version, the minimum supported version, the rollout share and the release notes (they feed What's
+  New). The apps read it from one public config endpoint; a screen never works a version out itself.
+- **MUST** In Ops a raised minimum takes effect only after a second person confirms it, and it can never be set
+  above the latest released version.
+- **MUST** Two levels only, named in ACA-2860's words: a soft prompt when the running version is below the latest
+  version, and "Update required" only when it is below the minimum supported version. No other threshold name is
+  used in a screen, a board or a note. The new-version toast (web and desktop) is the
+  one toast that is not the result of the person's own action (5g.8).
+- **MUST** Version numbers are semantic: `1.0.0`, then `1.1.0` and on (`docs/release/`); the minimum supported
+  version and the latest version are compared as such, and the minimum can never be above the latest.
+- **MUST** An update never interrupts a payment, a check-in (the station and the kiosk), a register, a live session
+  or a form being sent: the prompt waits until it is done, and the screen says so in its notice slot ("The console
+  needs an update. It reloads when this payment is done, and your drafts are saved first."; on the phone "Finish
+  this register first, then update the app."). The check-in station shows nothing; a register shows one warning
+  banner. Drafts are saved first on every surface. Before sign-in the full-page update state stays as it is.
+- **MUST** Web console, soft: a neutral toast "A new version is ready" with "Reload", at most once a day; reloading
+  keeps drafts. Dismissed, it waits in Activity › Updates ("A new version of the console is ready", Reload), kept
+  30 days and never counted.
+- **MUST** Web console, required: a dialog that cannot be dismissed, "Update required" with "This version of the
+  console is no longer supported. Reload to get the latest one."; it lists the open drafts with their state
+  (Saving…, Saved), saves them, then reloads ("Reloading…").
+- **MUST** Desktop app: the update downloads in the background and installs at quit or the next start. Once it is
+  ready a toast says "Version <version> is ready to install." with "Restart to update"; it stays until pressed or
+  dismissed, and the app menu keeps "Restart to update", in place of "Check for updates…", until the app restarts.
+  Below the minimum supported version the app shows its own Update required page, a full-page state ("Full-page
+  states"), with the `onboarding` brand drawing, the download in words and a speed bar ("Downloading version 1.1.0,
+  87%, 83 MB of 96 MB"; a percentage is written "87%", no space, 5g.9), "Your drafts are saved before the app
+  restarts." and Restart to update, disabled until the download is done. The updater is Electron's
+  (`electron-updater`).
+- **MUST** Phone: an over-the-air update applies at the next open with no prompt; an urgent one may apply at once,
+  only on a screen with nothing in progress. A store update shows the soft "Update available" notice at the top of
+  the first screen ("A newer version of Academorix is available.", Update and Later), at most once a day; Later
+  hides it until tomorrow and Me › Version keeps its Update button. Below the minimum: the full-page Update
+  required ("This version of Academorix is no longer supported. Update the app to keep going.") with Update, which
+  opens the App Store or Google Play.
+- **MUST** Every prompt in all 15 languages, Arabic right to left; progress said in words; nothing moves under
+  reduced motion.
 
 ### Choosing how something looks: picture choices
 
@@ -1961,7 +2150,7 @@ One placement per kind, everywhere (web, console, sites, Ops, desktop).
 | Mega menu (the website header's Product, Solutions, Sports, Resources, Company) | a full-width panel docked to the bottom edge of the header, no gap, over the page; the trigger shows its open state | its content sits on the page grid (the header's container), not under the trigger | the container width; the page behind dims slightly |
 | Sub-menu of a menu item | to the side of the item (end side; start side in Arabic), its first item level with the parent | the parent item's top | fits its items |
 | Rail and settings navigation | expands in place, indented, inside the rail; the collapsed rail opens a flyout beside the item | the item's top | fits its items |
-| Context menu (right click, long press on desktop) | at the pointer, kept inside the window | the pointer | fits its items |
+| Context menu (right-click or Control-click; Shift+F10 or the menu key) | at the pointer, kept inside the window, shifting or flipping near an edge; from the keyboard, below the focused thing | the pointer; from the keyboard, the thing's start edge | fits its items, at least 228 px |
 | Tooltip and info popover | above the element, 6 px gap; below when there is no room | centred on the element | at most 320 px |
 
 - A menu never covers the button that opened it and never opens "on the line" of the header: it floats
@@ -2110,7 +2299,7 @@ goes to Activity. All of them are `Notice`.
 | Section notice | first thing in a card or section body | something true of that section |
 | Drawer, dialog, sheet | under the header, above the body | never above the header, in the footer or floating |
 | Field | the hint or error line under the field | that field |
-| Toast | bottom centre (owner decision 14 Nov, on recommendation); the console's `Toast.Provider` moves from bottom end when R1-10 lands | the result of what the person just did; never something to read later |
+| Toast | bottom centre (owner decision 14 Nov, on recommendation); the console's `Toast.Provider` moves from bottom end when R1-10 lands | the result of what the person just did; never something to read later, except the new-version toast (section 5 "App updates") |
 | Activity | the Activity panel | anything that arrives while the person is elsewhere |
 
 - Tips and news go in the page info card and "What's new", never on the page. Unfinished set-up is one
@@ -2231,7 +2420,8 @@ stored video stays in Qatar (Doha) (ADR 0073 EU GPU addendum, 27 Nov 2026).
 - Three or more action cards in a row put the icon above the words.
 - Anything that opens a new browser tab, another app, a provider's site, an email client or a download ends
   with the new-tab mark, and its accessible name ends "(opens in a new tab)". Navigation inside the console
-  never carries the mark.
+  never carries the mark, except the person's own Open in a new tab on the web, which opens a browser tab (5g.4
+  "Context menus"); in the desktop app that opens an app tab, with no mark.
 - A product app on a path of the same host (5k: "Open Venue →", "Open Website editor →") is not "another app"
   here: it opens in the same tab with the arrow and no new-tab mark. In the desktop app, where it opens the system
   browser, it carries the mark.
@@ -2636,7 +2826,7 @@ section wins.
 
 **Console shell (`apps/console`, `apps/operator`)**
 - **Rail head like Linear:** a small academy switcher with a compose (pencil) button beside it; search
-  stays separate; history is not in the rail.
+  stays separate; history is not in the rail. The rail ends with Pinned and Recent (owner, 29 Nov 2026; 5g.3).
 - **Marketing and Analytics are their own rail sections** (campaigns, audiences, automations, templates,
   consent, ads; overview, website and search incl. AI-search visibility, social, reputation, reports).
 - **Apps catalogue = capabilities with providers:** an app is a capability priced once (Ads, Accounting,
@@ -2945,8 +3135,32 @@ or a dark band. The top stack's own behaviour (one controller, transform-only hi
 - **Rail.** Section 4 "Navigation" and "Sidebar 'Automatic'", 5e "Navigation style", 5f "Rail head like Linear".
   **MUST** The rail head is two rows: the academy switcher with the compose pencil, then search (⌘K) full width.
   `/` focuses search when no field has focus; C opens the compose menu, never inside a field.
-- **Top bar.** **MUST** Back and Forward (icon buttons, named for where they go, "Back to Athletes", off when there
-  is no history; ⌘[ and ⌘]) sit before the breadcrumb. History is not in the rail.
+- **Pinned and Recent** (owner, 29 Nov 2026; ACA-2858; board `RailPinnedRecents`). **MUST** The rail ends with two
+  sections, the same on the web and in the desktop app, each heading opening and closing (remembered per person).
+  **Pinned** keeps the pages, saved views and records the person chose, in their order, up to 12, on every device
+  (the `appearance.pinned` setting); pin from the item's own menu ("Pin <name>"), a row's menu or a tab's menu; a
+  pin moves by dragging (a line shows where it lands), by Move up and Move down in its menu, or by ⌥↑ ⌥↓ while it
+  has focus. **Recent** is the ⌘K Recent list (below), its first five shown; a recent item's menu follows the
+  context-menu order (5g.4): Open, Open in a new tab (⌘ click), Open in a new window (desktop app only), Copy link,
+  then Pin <name> and Remove from Recent. ⌘↵ is never a rail key: it is a view's primary, and only the desktop
+  History popover uses it for a new tab. A person shows as everywhere (`PersonAvatar`), anything else by its
+  section's icon. Empty,
+  each says how it fills ("Pin a page from its menu to keep it here.", "Pages and records you open show here.").
+  On a short window Recent folds to one line first, then Pinned, then the group labels give way; the folded rail
+  opens each as a flyout beside its icon.
+- **Pins are typed ids, never names** (planned for the ACA-2858 build; this is the rule, the code is not changed
+  yet). **MUST** A pin is `{kind, id}`: its kind (a page, a saved view or a record) and its id, and nothing else, so
+  no name is ever stored in the setting; the title is read when the rail draws, from what the person may still
+  open. Up to 12 per person (`PINNED_PAGES_MAX`). Today the setting holds navigation item ids only
+  (`validatePinnedPages` in `packages/academorix/domain/src/pinned-pages.ts`); the build widens it to the typed
+  shape, and an id saved today reads as a page pin.
+- **Sidebar toggle.** **MUST** ⌘B (Ctrl+B elsewhere), and `[` when no field has focus, opens and closes the
+  sidebar on the web and in the desktop app: one key everywhere, from the one shortcut table. No other chord is
+  used for it, in a menu or on a board.
+- **Back and Forward.** **MUST** Icon buttons named for where they go ("Back to Athletes"), off when there is no
+  history, on ⌘[ and ⌘] (an open overlay takes ⌘[ first, 5g.5). On the web they sit in the top bar before the
+  breadcrumb; in the desktop app they sit in the title bar beside History, and the top bar starts at the
+  breadcrumb (section 4 "Desktop window chrome"). Never twice in one window. History is never in the rail.
 - **Breadcrumbs.** **MUST** From 1024 px, built from the nav registry (`nav.ts`) by `Breadcrumbs`; a page adds its
   record crumb through `usePageCrumb`. Never a hand-built trail. Phones show the title only.
 - **Current place.** **MUST** The current page, tab or step carries `aria-current` and a visible mark (the lean
@@ -2959,14 +3173,18 @@ or a dark band. The top stack's own behaviour (one controller, transform-only hi
 - **Back.** Sub-pages use `SubPageHeader` (section 5 "Sub-pages"); a drawer shows Back only when stacked; mobile
   uses the native back (Android back and the iOS edge swipe close the top layer).
 - **Command menu.** **MUST** ⌘K opens one command menu: Recent (the last eight pages and records the person may
-  still open, cleared at sign-out), Navigation, Create, Commands, Help, and the shortcuts sheet on `?` (D7).
+  still open, newest first, cleared at sign-out; the rail shows the same list), Navigation, Create, Commands, Help,
+  and the shortcuts sheet on `?` (D7). A record's name is never stored, so after a reload a record waits until it
+  is opened again. Its commands come from the one command registry that also feeds context menus and the desktop
+  app's menus (5g.4 "Context menus").
 - **Deep links.** **MUST** Every page, tab, view, filter set, open drawer, drawer step and stacked layer has an
   address that reopens it after a reload or in a new tab (`?tab=`, `?view=`, `?step=`, `&layer=`). **MUST** An
   address carries ids, a step and a layer name only, never a name, a typed value or personal data. **MUST** A link
   to something the person cannot open shows the no-access state (5g.7), never a blank page or a redirect loop.
   **MUST** Mobile deep links and notification taps open the right screen.
-- **MUST** Navigation inside the console never opens a new tab; anything that leaves carries the new-tab mark
-  (5e "Action links and the new-tab mark").
+- **MUST** Navigation inside the console never opens a new tab by itself; only the person's own Open in a new tab
+  or ⌘ click does (on the web a browser tab, its menu item carrying the new-tab mark; in the desktop app an app
+  tab). Anything that leaves carries the new-tab mark (5e "Action links and the new-tab mark").
 
 #### Landing navigation (`apps/web`, owner, 26 Nov 2026)
 
@@ -3028,8 +3246,8 @@ How the public site moves between pages and to sections. Built in
   Editors bind ⌘Z and ⇧⌘Z (5d), never browser history.
 - **Shortcuts.** 5e "Keyboard keys". **MUST** A single-letter shortcut never fires while a field has focus; the
   innermost layer's ⌘↵ wins (section 3).
-- **MUST** Right-click and long-press open a `ContextMenu` with the same actions as the visible `•••` menu
-  (section 3). Row swipe exists on phones only (5f).
+- **MUST** Right-click, Shift+F10, the context-menu key and long-press open one menu with the thing's `•••` list,
+  read from the one command registry ("Context menus" below). Row swipe exists on phones only (5f).
 
 #### Component language (C, the ledge)
 
@@ -3049,6 +3267,75 @@ a later decision differ, the later one is written there.
 | C8 | Every change of state moves, on the motion tokens, one thing at a time, transform and opacity only, and at once under reduced motion | [5g.11](#5g11-motion) | 17 Nov 2026 |
 | C9 | Unchanged: 4 px controls, 6 px surfaces, pills for chips; the 2 px focus ring; 44 px touch targets; status never colour alone | [Radius roles](#radius-roles), [5g.10](#5g10-accessibility) | 17 Nov 2026 |
 | C10 | No custom components: the stack's own parts, theme tokens and the theme's component layer; a wrapper may fix props, labels or a haptic but never draws | [§2](#2-one-stack-per-surface), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) | 17 Nov 2026; console base components 25 Nov 2026 (ADR 0071) |
+
+#### Context menus (owner, 29 Nov 2026; ACA-2857)
+
+A thing has one menu of actions. Right-click (Control-click on macOS) opens it in the web console and the desktop
+app, Shift+F10 or the context-menu key opens it on the focused thing, and a long press opens it on the phone.
+Boards: `ContextMenuAnatomy`, `ContextMenuAthleteRow`, `ContextMenuKanbanCard`, `ContextMenuCalendarEvent`,
+`ContextMenuSidebarItem`, `ContextMenuTableHeader`, `ContextMenuDesktopTab`, `ContextMenuMedicalRow` (Arabic twins
+for the anatomy, the athlete row and the calendar event) and the phone's `MobileLongPressMenus`.
+
+- **MUST** One list: the thing's commands from the one command registry (ACA-2856), each command declaring where
+  it appears; the same words, icons, keys and order as its visible `•••` menu. ⌘K, the desktop app's menus, the
+  Dock, the tray and the shortcuts sheet read the same registry, and the server decides what each person sees
+  (AGENTS.md rule 5). Nothing is reachable only by right-click.
+- **MUST** Where: anything with a `•••` menu or commands of its own (rows, cards, calendar events, column headers,
+  sidebar pages, record headers, the desktop app's tabs), on every console screen that has one (about 80; the
+  inventory is on ACA-2857).
+- **MUST NOT** On a field or selected text (the system's Cut, Copy and Paste stay); on empty page, chrome,
+  decorative pictures, the lock screen or inside an open dialog; on the web over a plain link we have no action
+  for (the browser's menu stays); on public pages (the website, academy sites, the help centre); where a
+  right-click already means something (Coach Studio's board, maps).
+- **MUST** Where it comes from (copy, not wrap; ADR 0052): Stackra's web context menu is copied into our UI package
+  (`@academorix/web-ui`), the copy naming its source path, commit and licence in the package's `NOTICE`
+  (ADR 0052 decision 3), and themed by our tokens. We do not wrap or import `@stackra/ui` for it: ADR 0071 (base
+  components from `@stackra/ui`) is only Proposed, so the context menu does not rely on it. The console's `ContextMenu`
+  (`components/platform/context-menu.tsx`) is the one place a screen takes it from, on the web and in the desktop
+  app. The phone does not use it: it uses the platform's own menu (5g.12, below).
+- **MUST** Web and desktop look: groups split by a line; each item a 16 px muted icon, its words, an optional second line and key cap,
+  a danger tone and a disabled state; one level of submenu, on the end side, its first item level with its
+  parent. Items 34 px (48 px with a second line), the menu at least 228 px wide, the stacked-item spacing (5e), the
+  overlay surface with its one shadow, never glass.
+- **MUST** It opens at the pointer, kept inside the window; from the keyboard below the focused thing at its start
+  edge. The thing keeps its hover look while its menu is open. The web at phone width shows the same list as a
+  bottom sheet.
+- **MUST** Order: Open (the thing's default action); Open in a new tab (web: a browser tab, with the new-tab mark
+  and "(opens in a new tab)"; desktop: an app tab, also ⌘ click); Open in a new window (desktop only); Copy link
+  (two or more copy items share one "Copy" submenu); then the thing's own actions in its `•••` order, a set of
+  choices as one titled group with the current one lit and checked; danger last, after a line.
+- **MUST** Hide what the person may not do; keep what they may do but cannot do now, dimmed, with the reason as its
+  second line at full muted contrast.
+- **MUST** Words: verb first, sentence case, one label per command everywhere; the object named only when it is not
+  the thing right-clicked ("Move to team", "Pin Athletes"); "…" when the item asks for more before it runs
+  ("Archive…"); a second line only for a reason or a result. A key cap only for a bound key, from the one formatter
+  (⇧⌘N on macOS, Ctrl+Shift+N elsewhere), "⌘ click" for a click, never on the phone. Sorting is worded by the
+  column's type under "Sort by <column>": "A to Z", "Lowest first", "Oldest first" and their reverses.
+- **MUST** An item runs by its cost ("Confirming (one rule)"); the menu closes before a dialog opens, and focus goes
+  into the dialog and back to the thing after.
+- **MUST** Keyboard: Shift+F10 or the context-menu key opens it with focus on the first item; ↑ ↓ move and wrap,
+  Home and End jump, letters jump, → opens a submenu and ← closes it (swapped in Arabic), Enter or Space runs, Esc
+  closes and returns focus to the thing, Tab closes. A bound key works with the menu closed while the thing is
+  focused or selected.
+- **MUST** Screen readers: the thing keeps its role; the menu is a `menu` named "Actions for <name>", with named
+  groups, separators and `menuitem` (`menuitemradio` with its checked state in a choice group); a key cap is
+  `aria-keyshortcuts`, never read as words; a disabled item is read with its reason. The visible `•••` button is
+  the way in; right-click is a shortcut to the same list. The result is announced and focus returns to the thing.
+- **MUST** Special-category records (medical, safeguarding, pickup people): only the actions the server allows
+  today, never shown disabled as a teaser; no Copy, Open in a new tab or window, bulk, Assistant, Export or Print;
+  Open says where the read is logged ("Logged in the family's access log"; a safeguarding read names the case's own
+  log); no diagnosis, case word or pickup person's name in a label; analytics carry the command id only.
+- **MUST** Desktop only (`html[data-desktop]`): Open in a new window, a tab's own list (Move to a new window ⇧⌘N,
+  Duplicate tab, Copy link, Pin <name>; Close tab ⌘W, Close other tabs; Reopen closed tab ⇧⌘T), and our menu on
+  links, as the app has no browser menu. Never on the web, not even disabled or as a "Get the desktop app" teaser.
+- **MUST** Phone: a long press with a light impact haptic (`@/lib/haptics`) opens the platform's own menu (5g.12):
+  on iOS the system context menu with the pressed row lifted as its preview, on Android the system popup menu
+  under the row. A tap still opens the item; row swipe stays a shortcut for one or two actions; a confirmation is
+  the system alert. The lifted row shows only what the list shows.
+- **MUST** Right to left: it opens to the left of the pointer and submenus open on the left; chevrons, arrows and
+  the new-tab mark mirror, icons that do not point never do; key caps keep their Latin order.
+- **MUST** With Names hidden on (section 4 "Desktop window chrome"), a label that would name a person uses the
+  record's kind ("Pin Athlete", "Actions for Athlete").
 
 ### 5g.5 Overlays and layering
 
@@ -3116,8 +3403,8 @@ a later decision differ, the later one is written there.
   (`OverlaySheet`, `ConfirmDialog`, the drawer stack).
 - **MUST** One modal layer takes input at a time; everything beneath is inert and dimmed (5e "Overlays").
 - **MUST** An overlay never opens while another is closing (the shared `transition-gate` and `whenOverlaysIdle`).
-- **SHOULD NOT** open an overlay on page load unless the address asked for it (a deep link to a drawer) or a
-  blocking decision is required.
+- **SHOULD NOT** open an overlay on page load unless the address asked for it (a deep link to a drawer), a
+  blocking decision is required (Update required) or it is the day's one What's New (section 5 "What's New").
 
 ### 5g.6 Forms
 
@@ -3275,7 +3562,8 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 
 - **Toasts.** **MUST** Through `notify` only (success, info, warning, danger, `apiError`); success and info stay
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
-  person just did, never for something to read later (5e notice table). The web toast keeps the library's
+  person just did, never for something to read later (5e notice table); the new-version toast is the one
+  exception, with its own timing (section 5 "App updates"). The web toast keeps the library's
   announcement (assertive, no focus move); the full recipe is "Feedback: toasts, alerts and notices" (Shared parts).
   On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
   it fills in each toast's duration from its variant and action (`@academorix/ui/feedback`, the same rules as the
@@ -3367,9 +3655,10 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 - **MUST** Durations come from the tokens, never typed into a screen.
 - **MUST** Under reduced motion every duration is 0 except `motion-sprint` and `motion-sweep` at 120 ms; nothing
   counts up, slides, sweeps, tilts or loops; a crossfade or a still replaces it.
-- **MUST** Nothing loops except progress that tracks real work, the AI streak while a request runs (section 4), and a
-  landing product demo while it is on screen (the loop rule below); on mobile also the live pulse and a story's or
-  clip's progress (5i).
+- **MUST** Nothing loops except progress that tracks real work, the AI streak while a request runs (section 4), a
+  landing product demo while it is on screen (the loop rule below) and a What's New clip while its dialog is open,
+  with its pause button (section 5 "What's New"); on mobile also the live pulse and a story's or clip's progress
+  (5i).
 - **MUST** Motion never carries meaning on its own.
 
 **One token source** (ACA-2385). The durations (`--motion-instant` 80, `quick` 140, `snap` 200, `sprint` 280, `sweep`
@@ -3468,7 +3757,8 @@ budget.
 **Web.** **MUST** The console is one lazy chunk per route behind a skeleton; a link out opens in a new tab with
 `rel="noopener noreferrer"` and the new-tab mark.
 
-**Desktop app.** Section 4 "First-run welcome" and "Desktop shell feel".
+**Desktop app.** Section 4 "First-run welcome", "Desktop shell feel" and "Desktop window chrome"; updates: section 5
+"App updates".
 
 **Email** (owner, 26 Nov: "too much wrapping and containers on the mobile"; the frame is
 `packages/academorix/emails/src/components/layout.tsx`, the detail is `docs/EMAILS.md` "The design").
@@ -3570,6 +3860,11 @@ The PII table in AGENTS.md decides who sees what; the interface shows it.
   event; a promotion never carries a child's name.
 - **MUST** Staff show their approved official photo; families and athletes keep drawn avatars (5f).
 - **MUST** Replays and analytics are masked and off on medical and safeguarding routes.
+- **MUST** The desktop app's chrome names no person while Names hidden is on or the app is locked: tab and window
+  titles, History, All tabs, the rail's Pinned and Recent and menu labels show the record's kind (section 4
+  "Desktop window chrome"). Its History lives in memory only and is cleared on quit and sign-out.
+- **MUST** A context menu on a special-category record offers only the actions the server allows today and never
+  copies it, opens it elsewhere, bulk-selects or exports it (5g.4 "Context menus").
 
 ### 5g.15 Link-preview cards
 
@@ -3841,6 +4136,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
 | 28 Nov 2026 | One rich text editor in every product app: the platform `RichTextEditor`, no other editor library (TipTap, ProseMirror, HeroUI Pro's TipTap-based `rich-text-editor`); website news posts moved onto it (CTO ruling on FIG-88, ACA-2643; 5g.6, rules index) |

@@ -989,6 +989,7 @@
   "mobile.ai.steps.working": "处理中…",
   "mobile.ai.stop": "停止回答",
   "mobile.ai.stopped": "已停止，没有再写更多内容。",
+  "mobile.ai.answerStopped": "回答中断了。",
   "mobile.ai.studio.open": "在 Coach Studio 中试用：{label}",
   "mobile.ai.studio.openHint": "打开战术板并准备好预览此更改。在您应用之前不会有任何改变。",
   "mobile.ai.thread.summarise": "总结对话",

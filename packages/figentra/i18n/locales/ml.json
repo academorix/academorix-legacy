@@ -981,6 +981,7 @@
   "mobile.ai.steps.working": "പ്രവർത്തിക്കുന്നു…",
   "mobile.ai.stop": "ഉത്തരം നിർത്തുക",
   "mobile.ai.stopped": "നിർത്തി. കൂടുതലായി ഒന്നും എഴുതിയിട്ടില്ല.",
+  "mobile.ai.answerStopped": "മറുപടി പാതിവഴിയിൽ നിന്നുപോയി.",
   "mobile.ai.studio.open": "Coach Studio-വിൽ പരീക്ഷിക്കുക: {label}",
   "mobile.ai.studio.openHint": "ഈ മാറ്റം പ്രിവ്യൂവിന് തയ്യാറായ നിലയിൽ ബോർഡ് തുറക്കുന്നു. നിങ്ങൾ പ്രയോഗിക്കുന്നതുവരെ ഒന്നും മാറില്ല.",
   "mobile.ai.thread.summarise": "സംഭാഷണം സംഗ്രഹിക്കുക",

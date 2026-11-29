@@ -1352,6 +1352,12 @@ outside the assistant never renders these.
 - **Controls** — Stop on the prompt input while a turn runs; Copy, Regenerate and thumbs up / down
   (pressed state, `aria-pressed`) under an answer that has a draft; saved conversations behind a
   "Conversations" menu with "+ New chat", and a title menu (Rename inline, Delete with `ConfirmDialog`).
+- **Stopped answer** (ACA-2616) — when the server's stream stops on an error after some text, that text
+  stays (`partialAnswer` in `@academorix/api` assistant-turns), drawn by `AnswerText` like a finished
+  answer but read-only: no Copy, Edit, Share or thumbs. Under it a danger `Notice` titled "The answer
+  stopped." with the reason as its line and, where asking again can help, Try again as its one action
+  (console: generic failure or rate limit; mobile: the last turn, never after a budget stop). Never a
+  silent cut; with no text the failure line shows as before; a refusal of the files keeps its own notice.
 - **Web search** (`WebToggle`, only while `GET /assistant/availability` says `features.webSearch`) —
   console: a HeroUI `ToggleButton` ("Search the web", globe icon that becomes a tick when pressed,
   `aria-pressed`) at the start of the prompt input's toolbar, with a line under the input saying only

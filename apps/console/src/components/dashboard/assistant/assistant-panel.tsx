@@ -107,6 +107,7 @@ import { formatNumber } from "../datetime";
 import { OverlaySheet, StackedOverlayProvider } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
 import { escapeFellToPage } from "./escape-model";
+import { failedReply } from "./failed-reply-model";
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
 import { AssistantConsent, useAssistantConsent } from "./assistant-consent";
@@ -141,6 +142,9 @@ import { DictationButton, dictationSupported, useSpeechPacks } from "./composer-
  *     registry — never safeguarding or medical.
  *   - Stop cancels the turn; Regenerate re-runs the last question; thumbs up / down go to the
  *     drafts feedback endpoint (the answer's `draftId`).
+ *   - An answer the server stopped after some text (a provider error mid-answer, ACA-2616) keeps
+ *     that text, read-only, under a danger notice "The answer stopped." with Try again
+ *     (`failed-reply-model.ts`); never a silent cut.
  *   - Quick drafts run one capability (`assistantRun`) on the record on screen.
  *   - Every answer is labelled AI-generated and can be edited in place before it is copied —
  *     nothing is saved or sent from here.
@@ -1426,7 +1430,21 @@ function Reply({
           </Notice>
         </>
       );
-    const f = turn.failure ?? "generic";
+    const { failure: f, partial, retry } = failedReply(turn);
+    const why = (
+      <>
+        {turn.notKept
+          ? t("console.assistant.threads.notKept")
+          : f === "generic" && turn.message
+            ? turn.message
+            : t(AI_FAILURE_KEY[f])}{" "}
+        {!turn.notKept && (f === "off" || f === "notConfigured")
+          ? canManage
+            ? t("console.assistant.error.fixAbove")
+            : t("console.assistant.error.askAdmin")
+          : null}
+      </>
+    );
     return (
       <>
         {progress}
@@ -1434,20 +1452,29 @@ function Reply({
         {f === "cap" && !turn.notKept ? (
           <AiStatus credits={myCredits.data?.used ?? 0} state="paused" />
         ) : null}
-        <ChatMessage.Content className="text-danger" role="alert">
-          {turn.notKept
-            ? t("console.assistant.threads.notKept")
-            : f === "generic" && turn.message
-              ? turn.message
-              : t(AI_FAILURE_KEY[f])}{" "}
-          {!turn.notKept && (f === "off" || f === "notConfigured")
-            ? canManage
-              ? t("console.assistant.error.fixAbove")
-              : t("console.assistant.error.askAdmin")
-            : null}
-        </ChatMessage.Content>
-        {/* No retry for "budget": the same question would spend a credit and stop again. */}
-        {f === "generic" || f === "rate" ? rerun : null}
+        {partial ? (
+          // ACA-2616: the stream stopped after some text. The text stays, read-only (no Copy, Edit
+          // or thumbs: it is not a finished answer), and the notice says it stopped and why.
+          <>
+            <AnswerText className="motion-answer" text={partial} />
+            <Notice
+              actions={retry ? rerun : null}
+              data-testid="assistant-answer-stopped"
+              kind="danger"
+              title={t("console.assistant.error.answerStopped")}
+            >
+              {why}
+            </Notice>
+          </>
+        ) : (
+          <>
+            <ChatMessage.Content className="text-danger" role="alert">
+              {why}
+            </ChatMessage.Content>
+            {/* No retry for "budget": the same question would spend a credit and stop again. */}
+            {retry ? rerun : null}
+          </>
+        )}
       </>
     );
   }

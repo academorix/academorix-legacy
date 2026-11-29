@@ -8,16 +8,19 @@ import {
   ACCOUNT_ERASED_DEAD_LETTER_LOG,
   ACCOUNT_ERASED_RETRY,
   ACCOUNT_ERASED_SUBSCRIPTIONS,
+  ALERT_MARGIN_RETRIES,
   ATTEMPT_ALLOWANCE_MS,
+  alertFromAttempt,
   durationMs,
-  isLastAttempt,
   retryBudgetMs,
-} from "./account-erased-retry";
+  shouldAlert,
+} from "./account-erased-policy";
 
 /*
  * ACA-2557: every `account-erased` subscription retries on ACCOUNT_ERASED_RETRY (written out
- * literally, since Encore reads it from the source) and alerts on its last attempt, so the copies
- * of an erased account are gone well inside the 2-day margin before the 30-day deadline.
+ * literally, since Encore reads it from the source) and alerts on every failure of its last
+ * attempts, so the copies of an erased account are gone well inside the 2-day margin before the
+ * 30-day deadline. It imports the pure policy (account-erased-policy.ts), so plain vitest runs it.
  */
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SKIP_DIRS = new Set(["node_modules", "encore.gen", ".encore", "dist", ".turbo"]);
@@ -91,7 +94,7 @@ describe("account-erased subscriptions (ACA-2557)", () => {
   });
 
   it.each(found.map((s) => [s.name, s] as const))(
-    "%s retries on ACCOUNT_ERASED_RETRY and alerts on its last attempt",
+    "%s retries on ACCOUNT_ERASED_RETRY and alerts on its last attempts",
     (name, s) => {
       expect(s.config, s.file).toContain(LITERAL);
       expect(s.config, s.file).toContain(`alertOnLastAttempt("${name}",`);
@@ -130,11 +133,29 @@ describe("the retry budget", () => {
     // Encore's default (100 retries, to 10 minutes) would be far longer: why the policy is explicit.
     expect(retryBudgetMs({ maxBackoff: "10m", maxRetries: 100 })).toBeGreaterThan(24 * HOUR);
   });
+});
 
-  it("alerts only on the last attempt the policy allows", () => {
-    expect(isLastAttempt(null, ACCOUNT_ERASED_RETRY)).toBe(false);
-    expect(isLastAttempt(1, ACCOUNT_ERASED_RETRY)).toBe(false);
-    expect(isLastAttempt(20, ACCOUNT_ERASED_RETRY)).toBe(false);
-    expect(isLastAttempt(21, ACCOUNT_ERASED_RETRY)).toBe(true);
+describe("when a failing attempt alerts", () => {
+  it("every failure from attempt 18 of 21 alerts, the last one included; 17 and earlier do not", () => {
+    expect(alertFromAttempt(ACCOUNT_ERASED_RETRY)).toBe(18);
+    expect(shouldAlert(null, ACCOUNT_ERASED_RETRY)).toBe(false);
+    for (const attempt of [1, 2, 16, 17])
+      expect(shouldAlert(attempt, ACCOUNT_ERASED_RETRY)).toBe(false);
+    for (const attempt of [18, 19, 20, 21])
+      expect(shouldAlert(attempt, ACCOUNT_ERASED_RETRY)).toBe(true);
+  });
+
+  it("the threshold follows maxRetries: maxRetries - ALERT_MARGIN_RETRIES, never a fixed number", () => {
+    expect(ALERT_MARGIN_RETRIES).toBe(2);
+    for (const maxRetries of [5, 10, 20, 40]) {
+      const policy = { maxRetries };
+      expect(alertFromAttempt(policy)).toBe(maxRetries - 2);
+      expect(shouldAlert(maxRetries - 3, policy)).toBe(false);
+      expect(shouldAlert(maxRetries - 2, policy)).toBe(true);
+      expect(shouldAlert(maxRetries + 1, policy)).toBe(true);
+    }
+    // Moving maxRetries moves the threshold: 18 alerts on 20 retries, not on 30.
+    expect(shouldAlert(18, { maxRetries: 30 })).toBe(false);
+    expect(shouldAlert(28, { maxRetries: 30 })).toBe(true);
   });
 });

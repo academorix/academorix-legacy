@@ -22,10 +22,13 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `GET /assistant/permissions` | `aiPermissions` | the caller (`ai.permissions`; the effective view: groups by role, counts, rows the academy locked) |
 | `PUT /assistant/permissions` | `setAiPermissions` | the caller (preset + Custom switches; `Idempotency-Key`; audited, ids + counts) |
 | `GET` / `PUT /assistant/academy-features` | `academyAiFeatures` / `setAcademyAiFeatures` | owners / admins (`ai.permissions`; the academy's AI ceiling; audited) |
-| `GET /assistant/connectors/consent?client=&name=` | `connectorConsent` | the caller (`ai.connectors.consent`; the consent screen's scopes and expiry) |
-| `POST /assistant/connectors/grants` | `createConnectorGrant` | a guardian (scopes ⊂ billing.read, bookings.with_confirmation; returns the token once) |
-| `GET /assistant/connectors/grants` | `connectorGrants` | the caller (own live grants) |
-| `DELETE /assistant/connectors/grants/:id` | `revokeConnectorGrant` | the grant's owner (anyone else: `not_found`) |
+| `GET /assistant/connectors/consent?client=&name=&catalogue=` | `connectorConsent` | the caller (`legacy`: `ai.connectors.consent`; `area`: either side's flag; the scopes in force for them in the session academy now, the academy and the expiry) |
+| `POST /assistant/connectors/grants` | `createConnectorGrant` | `legacy`: a guardian (scopes ⊂ billing.read, bookings.with_confirmation); `area`: anyone the four layers offer every chosen scope (a staff scope makes a `staff` grant and needs the staff switch); returns the token once |
+| `GET /assistant/connectors/grants` | `connectorGrants` | the caller (own live grants in this academy, each with `kind` and `scopesInEffect`) |
+| `DELETE /assistant/connectors/grants/:id` | `revokeConnectorGrant` | the grant's owner (anyone else, or another academy's grant: `not_found`) |
+| `GET /assistant/connectors/staff-switch` | `connectorStaffSwitch` | owners / admins (`ai.connectors.staff`; not_found while off; `canChange` = the academy's owner) |
+| `PUT /assistant/connectors/staff-switch` | `setConnectorStaffSwitch` | the academy's owner only (an `owner` grant on the academy root + `settings.tenant.edit`; `Idempotency-Key`; audited `assistant.connectors_staff_changed`) |
+| `GET /internal/assistant/connectors/scopes` | `connectorScopesNow` | internal: identity's OAuth server, as the grant's member in the grant's academy (the area scopes in force now) |
 | `GET /assistant/guides?app=` | `savedGuides` | academy members (`ai.guides`; each guide narrowed to the steps the caller may follow) |
 | `POST /assistant/guides` | `saveGuide` | owners / admins (`settings.tenant.edit`; anchors checked against the manifest) |
 
@@ -171,3 +174,12 @@ encore test ./assistant/...
   `ping`, lists only the tools the scopes cover and refuses the rest; each grant, use and revoke is
   audited. Grants are deleted 30 days after expiry or revocation (cron
   `assistant-connector-expiry`), with the member (`identity.account-erased`) and with the academy.
+- `ai.connectors.staff` (off everywhere, in no all-on list; ACA-2716, connector grants v2): staff
+  (coaches, owners and admins, finance and front desk) may connect an outside assistant with the
+  staff area scopes (attendance.write, people.read, finance.read, finance.remind, reports.read,
+  drafts.write) only while this flag AND the academy owner's switch (`connectors/staff-switch.ts`,
+  off by default) are on. Effective access is the overlap of four layers read on every use
+  (`connectors/layers.ts`: the academy's ceiling incl. its data region, the person's role and iam
+  grants, their AI permissions, the grant's scopes); the decision is pure in `@academorix/domain`
+  `ai-connector-scopes.ts`. Off: every staff grant stops at once and the staff-switch endpoints
+  answer not_found; family grants never depend on it. A grant is for one academy, the session's.

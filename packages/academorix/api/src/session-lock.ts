@@ -61,4 +61,9 @@ export interface SessionLockApi {
   confirmSecondFactorWithPasskey(
     input: Idempotent & { response: PasskeyAssertion },
   ): Promise<{ confirmedAt: string }>;
+  /**
+   * `POST /identity/me/step-up/passkey/failed` — a passkey ceremony failed in the browser: its
+   * error name only (ACA-2707), so the failure shows in the sign-in trail. Changes nothing.
+   */
+  reportPasskeyFailure(input: { code: string }): Promise<{ recorded: boolean }>;
 }

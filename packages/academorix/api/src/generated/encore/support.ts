@@ -1531,6 +1531,23 @@ export namespace support {
         fileRefs?: string[] | null
     }
 
+    export interface RecoveryRequestView {
+        id: string
+        status: "pending" | "approved" | "declined" | "used" | "lapsed"
+        requesterId: string
+        requesterName: string
+        createdAt: string
+        waitUntil: string
+        decidedAt: string | null
+        usableUntil: string | null
+        /**
+         * Presentation only (the server decides again): this operator may approve or decline it now.
+         */
+        canApprove: boolean
+
+        canDecline: boolean
+    }
+
     export interface ReleaseWrite {
         minimumVersion: string
         forceUpdateBelow: string
@@ -1955,6 +1972,7 @@ export namespace support {
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createTicket = this.createTicket.bind(this)
+            this.decideOperatorRecovery = this.decideOperatorRecovery.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
             this.discardOperatorStarterDraft = this.discardOperatorStarterDraft.bind(this)
             this.enterGrant = this.enterGrant.bind(this)
@@ -1991,6 +2009,7 @@ export namespace support {
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorLiveReleases = this.operatorLiveReleases.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
+            this.operatorRecoveryRequests = this.operatorRecoveryRequests.bind(this)
             this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorRequestFile = this.operatorRequestFile.bind(this)
@@ -2281,6 +2300,36 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketWire
+        }
+
+        /**
+         * `PUT /support/operator/recovery-requests/:id/decision` — approve or decline one request, with a
+         * reason. The roster capability first (not_found without it), then the fresh second factor
+         * (`operator_step_up_required`: Ops asks "Confirm it's you" and sends the same request again).
+         */
+        public async decideOperatorRecovery(id: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "decline"
+    reason: string
+}): Promise<{
+    status: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/recovery-requests/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    status: string
+}
         }
 
         /**
@@ -2798,6 +2847,19 @@ export namespace support {
             return await resp.json() as {
     payments: OperatorPaymentsWire[]
     summary: OperatorPaymentsSummaryWire
+}
+        }
+
+        /**
+         * `GET /support/operator/recovery-requests` — open and recent requests, newest first.
+         */
+        public async operatorRecoveryRequests(): Promise<{
+    requests: RecoveryRequestView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/recovery-requests`)
+            return await resp.json() as {
+    requests: RecoveryRequestView[]
 }
         }
 

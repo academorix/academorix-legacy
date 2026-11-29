@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 571,
+  "withResource": 609,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -24067,8 +24067,10 @@
    "audit": [
     "scouting_note.added"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -24112,7 +24114,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -24206,7 +24208,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -24298,7 +24300,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -24394,7 +24396,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -24440,7 +24442,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -24490,8 +24492,10 @@
    "audit": [
     "grading.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -24780,8 +24784,10 @@
    "audit": [
     "grading.completed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -24982,8 +24988,10 @@
    "audit": [
     "grading.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -25128,8 +25136,10 @@
    "audit": [
     "pb_suggestion.decided"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -25218,7 +25228,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -25767,7 +25777,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -25812,7 +25822,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -25858,7 +25868,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -25950,8 +25960,10 @@
    "audit": [
     "prospect.invited"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -26000,8 +26012,10 @@
    "audit": [
     "award.issued"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -26088,7 +26102,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -26135,7 +26149,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -26184,7 +26198,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -26231,7 +26245,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -26418,8 +26432,10 @@
    "audit": [
     "athlete.promoted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -26727,8 +26743,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -26821,8 +26839,10 @@
     "award.issued",
     "grading.result_recorded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -26912,8 +26932,10 @@
    "audit": [
     "test_session.recorded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -27046,8 +27068,10 @@
    "audit": [
     "award.revoked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -27234,8 +27258,10 @@
    "audit": [
     "award_template.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -27331,8 +27357,10 @@
    "audit": [
     "norm_table.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -27378,8 +27406,10 @@
    "audit": [
     "pathway.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -27476,8 +27506,10 @@
    "audit": [
     "prospect.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -27525,8 +27557,10 @@
    "audit": [
     "watch_list.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -27571,7 +27605,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -27619,7 +27653,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -27901,8 +27935,10 @@
    "audit": [
     "watch_list.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -28303,7 +28339,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28391,7 +28427,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28438,7 +28474,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28483,7 +28519,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "development",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28533,8 +28569,10 @@
    "audit": [
     "grading.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "development",
+   "invalidates": [
+    "development"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,

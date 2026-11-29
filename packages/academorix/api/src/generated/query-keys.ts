@@ -1192,6 +1192,348 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  development: {
+    /** `POST /development/scouting/notes` (development.addScoutingNote) */
+    addScoutingNote: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: ["body", "context", "rating", "subject", "tags", "visibility"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `GET /development/athletes/:athleteId/assessments` (development.athleteAssessments) */
+    athleteAssessments: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["athlete", "assessments"],
+    },
+    /** `GET /development/athletes/:athleteId/gradings` (development.athleteGradings) */
+    athleteGradings: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["athlete", "gradings"],
+    },
+    /** `GET /development/athletes/:athleteId/performance` (development.athletePerformance) */
+    athletePerformance: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["development", "athlete"],
+    },
+    /** `GET /development/award-templates` (development.awardTemplates) */
+    awardTemplates: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      key: ["development", "awardTemplates"],
+    },
+    /** `GET /development/awards` (development.awards) */
+    awards: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "templateId"],
+      key: ["development", "awards"],
+    },
+    /** `PUT /development/gradings/:id/cancel` (development.cancelGrading) */
+    cancelGrading: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["id", "reason", "version"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/gradings/:id/complete` (development.completeGrading) */
+    completeGrading: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["id", "reason", "version"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/gradings` (development.createGrading) */
+    createGrading: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: ["enrollmentIds", "examinerName", "heldOn", "teamId", "title"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/suggestions/:suggestionId/decision` (development.decidePbSuggestion) */
+    decidePbSuggestion: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["suggestionId", "decision", "note"],
+      invalidates: ["development", "athlete", "admin", "family"],
+      idempotent: true,
+    },
+    /** `GET /development/overview` (development.developmentOverview) */
+    developmentOverview: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      key: ["athlete", "developmentOverview"],
+    },
+    /** `GET /development/gradings/:id` (development.grading) */
+    grading: {
+      resource: "development",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["development", "grading"],
+    },
+    /** `GET /development/teams/:teamId/grading-readiness` (development.gradingReadiness) */
+    gradingReadiness: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["development", "gradingReadiness"],
+    },
+    /** `GET /development/gradings` (development.gradings) */
+    gradings: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["status", "teamId"],
+      key: ["development", "gradings"],
+    },
+    /** `POST /development/scouting/prospects/:prospectId/invite` (development.inviteProspectToTrial) */
+    inviteProspectToTrial: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: ["prospectId", "trialOn"],
+      invalidates: ["development", "athlete", "enrollment", "admin"],
+      idempotent: true,
+    },
+    /** `POST /development/awards` (development.issueAward) */
+    issueAward: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: ["athleteId", "level", "period", "reason", "teamId", "templateId"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `GET /development/norms/:testKey` (development.normTable) */
+    normTable: {
+      resource: "development",
+      op: "get",
+      method: "GET",
+      params: ["testKey"],
+      key: ["development", "norms"],
+    },
+    /** `GET /development/pathways/:id/board` (development.pathwayBoard) */
+    pathwayBoard: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["development", "pathway"],
+    },
+    /** `GET /development/pathways` (development.pathways) */
+    pathways: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      key: ["development", "pathways"],
+    },
+    /** `GET /development/suggestions` (development.pbSuggestions) */
+    pbSuggestions: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "status"],
+      key: ["development", "pbSuggestions"],
+    },
+    /** `POST /development/pathways/:pathwayId/promotions` (development.promoteAthlete) */
+    promoteAthlete: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: ["pathwayId", "athleteId", "effectiveOn", "overrideReason", "toTeamId"],
+      invalidates: ["development", "athlete", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /development/pathways/:pathwayId/recommendations` (development.recommendForPromotion) */
+    recommendForPromotion: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["pathwayId", "athleteId", "recommended"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/gradings/:id/candidates/:candidateId/result` (development.recordGradingResult) */
+    recordGradingResult: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["id", "candidateId", "note", "outcome"],
+      invalidates: ["development", "athlete", "playerCard", "goals"],
+      idempotent: true,
+    },
+    /** `POST /development/test-results` (development.recordTestResults) */
+    recordTestResults: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: ["results", "sessionId", "teamId", "testedOn", "title"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/awards/:awardId/revoke` (development.revokeAward) */
+    revokeAward: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["awardId", "reason"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/award-templates` (development.saveAwardTemplate) */
+    saveAwardTemplate: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: [
+        "active",
+        "autoRule",
+        "certificate",
+        "description",
+        "id",
+        "kind",
+        "levels",
+        "name",
+        "oncePerPeriod",
+        "sportKey",
+      ],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `PUT /development/norms/:testKey` (development.saveNormTable) */
+    saveNormTable: {
+      resource: "development",
+      op: "update",
+      method: "PUT",
+      params: ["testKey", "rows"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/pathways` (development.savePathway) */
+    savePathway: {
+      resource: "development",
+      op: "create",
+      method: "POST",
+      params: ["id", "name", "sportKey", "stages"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/scouting/prospects` (development.saveProspect) */
+    saveProspect: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: [
+        "birthYear",
+        "contactEmail",
+        "contactName",
+        "currentClub",
+        "firstName",
+        "id",
+        "lastName",
+        "position",
+        "sportKey",
+      ],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `POST /development/scouting/watch-lists` (development.saveWatchList) */
+    saveWatchList: {
+      resource: "development",
+      op: "action",
+      method: "POST",
+      params: ["id", "name", "sportKey", "visibility"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `GET /development/scouting/notes` (development.scoutingNotes) */
+    scoutingNotes: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["id", "kind"],
+      key: ["development", "scoutingNotes"],
+    },
+    /** `GET /development/scouting` (development.scoutingOverview) */
+    scoutingOverview: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      key: ["development", "scouting"],
+    },
+    /** `PUT /development/scouting/watch-lists/:watchListId/entries` (development.setWatchListEntry) */
+    setWatchListEntry: {
+      resource: "development",
+      op: "action",
+      method: "PUT",
+      params: ["watchListId", "note", "on", "subject"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+    /** `GET /development/teams/:teamId/test-board` (development.teamTestBoard) */
+    teamTestBoard: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["development", "board"],
+    },
+    /** `GET /development/teams/:teamId/battery` (development.testBattery) */
+    testBattery: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["development", "battery"],
+    },
+    /** `GET /development/test-sessions/:id` (development.testSession) */
+    testSession: {
+      resource: "development",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["development", "session"],
+    },
+    /** `GET /development/test-sessions` (development.testSessions) */
+    testSessionList: {
+      resource: "development",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["development", "sessions"],
+    },
+    /** `PUT /development/gradings/:id` (development.updateGrading) */
+    updateGrading: {
+      resource: "development",
+      op: "update",
+      method: "PUT",
+      params: ["id", "add", "examinerName", "heldOn", "remove", "title", "version"],
+      invalidates: ["development", "athlete"],
+      idempotent: true,
+    },
+  },
   enrollment: {
     /** `POST /people/leads/:id/trial` (people.bookTrial) */
     bookTrial: {
@@ -5609,6 +5951,27 @@ export const endpointKeys = {
   customAttributes: {
     customAttributes: (params: object = {}) => endpointKey(endpointSpecs.customAttributes.customAttributes, params),
   },
+  development: {
+    athleteAssessments: (athleteId: unknown) => endpointKey(endpointSpecs.development.athleteAssessments, { athleteId }),
+    athleteGradings: (athleteId: unknown) => endpointKey(endpointSpecs.development.athleteGradings, { athleteId }),
+    athletePerformance: (athleteId: unknown) => endpointKey(endpointSpecs.development.athletePerformance, { athleteId }),
+    awardTemplates: () => endpointKey(endpointSpecs.development.awardTemplates),
+    awards: (params: object = {}) => endpointKey(endpointSpecs.development.awards, params),
+    developmentOverview: () => endpointKey(endpointSpecs.development.developmentOverview),
+    grading: (id: unknown) => endpointKey(endpointSpecs.development.grading, { id }),
+    gradingReadiness: (teamId: unknown) => endpointKey(endpointSpecs.development.gradingReadiness, { teamId }),
+    gradings: (params: object = {}) => endpointKey(endpointSpecs.development.gradings, params),
+    normTable: (testKey: unknown) => endpointKey(endpointSpecs.development.normTable, { testKey }),
+    pathwayBoard: (id: unknown) => endpointKey(endpointSpecs.development.pathwayBoard, { id }),
+    pathways: () => endpointKey(endpointSpecs.development.pathways),
+    pbSuggestions: (params: object = {}) => endpointKey(endpointSpecs.development.pbSuggestions, params),
+    scoutingNotes: (params: object = {}) => endpointKey(endpointSpecs.development.scoutingNotes, params),
+    scoutingOverview: () => endpointKey(endpointSpecs.development.scoutingOverview),
+    teamTestBoard: (teamId: unknown) => endpointKey(endpointSpecs.development.teamTestBoard, { teamId }),
+    testBattery: (teamId: unknown) => endpointKey(endpointSpecs.development.testBattery, { teamId }),
+    testSession: (id: unknown) => endpointKey(endpointSpecs.development.testSession, { id }),
+    testSessionList: (params: object = {}) => endpointKey(endpointSpecs.development.testSessionList, params),
+  },
   enrollment: {
     familyEnrollment: () => endpointKey(endpointSpecs.enrollment.familyEnrollment),
     leadDetail: (id: unknown) => endpointKey(endpointSpecs.enrollment.leadDetail, { id }),
@@ -5913,6 +6276,7 @@ export const resourceRoots = {
   competition: ["competition"],
   "custom-attributes": ["custom-attributes"],
   dataExport: ["dataExport"],
+  development: ["athlete", "development"],
   enrollment: ["enrollment"],
   "family-invites": ["family-invites"],
   finance: ["finance"],

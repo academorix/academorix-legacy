@@ -4713,5 +4713,309 @@
     "resource": "finance",
     "invalidates": ["finance"],
     "idempotent": true
+  },
+  "development.testBattery": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/teams/:teamId/battery",
+    "resource": "development"
+  },
+  "development.testSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/test-sessions",
+    "resource": "development"
+  },
+  "development.testSession": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/test-sessions/:id",
+    "resource": "development"
+  },
+  "development.teamTestBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/teams/:teamId/test-board",
+    "resource": "development"
+  },
+  "development.athletePerformance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/performance",
+    "resource": "development"
+  },
+  "development.athleteAssessments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/assessments",
+    "resource": "development"
+  },
+  "development.developmentOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/overview",
+    "resource": "development"
+  },
+  "development.normTable": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/norms/:testKey",
+    "resource": "development"
+  },
+  "development.pbSuggestions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/suggestions",
+    "resource": "development"
+  },
+  "development.pathways": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/pathways",
+    "resource": "development"
+  },
+  "development.pathwayBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/pathways/:id/board",
+    "resource": "development"
+  },
+  "development.scoutingOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/scouting",
+    "resource": "development"
+  },
+  "development.scoutingNotes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/scouting/notes",
+    "resource": "development"
+  },
+  "development.awardTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/award-templates",
+    "resource": "development"
+  },
+  "development.awards": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/awards",
+    "resource": "development"
+  },
+  "development.gradings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/gradings",
+    "resource": "development"
+  },
+  "development.grading": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/gradings/:id",
+    "resource": "development"
+  },
+  "development.gradingReadiness": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/teams/:teamId/grading-readiness",
+    "resource": "development"
+  },
+  "development.athleteGradings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/athletes/:athleteId/gradings",
+    "resource": "development"
+  },
+  "development.saveNormTable": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/norms/:testKey",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.recordTestResults": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/test-results",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.decidePbSuggestion": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/suggestions/:suggestionId/decision",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.savePathway": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/pathways",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.recommendForPromotion": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/pathways/:pathwayId/recommendations",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.promoteAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/pathways/:pathwayId/promotions",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.addScoutingNote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/scouting/notes",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.saveProspect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/scouting/prospects",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.saveWatchList": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/scouting/watch-lists",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.setWatchListEntry": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/scouting/watch-lists/:watchListId/entries",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.inviteProspectToTrial": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/scouting/prospects/:prospectId/invite",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.saveAwardTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/award-templates",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.issueAward": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/awards",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.revokeAward": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/awards/:awardId/revoke",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.createGrading": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/development/gradings",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.updateGrading": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/gradings/:id",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.recordGradingResult": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/gradings/:id/candidates/:candidateId/result",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.completeGrading": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/gradings/:id/complete",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
+  },
+  "development.cancelGrading": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/development/gradings/:id/cancel",
+    "resource": "development",
+    "invalidates": ["development"],
+    "idempotent": true
   }
 }

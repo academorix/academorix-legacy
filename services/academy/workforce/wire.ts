@@ -446,7 +446,9 @@ export interface HandoverWire {
   fromName: string | null;
   /**
    * null: for whoever runs the venue's next shift, that is everyone with a live shift at the venue
-   * starting from an hour before the handed-over shift ends until 12 hours after.
+   * starting from an hour before the handed-over shift ends until 12 hours after. Also null once a
+   * named recipient's account is erased; that handover never goes to the next shift (it stays with
+   * its author and `workforce.view` holders).
    */
   toStaffId: string | null;
   toName: string | null;

@@ -9,6 +9,7 @@ import * as handoverApi from "./api-handover";
 import { _resetModuleCache, HANDOVER_FLAG } from "./authz";
 import { AssignmentRow, ClockEventRow, HandoverRow, ShiftRow } from "./entities";
 import { purgeHandovers } from "./handover-retention";
+import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 
 /*
@@ -24,8 +25,9 @@ import { getOrm } from "./orm";
  * holders read it; only the recipient marks it read, once; a handover to the next shift reaches the
  * people with a live shift at its venue starting from an hour before its shift ends to 12 hours after
  * (and nobody at another venue, outside the window, on a cancelled shift or in another academy), the
- * first of them marks it read; another academy sees and changes nothing; an expired handover is
- * neither listed nor readable, and the purge deletes it.
+ * first of them marks it read; a handover to a named person whose account is erased never goes to
+ * the next shift (erasure never widens who reads it); another academy sees and changes nothing; an
+ * expired handover is neither listed nor readable, and the purge deletes it.
  *
  * The staff roll (`iam.activeStaff`) is stood in for: these tests use synthetic sessions with no
  * stored grants. Flags are switched as an operator would (`config.setFlagOverride`).
@@ -471,6 +473,46 @@ describe("a handover to the next shift", () => {
     expect(again).toMatchObject({ readBy: first.userID, readAt: read.readAt });
     const [row] = (await handoversOf(A)).filter((r) => r.id === id);
     expect(row?.readBy).toBe(first.userID);
+  });
+});
+
+describe("a named recipient's erasure", () => {
+  it("never re-addresses the handover to the venue's next shift", async () => {
+    const author = person(A, "Hands to one");
+    const named = person(A, "Named one");
+    const taker = person(A, "On next");
+    const shiftId = await shiftFor({ ...A, staff: author }, author, {
+      startsInMin: -235,
+      lengthMin: 240,
+    });
+    await shiftFor(A, named, { startsInMin: 5, lengthMin: 120 });
+    await shiftFor(A, taker, { startsInMin: 5, lengthMin: 120 });
+    const h = await send(author, shiftId, { toStaffId: named.userID, note: "For you only" });
+    const inbox = async (who: AuthData) =>
+      (await workforce.listHandovers({}, { authData: who })).items.map((x) => x.id);
+    expect(await inbox(named)).toContain(h.id);
+    expect(await inbox(taker)).not.toContain(h.id);
+
+    await onAccountErased({ version: 1, userId: named.userID });
+    const [row] = (await handoversOf(A)).filter((r) => r.id === h.id);
+    expect(row).toMatchObject({ toStaffId: null, toNextShift: false, readBy: null });
+
+    // The person on the venue's next shift still finds nothing and reads nothing.
+    expect(await inbox(taker)).not.toContain(h.id);
+    expect(
+      await outcome(
+        workforce.readHandover({ idempotencyKey: idem(), id: h.id }, { authData: taker }),
+      ),
+    ).toEqual({ status: "not_found", code: "workforce_handover_not_found" });
+    // It stays with its author and the workforce.view holders.
+    expect(
+      (await workforce.listHandovers({ box: "sent" }, { authData: author })).items.map((x) => x.id),
+    ).toContain(h.id);
+    const all = await workforce.listHandovers({ box: "all" }, { authData: A.owner });
+    expect(all.items.find((x) => x.id === h.id)).toMatchObject({
+      toStaffId: null,
+      canMarkRead: false,
+    });
   });
 });
 

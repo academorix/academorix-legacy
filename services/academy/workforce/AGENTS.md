@@ -76,7 +76,9 @@ endpoints). Server only, behind the `workforce` module flag.
   the recipient marks it read. A handover with no recipient goes to the venue's next shift
   (`takenOver`): everyone with a live assignment on a shift that is not cancelled at that venue,
   starting from an hour before the handed-over shift ends until 12 hours after, gets it in the inbox
-  and the first of them to read it marks it read. `workforce_handovers` is kept 90 days (`expires_at`); reads never show
+  and the first of them to read it marks it read. Only a handover sent with no recipient is to the
+  next shift (`to_next_shift`, migration 8): a named recipient's link cleared by their erasure never
+  re-addresses it. `workforce_handovers` is kept 90 days (`expires_at`); reads never show
   one past it and `handover-retention.ts` deletes it daily (tenant ids from
   `workforce_handover_tenants_due`, deleted inside each academy's RLS context).
 - Error codes are `workforce_*` in `packages/academorix/domain/src/error-codes-academy-care.ts`
@@ -122,7 +124,7 @@ On `identity.account-erased`, in every academy with records about the person
 | an unfinished swap or cover offer naming the person | cancelled; then both person links, the responder and the reason are cleared |
 | leave requests | a waiting one is cancelled; staff link and note cleared; the dates, kind, days and state stay as history |
 | clock events | staff link, `at_venue`, `distance_m`, the phone's time, the manual-entry reason and `proof` cleared; instant, kind, method, flags and shift stay (the academy's hours record keeps its shape) |
-| handovers | the person's own (as author) deleted; as recipient or reader, the link cleared |
+| handovers | the person's own (as author) deleted; as recipient or reader, the link cleared (`to_next_shift` stays false: never re-addressed to the venue's next shift, so only the author and `workforce.view` still read it) |
 | the person as a manager (`assigned_by`, `decided_by`, `responded_by`, `set_by`, `entered_by`) | cleared |
 | duty tasks | a task given to the person with no shift is deleted; an open shift task naming them is cancelled; their name and tick (`done_by`) are cleared on every task |
 | bound phones, presence challenges | deleted |
@@ -147,4 +149,4 @@ row of every table.
 | Hours to pay and the insight (worked, planned and overtime minutes per staff id; counts) | computed on read from `workforce_clock_events`, `workforce_shifts`, `workforce_tasks` | personal | never stored; `workforce.view` / `workforce.manage` holders in venue reach; minutes only, no rate or amount; the staff member reads their own hours at `GET /workforce/timesheet` |
 | Presence proof (ACA-1975): a yes / no, method, device id, purpose, subject, the server's time, what spent it; a manager's reason for a manual entry; challenges (random bytes, 60 s) | `workforce_presence_proofs`, `workforce_presence_challenges` | personal | the person's own phone answers; never a signature, a biometric value or a match result (the OS check stays on the phone); the yes / no is read by the clock and the inspection handshake through the contract; the reason is in the audit of a manual entry; erased as above |
 | Clock place check: at the venue yes / no and the distance in metres | `workforce_clock_events.at_venue`, `.distance_m` | personal | computed from a position read at the clock event only; the position itself is never stored, logged or audited; no trail, no biometrics; cleared on account erasure |
-| Shift handover: the four checks, the note, author / recipient / reader ids | `workforce_handovers` | personal | the author's words about the venue and shift (never a child's health: refused); author, recipient (or, with none, the venue's next-shift people) and `workforce.view` in venue reach; never in audit (ids, checks, has-note only); kept 90 days; the author's erasure deletes it |
+| Shift handover: the four checks, the note, author / recipient / reader ids | `workforce_handovers` | personal | the author's words about the venue and shift (never a child's health: refused); author, recipient (or, sent with none, the venue's next-shift people) and `workforce.view` in venue reach; a recipient's erasure never widens it; never in audit (ids, checks, has-note only); kept 90 days; the author's erasure deletes it |

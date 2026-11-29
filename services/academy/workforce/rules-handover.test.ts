@@ -216,6 +216,7 @@ describe("takenOver", () => {
     shiftId: "wsh_out",
     fromStaffId: "usr_omar",
     toStaffId: null,
+    toNextShift: true,
     shiftEndsAt: ends,
     ...over,
   });
@@ -247,6 +248,10 @@ describe("takenOver", () => {
     expect(takenOver([open()], [mine({ id: "wsh_out" })], "usr_karim").size).toBe(0);
     for (const gone of [{ venueId: null }, { shiftId: null }, { shiftEndsAt: null }])
       expect(takenOver([open(gone)], [mine()], "usr_karim").size).toBe(0);
+  });
+
+  it("never one written to a named person whose link the erasure cleared", () => {
+    expect(takenOver([open({ toNextShift: false })], [mine()], "usr_karim").size).toBe(0);
   });
 
   it("the floor reaches back 90 days, 12 hours and an hour", () => {

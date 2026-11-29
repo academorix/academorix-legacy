@@ -30,7 +30,10 @@ import { getOrm } from "./orm";
  *              cleared on every task (the task, its date and state stay as the shift's record).
  *   HANDOVERS  (ACA-1507) a handover the person wrote is DELETED (their own words); on one they
  *              received or read, the recipient and reader links are CLEARED (the author's
- *              handover of the venue stays for its 90 days).
+ *              handover of the venue stays for its 90 days). `to_next_shift` is never set here:
+ *              a handover written to the erased person never goes to the venue's next shift, it
+ *              stays readable by its author and `workforce.view` holders only (erasure never
+ *              widens who reads a record).
  *   KEPT       `workforce_shifts.created_by` / `published_by`, `workforce_tasks.created_by` and
  *              `workforce_shift_templates.created_by` (ids that now point at the anonymised user).
  * Idempotent: a redelivery changes nothing (every statement is guarded by the link it clears).
@@ -185,7 +188,8 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
       WHERE ${TENANT} AND (staff_id = ?::uuid OR done_by = ?::uuid)`,
     [u, u, u, u],
   );
-  // Handovers (ACA-1507): the person's own are deleted; their link on others' is cleared.
+  // Handovers (ACA-1507): the person's own are deleted; their link on others' is cleared, and
+  // `to_next_shift` stays false, so the cleared recipient never re-addresses it to the next shift.
   const handoversDeleted = await count(
     em,
     `DELETE FROM workforce_handovers WHERE ${TENANT} AND from_staff_id = ?::uuid`,

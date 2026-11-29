@@ -207,12 +207,14 @@ describe("workforce member erasure", () => {
       ).toEqual({ n: 0 });
       expect(
         await q(
-          `SELECT from_staff_id, to_staff_id, read_by, note FROM workforce_handovers WHERE id = ?::uuid`,
+          `SELECT from_staff_id, to_staff_id, to_next_shift, read_by, note FROM workforce_handovers WHERE id = ?::uuid`,
           [A.receivedHandoverId],
         ),
       ).toEqual({
         from_staff_id: colleague,
         to_staff_id: null,
+        // Never re-addressed to the venue's next shift by the erasure.
+        to_next_shift: false,
         read_by: null,
         note: "Net torn on the east side",
       });

@@ -126,7 +126,7 @@ reads `/insight/today` and resolves names only from the staff list the viewer ma
 | `settings-definitions.ts`, `settings-read.ts` | the thirteen `workforce.*` settings and their bounded reader |
 | `erasure.ts`, `member-erasure.ts`    | tenant erasure; account erasure (see AGENTS.md) |
 | `field-classes.ts`                   | the data class of every field |
-| `api-handover.ts`, `rules-handover.ts`, `handover-retention.ts`, `migrations/7_handovers.up.sql` | ACA-1507 shift handover: endpoints, pure rules (note cleaning, the health word list, the window, the next people), the daily 90-day purge, the table |
+| `api-handover.ts`, `rules-handover.ts`, `handover-retention.ts`, `migrations/7_handovers.up.sql`, `migrations/8_handover_to_next_shift.up.sql` | ACA-1507 shift handover: endpoints, pure rules (note cleaning, the health word list, the window, the next people), the daily 90-day purge, the table |
 
 ## Venue pin for the clock
 

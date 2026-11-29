@@ -22,7 +22,10 @@ its own flag, off in every environment until an operator turns it on for one aca
 - **Audit:** ids, the four checks and whether a note was written; never the note's words.
 - **Retention:** 90 days, then the daily purge (`workforce-handover-retention`) deletes it.
 - **Erasure:** the author's account erased deletes their handovers; on a recipient's or reader's,
-  their link is cleared. Closing the academy deletes every row.
+  their link is cleared. Erasure never widens who reads a handover: only one the author sent with
+  no recipient goes to the venue's next shift (recorded as `to_next_shift` when sent), so one
+  written to a named person whose account is erased stays with its author and `workforce.view`
+  holders. Closing the academy deletes every row.
 - **Notification:** none is sent; the staff app's Today shows a handover waiting to be read.
 
 ## 2. Training hours against a credential (`safety.trainingHours`)

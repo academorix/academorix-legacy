@@ -382,8 +382,13 @@ export const HandoverRow = defineEntity({
     shiftId: publicIdRef("workforceShift").nullable(),
     venueId: publicIdRef("resource").nullable(),
     fromStaffId: publicIdRef("user").nullable(),
-    /** The next person; null = whoever runs the venue's next shift. */
+    /** The next person; null with `toNextShift` = whoever runs the venue's next shift. */
     toStaffId: publicIdRef("user").nullable(),
+    /**
+     * Sent with no recipient, to the venue's next shift (migration 8). Never set by the erasure, so
+     * a named recipient's erased link never re-addresses the handover to the next shift.
+     */
+    toNextShift: p.boolean().default(false),
     /** The author's clock-out on the shift, when there was one before the handover. */
     clockEventId: publicIdRef("workforceClockEvent").nullable(),
     keysReturned: p.boolean(),

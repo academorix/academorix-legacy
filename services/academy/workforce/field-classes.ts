@@ -229,6 +229,7 @@ export const FIELD_CLASSES = defineFieldClasses({
     venueId: "internal",
     fromStaffId: "internal",
     toStaffId: "internal",
+    toNextShift: "internal",
     clockEventId: "internal",
     keysReturned: "internal",
     pickupsDone: "internal",

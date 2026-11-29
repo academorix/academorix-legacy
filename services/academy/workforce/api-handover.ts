@@ -69,7 +69,9 @@ import { handoverWire, type HandoverDraftWire, type HandoverWire } from "./wire"
  * the recipient is another active staff member of the academy, or nobody: the venue's next shift,
  * that is everyone with a live (not released) assignment on a shift that is not cancelled at the
  * same venue, starting from an hour before the handed-over shift ends until 12 hours after
- * (`takenOver`, the same window as the draft's next people), worked out when it is read;
+ * (`takenOver`, the same window as the draft's next people), worked out when it is read and only
+ * for a handover sent that way (`to_next_shift`; a recipient's link cleared by their erasure never
+ * re-addresses it, so it is then left to its author and `workforce.view` holders);
  * the note is at most 1,000 characters and never names a child's health (`workforce_handover_health_note`:
  * that is an incident report). Who reads a handover: its author, its recipient (or the people who
  * take over, above) and `workforce.view` holders whose venue reach holds its venue; anyone else gets
@@ -128,7 +130,7 @@ async function present(
 }
 
 /**
- * The handovers to the venue's next shift (no recipient) that this staff member takes over now
+ * The handovers sent to the venue's next shift (`toNextShift`) that this staff member takes over now
  * (`rules-handover.ts` `takenOver`): ids. `only` narrows the search to one handover.
  */
 async function takenOverIds(
@@ -147,6 +149,7 @@ async function takenOverIds(
   if (mine.length === 0) return new Set();
   const open = await em.find(HandoverRow, {
     ...(only ? { id: only } : {}),
+    toNextShift: true,
     toStaffId: null,
     venueId: { $in: [...new Set(mine.map((m) => m.venueId))] },
     expiresAt: { $gt: now },
@@ -162,6 +165,7 @@ async function takenOverIds(
       shiftId: h.shiftId ?? null,
       fromStaffId: h.fromStaffId ?? null,
       toStaffId: h.toStaffId ?? null,
+      toNextShift: h.toNextShift,
       shiftEndsAt: h.shiftId ? (ends.get(h.shiftId) ?? null) : null,
     })),
     mine.map((m) => ({ id: m.id, venueId: m.venueId, startsAt: m.startsAt })),
@@ -386,6 +390,9 @@ export const sendHandover = api(
               venueId: shift.venueId,
               fromStaffId: staffId,
               toStaffId: to,
+              // Only a handover sent with no recipient goes to the next shift; an erased
+              // recipient's cleared link never turns into one (migration 8).
+              toNextShift: to === null,
               clockEventId: out?.id ?? null,
               keysReturned: checks.keysReturned,
               pickupsDone: checks.pickupsDone,
@@ -531,11 +538,14 @@ export const readHandover = api(
           const { wire, first } = await withTenant(await getOrm(), a, async (em) => {
             // Only the recipient (or, for one to the next shift, a person who takes over) marks it
             // read; anyone else learns nothing about it.
+            // A recipient's link cleared by their erasure (no recipient, not to the next shift)
+            // leaves it to its author and `workforce.view` holders only.
             const h = await em.findOne(HandoverRow, { id, expiresAt: { $gt: now } });
             const to = h ? (h.toStaffId ?? null) : null;
+            const nextShift = h !== null && to === null && h.toNextShift;
             const taken =
-              h && to === null ? await takenOverIds(em, staffId, now, h.id) : new Set<string>();
-            if (!h || (to === null ? !taken.has(h.id) : to !== staffId)) throw notFound();
+              h && nextShift ? await takenOverIds(em, staffId, now, h.id) : new Set<string>();
+            if (!h || (nextShift ? !taken.has(h.id) : to !== staffId)) throw notFound();
             const firstRead = !h.readAt;
             if (firstRead) {
               h.readAt = now;

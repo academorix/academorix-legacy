@@ -256,7 +256,7 @@ describe("workforce migrations", () => {
       );
     });
 
-    it("a handover: one per person per shift, a short note, never to its author, read with a time", async () => {
+    it("a handover: one per shift and person, a short note, not to its author, read with a time, to the next shift only with nobody named", async () => {
       const hand = (
         from: string,
         to: string | null,
@@ -284,6 +284,28 @@ describe("workforce migrations", () => {
         /workforce_handover_read_chk/,
       );
       expect(await refusal(hand(userUuid(), null, null, userUuid(), "now()"))).toBe("ok");
+      // To the next shift only with no recipient; a row written without it is not (fail closed).
+      const toNext = (to: string | null) =>
+        inA(
+          `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, to_staff_id, to_next_shift, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, true, true, true, true, true, now(), now() + interval '90 days')`,
+          [randomUUID(), t, userUuid(), to],
+        );
+      expect(await refusal(toNext(userUuid()))).toMatch(/workforce_handover_next_shift_chk/);
+      expect(await refusal(toNext(null))).toBe("ok");
+      const plain = randomUUID();
+      await inA(
+        `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, true, true, true, true, now(), now() + interval '90 days')`,
+        [plain, t, userUuid()],
+      );
+      const [row] = await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute<{ to_next_shift: boolean }[]>(
+          `SELECT to_next_shift FROM workforce_handovers WHERE id = ?::uuid`,
+          [plain],
+        ),
+      );
+      expect(row).toEqual({ to_next_shift: false });
     });
 
     it("deleting a shift takes its assignments and swaps and keeps its clock events unlinked", async () => {

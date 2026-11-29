@@ -255,6 +255,8 @@ export interface OpenHandover {
   shiftId: string | null;
   fromStaffId: string | null;
   toStaffId: string | null;
+  /** The author sent it to the venue's next shift (not a recipient's link cleared by erasure). */
+  toNextShift: boolean;
   shiftEndsAt: Date | null;
 }
 
@@ -273,7 +275,7 @@ export function takenOver(
   const out = new Set<string>();
   for (const h of handovers) {
     const { venueId, shiftId, shiftEndsAt } = h;
-    if (h.toStaffId !== null || h.fromStaffId === self) continue;
+    if (!h.toNextShift || h.toStaffId !== null || h.fromStaffId === self) continue;
     if (venueId === null || shiftId === null || shiftEndsAt === null) continue;
     const takes = mine.some(
       (m) => m.venueId === venueId && m.id !== shiftId && takesOver(shiftEndsAt, m.startsAt),

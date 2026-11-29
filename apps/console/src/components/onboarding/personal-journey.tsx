@@ -533,7 +533,7 @@ function TourFragment({ step, scopeLabel }: { step: TourStop; scopeLabel: string
   if (step === "search")
     return (
       <span aria-hidden className={frame}>
-        <span className="flex min-w-0 flex-1 items-center gap-2 rounded-field bg-field-background px-2.5 py-1.5 shadow-[inset_0_0_0_1px_var(--field-border)]">
+        <span className="flex min-w-0 flex-1 items-center gap-2 rounded-control bg-field-background px-2.5 py-1.5 shadow-[inset_0_0_0_1px_var(--field-border)]">
           <Magnifier className="size-3.5 shrink-0 text-muted" />
           <span className="type-small min-w-0 flex-1 truncate text-muted">
             {t("console.onb.tour.searchHint")}

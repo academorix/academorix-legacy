@@ -227,6 +227,7 @@ export function AdsMoney({ section: s }: SectionProps<AoAdsMoneySection>) {
               <li key={l.title}>
                 <b>{l.title}</b>
                 <small>{l.text}</small>
+                {/* rtl-mirrored: addons-developer-tools.css flips .ao-ad-arrow under [dir="rtl"] */}
                 <ArrowRight className="ao-ad-arrow" />
               </li>
             ))}

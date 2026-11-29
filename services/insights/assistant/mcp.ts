@@ -9,6 +9,7 @@ import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "../../lib/auth-data";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "./minors";
+import { residencyRefusal } from "./policy/residency-api";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "./ai-consent";
 import {
   assertCancelAllowed,
@@ -420,6 +421,10 @@ export async function handleMcp(
       if (!on.on) throw new RpcError(MCP_AI_OFF, on.message ?? "Academorix AI is turned off");
       // DPIA C10: no AI for athletes under 18, whatever the switches say.
       if (await callerIsMinorAthlete(a)) throw new RpcError(MCP_AI_OFF, MINOR_AI_OFF);
+      // ACA-2747: the academy's data region, on every message (each tool call included): an
+      // unknown, closed or elsewhere-served region is refused (residency.ts).
+      const away = await residencyRefusal(a, "mcp");
+      if (away) throw new RpcError(MCP_AI_OFF, away);
       // Plan §14: with consent in force, a live grant the person gave this app, or nothing.
       if (await connectorsOn(a)) {
         grant = await liveConnectorGrant(caller, opts.connectorToken);

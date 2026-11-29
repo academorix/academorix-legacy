@@ -692,3 +692,94 @@ describe("sentText (what the output checks count as sent)", () => {
     expect(sent).not.toContain("injury");
   });
 });
+
+describe("AI data residency on every tool call (ACA-2747)", () => {
+  const AWAY = "Academorix AI is stopped for this academy: its data region can't be read";
+  const book = { calls: [{ name: "book_session", input: { session: "r1", athlete: "r2" } }] };
+
+  it("a refused region: the read tool never runs; the model is told why", async () => {
+    let ran = 0;
+    const counted: ReadTool = {
+      ...readSchedule,
+      run: async (i, ctx) => {
+        ran++;
+        return readSchedule.run(i, ctx);
+      },
+    };
+    let asked = 0;
+    const m = scripted([{ calls: [{ name: "my_schedule", input: {} }] }, { text: "I can't." }]);
+    const { d } = deps(m.model, [counted], {
+      residency: async () => {
+        asked++;
+        return AWAY;
+      },
+    });
+    answered(await advance(d, start()));
+    expect(ran).toBe(0);
+    expect(asked).toBe(1);
+    expect(JSON.stringify(m.calls[1]?.prompt ?? null)).toContain(AWAY);
+  });
+
+  it("an allowed region: the tool runs as before, once per call", async () => {
+    let asked = 0;
+    const m = scripted([
+      { calls: [{ name: "my_schedule", input: {} }] },
+      { calls: [{ name: "my_schedule", input: {} }] },
+      { text: "Done." },
+    ]);
+    const { d } = deps(m.model, [readSchedule], {
+      residency: async () => {
+        asked++;
+        return null;
+      },
+    });
+    const o = answered(await advance(d, start()));
+    expect(o.state.tools).toEqual(["my_schedule", "my_schedule"]);
+    expect(asked).toBe(2);
+  });
+
+  it("a refused region: no write preview and no approval card", async () => {
+    const runs: unknown[] = [];
+    const m = scripted([book, { text: "I can't book that here." }]);
+    const { d, frames, store } = deps(m.model, [bookingTool(runs)], {
+      residency: async () => AWAY,
+    });
+    answered(await advance(d, start("Book Maya into U10 training")));
+    expect(frames.some((f) => f.t === "approval")).toBe(false);
+    expect(store.size).toBe(0);
+    expect(runs).toEqual([]);
+  });
+
+  it("the region is asked again before an approved write: a refusal drops the token, nothing runs", async () => {
+    const runs: unknown[] = [];
+    let refuse = false;
+    const m = scripted([book, { text: "Not booked." }]);
+    const { d, store } = deps(m.model, [bookingTool(runs)], {
+      residency: async () => (refuse ? AWAY : null),
+    });
+    const s = paused(await advance(d, start("Book Maya into U10 training")));
+    expect(store.size).toBe(1);
+    refuse = true; // the region changed while the card waited
+    answered(await approve(d, s, "tok1", true));
+    expect(runs).toEqual([]);
+    expect(store.size).toBe(0);
+    expect(JSON.stringify(m.calls[1]?.prompt ?? null)).toContain(AWAY);
+  });
+
+  it("a decline never asks the region (nothing would run)", async () => {
+    const runs: unknown[] = [];
+    let asked = 0;
+    const m = scripted([book, { text: "OK." }]);
+    const { d } = deps(m.model, [bookingTool(runs)], {
+      residency: async () => {
+        asked++;
+        return null;
+      },
+    });
+    const s = paused(await advance(d, start()));
+    const before = asked;
+    answered(await approve(d, s, "tok1", false));
+    expect(asked).toBe(before);
+    expect(JSON.stringify(m.calls[1]?.prompt ?? null)).toContain(DECLINED);
+  });
+});

@@ -226,6 +226,11 @@ export interface TurnDeps {
   check(output: string, sent: string, attempt: number): boolean;
   /** Whether the caller holds an IAM permission (guide anchors, spotlight); default: no. */
   can?(permission: string): boolean;
+  /**
+   * AI data residency (ACA-2747, policy/residency-api.ts `residencyRefusal`): asked before every
+   * read, write preview and approved write; a sentence refuses that tool call. Absent = no check.
+   */
+  residency?(): Promise<string | null>;
   now?(): number;
 }
 
@@ -592,6 +597,8 @@ async function callTool(
   }
 
   if (tool.kind === "read") {
+    const away = deps.residency ? await deps.residency() : null;
+    if (away) return done(errorText(away));
     try {
       const out = await tool.run(parsed.data, ctx);
       keepResult(s, tool.name, out);
@@ -604,6 +611,8 @@ async function callTool(
 
   // A write: preview as the caller, then wait for the person's press on the approval card.
   if (pausing) return done(errorText(ONE_AT_A_TIME));
+  const away = deps.residency ? await deps.residency() : null;
+  if (away) return done(errorText(away));
   let preview: Awaited<ReturnType<WriteTool["preview"]>>;
   try {
     preview = await tool.preview(parsed.data, ctx);
@@ -826,10 +835,13 @@ export async function approve(
     turnId: s.turnId,
     toolCallId: p.toolCallId,
   };
+  // ACA-2747: residency is asked again before an approved write runs (the region can change while
+  // the card waits); a refusal drops the confirmation like a decline.
+  const away = approved && deps.residency ? await deps.residency() : null;
   let output: ToolResultOutput;
-  if (!approved) {
+  if (!approved || away) {
     await deps.dropConfirmation(token);
-    output = { type: "execution-denied", reason: DECLINED };
+    output = away ? errorText(away) : { type: "execution-denied", reason: DECLINED };
   } else {
     const yes = await deps.consumeConfirmation(token, binding);
     const tool = deps.tools.find((t): t is WriteTool => t.kind === "write" && t.name === p.tool);

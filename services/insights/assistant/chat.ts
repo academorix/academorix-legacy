@@ -7,6 +7,7 @@ import { agentFlag, agentSession } from "./chat-agent";
 import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
 import { assertNotMinorAthlete } from "./minors";
+import { assertAiResidency } from "./policy/residency-api";
 import { assertCapabilityPermitted } from "./permissions";
 import { guard, coded } from "../../lib/errors";
 import {
@@ -165,7 +166,10 @@ const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) 
 };
 
 const LIVE: ChatDeps = {
-  notMinor: () => assertNotMinorAthlete(),
+  notMinor: async () => {
+    await assertNotMinorAthlete();
+    await assertAiResidency(tenantCaller(), "chat"); // ACA-2747: the academy's data region
+  },
   permitted: () => assertCapabilityPermitted(tenantCaller(), "assistant.chat"),
   context: (kind, recordId) => guard(() => chatContext(kind, recordId)),
   generate: streamGenerate,

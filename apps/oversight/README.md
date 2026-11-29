@@ -291,9 +291,12 @@ authority, switches on the states of the product (first run and the others) and 
 
 ## What the build lane needs
 
-The app is **not in any workflow yet**. Nothing here deploys it; the build lane adds it to
-`.github/workflows/frontends.yml` and `tools/scripts/deploy-frontends.sh` (a target beside
-`operator`) and makes the first deploy.
+**Staging** deploys through `tools/scripts/deploy-frontends.sh` (ACA-2864): `bash tools/scripts/deploy-frontends.sh staging oversight`,
+and `staging all` includes it. The script runs a production-mode build (`VITE_OVERSIGHT_MODE=production`,
+`OVERSIGHT_BUILD_ID=<commit short id>`), then `wrangler deploy --env staging` with `BUILD_ID`, `API_ORIGIN`
+(`https://staging.api.academorix.com`) and `AUTH_ORIGIN` (`https://staging.console.academorix.com`) as `--var`s.
+**Production is off:** the script refuses `prod oversight` and leaves it out of `prod all`; dev, staging-aws and
+preview refuse it too. `.github/workflows/frontends.yml` does not list `apps/oversight` in its push paths yet.
 
 | What | Value |
 | --- | --- |

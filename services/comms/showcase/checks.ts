@@ -168,12 +168,3 @@ export async function evaluatePiece(
     })),
   };
 }
-
-/** The chosen audience lies at or below every picture's own audience (requirement 3.4). */
-export function audienceFits(scopePath: string, audiences: Map<string, string | null>): boolean {
-  for (const base of audiences.values()) {
-    if (base === null) continue;
-    if (!(scopePath === base || scopePath.startsWith(`${base}.`))) return false;
-  }
-  return true;
-}

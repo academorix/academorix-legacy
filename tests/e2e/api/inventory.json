@@ -332742,7 +332742,7 @@
      "name"
     ]
    },
-   "source": "services/comms/showcase/api-outputs.ts:287"
+   "source": "services/comms/showcase/api-outputs.ts:254"
   },
   {
    "service": "showcase",
@@ -332965,7 +332965,7 @@
     ],
     "name": "PieceOutputsWire"
    },
-   "source": "services/comms/showcase/api-outputs.ts:89"
+   "source": "services/comms/showcase/api-outputs.ts:56"
   },
   {
    "service": "showcase",
@@ -335254,7 +335254,7 @@
      "outputs"
     ]
    },
-   "source": "services/comms/showcase/api-outputs.ts:139"
+   "source": "services/comms/showcase/api-outputs.ts:106"
   },
   {
    "service": "showcase",

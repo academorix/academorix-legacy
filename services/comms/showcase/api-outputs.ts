@@ -2,11 +2,8 @@ import { withTenant } from "@academorix/db";
 import {
   isShowcaseDestination,
   isShowcaseFormat,
-  isShowcaseVideoFormat,
-  showcaseAthleteRefusals,
   showcaseDownloadAllowed,
   showcaseOutputName,
-  type ShowcaseDestination,
 } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 
@@ -23,18 +20,13 @@ import {
   publishCaller,
 } from "./authz";
 import { idempotencyStore } from "./cache";
-import { audienceFits, evaluatePiece, namedIn, WEBSITE_ENABLED } from "./checks";
-import {
-  OutputRow,
-  OutputSourceRow,
-  RenderJobRow,
-  type OutputEntity,
-  type OutputSourceEntity,
-} from "./entities";
+import { evaluatePiece, namedIn, WEBSITE_ENABLED } from "./checks";
+import { OutputRow, OutputSourceRow, RenderJobRow } from "./entities";
 import { pid } from "./ids";
 import { copyForCommunity, listedItems, outputUrl, postToCommunity } from "./media";
 import { getOrm } from "./orm";
-import { readRoster, type Roster } from "./roster";
+import { readRoster } from "./roster";
+import { audienceFits, outputShowable } from "./rules";
 import { jobWire, outputWire, type JobWire, type OutputWire } from "./wire";
 
 /*
@@ -52,31 +44,6 @@ import { jobWire, outputWire, type JobWire, type OutputWire } from "./wire";
  */
 
 const outputNotFound = () => coded.notFound("showcase_output_not_found", "output not found");
-
-/** Whether an output may be shown now: pictures listed, every athlete's consent standing. */
-export function outputShowable(
-  o: OutputEntity,
-  carried: readonly OutputSourceEntity[],
-  listed: ReadonlySet<string> | null,
-  roster: Roster,
-  destination?: ShowcaseDestination,
-): boolean {
-  if (o.state === "taken_down" || !o.fileId) return false;
-  if (listed === null) return false;
-  const video = isShowcaseFormat(o.format) && isShowcaseVideoFormat(o.format);
-  const dest: ShowcaseDestination =
-    destination ??
-    (o.destination && isShowcaseDestination(o.destination) ? o.destination : "community");
-  for (const c of carried) {
-    if (c.kind === "file" && !listed.has(c.refId)) return false;
-    if (
-      c.kind === "athlete" &&
-      showcaseAthleteRefusals(roster.facts.get(c.refId), { video, destination: dest }).length > 0
-    )
-      return false;
-  }
-  return true;
-}
 
 export interface PieceOutputsWire {
   renders: { job: JobWire; outputs: OutputWire[] }[];

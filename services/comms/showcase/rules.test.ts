@@ -1,0 +1,119 @@
+import type { ShowcaseAthleteFacts } from "@academorix/domain";
+import { describe, expect, it } from "vitest";
+
+import { audienceFits, outputShowable, takedownReason, type OutputFacts } from "./rules";
+
+/*
+ * Showcase's service rules: an output is shown only while every picture is listed and everyone in
+ * it still consents; the sweep's reasons; the audience never wider than a picture's own.
+ */
+
+const yes: ShowcaseAthleteFacts = {
+  status: "active",
+  photoConsent: true,
+  ccPhoto: true,
+  ccVideo: null,
+  ccMarketing: null,
+};
+const roster = (facts: Record<string, ShowcaseAthleteFacts>) => ({
+  ok: true,
+  facts: new Map(Object.entries(facts)),
+});
+const out: OutputFacts = {
+  state: "ready",
+  format: "collage",
+  destination: null,
+  fileId: "fil_out",
+  communityPostId: null,
+};
+const carried = [
+  { kind: "file", refId: "fil_a" },
+  { kind: "athlete", refId: "ath_1" },
+];
+const listed = new Set(["fil_a"]);
+
+describe("outputShowable", () => {
+  it("shows an output whose pictures are listed and whose athletes consent", () => {
+    expect(outputShowable(out, carried, listed, roster({ ath_1: yes }))).toBe(true);
+  });
+
+  it("hides it when a picture is no longer listed, or the library didn't answer", () => {
+    expect(outputShowable(out, carried, new Set(), roster({ ath_1: yes }))).toBe(false);
+    expect(outputShowable(out, carried, null, roster({ ath_1: yes }))).toBe(false);
+  });
+
+  it("hides it when an athlete's photo consent is gone or unknown", () => {
+    expect(
+      outputShowable(out, carried, listed, roster({ ath_1: { ...yes, ccPhoto: false } })),
+    ).toBe(false);
+    expect(outputShowable(out, carried, listed, roster({}))).toBe(false);
+  });
+
+  it("asks a video output for an explicit Video yes", () => {
+    const video = { ...out, format: "vertical_video" };
+    expect(outputShowable(video, carried, listed, roster({ ath_1: yes }))).toBe(false);
+    expect(
+      outputShowable(video, carried, listed, roster({ ath_1: { ...yes, ccVideo: true } })),
+    ).toBe(true);
+  });
+
+  it("never shows a taken-down output", () => {
+    expect(
+      outputShowable({ ...out, state: "taken_down" }, carried, listed, roster({ ath_1: yes })),
+    ).toBe(false);
+  });
+});
+
+describe("takedownReason", () => {
+  it("names the picture first, then the athlete, then the post", () => {
+    expect(takedownReason(out, carried, new Set(), roster({ ath_1: yes }), null)).toBe(
+      "source_taken_down",
+    );
+    expect(
+      takedownReason(
+        out,
+        carried,
+        listed,
+        roster({ ath_1: { ...yes, photoConsent: false } }),
+        null,
+      ),
+    ).toBe("consent_withdrawn");
+    expect(
+      takedownReason(out, carried, listed, roster({ ath_1: { ...yes, status: "archived" } }), null),
+    ).toBe("athlete_archived");
+    expect(takedownReason(out, carried, listed, roster({}), null)).toBe("athlete_archived");
+    const published = { ...out, state: "published", communityPostId: "cpo_1" };
+    expect(takedownReason(published, carried, listed, roster({ ath_1: yes }), new Set())).toBe(
+      "post_removed",
+    );
+    expect(
+      takedownReason(published, carried, listed, roster({ ath_1: yes }), new Set(["cpo_1"])),
+    ).toBe(null);
+  });
+
+  it("acts on no athlete when the roster couldn't be read (a take-down is final)", () => {
+    expect(takedownReason(out, carried, listed, { ok: false, facts: new Map() }, null)).toBe(null);
+  });
+
+  it("leaves a published output alone when the post check didn't answer", () => {
+    const published = { ...out, state: "published", communityPostId: "cpo_1" };
+    expect(takedownReason(published, carried, listed, roster({ ath_1: yes }), null)).toBe(null);
+  });
+});
+
+describe("audienceFits", () => {
+  const audiences = new Map<string, string | null>([
+    ["fil_a", "acad.branch1.u12"],
+    ["fil_b", null],
+  ]);
+
+  it("accepts the picture's own audience or one below it", () => {
+    expect(audienceFits("acad.branch1.u12", audiences)).toBe(true);
+    expect(audienceFits("acad.branch1.u12.squad", audiences)).toBe(true);
+  });
+
+  it("refuses a wider audience", () => {
+    expect(audienceFits("acad.branch1", audiences)).toBe(false);
+    expect(audienceFits("acad", audiences)).toBe(false);
+  });
+});

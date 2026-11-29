@@ -31,6 +31,7 @@ import {
 } from "./media";
 import { getOrm } from "./orm";
 import { readRoster } from "./roster";
+import { takedownReason } from "./rules";
 
 /*
  * Take-down reaches every rendered output (spec 059 requirement 6), within 5 minutes:
@@ -60,29 +61,6 @@ export interface SweepResult {
 }
 
 const HANDOFF_RETRY_MS = 15 * 60_000;
-
-function reasonFor(
-  o: OutputEntity,
-  files: readonly string[],
-  athletes: readonly string[],
-  listed: ReadonlySet<string>,
-  roster: Awaited<ReturnType<typeof readRoster>>,
-  standing: ReadonlySet<string> | null,
-): ShowcaseTakedownReason | null {
-  if (files.some((f) => !listed.has(f))) return "source_taken_down";
-  if (roster.ok) {
-    const video = isShowcaseFormat(o.format) && isShowcaseVideoFormat(o.format);
-    const destination = o.destination === "website" ? "website" : "community";
-    for (const a of athletes) {
-      const f = roster.facts.get(a);
-      if (!f || f.status !== "active") return "athlete_archived";
-      if (showcaseAthleteRefusals(f, { video, destination }).length > 0) return "consent_withdrawn";
-    }
-  }
-  if (o.state === "published" && o.communityPostId && standing && !standing.has(o.communityPostId))
-    return "post_removed";
-  return null;
-}
 
 export async function sweepTenant(tenantId: string): Promise<SweepResult> {
   const orm = await getOrm();
@@ -117,14 +95,7 @@ export async function sweepTenant(tenantId: string): Promise<SweepResult> {
   const down = new Map<string, ShowcaseTakedownReason>();
   for (const o of state.outputs) {
     const mine = state.carried.filter((c) => c.outputId === o.id);
-    const r = reasonFor(
-      o,
-      mine.filter((c) => c.kind === "file").map((c) => c.refId),
-      mine.filter((c) => c.kind === "athlete").map((c) => c.refId),
-      listed,
-      roster,
-      standing,
-    );
+    const r = takedownReason(o, mine, listed, roster, standing);
     if (r) down.set(o.id, r);
   }
   const jobsDown = state.jobs.filter((j) => {

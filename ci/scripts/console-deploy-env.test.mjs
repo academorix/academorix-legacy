@@ -84,7 +84,11 @@ test("every VITE_ variable the deploy builds the console with is listed, and its
   assert.ok(keys.length >= 8, "OPTIONAL_KEYS names the console's public keys");
   for (const name of keys)
     assert.ok(list.publicKeys.includes(name), `${name} (OPTIONAL_KEYS) is not a public key`);
-  for (const name of viteNames(script))
+  // Oversight is its own app with its own build (deploy_oversight sets VITE_OVERSIGHT_MODE, ACA-2864): the console's
+  // deploy-like list covers the console's build and nothing of Oversight's.
+  const consoleScript = script.replace(/deploy_oversight\(\) \{[\s\S]*?\n\}/, "");
+  assert.notEqual(consoleScript, script, "deploy_oversight is found and left out");
+  for (const name of viteNames(consoleScript))
     assert.ok(listed.has(name), `${name} (deploy-frontends.sh) is not listed`);
 });
 

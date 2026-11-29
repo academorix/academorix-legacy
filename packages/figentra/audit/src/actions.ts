@@ -214,6 +214,7 @@ export type AuditTargetType =
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
+  | "workforce_handover"
   // media day: an AI studio portrait job (services/coaching/mediaday)
   | "portrait"
   | "workforce_task"
@@ -403,6 +404,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
+  workforce_handover: "Shift handover",
   portrait: "AI portrait",
   workforce_task: "Duty task",
   workforce_task_template: "Task template",
@@ -608,6 +610,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "expense.submitted": a("Expense submitted", "billing", "expense", "create", "financial"),
   "expense.decided": a("Expense decided", "billing", "expense", "transition", "financial"),
   "expense.paid": a("Expense paid", "billing", "expense", "transition", "financial"),
+  // Mileage claims (ACA-1507; flag `finance.mileageClaims`): the academy's rate a km and the
+  // category; a claim itself is `expense.submitted` plus its distance in metres (never a route).
+  "mileage_policy.set": a("Mileage rate set", "billing", "settings", "update", "financial"),
+  "expense.mileage_claimed": a("Mileage claimed", "billing", "expense", "create", "financial"),
   "vendor.saved": a("Vendor saved", "billing", "vendor", "update", "financial"),
   "pay_profile.saved": a("Pay profile saved", "billing", "pay_profile", "update", "financial"),
   "staff_record.saved": a("Staff file updated", "billing", "staff", "update", "financial"),
@@ -1170,6 +1176,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "safeguarding",
   ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
+  // Training hours against a credential (ACA-1507; flag `safety.trainingHours`): minutes, the
+  // day and ids only; never the course title or the certificate.
+  "credential.training_logged": a("Training hours logged", "safety", "credential", "update"),
+  "credential.training_target_set": a(
+    "Training hours needed set",
+    "safety",
+    "credential",
+    "update",
+  ),
   // the vetting gate refused a team / session / private-session assignment (kind + status only)
   "staff.assignment_blocked": a("Staff assignment blocked", "safety", "staff", "transition"),
   // wallet passes (services/platform/wallet): ids and kind only, never the QR token
@@ -3029,6 +3044,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "scheduling",
     "workforce_presence",
     "transition",
+  ),
+  // Shift handover at clock-out (ACA-1507; flag `workforce.handover`): ids, the four checks and
+  // whether a note was written; never the note's words.
+  "workforce_handover.sent": a("Shift handover sent", "scheduling", "workforce_handover", "create"),
+  "workforce_handover.read": a(
+    "Shift handover read",
+    "scheduling",
+    "workforce_handover",
+    "transition",
+  ),
+  // The daily purge of handovers past their 90 days: counts only.
+  "workforce_handover.purged": a(
+    "Expired shift handovers deleted",
+    "scheduling",
+    "workforce_handover",
+    "delete",
   ),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),

@@ -2,6 +2,7 @@ import type {
   AssignmentEntity,
   AvailabilityEntity,
   ClockEventEntity,
+  HandoverEntity,
   LeaveBalanceEntity,
   LeaveRequestEntity,
   ShiftEntity,
@@ -417,4 +418,95 @@ export interface ChecklistWire {
   complete: boolean;
   /** The live lines, in template order. */
   tasks: WorkforceTaskWire[];
+}
+
+// --- shift handover (ACA-1507) ------------------------------------------------------------------
+
+export interface HandoverChecksWire {
+  keysReturned: boolean;
+  pickupsDone: boolean;
+  issueReported: boolean;
+  equipmentBack: boolean;
+}
+
+/**
+ * A shift handover as its author, its recipient and `workforce.view` holders read it. Names come
+ * from the academy's own member list at read time (null when not found); the venue's name from
+ * the schedule. The note is the author's words (never a child's health).
+ */
+export interface HandoverWire {
+  id: string;
+  shiftId: string | null;
+  venueId: string | null;
+  venueName: string | null;
+  /** The handed-over shift's end (ISO), null once the shift is gone. */
+  shiftEndsAt: string | null;
+  fromStaffId: string | null;
+  fromName: string | null;
+  /** null: for whoever runs the venue's next shift. */
+  toStaffId: string | null;
+  toName: string | null;
+  checks: HandoverChecksWire;
+  note: string | null;
+  createdAt: string;
+  expiresAt: string;
+  readAt: string | null;
+  readBy: string | null;
+  /** The caller is the recipient and has not read it yet. */
+  canMarkRead: boolean;
+}
+
+/** What the read adds to a row: names and the shift's end, all looked up by the endpoint. */
+export interface HandoverLookups {
+  names: ReadonlyMap<string, string>;
+  venueNames: ReadonlyMap<string, string>;
+  shiftEnds: ReadonlyMap<string, Date>;
+  viewer: string;
+}
+
+export const handoverWire = (r: HandoverEntity, l: HandoverLookups): HandoverWire => {
+  const from = r.fromStaffId ?? null;
+  const to = r.toStaffId ?? null;
+  const venue = r.venueId ?? null;
+  const shift = r.shiftId ?? null;
+  return {
+    id: r.id,
+    shiftId: shift,
+    venueId: venue,
+    venueName: venue ? (l.venueNames.get(venue) ?? null) : null,
+    shiftEndsAt: iso(shift ? (l.shiftEnds.get(shift) ?? null) : null),
+    fromStaffId: from,
+    fromName: from ? (l.names.get(from) ?? null) : null,
+    toStaffId: to,
+    toName: to ? (l.names.get(to) ?? null) : null,
+    checks: {
+      keysReturned: r.keysReturned,
+      pickupsDone: r.pickupsDone,
+      issueReported: r.issueReported,
+      equipmentBack: r.equipmentBack,
+    },
+    note: r.note ?? null,
+    createdAt: r.createdAt.toISOString(),
+    expiresAt: r.expiresAt.toISOString(),
+    readAt: iso(r.readAt ?? null),
+    readBy: r.readBy ?? null,
+    canMarkRead: to !== null && to === l.viewer && !r.readAt,
+  };
+};
+
+/** The shift a staff member can hand over now, and who comes next at its venue. */
+export interface HandoverDraftWire {
+  shift: {
+    id: string;
+    venueId: string;
+    venueName: string | null;
+    role: string;
+    startsAt: string;
+    endsAt: string;
+  } | null;
+  /** The people on the venue's next shifts, earliest first (the first is the suggestion). */
+  nextPeople: { staffId: string; name: string | null; shiftStartsAt: string }[];
+  suggestedToStaffId: string | null;
+  /** The longest note the server takes, in characters. */
+  noteMax: number;
 }

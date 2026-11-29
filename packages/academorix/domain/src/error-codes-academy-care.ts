@@ -740,6 +740,13 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_athletes_per_call_at_most",
   "safety_staff_cover_at_most",
   "safety_unknown_source",
+  // training hours against a staff credential (ACA-1507, flag safety.trainingHours)
+  "safety_training_hours_off",
+  "safety_training_credential_not_found",
+  "safety_training_invalid",
+  "safety_training_outside_cycle",
+  "safety_training_file_invalid",
+  "safety_training_target_invalid",
   // planner (Planner by Academorix, services/academy/planner)
   "planner_invalid_input",
   "planner_missing_permission",
@@ -794,6 +801,14 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_not_at_venue",
   "workforce_location_required",
   "workforce_no_shift_to_clock",
+  // shift handover note at clock-out (ACA-1507, flag workforce.handover)
+  "workforce_handover_off",
+  "workforce_handover_not_found",
+  "workforce_handover_exists",
+  "workforce_handover_health_note",
+  "workforce_handover_note_too_long",
+  "workforce_handover_shift_closed",
+  "workforce_handover_recipient_invalid",
   "workforce_manual_entry_needs_reason",
   "workforce_task_not_found",
   "workforce_task_closed",

@@ -199,6 +199,23 @@ describe("workforce member erasure", () => {
         [A.doneTaskId],
       );
       expect(doneTask).toEqual({ state: "done", staff_id: null, done_by: null, ticked: true });
+      // Handovers: the person's own is deleted; on the one they received, their links go.
+      expect(
+        await q(`SELECT count(*)::int AS n FROM workforce_handovers WHERE id = ?::uuid`, [
+          A.handoverId,
+        ]),
+      ).toEqual({ n: 0 });
+      expect(
+        await q(
+          `SELECT from_staff_id, to_staff_id, read_by, note FROM workforce_handovers WHERE id = ?::uuid`,
+          [A.receivedHandoverId],
+        ),
+      ).toEqual({
+        from_staff_id: colleague,
+        to_staff_id: null,
+        read_by: null,
+        note: "Net torn on the east side",
+      });
     });
   });
 
@@ -238,6 +255,8 @@ describe("workforce member erasure", () => {
         [otherStaff, otherStaff],
       );
       expect(tasks).toEqual({ n: 3 });
+      const [handovers] = await em.execute(`SELECT count(*)::int AS n FROM workforce_handovers`);
+      expect(handovers).toEqual({ n: 2 });
     });
   });
 

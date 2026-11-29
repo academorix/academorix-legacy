@@ -367,6 +367,37 @@ export const PresenceProofRow = defineEntity({
   },
 });
 
+/**
+ * A shift handover note left at clock-out (ACA-1507, flag `workforce.handover`): four checks and a
+ * short note for the next person. One per person per shift; kept 90 days (`expiresAt`), then the
+ * daily purge deletes it. The note never holds a child's health (refused by the server).
+ */
+export const HandoverRow = defineEntity({
+  name: "HandoverRow",
+  tableName: "workforce_handovers",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceHandover"),
+    ...tenantColumns(),
+    shiftId: publicIdRef("workforceShift").nullable(),
+    venueId: publicIdRef("resource").nullable(),
+    fromStaffId: publicIdRef("user").nullable(),
+    /** The next person; null = whoever runs the venue's next shift. */
+    toStaffId: publicIdRef("user").nullable(),
+    /** The author's clock-out on the shift, when there was one before the handover. */
+    clockEventId: publicIdRef("workforceClockEvent").nullable(),
+    keysReturned: p.boolean(),
+    pickupsDone: p.boolean(),
+    issueReported: p.boolean(),
+    equipmentBack: p.boolean(),
+    note: p.text().nullable(),
+    createdAt: ts(),
+    expiresAt: ts(),
+    readAt: ts().nullable(),
+    readBy: publicIdRef("user").nullable(),
+  },
+});
+
 export const ENTITIES = [
   ShiftRow,
   TemplateRow,
@@ -382,6 +413,7 @@ export const ENTITIES = [
   DeviceRow,
   PresenceChallengeRow,
   PresenceProofRow,
+  HandoverRow,
 ];
 export type ShiftEntity = InferEntity<typeof ShiftRow>;
 export type TemplateEntity = InferEntity<typeof TemplateRow>;
@@ -397,3 +429,4 @@ export type TaskTemplateEntity = InferEntity<typeof TaskTemplateRow>;
 export type DeviceEntity = InferEntity<typeof DeviceRow>;
 export type PresenceChallengeEntity = InferEntity<typeof PresenceChallengeRow>;
 export type PresenceProofEntity = InferEntity<typeof PresenceProofRow>;
+export type HandoverEntity = InferEntity<typeof HandoverRow>;

@@ -59,6 +59,8 @@ import { WALLET_ROUTES } from "./routes-wallet";
 import { WORKFORCE_BOARD_ROUTES } from "./routes-workforce-board";
 import { WORKFORCE_ROUTES } from "./routes-workforce";
 import { INSPECTION_HANDSHAKE_ROUTES } from "./routes-inspection-handshake";
+import { WORKFORCE_HANDOVER_ROUTES } from "./routes-workforce-handover";
+import { STAFF_CLAIMS_ROUTES } from "./routes-staff-claims";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
 import { HIRE_ROUTES } from "./routes-hire";
@@ -2034,6 +2036,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WORKFORCE_BOARD_ROUTES,
   ...WORKFORCE_ROUTES,
   ...INSPECTION_HANDSHAKE_ROUTES,
+  ...WORKFORCE_HANDOVER_ROUTES,
+  ...STAFF_CLAIMS_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
   // Venue income (V24): hire terms, extras and quotes (services/academy/facilities).

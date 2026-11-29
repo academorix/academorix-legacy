@@ -60,6 +60,8 @@ import type { SiteOffersApi } from "../site-offers";
 import type { SiteRevampApi } from "../site-revamp";
 import type { SiteTeamsApi } from "../site-teams";
 import type { SkillsApi } from "../skills";
+import type { MileageApi } from "../staff-claims";
+import type { StaffTrainingApi } from "../staff-claims";
 import type { StoriesApi } from "../stories";
 import type { StudioApi } from "../studio";
 import type { SupportApi } from "../support";
@@ -78,6 +80,7 @@ import type { WebsiteWordsApi } from "../website-words";
 import type { WorkflowsApi } from "../workflows";
 import type { WorkforceApi } from "../workforce";
 import type { WorkforceBoardApi } from "../workforce-board";
+import type { WorkforceHandoverApi } from "../workforce-handover";
 
 /*
  * The contract every adapter implements: the HTTP adapter (`../http`), the unavailable
@@ -123,6 +126,7 @@ export interface AcademorixClient
     MatchApi,
     MedicalApi,
     MessagingApi,
+    MileageApi,
     NotificationsApi,
     OcrApi,
     OnboardingApi,
@@ -147,6 +151,7 @@ export interface AcademorixClient
     SiteRevampApi,
     SiteTeamsApi,
     SkillsApi,
+    StaffTrainingApi,
     StoriesApi,
     StudioApi,
     SupportApi,
@@ -164,7 +169,8 @@ export interface AcademorixClient
     WebsiteWordsApi,
     WorkflowsApi,
     WorkforceApi,
-    WorkforceBoardApi {}
+    WorkforceBoardApi,
+    WorkforceHandoverApi {}
 
 export type ContractMethodName = keyof AcademorixClient;
 
@@ -187,7 +193,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "InspectionHandshakeApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OperatorRecoveryApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignInRealmApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceApi", "WorkforceBoardApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "InspectionHandshakeApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "MileageApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OperatorRecoveryApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignInRealmApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StaffTrainingApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceApi", "WorkforceBoardApi", "WorkforceHandoverApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
@@ -596,6 +602,7 @@ export const CONTRACT_METHODS = {
   createWorkforceTask: { part: "WorkforceApi", service: "workforce", endpoint: "POST /workforce/tasks", encore: ["workforce.createTask"], idempotent: true, resource: "workforceTasks", sensitive: false },
   createWorkforceTaskTemplate: { part: "WorkforceApi", service: "workforce", endpoint: "POST /workforce/task-templates", encore: ["workforce.createTaskTemplate"], idempotent: true, resource: "workforceTaskTemplates", sensitive: false },
   credentialBoard: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/credentials", encore: ["safety.credentialBoard"], idempotent: false, resource: null, sensitive: false },
+  credentialTraining: { part: "StaffTrainingApi", service: "safety", endpoint: "GET /safety/credentials/:credentialId/training", encore: [], idempotent: false, resource: null, sensitive: false },
   creditForecast: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/credit-forecast", encore: ["commerce.creditForecast"], idempotent: false, resource: null, sensitive: false },
   creditInvoiceBalance: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/invoices/:id/credit-balance", encore: ["commerce.creditInvoiceBalanceEndpoint"], idempotent: true, resource: null, sensitive: false },
   creditNotePdf: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/credit-notes/:id/pdf", encore: ["commerce.creditNotePdf"], idempotent: false, resource: null, sensitive: false },
@@ -767,6 +774,8 @@ export const CONTRACT_METHODS = {
   gradings: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/gradings", encore: ["development.gradings"], idempotent: false, resource: null, sensitive: false },
   grantAcademyAddOn: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tenants/:id/add-ons/:addOn/grant", encore: ["support.grantTenantAddOn"], idempotent: true, resource: null, sensitive: false },
   grantEntitlementException: { part: "SessionUnitsApi", service: "commerce", endpoint: "POST /commerce/admin/entitlements/exception", encore: ["commerce.grantException"], idempotent: true, resource: null, sensitive: false },
+  handoverDraft: { part: "WorkforceHandoverApi", service: "workforce", endpoint: "GET /workforce/handover-draft", encore: [], idempotent: false, resource: null, sensitive: false },
+  handovers: { part: "WorkforceHandoverApi", service: "workforce", endpoint: "GET /workforce/handovers", encore: [], idempotent: false, resource: null, sensitive: false },
   heldInviteCount: { part: "HeldInvitesApi", service: "people", endpoint: "GET /people/invites/held-count", encore: ["people.heldInviteCount"], idempotent: false, resource: null, sensitive: false },
   helpForRoute: { part: "SupportApi", service: "support", endpoint: "GET /support/help", encore: ["support.help"], idempotent: false, resource: null, sensitive: false },
   hideMessage: { part: "MessagingApi", service: "messaging", endpoint: "PUT /messages/:messageId/hide", encore: ["messaging.hideMessage"], idempotent: true, resource: null, sensitive: false },
@@ -833,6 +842,7 @@ export const CONTRACT_METHODS = {
   lockOperatorSession: { part: "CoreApi", service: "identity", endpoint: "POST /identity/me/operator-session/lock", encore: ["identity.lockOperatorAuthority"], idempotent: true, resource: null, sensitive: false },
   lockSession: { part: "SessionLockApi", service: "identity", endpoint: "POST /identity/me/session-lock", encore: ["identity.lockMySession"], idempotent: true, resource: null, sensitive: false },
   logLeadActivity: { part: "EnrollmentApi", service: "people", endpoint: "POST /people/leads/:id/activities", encore: ["people.logLeadActivity"], idempotent: true, resource: "enrollment", sensitive: false },
+  logTraining: { part: "StaffTrainingApi", service: "safety", endpoint: "POST /safety/credentials/:credentialId/training", encore: [], idempotent: true, resource: null, sensitive: false },
   lookupAcademorixId: { part: "PersonLinksApi", service: "person-registry", endpoint: "POST /person-registry/lookup", encore: ["person_registry.lookupPerson"], idempotent: false, resource: null, sensitive: false },
   markAcademyLive: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tenants/:id/go-live", encore: ["support.markAcademyLive"], idempotent: true, resource: null, sensitive: false },
   markAnnouncementRead: { part: "CoreApi", service: "notifications", endpoint: "POST /notifications/announcements/:announcementId/read", encore: ["notifications.markAnnouncementRead"], idempotent: false, resource: null, sensitive: false },
@@ -871,6 +881,8 @@ export const CONTRACT_METHODS = {
   messagingCrestReaction: { part: "MessagingApi", service: "messaging", endpoint: "GET /messages/crest-reaction", encore: ["messaging.messagingCrestReaction"], idempotent: false, resource: null, sensitive: false },
   messagingQuickReactions: { part: "MessagingApi", service: "messaging", endpoint: "GET /messages/quick-reactions", encore: ["messaging.messagingQuickReactions"], idempotent: false, resource: null, sensitive: false },
   metaAdsConnection: { part: "MarketingApi", service: "marketing", endpoint: "GET /marketing/meta-ads", encore: ["marketing.metaAdsConnection"], idempotent: false, resource: null, sensitive: false },
+  mileageClaim: { part: "MileageApi", service: "finance", endpoint: "GET /finance/mileage/claims/:expenseId", encore: ["finance.mileageClaim"], idempotent: false, resource: null, sensitive: false },
+  mileagePolicy: { part: "MileageApi", service: "finance", endpoint: "GET /finance/mileage", encore: ["finance.mileagePolicy"], idempotent: false, resource: null, sensitive: false },
   mintSitePreview: { part: "MarketingApi", service: "marketing", endpoint: "POST /marketing/site/v2/preview", encore: ["marketing.mintSitePreview"], idempotent: false, resource: null, sensitive: false },
   mintSitePreviewDocument: { part: "SiteRevampApi", service: "marketing", endpoint: "POST /marketing/site/v2/preview/document", encore: ["marketing.mintPreviewDocument"], idempotent: false, resource: null, sensitive: false },
   mintSitePreviewView: { part: "MarketingApi", service: "marketing", endpoint: "POST /marketing/site/v2/preview/view", encore: ["marketing.mintPreviewView"], idempotent: false, resource: null, sensitive: false },
@@ -908,6 +920,7 @@ export const CONTRACT_METHODS = {
   mySignInHistory: { part: "SecurityApi", service: "identity", endpoint: "GET /identity/me/security/history", encore: ["identity.mySignInHistory"], idempotent: false, resource: "security", sensitive: false },
   myStaffPhoto: { part: "StaffApi", service: "tenancy", endpoint: "GET /tenancy/staff/me/photo", encore: ["tenancy.myStaffPhoto"], idempotent: false, resource: null, sensitive: false },
   myTeams: { part: "CoreApi", service: "tenancy", endpoint: "GET /tenancy/my-teams + GET /events", encore: ["tenancy.myTeams", "scheduling.events"], idempotent: false, resource: null, sensitive: false },
+  myTraining: { part: "StaffTrainingApi", service: "safety", endpoint: "GET /safety/my-training", encore: [], idempotent: false, resource: null, sensitive: false },
   myTrialVideoConsents: { part: "TrialsApi", service: "people", endpoint: "GET /people/trials/video-consents/mine", encore: ["people.myTrialVideoConsents"], idempotent: false, resource: null, sensitive: false },
   myVerificationChecks: { part: "VerificationApi", service: "verification", endpoint: "GET /verification/mine", encore: ["verification.myCases"], idempotent: false, resource: "verification", sensitive: false },
   myVideoJobs: { part: "VideoAnalysisApi", service: "video-analysis", endpoint: "GET /video/jobs", encore: ["video_analysis.myVideoJobs"], idempotent: false, resource: null, sensitive: false },
@@ -1105,6 +1118,7 @@ export const CONTRACT_METHODS = {
   raiseConcern: { part: "SafetyApi", service: "safety", endpoint: "POST /safety/concerns", encore: ["safety.raiseConcern"], idempotent: true, resource: null, sensitive: false },
   reactivateGuardianLink: { part: "CoreApi", service: "people", endpoint: "PUT /people/athletes/:athleteId/guardians/:userId/reactivate", encore: ["people.reactivateGuardianLink"], idempotent: true, resource: null, sensitive: false },
   reactToMessage: { part: "MessagingApi", service: "messaging", endpoint: "PUT /messages/:messageId/reactions", encore: ["messaging.reactToMessage"], idempotent: true, resource: null, sensitive: false },
+  readHandover: { part: "WorkforceHandoverApi", service: "workforce", endpoint: "POST /workforce/handovers/:id/read", encore: [], idempotent: true, resource: null, sensitive: false },
   readiness: { part: "SignupApi", service: "tenancy", endpoint: "GET /tenancy/readiness", encore: ["tenancy.getReadiness"], idempotent: false, resource: null, sensitive: false },
   receptionBoard: { part: "FrontDeskApi", service: "frontdesk", endpoint: "GET /front-desk/board", encore: ["frontdesk.receptionBoard"], idempotent: false, resource: null, sensitive: false },
   receptionScreen: { part: "FrontDeskApi", service: "frontdesk", endpoint: "GET /front-desk/reception-screen", encore: ["frontdesk.receptionScreen"], idempotent: false, resource: null, sensitive: false },
@@ -1374,6 +1388,7 @@ export const CONTRACT_METHODS = {
   sendEmailBrandingTest: { part: "NotificationsApi", service: "notifications", endpoint: "POST /notifications/admin/email-branding/test-send", encore: ["notifications.sendEmailBrandingTest"], idempotent: true, resource: null, sensitive: false },
   sendEmergencyBroadcast: { part: "SafetyApi", service: "safety", endpoint: "POST /safety/emergency-broadcasts", encore: ["safety.sendEmergencyBroadcast"], idempotent: true, resource: null, sensitive: false },
   sendForSignature: { part: "DocumentsApi", service: "documents", endpoint: "POST /documents/signature-requests", encore: ["documents.sendForSignature"], idempotent: true, resource: null, sensitive: false },
+  sendHandover: { part: "WorkforceHandoverApi", service: "workforce", endpoint: "POST /workforce/handovers", encore: [], idempotent: true, resource: null, sensitive: false },
   sendHeldFamilyInvites: { part: "HistoryImportApi", service: "people", endpoint: "POST /people/invites/send-held", encore: ["people.sendHeldFamilyInvites"], idempotent: true, resource: null, sensitive: false },
   sendMessage: { part: "MessagingApi", service: "messaging", endpoint: "POST /messages/threads/:threadId/messages", encore: ["messaging.sendMessage"], idempotent: true, resource: null, sensitive: false },
   sendOffer: { part: "EnrollmentApi", service: "people", endpoint: "POST /people/waitlist/:entryId/offer", encore: ["people.sendOffer"], idempotent: true, resource: "enrollment", sensitive: false },
@@ -1429,6 +1444,7 @@ export const CONTRACT_METHODS = {
   setHireTermsOff: { part: "HireApi", service: "facilities", endpoint: "PUT /facilities/hire/terms/:spaceId/off", encore: ["facilities.setHireTermsOff"], idempotent: true, resource: "hireTerms", sensitive: false },
   setMatchCalibration: { part: "VideoAnalysisApi", service: "video-analysis", endpoint: "PUT /video/matches/:id/calibration", encore: ["video_analysis.setMatchCalibration"], idempotent: true, resource: null, sensitive: false },
   setMemberAiCap: { part: "AiCreditsApi", service: "ai", endpoint: "PUT /ai/credits/member-caps/:userId", encore: ["ai.setMemberAiCap"], idempotent: true, resource: null, sensitive: false },
+  setMileagePolicy: { part: "MileageApi", service: "finance", endpoint: "PUT /finance/mileage", encore: ["finance.setMileagePolicy"], idempotent: true, resource: null, sensitive: false },
   setMyMarketingConsent: { part: "MarketingApi", service: "marketing", endpoint: "PUT /me/marketing-consent", encore: ["marketing.setMyMarketingConsent"], idempotent: true, resource: null, sensitive: false },
   setMyTrialVideoConsent: { part: "TrialsApi", service: "people", endpoint: "PUT /people/trials/candidates/:candidateId/video-consent/mine", encore: ["people.setMyTrialVideoConsent"], idempotent: true, resource: null, sensitive: false },
   setOperatorRelease: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/releases/:platform", encore: ["support.setOperatorRelease"], idempotent: true, resource: "opsReleases", sensitive: false },
@@ -1448,6 +1464,7 @@ export const CONTRACT_METHODS = {
   settleFacilityDeposit: { part: "FacilitiesApi", service: "facilities", endpoint: "PUT /facilities/bookings/:bookingId/deposit", encore: ["facilities.settleFacilityDeposit"], idempotent: true, resource: null, sensitive: false },
   setToken: { part: "CoreApi", service: null, endpoint: null, encore: [], idempotent: false, resource: null, sensitive: false },
   setTrackIdentity: { part: "VideoAnalysisApi", service: "video-analysis", endpoint: "PUT /video/matches/:id/identities/:trackId", encore: ["video_analysis.setTrackIdentity"], idempotent: true, resource: null, sensitive: false },
+  setTrainingTarget: { part: "StaffTrainingApi", service: "safety", endpoint: "PUT /safety/credentials/:credentialId/training-target", encore: [], idempotent: true, resource: null, sensitive: false },
   setTrialTrack: { part: "TrialVideoApi", service: "video-analysis", endpoint: "PUT /video/trials/sessions/:id/tracks/:trackId", encore: ["video_analysis.setTrialTrack"], idempotent: true, resource: null, sensitive: false },
   setUserFlag: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/users/:userId/flags", encore: ["support.setUserFlag"], idempotent: true, resource: null, sensitive: false },
   setVenueTour: { part: "FacilitiesApi", service: "facilities", endpoint: "PUT /facilities/venues/:venueId/tour", encore: ["facilities.setVenueTour"], idempotent: true, resource: null, sensitive: false },
@@ -1547,6 +1564,7 @@ export const CONTRACT_METHODS = {
   submitBoost: { part: "MarketingApi", service: "marketing", endpoint: "PUT /marketing/boosts/:boostId/submit", encore: ["marketing.submitBoost"], idempotent: true, resource: null, sensitive: false },
   submitDisputeEvidence: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/disputes/:id/submit", encore: ["commerce.submitDisputeEvidence"], idempotent: true, resource: null, sensitive: false },
   submitExpense: { part: "FinanceApi", service: "finance", endpoint: "POST /finance/expenses", encore: ["finance.submitExpense"], idempotent: true, resource: null, sensitive: false },
+  submitMileageClaim: { part: "MileageApi", service: "finance", endpoint: "POST /finance/mileage/claims", encore: ["finance.submitMileageClaim"], idempotent: true, resource: null, sensitive: false },
   submitMyStaffPhoto: { part: "StaffApi", service: "tenancy", endpoint: "PUT /tenancy/staff/me/photo", encore: ["tenancy.submitMyStaffPhoto"], idempotent: true, resource: null, sensitive: false },
   submitOcrJob: { part: "OcrApi", service: "ocr", endpoint: "POST /ocr/jobs", encore: ["ocr.submitJob"], idempotent: true, resource: "ocr", sensitive: false },
   submitPublicRegistration: { part: "EnrollmentApi", service: "people", endpoint: "POST /people/public/:tenantId/registrations", encore: ["people.submitPublicRegistration"], idempotent: true, resource: null, sensitive: false },
@@ -1594,6 +1612,7 @@ export const CONTRACT_METHODS = {
   tillDay: { part: "FrontDeskApi", service: "frontdesk", endpoint: "GET /front-desk/till/day", encore: ["frontdesk.tillDay"], idempotent: false, resource: null, sensitive: false },
   tillReceipt: { part: "FrontDeskApi", service: "frontdesk", endpoint: "GET /front-desk/till/receipts/:movementId", encore: ["frontdesk.tillReceipt"], idempotent: false, resource: null, sensitive: false },
   tillState: { part: "FrontDeskApi", service: "frontdesk", endpoint: "GET /front-desk/till", encore: ["frontdesk.tillState"], idempotent: false, resource: null, sensitive: false },
+  trainingHoursBoard: { part: "StaffTrainingApi", service: "safety", endpoint: "GET /safety/training-hours", encore: [], idempotent: false, resource: null, sensitive: false },
   transitionOrders: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/orders/transition", encore: ["commerce.transitionOrders"], idempotent: true, resource: null, sensitive: false },
   trialBoard: { part: "TrialsApi", service: "people", endpoint: "GET /people/trials", encore: ["people.trialBoard"], idempotent: false, resource: "trials", sensitive: false },
   trialistVideo: { part: "TrialVideoApi", service: "video-analysis", endpoint: "GET /video/trials/trialist", encore: ["video_analysis.trialistVideo"], idempotent: false, resource: null, sensitive: false },

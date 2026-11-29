@@ -42,9 +42,9 @@ endpoints). Server only, behind the `workforce` module flag.
   `workforce_task_template.created | updated | archived | applied`,
   `workforce_template.created | updated | archived | applied`, `workforce_rota.published` (with
   `overridden`, `overriddenKinds` and the manager's reason when warnings were overridden),
-  `workforce_presence.proved | recorded_manually | used`, `workforce_member.erased`.
-  Ids, kinds, states, flags and counts only; never a coordinate, a note's text, a leave reason, a
-  task's title or a task template's name or lines.
+  `workforce_presence.proved | recorded_manually | used`, `workforce_handover.sent | read | purged`,
+  `workforce_member.erased`. Ids, kinds, states, flags and counts only; never a coordinate, a note's
+  text, a leave reason, a task's title or a task template's name or lines.
 - Duty tasks (`api-tasks.ts`, pure rules in `rules-tasks.ts`, shape `WorkforceTaskWire`): whose a task
   is lives in `isTaskFor` (named person, else whoever has a live assignment on its shift); state changes
   in `taskTransition`. A task of someone else is `workforce_task_not_found`. A shift task is narrowed by
@@ -67,6 +67,15 @@ endpoints). Server only, behind the `workforce` module flag.
   `publishReadiness`) and the academy's `workforce.rota.*Rule` settings. A `block` is never
   overridden by `force`; only warnings are. Do not add a client-side recomputation of the gate: the
   console reads `planCheck.publish`.
+- Shift handover (ACA-1507, `api-handover.ts`): behind the module AND the capability flag
+  `workforce.handover` (`assertHandoverOn`, after `assertModuleOn`; off everywhere). The author is
+  always `selfCaller()`'s staff id; the shift must be their own live assignment, not cancelled, inside
+  its window (`rules-handover.ts` `handoverOpen`). One per person per shift (unique index). The note
+  is cleaned and refused when it names a child's health (`healthTermsIn`, English / Arabic / Russian):
+  that is an incident report. Readers: author, recipient, `workforce.view` holders in venue reach; only
+  the recipient marks it read. `workforce_handovers` is kept 90 days (`expires_at`); reads never show
+  one past it and `handover-retention.ts` deletes it daily (tenant ids from
+  `workforce_handover_tenants_due`, deleted inside each academy's RLS context).
 - Error codes are `workforce_*` in `packages/academorix/domain/src/error-codes-academy-care.ts`
   (registered up front; a new one is added there with its first use).
 - Secrets: none.
@@ -110,6 +119,7 @@ On `identity.account-erased`, in every academy with records about the person
 | an unfinished swap or cover offer naming the person | cancelled; then both person links, the responder and the reason are cleared |
 | leave requests | a waiting one is cancelled; staff link and note cleared; the dates, kind, days and state stay as history |
 | clock events | staff link, `at_venue`, `distance_m`, the phone's time, the manual-entry reason and `proof` cleared; instant, kind, method, flags and shift stay (the academy's hours record keeps its shape) |
+| handovers | the person's own (as author) deleted; as recipient or reader, the link cleared |
 | the person as a manager (`assigned_by`, `decided_by`, `responded_by`, `set_by`, `entered_by`) | cleared |
 | duty tasks | a task given to the person with no shift is deleted; an open shift task naming them is cancelled; their name and tick (`done_by`) are cleared on every task |
 | bound phones, presence challenges | deleted |
@@ -134,3 +144,4 @@ row of every table.
 | Hours to pay and the insight (worked, planned and overtime minutes per staff id; counts) | computed on read from `workforce_clock_events`, `workforce_shifts`, `workforce_tasks` | personal | never stored; `workforce.view` / `workforce.manage` holders in venue reach; minutes only, no rate or amount; the staff member reads their own hours at `GET /workforce/timesheet` |
 | Presence proof (ACA-1975): a yes / no, method, device id, purpose, subject, the server's time, what spent it; a manager's reason for a manual entry; challenges (random bytes, 60 s) | `workforce_presence_proofs`, `workforce_presence_challenges` | personal | the person's own phone answers; never a signature, a biometric value or a match result (the OS check stays on the phone); the yes / no is read by the clock and the inspection handshake through the contract; the reason is in the audit of a manual entry; erased as above |
 | Clock place check: at the venue yes / no and the distance in metres | `workforce_clock_events.at_venue`, `.distance_m` | personal | computed from a position read at the clock event only; the position itself is never stored, logged or audited; no trail, no biometrics; cleared on account erasure |
+| Shift handover: the four checks, the note, author / recipient / reader ids | `workforce_handovers` | personal | the author's words about the venue and shift (never a child's health: refused); author, recipient and `workforce.view` in venue reach; never in audit (ids, checks, has-note only); kept 90 days; the author's erasure deletes it |

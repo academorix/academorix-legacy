@@ -256,6 +256,36 @@ describe("workforce migrations", () => {
       );
     });
 
+    it("a handover: one per person per shift, a short note, never to its author, read with a time", async () => {
+      const hand = (
+        from: string,
+        to: string | null,
+        note: string | null,
+        readBy: string | null = null,
+        readAt = "NULL",
+      ) =>
+        inA(
+          `INSERT INTO workforce_handovers (id, tenant_id, shift_id, from_staff_id, to_staff_id, keys_returned, pickups_done, issue_reported, equipment_back, note, created_at, expires_at, read_at, read_by)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, true, true, false, true, ?, now(), now() + interval '90 days', ${readAt}, ?::uuid)`,
+          [randomUUID(), t, shiftId, from, to, note, readBy],
+        );
+      const author = userUuid();
+      expect(await refusal(hand(author, null, "Keys with the desk"))).toBe("ok");
+      expect(await refusal(hand(author, null, "Again"))).toMatch(
+        /workforce_handovers_one_per_shift_uq/,
+      );
+      expect(await refusal(hand(userUuid(), null, "x".repeat(1001)))).toMatch(
+        /workforce_handover_note_chk/,
+      );
+      expect(await refusal(hand(userUuid(), null, ""))).toMatch(/workforce_handover_note_chk/);
+      const self = userUuid();
+      expect(await refusal(hand(self, self, null))).toMatch(/workforce_handover_self_chk/);
+      expect(await refusal(hand(userUuid(), null, null, userUuid()))).toMatch(
+        /workforce_handover_read_chk/,
+      );
+      expect(await refusal(hand(userUuid(), null, null, userUuid(), "now()"))).toBe("ok");
+    });
+
     it("deleting a shift takes its assignments and swaps and keeps its clock events unlinked", async () => {
       // A staff member of its own: the beforeAll above already seeded staff, and the second seed
       // would repeat the 2026 annual balance (workforce_leave_balances_uq).
@@ -281,6 +311,37 @@ describe("workforce migrations", () => {
         ),
       );
       expect(gone).toEqual({ a: 0, s: 0 });
+    });
+  });
+
+  describe("workforce_handover_tenants_due (the 90-day purge lookup)", () => {
+    it("names only academies with a handover past its date, tenant ids only, and turns the bypass off", async () => {
+      const due = await seedAcademy(orm, {
+        staff: userUuid(),
+        manager: userUuid(),
+        colleague: userUuid(),
+      });
+      await seedAcademy(orm, { staff: userUuid(), manager: userUuid(), colleague: userUuid() });
+      await withTenant(orm, { tenantID: due.tenantId }, (em) =>
+        em.execute(
+          `UPDATE workforce_handovers SET created_at = now() - interval '91 days', expires_at = now() - interval '1 day' WHERE id = ?::uuid`,
+          [due.handoverId],
+        ),
+      );
+      const r = await withGlobal(orm, async (em) => {
+        const rows = await em.execute<Record<string, string>[]>(
+          `SELECT workforce_handover_tenants_due(now())`,
+        );
+        const [after] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM workforce_handovers`,
+        );
+        return { rows, after };
+      });
+      expect(r.rows.every((x) => Object.keys(x).length === 1)).toBe(true);
+      expect(r.rows.map((x) => x.workforce_handover_tenants_due)).toContain(
+        fromPublicId("tenant", due.tenantId),
+      );
+      expect(r.after).toEqual({ n: 0 });
     });
   });
 

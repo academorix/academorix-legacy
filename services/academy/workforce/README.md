@@ -92,6 +92,10 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 |                                  | POST   | `/workforce/presence/proof`             | self               | the phone's signature over that text: a yes / no proof with the device id and the server's time; the signature is never kept; a challenge is answered once |
 |                                  | POST   | `/workforce/presence/manual`            | manage             | a manager's entry for someone else's inspection visit (reason 10 to 500 characters, audited); never a yes, never one's own |
 | `usePresenceProof` (api-presence) | POST  | `/internal/workforce/presence/use`      | internal           | the contract's spend: the caller's own proof for a purpose and subject, once, inside five minutes; `ref` names what spent it (the inspection handshake's confirm step, which asks with no subject) |
+| handover (api-handover)          | GET    | `/workforce/handover-draft`             | self               | ACA-1507 (flag `workforce.handover`): the caller's shift to hand over now (or `shiftId`) and the venue's next people, the first suggested |
+|                                  | POST   | `/workforce/handovers`                  | self               | the four checks and a note (1,000 characters, never a child's health); one per person per shift; from 30 min before the start to 12 h after the end |
+|                                  | GET    | `/workforce/handovers`                  | self / view        | `box` inbox (to me) / sent (by me) / all (view, in venue reach); `from`, `to`, cursor; never one past its 90 days |
+|                                  | POST   | `/workforce/handovers/:id/read`         | self (recipient)   | marks it read once; anyone else `not_found` |
 
 The insight board (W13, ACA-1358) is read only, ids, counts and whole minutes. Its pure rules are in
 `rules-insight-board.ts`; the cover facts come from safety's internal `staffCover` (by user id: a valid
@@ -122,6 +126,7 @@ reads `/insight/today` and resolves names only from the staff list the viewer ma
 | `settings-definitions.ts`, `settings-read.ts` | the thirteen `workforce.*` settings and their bounded reader |
 | `erasure.ts`, `member-erasure.ts`    | tenant erasure; account erasure (see AGENTS.md) |
 | `field-classes.ts`                   | the data class of every field |
+| `api-handover.ts`, `rules-handover.ts`, `handover-retention.ts`, `migrations/7_handovers.up.sql` | ACA-1507 shift handover: endpoints, pure rules (note cleaning, the health word list, the window, the next people), the daily 90-day purge, the table |
 
 ## Venue pin for the clock
 

@@ -534,11 +534,11 @@ export const MODULE_SERVER_GATES = {
     open: commerceShared,
     core: CORE.memberships,
   },
-  // Expenses, categories, vendors and recurring expenses (the staff file is `staff`, the overview,
-  // budget list and ledger export `reports`).
+  // Expenses, categories, vendors, recurring expenses and mileage claims (the staff file is `staff`,
+  // the overview, budget list and ledger export `reports`).
   expenses: {
     gate: "server",
-    paths: ["money/finance/api.ts", "money/finance/recurring.ts"],
+    paths: ["money/finance/api.ts", "money/finance/recurring.ts", "money/finance/mileage.ts"],
     calls: ["expensesCaller"],
     open: financeShared,
   },

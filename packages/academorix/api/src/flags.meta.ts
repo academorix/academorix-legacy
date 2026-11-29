@@ -833,6 +833,27 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "L-C1: season in review reel for families, off until an operator turns it on per academy",
     removal: "Linear ACA-1452",
   },
+  "workforce.handover": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "F2: shift handover at clock-out, off until an operator turns it on per academy (needs the workforce module)",
+    removal: "Linear ACA-1507",
+  },
+  "safety.trainingHours": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "F2: training hours against credentials, server only; off until its screens ship (design first)",
+    removal: "Linear ACA-1507",
+  },
+  "finance.mileageClaims": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "F2: mileage claims (money), server only; off until its screens ship (design first) and the owner launches it",
+    removal: "Linear ACA-1507",
+  },
   "video.trialDay": {
     owner: "coaching",
     expires: "2027-03-31",

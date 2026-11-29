@@ -346,6 +346,8 @@ export const ID_PREFIX = {
   consentPaperForm: "cpf",
   /** Safety: a staff credential (background check, licence, first aid …). */
   credential: "crd",
+  /** Safety: training hours logged against a staff credential (counts toward its renewal). */
+  credentialTraining: "ctr",
   /** Safety: an incident / injury report. */
   incident: "inc",
   /** Safety: a safeguarding case (restricted to the DSL rota). */
@@ -533,6 +535,8 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
+  /** Workforce: one shift handover note at the end of a shift (kept 90 days). */
+  workforceHandover: "who",
   // --- Media day: AI studio portraits (services/coaching/mediaday; module flag `mediaday`) ---
   /** Media day: one portrait job (a reference photo and kit photos in, a portrait file out). */
   mediadayPortrait: "mdp",

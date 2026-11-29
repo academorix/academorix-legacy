@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "7uxdbq";
+export const SETTINGS_REGISTRY_FINGERPRINT = "17le4ts";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -131,6 +131,8 @@ export type SettingKey =
   | "finance.expenses.approvalThresholdMinor"
   | "finance.expenses.receiptRequiredOverMinor"
   | "finance.expenses.vendorClaimsNeedView"
+  | "finance.mileage.categoryId"
+  | "finance.mileage.ratePerKmMinor"
   | "finance.payroll.wpsEmployerId"
   | "finance.payroll.wpsEmployerRoutingCode"
   | "foundingOffer.freeMonths"
@@ -568,6 +570,8 @@ export interface SettingValues {
   "finance.expenses.approvalThresholdMinor": number;
   "finance.expenses.receiptRequiredOverMinor": number;
   "finance.expenses.vendorClaimsNeedView": boolean;
+  "finance.mileage.categoryId": string;
+  "finance.mileage.ratePerKmMinor": number;
   "finance.payroll.wpsEmployerId": string;
   "finance.payroll.wpsEmployerRoutingCode": string;
   "foundingOffer.freeMonths": number;
@@ -3771,6 +3775,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "expenses",
     "order": 3,
+    "customPage": "finance",
+    "operatorOnly": true
+  }),
+  "finance.mileage.categoryId": /* @__PURE__ */ formMeta("finance.mileage.categoryId", {
+    "module": "finance",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "mileage",
+      "category",
+      "travel"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 5,
+    "customPage": "finance",
+    "operatorOnly": true
+  }),
+  "finance.mileage.ratePerKmMinor": /* @__PURE__ */ formMeta("finance.mileage.ratePerKmMinor", {
+    "module": "finance",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "mileage",
+      "rate",
+      "km",
+      "travel",
+      "claim"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 4,
     "customPage": "finance",
     "operatorOnly": true
   }),
@@ -11029,6 +11071,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.finance.expenses.receiptRequiredOverMinor.description",
   "setting.finance.expenses.vendorClaimsNeedView",
   "setting.finance.expenses.vendorClaimsNeedView.description",
+  "setting.finance.mileage.categoryId",
+  "setting.finance.mileage.categoryId.description",
+  "setting.finance.mileage.ratePerKmMinor",
+  "setting.finance.mileage.ratePerKmMinor.description",
   "setting.finance.payroll.wpsEmployerId",
   "setting.finance.payroll.wpsEmployerId.description",
   "setting.finance.payroll.wpsEmployerRoutingCode",

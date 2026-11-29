@@ -4,7 +4,14 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { ClockEventRow, LeaveRequestRow, ShiftRow, TaskRow, TaskTemplateRow } from "./entities";
+import {
+  ClockEventRow,
+  HandoverRow,
+  LeaveRequestRow,
+  ShiftRow,
+  TaskRow,
+  TaskTemplateRow,
+} from "./entities";
 import { getOrm } from "./orm";
 import { countsIn, type SeededAcademy, seedAcademy, userUuid, WORKFORCE_TABLES } from "./test-seed";
 
@@ -35,6 +42,7 @@ describe("workforce tenant isolation", () => {
       workforce_devices: 0,
       workforce_tasks: 4,
       workforce_task_templates: 1,
+      workforce_handovers: 2,
       workforce_clock_events: 2,
       workforce_swaps: 1,
       workforce_assignments: 1,
@@ -62,6 +70,8 @@ describe("workforce tenant isolation", () => {
       expect(await em.findOne(ClockEventRow, { id: B.clockId })).toBeNull();
       expect(await em.findOne(TaskTemplateRow, { id: B.taskTemplateId })).toBeNull();
       expect(await em.findOne(TaskRow, { id: B.checklistTaskId })).toBeNull();
+      expect(await em.findOne(HandoverRow, { id: B.handoverId })).toBeNull();
+      expect(await em.findOne(HandoverRow, { id: A.handoverId })).not.toBeNull();
       expect(await em.findOne(ShiftRow, { id: A.shiftId })).not.toBeNull();
       expect(await em.findOne(TaskTemplateRow, { id: A.taskTemplateId })).not.toBeNull();
     });
@@ -120,6 +130,15 @@ describe("workforce tenant isolation", () => {
           `INSERT INTO workforce_task_templates (id, tenant_id, name, kind, venue_id, items, created_by, created_at, updated_at)
            VALUES (?::uuid, ?::uuid, 'Closing', 'closing', ?::uuid, ARRAY['Lock up'], ?::uuid, now(), now())`,
           [randomUUID(), bTenant, randomUUID(), staffA],
+        ),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      withTenant(orm, { tenantID: A.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO workforce_handovers (id, tenant_id, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at)
+           VALUES (?::uuid, ?::uuid, true, true, true, true, now(), now() + interval '90 days')`,
+          [randomUUID(), bTenant],
         ),
       ),
     ).rejects.toThrow(/row-level security/);

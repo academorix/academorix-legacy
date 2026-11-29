@@ -28,6 +28,9 @@ import { getOrm } from "./orm";
  *   TASKS      a duty task given to the person with no shift is deleted (a personal to-do); an open
  *              shift task naming them is cancelled; then their name and their tick (`done_by`) are
  *              cleared on every task (the task, its date and state stay as the shift's record).
+ *   HANDOVERS  (ACA-1507) a handover the person wrote is DELETED (their own words); on one they
+ *              received or read, the recipient and reader links are CLEARED (the author's
+ *              handover of the venue stays for its 90 days).
  *   KEPT       `workforce_shifts.created_by` / `published_by`, `workforce_tasks.created_by` and
  *              `workforce_shift_templates.created_by` (ids that now point at the anonymised user).
  * Idempotent: a redelivery changes nothing (every statement is guarded by the link it clears).
@@ -52,6 +55,8 @@ export interface WorkforceErasureCounts {
   devicesDeleted: number;
   presenceChallengesDeleted: number;
   presenceProofsCleared: number;
+  handoversDeleted: number;
+  handoversCleared: number;
 }
 
 export const totalOf = (c: WorkforceErasureCounts): number =>
@@ -180,6 +185,20 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
       WHERE ${TENANT} AND (staff_id = ?::uuid OR done_by = ?::uuid)`,
     [u, u, u, u],
   );
+  // Handovers (ACA-1507): the person's own are deleted; their link on others' is cleared.
+  const handoversDeleted = await count(
+    em,
+    `DELETE FROM workforce_handovers WHERE ${TENANT} AND from_staff_id = ?::uuid`,
+    [u],
+  );
+  const handoversCleared = await count(
+    em,
+    `UPDATE workforce_handovers SET
+            to_staff_id = CASE WHEN to_staff_id = ?::uuid THEN NULL ELSE to_staff_id END,
+            read_by = CASE WHEN read_by = ?::uuid THEN NULL ELSE read_by END
+      WHERE ${TENANT} AND (to_staff_id = ?::uuid OR read_by = ?::uuid)`,
+    [u, u, u, u],
+  );
   // The erased person as the manager on other people's records.
   const managerLinksCleared =
     (await count(
@@ -235,6 +254,8 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
     devicesDeleted,
     presenceChallengesDeleted,
     presenceProofsCleared,
+    handoversDeleted,
+    handoversCleared,
   };
 }
 
@@ -287,6 +308,8 @@ export async function onAccountErased(
                 after: done.presenceProofsCleared,
                 class: "internal",
               },
+              { field: "handoversDeleted", after: done.handoversDeleted, class: "internal" },
+              { field: "handoversCleared", after: done.handoversCleared, class: "internal" },
             ],
             dedupeKey: `workforce.erased:${tenantID}:${msg.userId}`,
           });

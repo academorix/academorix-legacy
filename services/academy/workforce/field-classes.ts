@@ -220,4 +220,24 @@ export const FIELD_CLASSES = defineFieldClasses({
     updatedAt: "internal",
     version: "internal",
   },
+  // A shift handover (ACA-1507): the note is the author's own words about the venue and the
+  // shift (it may name a child or a family, never their health: refused by the server).
+  HandoverRow: {
+    id: "internal",
+    tenantId: "internal",
+    shiftId: "internal",
+    venueId: "internal",
+    fromStaffId: "internal",
+    toStaffId: "internal",
+    clockEventId: "internal",
+    keysReturned: "internal",
+    pickupsDone: "internal",
+    issueReported: "internal",
+    equipmentBack: "internal",
+    note: "personal",
+    createdAt: "internal",
+    expiresAt: "internal",
+    readAt: "internal",
+    readBy: "internal",
+  },
 });

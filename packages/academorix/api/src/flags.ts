@@ -1624,6 +1624,29 @@ export const CAPABILITY_FLAGS = {
    */
   "video.seasonReel": offEverywhere("Video: season in review reel for families", true),
   /**
+   * F2 (ACA-1507): the shift handover note a staff member leaves at clock-out for the next person
+   * (four checks and a short note, no child's health), read in the staff app and on the console's
+   * Handover notes widget, kept 90 days. Needs the `workforce` module. Off everywhere until an
+   * operator turns it on for one academy: every handover endpoint answers
+   * `workforce_handover_off` and nothing is stored.
+   */
+  "workforce.handover": offEverywhere("Workforce: shift handover note at clock-out", true),
+  /**
+   * F2 (ACA-1507): training hours logged against a staff credential (counting toward the hours its
+   * renewal needs), by the staff member for their own credential or by `safety.manage`. Off
+   * everywhere until an operator turns it on for one academy: every training hours endpoint answers
+   * `safety_training_hours_off` and nothing is stored. Screens wait for their board.
+   */
+  "safety.trainingHours": offEverywhere("Safety: training hours against staff credentials", true),
+  /**
+   * F2 (ACA-1507): mileage claims from the staff app: venue to venue (or a named place) and back,
+   * at the academy's rate a km, worked out by the server in integer minor units; a claim is an
+   * ordinary reimbursement after that (approval, payment, ledger). Needs the `expenses` module
+   * (money gate) and a rate set in Finance. Off everywhere, in no all-on list: every mileage
+   * endpoint answers `finance_mileage_off` and nothing is stored. Screens wait for their board.
+   */
+  "finance.mileageClaims": offEverywhere("Finance: mileage claims from the staff app", true),
+  /**
    * Trial-day assessment from video (AI scope wave 2): an academy films a trial session; trialists
    * whose guardian (or who, as adults) recorded a video consent on the trial get clips and stats
    * next to the coach's outcome, for registrations.review staff only; everyone else is blurred.

@@ -33,6 +33,10 @@ import { readAcademy } from "./venues";
  *       is off for the caller's academy (also when the flag store can't be read).
  *   moduleOn(a: Caller): Promise<boolean>
  *       The same answer as a boolean, for the internal contract calls that reply `moduleOn: false`.
+ *   assertHandoverOn(a: Caller): Promise<void>
+ *       Refuses with failed_precondition `workforce_handover_off` while the capability flag
+ *       `workforce.handover` is off for the caller's academy (also when it can't be read). Called
+ *       after `assertModuleOn`, so the module's own refusal comes first.
  *   auditScopePath(a: AuthData): string
  *       The `scopePath` of an audit input: the caller's academy root, or "" without one.
  *   checkId(kind: IdKind, id: string): string
@@ -230,6 +234,22 @@ export async function assertModuleOn(a: Caller): Promise<void> {
     throw coded.failedPrecondition(
       "workforce_module_off",
       "Workforce isn't switched on for this academy",
+    );
+}
+
+/** The shift handover's flag (ACA-1507). */
+export const HANDOVER_FLAG = "workforce.handover";
+
+/** `workforce_handover_off` while `workforce.handover` is off for the caller (fails closed). */
+export async function assertHandoverOn(a: Caller): Promise<void> {
+  const on = await config.capabilityFlag({ key: HANDOVER_FLAG }, { authData: a }).then(
+    (r) => r.on,
+    () => false,
+  );
+  if (!on)
+    throw coded.failedPrecondition(
+      "workforce_handover_off",
+      "Shift handovers aren't switched on for this academy",
     );
 }
 

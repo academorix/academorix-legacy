@@ -505,6 +505,11 @@ export const SERVICE_ERROR_CODES = [
   "finance_wps_file_not_ready",
   "finance_you_cannot_pay_your_own_reimbursement",
   "finance_your_role_cannot_use_finance",
+  // mileage claims from the staff app (ACA-1507, flag finance.mileageClaims)
+  "finance_mileage_off",
+  "finance_mileage_rate_unset",
+  "finance_mileage_invalid",
+  "finance_mileage_claim_not_found",
   // marketing
   // the Meta ad-account connector and Boost (ACA-1521)
   "marketing_boost_account_changed",

@@ -858,6 +858,13 @@ export const CAPABILITY_FLAGS = {
     true,
   ),
   /**
+   * Events and parties packages (ACA-1498, LV12): a packaged event or party (spaces, a set length, extras included)
+   * sold through the one quote flow, its refundable deposit and a guest pay link. Money is involved, so it is off
+   * everywhere until the owner launches it; it also needs `facilities.hireIncome` and the `payments` money module
+   * (ACA-2235). Off: every endpoint answers `not_found` and nothing is stored.
+   */
+  "facilities.eventPackages": offEverywhere("Venue: events and parties packages", true),
+  /**
    * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
    * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
    */

@@ -137,6 +137,45 @@ markup is replaced by the fixed one, as is every sentence while the academy's AI
 screens (`apps/venue` VenueUse, HirePricesSheet) wait for ACA-2653. Tests: `space-money-core.test.ts` and
 `space-money-gates.test.ts` (pure), `space-money.test.ts` (Encore).
 
+## Events and parties packages (ACA-1498, LV12; flag `facilities.eventPackages`)
+
+Threat model: `docs/security/threat-model-event-packages-aca-1498.md`. A package is a packaged event or party: spaces of
+one branch, a set length (quarter hours, up to a day), a VAT-included price in integer minor units, the extras included,
+the most guests and an optional own deposit (null = the space's). It is sold through the one quote flow: a hire quote
+made from it (`createHireQuote` / `replaceHireQuote` with `packageId` and `guests`; the end follows from the length; the
+lines are the package at its price, its included extras at 0 and `extras` as add-ons at the catalogue's price; the
+deposit follows the hire's rule), a second manager's approval when anyone under 18 takes part, and a guest pay link.
+Every endpoint checks, in this order and before any read, write or replay: the session's academy, `facilities.hireIncome`
+and `facilities.eventPackages` (both off everywhere: `not_found`), the money gate (`payments`, ACA-2235:
+`money_module_off`), then `facilities.view` / `facilities.manage` and the exact check at the package's or quote's scope
+(anything else is `not_found`). Pure rules in the domain package (`facilities/hire-packages.ts`); endpoints in
+`hire-packages.ts`; tables `hire_packages` and `hire_package_sales` (migration 16, RLS ENABLE + FORCE, numbered above
+every facilities migration in flight, ACA-2851).
+
+| Endpoint                 | Method | Path                                                  | Permission                         | Notes |
+| ------------------------ | ------ | ----------------------------------------------------- | ---------------------------------- | ----- |
+| `hirePackages`           | GET    | `/facilities/hire/packages`                           | `facilities.view` at each package  | managers also see switched-off ones; `canManage` is the server's answer |
+| `createHirePackage`      | POST   | `/facilities/hire/packages`                           | `facilities.manage` at every space | the academy's currency; included extras switched on and offered on every space of the package |
+| `updateHirePackage`      | PUT    | `/facilities/hire/packages/:packageId`                | `facilities.manage`                | optimistic version; quotes already made keep their price (they record the version) |
+| `setHirePackageActive`   | PUT    | `/facilities/hire/packages/:packageId/active`         | `facilities.manage`                | off: no new quote from it |
+| `approvePackageQuote`    | POST   | `/facilities/hire/quotes/:quoteId/approve`            | `facilities.manage` at the quote   | anyone under 18 takes part: a SECOND manager, never the maker, never in a support session (DB CHECK too), once, before a pay link |
+| `sendPackagePayLink`     | POST   | `/facilities/hire/quotes/:quoteId/pay-link`           | `facilities.manage` at the quote   | a sent, open, unpaid quote: holds the space once (a pending booking, the booking clash check), commerce issues the quote's one guest invoice (`hire-quote:<quoteId>`, total = `dueNowMinor` or nothing is created) and mints a fresh link each call; the token is answered once, never stored |
+| `withdrawPackagePayLink` | POST   | `/facilities/hire/quotes/:quoteId/pay-link/withdraw`  | `facilities.manage` at the quote   | commerce voids the unpaid invoice (a paid one is refused), the held space is let go, the sale is `withdrawn` for good (replace the quote to sell again) |
+| `siteHirePackages`       | POST   | `/internal/facilities/hire/site-packages` (internal)  | none (tenant from the website host) | the public offer for apps/sites: switched-on packages, names, prices, space and extra names only; `not_found` while hire, packages or payments are off |
+
+Sale states: `quoted` → `awaiting_payment` → `paid`; `quoted` / `awaiting_payment` → `withdrawn`. Commerce's
+`guest-invoice-paid` (the signed provider path) reaches the subscription `facilities-package-paid` (`onPackagePaid`):
+only an exact match of amount, currency, invoice and state confirms the held booking (deposit `held`), accepts the
+quote and marks the sale paid, once; anything else changes nothing and is logged with ids only. A quote with a link out
+can't be declined or replaced and is never expired by a read; its held booking can't be cancelled by hand. After the
+event `settleFacilityDeposit` releases the deposit from the quote's guest invoice, the way it was paid (commerce
+`releaseBookingDeposit` with the invoice's `externalRef`; never a wallet), keyed per booking. Audit:
+`hire.package_created`, `hire.package_updated`, `hire.package_switched`, `hire.package_quote_approved`,
+`hire.package_pay_link_sent`, `hire.package_pay_link_withdrawn`, `hire.package_paid` (ids, words and minor units only,
+never a hirer's detail, a package's name or a token). The contract and generated hooks are in `@academorix/api`
+(`hire.ts`, `useHirePackages` …); the screens (apps/venue, apps/sites public offer) wait for their board and ACA-2653.
+Tests: the domain's `facilities/hire-packages.test.ts` (pure), `hire-packages.test.ts` (Encore).
+
 ## Recurring hires and deposits (row 2.34)
 
 `series.ts`: a hire series is a weekly rule (weekdays × a local time window, every N weeks, up to

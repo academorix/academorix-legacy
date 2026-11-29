@@ -3,7 +3,7 @@
  "version": 1,
  "totals": {
   "topics": 133,
-  "subscriptions": 296,
+  "subscriptions": 297,
   "cronJobs": 131,
   "services": 49
  },
@@ -1540,7 +1540,13 @@
    "supersedes": null,
    "webhookEvents": [],
    "source": "services/money/commerce/events.ts",
-   "subscriptions": []
+   "subscriptions": [
+    {
+     "name": "facilities-package-paid",
+     "service": "facilities",
+     "source": "services/academy/facilities/hire-packages.ts"
+    }
+   ]
   },
   {
    "topic": "iam-job-requested",

@@ -63,6 +63,14 @@ export namespace facilities {
         mountedOn?: string | null
     }
 
+    export interface ApprovePackageQuoteRequest {
+        idempotencyKey: string
+        /**
+         * The sale's version, as the person saw it (`packageSale.version`).
+         */
+        version: number
+    }
+
     export interface BlockResultWire {
         block: BlockWire | null
         clashingBookings: BookingViewWire[]
@@ -212,6 +220,37 @@ export namespace facilities {
         spaceIds?: string[]
     }
 
+    export interface CreateHirePackageRequest {
+        idempotencyKey: string
+        name: string
+        /**
+         * event | party
+         */
+        kind: string
+
+        durationMinutes: number
+        /**
+         * VAT included, integer minor units.
+         */
+        priceMinor: number
+
+        maxGuests: number
+        /**
+         * null or left out = the space's own deposit.
+         */
+        depositMinor?: number | null
+
+        /**
+         * 1 to 20 spaces of one branch, each a hall, court, pitch, pool or lane the caller manages.
+         */
+        spaceIds: string[]
+
+        /**
+         * The extras the price includes (each once).
+         */
+        included?: PackageIncludedWire[]
+    }
+
     export interface CreateHireQuoteRequest {
         idempotencyKey: string
         /**
@@ -258,6 +297,17 @@ export namespace facilities {
          * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
          */
         minorsTakePart: boolean
+
+        /**
+         * A hire only: an events and parties package (ACA-1498). The quote is priced from the package (its price, the extras it
+         * includes, `extras` as add-ons) and its `end` follows from the package's length (leave it out or send exactly that).
+         */
+        packageId?: string
+
+        /**
+         * A package quote: how many guests (1 to the package's most).
+         */
+        guests?: number
     }
 
     export interface CustomerInput {
@@ -370,6 +420,47 @@ export namespace facilities {
         canManage: boolean
     }
 
+    export interface HirePackageWire {
+        id: string
+        /**
+         * The academy's own word for the offer ("Birthday party"), shown as written.
+         */
+        name: string
+
+        /**
+         * event | party
+         */
+        kind: string
+
+        /**
+         * Minutes: quarter hours, up to a day.
+         */
+        durationMinutes: number
+
+        /**
+         * The whole package, VAT included, integer minor units.
+         */
+        priceMinor: number
+
+        currency: string
+        maxGuests: number
+        /**
+         * null = the space's own deposit.
+         */
+        depositMinor: number | null
+
+        spaceIds: string[]
+        included: PackageIncludedWire[]
+        /**
+         * Off = not offered: no new quote is made from it (quotes already made stand).
+         */
+        active: boolean
+
+        version: number
+        updatedAt: string
+        canManage: boolean
+    }
+
     export interface HireQuoteExtraInput {
         extraId: string
         /**
@@ -447,6 +538,11 @@ export namespace facilities {
          * Set when a quote is made or replaced: where the request goes (`hireRoute`: book_pay | quote | contact | approval).
          */
         route?: string
+
+        /**
+         * A quote made from an events and parties package: its sale (null for any other quote).
+         */
+        packageSale: PackageSaleWire | null
 
         version: number
         createdAt: string
@@ -629,6 +725,89 @@ export namespace facilities {
          * One kind: hire | sponsorship | group_deal | other.
          */
         kind?: string
+    }
+
+    export interface PackageIncludedWire {
+        extraId: string
+        count: number
+    }
+
+    export interface PackagePayLinkWire {
+        /**
+         * The hirer's link (`<site>/pay/<token>`): shown once, never stored, never logged. Send it to the hirer.
+         */
+        url: string
+
+        /**
+         * The link's credential inside `url`, shown once.
+         */
+        token: string
+
+        expiresAt: string
+        invoiceNumber: string
+        /**
+         * What the link charges: the quote's `dueNowMinor` (the package and the refundable deposit), integer minor units.
+         */
+        totalMinor: number
+
+        currency: string
+        sale: PackageSaleResultWire
+    }
+
+    /**
+     * What a sale move answers: the quote's id, version and status, and its sale (the screen reloads the quote).
+     */
+    export interface PackageSaleResultWire {
+        quoteId: string
+        quoteVersion: number
+        /**
+         * draft | sent | viewed | accepted | declined | expired | replaced
+         */
+        quoteStatus: string
+
+        packageSale: PackageSaleWire
+    }
+
+    /**
+     * The sale of a quote made from an events and parties package (ACA-1498): ids, counts and minor units only.
+     */
+    export interface PackageSaleWire {
+        packageId: string
+        /**
+         * The package version the quote was priced on.
+         */
+        packageVersion: number
+
+        guests: number
+        /**
+         * quoted | awaiting_payment | paid | withdrawn
+         */
+        state: string
+
+        /**
+         * Anyone under 18 takes part: a second manager approves before a pay link.
+         */
+        needsApproval: boolean
+
+        approvedBy: string | null
+        approvedAt: string | null
+        /**
+         * The booking that holds the space while the pay link is out (confirmed once paid).
+         */
+        bookingId: string | null
+
+        /**
+         * Pay links minted for the quote's one invoice.
+         */
+        payLinkCount: number
+
+        payLinkSentAt: string | null
+        paidAt: string | null
+        paidMinor: number | null
+        /**
+         * Optimistic lock of the sale (approve sends it back).
+         */
+        version: number
     }
 
     export interface PeakWindowWire {
@@ -923,6 +1102,17 @@ export namespace facilities {
          * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
          */
         minorsTakePart: boolean
+
+        /**
+         * A hire only: an events and parties package (ACA-1498). The quote is priced from the package (its price, the extras it
+         * includes, `extras` as add-ons) and its `end` follows from the package's length (leave it out or send exactly that).
+         */
+        packageId?: string
+
+        /**
+         * A package quote: how many guests (1 to the package's most).
+         */
+        guests?: number
     }
 
     export interface ResourceWire {
@@ -993,6 +1183,14 @@ export namespace facilities {
         name: string
         kind: string
         parentId: string | null
+    }
+
+    export interface SendPackagePayLinkRequest {
+        idempotencyKey: string
+        /**
+         * Hold the space even though the check warns (outside opening hours, over a soft limit). A clash always refuses.
+         */
+        acknowledgeWarnings?: boolean
     }
 
     export interface SeriesOccurrenceWire {
@@ -1125,6 +1323,16 @@ export namespace facilities {
         active: boolean
     }
 
+    export interface SwitchHirePackageRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        active: boolean
+    }
+
     export type UpcomingKind = "session" | "hire" | "hold" | "closed"
 
     export interface UpcomingWire {
@@ -1164,6 +1372,42 @@ export namespace facilities {
          * Spaces it is offered on; empty = every space for hire.
          */
         spaceIds: string[]
+    }
+
+    export interface UpdateHirePackageRequest {
+        idempotencyKey: string
+        /**
+         * The version the person edited.
+         */
+        version: number
+
+        name: string
+        /**
+         * event | party
+         */
+        kind: string
+
+        durationMinutes: number
+        /**
+         * VAT included, integer minor units.
+         */
+        priceMinor: number
+
+        maxGuests: number
+        /**
+         * null or left out = the space's own deposit.
+         */
+        depositMinor?: number | null
+
+        /**
+         * 1 to 20 spaces of one branch, each a hall, court, pitch, pool or lane the caller manages.
+         */
+        spaceIds: string[]
+
+        /**
+         * The extras the price includes (each once).
+         */
+        included?: PackageIncludedWire[]
     }
 
     export interface UpdatePlannedCameraRequest {
@@ -1539,6 +1783,14 @@ export namespace facilities {
         live: boolean
     }
 
+    export interface WithdrawPackagePayLinkRequest {
+        idempotencyKey: string
+        /**
+         * Why (kept on the voided invoice and the cancelled hold; never a person's details).
+         */
+        reason: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -1546,6 +1798,7 @@ export namespace facilities {
             this.baseClient = baseClient
             this.addFacilityBlock = this.addFacilityBlock.bind(this)
             this.addPlannedCamera = this.addPlannedCamera.bind(this)
+            this.approvePackageQuote = this.approvePackageQuote.bind(this)
             this.approvePriceChange = this.approvePriceChange.bind(this)
             this.bookFacility = this.bookFacility.bind(this)
             this.bookableFacilities = this.bookableFacilities.bind(this)
@@ -1555,6 +1808,7 @@ export namespace facilities {
             this.createFacilityBooking = this.createFacilityBooking.bind(this)
             this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
             this.createHireExtra = this.createHireExtra.bind(this)
+            this.createHirePackage = this.createHirePackage.bind(this)
             this.createHireQuote = this.createHireQuote.bind(this)
             this.dismissPriceSuggestion = this.dismissPriceSuggestion.bind(this)
             this.draftVenueFromText = this.draftVenueFromText.bind(this)
@@ -1565,6 +1819,7 @@ export namespace facilities {
             this.facilityHireSeries = this.facilityHireSeries.bind(this)
             this.facilityUtilisation = this.facilityUtilisation.bind(this)
             this.hireExtras = this.hireExtras.bind(this)
+            this.hirePackages = this.hirePackages.bind(this)
             this.hireQuote = this.hireQuote.bind(this)
             this.hireQuotes = this.hireQuotes.bind(this)
             this.hireTerms = this.hireTerms.bind(this)
@@ -1581,8 +1836,10 @@ export namespace facilities {
             this.restoreVenueVersion = this.restoreVenueVersion.bind(this)
             this.runPriceSuggestions = this.runPriceSuggestions.bind(this)
             this.saveVenueDraft = this.saveVenueDraft.bind(this)
+            this.sendPackagePayLink = this.sendPackagePayLink.bind(this)
             this.setFacilitySettings = this.setFacilitySettings.bind(this)
             this.setHireExtraActive = this.setHireExtraActive.bind(this)
+            this.setHirePackageActive = this.setHirePackageActive.bind(this)
             this.setHireQuoteStatus = this.setHireQuoteStatus.bind(this)
             this.setHireTerms = this.setHireTerms.bind(this)
             this.setHireTermsOff = this.setHireTermsOff.bind(this)
@@ -1593,6 +1850,7 @@ export namespace facilities {
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
             this.updateHireExtra = this.updateHireExtra.bind(this)
+            this.updateHirePackage = this.updateHirePackage.bind(this)
             this.updatePlannedCamera = this.updatePlannedCamera.bind(this)
             this.venueCameraPlan = this.venueCameraPlan.bind(this)
             this.venueImagery = this.venueImagery.bind(this)
@@ -1605,6 +1863,7 @@ export namespace facilities {
             this.venueTour = this.venueTour.bind(this)
             this.venueVersions = this.venueVersions.bind(this)
             this.venues = this.venues.bind(this)
+            this.withdrawPackagePayLink = this.withdrawPackagePayLink.bind(this)
             this.withdrawPriceChange = this.withdrawPriceChange.bind(this)
         }
 
@@ -1641,6 +1900,16 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan/cameras`, JSON.stringify(params))
             return await resp.json() as PlannedCameraWire
+        }
+
+        /**
+         * Approve a package quote anyone under 18 takes part in, before its pay link: a SECOND manager (never the quote's maker),
+         * never inside a support session. The database repeats the second-person rule (CHECK).
+         */
+        public async approvePackageQuote(quoteId: string, params: ApprovePackageQuoteRequest): Promise<PackageSaleResultWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/approve`, JSON.stringify(params))
+            return await resp.json() as PackageSaleResultWire
         }
 
         /**
@@ -1869,6 +2138,12 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/extras`, JSON.stringify(params))
             return await resp.json() as HireExtraWire
+        }
+
+        public async createHirePackage(params: CreateHirePackageRequest): Promise<HirePackageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/packages`, JSON.stringify(params))
+            return await resp.json() as HirePackageWire
         }
 
         /**
@@ -2169,6 +2444,19 @@ export namespace facilities {
         }
 
         /**
+         * The catalogue: every package the caller may see; managers also see the switched-off ones.
+         */
+        public async hirePackages(): Promise<{
+    packages: HirePackageWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/hire/packages`)
+            return await resp.json() as {
+    packages: HirePackageWire[]
+}
+        }
+
+        /**
          * One quote the caller manages; anything else (another academy, another scope, an id that never was) is `not_found`.
          */
         public async hireQuote(quoteId: string): Promise<HireQuoteWire> {
@@ -2375,6 +2663,18 @@ export namespace facilities {
         }
 
         /**
+         * Send the hirer a pay link for a sent package quote: the space is held (once) by a pending booking, commerce issues the
+         * quote's one guest invoice (its total must equal the quote's `dueNowMinor`, or nothing is created) and mints a FRESH link
+         * on every call (the token is the credential: never stored, so it is never replayed from the idempotency store). A
+         * quote anyone under 18 takes part in needs a second manager's approval first.
+         */
+        public async sendPackagePayLink(quoteId: string, params: SendPackagePayLinkRequest): Promise<PackagePayLinkWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/pay-link`, JSON.stringify(params))
+            return await resp.json() as PackagePayLinkWire
+        }
+
+        /**
          * The academy switch for app booking and the billing currency. `facilities.manage`.
          */
         public async setFacilitySettings(params: {
@@ -2411,6 +2711,15 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/extras/${encodeURIComponent(extraId)}/active`, JSON.stringify(params))
             return await resp.json() as HireExtraWire
+        }
+
+        /**
+         * Switch a package on or off (off: no new quote is made from it; quotes already made stand).
+         */
+        public async setHirePackageActive(packageId: string, params: SwitchHirePackageRequest): Promise<HirePackageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/packages/${encodeURIComponent(packageId)}/active`, JSON.stringify(params))
+            return await resp.json() as HirePackageWire
         }
 
         /**
@@ -2600,6 +2909,16 @@ export namespace facilities {
         }
 
         /**
+         * Change a package. Quotes already made keep the price they were made with (a quote is a document; it records the
+         * package version it was priced on); the change applies to the next quote.
+         */
+        public async updateHirePackage(packageId: string, params: UpdateHirePackageRequest): Promise<HirePackageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/packages/${encodeURIComponent(packageId)}`, JSON.stringify(params))
+            return await resp.json() as HirePackageWire
+        }
+
+        /**
          * `PUT /facilities/venues/:venueId/camera-plan/cameras/:cameraId`: move, turn or change a planned camera
          * (`facilities.manage` at the venue). A stale version is aborted.
          */
@@ -2716,6 +3035,16 @@ export namespace facilities {
             return await resp.json() as {
     venues: VenueSummaryWire[]
 }
+        }
+
+        /**
+         * Take a package quote's pay link back: commerce voids the UNPAID invoice (a paid one is refused: refund it instead),
+         * the held space is let go, and the sale is withdrawn for good (replace the quote to sell again).
+         */
+        public async withdrawPackagePayLink(quoteId: string, params: WithdrawPackagePayLinkRequest): Promise<PackageSaleResultWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/pay-link/withdraw`, JSON.stringify(params))
+            return await resp.json() as PackageSaleResultWire
         }
 
         /**

@@ -149,6 +149,7 @@ export type AuditTargetType =
   | "venue_plan"
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
+  | "hire_package"
   | "hire_quote"
   // Camera planning on a venue's plan (LV13): a planned camera, places and numbers only, nothing that records
   | "planned_camera"
@@ -351,6 +352,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   venue: "Venue",
   venue_plan: "Venue plan",
   hire_extra: "Hire extra",
+  hire_package: "Event or party package",
   hire_quote: "Hire quote",
   planned_camera: "Planned camera",
   lineup: "Lineup",
@@ -1691,6 +1693,57 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "hire.quote_replaced": a(
     "Hire quote replaced by a new version",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  // Events and parties packages (ACA-1498; behind `facilities.eventPackages` and the `payments` gate): ids, words and
+  // minor units only, never a hirer's detail or a package's name. A package quote anyone under 18 takes part in is
+  // approved by a second manager; the pay link's invoice is commerce's (one per quote).
+  "hire.package_created": a(
+    "Event or party package added",
+    "facilities",
+    "hire_package",
+    "create",
+    "financial",
+  ),
+  "hire.package_updated": a(
+    "Event or party package changed",
+    "facilities",
+    "hire_package",
+    "update",
+    "financial",
+  ),
+  "hire.package_switched": a(
+    "Event or party package switched on or off",
+    "facilities",
+    "hire_package",
+    "update",
+  ),
+  "hire.package_quote_approved": a(
+    "Package quote approved by a second manager",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.package_pay_link_sent": a(
+    "Package quote pay link sent",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.package_pay_link_withdrawn": a(
+    "Package quote pay link withdrawn",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.package_paid": a(
+    "Package quote paid through its pay link",
     "facilities",
     "hire_quote",
     "transition",

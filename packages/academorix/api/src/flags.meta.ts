@@ -381,6 +381,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "ACA-1495: off until the owner launches use and money by space and the off-peak price suggestions (money)",
     removal: "docs/security/threat-model-space-money-aca-1495.md",
   },
+  "facilities.eventPackages": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1498: off until the owner launches events and parties packages (money, a hirer's contact details, a guest pay link)",
+    removal: "docs/security/threat-model-event-packages-aca-1498.md",
+  },
   "facilities.hireDeposits": {
     owner: "billing",
     permanent: true,

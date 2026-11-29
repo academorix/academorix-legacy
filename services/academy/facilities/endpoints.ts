@@ -55,6 +55,7 @@ import { idempotencyStore } from "./cache";
 import {
   BlockRow,
   BookingRow,
+  HirePackageSaleRow,
   ProfileRow,
   type Block,
   type Booking,
@@ -1419,6 +1420,18 @@ async function cancelBooking(
     if (!booking) throw coded.notFound("facilities_booking_not_found", "booking not found");
     const c = await loadCtx(em, a, booking.startsAt, booking.endsAt);
     mayCancel(booking, c);
+    // A space held for a package quote's pay link (ACA-1498) goes when the link is withdrawn, never by hand: a hand
+    // cancel would leave the hirer a live link for a space that is no longer held.
+    const sale = await em.findOne(HirePackageSaleRow, { bookingId });
+    if (
+      sale &&
+      booking.status !== "cancelled" &&
+      (sale.state === "awaiting_payment" || sale.state === "quoted")
+    )
+      throw coded.failedPrecondition(
+        "facilities_booking_held_by_pay_link",
+        "this space is held for a quote's pay link: withdraw the pay link from the quote instead",
+      );
     const cancelled = cancelRow(booking, reason);
     await em.flush();
     return { b: booking, changed: cancelled, view: bookingView(c, booking, a) };

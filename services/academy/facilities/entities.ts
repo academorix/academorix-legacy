@@ -353,6 +353,74 @@ export const PriceSuggestionRow = defineEntity({
   },
 });
 
+/** An extra a package's price includes, with its count. */
+export interface PackageIncludedRecord {
+  extraId: string;
+  count: number;
+}
+
+/**
+ * Events and parties packages (ACA-1498, LV12; flag `facilities.eventPackages` on top of `facilities.hireIncome`, and the
+ * `payments` money gate): a packaged event or party: spaces of one branch, a set length, a VAT-included price in integer
+ * minor units, the extras included, the most guests, an optional own deposit. No personal data.
+ */
+export const HirePackageRow = defineEntity({
+  name: "HirePackageRow",
+  tableName: "hire_packages",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("hirePackage"),
+    ...scopedColumns(),
+    name: p.text(),
+    kind: p.text(),
+    durationMinutes: p.integer(),
+    priceMinor: p.integer(),
+    currency: p.text(),
+    maxGuests: p.integer(),
+    depositMinor: p.integer().nullable(),
+    /** Resource public ids of the spaces it can be held in. */
+    spaceIds: p.json<string[]>(),
+    included: p.json<PackageIncludedRecord[]>(),
+    active: p.boolean(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    updatedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * The sale of one hire quote made from a package (ACA-1498): the package and the version it was priced on, the guests,
+ * the academy's approval (a second manager, anyone under 18 taking part), the space held while a pay link is out, the
+ * commerce guest invoice behind the link and the payment. Ids, counts and minor units only.
+ */
+export const HirePackageSaleRow = defineEntity({
+  name: "HirePackageSaleRow",
+  tableName: "hire_package_sales",
+  filters: scopedFilters(),
+  properties: {
+    quoteId: publicIdPk("hireQuote").fieldName("quote_id"),
+    ...scopedColumns(),
+    packageId: publicIdRef("hirePackage"),
+    packageVersion: p.integer(),
+    guests: p.integer(),
+    state: p.text(),
+    quoteCreatedBy: publicIdRef("user"),
+    approvedBy: publicIdRef("user").nullable(),
+    approvedAt: ts().nullable(),
+    bookingId: publicIdRef("facilityBooking").nullable(),
+    invoiceId: publicIdRef("invoice").nullable(),
+    linkCount: p.integer(),
+    linkIssuedAt: ts().nullable(),
+    paidAt: ts().nullable(),
+    paidMinor: p.integer().nullable(),
+    version: p.integer(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 // The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
 export const ENTITIES = [
@@ -368,6 +436,8 @@ export const ENTITIES = [
   HireExtraRow,
   HireQuoteRow,
   PriceSuggestionRow,
+  HirePackageRow,
+  HirePackageSaleRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -381,3 +451,5 @@ export type HireTermsRecord = InferEntity<typeof HireTermsRow>;
 export type HireExtraRecord = InferEntity<typeof HireExtraRow>;
 export type HireQuoteRecord = InferEntity<typeof HireQuoteRow>;
 export type PriceSuggestionRecord = InferEntity<typeof PriceSuggestionRow>;
+export type HirePackageRecord = InferEntity<typeof HirePackageRow>;
+export type HirePackageSaleRecord = InferEntity<typeof HirePackageSaleRow>;

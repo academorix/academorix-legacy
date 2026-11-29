@@ -507,8 +507,17 @@ export const MODULE_SERVER_GATES = {
       "money/commerce/desk-card.ts",
       // Use and money by space and the off-peak price suggestions (ACA-1495): facilities' `moneyGate`.
       "academy/facilities/space-money.ts",
+      // Events and parties packages (ACA-1498): the catalogue, the approval and the pay link (facilities' `moneyGate`).
+      // A package quote through createHireQuote / replaceHireQuote checks the same gate in code (requirePackageQuoteGates).
+      "academy/facilities/hire-packages.ts",
     ],
-    calls: ["paymentsCaller", "deskOrdersCaller"],
+    // requirePackageGates / requirePackageQuoteGates: facilities' events and parties packages (ACA-1498).
+    calls: [
+      "paymentsCaller",
+      "deskOrdersCaller",
+      "requirePackageGates",
+      "requirePackageQuoteGates",
+    ],
     open: commerceShared,
   },
   // Plans, memberships (staff and payer), entitlements and their exceptions, extras, packs, trials,

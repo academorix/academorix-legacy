@@ -81,6 +81,8 @@ export const ID_PREFIX = {
   plannedCamera: "fpc",
   /** Facilities: an off-peak price suggestion for a space; a manager proposes, another approves (ACA-1495). */
   priceSuggestion: "fps",
+  /** Facilities: a packaged event or party (spaces, a set length, extras included), sold by a hire quote (ACA-1498). */
+  hirePackage: "fhp",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",

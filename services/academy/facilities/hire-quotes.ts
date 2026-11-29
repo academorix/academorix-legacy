@@ -5,6 +5,10 @@ import {
   formatQuoteNumber,
   hireQuoteLines,
   hireRoute,
+  isHireEnding,
+  packageDeposit,
+  packageEnd,
+  packageQuoteLines,
   providerAmountProblem,
   providerStepMinor,
   parseIsoDateTime,
@@ -32,9 +36,20 @@ import {
   HireExtraRow,
   HireQuoteRow,
   HireTermsRow,
+  type HirePackageSaleRecord,
   type HireQuoteLineRecord,
   type HireQuoteRecord,
 } from "./entities";
+import { moneyGate } from "./gate";
+import {
+  extraOf,
+  insertSale,
+  packageForQuote,
+  payLinkOpenRefusal,
+  requirePackagesOn,
+  saleLocksQuote,
+  salesFor,
+} from "./hire-packages";
 import {
   checkQuoteAmounts,
   checkQuoteInput,
@@ -138,6 +153,44 @@ interface Priced {
   scopePath: string;
   /** `hireRoute`: where the request goes. */
   route: string;
+  /** A quote made from an events and parties package (ACA-1498): what its sale row records. */
+  sale?: { packageId: string; packageVersion: number; guests: number };
+}
+
+/** The extras chosen for a hire or added to a package: active and offered on this space (empty list = every space). */
+async function pickExtras(
+  em: EntityManager,
+  input: HireQuoteInput,
+  space: Resource,
+): Promise<{ extra: HireExtra; count: number }[]> {
+  const chosen = Array.isArray(input.extras) ? input.extras : [];
+  if (chosen.length > QUOTE_EXTRAS_MAX)
+    throw coded.invalidArgument(
+      "facilities_hire_quote_extra_unavailable",
+      `a hire can carry ${QUOTE_EXTRAS_MAX} extras at most`,
+    );
+  const ids = chosen.map((x) => x?.extraId);
+  if (new Set(ids).size !== ids.length)
+    throw coded.invalidArgument(
+      "facilities_hire_quote_extra_unavailable",
+      "each extra can be added once: raise its count instead",
+    );
+  const catalogue = chosen.length ? await em.find(HireExtraRow, { active: true }) : [];
+  return chosen.map((x) => {
+    const row = catalogue.find((e) => e.id === x?.extraId);
+    const count = x?.count ?? 1;
+    if (!row || (row.spaceIds.length > 0 && !row.spaceIds.includes(space.id)))
+      throw coded.invalidArgument(
+        "facilities_hire_quote_extra_unavailable",
+        "an extra you chose is not offered on this space: choose from the extras switched on for it",
+      );
+    if (!Number.isInteger(count) || count < 1 || count > 100)
+      throw coded.invalidArgument(
+        "facilities_hire_quote_extra_unavailable",
+        "an extra's count is a whole number from 1 to 100",
+      );
+    return { extra: extraOf(row), count };
+  });
 }
 
 /** The hire's own parts, read against the stored terms, the space's price and the extras on offer. */
@@ -200,41 +253,7 @@ async function priceHire(
   if (problem) throw coded.invalidArgument("facilities_hire_quote_window_invalid", problem);
 
   // The extras chosen: active and offered on this space (an empty list of spaces = every space for hire).
-  const chosen = Array.isArray(input.extras) ? input.extras : [];
-  if (chosen.length > QUOTE_EXTRAS_MAX)
-    throw coded.invalidArgument(
-      "facilities_hire_quote_extra_unavailable",
-      `a hire can carry ${QUOTE_EXTRAS_MAX} extras at most`,
-    );
-  const ids = chosen.map((x) => x?.extraId);
-  if (new Set(ids).size !== ids.length)
-    throw coded.invalidArgument(
-      "facilities_hire_quote_extra_unavailable",
-      "each extra can be added once: raise its count instead",
-    );
-  const catalogue = chosen.length ? await em.find(HireExtraRow, { active: true }) : [];
-  const picked = chosen.map((x) => {
-    const row = catalogue.find((e) => e.id === x?.extraId);
-    const count = x?.count ?? 1;
-    if (!row || (row.spaceIds.length > 0 && !row.spaceIds.includes(space.id)))
-      throw coded.invalidArgument(
-        "facilities_hire_quote_extra_unavailable",
-        "an extra you chose is not offered on this space: choose from the extras switched on for it",
-      );
-    if (!Number.isInteger(count) || count < 1 || count > 100)
-      throw coded.invalidArgument(
-        "facilities_hire_quote_extra_unavailable",
-        "an extra's count is a whole number from 1 to 100",
-      );
-    const extra: HireExtra = {
-      id: row.id,
-      name: row.name,
-      kind: row.kind as HireExtra["kind"],
-      priceMinor: row.priceMinor,
-      unit: row.unit as HireExtra["unit"],
-    };
-    return { extra, count };
-  });
+  const picked = await pickExtras(em, input, space);
 
   // The space's price (inherited from its venue when it has none of its own), the academy's zone and the deposit switch.
   const ctx = await loadCtx(em, a, startsAt, endsAt);
@@ -295,6 +314,169 @@ async function priceHire(
       hirerIsAdult: true,
       minorsTakePart: c.minorsTakePart,
     }),
+  };
+}
+
+/**
+ * A hire made from an events and parties package (ACA-1498): the space is one of the package's, the window starts when
+ * asked and lasts the package's length (checked against the space's hire terms like any hire), the price is the stored
+ * package's (VAT included) with the extras it includes at 0 and `extras` as add-ons at the catalogue's price. Nothing in
+ * the request sets an amount. The deposit is the package's own or the space's, on the hire's rule.
+ */
+async function pricePackage(
+  em: EntityManager,
+  a: AuthData & { tenantID: string },
+  all: Resource[],
+  input: HireQuoteInput,
+  c: CheckedQuoteInput,
+  now: Date,
+): Promise<Priced> {
+  if (typeof input.spaceId !== "string" || !input.spaceId)
+    throw coded.invalidArgument(
+      "facilities_hire_quote_space_invalid",
+      "choose the space the package is held in",
+    );
+  const space = spaceOr404(all, a, input.spaceId);
+  requirePermission(a, "facilities.manage", space.scopePath);
+  const pkg = await packageForQuote(em, a, input.packageId);
+  if (!pkg.spaceIds.includes(space.id))
+    throw coded.invalidArgument(
+      "facilities_package_space_invalid",
+      "this package is not held in that space: choose one of its spaces",
+    );
+  const guests = input.guests;
+  if (
+    typeof guests !== "number" ||
+    !Number.isInteger(guests) ||
+    guests < 1 ||
+    guests > pkg.maxGuests
+  )
+    throw coded.invalidArgument(
+      "facilities_package_guests_invalid",
+      `say how many guests: a whole number from 1 to ${pkg.maxGuests}`,
+    );
+  let start: string;
+  try {
+    start = parseIsoDateTime(input.start, "start");
+  } catch {
+    throw coded.invalidArgument(
+      "facilities_hire_quote_window_invalid",
+      "give the start as an ISO date-time like 2026-12-01T18:00:00Z",
+    );
+  }
+  const startsAt = new Date(start);
+  const endsAt = new Date(packageEnd(startsAt.toISOString(), pkg.durationMinutes));
+  if (input.end !== undefined && input.end !== null && input.end !== "") {
+    let end: string;
+    try {
+      end = parseIsoDateTime(input.end, "end");
+    } catch {
+      throw coded.invalidArgument(
+        "facilities_hire_quote_window_invalid",
+        "give the end as an ISO date-time, or leave it out",
+      );
+    }
+    if (new Date(end).getTime() !== endsAt.getTime())
+      throw coded.invalidArgument(
+        "facilities_hire_quote_window_invalid",
+        `this package lasts ${pkg.durationMinutes} minutes: leave the end out or send exactly that`,
+      );
+  }
+  const terms = await em.findOne(HireTermsRow, { resourceId: space.id });
+  if (!terms || !isHireEnding(terms.ending))
+    throw coded.failedPrecondition(
+      "facilities_hire_quote_space_not_for_hire",
+      "this space is not for hire: set its hire terms first",
+    );
+  const problem = windowProblem(
+    {
+      ending: terms.ending,
+      minMinutes: terms.minMinutes,
+      ...(terms.maxMinutes == null ? {} : { maxMinutes: terms.maxMinutes }),
+      leadMinHours: terms.leadMinHours,
+      leadMaxDays: terms.leadMaxDays,
+    },
+    now.toISOString(),
+    startsAt.toISOString(),
+    endsAt.toISOString(),
+  );
+  if (problem) throw coded.invalidArgument("facilities_hire_quote_window_invalid", problem);
+  const addOns = await pickExtras(em, input, space);
+  // The extras the package includes: still switched on and offered on this space, or the package needs updating.
+  const includedRows = pkg.included.length
+    ? await em.find(HireExtraRow, { id: { $in: pkg.included.map((x) => x.extraId) } })
+    : [];
+  const included = pkg.included.map((x) => {
+    const row = includedRows.find((r) => r.id === x.extraId);
+    if (!row || !row.active || (row.spaceIds.length > 0 && !row.spaceIds.includes(space.id)))
+      throw coded.failedPrecondition(
+        "facilities_package_extra_invalid",
+        "an extra this package includes is no longer offered on this space: update the package",
+      );
+    return { extra: extraOf(row), count: x.count };
+  });
+  const ctx = await loadCtx(em, a, startsAt, endsAt);
+  const pricing = effectivePricing(space.id, ctx.resources, ctx.profiles).pricing;
+  let lines: HireQuoteLineRecord[];
+  try {
+    lines = packageQuoteLines({
+      packageId: pkg.id,
+      priceMinor: pkg.priceMinor,
+      durationMinutes: pkg.durationMinutes,
+      currency: pkg.currency,
+      included,
+      addOns,
+    }).map((l: HireQuoteLine) => ({ ...l }));
+  } catch (e) {
+    throw coded.invalidArgument(
+      "facilities_hire_quote_lines_invalid",
+      e instanceof Error ? e.message : "this package can't be quoted as it stands",
+    );
+  }
+  const depositMinor = packageDeposit({
+    depositsOn: ctx.depositsOn,
+    minorsTakePart: c.minorsTakePart,
+    packageDepositMinor: pkg.depositMinor ?? null,
+    spaceDepositMinor: pricing?.depositMinor,
+  });
+  if (depositMinor > DEPOSIT_MINOR_MAX)
+    throw coded.failedPrecondition(
+      "facilities_hire_quote_invalid",
+      "this deposit is too large to quote: lower it on the package or the space",
+    );
+  const depositProblem = providerAmountProblem(depositMinor, pkg.currency);
+  if (depositProblem)
+    throw coded.failedPrecondition(
+      "facilities_hire_quote_invalid",
+      `this deposit cannot be charged as set: ${depositProblem}`,
+    );
+  const vat = await academyVat(a, space.scopePath, now);
+  const rounding = await academyTaxRounding(a);
+  const totals = quoteTotals({
+    vat: { mode: "included", rateBps: vat.rateBps },
+    currency: pkg.currency,
+    lines,
+    depositMinor,
+    payToConfirmBps: c.payToConfirmBps,
+    rounding,
+  });
+  checkQuoteAmounts(lines, totals);
+  return {
+    spaceId: space.id,
+    startsAt,
+    endsAt,
+    lines,
+    vatMode: "included",
+    depositMinor,
+    totals,
+    vat,
+    year: calendarYear(now, ctx.timeZone),
+    currency: pkg.currency,
+    scopeId: space.branchScopeId,
+    scopePath: space.scopePath,
+    // a package is sold by quote; anyone under 18 taking part sends it to the academy for approval
+    route: hireRoute({ ending: "quote", hirerIsAdult: true, minorsTakePart: c.minorsTakePart }),
+    sale: { packageId: pkg.id, packageVersion: pkg.version, guests },
   };
 }
 
@@ -362,7 +544,11 @@ const priceQuote = (
   c: CheckedQuoteInput,
   now: Date,
 ) =>
-  c.kind === "hire" ? priceHire(em, a, all, input, c, now) : priceOther(em, a, all, input, c, now);
+  c.kind !== "hire"
+    ? priceOther(em, a, all, input, c, now)
+    : input.packageId != null
+      ? pricePackage(em, a, all, input, c, now)
+      : priceHire(em, a, all, input, c, now);
 
 /** The new draft row (number taken from the academy's counter in this transaction). */
 async function insertDraft(
@@ -371,7 +557,7 @@ async function insertDraft(
   priced: Priced,
   c: CheckedQuoteInput,
   now: Date,
-): Promise<HireQuoteRecord> {
+): Promise<{ row: HireQuoteRecord; sale: HirePackageSaleRecord | null }> {
   // The academy's calendar year in the zone its facilities are priced in (a quote made just after midnight there is the new year's).
   const year = priced.year;
   // The academy now holds a hirer's contact: the daily retention job (hire-contact-retention.ts) visits it. Ids only.
@@ -409,8 +595,19 @@ async function insertDraft(
     createdAt: now,
     updatedAt: now,
   });
+  const sale = priced.sale ? insertSale(em, a, row, priced.sale, now) : null;
   await em.flush();
-  return row;
+  return { row, sale };
+}
+
+/** A package quote also needs the packages flag and the money module (ACA-2235), before anything is read. */
+async function requirePackageQuoteGates(
+  a: AuthData & { tenantID: string },
+  input: HireQuoteInput,
+): Promise<void> {
+  if (input.packageId === undefined || input.packageId === null) return;
+  await requirePackagesOn(a);
+  await moneyGate.requireModule("payments", a.tenantID);
 }
 
 export interface CreateHireQuoteRequest extends HireQuoteInput {
@@ -429,6 +626,7 @@ export const createHireQuote = api(
       const a = tenantCaller();
       await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
+      await requirePackageQuoteGates(a, req);
       const all = await requireQuoteManager(a);
       return idempotent(
         idempotencyStore,
@@ -439,9 +637,9 @@ export const createHireQuote = api(
           const orm = await getOrm();
           const { out, scopePath, total } = await withTenant(orm, a, async (em) => {
             const priced = await priceQuote(em, a, all, req, c, now);
-            const row = await insertDraft(em, a, priced, c, now);
+            const { row, sale } = await insertDraft(em, a, priced, c, now);
             return {
-              out: quoteWire(row, priced.route),
+              out: quoteWire(row, priced.route, sale),
               scopePath: priced.scopePath,
               total: priced.totals.totalMinor,
             };
@@ -476,7 +674,13 @@ async function settleExpired(
   now: Date,
 ): Promise<{ id: string; scopePath: string; from: string; version: number }[]> {
   const changed: { id: string; scopePath: string; from: string; version: number }[] = [];
+  // A package quote with a pay link out stays open for that link (ACA-1498): its own life ends the link, not a read.
+  const sales = await salesFor(
+    em,
+    rows.map((r) => r.id),
+  );
   for (const row of rows) {
+    if (saleLocksQuote(sales.get(row.id))) continue;
     if (
       (row.status === "sent" || row.status === "viewed") &&
       quoteExpired(row.validUntil.toISOString(), now.toISOString())
@@ -546,7 +750,7 @@ export const hireQuotes = api(
         );
       const orm = await getOrm();
       const now = new Date();
-      const { rows, changed } = await withTenant(orm, a, async (em) => {
+      const { rows, sales, changed } = await withTenant(orm, a, async (em) => {
         // An overdue sent or viewed quote may be listed under "sent" a moment before it is settled: look at those too.
         const statuses =
           req.status && ["sent", "viewed", "expired"].includes(req.status)
@@ -581,14 +785,21 @@ export const hireQuotes = api(
         const first = await find();
         const settled = await settleExpired(em, a, first, now);
         const latest = settled.length ? await find() : first;
-        return { rows: latest, changed: settled };
+        const listed = latest
+          .filter((r) => quoteManageable(a, r, root) && (!req.status || r.status === req.status))
+          .slice(0, LIST_LIMIT);
+        return {
+          rows: listed,
+          sales: await salesFor(
+            em,
+            listed.map((r) => r.id),
+          ),
+          changed: settled,
+        };
       });
       await auditExpired(a, changed);
       return {
-        quotes: rows
-          .filter((r) => quoteManageable(a, r, root) && (!req.status || r.status === req.status))
-          .slice(0, LIST_LIMIT)
-          .map((r) => quoteWire(r)),
+        quotes: rows.map((r) => quoteWire(r, undefined, sales.get(r.id) ?? null)),
       };
     }),
 );
@@ -622,7 +833,8 @@ export const hireQuote = api(
         const saved = settled.length
           ? await em.findOneOrFail(HireQuoteRow, { id: req.quoteId }, { refresh: true })
           : row;
-        return { out: quoteWire(saved), changed: settled };
+        const sales = await salesFor(em, [saved.id]);
+        return { out: quoteWire(saved, undefined, sales.get(saved.id) ?? null), changed: settled };
       });
       await auditExpired(a, changed);
       return out;
@@ -677,6 +889,9 @@ export const setHireQuoteStatus = api(
             const row = await em.findOne(HireQuoteRow, { id: req.quoteId });
             if (!row || !quoteManageable(a, row, root)) throw quoteNotFound();
             if (row.version !== req.version) throw quoteStale();
+            // A package quote with a pay link out moves only through its link (paid) or after the link is withdrawn.
+            const sale = (await salesFor(em, [row.id])).get(row.id) ?? null;
+            if (saleLocksQuote(sale)) throw payLinkOpenRefusal();
             const was = row.status as QuoteStatus;
             if (!canMoveQuote(was, to))
               throw coded.failedPrecondition(
@@ -704,7 +919,7 @@ export const setHireQuoteStatus = api(
               { id: req.quoteId },
               { refresh: true },
             );
-            return { out: quoteWire(saved), scopePath: row.scopePath, from: was };
+            return { out: quoteWire(saved, undefined, sale), scopePath: row.scopePath, from: was };
           });
           await recordAudit(a, a.tenantID, {
             action: "hire.quote_status",
@@ -747,6 +962,7 @@ export const replaceHireQuote = api(
       const a = tenantCaller();
       await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
+      await requirePackageQuoteGates(a, req);
       const all = await requireQuoteManager(a);
       const root = await academyRootPath();
       return idempotent(
@@ -760,6 +976,9 @@ export const replaceHireQuote = api(
             const old = await em.findOne(HireQuoteRow, { id: req.quoteId });
             if (!old || !quoteManageable(a, old, root)) throw quoteNotFound();
             if (old.version !== req.version) throw quoteStale();
+            // A package quote with a pay link out is replaced only after the link is withdrawn (one quote, one invoice).
+            if (saleLocksQuote((await salesFor(em, [old.id])).get(old.id)))
+              throw payLinkOpenRefusal();
             if (!canMoveQuote(old.status as QuoteStatus, "replaced"))
               throw coded.failedPrecondition(
                 "facilities_hire_quote_cannot_replace",
@@ -771,7 +990,7 @@ export const replaceHireQuote = api(
                 "a replacement keeps the kind of the quote it replaces: make a new quote instead",
               );
             const priced = await priceQuote(em, a, all, req, c, now);
-            const row = await insertDraft(em, a, priced, c, now);
+            const { row, sale } = await insertDraft(em, a, priced, c, now);
             // Old -> replaced, pointing at the new one, in this same transaction. The UPDATE carries the version and a
             // replaceable status: the loser of a race updates zero rows and the whole transaction (new row, number) rolls back.
             const n = await em.nativeUpdate(
@@ -787,7 +1006,7 @@ export const replaceHireQuote = api(
             );
             if (n === 0) throw quoteStale();
             return {
-              out: quoteWire(row, priced.route),
+              out: quoteWire(row, priced.route, sale),
               was: { id: old.id, status: old.status, scopePath: old.scopePath },
               total: priced.totals.totalMinor,
             };

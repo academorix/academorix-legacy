@@ -116,6 +116,37 @@ const count = async (tenantId: string) =>
     return r!.n;
   });
 
+/** One package and the sale of a quote made from it (ACA-1498): both go with the academy. */
+const seedPackage = (tenantId: string) =>
+  withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const t = fromPublicId("tenant", tenantId);
+    const pkg = fromPublicId("hirePackage", newPublicId("hirePackage"));
+    const scope = fromPublicId("scope", newPublicId("scope"));
+    await em.execute(
+      `INSERT INTO hire_packages (id, tenant_id, scope_id, scope_path, name, kind, duration_minutes, price_minor,
+         currency, max_guests, deposit_minor, space_ids, included, active, version, created_by, updated_by, created_at,
+         updated_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'erasure_test', 'Birthday party', 'party', 120, 150000, 'AED', 20, NULL,
+         '["res_00000000000000000000000000"]'::jsonb, '[]'::jsonb, true, 1, ?::uuid, ?::uuid, now(), now())`,
+      [pkg, t, scope, t, t],
+    );
+    await em.execute(
+      `INSERT INTO hire_package_sales (quote_id, tenant_id, scope_id, scope_path, package_id, package_version, guests,
+         state, quote_created_by, link_count, version, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'erasure_test', ?::uuid, 1, 12, 'quoted', ?::uuid, 0, 1, now(), now())`,
+      [fromPublicId("hireQuote", newPublicId("hireQuote")), t, scope, pkg, t],
+    );
+  });
+
+const packageRows = (tenantId: string) =>
+  withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const [r] = await em.execute<{ packages: number; sales: number }[]>(
+      `SELECT (SELECT count(*)::int FROM hire_packages) AS packages,
+              (SELECT count(*)::int FROM hire_package_sales) AS sales`,
+    );
+    return r ?? { packages: -1, sales: -1 };
+  });
+
 beforeAll(async () => {
   orm = await getOrm();
   await seed(A);
@@ -124,6 +155,8 @@ beforeAll(async () => {
   await seedQuote(B);
   await seedSuggestion(A);
   await seedSuggestion(B);
+  await seedPackage(A);
+  await seedPackage(B);
 });
 
 describe("facilities tenant erasure", () => {
@@ -134,6 +167,7 @@ describe("facilities tenant erasure", () => {
     expect(await quoteRows(A)).toEqual({ quotes: 1, counters: 1 });
     expect(await knownTenant(A)).toBe(1); // the retention list is left alone too
     expect(await suggestionRows(A)).toBe(1);
+    expect(await packageRows(A)).toEqual({ packages: 1, sales: 1 });
   });
 
   it("due erases this academy only, and a redelivery is a no-op", async () => {
@@ -151,5 +185,8 @@ describe("facilities tenant erasure", () => {
     // the price suggestions go with the academy, and only with it
     expect(await suggestionRows(A)).toBe(0);
     expect(await suggestionRows(B)).toBe(1);
+    // the packages and their sales go with the academy, and only with it
+    expect(await packageRows(A)).toEqual({ packages: 0, sales: 0 });
+    expect(await packageRows(B)).toEqual({ packages: 1, sales: 1 });
   });
 });

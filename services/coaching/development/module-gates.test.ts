@@ -314,7 +314,7 @@ describe("development gate performance: the card-suggestion queue stays open, it
   });
 
   it("families never see a draft; another team's coach sees none of these", async () => {
-    for (const who of [w.guardian, w.otherCoach]) {
+    for (const who of [w.guardian, w.otherGuardian, w.otherCoach]) {
       expect((await development.pbSuggestions({}, as(who))).suggestions).toEqual([]);
       expect((await development.wearableSuggestions({}, as(who))).suggestions).toEqual([]);
     }
@@ -326,7 +326,7 @@ describe("development gate performance: the card-suggestion queue stays open, it
         { idempotencyKey: idem(), suggestionId, decision: "approve" },
         as(who),
       );
-    for (const who of [w.guardian, w.otherCoach])
+    for (const who of [w.guardian, w.otherGuardian, w.otherCoach])
       expect({ who: who.displayName, c: await outcomeOf(decide(who)) }).toEqual({
         who: who.displayName,
         c: "development_suggestion_not_found",

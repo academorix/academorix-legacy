@@ -44,7 +44,8 @@
   prefix, application, comment or fingerprint, r5 / r7; verify signatures under the exact listed key only; accept
   only `ssh-ed25519` and `sk-ssh-ed25519@openssh.com`, refuse every other key type, r7), never add a route that
   changes or removes a retire, never put a private key, token or shared secret in the approver file (a change to it is
-  a reviewed commit the CTO approves). A retire only takes proofs away on the guard side (`ledgerView`); keep it that way
+  a reviewed commit the owner and Qossai approve). A retire only takes proofs away on the guard side (`ledgerView`);
+  keep it that way
   (`ci/scripts/migration-retire.test.mjs`). Migrations 4 and 5 never change once applied. `deploy-retire.test.ts` holds
   the rules; runbook `docs/runbooks/ci.md` 8a holds the recovery path.
 - Attestation flags (`ATTESTATIONS`, ACA-2587) are switched on only through `setFlagOverride` with

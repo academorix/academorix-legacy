@@ -104,8 +104,9 @@
   through a provider on the processor register at a confirmed place that the academy recorded
   (`assistant_channel_providers`; a changed provider or place pauses the channel), and a child's data needs the
   academy's switch and the guardian's AI consent. Callers use `policy/residency-api.ts`: `assertAiResidency` (chat
-  turns, `chat.ts`, `run.ts`), `residencyRefusal` (every chat-agent tool call via `TurnDeps.residency`, every MCP
-  message). A new AI entry point, channel adapter or brief calls one of them (a channel passes `{ channel }`); a
+  turns, `chat.ts`, `run.ts`, `match-reports.ts`), `residencyRefusal` (every chat-agent tool call via
+  `TurnDeps.residency`, every MCP message, story captions, `workflows/runner.ts` (skip `residency`),
+  `workflows/term-reports.ts`). A new AI entry point, channel adapter or brief calls one of them (a channel passes `{ channel }`); a
   new channel's provider joins `processors.ts` before its channel can be recorded. The admin's "where AI data goes"
   view and the provider records are behind `ai.policies` (off everywhere); the check itself never is.
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —

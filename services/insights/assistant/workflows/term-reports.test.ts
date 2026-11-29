@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, assistant, config, safety } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
@@ -9,6 +9,7 @@ import { careWorld, giveFamilyConsent, type CareWorld } from "../../../care/safe
 import { fakeAi } from "../../../platform/ai/fake-ai";
 import { AiDraftRow } from "../entities";
 import { getOrm } from "../orm";
+import { residencyReads, resetResidencyCache } from "../policy/residency-api";
 import { runTermReports, termReportsForCoach } from "./term-reports";
 
 /*
@@ -50,6 +51,18 @@ const sources = {
     records: 2,
   }),
 };
+
+/** ACA-2747: the academy's data region reads as unknown (unreadable) for the length of `run`. */
+async function withUnknownRegion<T>(run: () => Promise<T>): Promise<T> {
+  resetResidencyCache();
+  const spy = vi.spyOn(residencyReads, "region").mockResolvedValue("unknown");
+  try {
+    return await run();
+  } finally {
+    spy.mockRestore();
+    resetResidencyCache();
+  }
+}
 
 beforeAll(async () => {
   w = await careWorld("aiterm");
@@ -115,6 +128,25 @@ describe("term report drafts", () => {
     expect(await set(w.headCoach)).toMatchObject({ kind: "term_report", optedIn: true });
     const list = await assistant.assistantWorkflows({ authData: w.headCoach });
     expect(list.workflows.find((x) => x.kind === "term_report")).toMatchObject({ optedIn: true });
+  });
+
+  it("an academy whose data region can't be read: no read, no model call, no draft (ACA-2747)", async () => {
+    await tenantFlag(true);
+    const before = llm.sent().length;
+    let read = 0;
+    const counting = {
+      roster: async () => {
+        read++;
+        return sources.roster();
+      },
+      facts: sources.facts,
+    };
+    const r = await withUnknownRegion(() =>
+      termReportsForCoach(coach(), [w.u10.id], "2026-T1", counting),
+    );
+    expect(r).toMatchObject({ drafted: 0, held: 0, skipped: 1 });
+    expect(read).toBe(0);
+    expect(llm.sent().length).toBe(before);
   });
 
   it("on: one draft per consented athlete, kept for the coach only, with the access-log line", async () => {

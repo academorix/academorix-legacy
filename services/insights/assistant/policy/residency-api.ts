@@ -32,9 +32,11 @@ import {
  * (`aiResidencyVerdict`, residency.ts) and acts on it. Nothing here decides on its own.
  *
  *   assistant code      `assertAiResidency(a, surface)` before a chat turn, a card run, an MCP
- *                       message; `residencyRefusal(a, surface)` before each chat-agent tool call
- *                       (the refusal becomes the tool's error, never a crash); a channel adapter
- *                       or the brief passes `{ channel }` and the record is read here.
+ *                       message, a match report run; `residencyRefusal(a, surface)` before each
+ *                       chat-agent tool call (the refusal becomes the tool's error, never a crash),
+ *                       each story caption, scheduled workflow and term report run (refused = the
+ *                       template caption or a skipped run, no read, no model call); a channel
+ *                       adapter or the brief passes `{ channel }` and the record is read here.
  *   GET    /assistant/ai/data-flow               where this academy's AI data goes (owners /
  *                                                admins: settings.tenant.view or .edit)
  *   POST   /assistant/ai/channel-providers       record the provider a channel passes through
@@ -66,8 +68,15 @@ export interface ResidencyDeps {
 
 type TenantCaller = AuthData & { tenantID: string };
 
-const tenancyRegion = async (a: AuthData): Promise<string> =>
-  (await tenancy.academyDataRegion({ authData: a })).region;
+/**
+ * The live read of the academy's region (tenancy, for the session's tenant). One object so the
+ * Encore tests of the surfaces that can't take `deps` (an endpoint, a cron, a subscriber) can
+ * stand in for it with `vi.spyOn(residencyReads, "region")`; production code never replaces it.
+ */
+export const residencyReads = {
+  region: async (a: AuthData): Promise<string> =>
+    (await tenancy.academyDataRegion({ authData: a })).region,
+};
 
 /** The caller's academy's data region: cached a minute per tenant; unreadable = `unknown`. */
 export async function academyRegion(a: TenantCaller, deps: ResidencyDeps = {}): Promise<string> {
@@ -75,7 +84,7 @@ export async function academyRegion(a: TenantCaller, deps: ResidencyDeps = {}): 
   const hit = regionCache.get(a.tenantID);
   if (hit && Date.now() - hit.at < REGION_TTL_MS) return hit.region;
   try {
-    const region = await tenancyRegion(a);
+    const region = await residencyReads.region(a);
     regionCache.set(a.tenantID, { at: Date.now(), region });
     return region;
   } catch {

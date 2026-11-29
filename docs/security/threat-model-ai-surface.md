@@ -264,9 +264,15 @@ providers in the EU or US, with consent").
     tenant; unreadable is `unknown`) and the records (RLS), and act on the verdict.
 - **Tests:** `residency.test.ts` (every rule, every surface, region unknown refused), `agent/turn.test.ts` (no tool
   call and no approved write when residency refuses), `policy/residency-api.test.ts` (the session's region, refusal
-  paths, tenant isolation of the records).
+  paths, tenant isolation of the records); `match-reports.test.ts`, `stories/stories.test.ts`,
+  `workflows/workflows.test.ts` and `workflows/term-reports.test.ts` (a region that can't be read: no draft, no read,
+  no model call).
 - **Applied today:** every chat turn and its tool calls (`chat-agent.ts`, `agent/turn.ts`), the legacy chat
-  (`chat.ts`), card runs (`run.ts`) and every MCP message (`mcp.ts`).
+  (`chat.ts`), card runs (`run.ts`), every MCP message (`mcp.ts`), match reports (`match-reports.ts`, refused with
+  the stable code), story captions (`stories/generator.ts`, the template caption instead), the scheduled coach brief
+  and family weekly summary (`workflows/runner.ts`, the run skipped as `residency`) and term reports
+  (`workflows/term-reports.ts`, skipped). Every `ai.generate` call in the assistant service with academy data sits
+  behind one of these.
 - **Must apply:** ACA-2717 (channel adapter: `{ channel }` on every inbound and outbound message), ACA-2725 (MCP
   server module), ACA-2735, ACA-2737, ACA-2738, ACA-2739 (each channel; its provider joins the register first),
   ACA-2736 (the morning brief, with its children counts).

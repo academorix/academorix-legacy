@@ -1,6 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, assistant, config } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
@@ -10,6 +10,7 @@ import { fakeAi } from "../../../platform/ai/fake-ai";
 import { AssistantWorkflowOptInRow, AssistantWorkflowRunRow } from "../entities";
 import { onAccountErased } from "../member-erasure";
 import { getOrm } from "../orm";
+import { residencyReads, resetResidencyCache } from "../policy/residency-api";
 import { WORKFLOW_UNAVAILABLE } from "./api";
 import { runWorkflowAt } from "./runner";
 
@@ -40,6 +41,18 @@ const runs = async () =>
   withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
     em.find(AssistantWorkflowRunRow, {}),
   );
+
+/** ACA-2747: the academy's data region reads as unknown (unreadable) for the length of `run`. */
+async function withUnknownRegion<T>(run: () => Promise<T>): Promise<T> {
+  resetResidencyCache();
+  const spy = vi.spyOn(residencyReads, "region").mockResolvedValue("unknown");
+  try {
+    return await run();
+  } finally {
+    spy.mockRestore();
+    resetResidencyCache();
+  }
+}
 
 beforeAll(async () => {
   w = await opsWorld("aiwf");
@@ -123,6 +136,20 @@ describe("scheduled AI workflows", () => {
     const again = await runWorkflowAt("coach_brief", at);
     expect(again).toMatchObject({ sent: 0, skipped: 0, failed: 0 });
     expect((await runs()).filter((r) => r.kind === "coach_brief")).toHaveLength(rows.length);
+  });
+
+  it("an academy whose data region can't be read: each run is skipped as residency, no read, no model call (ACA-2747)", async () => {
+    const day = new Date("2026-11-13T04:00:00Z");
+    const before = llm.sent().length;
+    const r = await withUnknownRegion(() => runWorkflowAt("coach_brief", day));
+    expect(r.sent).toBe(0);
+    expect(r.skipped).toBeGreaterThanOrEqual(1);
+    expect(llm.sent().length).toBe(before);
+    const rows = (await runs()).filter(
+      (x) => x.kind === "coach_brief" && x.periodKey === "2026-11-13",
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(1);
+    expect(rows.every((x) => x.status === "skipped" && x.reason === "residency")).toBe(true);
   });
 
   it("opting out removes the opt-in; member erasure removes opt-ins and runs", async () => {

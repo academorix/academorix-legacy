@@ -15,6 +15,7 @@ import { AssistantWorkflowOptInRow, AssistantWorkflowRunRow } from "../entities"
 import { callerIsMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
 import { aiPermits } from "../permissions";
+import { residencyRefusal } from "../policy/residency-api";
 import {
   eligible,
   hasSomethingToSay,
@@ -153,6 +154,10 @@ export async function runForMember(
     return { status: "skipped", reason };
   };
   try {
+    // ACA-2747: the academy's data region before any read or model call (aiResidencyVerdict).
+    // The region is the academy's, so the check needs no member identity.
+    if (await residencyRefusal(authAs({ tenantID: tenantId, name: SYSTEM }), "workflow"))
+      return await skip("residency");
     const { authData } = await identity.memberAuthData({
       tenantId,
       userId: optIn.userId,

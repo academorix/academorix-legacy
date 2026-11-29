@@ -20,6 +20,7 @@ import { reportInput, staffOf } from "./match-context";
 import { assertNotMinorAthlete, callerIsMinorAthlete, isMinorAthlete } from "./minors";
 import { reportConcernsMinor, reportRetainUntil } from "./match-report-retention";
 import { getOrm } from "./orm";
+import { assertAiResidency } from "./policy/residency-api";
 
 /*
  * Match Day M2 (plan ai-full-scope §16): AI around a match, from competition's event log.
@@ -150,6 +151,8 @@ export const generateMatchReports = api(
       const a = tenantCaller();
       if (!(await flagOn(REPORTS_FLAG))) throw notFound();
       await assertNotMinorAthlete(); // C10 + role rule: medical staff get no AI
+      // ACA-2747: the academy's data region before any read or model call (aiResidencyVerdict).
+      await assertAiResidency(a, "capability");
       const locale = asLocale(req.locale);
       const family = [
         ...new Set((req.familyLocales?.length ? req.familyLocales : [locale]).map(asLocale)),

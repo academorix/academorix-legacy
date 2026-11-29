@@ -93,6 +93,8 @@ export const SKIP_REASONS = [
   "held",
   // The member's AI permissions or the academy's ceiling turned scheduled briefs off (§14).
   "not_permitted",
+  // The academy's data region refuses AI (ACA-2747, residency.ts): unknown, closed or elsewhere.
+  "residency",
 ] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
 

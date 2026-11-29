@@ -210,9 +210,14 @@ export const OPERATOR_STEP_UP = {
   wiredIn: ["step-up.ts", "step-up-passkey.ts"],
 } as const satisfies AccountEventSpec;
 
-/** Pure: the stored key for one change, so a retried hook or two instances tell it once. */
-export function changeDedupe(key: AccountEventKey, dedupe: string): string {
-  return `${key}:${dedupe}`;
+/**
+ * Pure: the stored key for one change of one account, so a retried hook or two instances tell it
+ * once. The account is part of it: a change's own key can be the clock alone (a lockout window, a
+ * try's number in it, a minute), and the same key on another account is that account's own change,
+ * never "told already" (else one account's change would silence every other's in that window).
+ */
+export function changeDedupe(userUuid: string, key: AccountEventKey, dedupe: string): string {
+  return `${userUuid}:${key}:${dedupe}`;
 }
 
 /** An ISO 3166 alpha-2 code, or null (no edge, unknown "XX", Tor "T1", anything else). */

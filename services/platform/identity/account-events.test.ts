@@ -138,9 +138,19 @@ describe("the account-event table", () => {
     expect(trailed.filter((k) => !words.includes(`"${k}":`))).toEqual([]);
   });
 
-  it("keys a change by its event and its own key", () => {
-    expect(changeDedupe("passkey.added", "abc")).toBe("passkey.added:abc");
-    expect(changeDedupe("passkey.added", "abc")).not.toBe(changeDedupe("passkey.removed", "abc"));
+  it("keys a change by its account, its event and its own key", () => {
+    expect(changeDedupe("u-1", "passkey.added", "abc")).toBe("u-1:passkey.added:abc");
+    expect(changeDedupe("u-1", "passkey.added", "abc")).not.toBe(
+      changeDedupe("u-1", "passkey.removed", "abc"),
+    );
+    // A clock-only key (the lockout window, a try in it, a minute) is never shared by two accounts.
+    for (const [key, dedupe] of [
+      ["sign_in.locked", "1964321"],
+      ["sign_in.password_failed", "1964321:1"],
+      ["totp.enabled", "totp-on:29464815"],
+      ["password.changed", "reset:29464815"],
+    ] as const)
+      expect(changeDedupe("u-1", key, dedupe)).not.toBe(changeDedupe("u-2", key, dedupe));
   });
 
   it("reads a country code from the edge, nothing else", () => {

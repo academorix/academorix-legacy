@@ -20,9 +20,10 @@ import { deviceLabel } from "./sign-in-alert";
  * ACA-2772: tell an account change, once. `recordAccountChange` reads the event's row in the one
  * table (account-events.ts) and leaves exactly what the row says:
  *
- *   1. the change is CLAIMED by a hash of (event, its stable key) in `account_changes` (migration
- *      46): a retried Better Auth hook, a retried request or a second instance finds it told and
- *      does nothing more, so the email, the push, the event and the audit lines are each made once;
+ *   1. the change is CLAIMED by a hash of (the account, the event, its stable key) in
+ *      `account_changes` (migration 46): a retried Better Auth hook, a retried request or a second
+ *      instance finds it told and does nothing more, so the email, the push, the event and the audit
+ *      lines are each made once; the same event and key on another account is never told already;
  *   2. the security event (ids and words; the dispatcher's own unless the row names the caller);
  *   3. one audit line in every academy the account is an active member of (an account change is a
  *      change to how each of them is reached), unless the row names the caller;
@@ -121,7 +122,7 @@ export async function recordAccountChange(
   }
   if (!row) return "no_account";
   const account = row;
-  const hash = sha(changeDedupe(input.event, input.dedupe));
+  const hash = sha(changeDedupe(input.userUuid, input.event, input.dedupe));
   try {
     if (!(await claim(hash, input.userUuid, input.event))) return "already_told";
   } catch (e) {

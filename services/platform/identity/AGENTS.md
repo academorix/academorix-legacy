@@ -185,7 +185,7 @@
 
 - **Account changes** (ACA-2772, README "Account changes: one table"): every change to how an account is reached is a
   row in `account-events.ts` and is told ONLY through `recordAccountChange` (account-change.ts): claimed once by a hash
-  of (event, key) in `account_changes`, then the security event, one audit line per active academy, the
+  of (account, event, key) in `account_changes`, then the security event, one audit line per active academy, the
   `account-change` mail (15 languages; the change, time, device label, coarse place, "This wasn't me" → recovery),
   the push and the operator trail, as the row says. A new way to change an account adds a row and calls the
   dispatcher; never send a factor / password mail or write its event by hand. Events and audit lines stay value-free

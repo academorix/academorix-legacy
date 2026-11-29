@@ -946,9 +946,11 @@ Every change to how an account is reached, and every sign-in fact worth telling,
 | `recovery.finished` | yes (`recovery_finished`) | yes | `operator_recovery.used`, in the spend's transaction | `account.recovery_finished` | yes | `backup-codes-plugin.ts` (the factor that spent it) |
 | an operator's step-up | no | no | `step_up.succeeded`, by `step-up.ts` | `step_up.confirmed`, by `step-up.ts` | yes (`operator.step_up`) | `step-up.ts`, `step-up-passkey.ts` (ACA-2769) |
 
-- **Once.** The dispatcher claims each change by a SHA-256 of (event, the change's own key) in
-  `account_changes` (migration 46) before anything else: a retried Better Auth hook, a retried
-  request or a second instance finds it told. The mail and the push also carry a key derived from
+- **Once.** The dispatcher claims each change by a SHA-256 of (the account, the event, the change's
+  own key) in `account_changes` (migration 46) before anything else: a retried Better Auth hook, a
+  retried request or a second instance finds it told. The account is in the hash because a change's
+  own key can be the clock alone (the lockout window, a try in it, a minute): the same key on another
+  account is that account's own change and is told. The mail and the push also carry a key derived from
   the claim, so a provider retry is dropped too. Claims are swept after 30 days (the daily sign-in
   residue job) and erased with the account.
 - **The email** (`account-change` template, `@academorix/emails`): the change, the time (UTC, Latin
@@ -974,7 +976,7 @@ Every change to how an account is reached, and every sign-in fact worth telling,
 | Threat | Answer |
 | --- | --- |
 | A stolen session quietly adds a passkey or an authenticator, turns one off, or changes the password to keep access | every such change emails the account's address and pushes its devices, with the device and the place, and "This wasn't me" → recovery; the change is in the academies' audit and, for an operator, the operator trail |
-| An attacker spams changes (or retries a hook) to flood the inbox or the audit | one claim per change key; a wrong password is one line per counted try (5 per 15 minutes per account, the lockout), and the lockout mail one per window |
+| An attacker spams changes (or retries a hook) to flood the inbox or the audit | one claim per account and change key; a wrong password is one line per counted try (5 per 15 minutes per account, the lockout), and the lockout mail one per window |
 | The email leaks something useful (a code, a link that signs in, another address) | the template takes no such prop (pinned), the grep test renders every change in 15 languages, the mailer variant carries no url or code |
 | The answer's timing says whether an address has an account (wrong password) | the wrong try is told without being waited for (`raceToFloor(…, 0)`); the lockout keeps its 700 ms floor |
 | A trail row is forged about another operator | `recordOperatorAccountChange` writes only a fixed word list about the roster operator named by identity, never free text; internal only |

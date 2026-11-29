@@ -154,6 +154,29 @@ describe("every account event is told once: the email, the security event, the a
     });
 });
 
+describe("a claim is one account's: the same event and key on two accounts are both told", () => {
+  for (const key of ACCOUNT_EVENT_KEYS)
+    it(`${key} on two accounts with the same key tells each`, async () => {
+      const spec = accountEvent(key);
+      const slug = key.replace(/[._]/g, "-");
+      const a = await account(`acct-pair-a-${slug}`);
+      const b = await account(`acct-pair-b-${slug}`);
+      expect(await recordAccountChange(inputFor(key, a))).toBe("told");
+      expect(await recordAccountChange(inputFor(key, b))).toBe("told");
+      expect(await claimsOf(a.uuid, key)).toHaveLength(1);
+      expect(await claimsOf(b.uuid, key)).toHaveLength(1);
+      const to = sent.map((m) => m.to);
+      expect(to.filter((t) => t === a.email)).toHaveLength(spec.email === null ? 0 : 1);
+      expect(to.filter((t) => t === b.email)).toHaveLength(spec.email === null ? 0 : 1);
+      for (const x of [a, b]) {
+        const events = (await eventsOf(x.userId, spec.security)).filter(
+          (e) => e.details.event === key,
+        );
+        expect(events).toHaveLength(spec.by.security === "dispatcher" ? 1 : 0);
+      }
+    });
+});
+
 describe("the account-change email", () => {
   it("names the change, the time, the device and the place, with This wasn't me → recovery", async () => {
     const a = await account("acct-mail");
@@ -279,6 +302,27 @@ describe("the wiring", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]?.subject).toMatch(/sign-in|attempt|paused/i);
     expect(await eventsOf(a.userId, "sign_in.locked")).toHaveLength(1);
+  });
+
+  it("two accounts locked in the same window are each told", async () => {
+    const a = await account("acct-locked-pair-a");
+    const b = await account("acct-locked-pair-b");
+    const now = Date.now();
+    await sendLockoutEmail(a.email, now);
+    await sendLockoutEmail(b.email, now);
+    expect(sent.map((m) => m.to).sort()).toEqual([a.email, b.email].sort());
+    expect(await eventsOf(a.userId, "sign_in.locked")).toHaveLength(1);
+    expect(await eventsOf(b.userId, "sign_in.locked")).toHaveLength(1);
+  });
+
+  it("the same wrong try on two accounts in one window is a line for each", async () => {
+    const a = await account("acct-wrong-pair-a");
+    const b = await account("acct-wrong-pair-b");
+    const now = Date.now();
+    await noteWrongPassword(a.email, 1, now);
+    await noteWrongPassword(b.email, 1, now);
+    expect(await until(() => eventsOf(a.userId, "sign_in.password_failed"), 1)).toHaveLength(1);
+    expect(await until(() => eventsOf(b.userId, "sign_in.password_failed"), 1)).toHaveLength(1);
   });
 
   it("a new country: the first is silent, a new one is told once, a known one never", async () => {

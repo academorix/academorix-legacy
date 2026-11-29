@@ -2,8 +2,9 @@
 -- account-events.ts). Numbered 46: 42 is left to the self-serve member recovery (ACA-2768).
 --
 -- 1. account_changes: one row per account change already told (security event, audit rows, the
---    email, the push, the operator trail), keyed by a SHA-256 of the event and the change's own
---    stable key, so a retried hook, a retried request or two instances never tell one change twice.
+--    email, the push, the operator trail), keyed by a SHA-256 of the account, the event and the
+--    change's own stable key, so a retried hook, a retried request or two instances never tell one
+--    change twice, and one account's change never stands for another's.
 --    The user id, the event word and the hash only. Swept after 30 days by the daily sign-in residue
 --    job (sign-in-residue.ts) and deleted with the account by the erase.
 -- 2. known_countries: the countries an account has signed in from, for the "new country" alert, as

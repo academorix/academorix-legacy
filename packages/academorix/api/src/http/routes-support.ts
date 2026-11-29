@@ -677,6 +677,24 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  // "Reset second step" (ACA-2707 wave 0): a second operator decides a roster holder's ask.
+  operatorFactorResets: {
+    service: "support",
+    endpoint: "GET /support/operator/factor-resets",
+    impl: (c) => async () => wire((await c.enc.support.operatorFactorResets()).requests),
+  },
+  decideOperatorFactorReset: {
+    service: "support",
+    endpoint: "PUT /support/operator/factor-resets/:id/decision",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.decideOperatorFactorReset(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          decision: i.decision,
+          reason: i.reason,
+        }),
+      ),
+  },
   // Operator recovery (ACA-2707): `platform_config` decides another operator's request.
   operatorRecoveryRequests: {
     service: "support",

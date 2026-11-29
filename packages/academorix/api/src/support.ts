@@ -17,6 +17,8 @@
  */
 import type { AcademyPlanId, CatalogueCurrency, DataRegionId, Iso } from "@academorix/domain";
 
+import type { OperatorFactorReset } from "./operator-recovery";
+
 export type SupportGrantScope = "account" | "academy";
 export type SupportGrantStatus = "active" | "revoked" | "expired";
 /**
@@ -1776,15 +1778,16 @@ export interface SupportApi {
     reason: string;
   }): Promise<{ removed: boolean }>;
   /**
-   * Roster `roster`: clears another roster member's two-step and passkeys (never your own, never
-   * a non-operator: `not_found`), ends their sessions and emails them. A reason (10–500) lands in
-   * the operator trail.
+   * Roster `roster`: ASKS to clear another roster member's second step (never your own, never a
+   * non-operator: `not_found`). Nothing is cleared until ANOTHER operator holding `roster` or
+   * `platform_config` approves it (`decideOperatorFactorReset`); asking again returns the pending
+   * request. A reason (10–500) lands in the operator trail.
    */
   resetOperatorFactor(input: {
     idempotencyKey: string;
     userId: string;
     reason: string;
-  }): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }>;
+  }): Promise<OperatorFactorReset>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
   /**

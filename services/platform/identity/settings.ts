@@ -1299,4 +1299,30 @@ export default defineSettings("identity", {
     },
     surfaces: ["console"],
   },
+  // ACA-2707 wave 0: how long an operator recovery request waits before another operator may
+  // approve it. Can only lengthen the wait: 24 hours is the default AND the floor (a stored value
+  // under it, or one that can't be read, counts as 24; operator-recovery-rule.ts
+  // `recoveryWaitHours`, whose RECOVERY_WAIT_HOURS_MIN / _MAX these two numbers equal).
+  "identity.operatorRecovery.waitHours": {
+    type: "integer",
+    default: 24,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 24 && Number(v) <= 168
+        ? null
+        : "Choose a whole number of hours from 24 to 168",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.operatorRecovery.waitHours",
+      description: "setting.identity.operatorRecovery.waitHours.description",
+    },
+    keywords: ["operator", "recovery", "second factor", "wait", "lockout", "security"],
+    page: "platform",
+    group: "security",
+    order: 4,
+    ui: { control: "number", min: 24, max: 168, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
 });

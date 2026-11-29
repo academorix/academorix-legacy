@@ -25,7 +25,7 @@ const COPY: Record<
     }),
     approved: (when) => ({
       subject: "Your Ops recovery was approved",
-      body: `Another operator approved your recovery. Sign in to Ops again with the email link and set up a new passkey or authenticator app before ${when}. You'll get new backup codes. If this wasn't you, tell the Ops team now.`,
+      body: `Another operator approved your recovery. Your old passkeys, authenticator app and backup codes were removed and you were signed out everywhere. Sign in to Ops again with the email link and set up a new passkey or authenticator app before ${when}. You'll get new backup codes. If this wasn't you, tell the Ops team now.`,
     }),
     declined: () => ({
       subject: "Your Ops recovery was declined",
@@ -39,7 +39,7 @@ const COPY: Record<
     }),
     approved: (when) => ({
       subject: "تمت الموافقة على استعادة الوصول إلى Ops",
-      body: `وافق مشغّل آخر على طلب الاستعادة. سجّل الدخول إلى Ops مجددًا برابط البريد وأعدّ مفتاح مرور أو تطبيق مصادقة جديدًا قبل ${when}. ستحصل على رموز احتياطية جديدة. إن لم تكن أنت، فأبلغ فريق Ops الآن.`,
+      body: `وافق مشغّل آخر على طلب الاستعادة. أُزيلت مفاتيح المرور وتطبيق المصادقة والرموز الاحتياطية القديمة، وسُجّل خروجك من كل الأجهزة. سجّل الدخول إلى Ops مجددًا برابط البريد وأعدّ مفتاح مرور أو تطبيق مصادقة جديدًا قبل ${when}. ستحصل على رموز احتياطية جديدة. إن لم تكن أنت، فأبلغ فريق Ops الآن.`,
     }),
     declined: () => ({
       subject: "رُفض طلب استعادة الوصول إلى Ops",

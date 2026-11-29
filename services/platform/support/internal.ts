@@ -320,14 +320,18 @@ export const operatorSignInGate = { read: readOperatorSignInFlag };
 export const operatorSignInOn = (): Promise<boolean> => operatorSignInGate.read();
 
 /**
- * Put an operator back in "invited, not yet enrolled" (after a roster holder reset their
- * factors): they may enrol a new factor for 7 days. False when they are not on the roster.
+ * Put an operator back in "invited, not yet enrolled" after a second operator approved clearing
+ * their factors (a roster reset: 7 days; an operator recovery: until the approval's usable window
+ * ends): they may enrol a new factor until `until`. False when they are not on the roster.
  */
-export async function reopenEnrolment(userId: string, now = new Date()): Promise<boolean> {
+export async function reopenEnrolment(
+  userId: string,
+  until = new Date(Date.now() + OPERATOR_ENROL_WINDOW_MS),
+): Promise<boolean> {
   return withGlobal(await getOrm(), async (em) => {
     const row = await em.findOne(OperatorRosterRow, { userId: userId as never });
     if (!row) return false;
-    row.enrolUntil = new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS);
+    row.enrolUntil = until;
     await em.flush();
     return true;
   });

@@ -44,6 +44,15 @@ export const SECURITY_ACTIONS = [
   "operator_recovery.refused",
   "operator_recovery.used",
   "operator_recovery.lapsed",
+  // ACA-2707 wave 0: the requester withdrew a pending request; "Reset second step" on the roster
+  // (asked by one roster operator, approved or declined by another, withdrawn, refused, lapsed).
+  "operator_recovery.cancelled",
+  "operator_factor_reset.requested",
+  "operator_factor_reset.approved",
+  "operator_factor_reset.declined",
+  "operator_factor_reset.cancelled",
+  "operator_factor_reset.refused",
+  "operator_factor_reset.lapsed",
   "sso.connection.saved",
   "sso.connection.tested",
   "sso.domain.added",

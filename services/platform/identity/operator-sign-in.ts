@@ -545,7 +545,10 @@ export function enrolmentDecision(a: {
   /**
    * ACA-2707: this session is the next sign-in after an approved operator recovery (another
    * operator with `platform_config` approved it after the waiting period; operator-recovery.ts).
-   * It may enrol one new factor even though the account has one it can no longer use.
+   * It may enrol one new factor even though the account had one it could not use. The approval
+   * clears the account's factors and the roster window reopens (wave 0), so this also holds when
+   * that window could not be reopened: a passkey-only operator who never proved the passkey is
+   * never left with no way to enrol (the enrolment deadlock).
    */
   recovery?: boolean;
 }): EnrolmentDecision {
@@ -588,7 +591,7 @@ export async function enrolmentDecisionFor(
   const f = await factorsOf(session.userId);
   const hasFactor = f.passkeys > 0 || f.totp;
   const recovery =
-    opts.recovery === true && roster.operator && hasFactor && session.createdAt
+    opts.recovery === true && roster.operator && session.createdAt
       ? (await usableRecoveryFor(session.userId, session.createdAt)) !== null
       : false;
   return enrolmentDecision({
@@ -1022,11 +1025,17 @@ export function operatorSignInPlugin(opts: {
           // phone, deletion) only with the enrolment answer: a session that proved a factor, or an
           // invited operator with no factor yet. The roster is read fresh and an unreadable roster
           // refuses (`enrolmentDecisionFor`). Members are not affected; sign-out stays open.
+          // ACA-2707 wave 0: an approved recovery clears the factors and reopens the window, but
+          // it opens enrolment only (D4): until a new factor is proved, a session of an account
+          // with a usable recovery approval changes nothing on the account.
           matcher: (ctx) => ACCOUNT_CHANGE_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
             // Every session the request names (none: Better Auth answers "no session" itself).
             for (const s of await sessionRows(ctx)) {
-              if ((await enrolmentDecisionFor(s)) === "allow") continue;
+              const recoveryWindow =
+                !isOperatorSessionFactor(s.secondFactor) &&
+                (await usableRecoveryFor(s.userId, s.createdAt)) !== null;
+              if (!recoveryWindow && (await enrolmentDecisionFor(s)) === "allow") continue;
               throw new AuthAPIError("FORBIDDEN", {
                 code: "SECOND_FACTOR_REQUIRED",
                 message: "confirm it's you first: sign in again with your authenticator or passkey",

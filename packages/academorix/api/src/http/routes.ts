@@ -346,6 +346,12 @@ export const HTTP_ROUTES: HttpRoutes = {
     impl: (c) => (input) =>
       wire(c.enc.identity.requestOperatorRecovery({ idempotencyKey: input.idempotencyKey })),
   },
+  cancelMyOperatorRecovery: {
+    service: "identity",
+    endpoint: "POST /identity/me/operator-recovery/cancel",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.cancelMyOperatorRecovery({ idempotencyKey: input.idempotencyKey })),
+  },
   saveMyProfile: {
     service: "identity",
     endpoint: "PATCH /identity/me/profile",

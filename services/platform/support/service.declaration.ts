@@ -240,6 +240,10 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "removeOperatorRoster", file: "./ops-platform" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
       { export: "resetOperatorFactor", file: "./ops-platform" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWithAny()
+      { export: "operatorFactorResets", file: "./operator-factor-reset" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWithAny()
+      { export: "decideOperatorFactorReset", file: "./operator-factor-reset" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
       { export: "operatorTrail", file: "./ops-platform" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()

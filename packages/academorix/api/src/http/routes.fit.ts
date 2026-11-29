@@ -93,6 +93,24 @@ export const ROUTE_FITS = {
     >(true),
   decideOperatorRecovery:
     fits<Serves<Wire<"support", "decideOperatorRecovery">, Out<"decideOperatorRecovery">>>(true),
+  // ACA-2707 wave 0: withdrawing a recovery request and "Reset second step" (two operators).
+  cancelMyOperatorRecovery:
+    fits<Serves<Wire<"identity", "cancelMyOperatorRecovery">, Out<"cancelMyOperatorRecovery">>>(
+      true,
+    ),
+  resetOperatorFactor:
+    fits<Serves<Wire<"support", "resetOperatorFactor">, Out<"resetOperatorFactor">>>(true),
+  operatorFactorResets:
+    fits<
+      Serves<
+        Wire<"support", "operatorFactorResets">["requests"][number],
+        ElementOf<Out<"operatorFactorResets">>
+      >
+    >(true),
+  decideOperatorFactorReset:
+    fits<Serves<Wire<"support", "decideOperatorFactorReset">, Out<"decideOperatorFactorReset">>>(
+      true,
+    ),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
   requestAccountDeletion:
     fits<Fits<Out<"requestAccountDeletion">, Wire<"identity", "requestDeletion">>>(true),

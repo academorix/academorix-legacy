@@ -842,6 +842,61 @@ export namespace support {
         waiting: string[]
     }
 
+    export interface OperatorFactorResetDecisionResult {
+        status: OperatorFactorResetStatus
+        /**
+         * An approval reopened the target's 7-day set-up window. False for a decline or a withdrawal, and
+         * when the roster write failed after identity cleared the factors (ask again and approve to reopen).
+         */
+        enrolmentReopened: boolean
+
+        /**
+         * What an approval cleared (null for a decline or a withdrawal).
+         */
+        reset: {
+            totpRemoved: boolean
+            passkeysRemoved: number
+            backupCodesRemoved: number
+            sessionsEnded: number
+        } | null
+    }
+
+    /**
+     * Spelled out for Encore's parser; the same words as identity's FactorResetStatus.
+     */
+    export type OperatorFactorResetStatus = "pending" | "approved" | "declined" | "cancelled" | "lapsed"
+
+    export interface OperatorFactorResetView {
+        id: string
+        status: OperatorFactorResetStatus
+        targetId: string
+        targetName: string
+        requestedById: string
+        requestedByName: string
+        /**
+         * The asker's reason.
+         */
+        reason: string
+
+        createdAt: string
+        /**
+         * It can be approved until this time (ISO).
+         */
+        expiresAt: string
+
+        decidedAt: string | null
+        /**
+         * Presentation only (the server decides again): this operator may approve / decline it now.
+         */
+        canApprove: boolean
+
+        canDecline: boolean
+        /**
+         * Presentation only: this operator asked for it and may withdraw it now.
+         */
+        canCancel: boolean
+    }
+
     export interface OperatorFeeTotalWire {
         currency: string
         charges: number
@@ -1935,7 +1990,7 @@ export namespace support {
 
     export interface RecoveryRequestView {
         id: string
-        status: "pending" | "approved" | "declined" | "used" | "lapsed"
+        status: "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed"
         requesterId: string
         requesterName: string
         createdAt: string
@@ -2350,6 +2405,7 @@ export namespace support {
             this.createGrant = this.createGrant.bind(this)
             this.createOperatorProposal = this.createOperatorProposal.bind(this)
             this.createTicket = this.createTicket.bind(this)
+            this.decideOperatorFactorReset = this.decideOperatorFactorReset.bind(this)
             this.decideOperatorRecovery = this.decideOperatorRecovery.bind(this)
             this.declareOperatorIncident = this.declareOperatorIncident.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
@@ -2382,6 +2438,7 @@ export namespace support {
             this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorErasureConfirmation = this.operatorErasureConfirmation.bind(this)
+            this.operatorFactorResets = this.operatorFactorResets.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorFoundingPlaces = this.operatorFoundingPlaces.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -2756,6 +2813,33 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketWire
+        }
+
+        /**
+         * `PUT /support/operator/factor-resets/:id/decision` — approve, decline or withdraw one request,
+         * with a reason. A capability first (`not_found` without `roster` or `platform_config`), then the
+         * fresh second factor (`operator_step_up_required`: Ops asks "Confirm it's you" and sends the same
+         * request again); identity refuses the asker approving (single approver) and the target deciding.
+         */
+        public async decideOperatorFactorReset(id: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "decline" | "cancel"
+    reason: string
+}): Promise<OperatorFactorResetDecisionResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/factor-resets/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorFactorResetDecisionResult
         }
 
         /**
@@ -3347,6 +3431,19 @@ export namespace support {
             return await resp.json() as {
     url: string
     expiresAt: string
+}
+        }
+
+        /**
+         * `GET /support/operator/factor-resets` — pending and recent reset requests, newest first.
+         */
+        public async operatorFactorResets(): Promise<{
+    requests: OperatorFactorResetView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/factor-resets`)
+            return await resp.json() as {
+    requests: OperatorFactorResetView[]
 }
         }
 
@@ -4091,21 +4188,20 @@ export namespace support {
         }
 
         /**
-         * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
-         * clears another roster member's two-step and passkeys, with a reason (`ops.reason.*` length). Never
-         * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
-         * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
-         * Identity deletes the factors and ends the target's sessions and tells them by email; the
-         * action is written to the operator trail (target name + reason, never an address or a factor).
+         * "Reset second step" for an operator who lost their second factor (backlog D9; ACA-2707 wave 0):
+         * an operator holding `roster` ASKS, with a reason (`ops.reason.*` length) and a fresh factor of
+         * their own. Nothing is cleared yet: ANOTHER operator holding `roster` or `platform_config` approves
+         * it (operator-factor-reset.ts, `decideOperatorFactorReset`), and only that approval clears the
+         * target's passkeys, authenticator and backup codes, ends their sessions and reopens their
+         * enrolment window. Never for someone off the roster (`not_found`, so a non-operator's account cannot
+         * be probed), never for oneself (`failed_precondition`: ask a colleague). Asking again while one is
+         * pending for that operator returns it. The ask is written to the operator trail (target name +
+         * reason, never an address or a factor) and the possible second operators are emailed.
          */
         public async resetOperatorFactor(userId: string, params: {
     idempotencyKey: string
     reason: string
-}): Promise<{
-    totpRemoved: boolean
-    passkeysRemoved: number
-    sessionsEnded: number
-}> {
+}): Promise<OperatorFactorResetView> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -4118,11 +4214,7 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/roster/${encodeURIComponent(userId)}/reset-factor`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    totpRemoved: boolean
-    passkeysRemoved: number
-    sessionsEnded: number
-}
+            return await resp.json() as OperatorFactorResetView
         }
 
         public async resolveCountryReview(id: string, params: BillingReviewRequest): Promise<{

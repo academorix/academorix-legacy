@@ -259,6 +259,13 @@ export const PLATFORM_ERROR_CODES = [
   "identity_sso_step_up_return_invalid",
   // ACA-2707: the shared code lockout and operator recovery (identity/operator-recovery.ts)
   "identity_factor_codes_locked",
+  // ACA-2707 wave 0: "Reset second step" takes two operators (identity/operator-factor-reset-requests.ts)
+  "identity_factor_reset_not_found",
+  "identity_factor_reset_not_pending",
+  "identity_factor_reset_retry",
+  "identity_factor_reset_self",
+  "identity_factor_reset_single_approver",
+  "identity_factor_reset_stale_factor",
   "identity_operator_recovery_not_available",
   "identity_operator_recovery_not_found",
   "identity_operator_recovery_not_pending",
@@ -459,6 +466,7 @@ export const PLATFORM_ERROR_CODES = [
   "support_operator_factor_required",
   "support_operator_not_found",
   "support_recovery_decision_invalid",
+  "support_factor_reset_decision_invalid",
   "support_owner_not_found",
   "support_reason_is_required",
   "support_reason_must_be_characters",

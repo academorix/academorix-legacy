@@ -54,6 +54,8 @@ export const STEPS = [
     gen: "privacy:field-classes",
     check: "privacy:field-classes:check",
   },
+  // The MCP manifest (ACA-2719) reads the action catalogue and the field classes, so it comes after both.
+  { id: "mcp-manifest", pkg: null, gen: "api:mcp-manifest", check: "api:mcp-manifest:check" },
   { id: "guide-anchors", pkg: null, gen: "guides:gen", check: "guides:check" },
   {
     id: "oversight-spec",

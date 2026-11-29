@@ -1,4 +1,4 @@
-import { classicTable, type ClassicSiteLocale } from "./labels.ts";
+import type { SiteLocale } from "@academorix/domain";
 
 /*
  * What a website form says about its bot check (ACA-1059; ADR 0021 amendment 2026-11-26). The
@@ -26,7 +26,13 @@ export interface BotCheckLabels {
   failed: string;
 }
 
-const CLASSIC_BOT_CHECK_LABELS: Record<ClassicSiteLocale, BotCheckLabels> = {
+/** The languages the bot-check words are written in; every other language reads English. */
+type BotCheckLocale = "en" | "ar" | "ru";
+
+const written = (locale: SiteLocale): locale is BotCheckLocale =>
+  locale === "en" || locale === "ar" || locale === "ru";
+
+const BOT_CHECK_WORDS: Record<BotCheckLocale, BotCheckLabels> = {
   en: {
     notice: {
       "first-party":
@@ -62,4 +68,10 @@ const CLASSIC_BOT_CHECK_LABELS: Record<ClassicSiteLocale, BotCheckLabels> = {
   },
 };
 
-export const BOT_CHECK_LABELS = classicTable(CLASSIC_BOT_CHECK_LABELS);
+/**
+ * The bot-check words in `locale`: the language's own where they are written (English, Arabic,
+ * Russian), else English. The retired classic labels file (lib/labels.ts, ACA-1122) used to give
+ * the same fallback through its `classicTable`.
+ */
+export const botCheckLabels = (locale: SiteLocale): BotCheckLabels =>
+  written(locale) ? BOT_CHECK_WORDS[locale] : BOT_CHECK_WORDS.en;

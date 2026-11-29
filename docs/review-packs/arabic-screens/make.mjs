@@ -15,7 +15,8 @@
  *   desktop   apps/console/src/desktop-strings/{en,ar}.json   (the desktop app's menus)
  *   website   the family pages of the website (/join/[token], /documents/sign/[id], /c/[token], /check,
  *             /check/[number]): their own word tables and the apps/web/public/i18n/ar.json strings they name
- *   sites     apps/sites/lib/labels.ts, v2-labels.ts (the frame of every academy website)
+ *   sites     the `labels` and `v2` areas of services/comms/marketing/seed/site-words.json (the frame
+ *             of every academy website)
  *   routes    apps/console/src/app/router.tsx, apps/mobile/app/** (expo-router), the import graph
  *   since     the Arabic at the newest ancestor of HEAD committed before --since (git), for "new" and "changed"
  *   tracker   <dir>/ar.jsonl of the translation tracker (ACA-2354) when it exists: a row a person
@@ -554,8 +555,8 @@ for (const k of Object.keys(ar).sort()) {
   }
 }
 
-// 3. Words kept in a file's own `en: { … }` / `ar: { … }` tables: the frame of every academy website
-//    (apps/sites) and the family pages of the website (apps/web).
+// 3. Words kept in a file's own `en: { … }` / `ar: { … }` tables: the family pages of the website
+//    (apps/web). The frame of every academy website reads the site word catalogue instead (3b).
 /**
  * Every `ar` table in a TS file, paired with the `en` table before it at the same indent, flattened
  * to `field` / `nested.field` -> text. One-line string values only; a function or a template built
@@ -632,12 +633,58 @@ function pushTables(file, prefix, screens) {
     }
   });
 }
-for (const [name, file] of [
-  ["frame", "apps/sites/lib/labels.ts"],
-  ["v2", "apps/sites/lib/v2-labels.ts"],
-])
-  if (existsSync(join(ROOT, file)))
-    pushTables(file, `sites:${name}`, ["academy website (every page)"]);
+// 3b. The frame of every academy website: the `labels` and `v2` areas of the site word catalogue
+//     (services/comms/marketing/seed/site-words.json, which the sites app and the Ops words editor
+//     read). They are the two tables apps/sites/lib/labels.ts and v2-labels.ts held before both were
+//     retired (sites revamp, ACA-1122), so the rows keep their `sites:frame.*` / `sites:v2.*` ids.
+{
+  const file = "services/comms/marketing/seed/site-words.json";
+  const screens = ["academy website (every page)"];
+  const AREA_ROWS = { labels: "frame", v2: "v2" };
+  const entries = (text) => {
+    try {
+      const list = JSON.parse(text ?? "[]");
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  };
+  const arabicOf = (list) =>
+    Object.fromEntries(list.filter((e) => typeof e?.ar === "string").map((e) => [e.key, e.ar]));
+  // At a baseline before the catalogue existed, the Arabic was in the two retired files' tables.
+  const seedThen = atBase(file);
+  const before = seedThen
+    ? arabicOf(entries(seedThen))
+    : Object.fromEntries(
+        [
+          ["labels", "apps/sites/lib/labels.ts"],
+          ["v2", "apps/sites/lib/v2-labels.ts"],
+        ].flatMap(([area, old]) =>
+          localeTables(atBase(old)).flatMap((pair) =>
+            Object.entries(pair.ar).map(([k, text]) => [`${area}.${k}`, text]),
+          ),
+        ),
+      );
+  const now = entries(readFileSync(join(ROOT, file), "utf8"))
+    .filter((e) => typeof e?.key === "string")
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  for (const e of now) {
+    const dot = e.key.indexOf(".");
+    const name = AREA_ROWS[e.key.slice(0, dot)];
+    if (!name || typeof e.en !== "string" || typeof e.ar !== "string" || !e.ar.trim()) continue;
+    push({
+      key: `sites:${name}.${e.key.slice(dot + 1)}`,
+      surface: "family",
+      screens,
+      screen: screenCell(screens, [file]),
+      file,
+      english: e.en,
+      arabic: e.ar,
+      since: sinceOf(before, e.key, e.ar),
+      machine: "yes",
+    });
+  }
+}
 
 // 4. The website's family pages. The website's own frame (header, footer, menus and the marketing
 //    content they pull in) is in the ACA-120 pack as landing rows; only what these pages add is here:

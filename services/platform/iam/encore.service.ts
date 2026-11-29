@@ -1,4 +1,3 @@
-import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "#lib/impersonation";
@@ -7,13 +6,8 @@ import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/r
 import { readAppSecret } from "#lib/secrets";
 import { supportRecorder } from "./src/modules/iam/functions/support-recorder";
 import { principalGuard } from "#lib/principal-guard";
+import { edgeWorkerSharedSecret } from "./src/infra/secrets";
 
-/*
- * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`), for the invite-link
- * limits (ACA-2144): value set by a human, read only through `readAppSecret`; unset = no
- * forwarded IP is trusted.
- */
-const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
 registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 
 /**

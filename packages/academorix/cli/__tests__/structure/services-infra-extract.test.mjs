@@ -130,3 +130,29 @@ test("an existing infra file is extended, not replaced", () => {
   assert.match(cron, /_sweep = new CronJob\("a-sweep"/);
   assert.equal((cron.match(/from "encore\.dev\/cron"/g) ?? []).length, 1);
 });
+
+test("the service file at the root hands its secret to src/infra too", () => {
+  const root = `${SVC}/encore.service.ts`;
+  const files = new Map(FILES);
+  files.set(
+    root,
+    `import { secret } from "encore.dev/config";
+import { Service } from "encore.dev/service";
+import { registerEdgeProof } from "#lib/rate-limit";
+
+const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
+registerEdgeProof(() => edgeWorkerSharedSecret());
+
+export default new Service("b", { middlewares: [] });
+`,
+  );
+  const { edits } = run(files);
+  const service = edits.get(root);
+  assert.doesNotMatch(service, /secret\(|import \{ secret \}/);
+  assert.match(service, /import \{ edgeWorkerSharedSecret \} from "\.\/src\/infra\/secrets";/);
+  assert.match(service, /registerEdgeProof\(\(\) => edgeWorkerSharedSecret\(\)\);/);
+  assert.match(
+    edits.get(`${SVC}/src/infra/secrets.ts`),
+    /export const edgeWorkerSharedSecret = secret\("EdgeWorkerSharedSecret"\);/,
+  );
+});

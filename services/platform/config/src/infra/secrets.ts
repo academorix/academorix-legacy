@@ -7,3 +7,9 @@ import { secret } from "encore.dev/config";
  * the Encore secret `BetterStackHeartbeatScheduler`, set by a human in production only; unset = no ping.
  */
 export const betterStackHeartbeatScheduler = secret("BetterStackHeartbeatScheduler");
+
+/*
+ * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,
+ * read only through `readAppSecret`; unset = no forwarded IP is trusted.
+ */
+export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");

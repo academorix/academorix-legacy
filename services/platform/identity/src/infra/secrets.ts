@@ -59,3 +59,9 @@ export const demoAccountPassword = secret("DemoAccountPassword");
 export const turnstileSecretKey = secret("TurnstileSecretKey");
 
 export const ssoSecretKeyring = secret("SsoSecretKeyring");
+
+/*
+ * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,
+ * read only through `readAppSecret`; unset = no forwarded IP is trusted.
+ */
+export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");

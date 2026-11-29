@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: keeps a service's cron jobs, buckets and secrets in src/infra (cron.ts, buckets.ts, secrets.ts) instead of in the files that use them, the way the database, topics and keyspaces already are.
-// Boundary: moves the top-level `const x = new CronJob(...)`, `new Bucket(...)` and `secret("Name")` statements of a service's src (not its tests, not src/infra); resource names and arguments are never touched; the old place imports or re-exports what other files still name; a second run changes nothing.
+// Boundary: moves the top-level `const x = new CronJob(...)`, `new Bucket(...)` and `secret("Name")` statements of a service's src and of its root encore.service.ts (not its tests, not src/infra); resource names and arguments are never touched; the old place imports or re-exports what other files still name; a second run changes nothing.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 3), .generated/structure/services-resources.before.json (names stay identical)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -178,8 +178,16 @@ const camel = (s) => s.charAt(0).toLowerCase() + s.slice(1);
  */
 export function planInfraExtraction(ts, serviceDir, files) {
   const src = `${serviceDir}/src/`;
+  // the service file at the root reads its own secret (the edge proof), so it is a source too
+  const serviceFile = `${serviceDir}/encore.service.ts`;
   const sources = [...files.keys()]
-    .filter((p) => p.startsWith(src) && !isTestPath(p) && !isInfraPath(p) && /\.tsx?$/.test(p))
+    .filter(
+      (p) =>
+        (p.startsWith(src) || p === serviceFile) &&
+        !isTestPath(p) &&
+        !isInfraPath(p) &&
+        /\.tsx?$/.test(p),
+    )
     .sort();
   const edits = new Map();
   const moved = [];

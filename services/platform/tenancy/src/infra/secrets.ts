@@ -15,3 +15,9 @@ export const cloudflareApiToken = secret("CloudflareApiToken");
  * throw-away value only so Encore deploys: the endpoints answer not_found there whatever the key.
  */
 export const seedKey = secret("SeedKey");
+
+/*
+ * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,
+ * read only through `readAppSecret`; unset = no forwarded IP is trusted.
+ */
+export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");

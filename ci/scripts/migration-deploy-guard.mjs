@@ -62,6 +62,15 @@
 // roll after r3 lands writes the first), or when the deployed build has no ledger route (404 from a build before r3),
 // every database is judged as in round 2, and the output says so.
 //
+// THE RETIRE LIST (round 4, CTO Idris 29 Nov 2026, FIG-88). The ledger is append-only even for its owner, so a bad record
+// (a forged file list, a writer fault, a row a later reader cannot parse) is RETIRED, never edited: two people sign a
+// retire of that record (ci/scripts/migration-retire.mjs, POST <base>/internal/deploy/retires; docs/runbooks/ci.md 8a)
+// and from then on the ledger answer carries it as `retired`. The guard prints each one (`ledger: record #n RETIRED
+// (retire #m, <time>, proposed by <a>, approved by <b>: <reason>); ignored ...`) and takes proofs away with it
+// (migration-order-lib.mjs ledgerView): nothing the record says is used and no range recorded before it proves a file
+// ran any more (its refusals stay), so a retire never makes an unapplied file pass. A record the deployed build cannot read is served as `unreadable` (id + digest) and is a problem like any other
+// unreadable input (advisory warns, blocking refuses), naming what a retire needs.
+//
 // --dry-run (local use): the same reads and the same verdicts; it may also take the deployed revision
 // (--deployed-sha) and the applied versions (--applied, JSON {"<database>": <version> | [<versions>] | null}: one
 // number is what Encore records, a list is a whole applied set) and the ledger (--ledger, one GET answer as JSON) by
@@ -291,18 +300,30 @@ function exactKeys(v, keys) {
   return Object.keys(v).sort().join(",") === [...keys].sort().join(",");
 }
 
+const RETIRE_PERSON = /^[a-z][a-z0-9-]{1,31}$/;
+const RETIRE_REASON = /^[\x20-\x7e]{10,500}$/;
+
 /**
- * One page of GET /internal/deploy/rolls, strictly: exactly `{ env, records, trees, next }`; every record exactly
- * id, env, sha, deployId, writer, at, digest, databases (ids ascending, above `after`); every database entry exactly
- * name, tree, files, applied, dirty, state; every tree named is present and its files hash to its digest. Throws on
- * anything else, so a changed or foreign answer is never read as "no ledger".
- * @returns {{ records: Array<object>, trees: Map<string, Array<{ file: string, sha256: string }>>, next: number | null }}
+ * One page of GET /internal/deploy/rolls, strictly: exactly `{ env, records, trees, next }`, plus `retired` and
+ * `unreadable` when the page has any (round 4); every record exactly id, env, sha, deployId, writer, at, digest,
+ * databases (ids ascending, above `after`); every database entry exactly name, tree, files, applied, dirty, state; every
+ * tree named is present and its files hash to its digest; every retired entry exactly id, retire, reason, proposer,
+ * approver, at; every unreadable entry exactly id, digest; no id twice across the three; `next` at or after the page's
+ * last id. Throws on anything else, so a changed or foreign answer is never read as "no ledger".
+ * @returns {{ records: Array<object>, trees: Map<string, Array<{ file: string, sha256: string }>>, retired: Array<object>, unreadable: Array<{ id: number, digest: string | null }>, next: number | null }}
  */
 export function parseLedgerPage(body, envName, after = 0) {
   if (!body || typeof body !== "object" || Array.isArray(body))
     throw new Error("the ledger answer is not a JSON object");
-  if (!exactKeys(body, ["env", "records", "trees", "next"]))
-    throw new Error("the ledger answer is not exactly { env, records, trees, next }");
+  const keys = Object.keys(body);
+  const required = ["env", "records", "trees", "next"];
+  if (
+    !required.every((k) => keys.includes(k)) ||
+    !keys.every((k) => required.includes(k) || k === "retired" || k === "unreadable")
+  )
+    throw new Error(
+      "the ledger answer is not exactly { env, records, trees, next } (plus retired / unreadable)",
+    );
   if (body.env !== envName) throw new Error(`the ledger answer is for another environment`);
   if (!Array.isArray(body.records)) throw new Error("the ledger records are not a list");
   if (!body.trees || typeof body.trees !== "object" || Array.isArray(body.trees))
@@ -368,12 +389,68 @@ export function parseLedgerPage(body, envName, after = 0) {
         state: d.state,
       });
     }
-    records.push({ id: r.id, sha: r.sha, writer: r.writer, at: r.at, databases });
+    records.push({ id: r.id, sha: r.sha, writer: r.writer, at: r.at, digest: r.digest, databases });
   }
-  const last = records[records.length - 1];
-  if (body.next !== null && (!last || body.next !== last.id))
-    throw new Error("the ledger's next is not its last record");
-  return { records, trees, next: body.next };
+  if (!Array.isArray(body.retired ?? []) || !Array.isArray(body.unreadable ?? []))
+    throw new Error("the ledger's retired or unreadable entries are not lists");
+  const retired = [];
+  previous = after;
+  for (const r of body.retired ?? []) {
+    if (
+      !r ||
+      typeof r !== "object" ||
+      Array.isArray(r) ||
+      !exactKeys(r, ["id", "retire", "reason", "proposer", "approver", "at"])
+    )
+      throw new Error(
+        "a retired ledger entry is not exactly { id, retire, reason, proposer, approver, at }",
+      );
+    if (!Number.isSafeInteger(r.id) || r.id <= previous)
+      throw new Error("retired ledger ids are not ascending");
+    previous = r.id;
+    if (!Number.isSafeInteger(r.retire) || r.retire < 1)
+      throw new Error(`retired ledger record #${r.id}: retire id malformed`);
+    if (typeof r.reason !== "string" || !RETIRE_REASON.test(r.reason))
+      throw new Error(`retired ledger record #${r.id}: reason malformed`);
+    if (
+      typeof r.proposer !== "string" ||
+      typeof r.approver !== "string" ||
+      !RETIRE_PERSON.test(r.proposer) ||
+      !RETIRE_PERSON.test(r.approver) ||
+      r.proposer === r.approver
+    )
+      throw new Error(`retired ledger record #${r.id}: proposer and approver are not two people`);
+    if (typeof r.at !== "string") throw new Error(`retired ledger record #${r.id}: at malformed`);
+    retired.push({
+      id: r.id,
+      retire: r.retire,
+      reason: r.reason,
+      proposer: r.proposer,
+      approver: r.approver,
+      at: r.at,
+    });
+  }
+  const unreadable = [];
+  previous = after;
+  for (const u of body.unreadable ?? []) {
+    if (!u || typeof u !== "object" || Array.isArray(u) || !exactKeys(u, ["id", "digest"]))
+      throw new Error("an unreadable ledger entry is not exactly { id, digest }");
+    if (!Number.isSafeInteger(u.id) || u.id <= previous)
+      throw new Error("unreadable ledger ids are not ascending");
+    previous = u.id;
+    if (u.digest !== null && (typeof u.digest !== "string" || !SHA256.test(u.digest)))
+      throw new Error(`unreadable ledger record #${u.id}: digest malformed`);
+    unreadable.push({ id: u.id, digest: u.digest });
+  }
+  const ids = [...records, ...retired, ...unreadable].map((x) => x.id);
+  if (new Set(ids).size !== ids.length) throw new Error("a ledger id is listed twice");
+  const top = ids.length ? Math.max(...ids) : null;
+  if (
+    body.next !== null &&
+    (top === null || !Number.isSafeInteger(body.next) || body.next < top || body.next <= after)
+  )
+    throw new Error("the ledger's next is not its last row");
+  return { records, trees, retired, unreadable, next: body.next };
 }
 
 /**
@@ -384,6 +461,8 @@ export function parseLedgerPage(body, envName, after = 0) {
 export async function fetchLedger(base, envName, token, fetchImpl = globalThis.fetch) {
   const records = [];
   const trees = new Map();
+  const retired = [];
+  const unreadable = [];
   let after = 0;
   for (let page = 0; page < LEDGER_MAX_PAGES; page++) {
     const url = `${base}${LEDGER_PATH}?after=${after}&limit=${LEDGER_PAGE}`;
@@ -398,7 +477,8 @@ export async function fetchLedger(base, envName, token, fetchImpl = globalThis.f
       return null;
     });
     if (res === null) throw new Error(failure || "the ledger request failed");
-    if (res.status === 404 && page === 0) return { missing: true, records, trees };
+    if (res.status === 404 && page === 0)
+      return { missing: true, records, trees, retired, unreadable };
     if (!res.ok) throw new Error(`${base}${LEDGER_PATH} answered HTTP ${res.status}`);
     let body;
     try {
@@ -408,8 +488,10 @@ export async function fetchLedger(base, envName, token, fetchImpl = globalThis.f
     }
     const p = parseLedgerPage(body, envName, after);
     for (const r of p.records) records.push(r);
+    for (const r of p.retired) retired.push(r);
+    for (const u of p.unreadable) unreadable.push(u);
     for (const [k, v] of p.trees) trees.set(k, v);
-    if (p.next === null) return { missing: false, records, trees };
+    if (p.next === null) return { missing: false, records, trees, retired, unreadable };
     after = p.next;
   }
   throw new Error(`the ledger has more than ${LEDGER_MAX_PAGES} pages; read it in a dry run`);
@@ -633,11 +715,13 @@ export async function main(argv, deps = {}) {
   // answering 404 (a build from before round 3; the token was just accepted above) means no ledger: round 2 rules.
   let ledger = null;
   let ledgerWhy = "";
+  let unreadable = [];
   if (dry && values.ledger !== undefined) {
     try {
       const page = parseLedgerPage(JSON.parse(readFile(values.ledger)), envName);
       if (page.next !== null) throw new Error("give the whole ledger in one answer (next: null)");
-      ledger = { records: page.records, trees: page.trees };
+      ledger = { records: page.records, trees: page.trees, retired: page.retired };
+      unreadable = page.unreadable;
     } catch (e) {
       say(`--ledger: ${e instanceof Error ? e.message : String(e)}`);
       return { code: 2, lines, mode };
@@ -649,7 +733,10 @@ export async function main(argv, deps = {}) {
       const got = await fetchLedger(base, envName, token, fetchImpl);
       if (got.missing)
         ledgerWhy = `the deployed build answers 404 on ${LEDGER_PATH} (a build from before the ledger)`;
-      else ledger = { records: got.records, trees: got.trees };
+      else {
+        ledger = { records: got.records, trees: got.trees, retired: got.retired };
+        unreadable = got.unreadable;
+      }
     } catch (e) {
       problems.push(
         `cannot read the roll ledger from ${base}${LEDGER_PATH} (${scrub(e instanceof Error ? e.message : String(e), [token])})`,
@@ -657,6 +744,20 @@ export async function main(argv, deps = {}) {
       return finish("");
     }
   }
+
+  // 3c. A record the deployed build cannot read (round 4): the ledger is incomplete, and the guard never judges on part
+  // of it. Name each one with what a retire needs (docs/runbooks/ci.md 8a).
+  if (unreadable.length) {
+    for (const u of unreadable)
+      problems.push(
+        `the deployed build cannot read ledger record #${u.id} (digest ${u.digest ?? "unknown"}): the ledger is incomplete, so it is not judged on; retire the record (docs/runbooks/ci.md 8a: two people sign it) or fix the reader`,
+      );
+    return finish("");
+  }
+  for (const r of ledger?.retired ?? [])
+    say(
+      `${tag}ledger: record #${r.id} RETIRED (retire #${r.retire}, ${scrub(r.at)}, proposed by ${r.proposer}, approved by ${r.approver}: ${scrub(r.reason)}); ignored: git history decides the range the next record moved, and no range recorded before it proves a file ran any more (its refusals stay)`,
+    );
 
   // 4. The history that proves the applied set below each database's highest: the first-parent line of the release
   // and of the deployed revision (read-only git log). A shallow clone cannot prove it: a problem like any other.
@@ -735,6 +836,10 @@ export async function main(argv, deps = {}) {
   });
   if (ledger === null)
     say(`${tag}ledger: ${ledgerWhy}; every database is judged from git history (round 2 rules)`);
+  else if (ledger.records.length === 0 && (ledger.retired ?? []).length > 0)
+    say(
+      `${tag}ledger for ${envName}: no record left that is not retired (${ledger.retired.length} retired); every database is judged from git history (round 2 rules)`,
+    );
   else if (ledger.records.length === 0)
     say(
       `${tag}ledger for ${envName}: no record yet (bootstrap: the first successful roll after round 3 lands writes the first); every database is judged from git history (round 2 rules)`,
@@ -743,7 +848,7 @@ export async function main(argv, deps = {}) {
     const first = ledger.records[0];
     const last = ledger.records[ledger.records.length - 1];
     say(
-      `${tag}ledger for ${envName}: ${ledger.records.length} record(s), #${first.id} ${first.at} (${first.sha.slice(0, 10)}) to #${last.id} ${last.at} (${last.sha.slice(0, 10)}); per database, versions at or below its first recorded version are judged from git history (older than the ledger), versions above it from the ledger`,
+      `${tag}ledger for ${envName}: ${ledger.records.length} record(s)${(ledger.retired ?? []).length ? ` (and ${ledger.retired.length} retired, ignored)` : ""}, #${first.id} ${first.at} (${first.sha.slice(0, 10)}) to #${last.id} ${last.at} (${last.sha.slice(0, 10)}); per database, versions at or below its first recorded version are judged from git history (older than the ledger), versions above it from the ledger`,
     );
   }
   for (const db of rel.databases) {

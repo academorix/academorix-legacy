@@ -141,6 +141,8 @@ export const ALWAYS = [
   "platform/config/deploy-migrations.test.ts",
   // Holds the roll ledger to two routes under /internal/deploy/, one setter of app.deploy_ledger and append-only SQL (ACA-2851 r3).
   "platform/config/deploy-ledger.test.ts",
+  // Holds the ledger's retire list to one route under /internal/deploy/ across every service's sources (ACA-2851 r4).
+  "platform/config/deploy-retire.test.ts",
   "platform/config/sentinel.test.ts",
   "platform/iam/catalog-coverage.test.ts",
   // Pins the sender class at every send call site, including the family invite in academy/people.

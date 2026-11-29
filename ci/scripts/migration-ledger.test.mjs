@@ -810,3 +810,148 @@ test("ledgerView: boundary, roll and unrecorded ranges, a record that could not 
   );
   assert.match(rebuilt.notes[0], /starts again there/);
 });
+
+// ---- the retire list (ACA-2851 r4): a retired record is ignored, said so, and never makes an unapplied file pass ------
+
+const retiredEntry = (id, over = {}) => ({
+  id,
+  retire: 1,
+  reason: "forged file list, see ACA-2851",
+  proposer: "ana",
+  approver: "ben",
+  at: "2026-11-30T12:00:00Z",
+  ...over,
+});
+/** The ledger answer with records `recs` and the retired entries `retired` (the retired records left out, as served). */
+const ledgerWithRetired = (recs, retired) => ({ ...ledgerOf(recs), retired });
+
+test("r4: retiring a forged record removes its mismatch refusal and prints that it is ignored; 17 stays refused", async () => {
+  const { r, c1, c2, applied } = skippedSeventeen();
+  const ledger = ledgerWithRetired(
+    [rec(r.reader, 1, r.c0, { safety: 16, marketing: 50 })],
+    [retiredEntry(2)],
+  );
+  const out = await guard(r, { release: c2, deployed: c1, applied, ledger });
+  assert.equal(out.code, 1, out.text);
+  assert.doesNotMatch(out.text, /does not match git at that commit/);
+  assert.match(
+    out.text,
+    /ledger: record #2 RETIRED \(retire #1, 2026-11-30T12:00:00Z, proposed by ana, approved by ben: forged file list, see ACA-2851\); ignored/,
+  );
+  // The file that never ran is still refused: git history (round 2) decides it now.
+  assert.match(
+    out.text,
+    /REFUSED care\/safety: 17_z\.up\.sql \(number 17\) is not in the applied set of safety/,
+  );
+});
+
+test("r4: retiring the record that proved 17 and 18 ran takes the proof away: the guard is stricter, never laxer", async () => {
+  const r = repo();
+  r.safety("19_x.up.sql", "-- 19\n");
+  r.commit("19 merged first, never rolled");
+  r.safety("17_y.up.sql", "-- 17\n");
+  r.safety("18_z.up.sql", "-- 18\n");
+  const c2 = r.commit("17 and 18 merged after, rolled together with 19");
+  r.safety("20_next.up.sql", "-- 20\n");
+  const c3 = r.commit("next release");
+  const applied = { safety: 19, marketing: 50 };
+  const one = rec(r.reader, 1, r.c0, { safety: 16, marketing: 50 });
+  const two = rec(r.reader, 2, c2, { safety: 19, marketing: 50 });
+  const proved = await guard(r, {
+    release: c3,
+    deployed: c2,
+    applied,
+    ledger: ledgerOf([one, two]),
+  });
+  assert.equal(proved.code, 0, proved.text);
+  for (const ledger of [
+    ledgerWithRetired([one], [retiredEntry(2)]),
+    ledgerWithRetired([two], [retiredEntry(1)]),
+  ]) {
+    const out = await guard(r, { release: c3, deployed: c2, applied, ledger });
+    assert.equal(out.code, 1, out.text);
+    assert.match(out.text, /17_y\.up\.sql \(number 17\) is not in the applied set of safety/);
+    assert.match(out.text, /18_z\.up\.sql \(number 18\) is not in the applied set of safety/);
+  }
+  const allRetired = await guard(r, {
+    release: c3,
+    deployed: c2,
+    applied,
+    ledger: ledgerWithRetired([], [retiredEntry(1), retiredEntry(2, { retire: 2 })]),
+  });
+  assert.equal(allRetired.code, 1, allRetired.text);
+  assert.match(
+    allRetired.text,
+    /no record left that is not retired \(2 retired\); every database is judged from git history/,
+  );
+});
+
+test("r4: a record the deployed build cannot read is a problem naming its id and digest (advisory warns, blocking refuses)", async () => {
+  for (const mode of ["blocking", "advisory"]) {
+    const r = repo({ mode });
+    r.safety("17_ok.up.sql");
+    const c1 = r.commit("c1");
+    const ledger = {
+      ...ledgerOf([rec(r.reader, 1, r.c0, { safety: 16, marketing: 50 })]),
+      unreadable: [{ id: 2, digest: "d".repeat(64) }],
+    };
+    const out = await guard(r, {
+      release: c1,
+      deployed: r.c0,
+      applied: { safety: 16, marketing: 50 },
+      ledger,
+    });
+    assert.equal(out.code, mode === "blocking" ? 1 : 0, out.text);
+    assert.match(
+      out.text,
+      new RegExp(
+        `the deployed build cannot read ledger record #2 \\(digest ${"d".repeat(64)}\\): the ledger is incomplete`,
+      ),
+    );
+    assert.equal(out.text.includes(FAKE_TOKEN), false);
+  }
+});
+
+test("r4: the answer with retired / unreadable entries is read strictly; r3's shape still reads", () => {
+  const r = repo();
+  const one = rec(r.reader, 1, r.c0, { safety: 16, marketing: 50 });
+  const good = ledgerOf([one]);
+  assert.deepEqual(parseLedgerPage(good, ENV).retired, []);
+  const page = parseLedgerPage(
+    { ...good, retired: [retiredEntry(2)], unreadable: [{ id: 3, digest: null }], next: 3 },
+    ENV,
+  );
+  assert.deepEqual(
+    [page.retired.map((x) => x.id), page.unreadable.map((x) => x.id), page.next],
+    [[2], [3], 3],
+  );
+  for (const [bad, why] of [
+    [{ ...good, retired: [retiredEntry(1)] }, /listed twice/],
+    [{ ...good, retired: [retiredEntry(2, { approver: "ana" })] }, /two people/],
+    [{ ...good, retired: [retiredEntry(2, { extra: 1 })] }, /not exactly/],
+    [{ ...good, retired: [retiredEntry(2, { reason: "short" })] }, /reason/],
+    [{ ...good, retired: [retiredEntry(3), retiredEntry(2)] }, /not ascending/],
+    [{ ...good, unreadable: [{ id: 2, digest: "x" }] }, /digest malformed/],
+    [{ ...good, retired: {} }, /not lists/],
+    [{ ...good, retired: [retiredEntry(2)], next: 1 }, /next is not its last row/],
+    [{ ...good, other: [] }, /not exactly/],
+  ])
+    assert.throws(() => parseLedgerPage(bad, ENV), why);
+});
+
+test("r4: paging carries retired and unreadable entries across pages; next may be a retired row", async () => {
+  const r = repo();
+  const one = rec(r.reader, 1, r.c0, { safety: 16, marketing: 50 });
+  const three = rec(r.reader, 3, r.c0, { safety: 16, marketing: 50 });
+  const fetch = async (url) => {
+    const body = url.endsWith("after=0&limit=500")
+      ? { ...ledgerOf([one]), retired: [retiredEntry(2)], next: 2 }
+      : { ...ledgerOf([three]), unreadable: [{ id: 4, digest: "d".repeat(64) }] };
+    return { ok: true, status: 200, json: async () => body };
+  };
+  const got = await fetchLedger(BASE, ENV, FAKE_TOKEN, fetch);
+  assert.deepEqual(
+    [got.records.map((x) => x.id), got.retired.map((x) => x.id), got.unreadable.map((x) => x.id)],
+    [[1, 3], [2], [4]],
+  );
+});

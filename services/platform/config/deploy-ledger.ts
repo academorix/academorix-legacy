@@ -21,6 +21,11 @@ import {
  *   POST /internal/deploy/rolls   append one record (no route changes or removes one)
  *   GET  /internal/deploy/rolls   the records of this environment, oldest first, in pages (?after=<id>&limit=<n>)
  *
+ * Round 4 (ACA-2851 r4, CTO Idris 29 Nov 2026): a record two people retired (the retire route,
+ * deploy-retire.ts) is served as `retired` instead of as a record, and a stored record this build cannot read is served
+ * as `unreadable` (its id and digest) instead of failing the whole read, so it can be retired; the guard ignores the
+ * first (and says so) and treats the second as an unreadable ledger.
+ *
  * Threat model (the brief's, verified only against it):
  *   - only the token opens either route: the same DeployGuardToken as GET /internal/deploy/migrations (r2), compared in
  *     constant time; unset (or shorter than 32), missing, repeated or wrong answers the identical 404 before the body is
@@ -299,6 +304,9 @@ export type LedgerRefusal =
   | "wrong_env"
   | "not_serving";
 
+/** What the shared token check can answer (a subset of every route's refusals). */
+export type TokenRefusal = "unset" | "missing" | "mismatch" | "rate_limited";
+
 export interface LedgerAuditLine {
   audit: typeof LEDGER_RECORD_EVENT | typeof LEDGER_READ_EVENT;
   outcome: "recorded" | "duplicate" | "served" | "refused";
@@ -324,22 +332,65 @@ export interface RecordedBody {
   digest: string;
 }
 
+/**
+ * A record that two people retired (ACA-2851 r4, deploy-retire.ts): served in place of the record, which the guard then
+ * ignores (and says so). `id` is the record's id, `retire` the retire's own.
+ */
+export interface RetiredRecord {
+  id: number;
+  retire: number;
+  reason: string;
+  proposer: string;
+  approver: string;
+  at: string;
+}
+
+/**
+ * A stored record this build cannot read (a row in another shape, a tree that is missing or malformed: a writer fault or
+ * a later, stricter reader). Never skipped and never half-read: the guard treats it as an unreadable ledger, and its id
+ * and digest are what a retire names (docs/runbooks/ci.md 8a). `digest` is null only when the column itself is not one.
+ */
+export interface UnreadableRecord {
+  id: number;
+  digest: string | null;
+}
+
+/** One page of the store, in ledger order: the readable records, the retired and unreadable ones, the trees. */
+export interface RollPage {
+  records: RollRecord[];
+  trees: Map<string, LedgerFile[]>;
+  retired: RetiredRecord[];
+  unreadable: UnreadableRecord[];
+  /** Whether more rows follow, and the id of the last row of this page (whatever kind it was). */
+  more: boolean;
+  lastId: number | null;
+}
+
+/**
+ * The GET answer. `retired` and `unreadable` are present only when the page has any, so a guard from before round 4
+ * reads a ledger without retires exactly as before (and fails loudly on one with them).
+ */
 export interface LedgerPageBody {
   env: string;
   records: RollRecord[];
   trees: Record<string, [string, string][]>;
   next: number | null;
+  retired?: RetiredRecord[];
+  unreadable?: UnreadableRecord[];
 }
 
-/** The token part shared by both routes (the same rules and order as GET /internal/deploy/migrations). */
-interface TokenDeps {
+/** The token part shared by the ledger's routes (the same rules and order as GET /internal/deploy/migrations). */
+export interface TokenDeps {
   header: string | string[] | undefined;
   configured: string | undefined;
   admit: () => Promise<boolean>;
 }
 
-/** Null when the token opens the route, else the refusal (404 before anything is read, 429 when over the limit). */
-async function tokenRefusal(d: TokenDeps): Promise<LedgerRefusal | null> {
+/**
+ * Null when the token opens the route, else the refusal (404 before anything is read, 429 when over the limit). Shared by
+ * the retire route (deploy-retire.ts).
+ */
+export async function tokenRefusal(d: TokenDeps): Promise<TokenRefusal | null> {
   const expected = usableToken(d.configured);
   if (expected === undefined) return "unset";
   if (!(await d.admit())) return "rate_limited";
@@ -349,11 +400,11 @@ async function tokenRefusal(d: TokenDeps): Promise<LedgerRefusal | null> {
   return null;
 }
 
-const NOT_FOUND: { status: 404; body: { code: "not_found"; message: "not found" } } = {
+export const NOT_FOUND: { status: 404; body: { code: "not_found"; message: "not found" } } = {
   status: 404,
   body: { code: "not_found", message: "not found" },
 };
-const TOO_MANY: {
+export const TOO_MANY: {
   status: 429;
   body: { code: "resource_exhausted"; message: "too many requests" };
 } = {
@@ -451,11 +502,8 @@ export interface ReadDeps extends TokenDeps {
   after: string | null;
   limit: string | null;
   running: RunningBuild;
-  /** Records with id > after, oldest first, at most `limit`, the trees they name, and whether more follow. */
-  page: (
-    after: number,
-    limit: number,
-  ) => Promise<{ records: RollRecord[]; trees: Map<string, LedgerFile[]>; more: boolean }>;
+  /** Rows with id > after, oldest first, at most `limit`: records, retired and unreadable ones, the trees named. */
+  page: (after: number, limit: number) => Promise<RollPage>;
   audit: (line: LedgerAuditLine) => void;
 }
 
@@ -505,12 +553,17 @@ export async function serveReadRolls(d: ReadDeps): Promise<LedgerAnswer<LedgerPa
       const files = p.trees.get(db.tree);
       if (files) trees[db.tree] = files.map((f) => [f.file, f.sha256]);
     }
-  const last = records[records.length - 1];
   line("served", null, records.length);
-  return {
-    status: 200,
-    body: { env: d.running.env, records, trees, next: p.more && last ? last.id : null },
+  // `next` is the last ROW of the page (a retired or unreadable one included), so paging never re-reads or skips one.
+  const body: LedgerPageBody = {
+    env: d.running.env,
+    records,
+    trees,
+    next: p.more && p.lastId !== null ? p.lastId : null,
   };
+  if (p.retired.length) body.retired = p.retired;
+  if (p.unreadable.length) body.unreadable = p.unreadable;
+  return { status: 200, body };
 }
 
 // ---- reading stored rows back (the store hands text; nothing is trusted unchecked) ----------------------------------

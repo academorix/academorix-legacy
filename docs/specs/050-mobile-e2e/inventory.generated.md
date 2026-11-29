@@ -188,7 +188,7 @@
 | `/staff/incidents` | — | — | — |
 | `/staff/me` | Expenses, Family, MarketingOverview, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, MyWebsiteProfile, OnboardingSummary, SampleData, TenantContext | — | — |
 | `/staff/needs-action` | Approvals, Expenses | — | — |
-| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, DeskSavedCards, Flag, Order, StaffPhoto, TillState | — | ChargeDeskCardOnFile, CreateInvoicePaymentLink, CreateOrder, OpenTill, RecordDeskPayment, TakeTillPayment |
+| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, DeskSavedCards, Flag, Order, StaffPhoto, TerminalStatus, TillState | — | ChargeDeskCardOnFile, CreateInvoicePaymentLink, CreateOrder, OpenTill, RecordDeskPayment, TakeTillPayment |
 | `/staff/pickup` | EffectiveSettings, ReceptionBoard | — | DeskVerifyPickup |
 | `/staff/register` | Flag | — | QuickAddAthlete |
 | `/staff/registration/[id]` | AdminRegistration, StaffPhoto | enrollment | — |
@@ -209,8 +209,8 @@
 | `/switch-scope` | — | — | — |
 | `/sync-conflicts` | — | — | — |
 | `/teams/[id]` | StaffPhoto, Team, TeamGoals, TeamLoad | teams | — |
-| `/tests/[teamId]` | AttributeSuggestions, PbSuggestions, StaffPhoto, Team, TestBattery, TestSession, TestSessions | — | DecidePbSuggestion, DecideSuggestion |
-| `/tests` | MyTeams | — | — |
+| `/tests/[teamId]` | AttributeSuggestions, PbSuggestions, StaffPhoto, Team, TestBattery, TestSession, TestSessions | performance | DecidePbSuggestion, DecideSuggestion |
+| `/tests` | MyTeams | performance | — |
 | `/tours` | AssistantAvailability, SavedGuides | — | — |
 | `/verify-email` | — | — | ResendVerification |
 | `/wallet-pass/[athleteId]` | Athlete, WalletPasses | financeOps | IssueWalletPass, RevokeWalletPass |

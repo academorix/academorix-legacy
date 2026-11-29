@@ -426,6 +426,7 @@ export const PLATFORM_ERROR_CODES = [
   "support_account_not_found",
   "support_trail_entry_invalid",
   "support_access_is_not_active",
+  "support_ai_health_academy_ai_off",
   "support_ai_triage_academy_ai_off",
   "support_ai_triage_special_category",
   "support_ai_assistant_question_length",

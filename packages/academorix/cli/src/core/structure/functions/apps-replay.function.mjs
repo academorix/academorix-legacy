@@ -8,8 +8,9 @@ import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, resolve, sep } from "node:path";
 
-/** What the tip owns besides the apps themselves: the CLI that does the move, its structure tests and the committed plan. */
+/** What the tip owns besides the apps themselves: the CLI that does the move, its guide and structure tests, and the committed plan. */
 export const OVERLAY = [
+  "packages/academorix/cli/AGENTS.md",
   "packages/academorix/cli/src",
   "packages/academorix/cli/__tests__/structure",
   ".generated/structure/apps.json",

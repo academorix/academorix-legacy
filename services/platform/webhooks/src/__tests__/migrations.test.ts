@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
-import { getOrm } from "../database/orm";
+import { getOrm } from "../../orm";
 
 describe("webhooks migrations", () => {
   it("every table is tenant-owned with RLS enabled + forced", async () => {

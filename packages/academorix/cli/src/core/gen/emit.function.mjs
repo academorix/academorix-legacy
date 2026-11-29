@@ -139,7 +139,7 @@ export function cache(d, id) {
 
 export function auditPublish(d, id) {
   const events =
-    id === "platform/audit" ? "./events" : `${servicesPrefix(id)}platform/audit/events`;
+    id === "platform/audit" ? "./events" : `${servicesPrefix(id)}platform/audit/src/infra/topics`;
   const im = imports();
   im.add(events, "auditRecorded");
   im.add(`${servicesPrefix(id)}lib/kit/audit`, "makeAuditRecorders");
@@ -184,7 +184,7 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "${prefix}platform/tenancy/events";
+} from "${prefix}platform/tenancy/src/infra/topics";
 import { getOrm } from "./orm";`,
     `${blockComment(d.erasure.summary)}
 export async function onTenantErasure(
@@ -262,7 +262,7 @@ export function api(d, id) {
       im.add(`${lib}realtime/changes`, "announce");
       im.add(`${lib}realtime/changes`, "recordChange");
       im.add(
-        id === "platform/live" ? "./events" : `${servicesPrefix(id)}platform/live/events`,
+        id === "platform/live" ? "./events" : `${servicesPrefix(id)}platform/live/src/infra/topics`,
         "recordChanged",
       );
     }

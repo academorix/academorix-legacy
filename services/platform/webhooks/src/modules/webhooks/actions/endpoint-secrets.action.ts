@@ -8,10 +8,10 @@ import { api, type Header } from "encore.dev/api";
 
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
-import { recordAudit } from "../functions/audit-publish";
-import { idempotencyStore } from "../../../infra/cache";
-import { endpointUrlProblem, newSigningSecret, normalizeEvents } from "../functions/domain";
-import { WebhookEndpointRow } from "../../../database/entities/entities";
+import { recordAudit } from "../../../../audit-publish";
+import { idempotencyStore } from "../../../../cache";
+import { endpointUrlProblem, newSigningSecret, normalizeEvents } from "../../../../domain";
+import { WebhookEndpointRow } from "../../../../entities";
 import {
   authorize,
   endpointWire,
@@ -19,9 +19,9 @@ import {
   rootPathOf,
   validDescription,
 } from "../services/webhook-handlers.service";
-import { getOrm } from "../../../database/orm";
+import { getOrm } from "../../../../orm";
 import { keyring } from "../services/secrets.service";
-import type { CreateEndpointRequest, EndpointWithSecret } from "../services/wire";
+import type { CreateEndpointRequest, EndpointWithSecret } from "../../../../wire";
 
 /*
  * `POST /webhooks/endpoints` and `POST /webhooks/endpoints/:id/rotate-secret`, written by hand

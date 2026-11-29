@@ -5,15 +5,15 @@ import { tenancy } from "~encore/clients";
 import { onStaffChanged as calendarStaff } from "../../../../../../academy/calendar-sync/src/modules/calendar_sync/actions/api";
 import { StaffLinkRow } from "../../../../../../academy/calendar-sync/src/database/entities/entities";
 import { getOrm as calendarOrm } from "../../../../../../academy/calendar-sync/src/database/orm";
-import { onTeamChanged as competitionTeam } from "../../../../../../academy/competition/src/modules/competition/listeners/subscriptions";
-import { CompTeamRow } from "../../../../../../academy/competition/src/database/entities/entities";
-import { getOrm as competitionOrm } from "../../../../../../academy/competition/src/database/orm";
+import { onTeamChanged as competitionTeam } from "../../../../../../academy/competition/subscriptions";
+import { CompTeamRow } from "../../../../../../academy/competition/entities";
+import { getOrm as competitionOrm } from "../../../../../../academy/competition/orm";
 import {
   onSeasonChanged as devSeason,
   onTeamChanged as devTeam,
-} from "../../../../../../coaching/development/src/modules/development/listeners/subscriptions";
-import { DevTeamRow } from "../../../../../../coaching/development/src/database/entities/entities";
-import { getOrm as devOrm } from "../../../../../../coaching/development/src/database/orm";
+} from "../../../../../../coaching/development/subscriptions";
+import { DevTeamRow } from "../../../../../../coaching/development/entities";
+import { getOrm as devOrm } from "../../../../../../coaching/development/orm";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { TeamRefRow } from "../../../../../../academy/people/src/database/entities/entities";
@@ -24,15 +24,12 @@ import {
   onTeamChanged as peopleTeam,
   onWindowChanged,
 } from "../../../../../../academy/people/src/modules/enrollment/listeners/structure";
-import {
-  RptPersonRow,
-  RptTeamRow,
-} from "../../../../../../insights/reports/src/database/entities/entities";
-import { getOrm as reportsOrm } from "../../../../../../insights/reports/src/database/orm";
+import { RptPersonRow, RptTeamRow } from "../../../../../../insights/reports/entities";
+import { getOrm as reportsOrm } from "../../../../../../insights/reports/orm";
 import {
   onStaffChanged as reportsStaff,
   onTeamChanged as reportsTeam,
-} from "../../../../../../insights/reports/src/modules/read_models/listeners/subscriptions";
+} from "../../../../../../insights/reports/subscriptions";
 import { StaffRow } from "../../../../../../care/safety/src/database/entities/entities";
 import { getOrm as safetyOrm } from "../../../../../../care/safety/src/database/orm";
 import { onStaffChanged as safetyStaff } from "../../../../../../care/safety/src/modules/read_model/listeners/wiring";

@@ -1,0 +1,102 @@
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import type { MikroORM } from "@mikro-orm/postgresql";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import type { TenantErasureRequestedV1 } from "../../platform/tenancy/src/infra/topics";
+import { onTenantErasure } from "./erasure";
+import { getOrm } from "./orm";
+
+/*
+ * facilities' tenant-erasure handler: `due` hard-deletes the academy's rows (and only them);
+ * `requested` / `cancelled` change nothing; a redelivery is a no-op.
+ */
+const A = newPublicId("tenant");
+const B = newPublicId("tenant");
+let orm: MikroORM;
+
+const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
+  version: 1 as const,
+  dedupeKey: `erasure:${tenantId}:test:${kind}`,
+  tenantId,
+  kind,
+  source: "owner",
+  eraseAfter: null,
+  occurredAt: new Date().toISOString(),
+});
+
+const seed = (tenantId: string) =>
+  withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO facility_settings (tenant_id, public_booking_enabled, currency, version, updated_at)
+       VALUES (?::uuid, false, 'BHD', 1, now()) ON CONFLICT DO NOTHING`,
+      [fromPublicId("tenant", tenantId)],
+    ),
+  );
+
+/** One quote and the year's counter row (hire income, slice 3): the personal data of a hirer must go with the academy. */
+const seedQuote = (tenantId: string) =>
+  withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const t = fromPublicId("tenant", tenantId);
+    const id = fromPublicId("hireQuote", newPublicId("hireQuote"));
+    const scope = newPublicId("scope");
+    await em.execute(
+      `INSERT INTO hire_quotes (id, tenant_id, scope_id, scope_path, number, year, kind, status, lines,
+         vat_mode, vat_rate_bps, deposit_minor, pay_to_confirm_bps, totals, currency, valid_until,
+         hirer_name, hirer_email, minors_take_part, version, created_by, updated_by, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'erasure_test', 'QT-2026-0001', 2026, 'sponsorship', 'draft',
+         '[{"key":"line:1","name":"Banner","quantity":1,"unitMinor":100,"amountMinor":100}]'::jsonb,
+         'added', 500, 0, 5000, '{}'::jsonb, 'AED', now() + interval '10 days',
+         'Invented Hirer', 'invented.hirer@example.test', false, 1, ?::uuid, ?::uuid, now(), now())`,
+      [id, t, fromPublicId("scope", scope), t, t],
+    );
+    await em.execute(
+      `INSERT INTO hire_quote_counters (tenant_id, year, last) VALUES (?::uuid, 2026, 1)
+       ON CONFLICT DO NOTHING`,
+      [t],
+    );
+  });
+
+const quoteRows = (tenantId: string) =>
+  withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const [q] = await em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM hire_quotes`);
+    const [c] = await em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM hire_quote_counters`,
+    );
+    return { quotes: q!.n, counters: c!.n };
+  });
+
+const count = async (tenantId: string) =>
+  withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const [r] = await em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM facility_settings`,
+    );
+    return r!.n;
+  });
+
+beforeAll(async () => {
+  orm = await getOrm();
+  await seed(A);
+  await seed(B);
+  await seedQuote(A);
+  await seedQuote(B);
+});
+
+describe("facilities tenant erasure", () => {
+  it("requested and cancelled delete nothing", async () => {
+    await onTenantErasure(msg(A, "requested"));
+    await onTenantErasure(msg(A, "cancelled"));
+    expect(await count(A)).toBe(1);
+    expect(await quoteRows(A)).toEqual({ quotes: 1, counters: 1 });
+  });
+
+  it("due erases this academy only, and a redelivery is a no-op", async () => {
+    await onTenantErasure(msg(A, "due"));
+    expect(await count(A)).toBe(0);
+    // the quotes (a hirer's contact details) and the number counters go with the academy
+    expect(await quoteRows(A)).toEqual({ quotes: 0, counters: 0 });
+    await onTenantErasure(msg(A, "due"));
+    expect(await count(A)).toBe(0);
+    expect(await count(B)).toBe(1);
+    expect(await quoteRows(B)).toEqual({ quotes: 1, counters: 1 });
+  });
+});

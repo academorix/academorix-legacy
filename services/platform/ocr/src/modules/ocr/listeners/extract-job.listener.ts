@@ -18,9 +18,9 @@ import { Subscription } from "encore.dev/pubsub";
 import { files } from "~encore/clients";
 
 import { authAs } from "#lib/synthetic-auth";
-import { OcrFieldRow, OcrJobRow } from "../../../database/entities/entities";
+import { OcrFieldRow, OcrJobRow } from "../../../../entities";
 import { ocrJobQueued, type OcrJobQueuedV1 } from "../events/ocr-events.event";
-import { getOrm } from "../../../database/orm";
+import { getOrm } from "../../../../orm";
 import { NOT_CONFIGURED, ocrProvider } from "../services/ocr-providers.service";
 
 /*

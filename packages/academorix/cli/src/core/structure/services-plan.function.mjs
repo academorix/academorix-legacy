@@ -14,6 +14,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const cliRoot = join(here, "../../..");
 const CONFIG = join(cliRoot, "src/config/structure/services-modules.config.json");
 
+export const DEFERRED_REASON =
+  "generator-managed: `gen service` reads the flat layout; moves with the generator change";
+
 /** Files that stay at the service root. */
 export const ROOT_KEEP = new Set(["encore.service.ts", "AGENTS.md", "README.md"]);
 /** Directories moved as they are under the module that owns them (data and fixtures read by path). */
@@ -88,6 +91,10 @@ export function planService(repo, svc, cfg = {}) {
   const core = snake(basename(svc.key));
   const files = unitFiles(dir);
   const notes = [];
+  // `gen service` reads and writes the flat layout (service.declaration.ts, the generated files and the files the declaration names at the root);
+  // those services keep it until the generator is taught the new one, then `--apply --service <key>` moves them.
+  if (files.includes("service.declaration.ts"))
+    return { service: svc.key, core, deferred: DEFERRED_REASON, modules: {}, moves: [], notes };
   const text = new Map();
   const read = (rel) => {
     if (!text.has(rel)) text.set(rel, readFileSync(join(dir, rel), "utf8"));
@@ -307,6 +314,7 @@ export function buildServicesPlan(repo) {
       services: services.length,
       moves: total((s) => s.moves.length),
       undecided: total((s) => s.notes.filter((n) => n.startsWith("undecided")).length),
+      deferred: services.filter((s) => s.deferred).map((s) => s.service),
     },
     services,
   };

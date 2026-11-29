@@ -13,7 +13,7 @@ import type { AuthData } from "#lib/auth-data";
 import { can } from "#lib/authz";
 import { allowedOn, type Relations } from "#lib/relations";
 import { isTest } from "../services/footbar-config.service";
-import { PlacementRow, type Placement } from "../../../database/entities/entities";
+import { PlacementRow, type Placement } from "../../../../entities";
 
 /*
  * Who may see / connect / pay for what. Everything is decided server-side from AuthData and

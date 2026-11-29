@@ -12,11 +12,11 @@ export const footbarStatus = defineQuery({
   doc: "One athlete's Footbar link as the family / athlete / coach sees it.",
   endpoint: { method: "GET", path: "/wearables/footbar/status/:athleteId" },
   permission: "member", // the rule is requireForAthlete(wearables.view) on the placement rows, inside the transaction
-  prepare: { file: "../actions/connect", export: "prepareAthleteId" }, // fromPublicId("athlete", ...)
-  finish: { file: "../actions/connect", export: "finishConnectionView" },
+  prepare: { file: "../../../../connect", export: "prepareAthleteId" }, // fromPublicId("athlete", ...)
+  finish: { file: "../../../../connect", export: "finishConnectionView" },
   input: "{ athleteId: string }",
   output: "WearableConnectionViewWire",
-  typeImports: [{ from: "../actions/connect", names: ["WearableConnectionViewWire"] }],
-  handler: { file: "../actions/connect", export: "footbarStatusHandler" },
+  typeImports: [{ from: "../../../../connect", names: ["WearableConnectionViewWire"] }],
+  handler: { file: "../../../../connect", export: "footbarStatusHandler" },
   meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
 });

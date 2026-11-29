@@ -11,7 +11,7 @@ import { guard } from "../../lib/errors";
 import { idempotencyActor, idempotent } from "../../lib/idempotency";
 import { validateInput } from "../../lib/kit/validate-input";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged } from "../../platform/live/src/infra/topics";
 
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";

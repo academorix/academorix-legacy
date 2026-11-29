@@ -23,7 +23,7 @@ const ENDPOINTS: [file: string, marker: string][] = [
     'path: "/assistant/drafts/:id/feedback"',
   ],
   ["insights/assistant/src/modules/connectors/actions/mcp.ts", 'path: "/assistant/mcp"'],
-  ["coaching/studio/src/modules/ai/actions/ai.ts", 'path: "/studio/ai/proposals"'],
+  ["coaching/studio/ai.ts", 'path: "/studio/ai/proposals"'],
   ["platform/ai/src/modules/ai/actions/step.ts", 'path: "/ai/step"'],
   ["platform/ai/src/modules/ai/actions/step.ts", 'path: "/ai/step-once"'],
   [

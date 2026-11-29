@@ -13,7 +13,10 @@ import {
   pendingServiceMoves,
   readerEdits,
 } from "../../src/core/structure/services-apply.function.mjs";
-import { migrationPathEdits } from "../../src/core/structure/services-infra.function.mjs";
+import {
+  applyDatabaseSplit,
+  migrationPathEdits,
+} from "../../src/core/structure/services-infra.function.mjs";
 import { buildServicesPlan, groupKeys } from "../../src/core/structure/services-plan.function.mjs";
 import {
   declarationKinds,
@@ -274,4 +277,31 @@ test("infra: the migrations literal of a database declaration reaches src/databa
     migrationPathEdits("/r/s/x.ts", 'SQLDatabase.named("tenancy")', "/r/s/src/database/migrations"),
     [],
   );
+});
+
+test("infra: the database is declared beside its migrations and src/infra/database.ts re-exports it", () => {
+  const { root } = fixture();
+  applyServicesMove(root, buildServicesPlan(root));
+  const infra = join(root, "services/care/demo/src/infra/database.ts");
+  assert.match(
+    readFileSync(infra, "utf8"),
+    /new SQLDatabase\("demo", \{ migrations: "\.\/migrations" \}\)|migrations: "\.\/migrations"/,
+  );
+  assert.deepEqual(applyDatabaseSplit(root), ["care/demo"]);
+  assert.match(
+    readFileSync(join(root, "services/care/demo/src/database/database.ts"), "utf8"),
+    /migrations: "\.\/migrations"/,
+  );
+  assert.match(readFileSync(infra, "utf8"), /export \{ db \} from "\.\.\/database\/database";/);
+  assert.deepEqual(applyDatabaseSplit(root), []);
+});
+
+test("plan: a service with a declaration is deferred, not moved", () => {
+  const { root, s } = fixture();
+  put(root, `${s}/service.declaration.ts`, "export const declaration = {};\n");
+  const plan = buildServicesPlan(root);
+  const demo = plan.services.find((x) => x.service === "care/demo");
+  assert.match(demo.deferred, /generator-managed/);
+  assert.deepEqual(demo.moves, []);
+  assert.deepEqual(plan.summary.deferred, ["care/demo"]);
 });

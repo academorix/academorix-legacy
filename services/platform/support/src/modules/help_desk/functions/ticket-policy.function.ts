@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 import type { AuthData } from "#lib/auth-data";
-import { seesAcademyGrants } from "../../support/functions/policy";
+import { seesAcademyGrants } from "../../../../policy";
 import { coded } from "#lib/errors";
 
 /*

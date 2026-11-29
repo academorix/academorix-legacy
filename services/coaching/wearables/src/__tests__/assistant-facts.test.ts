@@ -4,11 +4,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { wearables } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { setAssistantFactsGatesForTests } from "../modules/wearables/actions/assistant-facts";
+import { setAssistantFactsGatesForTests } from "../../assistant-facts";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
-import { ConnectionRow, ConsentRow } from "../database/entities/entities";
-import { getOrm } from "../database/orm";
-import { importSession } from "../modules/wearables/services/sessions";
+import { ConnectionRow, ConsentRow } from "../../entities";
+import { getOrm } from "../../orm";
+import { importSession } from "../../sessions";
 import {
   SESSION_DETAIL,
   fakeFootbar,

@@ -3,7 +3,10 @@ import { attendance } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
-import { attendanceConflictDetected, attendanceCorrected } from "../infra/topics";
+import {
+  attendanceConflictDetected,
+  attendanceCorrected,
+} from "../modules/attendance/events/events.event";
 
 /*
  * The offline queue replays a mark long after the coach made it. The rule: a mark carries when it

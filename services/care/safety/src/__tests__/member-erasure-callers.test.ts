@@ -18,7 +18,7 @@ const ALLOWED = new Set([
   "care/medical/src/modules/medical/listeners/member-erasure.ts", // which athlete is the erased user themself
   // ACA-2104 (186565ebac): reports masks an erased adult athlete's own `rpt_athletes` row (name,
   // photo) and needs the same link; it uses ids and ages only, from its account-erased handler.
-  "insights/reports/src/modules/reports/listeners/member-erasure.ts",
+  "insights/reports/member-erasure.ts",
 ]);
 /** The callers (everything allowed but the definition): each is an account-erased handler. */
 const CALLERS = [...ALLOWED].filter(

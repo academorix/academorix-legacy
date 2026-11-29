@@ -4,8 +4,8 @@ import { forms, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import type { FormDocumentWire } from "../modules/forms/services/wire";
-import { getOrm } from "../database/orm";
+import type { FormDocumentWire } from "../../wire";
+import { getOrm } from "../../orm";
 
 /*
  * Tenant isolation (service checklist) and the version rules: academy B gets not_found / zero

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { paymentsSummary } from "../ops-metrics.function";
-import type { OperatorPaymentsWire } from "../../../support/functions/wire";
+import type { OperatorPaymentsWire } from "../../../../../wire";
 
 const now = new Date("2026-10-21T00:00:00Z");
 

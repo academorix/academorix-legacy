@@ -5,7 +5,7 @@ import {
   sampleHour,
   sampleTrouble,
   toSample,
-} from "../../../support/functions/health-history-model";
+} from "../../../../../health-history-model";
 
 const now = new Date("2026-11-11T15:42:10Z");
 

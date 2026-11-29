@@ -10,8 +10,8 @@ import { safety, video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
-import { MetricReadingRow } from "../../../../../../coaching/development/src/database/entities/entities";
-import { getOrm as devOrm } from "../../../../../../coaching/development/src/database/orm";
+import { MetricReadingRow } from "../../../../../../coaching/development/entities";
+import { getOrm as devOrm } from "../../../../../../coaching/development/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
 import {
   VideoEventRow,

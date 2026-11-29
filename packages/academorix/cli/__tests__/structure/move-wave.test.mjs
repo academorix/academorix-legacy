@@ -129,10 +129,7 @@ test("an import-specifier rewrite passes inside the fourteen, anything else in t
         changes: rewrite,
       },
       {
-        file: join(
-          root,
-          "services/coaching/development/src/modules/development/actions/api-cards.ts",
-        ),
+        file: join(root, "services/coaching/development/api-cards.ts"),
         changes: [{ spec: "x", next: "y" }],
       },
       { file: join(root, "services/money/commerce/wiring.ts") },
@@ -144,7 +141,7 @@ test("an import-specifier rewrite passes inside the fourteen, anything else in t
     ],
   };
   assert.deepEqual(carveOutEdits(plan, "services/platform/live").sort(), [
-    "services/coaching/development/src/modules/development/actions/api-cards.ts",
+    "services/coaching/development/api-cards.ts",
     "services/money/commerce/refund.test.ts",
     "services/money/commerce/wiring.ts",
   ]);

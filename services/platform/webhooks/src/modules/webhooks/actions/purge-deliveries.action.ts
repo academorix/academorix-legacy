@@ -6,7 +6,7 @@
 import { withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { getOrm } from "../../../database/orm";
+import { getOrm } from "../../../../orm";
 
 /*
  * Delivery-log retention (BL 20.29): rows older than 30 days are deleted. The one cross-academy

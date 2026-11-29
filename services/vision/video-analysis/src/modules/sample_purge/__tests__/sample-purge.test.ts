@@ -5,13 +5,10 @@ import { development, video_analysis } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { auditMessage } from "#lib/audit";
 import { idem } from "#lib/testing";
-import {
-  MetricReadingRow,
-  SuggestionRow,
-} from "../../../../../../coaching/development/src/database/entities/entities";
-import { getOrm as devOrm } from "../../../../../../coaching/development/src/database/orm";
-import { BoardRow } from "../../../../../../coaching/studio/src/database/entities/entities";
-import { getOrm as studioOrm } from "../../../../../../coaching/studio/src/database/orm";
+import { MetricReadingRow, SuggestionRow } from "../../../../../../coaching/development/entities";
+import { getOrm as devOrm } from "../../../../../../coaching/development/orm";
+import { BoardRow } from "../../../../../../coaching/studio/entities";
+import { getOrm as studioOrm } from "../../../../../../coaching/studio/orm";
 import { appendAuditEvent } from "../../../../../../platform/audit/src/modules/audit/services/chain";
 import { coachedFixture } from "../../match_analysis/services/access";
 import { VideoMatchRow, VideoTrackIdentityRow } from "../../../database/entities/entities";

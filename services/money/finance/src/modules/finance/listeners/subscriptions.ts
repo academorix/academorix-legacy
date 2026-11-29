@@ -3,7 +3,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
 
-import { attendanceSubmitted } from "../../../../../../academy/attendance/src/infra/topics";
+import { attendanceSubmitted } from "../../../../../../academy/attendance/src/modules/attendance/events/events.event";
 import { authAs } from "#lib/synthetic-auth";
 import {
   wearableCostIncurred,

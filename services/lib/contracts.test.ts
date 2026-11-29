@@ -57,7 +57,7 @@ import type {
   VisitorLogWire,
   VisitorViewWire,
   WalkInMatchWire,
-} from "../academy/front-desk/src/modules/front_desk/functions/wire";
+} from "../academy/front-desk/wire";
 import type {
   MyRoleCardWire,
   MyRoleViewWire,
@@ -73,12 +73,9 @@ import type {
   StudioPlanViewWire,
   StudioSquadWire,
   StudioTeamWire,
-} from "../coaching/studio/src/modules/studio/functions/wire";
-import type { StudioAiProposalWire } from "../coaching/studio/src/modules/ai/actions/ai";
-import type {
-  EventMapWire,
-  MapEventWire,
-} from "../coaching/studio/src/modules/event_maps/actions/event-map";
+} from "../coaching/studio/wire";
+import type { StudioAiProposalWire } from "../coaching/studio/ai";
+import type { EventMapWire, MapEventWire } from "../coaching/studio/event-map";
 import type {
   AccountWire,
   BusinessEntityWire,
@@ -260,7 +257,7 @@ import type {
   VerifyPickupResult,
 } from "@academorix/api";
 
-import type * as CareDocs from "../care/documents/src/modules/documents/functions/wire";
+import type * as CareDocs from "../care/documents/wire";
 import type * as CareMed from "../care/medical/src/modules/medical/functions/wire";
 import type * as CareMsg from "../comms/messaging/src/modules/messaging/actions/api";
 import type * as CareSafety from "../care/safety/src/modules/safety/functions/wire";

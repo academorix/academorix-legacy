@@ -12,11 +12,11 @@ export const eptsTimeline = defineQuery({
   doc: "The latest timeline for a session (null before any confirmed fetch).",
   endpoint: { method: "GET", path: "/wearables/epts/timeline/:wearableSessionId" },
   permission: "member",
-  prepare: { file: "../actions/epts", export: "prepareTimelineRequest" },
+  prepare: { file: "../../../../epts", export: "prepareTimelineRequest" },
   input: "{ wearableSessionId: string }",
   output: "{ timeline: EptsTimelineWire | null }",
-  typeImports: [{ from: "../functions/epts-view", names: ["EptsTimelineWire"] }],
-  handler: { file: "../actions/epts", export: "eptsTimelineHandler" },
+  typeImports: [{ from: "../../../../epts-view", names: ["EptsTimelineWire"] }],
+  handler: { file: "../../../../epts", export: "eptsTimelineHandler" },
   meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
   // fits the generator as it is today
 });

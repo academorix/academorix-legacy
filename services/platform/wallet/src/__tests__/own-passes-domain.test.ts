@@ -8,7 +8,7 @@ import {
   isOwnPassKind,
   labelsFor,
   ownPassMemberName,
-} from "../modules/wallet/functions/domain";
+} from "../../domain";
 
 /* FA-9a (ACA-1283): the holder's own passes, the staff ID and the shop loyalty card. */
 describe("own passes (staff ID, loyalty)", () => {

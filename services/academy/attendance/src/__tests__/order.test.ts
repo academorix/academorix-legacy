@@ -6,7 +6,11 @@ import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { recordChanged } from "../../../../platform/live/src/infra/topics";
 import { draft } from "../../../people/src/__tests__/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
-import { attendanceCorrected, attendanceRejected, attendanceSubmitted } from "../infra/topics";
+import {
+  attendanceCorrected,
+  attendanceRejected,
+  attendanceSubmitted,
+} from "../modules/attendance/events/events.event";
 
 /*
  * The order of this service's writes, pinned through what a caller, the topics and the audit

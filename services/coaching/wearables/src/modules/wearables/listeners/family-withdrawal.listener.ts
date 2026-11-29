@@ -7,12 +7,12 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 
 import type { ConsentChangedV1 } from "../../../../../../care/safety/src/infra/topics";
-import { recordSystemAudit } from "../functions/audit-publish";
-import { purgeConnection } from "../actions/connect";
-import { ConnectionRow } from "../../../database/entities/entities";
+import { recordSystemAudit } from "../../../../audit-publish";
+import { purgeConnection } from "../../../../connect";
+import { ConnectionRow } from "../../../../entities";
 import { wearableConnectionChanged } from "../events/wearable-events.event";
 import { familyConsented } from "../services/family-consent.service";
-import { getOrm } from "../../../database/orm";
+import { getOrm } from "../../../../orm";
 
 /*
  * The first-use family consent withdrawn (owner decision of 27 Nov 2026; round-1 review D4d):

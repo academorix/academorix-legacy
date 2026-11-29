@@ -9,10 +9,10 @@ import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
-import { recordSystemAudit } from "../functions/audit-publish";
+import { recordSystemAudit } from "../../../../audit-publish";
 import { footbarWebhookToken } from "../services/footbar-config.service";
-import { purgeConnection } from "./connect";
-import { ConnectionRow, EptsRow, SessionRow } from "../../../database/entities/entities";
+import { purgeConnection } from "../../../../connect";
+import { ConnectionRow, EptsRow, SessionRow } from "../../../../entities";
 import {
   footbarWebhookReceived,
   wearableConnectionChanged,
@@ -20,8 +20,8 @@ import {
 } from "../events/wearable-events.event";
 import { budget, clientFor } from "../services/footbar-client.service";
 import { familyConsented } from "../services/family-consent.service";
-import { getOrm } from "../../../database/orm";
-import { importSession, schedulingEvents, type EventSource } from "../services/sessions";
+import { getOrm } from "../../../../orm";
+import { importSession, schedulingEvents, type EventSource } from "../../../../sessions";
 
 /*
  * Footbar webhooks. Deliveries are UNSIGNED, so:

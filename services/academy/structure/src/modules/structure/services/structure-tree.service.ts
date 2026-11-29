@@ -5,8 +5,8 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import type { ActionContext } from "#lib/kit/action";
 import { can } from "#lib/authz";
-import { OrganizationRow, RegionRow } from "../../../database/entities/entities";
-import type { OrganizationWire, RegionWire } from "../functions/wire";
+import { OrganizationRow, RegionRow } from "../../../../entities";
+import type { OrganizationWire, RegionWire } from "../../../../wire";
 
 /**
  * Body of `adminStructure` (the generated wrapper in `api.ts` does the session, the permission and

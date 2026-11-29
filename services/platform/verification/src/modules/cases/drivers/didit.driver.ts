@@ -17,7 +17,7 @@ import type {
   ProviderSession,
   Reason,
   VerifiedProviderEvent,
-} from "../../verification/functions/domain";
+} from "../../../../domain";
 
 /*
  * Didit KYC adapter (POC provider, 17.2 pending). Assumes Didit's v2 session API (create, and

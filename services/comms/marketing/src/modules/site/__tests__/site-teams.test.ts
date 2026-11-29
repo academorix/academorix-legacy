@@ -3,7 +3,7 @@ import type { SiteDocumentV2 } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { competition, marketing, scheduling, settings, tenancy } from "~encore/clients";
 
-import { world, type World } from "../../../../../../academy/competition/src/__tests__/test-world";
+import { world, type World } from "../../../../../../academy/competition/test-world";
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { liveData } from "../actions/site-v2";

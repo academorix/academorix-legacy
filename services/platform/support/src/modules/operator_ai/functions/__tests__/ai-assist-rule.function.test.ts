@@ -6,7 +6,7 @@ import {
   TRIAGE_SYSTEM,
   triagePrompt,
   triageRefusal,
-} from "../../../support/functions/ai-assist-rule";
+} from "../../../../../ai-assist-rule";
 
 /* Operator assist (phase 4): untrusted ticket text is quoted data; answers outside the lists fall back. */
 

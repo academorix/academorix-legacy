@@ -16,7 +16,7 @@ import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { coded, guard } from "#lib/errors";
 import { OPERATOR_SIGN_IN_FLAG } from "#lib/operator-sign-in-flag";
 import { OPERATOR_REASON_MAX_BOUNDS } from "#lib/operator-authority";
-import { recordAudit } from "../../support/functions/audit-publish";
+import { recordAudit } from "../../../../audit-publish";
 import {
   AccountGrantRow,
   ImpersonationRequestRow,
@@ -25,9 +25,9 @@ import {
   OperatorRosterRow,
   OperatorTenantLogRow,
   SupportGrantRow,
-} from "../../../database/entities/entities";
+} from "../../../../entities";
 import { endGrant, endSessionsOf } from "../services/lifecycle.service";
-import { getOrm } from "../../../database/orm";
+import { getOrm } from "../../../../orm";
 import {
   OPERATOR_CAPABILITIES,
   OPERATOR_FACTOR_REQUIRED,
@@ -36,7 +36,7 @@ import {
   requireOperatorFlag,
   rootPathOf,
   selfLockout,
-} from "../../support/functions/policy";
+} from "../../../../policy";
 import { operatorReason } from "../../support_chat/services/settings-read.service";
 import {
   academyGrant,
@@ -44,7 +44,7 @@ import {
   fromAcademy,
   fromAccount,
   withPrivileged,
-} from "../../support/services/store";
+} from "../../../../store";
 import { logOperatorAction } from "../../operator_roster/services/trail.service";
 
 /*

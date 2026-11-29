@@ -3,13 +3,13 @@
 
 import { Service } from "encore.dev/service";
 
-import { principalGuard } from "#lib/principal-guard";
+import { principalGuard } from "../../lib/principal-guard";
 import {
   humanOnly,
   readOnlyAuthExposed,
   readOnlyAuthInternal,
   suspendedGuard,
-} from "#lib/read-only";
+} from "../../lib/read-only";
 
 /**
  * ocr — document processing (row 12.13, ADR 0024): reads a clean platform/files upload (passport,

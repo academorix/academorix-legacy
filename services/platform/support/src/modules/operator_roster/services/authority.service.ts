@@ -9,9 +9,9 @@ import type { AuthData } from "#lib/auth-data";
 import { caller } from "#lib/authz";
 import { coded } from "#lib/errors";
 import { requireOperatorStepUp } from "#lib/operator-authority";
-import { OperatorRosterRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../database/orm";
-import { requireOperatorFlag, type OperatorCapability } from "../../support/functions/policy";
+import { OperatorRosterRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import { requireOperatorFlag, type OperatorCapability } from "../../../../policy";
 
 /*
  * The one gate of every operator WRITE in this service (ops auth hardening):

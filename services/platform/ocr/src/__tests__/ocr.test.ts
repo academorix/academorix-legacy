@@ -7,10 +7,10 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { careFiles } from "../../../files/src/modules/files/services/bucket";
 import { onFileUploaded } from "../../../files/src/modules/files/actions/scan";
-import { OcrFieldRow, OcrJobRow } from "../database/entities/entities";
+import { OcrFieldRow, OcrJobRow } from "../../entities";
 import { ocrJobQueued } from "../modules/ocr/events/ocr-events.event";
 import { runExtraction } from "../modules/ocr/listeners/extract-job.listener";
-import { getOrm } from "../database/orm";
+import { getOrm } from "../../orm";
 import {
   chooseOcrProvider,
   OCR_NOT_AVAILABLE,

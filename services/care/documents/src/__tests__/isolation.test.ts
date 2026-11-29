@@ -10,8 +10,8 @@ import {
   type TestWorld,
 } from "../../../../academy/people/src/__tests__/testing";
 import { onDocumentChanged } from "../modules/documents/listeners/records.listener";
-import { DocRow, RequestRow, SignatureRow, TemplateRow } from "../database/entities/entities";
-import { getOrm } from "../database/orm";
+import { DocRow, RequestRow, SignatureRow, TemplateRow } from "../../entities";
+import { getOrm } from "../../orm";
 
 /**
  * Spec 052: athlete-registered carries no guardian until the invite is claimed, and safety

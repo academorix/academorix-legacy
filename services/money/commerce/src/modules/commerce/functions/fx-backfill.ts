@@ -29,7 +29,7 @@ interface Missing {
   day: string;
 }
 
-/** What reports' `syncFxBackfill` takes (insights/reports/src/modules/read_models/actions/internal.ts `FxBackfillSync`). */
+/** What reports' `syncFxBackfill` takes (insights/reports/internal.ts `FxBackfillSync`). */
 interface FxBackfillSync {
   invoices: {
     invoiceId: string;

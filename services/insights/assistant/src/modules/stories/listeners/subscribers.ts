@@ -9,14 +9,8 @@ import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { competition } from "~encore/clients";
 
-import {
-  matchEvents,
-  type MatchEventsV1,
-} from "../../../../../../academy/competition/src/infra/topics";
-import {
-  awardIssued,
-  type AwardIssuedV1,
-} from "../../../../../../coaching/development/src/infra/topics";
+import { matchEvents, type MatchEventsV1 } from "../../../../../../academy/competition/events";
+import { awardIssued, type AwardIssuedV1 } from "../../../../../../coaching/development/events";
 import { StoryDraftRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { createStory, flagOnFor, STORIES_FLAG, storiesSystem } from "../services/generator";

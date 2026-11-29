@@ -30,13 +30,13 @@ import {
   type SignatureEntity,
   type Template,
   type Version,
-} from "../../../database/entities/entities";
+} from "../../../../entities";
 import type {
   QueueDocumentWire,
   SignableDocumentWire,
   SignatureRequestWire,
   TemplateWire,
-} from "../functions/wire";
+} from "../../../../wire";
 
 /*
  * What the handlers of this service share: the cross-service helpers (care context, notification

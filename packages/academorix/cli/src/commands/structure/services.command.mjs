@@ -17,8 +17,8 @@ import {
   rewritePathStrings,
 } from "../../core/structure/services-apply.function.mjs";
 import {
-  applyMigrationPaths,
-  pendingMigrationPaths,
+  applyDatabaseSplit,
+  pendingDatabaseSplit,
 } from "../../core/structure/services-infra.function.mjs";
 import { buildServicesPlan } from "../../core/structure/services-plan.function.mjs";
 import {
@@ -125,9 +125,9 @@ export default defineCommand({
         for (const f of changed) ctx.io.out(`  ${f}`);
       }
       if (phase === "infra" || phase === "all") {
-        const changed = applyMigrationPaths(repo);
+        const changed = applyDatabaseSplit(repo);
         ctx.io.out(
-          `infra: ${changed.length} database declaration(s) point at src/database/migrations`,
+          `infra: ${changed.length} database declaration(s) moved beside their migrations`,
         );
       }
       if (phase === "alias" || phase === "all") {
@@ -140,12 +140,11 @@ export default defineCommand({
       area: "services",
       buildPlan: () => mergeApplied(repo, buildServicesPlan(repo), committed),
       pending: (plan) =>
-        pendingServiceMoves(repo, plan).length +
-        pendingLibAlias(repo) +
-        pendingMigrationPaths(repo),
+        pendingServiceMoves(repo, plan).length + pendingLibAlias(repo) + pendingDatabaseSplit(repo),
       apply: () => {},
       summarize: (plan) => [
         `services ${plan.summary.services}, moves ${plan.summary.moves}, undecided ${plan.summary.undecided}`,
+        `deferred (generator-managed): ${plan.summary.deferred.length}`,
       ],
     });
   },

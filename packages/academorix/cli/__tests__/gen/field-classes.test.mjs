@@ -297,7 +297,7 @@ test("incomplete names every unclassed field, misnamed class and unknown entity 
   const doc = {
     services: {
       "venue/facilities": {
-        file: "services/venue/facilities/src/database/entities/field-classes.ts",
+        file: "services/venue/facilities/field-classes.ts",
         entities: {
           VenueModelRow: { fields: { id: "internal" }, missing: ["outline", "pin"], unknown: [] },
           VenueVersionRow: { fields: {}, missing: [], unknown: ["noteText"] },

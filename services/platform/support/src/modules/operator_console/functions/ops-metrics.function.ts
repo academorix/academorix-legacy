@@ -17,7 +17,7 @@ import type {
   OperatorPaymentsWire,
   OperatorRevenueSummaryWire,
   OperatorSubscriptionWire,
-} from "../../support/functions/wire";
+} from "../../../../wire";
 
 /*
  * The ops console's revenue tiles (ADR-0015, Subscriptions module), from the plan catalogue —

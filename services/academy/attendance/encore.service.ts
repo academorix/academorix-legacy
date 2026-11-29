@@ -3,11 +3,11 @@
 
 import { Service } from "encore.dev/service";
 
-import { impersonationGuard } from "#lib/impersonation";
-import { principalGuard } from "#lib/principal-guard";
-import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { impersonationGuard } from "../../lib/impersonation";
+import { principalGuard } from "../../lib/principal-guard";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 
-import { supportRecorder } from "./src/modules/attendance/functions/support-recorder";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * attendance — one register per session: marks (present / late / absent / excused), draft →

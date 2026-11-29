@@ -9,13 +9,13 @@ import { notifications, tenancy } from "~encore/clients";
 
 import { guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
-import { recordAudit } from "../../support/functions/audit-publish";
-import { idempotencyStore } from "../../../infra/cache";
+import { recordAudit } from "../../../../audit-publish";
+import { idempotencyStore } from "../../../../cache";
 import { CRON_CATALOGUE } from "../functions/cron-catalogue.function";
-import { rosterOf } from "../../support/actions/operator";
-import { logOperatorAction, operatorFor } from "../../support/actions/operator-console";
+import { rosterOf } from "../../../../operator";
+import { logOperatorAction, operatorFor } from "../../../../operator-console";
 import { operatorReason } from "../../support_chat/services/settings-read.service";
-import type { OperatorJobsWire } from "../../support/functions/wire";
+import type { OperatorJobsWire } from "../../../../wire";
 
 /*
  * Technical ops (ACA-505): background jobs running or finished in the last 24 hours, the

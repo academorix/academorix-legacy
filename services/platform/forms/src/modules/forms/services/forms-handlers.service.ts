@@ -22,7 +22,7 @@ import {
   FormAssignmentRow,
   FormDefinitionRow,
   type FormDefinitionEntity,
-} from "../../../database/entities/entities";
+} from "../../../../entities";
 import type {
   AssignRequest,
   FormAssignmentWire,
@@ -32,7 +32,7 @@ import type {
   GetPublishedRequest,
   PublishRequest,
   SaveDraftRequest,
-} from "./wire";
+} from "../../../../wire";
 
 /*
  * Academy-authored forms (row 12.37, ADR 0027). Tenant and editor come from AuthData only:

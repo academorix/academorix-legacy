@@ -7,13 +7,9 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import type { Em } from "#lib/kit/action";
 import { auditRecorded } from "../../../audit/src/infra/topics";
-import { POLICY_VERSION, type CaseStatus } from "../modules/verification/functions/domain";
-import {
-  VerificationCaseRow,
-  VerificationConsentRow,
-  VerificationReviewRow,
-} from "../database/entities/entities";
-import { getOrm } from "../database/orm";
+import { POLICY_VERSION, type CaseStatus } from "../../domain";
+import { VerificationCaseRow, VerificationConsentRow, VerificationReviewRow } from "../../entities";
+import { getOrm } from "../../orm";
 
 /*
  * The order of the two generated writes (`POST /verification/cases/:id/consent` and

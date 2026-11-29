@@ -14,12 +14,14 @@ export const disconnectFootbar = defineAction({
   permission: "member",
   idempotency: { op: "disconnectFootbar" },
   audit: { action: "wearable_connection.disconnected" },
-  prepare: { file: "./connect", export: "prepareDisconnect" },
-  afterCommit: { file: "./connect", export: "afterDisconnect" },
-  finish: { file: "./connect", export: "finishDisconnect" },
+  prepare: { file: "../../../../connect", export: "prepareDisconnect" },
+  afterCommit: { file: "../../../../connect", export: "afterDisconnect" },
+  finish: { file: "../../../../connect", export: "finishDisconnect" },
   input: "DisconnectRequest",
   output: "WearableConnectionViewWire",
-  typeImports: [{ from: "./connect", names: ["DisconnectRequest", "WearableConnectionViewWire"] }],
-  handler: { file: "./connect", export: "disconnectFootbarHandler" },
+  typeImports: [
+    { from: "../../../../connect", names: ["DisconnectRequest", "WearableConnectionViewWire"] },
+  ],
+  handler: { file: "../../../../connect", export: "disconnectFootbarHandler" },
   meta: { risk: "L3", module: "wearables" }, // gate first (ACA-2583)
 });

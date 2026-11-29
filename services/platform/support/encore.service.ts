@@ -3,8 +3,8 @@
 
 import { Service } from "encore.dev/service";
 
-import { principalGuard } from "#lib/principal-guard";
-import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "#lib/read-only";
+import { principalGuard } from "../../lib/principal-guard";
+import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
 
 /**
  * support — consented, audited support access (spec 046): Support Grants (account / academy,

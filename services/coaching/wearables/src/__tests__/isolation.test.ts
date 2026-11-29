@@ -4,9 +4,9 @@ import { wearables } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
-import { handleFootbarCallback } from "../modules/wearables/actions/connect";
-import { ConnectionRow, SessionRow } from "../database/entities/entities";
-import { getOrm } from "../database/orm";
+import { handleFootbarCallback } from "../../connect";
+import { ConnectionRow, SessionRow } from "../../entities";
+import { getOrm } from "../../orm";
 import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";
 
 const code = async (p: Promise<unknown>) => {

@@ -4,8 +4,8 @@ import { iam, identity, settings, tenancy, verification } from "~encore/clients"
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { VerificationCaseRow } from "../database/entities/entities";
-import { getOrm } from "../database/orm";
+import { VerificationCaseRow } from "../../entities";
+import { getOrm } from "../../orm";
 
 /** ACA-704: staff checks are each academy's choice, off by default; these academies turn them on. */
 async function staffChecksOn(tenantID: string, rootPath: string): Promise<void> {

@@ -12,7 +12,7 @@ export const getJob = defineQuery({
   permission: "member",
   input: "{ id: string }",
   output: "OcrJobWire",
-  typeImports: [{ from: "../actions/endpoints", names: ["OcrJobWire"] }],
-  handler: { file: "../actions/endpoints", export: "getJobHandler" },
+  typeImports: [{ from: "../../../../endpoints", names: ["OcrJobWire"] }],
+  handler: { file: "../../../../endpoints", export: "getJobHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

@@ -141,7 +141,7 @@ export const ALWAYS = [
   "platform/iam/src/__tests__/catalog-coverage.test.ts",
   // Pins the sender class at every send call site, including the family invite in academy/people.
   "platform/notifications/src/__tests__/sender-class.test.ts",
-  "platform/support/src/modules/ops_monitoring/__tests__/ops-jobs.test.ts",
+  "platform/support/ops-jobs.test.ts",
   "platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts",
   // Scans every service's sources for tenant-erasure receipts.
   "platform/tenancy/src/modules/erasure/__tests__/erasure-services.test.ts",

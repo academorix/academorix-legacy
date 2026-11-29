@@ -23,7 +23,7 @@ import type {
 } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type * as D from "../../coaching/development/src/modules/development/functions/wire";
+import type * as D from "../../coaching/development/wire";
 
 /*
  * Contract drift check for development's tests, pathways, scouting and awards (type level,

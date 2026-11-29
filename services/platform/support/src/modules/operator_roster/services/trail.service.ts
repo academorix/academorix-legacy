@@ -8,8 +8,8 @@ import { errorCodeOf } from "@academorix/domain";
 import { error as logError } from "encore.dev/log";
 
 import type { AuthData } from "#lib/auth-data";
-import { OperatorTenantLogRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../database/orm";
+import { OperatorTenantLogRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
 
 /** What an action changed, for the "Change history" view (key filter, before / after). */
 export interface TrailChange {

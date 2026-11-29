@@ -15,7 +15,7 @@ import type {
   GoalSettingsViewWire,
   GoalViewWire,
   TeamGoalsOverviewWire,
-} from "../../coaching/development/src/modules/development/functions/wire";
+} from "../../coaching/development/wire";
 
 /*
  * Contract drift check for development's goals (type level, like contracts.test.ts): every

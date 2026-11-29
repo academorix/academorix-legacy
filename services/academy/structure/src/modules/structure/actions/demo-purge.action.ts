@@ -17,7 +17,7 @@ import {
   type PurgeSampleRequest,
   type PurgeSampleResponse,
 } from "#lib/seed/sample-data";
-import { getOrm } from "../../../database/orm";
+import { getOrm } from "../../../../orm";
 
 /*
  * `purgeAll` — the full wipe of this service's own database for `POST /ops/reset-demo`

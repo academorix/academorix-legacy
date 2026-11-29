@@ -9,7 +9,7 @@ import { settings } from "~encore/clients";
 import { reasonRule, type ReasonRule } from "#lib/operator-authority";
 import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
 import { settingsChanged } from "../../../../../settings/src/infra/topics";
-import { validReason } from "../../support/functions/policy";
+import { validReason } from "../../../../policy";
 
 /*
  * The `support.*` Effective Values (./settings.ts) for the caller's academy, read from the

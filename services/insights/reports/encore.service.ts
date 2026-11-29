@@ -3,11 +3,11 @@
 
 import { Service } from "encore.dev/service";
 
-import { impersonationGuard } from "#lib/impersonation";
-import { principalGuard } from "#lib/principal-guard";
-import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { impersonationGuard } from "../../lib/impersonation";
+import { principalGuard } from "../../lib/principal-guard";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 
-import { supportRecorder } from "./src/modules/reports/functions/support-recorder";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * reports — attendance analytics and the report catalog (revenue, arrears, retention, coach

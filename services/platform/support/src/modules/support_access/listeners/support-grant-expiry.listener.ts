@@ -5,7 +5,7 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { CronJob } from "encore.dev/cron";
 
-import { apiKeyRequestRetention } from "../../support/actions/api-key-requests";
+import { apiKeyRequestRetention } from "../../../../api-key-requests";
 import { expirySweep } from "../actions/internal.action";
 import { opsBootstrap } from "../actions/ops-bootstrap.action";
 

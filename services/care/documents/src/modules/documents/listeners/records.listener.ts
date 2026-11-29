@@ -13,8 +13,8 @@ import {
   type DocumentChangedV1,
 } from "../../../../../../academy/people/src/infra/topics";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
-import { DocRow } from "../../../database/entities/entities";
-import { getOrm } from "../../../database/orm";
+import { DocRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
 import { rememberTenant } from "../services/views.service";
 
 /*

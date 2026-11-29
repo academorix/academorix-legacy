@@ -4,8 +4,8 @@ import { tenancy, structure } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { CustomAttributeRow, RegionRow } from "../database/entities/entities";
-import { getOrm } from "../database/orm";
+import { CustomAttributeRow, RegionRow } from "../../entities";
+import { getOrm } from "../../orm";
 
 /*
  * Tenant isolation: tenant B gets zero rows for tenant A's data on list and through the API,

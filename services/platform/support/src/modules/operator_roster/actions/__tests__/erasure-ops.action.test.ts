@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { OperatorTenantLogRow } from "../../../../database/entities/entities";
-import { cancelRefusalOf, exitDeadlineOf } from "../../../support/actions/erasure-ops";
-import { getOrm } from "../../../../database/orm";
+import { OperatorTenantLogRow } from "../../../../../entities";
+import { cancelRefusalOf, exitDeadlineOf } from "../../../../../erasure-ops";
+import { getOrm } from "../../../../../orm";
 import { operatorWithCapabilities, supportWorld } from "../../../../contracts/testing/test-world";
 
 /* The operator's exit erasure (ACA-2110): the clause 9.3 deadline shown back to the operator. */

@@ -12,8 +12,8 @@ import {
   DevEnrollmentRow,
   MetricReadingRow,
   SuggestionRow,
-} from "../../../../../../coaching/development/src/database/entities/entities";
-import { getOrm as devOrm } from "../../../../../../coaching/development/src/database/orm";
+} from "../../../../../../coaching/development/entities";
+import { getOrm as devOrm } from "../../../../../../coaching/development/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
 import { LOCAL_WORKER } from "../services/runner";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";

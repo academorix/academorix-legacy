@@ -3,7 +3,7 @@ import { attendance } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
-import { attendanceCorrected, attendanceRecorded } from "../infra/topics";
+import { attendanceCorrected, attendanceRecorded } from "../modules/attendance/events/events.event";
 import { attendanceEventId } from "../modules/attendance/functions/outcomes.function";
 
 /*

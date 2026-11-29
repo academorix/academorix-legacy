@@ -2,10 +2,7 @@ import { assessmentPublishedIntents } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
-import {
-  cardUpdated,
-  type CardUpdatedV1,
-} from "../../../../../../coaching/development/src/infra/topics";
+import { cardUpdated, type CardUpdatedV1 } from "../../../../../../coaching/development/events";
 import { deliverIntent } from "../services/core";
 import { guardiansOf } from "./subscriptions";
 

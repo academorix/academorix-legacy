@@ -12,11 +12,11 @@ export const eventLoad = defineQuery({
   doc: "Every imported session matched to one scheduled session / match.",
   endpoint: { method: "GET", path: "/wearables/events/:eventId/load" },
   permission: "member",
-  prepare: { file: "../services/sessions", export: "prepareEventId" },
-  finish: { file: "../services/sessions", export: "finishEventLoad" },
+  prepare: { file: "../../../../sessions", export: "prepareEventId" },
+  finish: { file: "../../../../sessions", export: "finishEventLoad" },
   input: "{ eventId: string }",
   output: "EventLoadWire",
-  typeImports: [{ from: "../services/sessions", names: ["EventLoadWire"] }],
-  handler: { file: "../services/sessions", export: "eventLoadHandler" },
+  typeImports: [{ from: "../../../../sessions", names: ["EventLoadWire"] }],
+  handler: { file: "../../../../sessions", export: "eventLoadHandler" },
   meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
 });

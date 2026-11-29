@@ -15,7 +15,7 @@ import {
   TOKEN_SHAPE,
   zipStore,
   type PassFace,
-} from "../domain";
+} from "../../../../../domain";
 
 const face: PassFace = {
   passId: "wps_01JTEST",

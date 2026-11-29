@@ -3,13 +3,13 @@
 
 import { Service } from "encore.dev/service";
 
-import { principalGuard } from "#lib/principal-guard";
+import { principalGuard } from "../../lib/principal-guard";
 import {
   humanOnly,
   readOnlyAuthExposed,
   readOnlyAuthInternal,
   readOnlyGuard,
-} from "#lib/read-only";
+} from "../../lib/read-only";
 
 /**
  * forms — academy-authored, versioned forms (row 12.37, ADR 0027, decision D-5). Stores the

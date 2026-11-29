@@ -9,26 +9,26 @@ import type { AuthData } from "#lib/auth-data";
 import { requirePermission, tenantCaller } from "#lib/authz";
 import { coded } from "#lib/errors";
 import type { ActionContext, ActionResult, Caller, Em } from "#lib/kit/action";
-import { fanOut, queue } from "../listeners/dispatch";
+import { fanOut, queue } from "../../../../dispatch";
 import {
   endpointUrlProblem,
   normalizeEvents,
   WEBHOOK_EVENTS,
   type DeliveryStatus,
-} from "../functions/domain";
+} from "../../../../domain";
 import {
   WebhookDeliveryRow,
   WebhookEndpointRow,
   type WebhookDeliveryEntity,
   type WebhookEndpointEntity,
-} from "../../../database/entities/entities";
+} from "../../../../entities";
 import type {
   CatalogResponse,
   ListDeliveriesRequest,
   UpdateEndpointRequest,
   WebhookDeliveryWire,
   WebhookEndpointWire,
-} from "./wire";
+} from "../../../../wire";
 
 /*
  * Settings → Integrations → Webhooks (BL 20.29, ADR 0022). Tenant from AuthData only; viewing

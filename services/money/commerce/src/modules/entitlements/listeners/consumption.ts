@@ -28,7 +28,7 @@ import {
   attendanceRecorded,
   type AttendanceCorrectedV1,
   type AttendanceRecordedV1,
-} from "../../../../../../academy/attendance/src/infra/topics";
+} from "../../../../../../academy/attendance/src/modules/attendance/events/events.event";
 import {
   sessionBookingChanged,
   sessionChanged,

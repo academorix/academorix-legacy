@@ -98,6 +98,7 @@ import type {
   TeamGoalsOverviewWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Goals endpoints. Every handler: tenantCaller → the permission check (`goals.*`, own-teams /
@@ -351,6 +352,7 @@ export const createGoal = api(
   async (req: CreateGoalRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("goals", a.tenantID);
       if (!mayHave(a, "goals.manage") && !mayHave(a, "goals.propose"))
         throw coded.permissionDenied("development_you_cannot_set_goals", "You can't set goals");
       return idempotent(
@@ -577,6 +579,7 @@ export const decideGoal = api(
   async (req: DecideGoalRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("goals", a.tenantID);
       return coachWrite(a, req.goalId, req.idempotencyKey, "decideGoal", async (em, g) => {
         const why = checkGoalTransition(
           { status: g.status as GoalStatus, type: g.type as GoalType },
@@ -636,6 +639,7 @@ export const checkInGoal = api(
   async (req: CheckInRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("goals", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -754,6 +758,7 @@ export const cheerGoal = api(
   async (req: CheerRequest): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("goals", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -840,6 +845,7 @@ export const confirmMilestone = api(
   }): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("goals", a.tenantID);
       return coachWrite(a, req.goalId, req.idempotencyKey, "confirmMilestone", async (em, g) => {
         const why = checkGoalTransition(
           { status: g.status as GoalStatus, type: g.type as GoalType },
@@ -862,6 +868,7 @@ export const extendGoal = api(
   }): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("goals", a.tenantID);
       return coachWrite(a, req.goalId, req.idempotencyKey, "extendGoal", async (em, g) => {
         const why = checkGoalTransition(
           { status: g.status as GoalStatus, type: g.type as GoalType },
@@ -903,6 +910,7 @@ export const dropGoal = api(
   }): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("goals", a.tenantID);
       return coachWrite(a, req.goalId, req.idempotencyKey, "dropGoal", async (em, g) => {
         const why = checkGoalTransition(
           { status: g.status as GoalStatus, type: g.type as GoalType },
@@ -959,6 +967,7 @@ export const saveGoalSettings = api(
   async (req: SaveGoalSettingsRequest): Promise<GoalSettingsViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("goals", a.tenantID);
       requirePermission(a, "goals.settings", null);
       const why = validateGoalLimit(req.goalLimit);
       if (why) throw coded.invalidArgument("development_api_goals_invalid_input", why);

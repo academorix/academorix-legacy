@@ -29,6 +29,7 @@ import { getOrm } from "./orm";
 import { deskDay, rememberTenant, requireDeskOrVisitors } from "./shared";
 import { recordSystemAudit } from "./system-audit";
 import type { VisitorLogWire, VisitorViewWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * The visitor log (M9): a display name only (no phone / ID numbers), the "never alone with
@@ -89,6 +90,7 @@ export const visitorLog = api(
   async (q: { date?: Query<"date"> }): Promise<VisitorLogWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requireDeskOrVisitors(a, "see the visitor log");
       const day = await deskDay(q.date);
       const orm = await getOrm();
@@ -146,6 +148,7 @@ export const checkInVisitor = api(
   async (req: CheckInVisitorRequest): Promise<VisitorViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, "visitors.manage", null);
       const errors = validateVisitorDraft({ ...req, purpose: req.purpose as VisitorPurpose });
       const first = Object.values(errors)[0];
@@ -247,6 +250,7 @@ export const checkOutVisitor = api(
   }): Promise<VisitorViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, "visitors.manage", null);
       return idempotent(
         idempotencyStore,
@@ -297,6 +301,7 @@ export const assignVisitorEscort = api(
   }): Promise<VisitorViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, "visitors.manage", null);
       return idempotent(
         idempotencyStore,

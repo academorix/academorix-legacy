@@ -61,6 +61,7 @@ import type {
   ScorerWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 const DAY = 86_400_000;
 const MIN = 60_000;
@@ -176,6 +177,7 @@ export const competitions = api(
   }): Promise<{ competitions: CompetitionRowWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const ctx = await context(em, a);
@@ -473,6 +475,7 @@ export const enterFixtureResult = api(
   async (req: EnterResultRequest): Promise<EnterResultOutcomeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -778,6 +781,8 @@ async function manageCompetition(
   apply: (ctx: Ctx, b: Bundle, out: Pending[]) => Change[] | null,
 ): Promise<CompetitionDetailWire> {
   const a = tenantCaller();
+  // archiveCompetition, addCompetitionEntry and withdrawCompetitionEntry: the module gate first.
+  await gate.requireModule("competition", a.tenantID);
   if (!canManage(a))
     throw coded.permissionDenied(
       "competition_only_competition_managers_can_change_competitions",
@@ -1012,6 +1017,7 @@ export const cancelFixture = api(
   }): Promise<FixtureDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       if (!canManage(a))
         throw coded.permissionDenied(
           "competition_only_competition_managers_can_cancel_fixtures",

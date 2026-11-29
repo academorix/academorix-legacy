@@ -24,6 +24,7 @@ import { PlanRow } from "./entities";
 import { getOrm } from "./orm";
 import { canEditTeam, requireStaff, teamOr404, validContent } from "./shared";
 import type { BoardContentWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * POST /studio/ai/session-draft — Academorix AI drafts a session (plan §11, §13 session strip;
@@ -122,6 +123,7 @@ export const draftStudioSession = api(
   async (req: SessionDraftRequest): Promise<SessionDraftWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       // Flag off: the endpoint does not exist for this academy.
       if (!(await config.capabilityFlag({ key: "ai.studio.sessionDraft" })).on)
         throw coded.notFound("studio_not_found", "not found");

@@ -35,6 +35,7 @@ import {
   trialistConsentValid,
 } from "./trial-video-consent";
 import { auditTarget, candidateOr404, candidateView, trialReach } from "./trials";
+import { gate } from "../gate";
 
 /*
  * Trial-day assessment from video (AI scope wave 2, `video.trialDay`, off everywhere; DPIA video
@@ -89,6 +90,7 @@ export const recordTrialVideoConsent = api(
   async (req: RecordTrialVideoConsentRequest): Promise<TrialCandidateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("trials", a.tenantID);
       await requireTrialDayOn(a);
       const reach = trialReach(a);
       if (typeof req.granted !== "boolean")

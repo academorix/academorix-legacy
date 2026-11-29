@@ -1,5 +1,6 @@
 import {
   DOCUMENT_TYPES,
+  isIdentityDocumentType,
   maskDocumentNumber,
   validateDocumentDraft,
   type DocumentDraft,
@@ -17,6 +18,7 @@ import { idempotencyStore } from "./cache";
 import { liveAthlete } from "./core";
 import { DocumentRow, type Athlete, type DocumentEntity } from "./entities";
 import { documentChanged } from "./events";
+import { gate } from "./gate";
 import { getOrm } from "./orm";
 import { documentView, today } from "./views";
 import type { DocumentViewWire } from "./wire";
@@ -30,6 +32,24 @@ import type { DocumentViewWire } from "./wire";
  */
 
 const MAX_REASON = 300;
+
+/**
+ * The `identityDocuments` module gate (ACA-2583), by type: adding, editing, replacing, verifying or
+ * rejecting a passport, a national / Emirates / GCC ID or a birth certificate
+ * (`IDENTITY_DOCUMENT_TYPES`) refuses with `module_off` while the module is off for the academy,
+ * whether the record is one already or is becoming one. Every other type is the `documents` module
+ * and is never refused here. Archiving and deleting stay open (taking an identity record off file
+ * is always allowed), and reads are unchanged: on-file records keep reading back masked, as the
+ * clients show them. Creating an athlete (createAthleteFlow: create, quick add, a guest's place)
+ * with an identity document among its drafts is refused the same way.
+ */
+export async function requireIdentityModule(
+  tenantId: string,
+  ...types: readonly (string | null | undefined)[]
+): Promise<void> {
+  if (types.some((t) => typeof t === "string" && isIdentityDocumentType(t)))
+    await gate.requireModule("identityDocuments", tenantId);
+}
 
 /** Tells front-desk's approvals inbox whether the record still needs a check. */
 async function publishDocumentChanged(
@@ -110,6 +130,7 @@ export const addDocument = api(
   async (req: AddDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await requireIdentityModule(a.tenantID, req.type);
       const draft: DocumentDraft = {
         type: req.type as DocumentDraft["type"],
         label: req.label,
@@ -211,6 +232,7 @@ export const updateDocument = api(
           const { view, d, athlete, before } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { d: doc, athlete: athleteInner6 } = await documentFor(em, v, req.documentId);
+            await requireIdentityModule(a.tenantID, doc.type, req.type);
             const own =
               v.childIds.has(doc.athleteId) && doc.uploadedBy === a.userID && !doc.verifiedAt;
             if (!can(a, "documents.manage", athleteInner6.scopePath) && !own)
@@ -299,6 +321,7 @@ export const verifyDocument = api(
           const { view, d, athlete, changed } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { d: doc, athlete: athleteInner5 } = await documentFor(em, v, req.documentId);
+            await requireIdentityModule(a.tenantID, doc.type);
             if (!can(a, "documents.manage", athleteInner5.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_verify_documents",
@@ -371,6 +394,7 @@ export const rejectDocument = api(
           const { view, d, athlete } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { d: doc, athlete: athleteInner4 } = await documentFor(em, v, req.documentId);
+            await requireIdentityModule(a.tenantID, doc.type);
             if (!can(a, "documents.manage", athleteInner4.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_review_documents",
@@ -502,6 +526,7 @@ export const replaceDocument = api(
           const { view, old, next, athlete } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
             const { d: oldDoc, athlete: athleteInner2 } = await documentFor(em, v, req.documentId);
+            await requireIdentityModule(a.tenantID, oldDoc.type, req.type);
             guardianOrStaff(v, athleteInner2, "documents.manage", "replace documents");
             if (oldDoc.archivedAt)
               throw coded.failedPrecondition(

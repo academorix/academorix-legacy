@@ -9,5 +9,5 @@ export const athletePerformance = defineQuery({
   output: "AthletePerformanceWire",
   typeImports: [{ from: "../wire", names: ["AthletePerformanceWire"] }],
   handler: { file: "../api-tests", export: "athletePerformanceHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "performance", sensitive: false },
 });

@@ -2,7 +2,7 @@ import { HandlerResponse } from "encore.dev/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../lib/testing";
+import { authAs, grant, idem, outcomeOf } from "../../lib/testing";
 import settingsService from "./encore.service";
 import { noStore } from "./no-store";
 import { etagOf } from "./read";
@@ -79,7 +79,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   // platform values are global: leave the floor where the other tests expect it
-  for (const key of ["security.password.minLength"])
+  for (const key of ["security.password.minLength", "modules.athletes"])
     await code(
       settings.resetValueWithReason(
         { idempotencyKey: idem(), scope: "platform", key, reason: OPERATOR_REASON },
@@ -587,17 +587,44 @@ describe("the scope switcher", () => {
 
 describe("spec 042: the first move — override tables → Setting Values", () => {
   it("imports 042 rows idempotently and compares equal per academy per key (9.3)", async () => {
+    // `bookings` is server-gated (its flag takes a tenant override); no module takes a user
+    // override, so the user row is a member's own preference.
     const rows = [
-      { layer: "tenant" as const, tenantId: A.tenantId, key: "modules.athletes", value: false },
-      { layer: "user" as const, userId: A.manager.userID, key: "modules.studio", value: true },
+      { layer: "tenant" as const, tenantId: A.tenantId, key: "modules.bookings", value: false },
+      { layer: "user" as const, userId: A.manager.userID, key: "appearance.locale", value: "ar" },
       { layer: "global" as const, key: "platform.status", value: "operational" },
     ];
     expect(await settings.importLegacyOverrides({ rows })).toEqual({ written: 3, unchanged: 0 });
     expect(await settings.importLegacyOverrides({ rows })).toEqual({ written: 0, unchanged: 3 });
     expect((await settings.compareLegacyOverrides({ rows })).mismatches).toEqual([]);
-    expect((await entry(A.owner, "modules.athletes")).value).toBe(false);
-    expect((await entry(B.owner, "modules.athletes")).value).toBe(true);
+    expect((await entry(A.owner, "modules.bookings")).value).toBe(false);
+    expect((await entry(B.owner, "modules.bookings")).value).toBe(true);
     // operators only, at any scope
-    expect(await code(put(A.owner, "tenant", "modules.athletes", true))).toBe("permission_denied");
+    expect(await code(put(A.owner, "tenant", "modules.bookings", true))).toBe("permission_denied");
+  });
+});
+
+describe("modules.<key>: the scopes config takes an override at (ACA-2583, CTO ruling 5)", () => {
+  it("refuses the academy scope for a module without a server gate, and the member scope for every module", async () => {
+    const op = asOperator(A.owner);
+    // `athletes` has no server gate: config refuses its tenant override, so settings does too.
+    expect(await outcomeOf(put(op, "tenant", "modules.athletes", false))).toBe(
+      "settings_cannot_be_set_at_scope",
+    );
+    // No module flag takes a user override, gated or not.
+    for (const key of ["modules.athletes", "modules.studio"])
+      expect(await outcomeOf(put(op, "user", key, true))).toBe("settings_cannot_be_set_at_scope");
+    // The move from config's tables refuses the same rows.
+    for (const row of [
+      { layer: "tenant" as const, tenantId: A.tenantId, key: "modules.athletes", value: false },
+      { layer: "user" as const, userId: A.manager.userID, key: "modules.studio", value: true },
+    ])
+      expect(await outcomeOf(settings.importLegacyOverrides({ rows: [row] }))).toBe(
+        "settings_cannot_be_set_at_scope",
+      );
+    // A server-gated module still takes the academy scope, and every module the platform scope.
+    expect(await outcomeOf(put(op, "tenant", "modules.studio", true))).toBe("ok");
+    expect(await outcomeOf(put(op, "platform", "modules.athletes", true))).toBe("ok");
+    expect((await entry(A.owner, "modules.athletes")).value).toBe(true);
   });
 });

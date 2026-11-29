@@ -103,6 +103,8 @@ export interface AcademyProfileFull extends AcademyProfileLike {
   defaultLocale: string | null;
   reportingCurrency: string;
   businessType: string;
+  /** The modules an operator added to the business type for this academy (tenancy, ACA-2583). */
+  typeModulesAdded: string[];
   theme: TenantThemeInputWire | null;
   timezone: string | null;
 }
@@ -126,8 +128,6 @@ export interface PaymentAnswer {
 export interface MemberSources {
   flags(who: { tenantID: string | null; userID: string }): Promise<EffectiveFlags>;
   academyProfile(tenantId: string): Promise<AcademyProfileFull | null>;
-  /** The academy's own flag overrides: an explicit `true` beats the business type's default. */
-  tenantOverrides(tenantId: string): Promise<Record<string, unknown>>;
   academyPlan(): Promise<PlanAnswer>;
   paymentConfig(): Promise<PaymentAnswer>;
   /** The member's Appearance Preference (identity), null until they save one. */
@@ -207,21 +207,26 @@ export async function composeMember(
   }
 
   const tenantID = auth.tenantID;
-  const [profile, plan, pay, flags, appearance, overrides] = await Promise.all([
+  const [profile, plan, pay, flags, appearance] = await Promise.all([
     withDeadline(() => src.academyProfile(tenantID)),
     withDeadline(() => src.academyPlan()),
     withDeadline(() => src.paymentConfig()),
     flagsP,
     appearanceP,
-    withDeadline(() => src.tenantOverrides(tenantID)).then((r) => (r.ok ? r.value : {})),
   ]);
   noteFailures({ tenancy: profile, plan, commerce: pay });
 
   const allowedModules = plan.ok ? planModules(plan.value.plan) : [];
-  // The business type narrows the plan's modules (D-1); unknown while tenancy is down → plan only.
+  // The business type narrows the plan's modules (D-1), plus the modules an operator added to the
+  // type for this academy (tenancy's list, the server's own rule: ACA-2583); never a raw stored
+  // flag override. Unknown while tenancy is down → plan only, as the server's moduleFlag.
   const typeModules =
     profile.ok && profile.value
-      ? businessTypeModules(profile.value.businessType, allowedModules, overrides)
+      ? businessTypeModules(
+          profile.value.businessType,
+          allowedModules,
+          profile.value.typeModulesAdded,
+        )
       : allowedModules;
   const allowedCaps = plan.ok ? planCapabilities(plan.value.plan) : [];
   const status = plan.ok ? asPlanStatus(plan.value.status) : null;

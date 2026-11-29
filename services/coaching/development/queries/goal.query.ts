@@ -9,5 +9,5 @@ export const goal = defineQuery({
   output: "GoalDetailWire",
   typeImports: [{ from: "../wire", names: ["GoalDetailWire"] }],
   handler: { file: "../api-goals", export: "goalHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "goals", sensitive: false },
 });

@@ -43,6 +43,7 @@ import type {
   StudioPlanViewWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /** Input checks of `studioPlans`: the generated wrapper runs them after the permission check. */
 export async function prepareStudioPlans(a: ActionContext["a"], _q: { teamId?: Query<"teamId"> }) {
@@ -102,6 +103,7 @@ export const studioPlan = api(
   async (q: { id: string }): Promise<StudioPlanViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       const p = await withTenant(orm, a, (em) =>
@@ -207,6 +209,7 @@ export const saveStudioPlan = api(
   async (req: SavePlanRequest): Promise<StudioPlanViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const title = req.title.trim();
       if (title.length < 2 || title.length > 80)

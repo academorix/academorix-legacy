@@ -15,5 +15,5 @@ export const studioDrills = defineQuery({
   output: "{ drills: StudioDrillViewWire[] }",
   typeImports: [{ from: "../wire", names: ["StudioDrillViewWire"] }],
   handler: { file: "../drills", export: "studioDrillsHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { module: "studio", risk: "L0", app: null, sensitive: false },
 });

@@ -539,6 +539,7 @@
   "error.code.messaging_missing_permission_messages_broadcast": "Toplu mesaj gönderme izniniz yok.",
   "error.code.missing_permission": "Bunu yapmaya yetkiniz yok.",
   "error.code.no_active_tenant": "Önce bir akademi seçin.",
+  "error.code.module_off": "Bu özellik bu akademi için açık değil.",
   "error.code.notifications_job_not_found": "Bu iş bulunamadı.",
   "error.code.notifications_job_not_retryable": "Bu iş yeniden çalıştırılamaz. Sayfasından yeniden başlatın.",
   "error.code.notifications_job_not_discardable": "Bu iş için vazgeçilecek saklanan bir şey yok.",

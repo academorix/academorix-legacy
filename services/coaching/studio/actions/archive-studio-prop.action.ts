@@ -16,5 +16,5 @@ export const archiveStudioProp = defineAction({
   output: "{ archived: boolean }",
   typeImports: [],
   handler: { file: "../props", export: "archiveStudioPropHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { module: "studio", risk: "L1", app: null, sensitive: false },
 });

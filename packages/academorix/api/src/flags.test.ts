@@ -1,7 +1,15 @@
+import { BUSINESS_TYPES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
   businessTypeModules,
+  FEATURE_MODULES,
+  NEVER_TYPE_HIDDEN,
+  TYPE_GATED_MODULES,
+  TYPE_MODULES,
+  typeAllows,
+  typeHidesNeverHidden,
+  typeModulesAddable,
   defaultFlags,
   FLAG_CATALOGUE,
   flagValueProblem,
@@ -224,8 +232,12 @@ describe("module flags", () => {
         k !== "globalIds" && k !== "wearables" && k !== "mediaday",
       );
     // Off is a default, not a removal: an operator may switch each on (or off) for one academy.
-    for (const k of [...PILOT_OFF_MODULES, "safeguarding"] as const)
+    for (const k of PILOT_OFF_MODULES)
       expect(overrideRefusal(FLAG_CATALOGUE, k, "tenant", true)).toBeNull();
+    // A module the server does not gate refuses the override instead (CTO ruling D2 (b), ACA-2583):
+    // switched off for one academy, its screens would hide while the server still answered.
+    for (const v of [true, false])
+      expect(overrideRefusal(FLAG_CATALOGUE, "safeguarding", "tenant", v)).toBe("not_overridable");
   });
 
   it("lets ops flip one module by env; off wins; unknown names are ignored", () => {
@@ -747,11 +759,19 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
 });
 
 describe("business-type modules (decision D-1, row 2.49)", () => {
-  it("a gym loses competition, progress, medical and safeguarding; keeps core and front desk", () => {
+  it("a gym loses competition, progress and medical; keeps core, safeguarding and front desk", () => {
     const m = businessTypeModules("gym", MODULE_KEYS);
-    for (const k of ["competition", "goals", "medical", "safeguarding", "raiseConcern"])
+    for (const k of ["competition", "goals", "medical", "medicalRecords"])
       expect(m).not.toContain(k);
-    for (const k of ["schedule", "athletes", "frontDesk", "facilities"]) expect(m).toContain(k);
+    for (const k of [
+      "schedule",
+      "athletes",
+      "frontDesk",
+      "facilities",
+      "safeguarding",
+      "raiseConcern",
+    ])
+      expect(m).toContain(k);
   });
 
   it("an academy keeps competition but not front desk; a multi-sport academy keeps all", () => {
@@ -760,10 +780,76 @@ describe("business-type modules (decision D-1, row 2.49)", () => {
     expect(businessTypeModules("multi_sport", MODULE_KEYS)).toEqual([...MODULE_KEYS]);
   });
 
-  it("an academy override of true wins over the type; an unknown type reads as an academy", () => {
-    expect(businessTypeModules("gym", MODULE_KEYS, { competition: true })).toContain("competition");
+  it("a module an operator added to the type wins over it; an unknown type reads as an academy", () => {
+    expect(businessTypeModules("gym", MODULE_KEYS, ["competition"])).toContain("competition");
+    expect(businessTypeModules("academy", MODULE_KEYS, ["frontDesk"])).toContain("frontDesk");
     expect(businessTypeModules("nope", MODULE_KEYS)).toEqual(
       businessTypeModules("academy", MODULE_KEYS),
     );
+  });
+});
+
+describe("business type as a server rule (CTO ruling 2, ACA-2583)", () => {
+  const types = Object.values(BUSINESS_TYPES);
+
+  it("no business type hides safeguarding or raising a concern", () => {
+    expect(typeHidesNeverHidden(FEATURE_MODULES, types)).toEqual([]);
+    for (const t of types) {
+      const m = businessTypeModules(t.key, MODULE_KEYS);
+      for (const k of NEVER_TYPE_HIDDEN) expect([t.key, m.includes(k)]).toEqual([t.key, true]);
+      for (const k of NEVER_TYPE_HIDDEN) expect(typeModulesAddable(t.key)).not.toContain(k);
+    }
+    for (const k of NEVER_TYPE_HIDDEN) expect(TYPE_MODULES).not.toContain(k);
+  });
+
+  it("must fail: a feature map under which a type hides safeguarding is caught", () => {
+    const listsSafeguarding = {
+      ...FEATURE_MODULES,
+      safeguarding: ["safeguarding", "raiseConcern"],
+    };
+    expect(typeHidesNeverHidden(listsSafeguarding, types)).toEqual(
+      expect.arrayContaining([
+        { type: "sports_center", module: "safeguarding" },
+        { type: "sports_center", module: "raiseConcern" },
+        { type: "gym", module: "safeguarding" },
+        { type: "gym", module: "raiseConcern" },
+      ]),
+    );
+    // a type that lists the feature keeps them
+    expect(
+      typeHidesNeverHidden(listsSafeguarding, [{ key: "x", features: ["safeguarding"] }]),
+    ).toEqual([]);
+  });
+
+  it("per business type, the three type-gated modules: the server's rule and the client's list agree", () => {
+    for (const t of types)
+      for (const k of TYPE_GATED_MODULES) {
+        const client = businessTypeModules(t.key, MODULE_KEYS).includes(k);
+        expect([t.key, k, typeAllows(t.key, k, [])]).toEqual([t.key, k, client]);
+        // the type's features decide: medical for the medical modules, reception for the desk
+        const feature = k === "frontDesk" ? "reception" : "medical";
+        expect([t.key, k, client]).toEqual([t.key, k, t.features.includes(feature)]);
+      }
+  });
+
+  it("an operator's addition turns one module on, and only a module the type leaves out", () => {
+    expect(typeAllows("gym", "medical", [])).toBe(false);
+    expect(typeAllows("gym", "medical", ["medical"])).toBe(true);
+    expect(typeAllows("gym", "medicalRecords", ["medical"])).toBe(false);
+    expect(typeAllows("academy", "frontDesk", ["frontDesk"])).toBe(true);
+    expect(typeModulesAddable("academy")).toEqual(["frontDesk"]);
+    expect(typeModulesAddable("multi_sport")).toEqual([]);
+    expect(typeModulesAddable("gym")).toEqual(
+      expect.arrayContaining(["competition", "goals", "medical", "medicalRecords"]),
+    );
+    // a module no feature governs is never narrowed
+    expect(typeAllows("gym", "athletes", [])).toBe(true);
+  });
+
+  it("the type-gated modules take no tenant override: the business type is their only per-academy switch", () => {
+    for (const k of TYPE_GATED_MODULES) {
+      expect(FLAG_CATALOGUE[k].tenantOverridable).toBe(false);
+      expect(TYPE_MODULES).toContain(k);
+    }
   });
 });

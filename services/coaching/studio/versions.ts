@@ -24,6 +24,7 @@ import {
   validContent,
 } from "./shared";
 import type { BoardContentWire, StudioBoardViewWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Board version history (row 5). Every save, Live Board projection and restore keeps the board as
@@ -169,6 +170,7 @@ export const studioBoardVersions = api(
   async (q: { id: string }): Promise<{ versions: StudioBoardVersionWire[]; canRestore: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -201,6 +203,7 @@ export const studioBoardVersion = api(
   async (q: { id: string; versionId: string }): Promise<StudioBoardVersionViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -247,6 +250,7 @@ export const restoreStudioBoardVersion = api(
   }): Promise<StudioBoardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       return idempotent(
         idempotencyStore,

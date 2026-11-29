@@ -81,6 +81,7 @@ import type {
   TestSessionRowWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 // --- helpers ----------------------------------------------------------------------------------
 
@@ -264,6 +265,7 @@ export const recordTestResults = api(
   async (req: RecordTestResultsRequest): Promise<RecordTestResultsOutcomeWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("performance", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -495,6 +497,7 @@ export const normTable = api(
   async ({ testKey }: { testKey: string }): Promise<NormTableViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("performance", a.tenantID);
       if (!isPerformanceTestKey(testKey))
         throw coded.notFound("development_test_not_found", "test not found");
       const orm = await getOrm();
@@ -524,6 +527,7 @@ export const saveNormTable = api(
   async (req: SaveNormTableRequest): Promise<NormTableViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("performance", a.tenantID);
       requirePermission(a, "settings.tenant.edit", null);
       const testKey = req.testKey;
       if (!isPerformanceTestKey(testKey))

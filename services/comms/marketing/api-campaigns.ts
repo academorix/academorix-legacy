@@ -56,6 +56,7 @@ import {
   toCampaign,
   type CampaignRecord,
 } from "./campaigns";
+import { gate } from "./gate";
 import { sendConfirmations } from "./imports";
 import { campaignReadiness, type ReadinessWire } from "./readiness";
 import { campaignStateChanged } from "./events";
@@ -302,6 +303,7 @@ export const marketingOverview = api(
   async (): Promise<OverviewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       const out = await inTenant(a, async (em) => {
         const counts = await em.execute<{ scheduled: number; awaiting: number; sent: number }[]>(
@@ -376,6 +378,7 @@ export const campaigns = api(
   ): Promise<{ items: CampaignSummaryWire[]; nextCursor: string | null }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       const limit = pageLimit(req.limit, 30);
       let cursor: ReturnType<typeof decodeCursor>;
@@ -422,6 +425,7 @@ export const campaign = api(
   async ({ campaignId }: { campaignId: string }): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       return inTenant(a, async (em) => detail(em, a, await mustLoad(em, campaignId)));
     }),
@@ -433,6 +437,7 @@ export const campaignResults = api(
   async ({ campaignId }: { campaignId: string }): Promise<CampaignResultsViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       return inTenant(a, async (em) => {
         const c = await mustLoad(em, campaignId);
@@ -547,6 +552,7 @@ export const createCampaign = api(
   async (req: CampaignInputWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       const name = req.name.trim();
       if (name.length < 2 || name.length > 120)
@@ -654,6 +660,7 @@ export const updateCampaign = api(
   async (req: CampaignPatchWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       return idempotent(
         idempotencyStore,
@@ -788,6 +795,7 @@ export const validateCampaignReadiness = api(
   async ({ campaignId }: { campaignId: string }): Promise<ReadinessWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       return inTenant(a, async (em) => {
         const c = await mustLoad(em, campaignId);
@@ -828,6 +836,7 @@ export const scheduleCampaign = api(
   async (req: ScheduleWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       const now = new Date();
       const problems = validateSchedule(req.schedule, now);
@@ -943,6 +952,7 @@ export const approveCampaign = api(
   async (req: TransitionWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       requirePermission(a, "marketing.approve", null);
       const out = await idempotent(
         idempotencyStore,
@@ -1013,6 +1023,7 @@ export const cancelCampaign = api(
   async (req: TransitionWire): Promise<CampaignDetailWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       return idempotent(
         idempotencyStore,
@@ -1088,6 +1099,7 @@ export const testSendCampaign = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       const channels = checkChannels(req.channels);
       const locale: MarketingLocale =

@@ -2459,6 +2459,58 @@ describe("meta: app gate, input check and live notices written into the wrapper 
     assert.ok(!slice(api, "listThings").includes("assertApp"));
   });
 
+  test("module only: the module gate first after the session, before the permission and the replay", () => {
+    const g = apiOf(onWrite(`{ risk: "L2", module: "goals" }`));
+    const api = g.files.find((f) => f.name === "api.ts").text;
+    const create = slice(api, "createThing");
+    inOrder(create, [
+      "const a = tenantCaller();",
+      `await gate.requireModule("goals", a.tenantID);`,
+      "requirePermission(a,",
+      "idempotent(",
+      "recordAudit(",
+    ]);
+    assert.match(api, /import \{ gate \} from "\.\/gate";/);
+    assert.ok(!create.includes("assertApp") && !create.includes("validateInput"));
+    // the other endpoint of the service is untouched, and the declaration hash moves
+    assert.ok(!slice(api, "listThings").includes("requireModule"));
+    assert.notEqual(g.hash, apiOf((x) => x).hash);
+  });
+
+  test("module on a read: the gate before the transaction", () => {
+    const api = apiText(onRead(`{ risk: "L0", module: "studio" }`));
+    inOrder(slice(api, "listThings"), [
+      "const a = tenantCaller();",
+      `await gate.requireModule("studio", a.tenantID);`,
+      "withTenant(",
+    ]);
+    assert.ok(!slice(api, "createThing").includes("requireModule"));
+  });
+
+  /** A service gate of its own (`gate`, called before the session is read) named `name`. */
+  const serviceGate = (name) => (t) =>
+    swap(
+      t,
+      `  idempotency: { keyspace`,
+      `  gate: { file: "./things", export: "${name}" },\n  idempotency: { keyspace`,
+    );
+
+  test("module with a service gate: the service gate, the session, the module gate, then the rest", () => {
+    const api = apiText((t) =>
+      onWrite(`{ risk: "L2", module: "globalIds" }`)(serviceGate("thingGate")(t)),
+    );
+    inOrder(slice(api, "createThing"), [
+      "thingGate();",
+      "const a = tenantCaller();",
+      `await gate.requireModule("globalIds", a.tenantID);`,
+      "requirePermission(a,",
+      "idempotent(",
+      "recordAudit(",
+    ]);
+    assert.match(api, /import \{ gate \} from "\.\/gate";/);
+    assert.match(api, /import \{[^}]*\bthingGate\b[^}]*\} from "\.\/things";/);
+  });
+
   test("input only: validateInput after the permission check, before prepare and the replay", () => {
     const api = apiText((t) =>
       onWrite(`{ risk: "L2", ${META_INPUT} }`)(
@@ -2700,6 +2752,23 @@ describe("meta: app gate, input check and live notices written into the wrapper 
       `{ id: "payroll" }`,
     ])
       refusedMeta(onWrite(`{ risk: "L2", app: ${app} }`), "meta.app is an add-on id", "shape");
+  });
+
+  test("meta.module that is not a module key", () => {
+    for (const key of [`7`, `true`, `null`, `""`, `"Goals"`, `"private_sessions"`, `["goals"]`])
+      refusedMeta(
+        onWrite(`{ risk: "L2", module: ${key} }`),
+        "meta.module is a module key",
+        "shape",
+      );
+  });
+
+  test("meta.module in a service whose own gate is called gate (the imports would clash)", () => {
+    refusedMeta(
+      (t) => onWrite(`{ risk: "L2", module: "globalIds" }`)(serviceGate("gate")(t)),
+      "the service's own gate is called gate",
+      "shape",
+    );
   });
 
   test("meta.app in tenancy itself (it would call its own client)", () => {

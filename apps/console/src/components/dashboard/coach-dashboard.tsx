@@ -14,6 +14,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { moduleOn } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 
 import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
@@ -77,11 +78,16 @@ export function CoachDashboard() {
         label: t("console.studio.dashboard.attendanceToTake"),
         render: () => <RegistersDue onTake={setRegister} />,
       },
-      {
-        id: "coach.assessments",
-        label: t("console.studio.dashboard.assessmentsDue"),
-        render: () => <AssessmentsDue />,
-      },
+      // Test sessions are the performance module (the server refuses them while off).
+      ...(moduleOn("performance")
+        ? [
+            {
+              id: "coach.assessments",
+              label: t("console.studio.dashboard.assessmentsDue"),
+              render: () => <AssessmentsDue />,
+            },
+          ]
+        : []),
       {
         id: "coach.byTeam",
         label: t("console.analytics.coach.byTeam"),

@@ -15,5 +15,5 @@ export const addLadderPlayer = defineAction({
     { from: "../ladders", names: ["AddLadderPlayerRequest"] },
   ],
   handler: { file: "../ladders", export: "addLadderPlayerHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

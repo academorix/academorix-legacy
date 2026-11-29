@@ -23,6 +23,7 @@ import { allowedOn, type Relations } from "../../lib/relations";
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { gate } from "./gate";
 import { lookupCounter } from "./lookups";
 import { getOrm } from "./orm";
 import type { LinkRequestWire } from "./wire";
@@ -49,7 +50,7 @@ export function registryEnabled(): boolean {
   return envConfig().personRegistryEnabled;
 }
 
-export function gate(): void {
+export function registryGate(): void {
   if (!registryEnabled()) throw coded.failedPrecondition("person_registry_blocked", BLOCKED);
 }
 
@@ -166,8 +167,9 @@ export const lookupPerson = api(
   { expose: true, auth: true, method: "POST", path: "/person-registry/lookup" },
   async (req: { academorixId: string; dateOfBirth: string }): Promise<{ found: boolean }> =>
     guard(async () => {
-      gate();
+      registryGate();
       const a = tenantCaller();
+      await gate.requireModule("globalIds", a.tenantID);
       return { found: !!(await checkedLookup(a, req)) };
     }),
 );
@@ -288,8 +290,9 @@ export const requestLink = api(
   { expose: true, auth: true, method: "POST", path: "/person-registry/link-requests" },
   async (req: RequestLinkRequest): Promise<LinkRequestWire> =>
     guard(async () => {
-      gate();
+      registryGate();
       const a = tenantCaller();
+      await gate.requireModule("globalIds", a.tenantID);
       if (req.requesterAthleteId) fromPublicId("athlete", req.requesterAthleteId);
       // Authorise before the helper (C-37): a replay never runs the callback. The lookup below
       // checks again; it stays in the callback because every lookup is counted and logged.
@@ -404,8 +407,9 @@ export const receivedLinks = api(
   { expose: true, auth: true, method: "GET", path: "/person-registry/link-requests/received" },
   async (): Promise<{ links: LinkRequestWire[] }> =>
     guard(async () => {
-      gate();
+      registryGate();
       const a = tenantCaller();
+      await gate.requireModule("globalIds", a.tenantID);
       const orm = await getOrm();
       const rows = await withGlobal(orm, (em) =>
         em.execute<LinkDbRow[]>(

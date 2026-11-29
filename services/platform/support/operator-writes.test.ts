@@ -181,6 +181,10 @@ const CAPABILITY_WRITES: [string, Call][] = [
     (a) => support.setTenantFoundingOffer({ ...tenantAction(), offer: null }, opts(a)),
   ],
   [
+    "setTenantTypeModules",
+    (a) => support.setTenantTypeModules({ ...tenantAction(), modules: [] }, opts(a)),
+  ],
+  [
     "setUserFlag",
     (a) =>
       support.setUserFlag(

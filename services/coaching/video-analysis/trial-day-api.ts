@@ -38,6 +38,7 @@ import type {
   TrialVideoSlotWire,
 } from "./trial-wire";
 import type { VideoUploadStartWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Trial-day assessment endpoints (video.trialDay; needs video.analysis too). Off: every one is
@@ -48,8 +49,9 @@ import type { VideoUploadStartWire } from "./wire";
 
 type Caller = ReturnType<typeof tenantCaller>;
 
-async function caller(): Promise<Caller> {
+async function trialDayCaller(): Promise<Caller> {
   const a = tenantCaller();
+  await gate.requireModule("trials", a.tenantID);
   await requireVideoOn(a);
   await requireTrialDayOn(a);
   return a;
@@ -62,7 +64,7 @@ const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
 export const trialVideoSlot = api(
   { expose: true, auth: true, method: "GET", path: "/video/trials/slots/:slotId" },
   async ({ slotId }: { slotId: string }): Promise<TrialVideoSlotWire> =>
-    guard(async () => slotView(await caller(), slotId)),
+    guard(async () => slotView(await trialDayCaller(), slotId)),
 );
 
 /** Start the trial session's video (one per trial session). */
@@ -73,7 +75,7 @@ export const createTrialVideo = api(
     slotId: string;
   }): Promise<TrialVideoSessionWire> =>
     guard(async () => {
-      const a = await caller();
+      const a = await trialDayCaller();
       return once(a, "createTrialVideo", req.idempotencyKey, () => createSession(a, req.slotId));
     }),
 );
@@ -95,7 +97,7 @@ export const requestTrialVideoUpload = api(
     sizeBytes: number;
   }): Promise<VideoUploadStartWire> =>
     guard(async () => {
-      const a = await caller();
+      const a = await trialDayCaller();
       // Authorise first; only the file id is stored, the part links are signed after.
       const s = await checkTrialUpload(a, req.id);
       const stored = await once(a, "requestTrialVideoUpload", req.idempotencyKey, () =>
@@ -113,7 +115,7 @@ export const trialVideoUploaded = api(
     id: string;
   }): Promise<TrialVideoSessionWire> =>
     guard(async () => {
-      const a = await caller();
+      const a = await trialDayCaller();
       return once(a, "trialVideoUploaded", req.idempotencyKey, () => trialUploaded(a, req.id));
     }),
 );
@@ -128,7 +130,7 @@ export const setTrialTrack = api(
     candidateId: string | null;
   }): Promise<TrialVideoSlotWire> =>
     guard(async () => {
-      const a = await caller();
+      const a = await trialDayCaller();
       return once(a, "setTrialTrack", req.idempotencyKey, () =>
         linkTrialTrack(a, req.id, req.trackId, req.candidateId ?? null),
       );
@@ -143,7 +145,7 @@ export const assessTrialVideo = api(
     id: string;
   }): Promise<TrialAssessCutWire> =>
     guard(async () => {
-      const a = await caller();
+      const a = await trialDayCaller();
       return once(a, "assessTrialVideo", req.idempotencyKey, () => assessTrialists(a, req.id));
     }),
 );
@@ -156,7 +158,7 @@ export const deleteTrialVideo = api(
     id: string;
   }): Promise<{ ok: boolean }> =>
     guard(async () => {
-      const a = await caller();
+      const a = await trialDayCaller();
       return once(a, "deleteTrialVideo", req.idempotencyKey, () => deleteSession(a, req.id));
     }),
 );
@@ -169,7 +171,7 @@ export const trialistVideo = api(
     registrationId?: Query<string>;
   }): Promise<TrialistLookupWire> =>
     guard(async () =>
-      trialistView(await caller(), {
+      trialistView(await trialDayCaller(), {
         candidateId: req.candidateId || undefined,
         registrationId: req.registrationId || undefined,
       }),
@@ -186,13 +188,14 @@ export const playTrialClipLink = api(
     path: "/video/trials/clips/:id/play",
   },
   async ({ id }: { id: string }): Promise<TrialClipPlayWire> =>
-    guard(async () => playTrialClip(await caller(), id)),
+    guard(async () => playTrialClip(await trialDayCaller(), id)),
 );
 
 /** The academy's retention for a closed trial's clips and stats. */
 export const trialVideoSettings = api(
   { expose: true, auth: true, method: "GET", path: "/video/trials/settings" },
-  async (): Promise<TrialVideoSettingsWire> => guard(async () => trialSettings(await caller())),
+  async (): Promise<TrialVideoSettingsWire> =>
+    guard(async () => trialSettings(await trialDayCaller())),
 );
 
 export const saveTrialVideoSettings = api(
@@ -202,7 +205,7 @@ export const saveTrialVideoSettings = api(
     retentionDays: number;
   }): Promise<TrialVideoSettingsWire> =>
     guard(async () => {
-      const a = await caller();
+      const a = await trialDayCaller();
       return once(a, "saveTrialVideoSettings", req.idempotencyKey, () =>
         saveTrialSettings(a, req.retentionDays),
       );

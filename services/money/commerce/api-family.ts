@@ -28,6 +28,7 @@ import {
   syncInvoiceUnderLock,
   vatIncludedSetting,
 } from "./billing";
+import { gate } from "./gate";
 import { chargeIntent, createIntentRow, type ChargeParams } from "./intents";
 import { attachNoteFiles, noteFiles } from "./case-files";
 import { methodBlocker } from "./refund-cancel-rules";
@@ -734,6 +735,7 @@ export const requestReturn = api(
   async (req: RequestReturnRequest): Promise<ReturnOutWire> =>
     guard(async () => {
       const a = await paymentsCaller();
+      await gate.requireModule("financeOps", a.tenantID);
       if (!RETURN_REASONS.some((r) => r.code === req.reason))
         throw coded.invalidArgument(
           "commerce_pick_return_reason_from_list",
@@ -820,6 +822,7 @@ export const myCases = api(
   async (): Promise<{ cases: CaseOutWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       return {
         cases: await presentCases(a, false, async (em) =>
           (
@@ -843,6 +846,7 @@ export const resolutionCase = api(
   async (req: { id: string }): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       const c = await read(a, (em) => em.findOne(CaseRow, { id: req.id as never }));
       if (!c) throw coded.notFound("commerce_case_not_found", "case not found");
       const mine = c.payerUserId === a.userID;
@@ -868,6 +872,7 @@ export const openCase = api(
   async (req: OpenCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       if (req.subject.trim().length < 3)
         throw coded.invalidArgument("commerce_add_subject", "Add a subject");
       if (req.description.trim().length < 10)
@@ -934,6 +939,7 @@ export const replyToCase = api(
   }): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       if (!req.body.trim()) throw coded.invalidArgument("commerce_write_reply", "Write a reply");
       const fileIds = await noteFiles(a.userID, req.fileIds);
       const done = await writeOp(

@@ -152,7 +152,9 @@ function Loaded({
   );
   const badges = useMemo(() => specials.map(specialBadge), [specials]);
   // Achieved goals grant the "Goal achieved" award: one badge with the count.
-  const goals = useAthleteGoals(a.id);
+  // The goal badge only while goals is on (the server refuses it while off).
+  const goalsOn = useModuleOn("goals");
+  const goals = useAthleteGoals(goalsOn ? a.id : null);
   const achieved = goals.data?.past.filter((g) => g.status === "achieved").length ?? 0;
   const extraBadges = useMemo<ExtraBadge[]>(
     () =>

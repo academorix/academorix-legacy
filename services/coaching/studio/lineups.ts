@@ -32,6 +32,7 @@ import type {
   StudioLineupViewWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /** A lineup's academy formation at its pinned version (null for a built-in or none). */
 async function pinned(a: AuthData, l: LineupEntity): Promise<StudioFormationWire | null> {
@@ -79,6 +80,7 @@ export const studioLineup = api(
   async (q: { id: string }): Promise<StudioLineupViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       const l = await withTenant(orm, a, (em) =>
@@ -108,6 +110,7 @@ export const saveStudioLineup = api(
   async (req: SaveLineupRequest): Promise<StudioLineupViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const title = req.title.trim();
       if (title.length < 2 || title.length > 80)

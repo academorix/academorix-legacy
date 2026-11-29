@@ -17,5 +17,5 @@ is open — its places would no longer mean anything — and always audited with
     { from: "../ladders", names: ["ReorderLadderRequest"] },
   ],
   handler: { file: "../ladders", export: "reorderLadderHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

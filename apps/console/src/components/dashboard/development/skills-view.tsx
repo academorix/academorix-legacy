@@ -19,6 +19,7 @@ import { Button } from "@heroui/react";
 import { useMemo, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
 import { ResourceTable, useResource, type ResourceColumn, type ResourceFilter } from "../crud";
@@ -328,7 +329,8 @@ export function AthleteProgressRoute() {
   const t = useT();
   const { athleteId } = useParams();
   // The server's goal targets (hidden for a young athlete's family): never invented here.
-  const goals = useAthleteGoals(athleteId as Id<"athlete">);
+  // Goal targets only while the goals module is on (the server refuses it while off).
+  const goals = useAthleteGoals(moduleOn("goals") ? (athleteId as Id<"athlete">) : null);
   const targets = skillTargets(goals.data?.current ?? []);
   return (
     <AthleteDrawer mode="progress">

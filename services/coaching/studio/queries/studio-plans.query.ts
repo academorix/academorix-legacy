@@ -10,5 +10,5 @@ export const studioPlans = defineQuery({
   output: "{ plans: StudioPlanSummaryWire[] }",
   typeImports: [{ from: "../wire", names: ["StudioPlanSummaryWire"] }],
   handler: { file: "../plans", export: "studioPlansHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { module: "studio", risk: "L0", app: null, sensitive: false },
 });

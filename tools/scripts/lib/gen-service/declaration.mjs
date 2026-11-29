@@ -9,6 +9,7 @@ import {
   ACTION_KEYS,
   AFTER_COMMIT_KEYS,
   APP_KEY,
+  MODULE_KEY,
   AUDIT_KEYS,
   BEFORE_KEYS,
   DATABASE_ACCESS,
@@ -90,7 +91,7 @@ export function declarationHash(value) {
 
 /**
  * The part of an endpoint's `meta` that changes the generated wrapper, or null: `app` (a string, not
- * null), `input` (the ExportRef) and, on a write, `live` with its `resource` (`liveResource` when the
+ * null), `module` (a module key), `input` (the ExportRef) and, on a write, `live` with its `resource` (`liveResource` when the
  * notice names another word than the hooks' `resource`). The other meta fields (risk, actors, invalidates,
  * sensitive, tool, ...) feed the catalogue and write nothing here.
  */
@@ -99,6 +100,7 @@ export function emittedMeta(e) {
   if (!m || typeof m !== "object" || Array.isArray(m)) return null;
   const out = {};
   if (typeof m.app === "string") out.app = m.app;
+  if (typeof m.module === "string") out.module = m.module;
   if (m.input && typeof m.input === "object")
     out.input = { file: m.input.file, export: m.input.export };
   if (e.kind === "action" && m.live === true) out.live = { resource: m.liveResource ?? m.resource };
@@ -1217,7 +1219,8 @@ export function validateDeclaration(d, ctx) {
           `${label}: afterCommit sits between the commit and the audit line; a write with audit: null has none, keep the step in the handler or finish`,
         );
     }
-    // `meta` (both kinds): literals only. Written into the wrapper: `app` (assertApp), `input`
+    // `meta` (both kinds): literals only. Written into the wrapper: `module` (the service's module
+    // gate, `gate.requireModule`, first after the session is read), `app` (assertApp), `input`
     // (validateInput) and, on a write, `live` + `resource` (one record-changed notice per
     // `ActionResult.live` entry). The other keys feed the catalogue and are not read here.
     if (e.meta !== undefined) {
@@ -1238,6 +1241,21 @@ export function validateDeclaration(d, ctx) {
             "shape",
             `${mp}.app`,
             `${label}: meta.app is an add-on id (lower snake case string) or null`,
+          );
+        // `module`: a module key of MODULE_FLAGS; the service's `./gate.ts` exports `gate`
+        // (services/lib/module-gate.ts `makeModuleGate`). The type of the call checks the key itself.
+        if (m.module !== undefined && !(isStr(m.module) && MODULE_KEY.test(m.module)))
+          no(
+            "shape",
+            `${mp}.module`,
+            `${label}: meta.module is a module key of MODULE_FLAGS (a lower camel case string)`,
+          );
+        // the wrapper imports the module gate as `gate` from ./gate: a service gate of that name clashes
+        if (isStr(m.module) && isObj(d.gate) && d.gate.export === "gate")
+          no(
+            "shape",
+            `${mp}.module`,
+            `${label}: meta.module imports the module gate as \`gate\` from ./gate, and the service's own gate is called gate; rename the service gate`,
           );
         if (isStr(m.app) && d.name === "tenancy")
           no(

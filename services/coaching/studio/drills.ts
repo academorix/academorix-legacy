@@ -27,6 +27,7 @@ import {
 } from "./shared";
 import type { DrillDraftWire, StudioDrillViewWire } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /** Input checks of `studioDrills`: the generated wrapper runs them after the permission check. */
 export function prepareStudioDrills(
@@ -83,6 +84,7 @@ export const saveStudioDrill = api(
   async (req: SaveDrillRequest): Promise<StudioDrillViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const v = validateDrillDraft(req);
       if (!v.ok)

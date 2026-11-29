@@ -91,19 +91,91 @@ export interface AppsStoreSearchWords {
 }
 
 export interface AppsStoreShelfWords {
-  /** "Free to connect, on every plan". */
+  /** "Free on every plan". */
   title: string;
   /** The line under the title: "You pay the provider for its own service." */
   note: string;
 }
 
+/** What a sample row of the hero's "Your apps" fragment says about its app. */
+export type AppsStoreSampleState = "on" | "connected" | "added";
+
 /**
- * `appsStoreHome` — the store home (board AppsStore F1, "Shelves under an ink band"): the store's
- * bar (Apps, Sign in, Start your trial, Book a demo), the ink band with the page title and the
- * search, the seven categories, the three shelves
- * built on facts (free to connect, add-ons on your invoice for a chosen plan, coming because
- * academies asked), the request band and the store's fine print. One section holds every word of
- * the page; the page draws it once.
+ * One row of the hero's "Your apps" fragment (board AppsStoreHome, the panel on the picture): a
+ * sample academy's app. `app` is the catalogue id (`own-domain`, `google-calendar`); its name, tile
+ * and price come from the catalogue and the price book, never from here. A row whose app is not
+ * Live is left out.
+ */
+export interface AppsStoreSampleRow {
+  _key?: string;
+  app: string;
+  /** The muted line under the name: the sample address or account ("portal.elitesports.example"). */
+  detail: string;
+  state: AppsStoreSampleState;
+}
+
+/** One line of a spotlight's fragment: a time and a line, or a sender, a time and a message. */
+export interface AppsStoreFragmentRow {
+  _key?: string;
+  time: string;
+  text: string;
+  /** Written before the time in bold (the sender name of a message). */
+  strong?: string;
+}
+
+/**
+ * The product fragment on a spotlight's photo (board AppsStoreHome, "In the spotlight"): sample
+ * words drawn as a small piece of the product. `address` is a browser window (address bar, the
+ * academy with its badge, a list); `sender` is a console panel (title with its badge, a setting
+ * with its action, a field with its badge, a list).
+ */
+export interface AppsStoreFragment {
+  kind: "address" | "sender";
+  /** The address bar (`address`) or the panel's title (`sender`). */
+  head: string;
+  /** The badge on the first row: "Verified", "On". */
+  badge: string;
+  /** The first row: the academy's name, or "Sent through Unifonic". */
+  title: string;
+  /** Under the first row (`sender`): "Your own account. Unifonic bills you directly." */
+  note?: string;
+  /** Beside the first row (`sender`), drawn as a link that does nothing: "Change". */
+  action?: string;
+  /** A setting with its value and badge (`sender`): Sender name, ELITESPORT, Approved. */
+  field?: { label: string; value: string; badge: string };
+  /** Over the list: "Today", "What families see". */
+  listLabel: string;
+  rows: AppsStoreFragmentRow[];
+}
+
+/**
+ * One spotlight (board AppsStoreHome, "In the spotlight"): an app of the catalogue (`app`, its id),
+ * a named adult cast member from the photo library (`photo`, a `PHOTOS` id whose entry names its
+ * person; the page leaves out any other) and the words. Shown only while the app is Live.
+ */
+export interface AppsStoreSpotlight {
+  _key?: string;
+  app: string;
+  photo: string;
+  title: string;
+  body: string;
+  fragment: AppsStoreFragment;
+}
+
+/** A column of the store's footer: a title and its links. */
+export interface AppsStoreFooterColumn {
+  _key?: string;
+  title: string;
+  links: LinkRef[];
+}
+
+/**
+ * `appsStoreHome` — the store home (boards AppsStoreHome P1-P2, Dark, Ar, Phone P1-P4): the store's
+ * header (Apps, Request an app, the plan prices are for, the language, Sign in, Book a demo), the ink
+ * band (eyebrow, title, lede, search, and the picture with a sample "Your apps" fragment), the seven
+ * categories, the shelves built on facts (free on every plan, add-ons on your invoice for the chosen
+ * plan, coming next), the spotlights, the partners the apps work with, the lime request slab and the
+ * store's footer. One section holds every word of the page; the page draws it once.
  */
 export interface AppsStoreHomeSection extends SectionBase {
   _type: "appsStoreHome";
@@ -114,32 +186,93 @@ export interface AppsStoreHomeSection extends SectionBase {
   bar: {
     /** The bar's name for a screen reader: "Apps store". */
     label: string;
-    /** The store's home link: "Apps". */
+    /** The store's home link beside the wordmark: "Apps". */
     home: string;
+    /** The header link that opens the request: "Request an app". */
+    request: string;
+    /** Before the chosen plan, on the plan picker: "Prices for". */
+    plan: string;
     signIn: LinkRef;
-    startTrial: LinkRef;
-    /** "Book a demo": the landing's demo page (the store header keeps it, CTO ruling 5). */
     bookDemo: LinkRef;
+  };
+  /** The ink band's picture and its sample fragment. */
+  hero: {
+    /** A scene from the photo library (`PHOTOS` id). */
+    photo: string;
+    /** Under the picture: "Sample academy. Your console shows your own apps." */
+    caption: string;
+    panel: {
+      /** The breadcrumb's first step: "Apps". */
+      crumb: string;
+      /** "Your apps". */
+      title: string;
+      /** At the end of the title row: "Billed with your plan on the 1st". */
+      billed: string;
+      /** The price of an app that is free to connect: "Free". */
+      free: string;
+      /** The words of each sample state. */
+      states: Record<AppsStoreSampleState, string>;
+      rows: AppsStoreSampleRow[];
+    };
+    /** The toast over the picture, about the last row added. */
+    toast: {
+      /** "App added. It is on your next invoice." */
+      title: string;
+      /** `{name}`, `{price}`, `{plan}`: "{name} · {price}, on {plan}". */
+      line: string;
+    };
   };
   /** The search field in the ink band and its results. */
   search: AppsStoreSearchWords;
   categories: {
     title: string;
+    /** Under the title: "Seven categories, the same in the store and in your console." */
+    note: string;
+    /** `{count}`: under a category's name: "{count} apps" (apps the catalogue files there). */
+    count: string;
+    /** The last card, every app: "All apps". */
+    all: string;
     items: AppsStoreCategoryWords[];
+  };
+  /** The words every app card shares (docs/standards/ui.md "Store app card and spotlight"). */
+  cards: {
+    /** Under one of our own apps' names: "By Academorix". */
+    by: string;
+    /** Before the partners: "Works with". */
+    worksWith: string;
+    /** The fact chip of a connection that is free: "Free to connect". */
+    free: string;
+    /** The fact chip of an app every plan includes: "Included on every plan". */
+    included: string;
+    /** `{plan}`: the fact chip of an app the chosen plan includes: "Included on {plan}". */
+    includedOn: string;
+    /** `{plan}`: the fact chip of an app the chosen plan does not have: "Needs {plan}". */
+    needs: string;
   };
   shelves: {
     free: AppsStoreShelfWords;
     addOns: AppsStoreShelfWords & {
-      /** The plan switch's name: "Prices for". */
-      planLabel: string;
-      /** `{plan}`: under the shelf when the chosen plan sells none of the store's add-ons. */
-      empty: string;
       /** The link that hands off to the console's app drawer (ACA-2606): "Install". */
       install: string;
       /** `{name}`: the Install link's name for a screen reader: "Install {name} in your console". */
       installNamed: string;
     };
     coming: AppsStoreShelfWords;
+  };
+  spotlight: {
+    title: string;
+    note: string;
+    /** Over each spotlight's title: "In the spotlight". */
+    eyebrow: string;
+    items: AppsStoreSpotlight[];
+  };
+  /** The strip of the partners the apps work with. */
+  partners: {
+    title: string;
+    /** Under the title; says "Works with, not endorsed by". */
+    note: string;
+    /** `{count}`: the link to the landing's directory: "All {count} connections". */
+    all: LinkRef;
   };
   /** The status words, chosen by the catalogue's answer (never written per app). */
   statusWords: { live: string; beta: string; coming: string };
@@ -152,18 +285,31 @@ export interface AppsStoreHomeSection extends SectionBase {
   addOnNames: { _key?: string; addOn: string; name: string }[];
   /** The price-line patterns, one per shape (see `AppsStorePriceLine`). */
   priceLines: Record<AppsStorePriceLine, string>;
+  /** The lime slab that closes the page. */
   request: {
+    eyebrow: string;
     title: string;
     body: string;
     /** "Request an app": an email to hello@ until the request dialog (ACA-2607) exists. */
     action: LinkRef;
+    /** Under the action: "Only the tool, what it should do and an email to answer." */
+    fine: string;
   };
-  /** The store's fine print. */
+  /** The store's footer. */
   footer: {
+    /** Under the wordmark: what the store is. */
+    blurb: string;
+    /** The titles of the two columns of categories: "Apps", "More apps". */
+    apps: string;
+    moreApps: string;
+    /** The columns after the categories (Academorix, Help). */
+    columns: AppsStoreFooterColumn[];
     /** "Works with, not endorsed by. Marks belong to their owners." */
     worksWith: string;
     /** "Prices in {{currency}}, on the invoice of the 1st." */
     prices: string;
+    /** `{year}`: the copyright line, with the company's legal name. */
+    copyright: string;
   };
 }
 

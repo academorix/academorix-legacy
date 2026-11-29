@@ -20,7 +20,8 @@
  *     is served in (`storeEnv`), so a Coming app never sits on a priced shelf.
  *
  * The shelves:
- *   - free to connect: Live connections an academy connects for free (the provider bills it);
+ *   - free on every plan: Live connections an academy connects for free (the provider bills it)
+ *     or that every plan includes (UAE PASS sign-in, Resend's email delivery);
  *   - add-ons on your invoice: add-ons of the store sold at a price on the chosen plan;
  *   - coming because academies asked: Coming connections and Coming add-ons.
  *
@@ -44,7 +45,7 @@ import {
   INTEGRATION_DIRECTORY,
   type IntegrationEntry,
 } from "../../../components/land/sections/integrations/catalogue";
-import type { StoreAppRef } from "../../apps-store/catalogue-model";
+import type { StoreAppRef, StoreAvailability } from "../../apps-store/catalogue-model";
 import { STORE_APP_SOURCES } from "../../apps-store/catalogue-source";
 import {
   ADDON_OF,
@@ -54,7 +55,7 @@ import {
   type AddOnSlug,
 } from "./docs/land/addons-prices";
 import type { AppsStorePriceLine } from "./schema";
-import { ADD_ONS, type AcademyPlanId, type AddOnId } from "../plan-facts";
+import { ACADEMY_PLAN_IDS, ADD_ONS, type AcademyPlanId, type AddOnId } from "../plan-facts";
 import { resolveText, type PriceContext } from "../prices/resolve";
 import { price } from "../prices/tokens";
 
@@ -230,7 +231,7 @@ export function storeShelves(record: StatusRecord | null, at: StoreAt): StoreShe
     addOns.push({ kind: "addOn", id, category, status });
   }
   const connections = INTEGRATION_DIRECTORY.map((e) => ({
-    free: e.price.kind === "free",
+    free: e.price.kind === "free" || e.price.kind === "included",
     entry: connection(e, connectionStatus(e, at)),
   }));
   return {
@@ -319,4 +320,103 @@ export function priceLineText(pattern: string, parts: PriceLineParts, ctx: Price
   if (parts.count !== undefined) values.count = new Intl.NumberFormat("en-US").format(parts.count);
   const tokens = pattern.replace(/\{(price|setup|unit|count)\}/g, (m, k: string) => values[k] ?? m);
   return resolveText(tokens, ctx);
+}
+
+/* ------------------------------------------------------------------ the home's visual facts */
+
+/**
+ * What an app card's fact chip says on a plan (docs/standards/ui.md "Store app card and spotlight"),
+ * always the catalogue's answer: its price line from the price book, free to connect, included on
+ * every plan or on the chosen one, or the plan it needs. `null`: nothing to say (a Coming app, which
+ * never shows a price; an amount agreed in a contract, which is never shown or guessed).
+ */
+export type StoreFact =
+  | { kind: "price"; parts: PriceLineParts }
+  | { kind: "free" }
+  | { kind: "included" }
+  | { kind: "includedOn"; plan: AcademyPlanId }
+  | { kind: "needs"; plan: AcademyPlanId };
+
+/**
+ * What a fact reads from an app of the catalogue: its availability where the page is served
+ * (`storeAvailabilityIn`, so the status and the offers come from one answer and cannot disagree)
+ * and the price book's minimum plan.
+ */
+export interface StoreFactSource {
+  availability: StoreAvailability;
+  requirements: { minimumPlan: AcademyPlanId | null };
+}
+
+const planRank = (plan: AcademyPlanId): number => ACADEMY_PLAN_IDS.indexOf(plan);
+
+export function storeFact(app: StoreFactSource, plan: AcademyPlanId): StoreFact | null {
+  const at = app.availability;
+  if (at.status === "coming") return null;
+  const offer = at.offers.find((o) => o.plan === plan);
+  if (!offer) {
+    const min = app.requirements.minimumPlan;
+    return min !== null && planRank(plan) < planRank(min) ? { kind: "needs", plan: min } : null;
+  }
+  if (offer.offer === "free") return { kind: "free" };
+  if (offer.offer === "contract") return null;
+  if (offer.offer === "included") {
+    const everyPlan =
+      at.offers.length === ACADEMY_PLAN_IDS.length &&
+      at.offers.every((o) => o.offer === "included");
+    return everyPlan ? { kind: "included" } : { kind: "includedOn", plan };
+  }
+  return {
+    kind: "price",
+    parts: {
+      line: offer.line,
+      price: offer.price?.key,
+      setup: offer.setup?.key,
+      unit: offer.unit?.key,
+      count: offer.count,
+    },
+  };
+}
+
+/** The add-ons of the shelf that at least one plan sells at a price (an unpriced add-on stays off). */
+export function pricedOnSomePlan(addOns: readonly StoreAddOn[]): StoreAddOn[] {
+  return addOns.filter((a) => ACADEMY_PLAN_IDS.some((plan) => addOnPriceLine(a.id, plan) !== null));
+}
+
+/** How many apps the catalogue files in each category (apps, never installs). */
+export function storeCategoryCounts(
+  apps: readonly { category: AppStoreCategoryId }[],
+): Record<AppStoreCategoryId, number> {
+  const counts: Record<AppStoreCategoryId, number> = {
+    grow: 0,
+    money: 0,
+    brand: 0,
+    reach: 0,
+    pitch: 0,
+    developers: 0,
+    room: 0,
+  };
+  for (const app of apps) counts[app.category] += 1;
+  return counts;
+}
+
+/**
+ * The spotlights the page may show (board AppsStoreHome, "In the spotlight"; CTO rulings): only a
+ * Live app (the catalogue's status, Ops record first) and only a named adult of the photo library
+ * (`adult(photo)`: the library names the person on an adult's portrait and never on a child's).
+ * Anything else is left out, never shown with a stand-in.
+ */
+export function storeSpotlights<T extends { app: string; photo: string }>(
+  items: readonly T[],
+  appStatus: (app: string) => StoreStatus | null,
+  adult: (photo: string) => boolean,
+): T[] {
+  return items.filter((item) => appStatus(item.app) === "live" && adult(item.photo));
+}
+
+/** The hero fragment's sample rows that name a Live app of the catalogue; any other is left out. */
+export function storeSampleRows<T extends { app: string }>(
+  rows: readonly T[],
+  appStatus: (app: string) => StoreStatus | null,
+): T[] {
+  return rows.filter((row) => appStatus(row.app) === "live");
 }

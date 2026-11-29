@@ -437,3 +437,14 @@ export function storePriceText(price: StorePriceAmount, currency: string): strin
   const minor = price.minor[currency];
   return minor === undefined ? null : priceText(minor, currency);
 }
+
+/**
+ * Every app as the store's pages draw it (the home's cards, sample rows and spotlights): the
+ * generator's own build, made when the page renders with the Ops status record, so a Live flag
+ * turning on changes the page without a regeneration, and every status, price and partner is the
+ * catalogue's. The home shows no screenshot, so no screenshot catalogue is read here; the shots'
+ * checks are the generator's (`--check`), not the page's.
+ */
+export function storePageApps(record: StatusRecord | null): StoreAppEntry[] {
+  return buildStoreCatalogue({ shots: {}, captured: {}, statusRecord: record }).entries;
+}

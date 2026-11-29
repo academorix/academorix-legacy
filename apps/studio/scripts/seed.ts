@@ -337,6 +337,12 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // (`appsStoreHome`), then import this file with `--missing` (nothing to replace yet). The landing
   // serves the repo's copy until it is imported.
   "change-apps-store.ndjson": ["page-apps-store"],
+  // ACA-2603 wave a5: the store home drawn from the AppsStoreHome boards (v94): the header's Request
+  // an app, plan and Book a demo, the ink band's picture and sample panel, the category note and
+  // counts, the card words, the spotlights, the partners strip, the request slab and the footer
+  // columns; "On the pitch" is "Sessions and events". Deploy the Studio schema first, then import this
+  // file with `--replace` (it carries the Arabic and Russian twins).
+  "change-apps-store-a5.ndjson": ["page-apps-store"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

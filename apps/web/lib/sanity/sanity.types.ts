@@ -4895,9 +4895,17 @@ export type Signoff = {
 export type AppsStoreHomeBar = {
   label: string;
   home: string;
+  request: string;
+  plan: string;
   signIn: LinkRef;
-  startTrial: LinkRef;
   bookDemo: LinkRef;
+};
+
+export type AppsStoreHomeHero = {
+  photo: string;
+  caption: string;
+  panel: HeroPanel;
+  toast: HeroToast;
 };
 
 export type Search = {
@@ -4914,6 +4922,9 @@ export type Search = {
 
 export type Categories = {
   title: string;
+  note: string;
+  count: string;
+  all: string;
   items: Array<{
     category: "grow" | "money" | "brand" | "reach" | "pitch" | "developers" | "room";
     name: string;
@@ -4923,10 +4934,40 @@ export type Categories = {
   }>;
 };
 
+export type Cards = {
+  by: string;
+  worksWith: string;
+  free: string;
+  included: string;
+  includedOn: string;
+  needs: string;
+};
+
 export type Shelves = {
   free: Free;
   addOns: ShelvesAddOns;
   coming: Coming;
+};
+
+export type Spotlight = {
+  title: string;
+  note: string;
+  eyebrow: string;
+  items: Array<{
+    app: string;
+    photo: string;
+    title: string;
+    body: string;
+    fragment: Fragment;
+    _type: "appsStoreSpotlight";
+    _key: string;
+  }>;
+};
+
+export type Partners = {
+  title: string;
+  note: string;
+  all: LinkRef;
 };
 
 export type AppsStoreHomeStatusWords = {
@@ -4947,14 +4988,30 @@ export type PriceLines = {
 };
 
 export type Request = {
+  eyebrow: string;
   title: string;
   body: string;
   action: LinkRef;
+  fine: string;
 };
 
 export type AppsStoreHomeFooter = {
+  blurb: string;
+  apps: string;
+  moreApps: string;
+  columns: Array<{
+    title: string;
+    links: Array<
+      {
+        _key: string;
+      } & LinkRef
+    >;
+    _type: "appsStoreFooterColumn";
+    _key: string;
+  }>;
   worksWith: string;
   prices: string;
+  copyright: string;
 };
 
 export type BookingPicker = {
@@ -7352,6 +7409,32 @@ export type Actions = {
   back: string;
 };
 
+export type HeroPanel = {
+  crumb: string;
+  title: string;
+  billed: string;
+  free: string;
+  states: PanelStates;
+  rows: Array<{
+    app: string;
+    detail: string;
+    state: "on" | "connected" | "added";
+    _type: "appsStoreSampleRow";
+    _key: string;
+  }>;
+};
+
+export type PanelStates = {
+  on: string;
+  connected: string;
+  added: string;
+};
+
+export type HeroToast = {
+  title: string;
+  line: string;
+};
+
 export type SearchEmpty = {
   title: string;
   body: string;
@@ -7367,8 +7450,6 @@ export type Free = {
 export type ShelvesAddOns = {
   title: string;
   note: string;
-  planLabel: string;
-  empty: string;
   install: string;
   installNamed: string;
 };
@@ -7376,6 +7457,30 @@ export type ShelvesAddOns = {
 export type Coming = {
   title: string;
   note: string;
+};
+
+export type Fragment = {
+  kind: "address" | "sender";
+  head: string;
+  badge: string;
+  title: string;
+  note?: string;
+  action?: string;
+  field?: FragmentField;
+  listLabel: string;
+  rows: Array<{
+    time: string;
+    text: string;
+    strong?: string;
+    _type: "appsStoreFragmentRow";
+    _key: string;
+  }>;
+};
+
+export type FragmentField = {
+  label: string;
+  value: string;
+  badge: string;
 };
 
 export type Feature = {
@@ -7407,9 +7512,13 @@ export type AppsStoreHome = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   bar: AppsStoreHomeBar;
+  hero: AppsStoreHomeHero;
   search: Search;
   categories: Categories;
+  cards: Cards;
   shelves: Shelves;
+  spotlight: Spotlight;
+  partners: Partners;
   statusWords: AppsStoreHomeStatusWords;
   plans: Array<{
     plan: "starter" | "pro" | "business" | "enterprise";
@@ -25940,9 +26049,13 @@ export type AllSanitySchemaTypes =
   | Tasks
   | Signoff
   | AppsStoreHomeBar
+  | AppsStoreHomeHero
   | Search
   | Categories
+  | Cards
   | Shelves
+  | Spotlight
+  | Partners
   | AppsStoreHomeStatusWords
   | PriceLines
   | Request
@@ -26183,10 +26296,15 @@ export type AllSanitySchemaTypes =
   | OpenShift
   | RotaLegend
   | Actions
+  | HeroPanel
+  | PanelStates
+  | HeroToast
   | SearchEmpty
   | Free
   | ShelvesAddOns
   | Coming
+  | Fragment
+  | FragmentField
   | Feature
   | Module
   | AppsStoreHome

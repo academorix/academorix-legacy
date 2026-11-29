@@ -4,19 +4,41 @@
  *
  * Words only: which apps a shelf holds, their status and their price come from the product's
  * catalogue when the page renders, never from here. `{plan}`, `{price}`, `{setup}`, `{unit}`,
- * `{count}`, `{query}` and `{name}` are filled by the page; keep every token.
+ * `{count}`, `{query}`, `{name}` and `{year}` are filled by the page; keep every token. An app is
+ * named by its catalogue id (`own-domain`), a photo by its library id (`img-035`).
  */
-import { PRICE_TOKEN_NOTE, defineSection, obj, objList, str, text, typed } from "../../helpers";
+import {
+  PRICE_TOKEN_NOTE,
+  defineSection,
+  obj,
+  objList,
+  str,
+  text,
+  typed,
+  typedList,
+} from "../../helpers";
 
-// The shared list's ids (`APP_STORE_CATEGORY_IDS` in `@academorix/domain`, which the Studio does not
-// depend on); apps/web/scripts/apps-store-home.test.mjs fails when the two part.
-const CATEGORIES = ["grow", "money", "brand", "reach", "pitch", "developers", "room"].map(
-  (value) => ({ title: value, value }),
-);
+/**
+ * The seven store categories, in their order. The same list as `APP_STORE_CATEGORY_IDS` in
+ * `@academorix/domain` (the Studio does not import the domain package);
+ * `apps/web/scripts/apps-store-home.test.mjs` fails when the two differ.
+ */
+export const APPS_STORE_CATEGORY_KEYS = [
+  "grow",
+  "money",
+  "brand",
+  "reach",
+  "pitch",
+  "developers",
+  "room",
+];
+const CATEGORIES = APPS_STORE_CATEGORY_KEYS.map((value) => ({ title: value, value }));
 const PLANS = ["starter", "pro", "business", "enterprise"].map((value) => ({
   title: value,
   value,
 }));
+const SAMPLE_STATES = ["on", "connected", "added"].map((value) => ({ title: value, value }));
+const FRAGMENT_KINDS = ["address", "sender"].map((value) => ({ title: value, value }));
 
 const shelf = (extra: ReturnType<typeof str>[] = []) => [
   str("title", { required: true }),
@@ -36,11 +58,63 @@ export const appsStoreHome = defineSection(
       [
         str("label", { required: true, description: "The bar's name for a screen reader." }),
         str("home", { required: true, description: "The store's home link (Apps)." }),
+        str("request", { required: true, description: 'The header link: "Request an app".' }),
+        str("plan", { required: true, description: 'Before the chosen plan: "Prices for".' }),
         typed("signIn", "linkRef", { required: true }),
-        typed("startTrial", "linkRef", { required: true }),
         typed("bookDemo", "linkRef", { required: true }),
       ],
       { required: true },
+    ),
+    obj(
+      "hero",
+      [
+        str("photo", {
+          required: true,
+          description: "A scene from the landing's photo library, by id (img-175).",
+        }),
+        str("caption", { required: true, description: "Under the picture." }),
+        obj(
+          "panel",
+          [
+            str("crumb", { required: true, description: 'The breadcrumb\'s first step: "Apps".' }),
+            str("title", { required: true, description: '"Your apps".' }),
+            str("billed", { required: true, description: "At the end of the title row." }),
+            str("free", { required: true, description: 'The price of a free app: "Free".' }),
+            obj(
+              "states",
+              [
+                str("on", { required: true }),
+                str("connected", { required: true }),
+                str("added", { required: true }),
+              ],
+              { required: true },
+            ),
+            objList(
+              "rows",
+              "appsStoreSampleRow",
+              [
+                str("app", {
+                  required: true,
+                  description: "The app's catalogue id (own-domain). Name and price come from it.",
+                }),
+                str("detail", { required: true, description: "The sample line under the name." }),
+                str("state", { required: true, list: SAMPLE_STATES }),
+              ],
+              { required: true, preview: { select: { title: "app", subtitle: "detail" } } },
+            ),
+          ],
+          { required: true, description: "The sample academy's apps, on the picture." },
+        ),
+        obj(
+          "toast",
+          [
+            str("title", { required: true }),
+            str("line", { required: true, description: '"{name} · {price}, on {plan}".' }),
+          ],
+          { required: true },
+        ),
+      ],
+      { required: true, description: "The ink band's picture and its sample fragment." },
     ),
     obj(
       "search",
@@ -74,6 +148,9 @@ export const appsStoreHome = defineSection(
       "categories",
       [
         str("title", { required: true }),
+        str("note", { required: true, description: "The line under the title." }),
+        str("count", { required: true, description: '"{count} apps". Keep the {tokens}.' }),
+        str("all", { required: true, description: 'The last card: "All apps".' }),
         objList(
           "items",
           "appsStoreCategory",
@@ -88,17 +165,24 @@ export const appsStoreHome = defineSection(
       { required: true },
     ),
     obj(
+      "cards",
+      [
+        str("by", { required: true, description: 'Under our own apps\' names: "By Academorix".' }),
+        str("worksWith", { required: true, description: 'Before the partners: "Works with".' }),
+        str("free", { required: true, description: '"Free to connect".' }),
+        str("included", { required: true, description: '"Included on every plan".' }),
+        str("includedOn", { required: true, description: '"Included on {plan}".' }),
+        str("needs", { required: true, description: '"Needs {plan}".' }),
+      ],
+      { required: true, description: "The words every app card shares." },
+    ),
+    obj(
       "shelves",
       [
         obj("free", shelf(), { required: true }),
         obj(
           "addOns",
           shelf([
-            str("planLabel", { required: true, description: "The plan switch's name." }),
-            str("empty", {
-              required: true,
-              description: "{plan}: when the chosen plan sells none of the add-ons at a price.",
-            }),
             str("install", {
               required: true,
               description: "The link that opens the add-on in the console to install it.",
@@ -111,6 +195,68 @@ export const appsStoreHome = defineSection(
           { required: true },
         ),
         obj("coming", shelf(), { required: true }),
+      ],
+      { required: true },
+    ),
+    obj(
+      "spotlight",
+      [
+        str("title", { required: true }),
+        str("note", { required: true }),
+        str("eyebrow", { required: true, description: '"In the spotlight".' }),
+        objList(
+          "items",
+          "appsStoreSpotlight",
+          [
+            str("app", {
+              required: true,
+              description: "The app's catalogue id. Shown only while the app is Live.",
+            }),
+            str("photo", {
+              required: true,
+              description: "A named adult from the photo library (img-035); never a child.",
+            }),
+            str("title", { required: true }),
+            text("body", { required: true, rows: 3 }),
+            obj(
+              "fragment",
+              [
+                str("kind", { required: true, list: FRAGMENT_KINDS }),
+                str("head", { required: true, description: "The address bar, or the title." }),
+                str("badge", { required: true }),
+                str("title", { required: true }),
+                str("note"),
+                str("action", { description: "Drawn as a link that does nothing." }),
+                obj("field", [
+                  str("label", { required: true }),
+                  str("value", { required: true }),
+                  str("badge", { required: true }),
+                ]),
+                str("listLabel", { required: true }),
+                objList(
+                  "rows",
+                  "appsStoreFragmentRow",
+                  [str("time", { required: true }), str("text", { required: true }), str("strong")],
+                  { required: true, preview: { select: { title: "text", subtitle: "time" } } },
+                ),
+              ],
+              { required: true, description: "The product fragment on the photo (sample words)." },
+            ),
+          ],
+          { required: true, max: 2, preview: { select: { title: "title", subtitle: "app" } } },
+        ),
+      ],
+      { required: true },
+    ),
+    obj(
+      "partners",
+      [
+        str("title", { required: true }),
+        str("note", { required: true, description: 'Says "Works with, not endorsed by".' }),
+        typed("all", "linkRef", {
+          required: true,
+          description: '"All {count} connections", to the landing\'s directory.',
+        }),
       ],
       { required: true },
     ),
@@ -158,17 +304,29 @@ export const appsStoreHome = defineSection(
     obj(
       "request",
       [
+        str("eyebrow", { required: true }),
         str("title", { required: true }),
         text("body", { required: true, rows: 2 }),
         typed("action", "linkRef", { required: true }),
+        str("fine", { required: true, description: "The line under the action." }),
       ],
       { required: true },
     ),
     obj(
       "footer",
       [
+        text("blurb", { required: true, rows: 2 }),
+        str("apps", { required: true, description: "The first column of categories." }),
+        str("moreApps", { required: true, description: "The second column of categories." }),
+        objList(
+          "columns",
+          "appsStoreFooterColumn",
+          [str("title", { required: true }), typedList("links", "linkRef", { required: true })],
+          { required: true, preview: { select: { title: "title" } } },
+        ),
         str("worksWith", { required: true }),
         str("prices", { required: true, description: PRICE_TOKEN_NOTE }),
+        str("copyright", { required: true, description: '"© {year} …". Keep the {tokens}.' }),
       ],
       { required: true },
     ),

@@ -9,7 +9,7 @@
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -31,6 +31,9 @@ const {
   storeEnv,
   storeShelves,
 } = await import("../lib/marketing/content/apps-store.ts");
+const appsStore = await import("../lib/marketing/content/apps-store.ts");
+const { storeAvailabilityIn, storePageApps } = await import("../lib/apps-store/catalogue.ts");
+const { PHOTOS } = await import("../lib/marketing/photos.ts");
 const { INTEGRATION_DIRECTORY } =
   await import("../components/land/sections/integrations/catalogue.ts");
 const { ADD_ONS } = await import("../../../packages/academorix/domain/src/pricing-catalogue.ts");
@@ -50,13 +53,26 @@ const ctx = { currency: "AED", table: codePriceTable(new Date("2026-12-01T00:00:
 /** Development: every pilot switch of the store is on, so the landing's answer stands alone. */
 const DEV = { env: "development" };
 const PROD = { env: "production" };
+const STORE_ENVS = ["development", "staging", "production"];
+/** Every app as the store's pages build it, each with its availability per environment. */
+const pageApps = storePageApps(null);
+/** An app's status where the store is read (the one status source, pilot switches included). */
+const statusIn = (id, env) => {
+  const app = pageApps.find((a) => a.id === id);
+  return app ? storeAvailabilityIn(app, env).status : null;
+};
+/** What a card's fact reads from an app where the store is read. */
+const factSource = (app, env = "development") => ({
+  availability: storeAvailabilityIn(app, env),
+  requirements: app.requirements,
+});
 
 describe("the shelves are built on the catalogue's facts", () => {
   const shelves = storeShelves(null, DEV);
 
-  it("free to connect: every Live connection that is free to connect, and nothing else", () => {
+  it("free on every plan: every Live connection that is free to connect or included, and nothing else", () => {
     const want = INTEGRATION_DIRECTORY.filter(
-      (e) => e.status === "live" && e.price.kind === "free",
+      (e) => e.status === "live" && (e.price.kind === "free" || e.price.kind === "included"),
     );
     assert.ok(want.length > 0);
     assert.deepEqual(
@@ -191,7 +207,10 @@ describe("in production, an app its pilot switch holds back is Coming on the hom
       join(WEB, "components", "land", "sections", "apps-store", "home.tsx"),
       "utf8",
     );
-    assert.match(code, /storeShelves\(record, \{\s*env: storeEnv\(\{/);
+    // read once, for the shelves and for every card, spotlight and sample row alike
+    assert.match(code, /const env = storeEnv\(\{/);
+    assert.match(code, /storeShelves\(record, \{ env \}\)/);
+    assert.match(code, /availability: storeAvailabilityIn\(app, env\)/);
     assert.match(code, /ACADEMORIX_APP_ENV: process\.env\.ACADEMORIX_APP_ENV/);
     assert.match(code, /NEXT_PUBLIC_APP_ENV: process\.env\.NEXT_PUBLIC_APP_ENV/);
   });
@@ -339,7 +358,217 @@ describe("the page document: words only, for the shared categories", () => {
     assert.equal(doc.seo.noIndex, true);
     assert.match(home.request.action.href, /^mailto:hello@academorix\.com\?/);
     assert.equal(home.bar.signIn.href, "console:/sign-in");
-    assert.equal(home.bar.startTrial.href, "console:/sign-up");
+    assert.equal(home.bar.bookDemo.href, "/demo");
+  });
+});
+
+describe("the visual wave: the home's facts (ACA-2603 a5, boards AppsStoreHome v94)", () => {
+  const { storeFact, pricedOnSomePlan, storeCategoryCounts, storeSpotlights, storeSampleRows } =
+    appsStore;
+
+  it("the free shelf holds every Live connection that is free or that every plan includes", () => {
+    const shelves = storeShelves(null, DEV);
+    const want = INTEGRATION_DIRECTORY.filter(
+      (e) => e.status === "live" && (e.price.kind === "free" || e.price.kind === "included"),
+    ).map((e) => e.slug);
+    assert.deepEqual(
+      shelves.free.map((e) => e.id),
+      want,
+    );
+    assert.ok(want.includes("resend") && want.includes("uae-pass"));
+  });
+
+  it("a card's fact is the catalogue's: price line, free, included, the plan it needs", () => {
+    const apps = storePageApps(null);
+    const app = (id) => apps.find((a) => a.id === id);
+    const ownDomain = storeFact(factSource(app("own-domain")), "pro");
+    assert.equal(ownDomain.kind, "price");
+    assert.equal(ownDomain.parts.line, "month");
+    assert.equal(ownDomain.parts.price, "addon.own_domain.pro");
+    assert.deepEqual(storeFact(factSource(app("own-domain")), "business"), {
+      kind: "includedOn",
+      plan: "business",
+    });
+    assert.deepEqual(storeFact(factSource(app("stripe")), "pro"), { kind: "free" });
+    assert.deepEqual(storeFact(factSource(app("resend")), "starter"), { kind: "included" });
+    assert.deepEqual(storeFact(factSource(app("white-label")), "starter"), {
+      kind: "needs",
+      plan: "pro",
+    });
+    // an amount agreed in a contract is never shown, nor guessed
+    assert.equal(storeFact(factSource(app("sms-sender-ae")), "pro"), null);
+  });
+
+  it("a Coming app never states a price, on any plan, wherever it is Coming", () => {
+    let coming = 0;
+    for (const env of STORE_ENVS)
+      for (const a of pageApps) {
+        if (storeAvailabilityIn(a, env).status !== "coming") continue;
+        coming += 1;
+        for (const plan of ACADEMY_PLAN_IDS)
+          assert.equal(storeFact(factSource(a, env), plan), null, `${env} ${a.id} ${plan}`);
+      }
+    assert.ok(coming > 0, "the catalogue has Coming apps to check");
+    const held = { availability: { status: "coming" }, requirements: { minimumPlan: "pro" } };
+    assert.equal(storeFact(held, "starter"), null, "not even the plan it needs");
+  });
+
+  it("an app its pilot switch holds back in production states no price there", () => {
+    for (const a of pageApps) {
+      if (a.pilotFlag === null || statusIn(a.id, "production") !== "coming") continue;
+      for (const plan of ACADEMY_PLAN_IDS)
+        assert.equal(storeFact(factSource(a, "production"), plan), null, `${a.id} ${plan}`);
+    }
+  });
+
+  it("the add-on shelf holds only add-ons some plan sells at a price", () => {
+    const shelf = pricedOnSomePlan(storeShelves(null, DEV).addOns);
+    for (const a of shelf)
+      assert.ok(
+        ACADEMY_PLAN_IDS.some((p) => addOnPriceLine(a.id, p) !== null),
+        a.id,
+      );
+    assert.ok(!shelf.some((a) => a.id === "sms_sender_ae" || a.id === "sms_sender_sa"));
+  });
+
+  it("category counts are apps the catalogue files there, summing to every app", () => {
+    const apps = storePageApps(null);
+    const counts = storeCategoryCounts(apps);
+    assert.deepEqual(Object.keys(counts), [...APP_STORE_CATEGORY_IDS]);
+    assert.equal(
+      Object.values(counts).reduce((a, b) => a + b, 0),
+      apps.length,
+    );
+  });
+
+  it("spotlights: Live apps and named adults only; the document's two qualify", () => {
+    const live = (id) => (id === "coming-app" ? "coming" : "live");
+    const adult = (photo) => photo === "img-035";
+    assert.deepEqual(
+      storeSpotlights(
+        [
+          { app: "own-domain", photo: "img-035" },
+          { app: "coming-app", photo: "img-035" },
+          { app: "own-domain", photo: "img-001" },
+        ],
+        live,
+        adult,
+      ),
+      [{ app: "own-domain", photo: "img-035" }],
+    );
+    assert.equal(home.spotlight.items.length, 2);
+    for (const spot of home.spotlight.items) {
+      for (const env of STORE_ENVS)
+        assert.equal(statusIn(spot.app, env), "live", `${env} ${spot.app}`);
+      assert.ok(PHOTOS[spot.photo]?.person, `${spot.photo} names an adult`);
+      assert.ok(!PHOTOS[spot.photo].roles.includes("athlete"), spot.photo);
+    }
+    assert.deepEqual(
+      home.spotlight.items.map((s) => s.app),
+      ["own-domain", "sms-sender-ae"],
+    );
+  });
+
+  it("the hero's sample rows name Live apps of the catalogue; the picture is a library scene", () => {
+    const rows = storeSampleRows(home.hero.panel.rows, (id) => statusIn(id, "development"));
+    assert.equal(rows.length, home.hero.panel.rows.length);
+    assert.ok(rows.some((r) => r.state === "added"));
+    assert.equal(
+      storeSampleRows([{ app: "wearables" }], () => "coming").length,
+      0,
+      "a Coming app never sits in the sample",
+    );
+    assert.equal(PHOTOS[home.hero.photo].kind, "scene");
+    for (const host of JSON.stringify(home).match(/[a-z]+\.elitesports\.[a-z]+/g) ?? [])
+      assert.match(host, /\.example$/, "sample addresses are .example, never a real domain");
+  });
+
+  it("every new word has its tokens; no app list, status or price lives in content", () => {
+    assert.ok(home.hero.toast.line.includes("{name}") && home.hero.toast.line.includes("{price}"));
+    assert.ok(home.categories.count.includes("{count}"));
+    assert.ok(home.cards.includedOn.includes("{plan}") && home.cards.needs.includes("{plan}"));
+    assert.ok(home.partners.all.label.includes("{count}"));
+    assert.ok(home.footer.copyright.includes("{year}"));
+    assert.equal(home.bar.bookDemo.href, "/demo");
+    assert.equal(
+      home.categories.items.find((c) => c.category === "pitch").name,
+      "Sessions and events",
+    );
+  });
+
+  it("the Studio's category list is the shared one of @academorix/domain", () => {
+    const studio = readFileSync(
+      join(WEB, "..", "studio", "schemaTypes", "sections", "land", "apps-store.ts"),
+      "utf8",
+    );
+    const list = studio.match(/export const APPS_STORE_CATEGORY_KEYS = \[([^\]]*)\]/);
+    assert.ok(list, "the Studio names its category list");
+    assert.deepEqual(
+      [...list[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]),
+      [...APP_STORE_CATEGORY_IDS],
+    );
+    assert.match(studio, /str\("category", \{ required: true, list: CATEGORIES \}\)/);
+    const schema = readFileSync(
+      join(WEB, "lib", "marketing", "content", "schema", "land", "apps-store.ts"),
+      "utf8",
+    );
+    // the content type is the shared list itself, never a copy
+    assert.match(schema, /export type AppsStoreCategoryKey = AppStoreCategoryId;/);
+  });
+
+  it("the page draws the board: tiles, plan choice, C1 motion, store patterns, no stand-ins", () => {
+    const dir = join(WEB, "components", "land", "sections", "apps-store");
+    const src = readFileSync(join(dir, "home.tsx"), "utf8");
+    assert.match(src, /<StorePlan initial=\{FIRST_PLAN\}>/);
+    assert.match(src, /<StorePlanPicker[^>]*label=\{section\.bar\.plan\}/);
+    assert.match(src, /<Stagger as="ul"/, "cards rise into place (C1)");
+    assert.match(readFileSync(join(dir, "parts.tsx"), "utf8"), /<Roll value=\{text\} \/>/);
+    assert.match(src, /<AppTile name=\{app\.icon\.name\}/);
+    assert.match(src, /storeSpotlights\(section\.spotlight\.items, appStatus, adultPhoto\)/);
+    assert.match(src, /kind="lk-cta"/);
+    assert.doesNotMatch(src, /_blob|PENDING-/);
+    const css = readFileSync(join(WEB, "styles", "land", "apps-store.css"), "utf8");
+    for (const plan of ACADEMY_PLAN_IDS)
+      assert.ok(
+        css.includes(`:root[data-store-plan="${plan}"] [data-plan]:not([data-plan="${plan}"])`),
+        plan,
+      );
+    // without script the first choice shows, and it is the page's first plan
+    assert.ok(css.includes(':root:not([data-store-plan]) [data-plan]:not([data-plan="pro"])'));
+    assert.match(src, /const FIRST_PLAN: AcademyPlanId = "pro";/);
+    // the choice lives on the root, never on a box around the sections (they keep their panels)
+    const plan = readFileSync(join(dir, "plan.tsx"), "utf8");
+    assert.match(plan, /document\.documentElement/);
+    assert.doesNotMatch(plan, /<div[^>]*data-store-plan/);
+    assert.match(css, /border-radius: var\(--radius-app-tile\)/);
+    assert.match(
+      readFileSync(join(WEB, "styles", "globals.css"), "utf8"),
+      /@import "\.\/land\/apps-store\.css";/,
+    );
+    for (const f of ["apps-3d-a-light.png", "apps-3d-a-dark.png"])
+      assert.ok(existsSync(join(WEB, "public", "brand", "apps-store", f)), f);
+    // never ship the pictures the lead removed (children's faces, the replaced desk photo)
+    for (const stem of ["apps-scene-156", "apps-scene-157", "apps-staff-yusuf-desk"])
+      assert.ok(!existsSync(join(WEB, "public", "brand", "apps-store", `${stem}.webp`)), stem);
+  });
+
+  it("the store header keeps Sign in and Book a demo at every width, phone included", () => {
+    const dir = join(WEB, "components", "land", "sections", "apps-store");
+    const src = readFileSync(join(dir, "home.tsx"), "utf8");
+    for (const track of ["cta.store.signIn", "cta.store.bookDemo"]) {
+      const tag = src.match(
+        new RegExp(`<Cta\\b[^>]*track="${track.replaceAll(".", "\\.")}"[^>]*>`),
+      );
+      assert.ok(tag, track);
+      assert.doesNotMatch(tag[0], /hidden/, `${track} is never hidden by width`);
+    }
+    // the actions wrap to their own row on a phone rather than hiding or scrolling sideways
+    assert.match(src, /<span className="as-bar-actions ms-auto flex items-center gap-2">/);
+    const css = readFileSync(join(WEB, "styles", "land", "apps-store.css"), "utf8");
+    assert.match(
+      css,
+      /@media \(max-width: 639px\) \{\s*\.as-bar \{\s*flex-wrap: wrap;[^}]*\}\s*\.as-bar-actions \{\s*flex-wrap: wrap;/,
+    );
   });
 
   it("keeps Sign in and Book a demo in the store's header (CTO ruling 5)", () => {
@@ -350,7 +579,7 @@ describe("the page document: words only, for the shared categories", () => {
       join(WEB, "components", "land", "sections", "apps-store", "home.tsx"),
       "utf8",
     );
-    for (const action of ["signIn", "startTrial", "bookDemo"])
+    for (const action of ["signIn", "bookDemo"])
       assert.match(code, new RegExp(`onLanding\\(section\\.bar\\.${action}\\.href\\)`), action);
     // No action hides at a width: the header wraps instead.
     assert.doesNotMatch(code, /max-sm:hidden|hidden sm:/);
@@ -361,19 +590,6 @@ describe("the page document: words only, for the shared categories", () => {
     assert.equal(sessions?.name, "Sessions and events");
     for (const c of home.categories.items)
       assert.doesNotMatch(`${c.name} ${c.lede}`, /pitch|football|court|field/i, c.category);
-  });
-
-  it("the Studio's category list is the shared list", () => {
-    const studio = readFileSync(
-      join(WEB, "..", "studio", "schemaTypes", "sections", "land", "apps-store.ts"),
-      "utf8",
-    );
-    const list = studio.match(/const CATEGORIES = \[([^\]]*)\]/);
-    assert.ok(list, "the Studio schema names its categories in one list");
-    assert.deepEqual(
-      [...list[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]),
-      [...APP_STORE_CATEGORY_IDS],
-    );
   });
 
   it("carries the search's words, each with the token the page fills", () => {

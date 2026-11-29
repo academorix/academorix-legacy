@@ -25,6 +25,7 @@ import {
   teamOfAthlete,
   type Store,
 } from "./engine";
+import { gate } from "./gate";
 import { getOrm } from "./orm";
 import type {
   AnalyticsOverviewWire,
@@ -398,6 +399,7 @@ export const analyticsOverview = api(
   async (q: ViewQuery): Promise<AnalyticsOverviewWire> =>
     guard(() =>
       inTenant(async (em, a) => {
+        await gate.requireModule("reports", a.tenantID);
         const x = await scopeOf(em, a, q, { allowCoach: false });
         const now = new Date();
         const t = clock(now);
@@ -468,6 +470,7 @@ export const attendanceStats = api(
   async (q: ViewQuery): Promise<AttendanceStatsWire> =>
     guard(() =>
       inTenant(async (em, a) => {
+        await gate.requireModule("attendanceAnalytics", a.tenantID);
         const x = await scopeOf(em, a, q, { allowCoach: true });
         const now = new Date();
         const t = clock(now);
@@ -530,6 +533,7 @@ export const financeStats = api(
   async (q: ViewQuery): Promise<FinanceStatsWire> =>
     guard(() =>
       inTenant(async (em, a) => {
+        await gate.requireModule("reports", a.tenantID);
         const x = await scopeOf(em, a, q, { allowCoach: false, need: "reports.finance" });
         const now = new Date();
         const t = clock(now);
@@ -579,6 +583,7 @@ export const enrollmentStats = api(
   async (q: ViewQuery): Promise<EnrollmentStatsWire> =>
     guard(() =>
       inTenant(async (em, a) => {
+        await gate.requireModule("reports", a.tenantID);
         const x = await scopeOf(em, a, q, { allowCoach: false });
         if (!can(a, "leads.manage", null))
           throw coded.permissionDenied(

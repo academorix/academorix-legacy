@@ -10,5 +10,5 @@ export const reportSchedules = defineQuery({
   output: "{ schedules: ReportScheduleViewWire[] }",
   typeImports: [{ from: "../wire", names: ["ReportScheduleViewWire"] }],
   handler: { file: "../endpoints", export: "reportSchedulesHandler" },
-  meta: { risk: "L3", app: null, sensitive: false },
+  meta: { risk: "L3", app: null, sensitive: false, module: "reports" },
 });

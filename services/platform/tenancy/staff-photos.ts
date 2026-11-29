@@ -38,6 +38,7 @@ import {
 import { ScopeRow } from "./entities";
 import { getOrm } from "./orm";
 import { noticePhotoDecided, noticePhotoWaiting } from "./staff-photo-notices";
+import { gate } from "./gate";
 
 /*
  * Staff official photos (owner decision 2026-11-14; docs/standards/ui.md "Avatars" › "Staff
@@ -643,7 +644,12 @@ const notOwnReview = () =>
 /** `GET /tenancy/staff/me/photo` — the caller's own official photo in this academy. */
 export const myStaffPhoto = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/staff/me/photo" },
-  async (): Promise<MyStaffPhotoWire> => guard(async () => myView(tenantCaller())),
+  async (): Promise<MyStaffPhotoWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
+      return myView(a);
+    }),
 );
 
 /**
@@ -660,6 +666,7 @@ export const submitMyStaffPhoto = api(
   async (req: Idem & { fileId: string | null }): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       if (req.fileId !== null) {
         fromPublicId("file", req.fileId);
         // Authorised before any stored outcome is looked at.
@@ -822,6 +829,7 @@ export const removeMyStaffPhoto = api(
   async (req: Idem): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       await idempotent(
         idempotencyStore,
         {
@@ -891,6 +899,7 @@ export const staffPhotoQueue = api(
   async (req: { status?: Query<"status"> }): Promise<StaffPhotoQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needReviewer(a);
       const filter = (req.status ?? "needed") as StaffPhotoQueueFilter;
       if (!FILTERS.includes(filter))
@@ -927,6 +936,7 @@ export const reviewStaffPhoto = api(
   ): Promise<StaffPhotoRowWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needReviewer(a);
       fromPublicId("staff", req.staffId);
       fromPublicId("file", req.pendingFileId);
@@ -1064,6 +1074,7 @@ export const setStaffPhoto = api(
   ): Promise<{ staffId: string; photoFileId: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       needReviewer(a);
       fromPublicId("staff", req.staffId);
       if (req.fileId !== null) fromPublicId("file", req.fileId);
@@ -1235,6 +1246,7 @@ export const staffPhotoLinks = api(
   }): Promise<{ links: StaffPhotoLinkWire[]; cacheControl: Header<"Cache-Control"> }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("staff", a.tenantID);
       const size: Size = req.size === "1024" ? "1024" : "256";
       const ids = [
         ...new Set(

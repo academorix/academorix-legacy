@@ -74,6 +74,7 @@ import { recordChanged } from "../live/events";
 import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "./templates";
 import { templateStatus, type TemplateReadiness } from "./whatsapp-templates";
 import { isWebPushToken, parseWebPushToken } from "./web-push";
+import { gate } from "./gate";
 
 /*
  * Inbox, preferences, push devices, academy defaults, announcements, the delivery log — plus the
@@ -880,6 +881,7 @@ export const adminNotificationSettings = api(
   async (): Promise<AdminSettingsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "console.access", null);
       const moduleOn = await categoryModulesOn();
       return read(a, async (em) => {
@@ -905,6 +907,7 @@ export const updateNotificationDefaults = api(
   ): Promise<AdminSettingsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.settings.edit", null);
       checkPatch(req);
       checkFallback(req.fallback);
@@ -1051,6 +1054,7 @@ export const adminAudienceOptions = api(
   async (): Promise<AudienceOptionsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "announcements.send", null);
       const d = await audienceDirectory();
       return {
@@ -1135,6 +1139,7 @@ export const previewAudience = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "announcements.send", null);
       const r = await resolveAudience(a, req);
       const names = await namesOf(r.userIds.slice(0, 5));
@@ -1177,6 +1182,7 @@ export const sendAnnouncement = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "announcements.send", null);
       if (req.title.trim().length < 3)
         throw coded.invalidArgument("notifications_add_title", "Add a title");
@@ -1311,6 +1317,7 @@ export const announcements = api(
   async (): Promise<{ items: AnnouncementWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       const all = can(a, "announcements.send", null);
       const rows = await read(a, (em) =>
         em.find(
@@ -1429,6 +1436,7 @@ export const adminDeliveryLog = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.deliveries.retry", null);
       const limit = Math.max(1, Math.min(100, req.limit ?? 50));
       const q = req.q?.trim().toLowerCase() || null;
@@ -1521,6 +1529,7 @@ export const retryDelivery = api(
   async (req: Idem & { id: string }): Promise<DeliveryLogRowWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.deliveries.retry", null);
       fromPublicId("delivery", req.id);
       return idempotent(

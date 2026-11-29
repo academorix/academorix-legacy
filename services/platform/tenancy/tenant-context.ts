@@ -29,6 +29,7 @@ import { BusinessEntityRow, ScopeRow, type BusinessEntity, type Scope } from "./
 import { getOrm } from "./orm";
 import { archiveTeamProfile, publishArchivedTeam } from "./structure";
 import { publishScope, tenantById, tenantWire } from "./tree";
+import { gate } from "./gate";
 
 /*
  * Reads and writes added for the console's remaining contract methods (OPS, 2026-10-03):
@@ -97,6 +98,7 @@ export const archiveStructure = api(
   async (req: ArchiveStructureRequest): Promise<ArchiveResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("structure", a.tenantID);
       if (req.resource !== "teams" && req.resource !== "branches")
         throw coded.invalidArgument(
           "tenancy_cannot_be_archived_here",

@@ -24951,5 +24951,9 @@
   "setting.security.idleLock.minutes": "এত সময় পরে স্ক্রিন লক করুন",
   "setting.security.idleLock.minutes.description": "কোনো কাজ না হলে এত মিনিট পরে স্ক্রিন লক হয়ে যায়। দ্বিতীয় ধাপের যাচাই এটি আনলক করে; কেউ সাইন আউট হয় না।",
   "error.code.session_locked": "এই সেশনটি লক করা আছে। চালিয়ে যেতে আনলক করুন।",
-  "console.shortcuts.hint.lock": "কনসোলের সব ট্যাব লক করে। আপনি সাইন ইন থাকবেন; পাসকি বা কোড দিয়ে আনলক করুন।"
+  "console.shortcuts.hint.lock": "কনসোলের সব ট্যাব লক করে। আপনি সাইন ইন থাকবেন; পাসকি বা কোড দিয়ে আনলক করুন।",
+  "mobile.ai.connectors.retiredTitle": "আপনার অ্যাসিস্ট্যান্ট থেকে যুক্ত করুন",
+  "mobile.ai.connectors.retiredBody": "{name} এখন কোড ছাড়াই যুক্ত হয়। {name}-এ Academorix-কে কানেক্টর হিসেবে যোগ করুন, তারপর অ্যাপ জিজ্ঞাসা করলে এখানে অনুমোদন দিন।",
+  "mobile.ai.connectors.atAcademy": "অ্যাকাডেমি: {academy}",
+  "mobile.ai.connectors.viaCode": "কোড দিয়ে যুক্ত। অ্যাক্সেস শেষ হলে এটি কাজ করা বন্ধ করবে।"
 }

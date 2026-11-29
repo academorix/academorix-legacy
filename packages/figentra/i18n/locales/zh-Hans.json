@@ -6508,5 +6508,9 @@
   "error.code.session_locked": "此会话已锁定。请解锁后继续。",
   "console.shortcuts.hint.lock": "锁定所有控制台标签页。您仍保持登录；使用通行密钥或验证码解锁。",
   "settings.item.website-visibility": "网站可见性",
-  "settings.item.website-visibility.description": "即将上线、密码、开放或维护。"
+  "settings.item.website-visibility.description": "即将上线、密码、开放或维护。",
+  "mobile.ai.connectors.retiredTitle": "从你的助手中连接",
+  "mobile.ai.connectors.retiredBody": "{name}现在无需验证码即可连接。请在{name}中添加 Academorix 作为连接器，然后在应用提示时在这里批准。",
+  "mobile.ai.connectors.atAcademy": "学院：{academy}",
+  "mobile.ai.connectors.viaCode": "通过验证码连接。访问结束后将停止工作。"
 }

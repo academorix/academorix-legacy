@@ -24969,5 +24969,9 @@
   "setting.security.idleLock.minutes": "Bildschirm sperren nach",
   "setting.security.idleLock.minutes.description": "Minuten ohne Aktivität, bis sich der Bildschirm sperrt. Ein zweiter Faktor entsperrt ihn; niemand wird abgemeldet.",
   "error.code.session_locked": "Diese Sitzung ist gesperrt. Entsperren Sie sie, um fortzufahren.",
-  "console.shortcuts.hint.lock": "Sperrt alle Konsolen-Tabs. Sie bleiben angemeldet; entsperren Sie mit Ihrem Passkey oder einem Code."
+  "console.shortcuts.hint.lock": "Sperrt alle Konsolen-Tabs. Sie bleiben angemeldet; entsperren Sie mit Ihrem Passkey oder einem Code.",
+  "mobile.ai.connectors.retiredTitle": "Über Ihren Assistenten verbinden",
+  "mobile.ai.connectors.retiredBody": "{name} verbindet sich jetzt ohne Code. Fügen Sie Academorix in {name} als Connector hinzu und bestätigen Sie es hier, wenn die App fragt.",
+  "mobile.ai.connectors.atAcademy": "Akademie: {academy}",
+  "mobile.ai.connectors.viaCode": "Mit einem Code verbunden. Funktioniert nicht mehr, sobald der Zugriff endet."
 }

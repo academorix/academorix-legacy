@@ -24951,5 +24951,9 @@
   "setting.security.idleLock.minutes": "I-lock ang screen pagkalipas ng",
   "setting.security.idleLock.minutes.description": "Ilang minutong walang aktibidad bago mag-lock ang screen. Ina-unlock ito ng pangalawang paraan ng pag-verify; walang masa-sign out.",
   "error.code.session_locked": "Naka-lock ang sesyong ito. I-unlock ito para magpatuloy.",
-  "console.shortcuts.hint.lock": "Nila-lock ang lahat ng tab ng console. Mananatili kang naka-sign in; i-unlock gamit ang passkey mo o isang code."
+  "console.shortcuts.hint.lock": "Nila-lock ang lahat ng tab ng console. Mananatili kang naka-sign in; i-unlock gamit ang passkey mo o isang code.",
+  "mobile.ai.connectors.retiredTitle": "Ikonekta mula sa iyong assistant",
+  "mobile.ai.connectors.retiredBody": "Kumokonekta na ngayon ang {name} nang walang code. Sa {name}, idagdag ang Academorix bilang connector, pagkatapos ay aprubahan ito rito kapag nagtanong ang app.",
+  "mobile.ai.connectors.atAcademy": "Akademya: {academy}",
+  "mobile.ai.connectors.viaCode": "Nakakonekta gamit ang code. Hihinto itong gumana kapag natapos ang access."
 }

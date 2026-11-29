@@ -34476,5 +34476,9 @@
   "ops.notificationCopy.category.rsvp": "Réponses aux invitations",
   "ops.notificationCopy.category.safeguarding": "Protection",
   "ops.notificationCopy.category.schedule": "Planning",
-  "ops.notificationCopy.category.staff": "Personnel"
+  "ops.notificationCopy.category.staff": "Personnel",
+  "mobile.ai.connectors.retiredTitle": "Connectez-vous depuis votre assistant",
+  "mobile.ai.connectors.retiredBody": "{name} se connecte désormais sans code. Dans {name}, ajoutez Academorix comme connecteur, puis approuvez-le ici quand l’application le demande.",
+  "mobile.ai.connectors.atAcademy": "Académie : {academy}",
+  "mobile.ai.connectors.viaCode": "Connecté avec un code. Il cesse de fonctionner à la fin de l’accès."
 }

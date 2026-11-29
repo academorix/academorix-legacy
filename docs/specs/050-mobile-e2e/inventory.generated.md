@@ -9,8 +9,8 @@
 | `/academorix-id/[linkId]` | MyAcademorixIds, StaffPhoto | globalIds | DecidePersonLink, RevokePersonLink |
 | `/academorix-id` | MyAcademorixIds, StaffPhoto | globalIds | — |
 | `/account-deletion` | — | — | RequestAccountDeletion |
-| `/ai/connect` | ConnectorConsent | — | CreateConnectorGrant |
-| `/ai/connected-apps` | ConnectorGrants | — | RevokeConnectorGrant |
+| `/ai/connect` | ConnectorConsent, OAuthConsent | — | CreateConnectorGrant, OAuthDecision |
+| `/ai/connected-apps` | ConnectorGrants, OAuthGrants | — | RevokeConnectorGrant, RevokeOAuthGrant |
 | `/ai/permissions` | AiPermissions | — | SetAiPermissions |
 | `/ai/settings` | AiSettings, AssistantAvailability, AssistantThreads, ConsentCenter, FamilySafety, SidekickSettings | — | CheckAiProvider, ResetAiHints, SetAiPreferences, UpdateAiSettings |
 | `/ai/usage` | AcademyAiCredits, AcademyBilling, AiAllowances, MyAiCredits, SidekickSettings | — | — |
@@ -209,8 +209,8 @@
 | `/switch-scope` | — | — | — |
 | `/sync-conflicts` | — | — | — |
 | `/teams/[id]` | StaffPhoto, Team, TeamGoals, TeamLoad | teams | — |
-| `/tests/[teamId]` | AttributeSuggestions, PbSuggestions, StaffPhoto, Team, TestBattery, TestSession, TestSessions | — | DecidePbSuggestion, DecideSuggestion |
-| `/tests` | MyTeams | — | — |
+| `/tests/[teamId]` | AttributeSuggestions, PbSuggestions, StaffPhoto, Team, TestBattery, TestSession, TestSessions | performance | DecidePbSuggestion, DecideSuggestion |
+| `/tests` | MyTeams | performance | — |
 | `/tours` | AssistantAvailability, SavedGuides | — | — |
 | `/verify-email` | — | — | ResendVerification |
 | `/wallet-pass/[athleteId]` | Athlete, WalletPasses | financeOps | IssueWalletPass, RevokeWalletPass |

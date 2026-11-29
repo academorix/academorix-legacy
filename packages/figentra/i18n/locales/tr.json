@@ -24969,5 +24969,9 @@
   "setting.security.idleLock.minutes": "Ekranı şu süre sonra kilitle",
   "setting.security.idleLock.minutes.description": "Ekran kilitlenmeden önce etkinlik olmadan geçen dakika. İkinci doğrulama adımı kilidi açar; kimsenin oturumu kapanmaz.",
   "error.code.session_locked": "Bu oturum kilitli. Devam etmek için kilidi açın.",
-  "console.shortcuts.hint.lock": "Tüm konsol sekmelerini kilitler. Oturumunuz açık kalır; geçiş anahtarınızla veya bir kodla kilidi açın."
+  "console.shortcuts.hint.lock": "Tüm konsol sekmelerini kilitler. Oturumunuz açık kalır; geçiş anahtarınızla veya bir kodla kilidi açın.",
+  "mobile.ai.connectors.retiredTitle": "Asistanınızdan bağlanın",
+  "mobile.ai.connectors.retiredBody": "{name} artık kod olmadan bağlanıyor. {name} içinde Academorix'i bağlayıcı olarak ekleyin, ardından uygulama sorduğunda burada onaylayın.",
+  "mobile.ai.connectors.atAcademy": "Akademi: {academy}",
+  "mobile.ai.connectors.viaCode": "Bir kodla bağlandı. Erişim bittiğinde çalışmayı durdurur."
 }

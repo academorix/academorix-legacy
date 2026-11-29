@@ -24951,5 +24951,9 @@
   "setting.security.idleLock.minutes": "قفل صفحه پس از",
   "setting.security.idleLock.minutes.description": "تعداد دقیقه‌های بی‌فعالیت پیش از قفل شدن صفحه. عامل دوم قفل را باز می‌کند و کسی خارج نمی‌شود.",
   "error.code.session_locked": "این جلسه قفل است. برای ادامه قفل را باز کنید.",
-  "console.shortcuts.hint.lock": "همهٔ زبانه‌های کنسول را قفل می‌کند. وارد حساب می‌مانید؛ با گذرکلید یا کد قفل را باز کنید."
+  "console.shortcuts.hint.lock": "همهٔ زبانه‌های کنسول را قفل می‌کند. وارد حساب می‌مانید؛ با گذرکلید یا کد قفل را باز کنید.",
+  "mobile.ai.connectors.retiredTitle": "از دستیار خود وصل کنید",
+  "mobile.ai.connectors.retiredBody": "{name} اکنون بدون کد وصل می‌شود. در {name}، Academorix را به‌عنوان رابط اضافه کنید و وقتی برنامه درخواست کرد، اینجا تأیید کنید.",
+  "mobile.ai.connectors.atAcademy": "آکادمی: {academy}",
+  "mobile.ai.connectors.viaCode": "با کد وصل شده است. با پایان دسترسی، دیگر کار نمی‌کند."
 }

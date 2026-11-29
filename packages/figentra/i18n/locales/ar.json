@@ -34652,5 +34652,9 @@
   "ops.notificationCopy.category.rsvp": "الردود على الدعوات",
   "ops.notificationCopy.category.safeguarding": "حماية الأطفال",
   "ops.notificationCopy.category.schedule": "الجدول",
-  "ops.notificationCopy.category.staff": "الموظفون"
+  "ops.notificationCopy.category.staff": "الموظفون",
+  "mobile.ai.connectors.retiredTitle": "اربطه من مساعدك",
+  "mobile.ai.connectors.retiredBody": "أصبح {name} يتصل دون رمز. أضِف Academorix موصِّلًا في {name}، ثم وافق عليه هنا عندما يطلب التطبيق ذلك.",
+  "mobile.ai.connectors.atAcademy": "الأكاديمية: {academy}",
+  "mobile.ai.connectors.viaCode": "مرتبط برمز. يتوقف عن العمل عند انتهاء الوصول."
 }

@@ -34202,5 +34202,9 @@
   "console.website.widgets.connect.ask.asked": "{shop} نے {date} کو درخواست کی۔",
   "ops.requirements.doc.openConfirm": "دستاویز کھولیں",
   "ops.requirements.doc.openBody": "بتائیں کہ آپ کو یہ دستاویز کیوں کھولنی ہے۔ کھولنا آپ کے نام، وقت اور آپ کی وجہ کے ساتھ ریکارڈ ہوتا ہے؛ لنک 5 منٹ تک چلتا ہے اور کبھی محفوظ نہیں کیا جاتا۔ حوالہ وجہ میں پیسٹ نہ کریں۔",
-  "ops.requirements.doc.openTitle": "دستاویز کھولیں"
+  "ops.requirements.doc.openTitle": "دستاویز کھولیں",
+  "mobile.ai.connectors.retiredTitle": "اپنے اسسٹنٹ سے جوڑیں",
+  "mobile.ai.connectors.retiredBody": "{name} اب کوڈ کے بغیر جڑتا ہے۔ {name} میں Academorix کو کنیکٹر کے طور پر شامل کریں، پھر ایپ کے پوچھنے پر یہاں منظوری دیں۔",
+  "mobile.ai.connectors.atAcademy": "اکیڈمی: {academy}",
+  "mobile.ai.connectors.viaCode": "کوڈ سے جڑا ہوا ہے۔ رسائی ختم ہونے پر یہ کام کرنا بند کر دے گا۔"
 }

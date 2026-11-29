@@ -34494,5 +34494,9 @@
   "ops.notificationCopy.category.rsvp": "Confirmaciones de asistencia",
   "ops.notificationCopy.category.safeguarding": "Protección",
   "ops.notificationCopy.category.schedule": "Horario",
-  "ops.notificationCopy.category.staff": "Personal"
+  "ops.notificationCopy.category.staff": "Personal",
+  "mobile.ai.connectors.retiredTitle": "Conecta desde tu asistente",
+  "mobile.ai.connectors.retiredBody": "{name} ahora se conecta sin código. En {name}, añade Academorix como conector y apruébalo aquí cuando la app te lo pida.",
+  "mobile.ai.connectors.atAcademy": "Academia: {academy}",
+  "mobile.ai.connectors.viaCode": "Conectado con un código. Deja de funcionar cuando termina el acceso."
 }

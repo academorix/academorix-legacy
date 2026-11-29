@@ -6490,5 +6490,9 @@
   "error.code.session_locked": "ഈ സെഷൻ ലോക്ക് ചെയ്തിരിക്കുന്നു. തുടരാൻ അൺലോക്ക് ചെയ്യുക.",
   "console.shortcuts.hint.lock": "കൺസോളിലെ എല്ലാ ടാബുകളും ലോക്ക് ചെയ്യുന്നു. നിങ്ങൾ സൈൻ ഇൻ ചെയ്‌ത നിലയിൽ തുടരും; പാസ്‌കീ അല്ലെങ്കിൽ കോഡ് ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക.",
   "settings.item.website-visibility": "വെബ്സൈറ്റ് ദൃശ്യത",
-  "settings.item.website-visibility.description": "ഉടൻ വരുന്നു, പാസ്‌വേഡ്, തുറന്നത് അല്ലെങ്കിൽ പരിപാലനം."
+  "settings.item.website-visibility.description": "ഉടൻ വരുന്നു, പാസ്‌വേഡ്, തുറന്നത് അല്ലെങ്കിൽ പരിപാലനം.",
+  "mobile.ai.connectors.retiredTitle": "നിങ്ങളുടെ അസിസ്റ്റന്റിൽ നിന്ന് കണക്റ്റ് ചെയ്യുക",
+  "mobile.ai.connectors.retiredBody": "{name} ഇപ്പോൾ കോഡ് ഇല്ലാതെ കണക്റ്റ് ചെയ്യുന്നു. {name}-ൽ Academorix ഒരു കണക്റ്ററായി ചേർക്കുക, തുടർന്ന് ആപ്പ് ചോദിക്കുമ്പോൾ ഇവിടെ അംഗീകരിക്കുക.",
+  "mobile.ai.connectors.atAcademy": "അക്കാദമി: {academy}",
+  "mobile.ai.connectors.viaCode": "ഒരു കോഡ് ഉപയോഗിച്ച് കണക്റ്റ് ചെയ്തു. ആക്സസ് അവസാനിക്കുമ്പോൾ ഇത് പ്രവർത്തനം നിർത്തും."
 }

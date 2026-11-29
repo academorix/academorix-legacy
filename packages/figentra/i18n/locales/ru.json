@@ -34652,5 +34652,9 @@
   "ops.notificationCopy.category.rsvp": "Ответы на приглашения",
   "ops.notificationCopy.category.safeguarding": "Защита детей",
   "ops.notificationCopy.category.schedule": "Расписание",
-  "ops.notificationCopy.category.staff": "Сотрудники"
+  "ops.notificationCopy.category.staff": "Сотрудники",
+  "mobile.ai.connectors.retiredTitle": "Подключите из ассистента",
+  "mobile.ai.connectors.retiredBody": "{name} теперь подключается без кода. Добавьте Academorix как коннектор в {name}, а затем подтвердите здесь, когда приложение попросит.",
+  "mobile.ai.connectors.atAcademy": "Академия: {academy}",
+  "mobile.ai.connectors.viaCode": "Подключено с помощью кода. Перестанет работать, когда закончится доступ."
 }

@@ -34202,5 +34202,9 @@
   "console.website.widgets.connect.ask.asked": "{shop} ने {date} को अनुरोध किया।",
   "ops.requirements.doc.openConfirm": "दस्तावेज़ खोलें",
   "ops.requirements.doc.openBody": "बताएँ कि आपको यह दस्तावेज़ क्यों खोलना है। खोलना आपके नाम, समय और आपके कारण के साथ दर्ज होता है; लिंक 5 मिनट चलता है और कभी रखा नहीं जाता। संदर्भ को कारण में पेस्ट न करें।",
-  "ops.requirements.doc.openTitle": "दस्तावेज़ खोलें"
+  "ops.requirements.doc.openTitle": "दस्तावेज़ खोलें",
+  "mobile.ai.connectors.retiredTitle": "अपने असिस्टेंट से जोड़ें",
+  "mobile.ai.connectors.retiredBody": "{name} अब बिना कोड के जुड़ता है। {name} में Academorix को कनेक्टर के रूप में जोड़ें, फिर ऐप के पूछने पर यहाँ मंज़ूरी दें।",
+  "mobile.ai.connectors.atAcademy": "अकादमी: {academy}",
+  "mobile.ai.connectors.viaCode": "कोड से जुड़ा है। पहुँच ख़त्म होने पर यह काम करना बंद कर देगा।"
 }

@@ -34652,5 +34652,9 @@
   "ops.notificationCopy.category.rsvp": "RSVPs",
   "ops.notificationCopy.category.safeguarding": "Safeguarding",
   "ops.notificationCopy.category.schedule": "Schedule",
-  "ops.notificationCopy.category.staff": "Staff"
+  "ops.notificationCopy.category.staff": "Staff",
+  "mobile.ai.connectors.retiredTitle": "Connect from your assistant",
+  "mobile.ai.connectors.retiredBody": "{name} now connects without a code. In {name}, add Academorix as a connector, then approve it here when the app asks.",
+  "mobile.ai.connectors.atAcademy": "Academy: {academy}",
+  "mobile.ai.connectors.viaCode": "Connected with a code. It stops working when access ends."
 }

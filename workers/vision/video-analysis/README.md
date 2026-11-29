@@ -7,7 +7,7 @@ worker never sees an athlete id, a name or a face.
 
 **Status: fake detector by default; the real pipeline runs on a developer machine.** The backend's
 runner flag `video.analysis.runner` is `"fake"` everywhere. `"rfdetr"` runs this worker's real
-pipeline (`worker/real.py`: ffmpeg → RF-DETR Small → ByteTrack → PaddleOCR → calibration → stats) as
+pipeline (`src/worker/real.py`: ffmpeg → RF-DETR Small → ByteTrack → PaddleOCR → calibration → stats) as
 a subprocess of a local venv, and is refused on every cloud. The video is stored in Qatar (Doha) and
 processed there by the CPU job (`"cloudrun"`), or, with the owner's assessments
 (`video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed`), by the GPU job in
@@ -21,15 +21,15 @@ ADR 0073 superseded it.
 
 | Stage | File | Skeleton | Production |
 | --- | --- | --- | --- |
-| Frames | `worker/stages/frames.py` | frame times, no pixels | `ffmpeg_frames`: ffmpeg subprocess decodes at the analysis rate into RGB arrays over a pipe (nothing on disk) |
-| Detect | `worker/detectors/` | `FakeDetector` (scripted boxes) | `RfDetrDetector`: RF-DETR Small, the owner's fine-tuned weights, per-class thresholds; `kit.py` reads the shirt colour |
-| Track | `worker/stages/track.py` / `worker/real.py` | greedy foot-point tracker within kit colour | supervision ByteTrack (0.29.x; the Apache-2.0 `trackers` package is the follow-up) |
-| Identity | `worker/stages/identity.py` | kit-colour k-means, fake shirt reader | `kmeans2_farthest` over outfield kits, goalkeepers by the half they defend; `ocr.py`: PaddleOCR on the shirt area about once a second per track, our side narrowed to the squad's numbers; the coach confirms who is who |
-| Pitch | `worker/stages/pitch.py` | DLT homography from the four corners | `homography_from_calibration`: the coach's venue landmarks (shares of the frame → metres); none → whole-frame guess and every confidence halved |
-| Events | `worker/stages/events.py` | rules: sprints, passes, possession, shots | the same rules with the sport's thresholds from the job spec |
-| Metrics | `worker/stages/metrics.py`, `stats.py` | distance, high-speed distance, top speed, counts | plus minutes on the pitch, involvements and a heat map; paths smoothed over one second first |
+| Frames | `src/worker/stages/frames.py` | frame times, no pixels | `ffmpeg_frames`: ffmpeg subprocess decodes at the analysis rate into RGB arrays over a pipe (nothing on disk) |
+| Detect | `src/worker/detectors/` | `FakeDetector` (scripted boxes) | `RfDetrDetector`: RF-DETR Small, the owner's fine-tuned weights, per-class thresholds; `kit.py` reads the shirt colour |
+| Track | `src/worker/stages/track.py` / `src/worker/real.py` | greedy foot-point tracker within kit colour | supervision ByteTrack (0.29.x; the Apache-2.0 `trackers` package is the follow-up) |
+| Identity | `src/worker/stages/identity.py` | kit-colour k-means, fake shirt reader | `kmeans2_farthest` over outfield kits, goalkeepers by the half they defend; `ocr.py`: PaddleOCR on the shirt area about once a second per track, our side narrowed to the squad's numbers; the coach confirms who is who |
+| Pitch | `src/worker/stages/pitch.py` | DLT homography from the four corners | `homography_from_calibration`: the coach's venue landmarks (shares of the frame → metres); none → whole-frame guess and every confidence halved |
+| Events | `src/worker/stages/events.py` | rules: sprints, passes, possession, shots | the same rules with the sport's thresholds from the job spec |
+| Metrics | `src/worker/stages/metrics.py`, `stats.py` | distance, high-speed distance, top speed, counts | plus minutes on the pitch, involvements and a heat map; paths smoothed over one second first |
 
-## Skills challenges (`worker/skills/`, AI scope wave 2)
+## Skills challenges (`src/worker/skills/`, AI scope wave 2)
 
 A second, separate job for one player and one ball in a phone clip of up to 60 s
 (`python -m worker.skills.run --job job.json`): `sources.py` turns the clip into keypoints
@@ -48,7 +48,7 @@ Regenerate the shared skills fixture after a deliberate change:
 
 ```bash
 .venv/bin/python -m worker.skills.run --job <a job naming tests/fixtures/skills/keepups.json> \
-  --out ../../packages/academorix/domain/src/video/fixtures/skill-result-v1.json
+  --out ../../../packages/academorix/domain/src/video/fixtures/skill-result-v1.json
 ```
 
 ## Rules
@@ -80,12 +80,12 @@ The real pipeline adds `requirements-ml.txt` (pinned; installed only into the lo
 | opencv-python-headless 5.0.0.93 | Apache-2.0 |
 | paddleocr 3.7.0, paddlepaddle 3.3.1 (and the PP-OCRv5 mobile recogniser it downloads) | Apache-2.0 |
 | ffmpeg / ffprobe (subprocess, not a Python dependency) | GPL build in the image (Ubuntu 24.04, `--enable-gpl`); never linked or distributed (ADR 0073) |
-| Detector weights: the generic RF-DETR Small COCO checkpoint (`rfdetr-small-coco`, the default; `worker/detectors/weights.py`) | Apache-2.0 (Roboflow); SHA-256 in `docs/policies/third-party-models.md` |
+| Detector weights: the generic RF-DETR Small COCO checkpoint (`rfdetr-small-coco`, the default; `src/worker/detectors/weights.py`) | Apache-2.0 (Roboflow); SHA-256 in `docs/policies/third-party-models.md` |
 | Not shipped: the football fine-tune (`rfdetr-small-football-v2`) | training data unclear (ADR 0073); the owner's Mac only, local comparison only |
 
 ## Highlight clip step (`video.highlights`)
 
-`worker/clips.py` + `worker/highlights_main.py`: a `HighlightJobSpecV1` (mirror of
+`src/worker/clips.py` + `src/worker/highlights_main.py`: a `HighlightJobSpecV1` (mirror of
 `packages/academorix/domain/src/video/highlights.ts`: reels, clip windows, the track ids to keep;
 never an athlete id or a name), the raw video inside the job and the tracking stage's person boxes
 (`TrackBoxes`, built with `boxes_from_tracks` from the analysis' numbered tracks plus the detections
@@ -111,7 +111,7 @@ no track took) in; blurred MP4 clips, one joined reel per player and a `Highligh
 - Input: a job spec (`tests/job-spec-v1.json` is the fixture): job id, private object key, duration,
   analysis fps, frame size, pitch size (from `sport(key)` and the academy's pitch record), detector
   (`"fake"` only), optional home kit colour.
-- Output: `VideoResultV1` (`worker/schema.py`, the pydantic mirror of
+- Output: `VideoResultV1` (`src/worker/schema.py`, the pydantic mirror of
   `packages/academorix/domain/src/video/result-schema.ts`). The shared fixture
   `packages/academorix/domain/src/video/fixtures/result-v1.json` is this pipeline's output for the
   fixture spec; vitest and pytest both check it.
@@ -119,7 +119,7 @@ no track took) in; blurred MP4 clips, one joined reel per player and a `Highligh
 ## Run
 
 ```bash
-cd workers/video-analysis
+cd workers/vision/video-analysis
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[test]"
 .venv/bin/python -I -m pytest
 .venv/bin/python -m worker.main --job tests/job-spec-v1.json --out /tmp/result.json
@@ -129,9 +129,9 @@ Regenerate the shared fixture after a deliberate change to the fake pipeline:
 
 ```bash
 .venv/bin/python -m worker.main --job tests/job-spec-v1.json \
-  --out ../../packages/academorix/domain/src/video/fixtures/result-v1.json
-node ../../packages/academorix/domain/src/video/fixtures/mirror.mjs
-(cd ../.. && pnpm exec oxfmt packages/academorix/domain/src/video/fixtures/result-v1.ts)
+  --out ../../../packages/academorix/domain/src/video/fixtures/result-v1.json
+node ../../../packages/academorix/domain/src/video/fixtures/mirror.mjs
+(cd ../../.. && pnpm exec oxfmt packages/academorix/domain/src/video/fixtures/result-v1.ts)
 ```
 
 ### Real pipeline on this machine (runner "rfdetr")
@@ -147,7 +147,7 @@ uv venv --python 3.12 ~/.cache/academorix/video-venv
 # Weights (ADR 0073): the generic RF-DETR Small COCO checkpoint, as rfdetr 1.12.1 publishes it
 # (rfdetr/assets/model_weights.py, RF_DETR_SMALL), at
 # ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth. The worker refuses a file
-# whose SHA-256 is not the register's (worker/detectors/weights.py):
+# whose SHA-256 is not the register's (src/worker/detectors/weights.py):
 #   sha256sum ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth
 #   # d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33
 # ACADEMORIX_DETECTOR_WEIGHTS names the register record (default rfdetr-small-coco). The football
@@ -162,7 +162,7 @@ detections per class, tracking stability). The backend's opt-in `rfdetr-e2e.test
 worker through the job API (`video.analysis.runner` = "rfdetr").
 
 
-## Detector evaluation (`worker/evaluation/`, ACA-850)
+## Detector evaluation (`src/worker/evaluation/`, ACA-850)
 
 Compares two weights files (v1 and v2 of the owner's fine-tune) on the same labelled frames: the
 supplier's COCO test export and consented academy clips labelled on the analysis machine. Per-class
@@ -189,7 +189,7 @@ agreement. Tests: `tests/test_eval_doha.py` (synthetic only). Design:
 
 ## AWS Batch (ADR 0045; history, superseded by ADR 0073)
 
-Kept for the record: no video is stored or processed on AWS. `worker/batch.py` (`academorix-video-batch`)
+Kept for the record: no video is stored or processed on AWS. `src/worker/batch.py` (`academorix-video-batch`)
 was designed as the container's entrypoint on AWS Batch, and the same signed protocol now runs the
 Cloud Run jobs below: its `start`
 call (signed with the job's enrol token, the only key in its environment, accepted once per Batch
@@ -221,7 +221,7 @@ result says `"runner": "cloudrun"`. `Dockerfile.cpu` has no CUDA and no NVIDIA l
 wheels, `requirements-cpu.txt`); ffmpeg is Debian's GPL build, run as a subprocess and never
 distributed.
 
-The detector runs on one of four CPU backends (`worker/detectors/backends.py`,
+The detector runs on one of four CPU backends (`src/worker/detectors/backends.py`,
 `ACADEMORIX_DETECTOR_BACKEND`): `torch` (default), `onnx`, `onnx-int8` (ONNX Runtime dynamic INT8 on
 MatMul / Gemm, no calibration frames) or `openvino` (bf16 on AMX). An exported backend is built at
 job start from the verified checkpoint into the job's temporary directory. `ACADEMORIX_CPU_THREADS`
@@ -230,7 +230,7 @@ sets the threads; `ACADEMORIX_DETECTOR_DEVICE=cpu` keeps PyTorch on the CPU.
 - `tests/test_export_parity.py` (opt-in: the generic weights and `requirements-cpu.txt` installed)
   checks every backend against PyTorch on synthetic frames; the bars and the first measurement are
   in `backends.py` `PARITY` and the runbook.
-- `worker/evaluation/cpu_bench.py` measures each backend's stages on the CPU, on the licensed adult
+- `src/worker/evaluation/cpu_bench.py` measures each backend's stages on the CPU, on the licensed adult
   clip of ADR 0042 only (it refuses anything else and never downloads a video). Owner command and
   the results table: `docs/runbooks/video-worker.md` "The Doha CPU job".
 
@@ -261,8 +261,8 @@ for `cloudrun-gpu`).
 
 ## GPU seconds per video hour (ACA-874, analysis machine only)
 
-`worker/evaluation/gpu_cost.py` measures what one real job costs on the GPU: `run` times the whole
-job the way `worker/batch.py` does (wall clock, rounded up, model load included) and appends a
+`src/worker/evaluation/gpu_cost.py` measures what one real job costs on the GPU: `run` times the whole
+job the way `src/worker/batch.py` does (wall clock, rounded up, model load included) and appends a
 numbers-only record (a short label, device, GPU model, durations, stage seconds; never a path, a
 frame or a person); `summary` pools the records into GPU seconds per video hour by device, against
 the planning figure of 5,400. The dry-run pack that uses it is

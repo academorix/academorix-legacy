@@ -35,7 +35,7 @@ WORKDIR /src
 COPY requirements-gpu.txt ./
 RUN pip install --no-compile -r requirements-gpu.txt
 COPY pyproject.toml ./
-COPY worker ./worker
+COPY src ./src
 RUN pip install --no-compile --no-deps .
 
 # ---- runtime: the image AWS Batch runs ----------------------------------------------------------
@@ -81,7 +81,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /src
 RUN pip install numpy==2.3.5 pydantic==2.14.3 pytest==8.4.2
 COPY pyproject.toml ./
-COPY worker ./worker
+COPY src ./src
 COPY tests ./tests
 # The schema test reads the shared fixture from the domain package; CI runs pytest from the repo.
 RUN python -I -m pytest -p no:cacheprovider tests/test_batch.py

@@ -34,7 +34,7 @@ COPY requirements-cpu.txt ./
 RUN pip install --no-compile -r requirements-cpu.txt \
       --extra-index-url https://download.pytorch.org/whl/cpu
 COPY pyproject.toml ./
-COPY worker ./worker
+COPY src ./src
 RUN pip install --no-compile --no-deps .
 
 # ---- runtime: the image the Cloud Run job runs ----------------------------------------------------

@@ -1151,7 +1151,7 @@ def test_sigterm_ends_the_job_within_ten_seconds_whatever_hangs(mode):
         cwd=WORKER_ROOT,
         stdout=subprocess.PIPE,
         text=True,
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": os.path.join(WORKER_ROOT, "src")},
     )
     try:
         child_pid = int(p.stdout.readline())

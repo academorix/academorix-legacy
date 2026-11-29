@@ -25,7 +25,7 @@ from worker.stages.metrics import goal_save_metrics
 
 FPS = 5.0
 L, W = 60.0, 40.0
-DOMAIN = Path(__file__).parents[3] / "packages" / "academorix" / "domain" / "src" / "video"
+DOMAIN = Path(__file__).parents[4] / "packages" / "academorix" / "domain" / "src" / "video"
 
 
 def still(tid: str, x: float, y: float, frames, side: str, coverage: float = 1.0) -> PlayerPath:

@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from worker.schema import FAMILY_CONFIDENCE, validate_result
 
 FIXTURE = (
-    Path(__file__).parents[3]
+    Path(__file__).parents[4]
     / "packages"
     / "academorix"
     / "domain"

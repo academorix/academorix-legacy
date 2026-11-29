@@ -16,7 +16,7 @@ from worker.stages.pitch import apply_homography, homography_from_points
 HERE = Path(__file__).parent
 SPEC = json.loads((HERE / "job-spec-v1.json").read_text(encoding="utf-8"))
 FIXTURE = (
-    HERE.parents[2] / "packages" / "academorix" / "domain" / "src" / "video" / "fixtures" / "result-v1.json"
+    HERE.parents[3] / "packages" / "academorix" / "domain" / "src" / "video" / "fixtures" / "result-v1.json"
 )
 
 # Words that must never appear as a field anywhere in a result (no biometric or identity data).

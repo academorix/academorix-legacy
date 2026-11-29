@@ -26,7 +26,7 @@ from worker.stages.frames import NotConfigured
 
 FIXTURES = Path(__file__).parent / "fixtures" / "skills"
 SHARED = (
-    Path(__file__).parents[3]
+    Path(__file__).parents[4]
     / "packages"
     / "academorix"
     / "domain"

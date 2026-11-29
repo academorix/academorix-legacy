@@ -105,10 +105,10 @@ def forbidden(rel: str) -> bool:
     [
         ".env",
         ".env.production",
-        "worker/.env.local",
+        "src/worker/.env.local",
         "models/rfdetr-small-coco/rf-detr-small.pth",
         "weights/football.pt",
-        "worker/detectors/rfdetr.onnx",
+        "src/worker/detectors/rfdetr.onnx",
         "export/model.safetensors",
         "export/openvino/model.bin",
         "export/openvino/model.xml",
@@ -130,9 +130,9 @@ def test_likely_mistakes_never_reach_the_context(rel):
 @pytest.mark.parametrize(
     "rel",
     [
-        "worker/batch.py",
-        "worker/detectors/weights.py",
-        "worker/skills/run.py",
+        "src/worker/batch.py",
+        "src/worker/detectors/weights.py",
+        "src/worker/skills/run.py",
         "pyproject.toml",
         "requirements-gpu.txt",
         "requirements-cpu.txt",
@@ -146,7 +146,7 @@ def test_the_code_the_images_need_stays_in(rel):
 
 def test_the_real_context_holds_no_footage_weights_data_or_env_file():
     files = context_files()
-    assert "worker/batch.py" in files and "requirements-gpu.txt" in files
+    assert "src/worker/batch.py" in files and "requirements-gpu.txt" in files
     bad = [f for f in files if forbidden(f)]
     assert bad == [], f"would reach an image: {bad}"
     odd = [
@@ -170,7 +170,7 @@ def test_each_image_copies_code_only_and_fetches_nothing(dockerfile):
         if "--from=build" in m.group(2):
             continue
         sources.extend(args[:-1])
-    allowed = {"requirements-gpu.txt", "requirements-cpu.txt", "pyproject.toml", "worker", "tests", "./"}
+    allowed = {"requirements-gpu.txt", "requirements-cpu.txt", "pyproject.toml", "src", "tests", "./"}
     assert sources, f"{dockerfile} copies nothing?"
     assert set(sources) <= allowed, f"{dockerfile} copies {sorted(set(sources) - allowed)}"
     assert not re.search(r"(curl|wget|gsutil|gcloud storage|huggingface-cli)\s", text), (

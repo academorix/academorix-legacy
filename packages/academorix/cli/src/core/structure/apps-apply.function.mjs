@@ -167,7 +167,7 @@ export function urlRefs(text) {
 
 /**
  * Paths joined to a root variable: `const app = resolve(dirname(fileURLToPath(import.meta.url)), "..")` (or
- * `fileURLToPath(new URL("..", import.meta.url))`), then `join(app, "components", "x.tsx")` or `resolve(app, "lib/y.ts")`.
+ * `fileURLToPath(new URL("..", import.meta.url))`, or `new URL("../..", import.meta.url).pathname`), then `join(app, "components", "x.tsx")` or `resolve(app, "lib/y.ts")`.
  * Each reference carries the root's folder before the move (`baseOld`, from the file's old folder) and after it (`baseNew`:
  * the same folder, or where it moved), so its segments are mapped from that root, not from the file's own folder. Only a
  * path written whole is mapped: `join(app, "components", name)` names a folder plus a built part, which a move can split.
@@ -176,7 +176,7 @@ export function rootRefs(text, oldDir, newOf) {
   const roots = new Map();
   const self = selfNames(text).join("|");
   const def = new RegExp(
-    `\\b(?:const|let)\\s+(\\w+)\\s*=\\s*(?:(?:join|resolve)\\(\\s*(?:${self})((?:\\s*,\\s*(["'])[^"'\\n]*\\3)+)\\s*\\)|fileURLToPath\\(\\s*new\\s+URL\\(\\s*(["'])(\\.\\.(?:\\/[^"'\\n]*)?)\\4\\s*,\\s*import\\.meta\\.url\\s*\\)\\s*\\))`,
+    `\\b(?:const|let)\\s+(\\w+)\\s*=\\s*(?:(?:join|resolve)\\(\\s*(?:${self})((?:\\s*,\\s*(["'])[^"'\\n]*\\3)+)\\s*\\)|(?:fileURLToPath\\(\\s*)?new\\s+URL\\(\\s*(["'])(\\.\\.(?:\\/[^"'\\n]*)?)\\4\\s*,\\s*import\\.meta\\.url\\s*\\)(?:\\.pathname|\\s*\\)))`,
     "g",
   );
   for (const m of text.matchAll(def)) {
@@ -215,7 +215,7 @@ function literalBases(text, oldDir, newDir, newOf) {
     if (!bases.some((b) => b.old === r.baseOld)) bases.push({ old: r.baseOld, now: r.baseNew });
   const self = selfNames(text).join("|");
   const def = new RegExp(
-    `\\b(?:const|let)\\s+\\w+\\s*=\\s*(?:(?:join|resolve)\\(\\s*(?:${self})((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)\\s*\\)|fileURLToPath\\(\\s*new\\s+URL\\(\\s*(["'])(\\.\\.(?:\\/[^"'\\n]*)?)\\3\\s*,\\s*import\\.meta\\.url\\s*\\)\\s*\\))`,
+    `\\b(?:const|let)\\s+\\w+\\s*=\\s*(?:(?:join|resolve)\\(\\s*(?:${self})((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)\\s*\\)|(?:fileURLToPath\\(\\s*)?new\\s+URL\\(\\s*(["'])(\\.\\.(?:\\/[^"'\\n]*)?)\\3\\s*,\\s*import\\.meta\\.url\\s*\\)(?:\\.pathname|\\s*\\)))`,
     "g",
   );
   for (const m of text.matchAll(def)) {

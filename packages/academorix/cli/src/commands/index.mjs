@@ -35,6 +35,13 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "apps",
+    summary:
+      "plan and apply the move of every app to the 19 Nov layout (src/<kind>/, tests in __tests__)",
+    load: () => import("./structure/apps.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "tools",
     summary: "plan and apply the move of tools/ into the CLI (root scripts become commands)",
     load: () => import("./structure/tools.command.mjs"),

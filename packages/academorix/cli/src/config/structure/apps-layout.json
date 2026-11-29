@@ -1,0 +1,15 @@
+{
+  "apps": {
+    "edge": {
+      "rules": [{ "from": "src/", "kind": "loose" }],
+      "entries": ["src/index.ts"],
+      "fixups": [
+        {
+          "file": "apps/edge/package.json",
+          "from": "src/*.test.ts",
+          "to": "src/__tests__/*.test.ts"
+        }
+      ]
+    }
+  }
+}

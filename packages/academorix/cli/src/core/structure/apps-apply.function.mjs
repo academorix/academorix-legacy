@@ -1,0 +1,377 @@
+// Academorix file contract:
+// Purpose: applies the committed apps layout plan to one app: git mv through the move engine (imports, re-exports, dynamic import() and vi.mock specifiers, `@/` aliases), then the paths a move changes that are not imports (`new URL("./x", import.meta.url)`, CSS @import/@source/url(), exact file paths named as strings), then the configured fixups; idempotent.
+// Boundary: edits only what a move makes stale (paths, never logic); record documents, the lockfile and the structure plans are never edited; what it cannot rewrite safely (a folder named in a script, a path built from segments) is reported for a fixup in apps-layout.json.
+// Runtime: node
+// Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { skipFile } from "./codemods/rules/apps.function.mjs";
+import {
+  applyPlan,
+  codeFiles,
+  planMove,
+  unitFiles,
+  verifyResolves,
+} from "./move-engine.function.mjs";
+
+const posix = (p) => p.split(sep).join("/");
+const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const git = (root, ...args) =>
+  execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+const isFile = (p) => {
+  try {
+    return statSync(p).isFile();
+  } catch {
+    return false;
+  }
+};
+const isDir = (p) => {
+  try {
+    return statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
+/** The moves of a plan still to do: the source is there and the target is not. */
+export function pendingMoves(repoRoot, name, moves) {
+  const appDir = join(repoRoot, "apps", name);
+  return moves.filter((m) => existsSync(join(appDir, m.from)) && !existsSync(join(appDir, m.to)));
+}
+
+/** Fixups whose `from` text is still in their file. */
+export function pendingFixups(repoRoot, fixups = []) {
+  return fixups.filter((f) => {
+    const p = join(repoRoot, f.file);
+    return existsSync(p) && readFileSync(p, "utf8").includes(f.from);
+  });
+}
+
+/** A relative path written the way a file names another: `./x` or `../x`, a trailing slash kept. */
+export function relativeRef(fromDir, target, wantSlash) {
+  let rel = posix(relative(fromDir, target)) || ".";
+  if (!/^\.\.?(\/|$)/.test(rel)) rel = `./${rel}`;
+  if (wantSlash && !rel.endsWith("/")) rel += "/";
+  return rel;
+}
+
+/**
+ * Rewrites the relative references of one text that are resolved against the file's own folder.
+ * `refs(text)` yields `{ start, length, spec }`; `oldDir` is the folder the file was in, `newDir` the one it is in now;
+ * `newOf(abs)` maps an old absolute path to its new one (or undefined when it did not move). A glob keeps its pattern:
+ * only the part before the first wildcard segment is mapped. Returns `{ text, changed, missing }`.
+ */
+export function rewriteRelativeRefs(text, refs, oldDir, newDir, newOf) {
+  const edits = [];
+  const missing = [];
+  for (const r of refs(text)) {
+    const segs = r.spec.split("/");
+    const globAt = segs.findIndex((s) => /[*{}[\]?]/.test(s));
+    const head = globAt === -1 ? r.spec : segs.slice(0, globAt).join("/") || ".";
+    const tail = globAt === -1 ? "" : segs.slice(globAt).join("/");
+    const oldTarget = resolve(oldDir, head);
+    const moved = newOf(oldTarget);
+    const now = moved ?? oldTarget;
+    if (!isFile(now) && !isDir(now)) {
+      if (oldDir !== newDir || moved) missing.push(r.spec);
+      continue;
+    }
+    let next = relativeRef(newDir, now, head.endsWith("/"));
+    if (tail) next = `${next.replace(/\/$/, "")}/${tail}`;
+    if (next !== r.spec && next !== `./${r.spec}`) edits.push({ ...r, next });
+  }
+  let out = text;
+  for (const e of edits.sort((a, b) => b.start - a.start))
+    out =
+      out.slice(0, e.start) +
+      (e.render ? e.render(e.next) : e.next) +
+      out.slice(e.start + e.length);
+  return { text: out, changed: edits.length, missing };
+}
+
+/**
+ * Paths resolved against the file's own folder: `new URL("./x", import.meta.url)` (a template literal's static folder
+ * prefix too: `new URL(`../src/${p}`, import.meta.url)`), and the literal segments of
+ * `join(import.meta.dirname, "..", "x")` / `resolve(__dirname, …)` / `join(here, …)` where `here` is the file's folder.
+ */
+export function urlRefs(text) {
+  const out = [];
+  const lit = /new\s+URL\(\s*(["'`])(\.\.?\/[^"'`$]*)\1\s*,\s*import\.meta\.url\s*\)/g;
+  for (const m of text.matchAll(lit)) {
+    const start = m.index + m[0].indexOf(m[2], m[0].indexOf(m[1]));
+    out.push({ start, length: m[2].length, spec: m[2] });
+  }
+  const tpl = /new\s+URL\(\s*`(\.\.?\/(?:[^`$]*\/)?)\$\{[^`]*`\s*,\s*import\.meta\.url\s*\)/g;
+  for (const m of text.matchAll(tpl)) {
+    const start = m.index + m[0].indexOf("`") + 1;
+    out.push({ start, length: m[1].length, spec: m[1] });
+  }
+  const ids = ["import\\.meta\\.dirname", "__dirname"];
+  for (const m of text.matchAll(
+    /\b(?:const|let)\s+(\w+)\s*=\s*(?:dirname\(\s*fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)|import\.meta\.dirname|fileURLToPath\(\s*new\s+URL\(\s*["']\.\/?["']\s*,\s*import\.meta\.url\s*\)\s*\))/g,
+  ))
+    ids.push(m[1]);
+  const seg = new RegExp(
+    `\\b(?:join|resolve)\\(\\s*(?:${ids.join("|")})((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)`,
+    "g",
+  );
+  for (const m of text.matchAll(seg)) {
+    const list = m[1];
+    const quote = m[2];
+    const parts = [...list.matchAll(/(["'])([^"'\n]*)\1/g)].map((x) => x[2]);
+    if (!parts.length || parts.some((x) => x.includes("${"))) continue;
+    const spec = parts.join("/");
+    out.push({
+      start: m.index + m[0].length - list.length,
+      length: list.length,
+      spec,
+      render: (next) =>
+        next === "."
+          ? ""
+          : next
+              .replace(/\/$/, "")
+              .split("/")
+              .filter((x) => x !== ".")
+              .map((x) => `, ${quote}${x}${quote}`)
+              .join(""),
+    });
+  }
+  return out;
+}
+
+/** Relative paths in CSS: @import, @source, @plugin, @config, @reference and url(). */
+export function cssRefs(text) {
+  const out = [];
+  const re =
+    /(@(?:import|source|plugin|config|reference)\s+(?:url\()?\s*|url\(\s*)(["']?)(\.\.?\/[^"')\s;]*)\2/g;
+  for (const m of text.matchAll(re)) {
+    const start = m.index + m[1].length + m[2].length;
+    out.push({ start, length: m[3].length, spec: m[3] });
+  }
+  return out;
+}
+
+/**
+ * Replaces exact path tokens in a text. `pairs` are `[old, new]` repo- or app-relative paths with an extension; a token
+ * is not part of a longer path (`old` followed by a word character, `/` or `.ext` does not match). When `appName` is
+ * given the tokens are app-relative and may follow `./`, `../` or `apps/<appName>/` only.
+ */
+export function replacePathTokens(text, pairs, appName) {
+  let out = text;
+  let count = 0;
+  for (const [from, to] of pairs) {
+    if (!out.includes(from)) continue;
+    const re = new RegExp(`(?<![\\w@-])${escapeRe(from)}(?![\\w/-]|\\.[\\w])`, "g");
+    out = out.replace(re, (match, offset, whole) => {
+      if (appName !== undefined && whole[offset - 1] === "/") {
+        const before = whole.slice(Math.max(0, offset - 200), offset);
+        if (!/(?:^|[^\w.-])(?:\.\.?\/)+$/.test(before) && !before.endsWith(`apps/${appName}/`))
+          return match;
+      }
+      count += 1;
+      return to;
+    });
+  }
+  return { text: out, count };
+}
+
+const TEXT_EXT =
+  /\.(?:[cm]?[jt]sx?|json|jsonc|ya?ml|md|mdx|css|html|sh|toml|txt|swift|py|rb|kt|gradle|plist|xml)$/;
+
+/** Files to search for repo-relative path tokens: tracked text files that are not records. */
+function candidates(repoRoot, patterns) {
+  if (!patterns.length) return [];
+  const listed = (() => {
+    try {
+      return git(repoRoot, "grep", "-lIzF", ...patterns.flatMap((p) => ["-e", p]), "--", ".");
+    } catch {
+      return "";
+    }
+  })();
+  return listed
+    .split("\0")
+    .filter(Boolean)
+    .filter((f) => !skipFile(f) && !f.startsWith(".generated/structure/") && TEXT_EXT.test(f));
+}
+
+/**
+ * Applies the pending moves of one app and every rewrite they need; returns a report.
+ * @param {{ repoRoot: string, name: string, config: object, moves: {from: string, to: string}[], format?: boolean }} opts
+ */
+export function applyApp({ repoRoot, name, config, moves, format = true }) {
+  const appRel = `apps/${name}`;
+  const appDir = join(repoRoot, appRel);
+  const pending = pendingMoves(repoRoot, name, moves);
+  const report = {
+    app: name,
+    moved: pending.length,
+    specifiers: 0,
+    urls: 0,
+    css: 0,
+    strings: 0,
+    fixups: 0,
+    unmatchedFixups: [],
+    folderReaders: [],
+    unresolved: [],
+    blocked: [],
+    missing: [],
+    broken: [],
+    staleDirs: [],
+  };
+  const touched = new Set();
+  const gone = new Set();
+  if (pending.length) {
+    const movedFrom = new Set(pending.map((m) => m.from));
+    const keep = unitFiles(appDir).filter((f) => !movedFrom.has(f));
+    const plan = planMove({
+      repo: repoRoot,
+      unit: appRel,
+      map: { moves: pending, keep, aliases: config.aliases ?? [] },
+      scan: config.scan ?? ["apps", "packages", "services", "workers", "infra"],
+      protectedPaths: [],
+      headers: false,
+    });
+    report.specifiers = plan.summary.specifiersRewritten;
+    report.folderReaders = plan.folderReaders;
+    report.unresolved = plan.unresolved.map((u) => `${u.file}: ${u.spec}`);
+    report.blocked = plan.blocked.map((b) => `${b.file}: ${b.specs.join(", ")}`);
+    const newOfAbs = new Map(plan.moves.map((m) => [m.from, m.to]));
+    const oldOfAbs = new Map(plan.moves.map((m) => [m.to, m.from]));
+    // Folders: an old folder whose files all moved under one new folder (with the same paths below it) maps as a whole;
+    // a flat file that got its own folder (`components/x.tsx` -> `src/components/x/x.tsx`) maps its old folder one level up.
+    const dirMap = new Map();
+    const base = (p) => posix(p).split("/").pop();
+    for (const [from, to] of newOfAbs) {
+      for (const lift of [0, 1]) {
+        let f = dirname(from);
+        let t = dirname(to);
+        for (let i = 0; i < lift; i++) t = dirname(t);
+        while (f.startsWith(`${appDir}${sep}`) && base(f) === base(t)) {
+          if (!dirMap.has(f)) dirMap.set(f, new Set());
+          dirMap.get(f).add(t);
+          f = dirname(f);
+          t = dirname(t);
+        }
+      }
+    }
+    const newOf = (abs) => {
+      const hit = newOfAbs.get(abs);
+      if (hit) return hit;
+      const only = dirMap.get(abs);
+      return only && only.size === 1 && !isDir(abs) ? [...only][0] : undefined;
+    };
+    applyPlan(plan, { repo: repoRoot });
+    for (const e of plan.edits) touched.add(newOfAbs.get(e.file) ?? e.file);
+    for (const m of plan.moves) touched.add(m.to);
+    // `new URL("./x", import.meta.url)` and CSS references, resolved against the file's own folder
+    const cssFiles = git(repoRoot, "ls-files", "-z", "--", appRel)
+      .split("\0")
+      .filter((f) => /\.(?:css|scss)$/.test(f))
+      .map((f) => join(repoRoot, f));
+    for (const file of [...codeFiles(appDir), ...cssFiles]) {
+      const old = oldOfAbs.get(file) ?? file;
+      const text = readFileSync(file, "utf8");
+      const refs = /\.(?:css|scss)$/.test(file) ? cssRefs : urlRefs;
+      if (!refs(text).length) continue;
+      const r = rewriteRelativeRefs(text, refs, dirname(old), dirname(file), newOf);
+      for (const m of r.missing) report.missing.push(`${posix(relative(repoRoot, file))}: ${m}`);
+      if (!r.changed) continue;
+      writeFileSync(file, r.text);
+      touched.add(file);
+      if (refs === cssRefs) report.css += r.changed;
+      else report.urls += r.changed;
+    }
+    // exact paths named as strings: repo-relative everywhere, app-relative inside the app
+    const repoPairs = pending.map((m) => [`${appRel}/${m.from}`, `${appRel}/${m.to}`]);
+    const appPairs = pending.filter((m) => m.from.includes("/")).map((m) => [m.from, m.to]);
+    for (const f of candidates(
+      repoRoot,
+      repoPairs.map((p) => p[0]),
+    )) {
+      const p = join(repoRoot, f);
+      const r = replacePathTokens(readFileSync(p, "utf8"), repoPairs);
+      if (!r.count) continue;
+      writeFileSync(p, r.text);
+      touched.add(p);
+      report.strings += r.count;
+    }
+    for (const f of candidates(
+      repoRoot,
+      appPairs.map((p) => p[0]),
+    )) {
+      if (!f.startsWith(`${appRel}/`)) continue;
+      const p = join(repoRoot, f);
+      const r = replacePathTokens(readFileSync(p, "utf8"), appPairs, name);
+      if (!r.count) continue;
+      writeFileSync(p, r.text);
+      touched.add(p);
+      report.strings += r.count;
+    }
+    for (const m of pending) {
+      let d = dirname(m.from);
+      while (d !== "." && !existsSync(join(appDir, d))) {
+        gone.add(d);
+        d = dirname(d);
+      }
+    }
+  }
+  // configured fixups (package.json globs, test includes, lint roots): exact text, applied once
+  for (const fx of config.fixups ?? []) {
+    if (fx.to.includes(fx.from))
+      throw new Error(`fixup in ${fx.file}: "to" contains "from", so it would apply twice`);
+    const p = join(repoRoot, fx.file);
+    if (!existsSync(p)) {
+      report.unmatchedFixups.push(`${fx.file}: file missing`);
+      continue;
+    }
+    const text = readFileSync(p, "utf8");
+    if (text.includes(fx.from)) {
+      writeFileSync(p, text.split(fx.from).join(fx.to));
+      touched.add(p);
+      report.fixups += 1;
+    } else if (!text.includes(fx.to)) report.unmatchedFixups.push(`${fx.file}: ${fx.from}`);
+  }
+  // folders that are gone: every place that still names one is reported (a fixup in apps-layout.json fixes it)
+  const goneRepo = [...gone].map((d) => `${appRel}/${d}`);
+  for (const f of candidates(repoRoot, goneRepo)) {
+    const text = readFileSync(join(repoRoot, f), "utf8");
+    for (const d of goneRepo)
+      if (new RegExp(`${escapeRe(d)}(?![\\w-])`).test(text)) report.staleDirs.push(`${f}: ${d}`);
+  }
+  const configs = git(repoRoot, "ls-files", "-z", "--", appRel)
+    .split("\0")
+    .filter(
+      (f) =>
+        /(?:^|\/)(?:package\.json|tsconfig[\w.-]*\.json|[\w.-]+\.config\.[cm]?[jt]s|turbo\.jsonc|wrangler\.jsonc|eas\.json|app\.json)$/.test(
+          f,
+        ) || /\/scripts\/[^/]+\.[cm]?[jt]s$/.test(f),
+    );
+  for (const f of configs) {
+    const text = readFileSync(join(repoRoot, f), "utf8");
+    for (const d of gone)
+      if (new RegExp(`(?<![\\w/.-])(?:\\./)?${escapeRe(d)}(?=[/"'\\s*]|$)`, "m").test(text))
+        report.staleDirs.push(`${f}: ${d}`);
+  }
+  report.broken = verifyResolves(
+    repoRoot,
+    [...touched].filter((f) => /\.(?:[cm]?tsx?|[cm]?jsx?)$/.test(f) && existsSync(f)),
+  );
+  const formatter = join(repoRoot, "node_modules/.bin/oxfmt");
+  const list = [...touched]
+    .map((f) => posix(relative(repoRoot, f)))
+    .filter((f) => /\.(?:[cm]?[jt]sx?|json)$/.test(f) && existsSync(join(repoRoot, f)));
+  if (format && existsSync(formatter))
+    for (let i = 0; i < list.length; i += 100)
+      try {
+        execFileSync(formatter, ["-c", ".oxfmtrc.jsonc", ...list.slice(i, i + 100)], {
+          cwd: repoRoot,
+          stdio: ["ignore", "ignore", "pipe"],
+        });
+      } catch (e) {
+        if (!String(e.stderr).includes("Expected at least one target file"))
+          report.unmatchedFixups.push("formatter: run oxfmt on the touched files");
+      }
+  report.staleDirs = [...new Set(report.staleDirs)].sort();
+  return report;
+}

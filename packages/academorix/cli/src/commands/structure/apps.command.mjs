@@ -1,0 +1,92 @@
+// Academorix file contract:
+// Purpose: `academorix structure apps`: plans and applies moving every app to the 19 Nov layout (src/{boot,build,components/<name>/,constants,functions,stores,types,styles}, tests in __tests__), framework paths kept.
+// Boundary: --plan writes .generated/structure/apps.json; --apply [--app <name>] applies the committed plan (idempotent: a second run moves nothing); --check fails while the tree differs from the plan or a move or fixup is pending.
+// Runtime: node
+// Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineCommand } from "../../core/define-command.function.mjs";
+import {
+  applyApp,
+  pendingFixups,
+  pendingMoves,
+} from "../../core/structure/apps-apply.function.mjs";
+import { buildAppsPlan } from "../../core/structure/apps-plan.function.mjs";
+import { planFile, runStructure, structureOptions } from "../../core/structure-plan.function.mjs";
+
+const layoutFile = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../config/structure/apps-layout.json",
+);
+
+/** The layout rules per app (src/config/structure/apps-layout.json). */
+export const readLayout = () => JSON.parse(readFileSync(layoutFile, "utf8"));
+
+const committedPlan = (repoRoot) => {
+  const file = planFile(repoRoot, "apps");
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+};
+
+/** Moves plus fixups still to apply, for one app or all. */
+export function pendingCount(repoRoot, plan, layout, only) {
+  let n = 0;
+  for (const [name, entry] of Object.entries(plan.apps)) {
+    if (only && name !== only) continue;
+    n += pendingMoves(repoRoot, name, entry.moves).length;
+    n += pendingFixups(repoRoot, layout.apps[name]?.fixups).length;
+  }
+  return n;
+}
+
+export default defineCommand({
+  group: "structure",
+  name: "apps",
+  summary:
+    "plan and apply the move of every app to the 19 Nov layout (src/<kind>/, tests in __tests__)",
+  options: {
+    ...structureOptions,
+    app: { type: "string", summary: "with --apply: only this app (apps/<name>)" },
+  },
+  run: async (ctx) => {
+    const layout = readLayout();
+    const only = typeof ctx.options.app === "string" ? ctx.options.app : undefined;
+    if (only && !layout.apps[only]) {
+      ctx.io.err(`structure apps: no layout for apps/${only}`);
+      return 2;
+    }
+    return runStructure(ctx, {
+      area: "apps",
+      buildPlan: () => buildAppsPlan(ctx.repoRoot, layout, committedPlan(ctx.repoRoot)),
+      pending: (plan) => pendingCount(ctx.repoRoot, plan, layout, only),
+      apply: (plan) => {
+        for (const [name, entry] of Object.entries(plan.apps)) {
+          if (only && name !== only) continue;
+          const r = applyApp({
+            repoRoot: ctx.repoRoot,
+            name,
+            config: layout.apps[name],
+            moves: entry.moves,
+          });
+          ctx.io.out(
+            `apps/${name}: ${r.moved} moved, ${r.specifiers} imports, ${r.urls} URLs, ${r.css} CSS paths, ${r.strings} string paths, ${r.fixups} fixups`,
+          );
+          const lists = [
+            ["unresolved import in a moved file", r.unresolved],
+            ["import that could not be rewritten", r.blocked],
+            ["broken import after the move", r.broken],
+            ["relative reference with no target", r.missing],
+            ["moved file that reads its own folder (check by hand)", r.folderReaders],
+            ["names a folder that is gone (add a fixup)", r.staleDirs],
+            ["fixup that no longer fits", r.unmatchedFixups],
+          ];
+          for (const [label, items] of lists) for (const i of items) ctx.io.err(`  ${label}: ${i}`);
+        }
+      },
+      summarize: (plan) =>
+        Object.entries(plan.apps).map(
+          ([name, a]) => `  apps/${name.padEnd(18)} ${String(a.moves.length).padStart(5)} move(s)`,
+        ),
+    });
+  },
+});

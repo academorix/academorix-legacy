@@ -1,0 +1,331 @@
+// Academorix file contract:
+// Purpose: proves `academorix structure apps`: the planner sends each file to the folder of its kind, gives a flat component its own folder, puts tests in __tests__ beside their subject, keeps framework paths, and plans nothing on a tree already in place; apply moves with git, rewrites imports, `new URL` paths, path joins, CSS paths and exact string paths, applies fixups once, and a second run changes nothing.
+// Boundary: builds throwaway repositories under the OS temp directory; never touches a real app.
+// Runtime: node
+// Governing contract: docs/standards/repo-layout.md (section 4)
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, test } from "node:test";
+import {
+  applyApp,
+  cssRefs,
+  pendingFixups,
+  pendingMoves,
+  replacePathTokens,
+  rewriteRelativeRefs,
+  urlRefs,
+} from "../../src/core/structure/apps-apply.function.mjs";
+import {
+  buildAppsPlan,
+  kindOf,
+  planApp,
+  stemOf,
+  subjectOf,
+  typesOnly,
+} from "../../src/core/structure/apps-plan.function.mjs";
+
+const base = mkdtempSync(join(tmpdir(), "apps-layout-"));
+after(() => rmSync(base, { recursive: true, force: true }));
+let n = 0;
+
+test("stemOf drops extensions and companion suffixes", () => {
+  assert.equal(stemOf("code-field.tsx"), "code-field");
+  assert.equal(stemOf("code-field.css"), "code-field");
+  assert.equal(stemOf("code-field.props.ts"), "code-field");
+  assert.equal(stemOf("code-field.test.tsx"), "code-field");
+  assert.equal(stemOf("qrcode.d.ts"), "qrcode");
+});
+
+test("kindOf: names first, then the text", () => {
+  assert.equal(kindOf("qrcode.d.ts"), "types");
+  assert.equal(kindOf("styles.css"), "styles");
+  assert.equal(kindOf("en.json"), "constants");
+  assert.equal(kindOf("use-now.ts"), "hooks");
+  assert.equal(kindOf("types.ts"), "types");
+  assert.equal(kindOf("theme-store.ts"), "stores");
+  assert.equal(
+    kindOf("tours.ts", 'import { create } from "zustand";\nexport const t = create(() => ({}));'),
+    "stores",
+  );
+  assert.equal(kindOf("ai-switch-strings.ts"), "constants");
+  assert.equal(kindOf("boot-academy.ts"), "boot");
+  assert.equal(
+    kindOf("theme.tsx", "export function ThemeProvider() { return null; }"),
+    "components",
+  );
+  assert.equal(kindOf("shape.ts", "export type Shape = { a: 1 };\nexport interface B {}"), "types");
+  assert.equal(kindOf("price.ts", "export const price = 1;"), "functions");
+  assert.equal(kindOf("fmt.tsx", "export const fmt = (x: number) => x;"), "functions");
+});
+
+test("typesOnly sees value exports", () => {
+  assert.equal(typesOnly("export type A = 1;"), true);
+  assert.equal(typesOnly("export type A = 1;\nexport const b = 2;"), false);
+  assert.equal(typesOnly("export { type A } from './a';"), true);
+  assert.equal(typesOnly("export { a } from './a';"), false);
+  assert.equal(typesOnly("const a = 1;"), false);
+});
+
+test("subjectOf finds the file beside a test or above __tests__", () => {
+  const files = new Set(["src/lib/a.ts", "src/lib/b.tsx"]);
+  assert.equal(subjectOf("src/lib/a.test.ts", files), "src/lib/a.ts");
+  assert.equal(subjectOf("src/lib/__tests__/b.test.tsx", files), "src/lib/b.tsx");
+  assert.equal(subjectOf("src/lib/c.test.ts", files), null);
+});
+
+const VITE = {
+  rules: [
+    { from: "src/", kind: "loose" },
+    { from: "src/lib/", kind: "lib" },
+    { from: "src/components/", kind: "components" },
+    { from: "src/walkthroughs/", kind: "module", name: "walkthroughs" },
+  ],
+  entries: ["src/main.tsx"],
+  testsInto: ["scripts/"],
+};
+const TEXTS = {
+  "src/lib/theme.tsx": "export function ThemeProvider() { return null; }",
+  "src/lib/types.ts": "export type A = 1;",
+};
+const FILES = [
+  "index.html",
+  "package.json",
+  "scripts/check.mjs",
+  "scripts/check.test.mjs",
+  "src/main.tsx",
+  "src/app.tsx",
+  "src/styles.css",
+  "src/env-flag.d.ts",
+  "src/lib/price.ts",
+  "src/lib/price.test.ts",
+  "src/lib/use-now.ts",
+  "src/lib/theme.tsx",
+  "src/lib/types.ts",
+  "src/lib/data/sql.ts",
+  "src/lib/data/store.ts",
+  "src/lib/__tests__/orphan.test.ts",
+  "src/components/panel.tsx",
+  "src/components/panel.css",
+  "src/components/panel.test.tsx",
+  "src/components/index.ts",
+  "src/components/dashboard/home.tsx",
+  "src/components/dashboard/home.test.tsx",
+  "src/walkthroughs/model.ts",
+  "src/walkthroughs/guide.tsx",
+];
+
+test("planApp sends every file to the folder of its kind and tests beside their subject", () => {
+  const read = (rel) =>
+    TEXTS[rel] ??
+    (rel.endsWith("guide.tsx") ? "export function Guide() {}" : "export const x = 1;");
+  const { moves } = planApp(VITE, FILES, read);
+  const to = Object.fromEntries(moves.map((m) => [m.from, m.to]));
+  assert.equal(to["src/main.tsx"], undefined, "an entry stays");
+  assert.equal(to["index.html"], undefined, "a framework file stays");
+  assert.equal(to["src/app.tsx"], "src/functions/app.tsx");
+  assert.equal(to["src/styles.css"], "src/styles/styles.css");
+  assert.equal(to["src/env-flag.d.ts"], "src/types/env-flag.d.ts");
+  assert.equal(to["src/lib/price.ts"], "src/functions/price.ts");
+  assert.equal(to["src/lib/price.test.ts"], "src/functions/__tests__/price.test.ts");
+  assert.equal(to["src/lib/use-now.ts"], "src/hooks/use-now.ts");
+  assert.equal(to["src/lib/theme.tsx"], "src/components/theme/theme.tsx");
+  assert.equal(to["src/lib/types.ts"], "src/types/types.ts");
+  assert.equal(to["src/lib/data/sql.ts"], "src/functions/data/sql.ts");
+  assert.equal(to["src/lib/data/store.ts"], "src/stores/data/store.ts");
+  assert.equal(to["src/lib/__tests__/orphan.test.ts"], "src/functions/__tests__/orphan.test.ts");
+  assert.equal(to["src/components/panel.tsx"], "src/components/panel/panel.tsx");
+  assert.equal(to["src/components/panel.css"], "src/components/panel/panel.css");
+  assert.equal(
+    to["src/components/panel.test.tsx"],
+    "src/components/panel/__tests__/panel.test.tsx",
+  );
+  assert.equal(to["src/components/index.ts"], undefined, "the barrel stays");
+  assert.equal(to["src/components/dashboard/home.tsx"], undefined, "a component folder stays");
+  assert.equal(
+    to["src/components/dashboard/home.test.tsx"],
+    "src/components/dashboard/__tests__/home.test.tsx",
+  );
+  assert.equal(to["src/walkthroughs/model.ts"], "src/functions/walkthroughs/model.ts");
+  assert.equal(to["src/walkthroughs/guide.tsx"], "src/components/walkthroughs/guide.tsx");
+  assert.equal(to["scripts/check.test.mjs"], "scripts/__tests__/check.test.mjs");
+  assert.equal(to["scripts/check.mjs"], undefined);
+});
+
+test("planApp plans nothing on a tree already in place", () => {
+  const read = (rel) => TEXTS[rel] ?? "export const x = 1;";
+  const first = planApp(VITE, FILES, read);
+  const map = new Map(first.moves.map((m) => [m.from, m.to]));
+  const moved = FILES.map((f) => map.get(f) ?? f);
+  const texts = Object.fromEntries(Object.entries(TEXTS).map(([k, v]) => [map.get(k) ?? k, v]));
+  const second = planApp(VITE, moved, (rel) => texts[rel] ?? "export const x = 1;");
+  assert.deepEqual(second.moves, []);
+});
+
+test("planApp keeps the first file at a taken place and sends a later lib file to functions/", () => {
+  const cfg = {
+    rules: [
+      { from: "lib/", kind: "lib" },
+      { from: "components/", kind: "components" },
+    ],
+    src: "src",
+  };
+  const files = ["components/theme.tsx", "lib/theme.tsx"];
+  const { moves, notes } = planApp(cfg, files, () => "export function Theme() {}");
+  const to = Object.fromEntries(moves.map((m) => [m.from, m.to]));
+  assert.equal(to["components/theme.tsx"], "src/components/theme/theme.tsx");
+  assert.equal(to["lib/theme.tsx"], "src/functions/theme.tsx");
+  assert.equal(notes.length, 1);
+});
+
+test("rewriteRelativeRefs maps new URL, template prefixes and path joins from the old folder to the new", () => {
+  const repo = join(base, `refs${(n += 1)}`);
+  mkdirSync(join(repo, "src/functions"), { recursive: true });
+  mkdirSync(join(repo, "scripts/__tests__"), { recursive: true });
+  writeFileSync(join(repo, "src/functions/a.ts"), "");
+  const text =
+    'const here = dirname(fileURLToPath(import.meta.url));\nreadFileSync(new URL("../src/lib/a.ts", import.meta.url));\nnew URL(`../src/${p}`, import.meta.url);\njoin(import.meta.dirname, "..", "..");\njoin(here, "..", "src");\n';
+  const newOf = (abs) =>
+    abs === join(repo, "src/lib/a.ts") ? join(repo, "src/functions/a.ts") : undefined;
+  const r = rewriteRelativeRefs(
+    text,
+    urlRefs,
+    join(repo, "scripts"),
+    join(repo, "scripts/__tests__"),
+    newOf,
+  );
+  assert.match(r.text, /new URL\("\.\.\/\.\.\/src\/functions\/a\.ts", import\.meta\.url\)/);
+  assert.match(r.text, /new URL\(`\.\.\/\.\.\/src\/\$\{p\}`, import\.meta\.url\)/);
+  assert.match(r.text, /join\(import\.meta\.dirname, "\.\.", "\.\.", "\.\."\)/);
+  assert.match(r.text, /join\(here, "\.\.", "\.\.", "src"\)/);
+  assert.equal(r.changed, 4);
+});
+
+test("cssRefs finds @import, @source and url()", () => {
+  const css =
+    '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';
+  assert.deepEqual(
+    cssRefs(css).map((r) => r.spec),
+    ["./a.css", "../components/**/*.tsx", "./b.png"],
+  );
+});
+
+test("replacePathTokens: whole tokens only; app-relative tokens after ./, ../ or the app folder", () => {
+  const pairs = [["src/lib/a.ts", "src/functions/a.ts"]];
+  const text =
+    'a "src/lib/a.ts" b "../src/lib/a.ts" c "apps/x/src/lib/a.ts" d "other/src/lib/a.ts" e "src/lib/a.tsx"';
+  const r = replacePathTokens(text, pairs, "x");
+  assert.equal(
+    r.text,
+    'a "src/functions/a.ts" b "../src/functions/a.ts" c "apps/x/src/functions/a.ts" d "other/src/lib/a.ts" e "src/lib/a.tsx"',
+  );
+  assert.equal(r.count, 3);
+});
+
+function repoWith(files) {
+  const repo = join(base, `repo${(n += 1)}`);
+  for (const [p, t] of Object.entries(files)) {
+    mkdirSync(dirname(join(repo, p)), { recursive: true });
+    writeFileSync(join(repo, p), t);
+  }
+  const git = (...a) => execFileSync("git", a, { cwd: repo, stdio: "pipe" });
+  git("init", "-q");
+  git("add", "-A");
+  return repo;
+}
+
+test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run changes nothing", () => {
+  const repo = repoWith({
+    "apps/demo/package.json": '{ "scripts": { "test": "node --test src/lib/*.test.ts" } }\n',
+    "apps/demo/src/main.tsx":
+      'import { Panel } from "./components/panel";\nimport "./styles.css";\nexport const m = Panel;\n',
+    "apps/demo/src/styles.css": '@import "./components/panel.css";\n@source "./components";\n',
+    "apps/demo/src/components/panel.tsx":
+      'import { price } from "../lib/price";\nimport { now } from "@/lib/use-now";\nexport function Panel() { return price + now; }\n',
+    "apps/demo/src/components/panel.css": ".p {}\n",
+    "apps/demo/src/lib/price.ts": "export const price = 1;\n",
+    "apps/demo/src/lib/use-now.ts": "export const now = 2;\n",
+    "apps/demo/src/lib/price.test.ts":
+      'import { price } from "./price";\nconst src = readFileSync(new URL("./price.ts", import.meta.url), "utf8");\nexport const t = [price, src];\n',
+    "apps/demo/scripts/list.mjs": 'export const files = ["src/lib/price.ts"];\n',
+    "docs/standards/demo.md": "See apps/demo/src/lib/price.ts.\n",
+  });
+  const config = {
+    rules: [
+      { from: "src/", kind: "loose" },
+      { from: "src/lib/", kind: "lib" },
+      { from: "src/components/", kind: "components" },
+    ],
+    entries: ["src/main.tsx"],
+    aliases: [{ prefix: "@/", root: "src" }],
+    fixups: [
+      {
+        file: "apps/demo/package.json",
+        from: "src/lib/*.test.ts",
+        to: "src/functions/__tests__/*.test.ts",
+      },
+    ],
+  };
+  const layout = { apps: { demo: config } };
+  const plan = buildAppsPlan(repo, layout);
+  assert.equal(plan.summary.demo, 6);
+  const report = applyApp({
+    repoRoot: repo,
+    name: "demo",
+    config,
+    moves: plan.apps.demo.moves,
+    format: false,
+  });
+  const read = (p) => readFileSync(join(repo, p), "utf8");
+  assert.equal(report.moved, 6);
+  assert.deepEqual(report.broken, []);
+  assert.ok(existsSync(join(repo, "apps/demo/src/components/panel/panel.tsx")));
+  assert.match(read("apps/demo/src/main.tsx"), /"\.\/components\/panel\/panel"/);
+  assert.match(read("apps/demo/src/main.tsx"), /"\.\/styles\/styles\.css"/);
+  assert.match(read("apps/demo/src/components/panel/panel.tsx"), /"\.\.\/\.\.\/functions\/price"/);
+  assert.match(read("apps/demo/src/components/panel/panel.tsx"), /"@\/hooks\/use-now"/);
+  assert.match(
+    read("apps/demo/src/styles/styles.css"),
+    /@import "\.\.\/components\/panel\/panel\.css"/,
+  );
+  assert.match(read("apps/demo/src/styles/styles.css"), /@source "\.\.\/components"/);
+  const t = read("apps/demo/src/functions/__tests__/price.test.ts");
+  assert.match(t, /from "\.\.\/price"/);
+  assert.match(t, /new URL\("\.\.\/price\.ts", import\.meta\.url\)/);
+  assert.match(read("apps/demo/scripts/list.mjs"), /"src\/functions\/price\.ts"/);
+  assert.match(read("docs/standards/demo.md"), /apps\/demo\/src\/functions\/price\.ts/);
+  assert.match(read("apps/demo/package.json"), /src\/functions\/__tests__\/\*\.test\.ts/);
+  assert.equal(report.fixups, 1);
+  // idempotent
+  assert.deepEqual(pendingMoves(repo, "demo", plan.apps.demo.moves), []);
+  assert.deepEqual(pendingFixups(repo, config.fixups), []);
+  const again = applyApp({
+    repoRoot: repo,
+    name: "demo",
+    config,
+    moves: plan.apps.demo.moves,
+    format: false,
+  });
+  assert.equal(again.moved, 0);
+  assert.equal(again.fixups, 0);
+  assert.deepEqual(again.unmatchedFixups, []);
+  // a plan built on the moved tree, with the committed plan, is the same plan
+  assert.deepEqual(buildAppsPlan(repo, layout, plan), plan);
+});
+
+test("a fixup whose replacement contains its own text is refused", () => {
+  const repo = repoWith({ "apps/demo/package.json": "{}\n" });
+  assert.throws(
+    () =>
+      applyApp({
+        repoRoot: repo,
+        name: "demo",
+        config: { fixups: [{ file: "apps/demo/package.json", from: "src", to: "src/x" }] },
+        moves: [],
+        format: false,
+      }),
+    /would apply twice/,
+  );
+});

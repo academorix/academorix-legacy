@@ -5017,5 +5017,119 @@
     "resource": "development",
     "invalidates": ["development"],
     "idempotent": true
+  },
+  "documents.documentQueue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/queue",
+    "resource": "documents"
+  },
+  "documents.myDocuments": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/mine",
+    "resource": "documents"
+  },
+  "documents.documentTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/templates",
+    "resource": "documents"
+  },
+  "documents.documentTemplateVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/templates/:id/versions",
+    "resource": "documents"
+  },
+  "documents.signatureRequests": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/signature-requests",
+    "resource": "documents"
+  },
+  "documents.signatureRequest": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/documents/signature-requests/:id",
+    "resource": "documents"
+  },
+  "documents.rejectDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/documents/:documentId/reject",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "people.replaceDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/documents/:documentId/replace",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.runExpiryReminders": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/documents/reminders/run",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.saveDocumentTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/documents/templates",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.sendForSignature": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/documents/signature-requests",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.signDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/documents/signature-requests/:requestId/sign",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.declineSignature": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/documents/signature-requests/:requestId/decline",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
+  },
+  "documents.cancelSignatureRequest": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/documents/signature-requests/:requestId/cancel",
+    "resource": "documents",
+    "invalidates": ["documents"],
+    "idempotent": true
   }
 }

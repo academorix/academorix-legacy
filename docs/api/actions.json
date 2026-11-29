@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 609,
+  "withResource": 623,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -28712,8 +28712,10 @@
    "audit": [
     "signature_request.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "documents",
+   "invalidates": [
+    "documents"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -28759,8 +28761,10 @@
    "audit": [
     "signature_request.declined"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "documents",
+   "invalidates": [
+    "documents"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -28849,7 +28853,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "documents",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28894,7 +28898,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "documents",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28940,7 +28944,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "documents",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -29029,7 +29033,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "documents",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -29248,8 +29252,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "documents",
+   "invalidates": [
+    "documents"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -29293,8 +29299,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "documents",
+   "invalidates": [
+    "documents"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -29340,8 +29348,10 @@
    "audit": [
     "document_template.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "documents",
+   "invalidates": [
+    "documents"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -29387,8 +29397,10 @@
    "audit": [
     "signature_request.sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "documents",
+   "invalidates": [
+    "documents"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -29435,8 +29447,10 @@
    "audit": [
     "signature_request.signed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "documents",
+   "invalidates": [
+    "documents"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -29480,7 +29494,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "documents",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -29525,7 +29539,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "documents",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66816,8 +66830,10 @@
    "audit": [
     "document.replaced"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "documents",
+   "invalidates": [
+    "documents"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,

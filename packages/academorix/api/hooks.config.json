@@ -3019,6 +3019,173 @@
         "development.completeGrading": { "hooks": [{ "name": "useCompleteGradingMutation" }] },
         "development.cancelGrading": { "hooks": [{ "name": "useCancelGradingMutation" }] }
       }
+    },
+    "documents": {
+      "resources": ["documents"],
+      "endpoints": {
+        "documents.documentQueue": {
+          "hooks": [
+            {
+              "name": "useDocumentQueue",
+              "gate": true,
+              "key": ["documents", "queue"],
+              "keepPrevious": true
+            }
+          ]
+        },
+        "documents.myDocuments": {
+          "hooks": [{ "name": "useMyDocuments", "gate": true, "key": ["documents", "mine"] }]
+        },
+        "documents.documentTemplates": {
+          "hooks": [
+            { "name": "useDocumentTemplateList", "gate": true, "key": ["documents", "templates"] }
+          ]
+        },
+        "documents.documentTemplateVersions": {
+          "hooks": [
+            {
+              "name": "useDocumentTemplateVersions",
+              "nullable": true,
+              "key": ["documents", "versions"]
+            }
+          ]
+        },
+        "documents.signatureRequests": {
+          "hooks": [
+            {
+              "name": "useSignatureRequests",
+              "gate": true,
+              "key": ["documents", "requests"],
+              "keepPrevious": true
+            }
+          ]
+        },
+        "documents.signatureRequest": {
+          "hooks": [
+            { "name": "useSignatureRequest", "nullable": true, "key": ["documents", "request"] }
+          ]
+        },
+        "documents.rejectDocument": {
+          "hooks": [
+            {
+              "name": "useRejectDocumentMutation",
+              "legacyInvalidates": [
+                "athlete",
+                "admin",
+                "frontDesk",
+                "family",
+                "audit",
+                "notifications"
+              ]
+            }
+          ]
+        },
+        "people.replaceDocument": {
+          "hooks": [
+            {
+              "name": "useReplaceDocumentMutation",
+              "legacyInvalidates": [
+                "athlete",
+                "admin",
+                "frontDesk",
+                "family",
+                "audit",
+                "notifications"
+              ]
+            }
+          ]
+        },
+        "documents.runExpiryReminders": {
+          "hooks": [
+            {
+              "name": "useRunExpiryRemindersMutation",
+              "legacyInvalidates": [
+                "athlete",
+                "admin",
+                "frontDesk",
+                "family",
+                "audit",
+                "notifications"
+              ]
+            }
+          ]
+        },
+        "documents.saveDocumentTemplate": {
+          "hooks": [
+            {
+              "name": "useSaveDocumentTemplateMutation",
+              "legacyInvalidates": [
+                "athlete",
+                "admin",
+                "frontDesk",
+                "family",
+                "audit",
+                "notifications"
+              ]
+            }
+          ]
+        },
+        "documents.sendForSignature": {
+          "hooks": [
+            {
+              "name": "useSendForSignatureMutation",
+              "legacyInvalidates": [
+                "athlete",
+                "admin",
+                "frontDesk",
+                "family",
+                "audit",
+                "notifications"
+              ]
+            }
+          ]
+        },
+        "documents.signDocument": {
+          "hooks": [
+            {
+              "name": "useSignDocumentMutation",
+              "legacyInvalidates": [
+                "athlete",
+                "admin",
+                "frontDesk",
+                "family",
+                "audit",
+                "notifications"
+              ]
+            }
+          ]
+        },
+        "documents.declineSignature": {
+          "hooks": [
+            {
+              "name": "useDeclineSignatureMutation",
+              "legacyInvalidates": [
+                "athlete",
+                "admin",
+                "frontDesk",
+                "family",
+                "audit",
+                "notifications"
+              ]
+            }
+          ]
+        },
+        "documents.cancelSignatureRequest": {
+          "hooks": [
+            {
+              "name": "useCancelSignatureRequestMutation",
+              "legacyInvalidates": [
+                "athlete",
+                "admin",
+                "frontDesk",
+                "family",
+                "audit",
+                "notifications"
+              ]
+            }
+          ]
+        }
+      }
     }
   }
 }

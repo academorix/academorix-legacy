@@ -11,6 +11,7 @@ export * from "./commerce";
 export * from "./competition";
 export * from "./custom-attributes";
 export * from "./development";
+export * from "./documents";
 export * from "./enrollment";
 export * from "./family-invites";
 export * from "./finance";

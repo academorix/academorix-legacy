@@ -1534,6 +1534,134 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  documents: {
+    /** `PUT /documents/signature-requests/:requestId/cancel` (documents.cancelSignatureRequest) */
+    cancelSignatureRequest: {
+      resource: "documents",
+      op: "action",
+      method: "PUT",
+      params: ["requestId"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /documents/signature-requests/:requestId/decline` (documents.declineSignature) */
+    declineSignature: {
+      resource: "documents",
+      op: "action",
+      method: "PUT",
+      params: ["requestId", "reason"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /documents/queue` (documents.documentQueue) */
+    documentQueue: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "expiring", "state", "uploadedBy"],
+      key: ["documents", "queue"],
+    },
+    /** `GET /documents/templates/:id/versions` (documents.documentTemplateVersions) */
+    documentTemplateVersions: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["documents", "versions"],
+    },
+    /** `GET /documents/templates` (documents.documentTemplates) */
+    documentTemplateList: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      params: ["includeArchived"],
+      key: ["documents", "templates"],
+    },
+    /** `GET /documents/mine` (documents.myDocuments) */
+    myDocuments: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      key: ["documents", "mine"],
+    },
+    /** `PUT /documents/:documentId/reject` (documents.rejectDocument) */
+    rejectDocument: {
+      resource: "documents",
+      op: "action",
+      method: "PUT",
+      params: ["documentId", "reason"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /documents/reminders/run` (documents.runExpiryReminders) */
+    runExpiryReminders: {
+      resource: "documents",
+      op: "action",
+      method: "POST",
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /documents/templates` (documents.saveDocumentTemplate) */
+    saveDocumentTemplate: {
+      resource: "documents",
+      op: "create",
+      method: "POST",
+      params: [
+        "body",
+        "kind",
+        "requiredForRegistration",
+        "status",
+        "templateId",
+        "title",
+        "validForMonths",
+      ],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `POST /documents/signature-requests` (documents.sendForSignature) */
+    sendForSignature: {
+      resource: "documents",
+      op: "create",
+      method: "POST",
+      params: ["athleteIds", "dueOn", "templateId"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `PUT /documents/signature-requests/:requestId/sign` (documents.signDocument) */
+    signDocument: {
+      resource: "documents",
+      op: "action",
+      method: "PUT",
+      params: ["requestId", "agreed", "deviceHint", "drawnSvgPath", "typedName"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /documents/signature-requests/:id` (documents.signatureRequest) */
+    signatureRequest: {
+      resource: "documents",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["documents", "request"],
+    },
+    /** `GET /documents/signature-requests` (documents.signatureRequests) */
+    signatureRequests: {
+      resource: "documents",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "signerUserId", "status", "templateId"],
+      key: ["documents", "requests"],
+    },
+    /** `POST /people/documents/:documentId/replace` (people.replaceDocument) */
+    replaceDocument: {
+      resource: "documents",
+      op: "action",
+      method: "POST",
+      params: ["documentId", "expiresOn", "issuedOn", "label", "number", "type"],
+      invalidates: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
+      idempotent: true,
+    },
+  },
   enrollment: {
     /** `POST /people/leads/:id/trial` (people.bookTrial) */
     bookTrial: {
@@ -5972,6 +6100,14 @@ export const endpointKeys = {
     testSession: (id: unknown) => endpointKey(endpointSpecs.development.testSession, { id }),
     testSessionList: (params: object = {}) => endpointKey(endpointSpecs.development.testSessionList, params),
   },
+  documents: {
+    documentQueue: (params: object = {}) => endpointKey(endpointSpecs.documents.documentQueue, params),
+    documentTemplateVersions: (id: unknown) => endpointKey(endpointSpecs.documents.documentTemplateVersions, { id }),
+    documentTemplateList: (params: object = {}) => endpointKey(endpointSpecs.documents.documentTemplateList, params),
+    myDocuments: () => endpointKey(endpointSpecs.documents.myDocuments),
+    signatureRequest: (id: unknown) => endpointKey(endpointSpecs.documents.signatureRequest, { id }),
+    signatureRequests: (params: object = {}) => endpointKey(endpointSpecs.documents.signatureRequests, params),
+  },
   enrollment: {
     familyEnrollment: () => endpointKey(endpointSpecs.enrollment.familyEnrollment),
     leadDetail: (id: unknown) => endpointKey(endpointSpecs.enrollment.leadDetail, { id }),
@@ -6277,6 +6413,7 @@ export const resourceRoots = {
   "custom-attributes": ["custom-attributes"],
   dataExport: ["dataExport"],
   development: ["athlete", "development"],
+  documents: ["documents"],
   enrollment: ["enrollment"],
   "family-invites": ["family-invites"],
   finance: ["finance"],

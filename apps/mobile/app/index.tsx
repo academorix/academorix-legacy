@@ -55,7 +55,9 @@ export default function Index() {
     return <Redirect href={{ pathname: "/switch-academy", params: { firstRun: "1" } }} />;
   // The academy's factor rule is overdue (spec 044, 7.4): enrol before anything else opens.
   const s = security.data;
-  if (s?.enrolmentDue && s.passkeys === 0 && !s.totp) return <Redirect href="/security/required" />;
+  // ACA-2764: a factor with no backup codes left still owes the codes.
+  if (s?.enrolmentDue && ((s.passkeys === 0 && !s.totp) || s.backupCodesNeeded))
+    return <Redirect href="/security/required" />;
   // Several personas and none remembered for this academy on this device: ask once (spec 054 OD-2).
   if (!personaPicked)
     return <Redirect href={{ pathname: "/switch-profile", params: { firstRun: "1" } }} />;

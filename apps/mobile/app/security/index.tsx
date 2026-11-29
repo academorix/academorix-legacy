@@ -1,6 +1,7 @@
 import { useMySecurity } from "@academorix/api/react";
+import { BACKUP_CODE_COUNT, backupCodesView } from "@academorix/identity";
 import { router } from "expo-router";
-import { Fingerprint, ShieldCheck, Smartphone } from "lucide-react-native";
+import { FileText, Fingerprint, ShieldCheck, Smartphone } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { DeviceList } from "@/components/security/device-list";
@@ -14,7 +15,7 @@ import { useFactorsChanged, useSessions } from "@/lib/security";
 
 /*
  * Sign-in and security home (board: MobileArrivalSecurity 1): what protects the account (passkeys,
- * two-step verification, identity checks) and the devices that are signed in. The status is
+ * two-step verification, backup codes, identity checks) and the devices that are signed in. The status is
  * `GET /identity/me/security`; the devices are the identity sessions. Calm: no poster, no motion.
  */
 export default function SecurityHome() {
@@ -23,6 +24,12 @@ export default function SecurityHome() {
   const sessions = useSessions();
   const changed = useFactorsChanged();
   const s = status.data;
+  // ACA-2764: every account with a passkey or an app has backup codes; a nudge at 2 or fewer.
+  const codes = backupCodesView({
+    passkeys: s?.passkeys ?? 0,
+    totp: s?.totp === true,
+    backupCodesRemaining: s?.backupCodesRemaining,
+  });
 
   return (
     <Screen contentClassName="gap-6" onRefresh={() => Promise.all([sessions.refetch(), changed()])}>
@@ -59,6 +66,30 @@ export default function SecurityHome() {
           }
           onPress={() => router.push("/security/two-factor")}
         />
+        {codes.hasFactor ? (
+          <SecurityRow
+            testID="security.home.backupCodes"
+            icon={FileText}
+            title={t("auth.security.backupCodes")}
+            subtitle={
+              codes.left !== null
+                ? t("auth.security.backupOfLeftShort", {
+                    left: codes.left,
+                    total: BACKUP_CODE_COUNT,
+                  })
+                : undefined
+            }
+            trailing={
+              codes.low ? (
+                <Pill
+                  label={t("auth.security.backupLowChip", { count: codes.left ?? 0 })}
+                  tone="warning"
+                />
+              ) : undefined
+            }
+            onPress={() => router.push("/security/backup-codes")}
+          />
+        ) : null}
         <SecurityRow
           testID="security.home.identityChecks"
           icon={ShieldCheck}

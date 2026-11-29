@@ -1,7 +1,7 @@
 import { useMySecurity } from "@academorix/api/react";
 import { Redirect, router, useFocusEffect } from "expo-router";
 import { Button } from "heroui-native";
-import { KeyRound, Smartphone } from "lucide-react-native";
+import { FileText, KeyRound, Smartphone } from "lucide-react-native";
 import { useCallback } from "react";
 import { Text, View } from "react-native";
 
@@ -22,6 +22,8 @@ import { useSession } from "@/lib/session";
  * server decides; this screen only routes. The factors offered are the policy's `accepted` ones;
  * a passkey needs a device that can hold one. Until then the server answers every academy request
  * as for a member without access (BL 3.1); sign-out and switching academy stay available.
+ * ACA-2764: backup codes are part of the requirement; a member with a factor but none left is
+ * sent to make new ones (`backupCodesNeeded`).
  */
 export default function SecurityRequired() {
   const t = useT();
@@ -44,7 +46,8 @@ export default function SecurityRequired() {
       </AuthFrame>
     );
   const enrolled = !!s && (s.passkeys > 0 || s.totp);
-  if (!s || !s.enrolmentDue || enrolled) return <Redirect href="/" />;
+  if (!s || !s.enrolmentDue || (enrolled && !s.backupCodesNeeded)) return <Redirect href="/" />;
+  const codesOnly = enrolled && s.backupCodesNeeded;
 
   const passkey = s.accepted.includes("passkey") && passkeysSupported();
   const totp = s.accepted.includes("totp");
@@ -57,12 +60,25 @@ export default function SecurityRequired() {
         </View>
         <Title>{t("mobile.security.required.title")}</Title>
         <Text className="font-body text-base leading-6 text-muted">
-          {t("mobile.security.required.body")}
+          {t(codesOnly ? "mobile.security.required.codesBody" : "mobile.security.required.body")}
         </Text>
         <RequirementNotice />
       </View>
       <View className="gap-3">
-        {passkey ? (
+        {codesOnly ? (
+          <Button
+            size="lg"
+            testID="security.required.codes"
+            accessibilityLabel={t("auth.security.makeNewCodes")}
+            onPress={() => router.push("/security/backup-codes")}
+          >
+            <Icon as={FileText} size={18} color="accent-foreground" />
+            <Button.Label className="font-body-semibold">
+              {t("auth.security.makeNewCodes")}
+            </Button.Label>
+          </Button>
+        ) : null}
+        {passkey && !codesOnly ? (
           <Button
             size="lg"
             testID="security.required.passkey"
@@ -75,7 +91,7 @@ export default function SecurityRequired() {
             </Button.Label>
           </Button>
         ) : null}
-        {totp ? (
+        {totp && !codesOnly ? (
           <Button
             size="lg"
             variant={passkey ? "secondary" : "primary"}

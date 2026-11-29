@@ -13,6 +13,7 @@ import { CalmNotice } from "@/components/security/calm-notice";
 import { Title } from "@/components/ui/typography";
 import { authErrorKey, passkeyCancelled } from "@/lib/auth-errors";
 import { useI18n } from "@/lib/i18n";
+import { holdBackupCodes } from "@/lib/backup-codes-hold";
 import { identity } from "@/lib/identity";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useFactorsChanged } from "@/lib/security";
@@ -35,11 +36,16 @@ export default function AddPasskey() {
     setBusy(true);
     setError(null);
     try {
-      await identity.registerPasskey();
+      const added = await identity.registerPasskey();
       await changed();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toastSuccess(toast, t("auth.security.passkeyAdded"));
       if (me) await dismissPasskeyNudge(me.user.id);
+      // ACA-2764: the backup codes issued with it are shown once, on their own screen.
+      if (added.backupCodes.length > 0) {
+        holdBackupCodes(added.backupCodes);
+        return router.replace("/security/backup-codes");
+      }
       router.back();
     } catch (e) {
       // Declining the system sheet declines the offer: carry on where the person was going,

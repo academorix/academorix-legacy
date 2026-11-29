@@ -1,5 +1,6 @@
 import { isIdentityError, passkeyErrorName, type PasskeySummary } from "@academorix/identity";
 import * as Haptics from "@/lib/haptics";
+import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { Fingerprint, Trash2 } from "lucide-react-native";
 import { useRef, useState } from "react";
@@ -17,6 +18,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { passkeyCancelled } from "@/lib/auth-errors";
+import { holdBackupCodes } from "@/lib/backup-codes-hold";
 import { identity } from "@/lib/identity";
 import { passkeysSupported } from "@/lib/passkey";
 import { useFactorsChanged, usePasskeys } from "@/lib/security";
@@ -47,10 +49,15 @@ export default function PasskeysScreen() {
     setBusy(true);
     setError(null);
     try {
-      await identity.registerPasskey(name.trim() ? { name: name.trim() } : undefined);
+      const added = await identity.registerPasskey(name.trim() ? { name: name.trim() } : undefined);
       setName("");
       toastSuccess(toast, t("auth.security.passkeyAdded"));
       await changed();
+      // ACA-2764: codes issued with it (the account had none left) are shown once, next.
+      if (added.backupCodes.length > 0) {
+        holdBackupCodes(added.backupCodes);
+        router.push("/security/backup-codes");
+      }
     } catch (e) {
       // A closed, cancelled or timed-out sheet is not an error: nothing is said (ui.md 5g.8).
       if (passkeyCancelled(e)) return;

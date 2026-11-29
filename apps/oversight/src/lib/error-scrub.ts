@@ -85,6 +85,7 @@ export const ROUTE_WORDS: ReadonlySet<string> = new Set([
   "share",
   "signed-out",
   "signoff",
+  "sso-confirmed",
   "standards",
   "time",
   "view",

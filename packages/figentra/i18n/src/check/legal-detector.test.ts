@@ -42,6 +42,14 @@ const catalog = (rel: string): Record<string, string> => {
 
 const review = parseLegalReview(readJson("legal-detector.json"));
 
+/** The failure message: the locale, each missed key by name, and the two ways to settle it. */
+const missedMessage = (code: string, missed: readonly string[]) =>
+  [
+    `${code}: ${missed.length} key(s) look like legal or consent text and carry machine-translated words:`,
+    ...missed.map((k) => `  - ${k}`),
+    "Remove each from the catalogue and add it to check.config.json legalTexts (the reader sees the approved English),",
+    "or clear it in legal-detector.json (allow, with the reason it is not legal text; reviewed, with the sign-off).",
+  ].join("\n");
 const en = catalog("locales/en.json");
 const machine = machineTranslatedLocales(ACADEMORIX_LOCALES);
 
@@ -52,9 +60,9 @@ describe("the legal-text detector finds legal and consent text without the legal
 
   for (const code of machine)
     it(`${code}: no key that looks legal differs from English unless the review clears it`, () => {
-      expect(unclearedLegalTranslations(en, catalog(`locales/${code}.json`), code, review)).toEqual(
-        [],
-      );
+      const missed = unclearedLegalTranslations(en, catalog(`locales/${code}.json`), code, review);
+      // Fails by name: each missed key on its own line, with what to do about it.
+      expect(missed, missedMessage(code, missed)).toEqual([]);
     });
 
   it("every allowed key exists, looks legal and sits in one group with a reason", () => {
@@ -199,6 +207,13 @@ describe("the detector's rules", () => {
       "e.ui",
     ]);
     expect(unclearedLegalTranslations(source, { "a.consent": "Yes" }, "de", rules)).toEqual([]);
+  });
+
+  it("names every missed key in the failure message", () => {
+    const message = missedMessage("de", ["mobile.consent.intro", "x.acceptRules"]);
+    expect(message).toContain("de: 2 key(s)");
+    expect(message).toContain("\n  - mobile.consent.intro\n");
+    expect(message).toContain("\n  - x.acceptRules\n");
   });
 
   it("refuses a review file of another shape", () => {

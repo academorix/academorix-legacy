@@ -145,6 +145,11 @@ export const STRINGS: Record<string, string> = {
   "{{price:addon.white_label.pro}} a month on Pro":
     "{{price:addon.white_label.pro}} в месяц на Pro",
   "Needs Pro or higher": "Нужен Pro или выше",
+  "Not on sale yet. Needs Pro or higher. Nothing is charged before it opens.":
+    "Пока не продаётся. Нужен Pro или выше. До запуска ничего не списывается.",
+  // A Coming add-on page (the Ads connector, CTO 28 Nov): what it will need, no step that buys it.
+  "What it will need": "Что понадобится",
+  "When it opens": "Когда запустится",
   "Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix.":
     "Письма уходят с адреса на вашем домене, например hello@elitesports.ae, а не через Academorix.",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro":

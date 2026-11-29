@@ -190,13 +190,15 @@ const reportedTokens = new Set<string>();
  * `locale` opens in (the visitor's own choice, cookie or country, replaces it on the client, as for
  * the plan cards). Run after translation: a dictionary entry carries the same token as its English
  * key. A token nothing carries prints nothing and is logged once; `scripts/prices-in-content.test.mjs`
- * keeps that from shipping.
+ * keeps that from shipping. A token of an add-on that is not on sale prints `notOnSale` (the
+ * locale's "Not on sale yet", English when not given) instead of any amount.
  */
-export async function withPriceTokens<T>(doc: T, locale: string): Promise<T> {
+export async function withPriceTokens<T>(doc: T, locale: string, notOnSale?: string): Promise<T> {
   const { catalogue } = await getCatalogue();
   return resolvePrices(doc, {
     currency: defaultCurrencyFor(locale),
     table: priceTable(catalogue),
+    notOnSale,
     onMissing: (key) => {
       if (reportedTokens.has(key)) return;
       reportedTokens.add(key);

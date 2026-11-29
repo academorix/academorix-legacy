@@ -479,4 +479,68 @@ describe("website migrations", () => {
     expect(sql.match(/\/pricing\/add-ons\/video-analysis/g)).toHaveLength(2);
     expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["INSERT", "UPDATE"]);
   });
+
+  /* CTO 28 Nov: the Ads connector is off sale until it connects something; its two chips say Coming. */
+  const ADS_KEYS = ["/product/marketing#ads", "/pricing/add-ons/ads-connector"];
+  const migration12 = () =>
+    readFileSync(join(__dirname, "migrations", "12_ads_connector_coming.up.sql"), "utf8");
+  const adsChips = (em: EntityManager) =>
+    em.execute<{ key: string; status: string; changed_by: string | null; reason: string | null }[]>(
+      `SELECT key, status, changed_by::text AS changed_by, reason FROM website_status_chips
+        WHERE key IN (?, ?) ORDER BY key`,
+      ADS_KEYS,
+    );
+
+  it("migration 12: both Ads connector chips are capped by the code and say Coming, each with an owner-decision row", async () => {
+    let chips: Awaited<ReturnType<typeof adsChips>> = [];
+    let rows: Awaited<ReturnType<typeof ownerDecisionRows>> = [];
+    await inRollback(async (em) => {
+      chips = await adsChips(em);
+      rows = await ownerDecisionRows(em, ADS_KEYS);
+    });
+    for (const key of ADS_KEYS) expect(codeCeiling(key), key).toBe("coming");
+    expect(chips.map((c) => c.key).sort()).toEqual([...ADS_KEYS].sort());
+    for (const c of chips) {
+      expect(c.status, c.key).toBe("coming");
+      expect(c.reason, c.key).toMatch(/^CTO decision \(28 Nov 2026\)/);
+    }
+    // Both were seeded Live by migration 5, so each has its row (an operator may add more of their own).
+    for (const key of ADS_KEYS) {
+      const mine = rows.filter((r) => r.subject_key === key && r.to_state === "coming");
+      expect(mine.length, key).toBeGreaterThanOrEqual(1);
+      expect(mine[0], key).toMatchObject({ fields: ["status"], actor_user_id: NIL_UUID });
+      expect(mine[0]?.reason, key).toMatch(/the CTO's decision is the approval\.$/);
+    }
+  });
+
+  it("migration 12 is idempotent and brings an operator's Live edit down too, keeping who edited it (rolled back after)", async () => {
+    let before = 0;
+    let again = 0;
+    let after: Awaited<ReturnType<typeof adsChips>> = [];
+    let operator: string | undefined;
+    await inRollback(async (em) => {
+      before = (await ownerDecisionRows(em, ADS_KEYS)).length;
+      await em.execute(migration12());
+      again = (await ownerDecisionRows(em, ADS_KEYS)).length;
+      // An operator had set one Live (before the ceiling); the migration still caps it.
+      operator = randomUUID();
+      await em.execute(
+        `UPDATE website_status_chips SET status = 'live', changed_by = ?::uuid WHERE key = ?`,
+        [operator, ADS_KEYS[0]],
+      );
+      await em.execute(migration12());
+      after = await adsChips(em);
+      expect((await ownerDecisionRows(em, ADS_KEYS)).length).toBe(again + 1);
+    });
+    expect(again).toBe(before);
+    for (const c of after) expect(c.status, c.key).toBe("coming");
+    expect(after.find((c) => c.key === ADS_KEYS[0])?.changed_by).toBe(operator);
+  });
+
+  it("migration 12 names only the two Ads connector keys", () => {
+    const sql = migration12().replace(/--.*$/gm, "");
+    expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["INSERT", "UPDATE"]);
+    for (const key of ADS_KEYS) expect(sql.split(key).length - 1, key).toBe(2);
+    expect(sql).not.toMatch(/LIKE/);
+  });
 });

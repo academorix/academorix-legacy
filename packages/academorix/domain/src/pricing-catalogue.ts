@@ -356,9 +356,10 @@ export interface AddOnDefinition {
   onDowngrade: "convert_to_paid" | "end_at_period_end" | "run_to_term_end";
   /**
    * Whether it can be bought today. Owner decision (2026-11-16, ACA-1542): every add-on is `live`,
-   * so `live` is the default of `addOn()`. `soon` / `after_launch` stay in the type for a future
-   * add-on that really ships later (it must be named in `COMING_ADD_ONS` in the catalogue test, with
-   * the plan's reason). `unlisted` stays for an add-on that must never be shown; none is today (the
+   * so `live` is the default of `addOn()`. `soon` / `after_launch` are Coming: shown, never sold
+   * (add-on-availability.ts reads them for every surface; it must be named in `COMING_ADD_ONS` in
+   * the catalogue test, with the reason). The Ads connector is `soon` (CTO 28 Nov: off sale until it
+   * connects something). `unlisted` stays for an add-on that must never be shown; none is today (the
    * SMS sender IDs are Live at "price on request", D4: no quote yet, so no invented amount).
    */
   launchState: "live" | "soon" | "after_launch" | "unlisted";
@@ -525,6 +526,8 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
     onDowngrade: "run_to_term_end",
     rule: "R3",
   }),
+  // CTO 28 Nov: off sale until it connects something. Its prices stay the plan's (shown nowhere as
+  // a purchase while Coming); an academy that already holds it keeps it (tenancy add-on-sale-rule.ts).
   ads_connector: addOn({
     id: "ads_connector",
     name: "Ads connector",
@@ -538,6 +541,7 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
       enterprise: inc(),
     },
     onDowngrade: "end_at_period_end",
+    launchState: "soon",
     rule: "R3",
   }),
   extra_academy: addOn({

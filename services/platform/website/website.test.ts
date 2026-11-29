@@ -621,12 +621,12 @@ describe("website control", () => {
     // Intended behaviour (status-rule.ts): a chip whose add-on the code marks as not built can only be
     // Coming, and the endpoint answers failed_precondition/website_status_not_built. Owner decision
     // 2026-11-16 (migrations 5 and 7): every add-on chip is day one and the price book says `live` for
-    // each (ACA-1542), so no real chip has a ceiling and none is refused today. The refusal itself is proven on pure
-    // inputs in status-rule.test.ts ("a chip that stands for an add-on that is not on sale can only be
-    // Coming"). Here: the endpoint follows the rule, so an owner-override chip accepts every status and
-    // the status is put back to the seeded Live at the end.
+    // each add-on on sale (ACA-1542), so their chips have no ceiling. The Ads connector is off sale (CTO
+    // 28 Nov): its two chips are capped at Coming (migration 12 brought the stored ones down). The rule
+    // itself is proven on pure inputs in status-rule.test.ts. Here: an owner-override chip of an add-on
+    // on sale accepts every status and is put back to the seeded Live at the end.
     it("an operator may set an owner-overridden add-on chip Live, because no ceiling applies to it", async () => {
-      const key = "/product/marketing#ads";
+      const key = "/white-label#white-label";
       const set = (status: "live" | "beta_invite" | "coming") =>
         outcome(
           website.setWebsiteStatus(
@@ -642,6 +642,30 @@ describe("website control", () => {
         expect(await set("live")).toBe("ok");
       } finally {
         await set("live");
+      }
+    });
+
+    it("the Ads connector's chips say Coming and cannot be set higher while it is off sale (CTO 28 Nov)", async () => {
+      const NOT_BUILT = "failed_precondition/website_status_not_built";
+      const { statuses } = await website.websiteStatuses({ authData: W.reader });
+      for (const key of ["/product/marketing#ads", "/pricing/add-ons/ads-connector"]) {
+        expect(
+          statuses.find((c) => c.key === key),
+          key,
+        ).toMatchObject({
+          status: "coming",
+          codeCeiling: "coming",
+        });
+        const set = (status: "live" | "beta_invite" | "coming") =>
+          outcome(
+            website.setWebsiteStatus(
+              { idempotencyKey: idem(), key, status, reason: REASON },
+              { authData: W.a },
+            ),
+          );
+        expect(await set("live"), key).toBe(NOT_BUILT);
+        expect(await set("beta_invite"), key).toBe(NOT_BUILT);
+        expect(await set("coming"), key).toBe("ok");
       }
     });
   });

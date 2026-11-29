@@ -299,6 +299,19 @@ export const STRINGS: Record<string, string> = {
   "Left-out people are counted": "Исключённых считают",
   "You see how many were left out and why before anything leaves Academorix":
     "Вы видите, сколько людей исключено и почему, до того как что-либо покинет Academorix",
+  // The Ads connector is off sale until it connects something (CTO 28 Nov): Coming, future tense.
+  "Coming. Ad results beside your own numbers, with only families who said yes to ads in an audience. We are building it and have no date to share yet.":
+    "Скоро. Результаты рекламы рядом с вашими цифрами; в аудиторию попадут только семьи, согласившиеся на рекламу. Мы его делаем и пока не можем назвать дату.",
+  "Coming: the Ads connector is not on sale yet. We are building it and have no date to share yet. When it opens, this is what it will do.":
+    "Скоро: рекламный коннектор пока не продаётся. Мы его делаем и пока не можем назвать дату. Когда он запустится, он будет делать вот что.",
+  "Audiences will go out as hashes": "Аудитории будут уходить в виде хешей",
+  "Email and mobile will be sent as one-way hashes, only for people who said yes, and never for an athlete under 18":
+    "Почта и телефон будут передаваться односторонними хешами, только для согласившихся и никогда для спортсмена младше 18",
+  "Left-out people will be counted": "Исключённых будут считать",
+  "You will see how many were left out and why before anything leaves Academorix":
+    "Вы увидите, сколько людей исключено и почему, до того как что-либо покинет Academorix",
+  "Audiences and lead forms from one place, when the Ads connector opens":
+    "Аудитории и лид-формы из одного места, когда запустится рекламный коннектор",
   "Which campaign filled the trial": "Какая кампания заполнила пробное",
   "See visits, trial bookings and registrations from your academy website next to the campaign that sent the family there.":
     "Смотрите визиты, записи на пробное и регистрации с сайта академии рядом с кампанией, которая привела семью.",

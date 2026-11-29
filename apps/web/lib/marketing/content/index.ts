@@ -82,6 +82,7 @@ import {
   stripLocale,
   type Locale,
 } from "@/lib/i18n/locale";
+import { NOT_ON_SALE_TEXT } from "@/lib/marketing/prices/book";
 import { DEMO_HREF } from "@/lib/marketing/site";
 import {
   getCatalogue,
@@ -117,10 +118,15 @@ import type {
  * from the Ops status record (only `/pricing...` documents), then the price tokens and the regions'
  * opening dates (`{{opens:…}}`, ACA-2318) in its words (after translation, so a dictionary entry
  * carries the same token as its English key), and last the sign-up policy (ACA-2135): while sign-up
- * is by invitation only, "Start free trial" reads "Book a demo".
+ * is by invitation only, "Start free trial" reads "Book a demo". A price token of an add-on that is
+ * not on sale prints "Not on sale yet" in the locale's words, never an amount.
  */
 async function withCatalogue<T>(doc: T, locale: Locale): Promise<T> {
-  const priced = await withPriceTokens(await withAddOnStatuses(await withPrices(doc)), locale);
+  const priced = await withPriceTokens(
+    await withAddOnStatuses(await withPrices(doc)),
+    locale,
+    await draft(NOT_ON_SALE_TEXT, locale),
+  );
   return withSignupGate(await resolveRollout(priced, locale), locale);
 }
 

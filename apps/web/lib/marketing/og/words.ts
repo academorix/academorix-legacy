@@ -24,7 +24,16 @@ export interface OgFrameWords {
   };
   times: { title: string; rows: { label: string; value: string }[]; level: string; state: string };
   price: { lines: string[] };
-  addon: { label: string; host: string; lines: string[] };
+  /**
+   * The add-on frame. `coming` is what an add-on that is not on sale draws instead of a price and
+   * `lines` (CTO 28 Nov: the Ads connector is off sale until it connects something).
+   */
+  addon: {
+    label: string;
+    host: string;
+    lines: string[];
+    coming: { chip: string; lines: string[] };
+  };
   per: { month: string; year: string; once: string };
   trust: { title: string; lines: string[] };
 }
@@ -70,6 +79,7 @@ const en: OgFrameWords = {
     label: "Add-on · {name}",
     host: "elitesports.example",
     lines: ["Added to your plan", "No VAT charged"],
+    coming: { chip: "Coming", lines: ["Not on sale yet", "Nothing is charged before it opens"] },
   },
   per: { month: "a month", year: "a year", once: "one time" },
   trust: {
@@ -125,6 +135,7 @@ const ar: OgFrameWords = {
     label: "إضافة · {name}",
     host: "elitesports.example",
     lines: ["تضاف إلى خطتك", "بلا ضريبة قيمة مضافة"],
+    coming: { chip: "قريباً", lines: ["غير معروضة للبيع بعد", "لا نحتسب أي رسوم قبل إطلاقها"] },
   },
   per: { month: "شهرياً", year: "سنوياً", once: "مرة واحدة" },
   trust: {
@@ -180,6 +191,7 @@ const ru: OgFrameWords = {
     label: "Дополнение · {name}",
     host: "elitesports.example",
     lines: ["Добавляется к тарифу", "НДС не взимается"],
+    coming: { chip: "Скоро", lines: ["Пока не продаётся", "До запуска ничего не списывается"] },
   },
   per: { month: "в месяц", year: "в год", once: "разово" },
   trust: {

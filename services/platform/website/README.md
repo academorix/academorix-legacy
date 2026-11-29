@@ -128,6 +128,11 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
    (action `owner_decision`, live to coming, the nil user as actor, the owner's decision as reason and approval)
    and the same reason on the chip; only that key, only while it is as migration 5 left it (Live,
    `changed_by IS NULL`); idempotent.
+12. `12_ads_connector_coming.up.sql` (CTO decision, 28 Nov): the Ads connector is off sale until it connects
+   something (`launchState: "soon"`), so the code caps its two chips (`/product/marketing#ads`,
+   `/pricing/add-ons/ads-connector`) at Coming. Both are set to Coming with one `owner_decision` history row
+   each (the nil user as actor, the CTO's decision as reason and approval), whatever `changed_by` says: the
+   code ceiling outranks an edit, as `setWebsiteStatus` does. Only those two keys; idempotent.
 
 ## Provider processing locations (`provider-locations.ts`, ACA-1088)
 
@@ -164,19 +169,21 @@ accounting, support desks, sign-in, automation, AI, infrastructure.
   Stripe and Cloudflare process is not known yet and stays empty; Resend, WhatsApp and Google Calendar carry the
   location read from the provider's own page (migration 10, ACA-1088).
 
-## Status chips (76 seeded: 75 Live, 1 Beta by invitation, none Coming)
+## Status chips (76 seeded: 73 Live, 1 Beta by invitation, 2 Coming since migration 12)
 
 - Pages: all Live except `/oversight`, Beta by invitation (owner decision, stays). `/product/shop` and `/status` were
   seeded Coming and are Live since migration 5.
 - Add-ons: the 16 `/pricing/add-ons/<slug>` pages (migration 5) and the topics that stand for an add-on
   (`/white-label#white-label`, `/white-label#own-email-sender`, `/product/marketing#ads`, `/product/setup#guided-onboarding`),
-  Live: every add-on is day one.
+  Live: every add-on is day one, except the Ads connector, off sale until it connects something (CTO, 28 Nov):
+  `/pricing/add-ons/ads-connector` and `/product/marketing#ads` say Coming (migration 12) and cannot be set higher.
 - Staff topics `#rota`, `#tasks-and-checklists`, `#inventory`: Live (migration 5).
 - The ten sport topics `/sports/<sport>#ai-and-analysis`: Live (migration 7; full AI scope is day one).
-- Coming today: nothing seeded. A chip is Coming only when an operator sets it, or when the code ceiling says so
-  (`codeCeiling` in `status-rule.ts`: a chip tied by `ADD_ON_CHIPS` to an add-on whose `launchState` is `soon` or
-  `after_launch`). Every add-on is `live` in the price book (ACA-1542; the two SMS sender IDs too, at price on
-  request), so the ceiling forces nothing today. The landing reads the chip over the price book.
+- Coming today: the two Ads connector chips (migration 12). A chip is Coming when an operator sets it, or when the
+  code ceiling says so (`codeCeiling` in `status-rule.ts`: a chip tied by `ADD_ON_CHIPS` to an add-on whose
+  `launchState` is `soon` or `after_launch`). Every other add-on is `live` in the price book (ACA-1542; the two SMS
+  sender IDs too, at price on request); the Ads connector is `soon` (CTO, 28 Nov). The landing reads the chip over
+  the price book, except that the price book's Coming always wins.
 
 ## Rules
 

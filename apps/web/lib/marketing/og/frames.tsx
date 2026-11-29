@@ -1,15 +1,11 @@
-import {
-  ACADEMY_PLANS,
-  ADD_ONS,
-  MOST_POPULAR_PLAN,
-  type AddOnId,
-} from "@/lib/marketing/plan-facts";
+import { ACADEMY_PLANS, MOST_POPULAR_PLAN, type AddOnId } from "@/lib/marketing/plan-facts";
 import type { CSSProperties } from "react";
 
 import { copyLocale, type Locale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { priceText } from "@/lib/marketing/prices/money";
 
+import { ogAddOnFrame } from "./addon-frame";
 import { Words } from "./text";
 import { OG_COLORS, OG_PAPER } from "./tokens";
 import { OG_FRAME_WORDS, type Tone } from "./words";
@@ -41,22 +37,6 @@ const TONES: Record<Tone, { bg: string; fg: string }> = {
 const INNER = 352;
 
 const flex = (extra: CSSProperties = {}): CSSProperties => ({ display: "flex", ...extra });
-
-/** The price of the add-on on the first plan that sells it, and how it is billed. */
-function addOnPrice(
-  id: AddOnId | undefined,
-): { minor: number; per: "month" | "year" | "once" } | null {
-  const def = id ? ADD_ONS[id] : undefined;
-  if (!def) return null;
-  for (const plan of Object.values(def.perPlan)) {
-    if (plan.kind === "price" && plan.amount.AED > 0)
-      return {
-        minor: plan.amount.AED,
-        per: def.billing === "year" ? "year" : def.billing === "one_off" ? "once" : "month",
-      };
-  }
-  return null;
-}
 
 /**
  * The Paper card on the share picture's inline end, cut by the picture's bottom edge (PAGE-TYPES
@@ -290,7 +270,9 @@ export function OgFrame({
       </div>
     );
   } else if (kind === "addon") {
-    const price = addOnPrice(input.addOn);
+    // An add-on off sale draws its Coming chip and "Not on sale yet", never a price (`./addon-frame`).
+    const frame = ogAddOnFrame(input.addOn, w);
+    const price = frame.price;
     content = (
       <div style={col}>
         {label(fill(w.addon.label, { name: input.name ?? "" }))}
@@ -310,6 +292,11 @@ export function OgFrame({
             {w.addon.host}
           </div>
         ) : null}
+        {frame.chip ? (
+          <div style={flex({ alignSelf: rtl ? "flex-end" : "flex-start" })}>
+            {chip(frame.chip.text, frame.chip.tone)}
+          </div>
+        ) : null}
         {price ? big(aed(price.minor), 56) : null}
         {price
           ? text(w.per[price.per], {
@@ -319,7 +306,7 @@ export function OgFrame({
               color: OG_PAPER.muted,
             })
           : null}
-        {w.addon.lines.map((l) => (
+        {frame.lines.map((l) => (
           <div key={l} style={flex({ flexDirection: "column", width: INNER })}>
             {line(l)}
           </div>

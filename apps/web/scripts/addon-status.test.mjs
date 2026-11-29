@@ -1,8 +1,9 @@
 /**
- * Add-on status on the site (owner, 2026-11-16: every add-on is day one, so all sixteen say Live; the
- * price book is the build lane's and still says "soon" for some and does not hold Shop, Showcase,
- * video analysis and Workforce). Order of authority: the Ops status record (chip `/pricing/add-ons/<slug>`), the
- * owner's Live list, the price book, the content file. Run: `pnpm --filter @academorix/web test`.
+ * Add-on status on the site (owner, 2026-11-16: every add-on is day one, so all sixteen said Live; CTO,
+ * 28 Nov: the Ads connector is off sale until it connects something, so the price book says "soon" for it
+ * and its page says Coming). Order of authority: the price book's Coming first, then the Ops status record
+ * (chip `/pricing/add-ons/<slug>`), the owner's Live list, the price book, the content file. Run:
+ * `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -20,17 +21,27 @@ const {
   addOnChipKey,
   statusOf,
   statusSource,
+  tableOf,
 } = await import(`${P}/addons-prices.ts`);
 const { DOCS } = await import(`${P}/addons.ts`);
 const { PRICING_PAGES } = await import(`${P}/pricing.ts`);
 const { applyAddOnStatuses } = await import("../lib/marketing/content/addon-status-overlay.ts");
+const { DOCS: GROW_DOCS } = await import(`${P}/tours-grow.ts`);
+const { OG_FRAME_WORDS } = await import("../lib/marketing/og/words.ts");
+const { ogAddOnFrame } = await import("../lib/marketing/og/addon-frame.ts");
+const { DOCS: INTEGRATION_DOCS } = await import(`${P}/integrations.ts`);
+const { integrationBySlug } = await import("../components/land/sections/integrations/catalogue.ts");
+const { DEMO_HREF, START_TRIAL_HREF } = await import("../lib/marketing/site.ts");
 
-const ALL_LIVE = [...ADDON_SLUGS];
+/** Off sale (CTO 28 Nov): the price book marks it Coming. */
+const COMING = ["ads-connector"];
+const ALL_LIVE = ADDON_SLUGS.filter((s) => !COMING.includes(s));
 const heroOf = (slug) =>
   DOCS.find((d) => d.slug === `add-on-${slug}`).sections.find((s) => s.slug === slug && s.capsule);
 
-test("every add-on reads Live without any record, and the list is all sixteen", () => {
+test("every add-on on sale reads Live without any record; the sixteen are those and the Coming ones", () => {
   assert.equal(ADDON_SLUGS.length, 16);
+  assert.equal(ALL_LIVE.length + COMING.length, 16);
   assert.deepEqual([...OWNER_LIVE_SLUGS].sort(), [...ALL_LIVE].sort());
   for (const slug of ALL_LIVE) {
     assert.equal(statusOf(slug, "coming"), "shipped", slug);
@@ -44,8 +55,8 @@ test("every add-on reads Live without any record, and the list is all sixteen", 
   }
 });
 
-test("no add-on page asks a visitor to wait: no Coming, no 'Tell me when it is ready'", () => {
-  const text = JSON.stringify(DOCS);
+test("no add-on page on sale asks a visitor to wait: no Coming, no 'Tell me when it is ready'", () => {
+  const text = JSON.stringify(DOCS.filter((d) => !COMING.some((s) => d.slug === `add-on-${s}`)));
   for (const word of [
     "Tell me when it is ready",
     "have no date",
@@ -120,8 +131,9 @@ test("the related cards and the pricing cards are Live, and follow the record to
   const cards = page.sections.find((s) => s._type === "pricingAddOns");
   const card = (id) => cards.land.items.find((c) => c.id === id);
   const cardsIn = (d) => d.sections.find((s) => s._type === "pricingAddOns").land.items;
-  // Every card is Live (no chip on a card means Live).
-  for (const c of cards.land.items) assert.equal(c.status, undefined, c.id);
+  // Every card on sale is Live (no chip on a card means Live); the Ads connector's says Coming.
+  for (const c of cards.land.items)
+    assert.equal(c.status, c.id === "ads_connector" ? "coming" : undefined, c.id);
   // Shop and Workforce: no invented price. The card id is the price book's (`operations`).
   for (const id of ["shop", "operations"])
     assert.equal(card(id).facts.find((f) => f.label === "Price").value, "Price shown at checkout");
@@ -129,4 +141,221 @@ test("the related cards and the pricing cards are Live, and follow the record to
   assert.equal(cardsIn(back).find((c) => c.id === "operations").status, "coming");
   const showcase = applyAddOnStatuses(page, new Map([[addOnChipKey("showcase-studio"), "coming"]]));
   assert.equal(cardsIn(showcase).find((c) => c.id === "showcase").status, "coming");
+});
+
+test("the Ads connector is off sale (CTO 28 Nov): Coming everywhere, with no price and nothing to buy", () => {
+  assert.equal(ADD_ONS.ads_connector.launchState, "soon");
+  assert.ok(!OWNER_LIVE_SLUGS.includes("ads-connector"));
+  // The price book's Coming wins over the Ops record, whatever it says.
+  for (const record of [null, "live", "beta_invite", "coming"])
+    assert.equal(statusOf("ads-connector", "live", record), "coming", String(record));
+  assert.equal(statusSource("ads-connector"), "price-book");
+
+  const doc = DOCS.find((d) => d.slug === "add-on-ads-connector");
+  const hero = heroOf("ads-connector");
+  assert.equal(hero.status, "coming");
+  assert.equal(hero.action, undefined, "no Book a demo in the hero: the notify dialog instead");
+  assert.equal(hero.notify.button, "Tell me when it is ready");
+  assert.equal(hero.notify.list, "addon-ads-connector");
+  assert.ok(hero.comingNote);
+  assert.deepEqual(hero.capsule, { lead: "Not on sale yet", lines: ["Needs Pro or higher"] });
+  // No amount of it anywhere on its page, and nothing that says it is Live or can be set up today.
+  const text = JSON.stringify(doc);
+  assert.ok(!/\{\{(price|amount):addon\.ads_connector/.test(text), "no price token");
+  assert.ok(!/is Live/.test(text), "no 'is Live' answer");
+  assert.ok(!text.includes("show you the set-up on a practice academy"), "no set-up promise");
+  // Its price table would say "Not on sale yet" in every cell, so its page shows none (r3), and the
+  // page navigation has no Pricing topic to lead to it; every page on sale keeps its table.
+  for (const c of tableOf("ads-connector").rows[0].cells)
+    assert.deepEqual(c, { text: "Not on sale yet", kind: "no" });
+  assert.equal(
+    doc.sections.find((s) => s._type === "addOnPricing"),
+    undefined,
+  );
+  assert.ok(!doc.sections.some((s) => s.anchor === "pricing"), "no #pricing section");
+  for (const d of DOCS.filter((x) => x !== doc))
+    assert.ok(
+      d.sections.some((s) => s._type === "addOnPricing"),
+      `${d.slug} keeps its table`,
+    );
+  const need = doc.sections.find((s) => s._type === "addOnNeeds");
+  assert.equal(
+    need.plan.text,
+    "Not on sale yet. Needs Pro or higher. Nothing is charged before it opens.",
+  );
+  // A Live chip from the record never flips it back.
+  const kept = applyAddOnStatuses(doc, new Map([[addOnChipKey("ads-connector"), "live"]]));
+  assert.equal(kept, doc);
+
+  // The pricing page: a Coming card with no price, and a Coming row with no price in the comparison.
+  const page = PRICING_PAGES.find((p) => p.slug === "pricing-add-ons");
+  const card = page.sections
+    .find((s) => s._type === "pricingAddOns")
+    .land.items.find((c) => c.id === "ads_connector");
+  assert.equal(card.status, "coming");
+  assert.equal(card.price, undefined);
+  assert.deepEqual(card.facts, [
+    { label: "Price", value: "Not on sale yet" },
+    { label: "Needs", value: card.facts[1].value },
+  ]);
+  assert.ok(!/\{\{(price|amount):addon\.ads_connector/.test(JSON.stringify(card)));
+  const compare = PRICING_PAGES.flatMap((p) => p.sections).find(
+    (s) => s._type === "pricingComparison",
+  );
+  assert.deepEqual(compare.priceGroup.statuses, [{ feature: "Ads connector", status: "coming" }]);
+  const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature === "Ads connector");
+  assert.equal(row.values.length, 4);
+  assert.deepEqual(
+    row.values,
+    row.values.map(() => ({ text: "Not on sale yet" })),
+    "no price and no included on any plan",
+  );
+});
+
+test("the Ads connector page has nothing to buy and offers no demo of it (r2)", () => {
+  const doc = DOCS.find((d) => d.slug === "add-on-ads-connector");
+  const need = doc.sections.find((s) => s._type === "addOnNeeds");
+  assert.equal(need.title, "What it will need");
+  // "Add it in Apps: The owner switches on the Ads connector" goes, and so does "Add the add-on".
+  assert.ok(need.steps, "the steps that remain stay");
+  assert.equal(need.steps.title, "When it opens");
+  assert.ok(!need.steps.items.some((i) => i.title === "Add it in Apps"));
+  assert.ok(!need.third.rows.some((r) => r.what === "Add the add-on"));
+  const text = JSON.stringify(doc);
+  assert.ok(!text.includes("switches on the Ads connector"));
+  assert.ok(!text.includes("Book a demo"), "no Book a demo anywhere on its page");
+  const closing = doc.sections.find((s) => s._key === "closing");
+  assert.deepEqual(closing.primary, {
+    label: "See all add-ons",
+    href: "/pricing/add-ons",
+    variant: "primary",
+  });
+  // A page on sale keeps its steps and its demo.
+  const live = DOCS.find((d) => d.slug === "add-on-live-streaming");
+  const liveNeed = live.sections.find((s) => s._type === "addOnNeeds");
+  assert.ok(liveNeed.steps.items.some((i) => i.title === "Add it in Apps"));
+  assert.ok(JSON.stringify(live).includes("Book a demo"));
+});
+
+test("/product/apps 'Add-ons and prices': the Ads connector row is Coming with no price (r2)", () => {
+  const apps = GROW_DOCS.find((d) => d.slug === "product-apps");
+  const table = apps.sections.find((s) => s._type === "growPrices");
+  const rows = table.groups.flatMap((g) => g.rows);
+  const ads = rows.find((r) => r.name === "Ads connector");
+  assert.deepEqual(ads.status, { kind: "coming", label: "Coming" });
+  assert.equal(ads.statusNote, undefined);
+  assert.equal(ads.cells.length, 4);
+  for (const c of ads.cells) assert.deepEqual(c, { kind: "not_sold", text: "Not on sale yet" });
+  assert.ok(!/\{\{(price|amount):addon\.ads_connector/.test(JSON.stringify(ads)));
+  // No other row is turned Coming (each keeps its own Live or Beta).
+  for (const r of rows.filter((x) => x !== ads)) assert.notEqual(r.status.kind, "coming", r.name);
+});
+
+test("/product/marketing #ads says Coming, in the future tense, with nothing to connect today (r2)", () => {
+  const page = GROW_DOCS.find((d) => d.slug === "product-marketing");
+  const ads = page.sections.find((s) => s.anchor === "ads");
+  assert.equal(ads.status, "coming");
+  assert.match(ads.lede, /^Coming: the Ads connector is not on sale yet\./);
+  const text = JSON.stringify(page);
+  assert.ok(
+    !text.includes("Connect your ad accounts"),
+    "no 'Connect your ad accounts' as if working",
+  );
+  const figure = page.sections
+    .flatMap((s) => s.figures ?? [])
+    .find((f) => f.title === "The Ads app");
+  assert.match(figure.body, /^Coming\./);
+  const check = page.sections
+    .flatMap((s) => s.groups ?? [])
+    .flatMap((g) => g.items ?? [])
+    .find((i) => i.text === "The Ads app and hashed audiences");
+  assert.equal(check.status, "coming");
+});
+
+test("the share picture of a Coming add-on draws Coming and 'Not on sale yet', never a price (r2)", () => {
+  for (const [locale, words] of Object.entries(OG_FRAME_WORDS)) {
+    const frame = ogAddOnFrame("ads_connector", words);
+    assert.equal(frame.price, null, locale);
+    assert.deepEqual(frame.chip, { text: words.addon.coming.chip, tone: "muted" }, locale);
+    assert.deepEqual(frame.lines, words.addon.coming.lines, locale);
+    for (const l of words.addon.lines) assert.ok(!frame.lines.includes(l), `${locale}: ${l}`);
+  }
+  assert.equal(OG_FRAME_WORDS.en.addon.coming.lines[0], "Not on sale yet");
+  // An add-on on sale keeps its price and its lines.
+  const own = ogAddOnFrame("white_label", OG_FRAME_WORDS.en);
+  assert.equal(own.chip, null);
+  assert.ok(own.price && own.price.minor > 0);
+  assert.deepEqual(own.lines, OG_FRAME_WORDS.en.addon.lines);
+});
+
+/** A page's sections without the integrations' shared words (every provider's card line). */
+const ownSections = (doc) => doc.sections.filter((x) => x._type !== "integrationsWords");
+const wordsEntry = (doc, slug) =>
+  doc.sections.find((x) => x._type === "integrationsWords").entries.find((e) => e.slug === slug);
+
+test("the Meta and TikTok integration pages show the Ads connector Coming: no Free, no every plan, nothing to buy (r3)", () => {
+  const about = { label: "About the Ads connector", href: "/pricing/add-ons/ads-connector" };
+  for (const slug of ["meta", "tiktok"]) {
+    const entry = integrationBySlug(slug);
+    assert.deepEqual(entry.price, { kind: "addOn", addOn: "ads_connector" }, slug);
+    assert.equal(entry.status, "coming", slug);
+    const doc = INTEGRATION_DOCS.find((d) => d.path === `/integrations/${slug}`);
+    // The card line: Coming, future tense, no price and never "Free".
+    const card = wordsEntry(doc, slug);
+    assert.equal(card.price, "Not on sale yet", slug);
+    assert.match(card.blurb, /^Coming: .* will /, slug);
+    const hero = doc.sections.find((x) => x._type === "integrationHero");
+    assert.deepEqual(hero.chips, ["Ads and social", "Not on sale yet"], slug);
+    assert.deepEqual(hero.primary, about, slug);
+    assert.equal(hero.secondary, undefined, `${slug}: no trial beside it`);
+    assert.match(
+      hero.body,
+      / will .* It is not on sale yet, and nothing is charged before it opens\.$/,
+    );
+    const body = doc.sections.find((x) => x._type === "integrationBody");
+    assert.equal(body.side.price, "Not on sale yet", slug);
+    assert.deepEqual(body.side.primary, about, slug);
+    assert.equal(
+      body.side.facts.find((f) => f.label === "Plans").value,
+      "Pro or higher, when it opens",
+    );
+    const close = doc.sections.find((x) => x._type === "integrationsClose");
+    assert.deepEqual(close.primary, { label: "Browse all integrations", href: "/integrations" });
+    assert.deepEqual(close.secondary, about);
+    const text = JSON.stringify(ownSections(doc));
+    for (const bad of [
+      /every plan/i,
+      /free to connect/i,
+      /never metered/i,
+      /\bFree\b/,
+      /Book a demo/,
+      /free trial/i,
+    ])
+      assert.ok(!bad.test(text), `${slug}: ${bad}`);
+    for (const href of [DEMO_HREF, START_TRIAL_HREF])
+      assert.ok(!text.includes(`"href":"${href}"`), `${slug}: a link to ${href}`);
+  }
+  // A provider on sale keeps its own words: Stripe is free on every plan, with the demo and the trial.
+  const stripe = INTEGRATION_DOCS.find((d) => d.path === "/integrations/stripe");
+  assert.equal(wordsEntry(stripe, "stripe").price, "Free · every plan");
+  const hero = stripe.sections.find((x) => x._type === "integrationHero");
+  assert.equal(hero.primary.href, DEMO_HREF);
+  assert.equal(hero.secondary.href, START_TRIAL_HREF);
+});
+
+test("/integrations no longer says every connection is free on every plan or never metered (r3)", () => {
+  const doc = INTEGRATION_DOCS.find((d) => d.path === "/integrations");
+  const text = JSON.stringify({ seo: doc.seo, sections: ownSections(doc) });
+  for (const bad of [/every plan/i, /free to connect/i, /never metered/i])
+    assert.ok(!bad.test(text), String(bad));
+  for (const slug of ["meta", "tiktok"]) {
+    const card = wordsEntry(doc, slug);
+    assert.equal(card.price, "Not on sale yet", slug);
+    assert.match(card.blurb, /^Coming: /, slug);
+  }
+  const words = doc.sections.find((x) => x._type === "integrationsWords");
+  assert.match(
+    words.categories.find((c) => c.key === "ads").lede,
+    /^Coming with the Ads connector: /,
+  );
 });

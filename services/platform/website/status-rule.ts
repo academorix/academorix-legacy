@@ -7,8 +7,9 @@ import { ADD_ONS, type AddOnId } from "@academorix/domain";
  * built. A chip that stands for such an add-on may never be set to Live or Beta; keys with no
  * code evidence have no ceiling (the operator decides).
  *
- * Owner decision 2026-11-16: every add-on is Live. The price book now says `live` for all of them
- * (ACA-1542), so no chip has a ceiling today; the rule stays for an add-on that ships later.
+ * Owner decision 2026-11-16: every add-on is Live (ACA-1542). CTO decision 28 Nov: the Ads
+ * connector is off sale until it connects something (`launchState: "soon"`), so its two chips (the
+ * marketing topic and its add-on page) are capped at Coming; migration 12 brought the stored ones down.
  */
 
 export type ChipStatus = "live" | "beta_invite" | "coming";
@@ -20,6 +21,7 @@ export const ADD_ON_CHIPS: Readonly<Record<string, AddOnId>> = {
   "/white-label#own-email-sender": "email_sender",
   "/product/setup#guided-onboarding": "guided_onboarding",
   "/product/marketing#ads": "ads_connector",
+  "/pricing/add-ons/ads-connector": "ads_connector",
   "/pricing/add-ons/own-domain": "own_domain",
   "/pricing/add-ons/payroll-wps": "payroll",
 };

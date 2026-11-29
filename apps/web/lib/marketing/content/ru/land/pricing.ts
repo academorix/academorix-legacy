@@ -158,6 +158,8 @@ export const STRINGS: Record<string, string> = {
     "Начиная с Pro: без Powered by Academorix. Входит в Business и Enterprise.",
   "Business, Enterprise": "Business, Enterprise",
   "Pro or higher": "Pro или выше",
+  // An add-on off sale (the Ads connector, CTO 28 Nov): no price and nothing to buy.
+  "Not on sale yet": "Пока не продаётся",
   "{{price:addon.branded_app.business}} a month": "{{price:addon.branded_app.business}} в месяц",
   "From Business, billed yearly, plus {{price:addon.branded_app.business.setup}} to set up.":
     "Начиная с Business, оплата за год, плюс {{price:addon.branded_app.business.setup}} за настройку.",

@@ -5,8 +5,8 @@ const DL_EN = DATA_LOCATION.en;
 const DL_RU = DATA_LOCATION.ru;
 
 export const STRINGS: Record<string, string> = {
-  "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.":
-    "Подключение вашего аккаунта Stripe, Unifonic, Twilio или Footbar ничего не стоит, и так же будет с WhatsApp, когда он появится.",
+  "Each connection's page says what it costs. Your provider bills you for its own service.":
+    "На странице каждого подключения указано, сколько оно стоит. Свой сервис вам выставляет сам провайдер.",
   "WhatsApp, QuickBooks, Xero, Odoo, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
     "WhatsApp, QuickBooks, Xero, Odoo, Zendesk, Freshdesk и Tawk.to скоро появятся, потому что их просили академии, как и подключение вашего аккаунта Resend. Напишите на hello@academorix.com, какой инструмент нужен вам.",
   "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.":
@@ -24,8 +24,8 @@ export const STRINGS: Record<string, string> = {
     "Занятия в календаре, который сотрудники и семьи и так открывают. Outlook появится следом. Что он делает с вашими данными, как подключить и ответы на вопросы академий.",
   "Integrations: Stripe, WhatsApp, accounting and more":
     "Интеграции: Stripe, WhatsApp, бухгалтерия и другое",
-  "Every connection Academorix offers, what it does with your data, and what is live today and what is coming. Free to connect on every plan.":
-    "Все подключения Academorix: что каждое делает с вашими данными, что работает сейчас и что скоро появится. Подключение бесплатно на любом тарифе.",
+  "Every connection Academorix offers, what it does with your data, and what is live today and what is coming.":
+    "Все подключения Academorix: что каждое делает с вашими данными, что работает сейчас и что скоро появится.",
   "Get paid by card, with the money going straight to your academy.":
     "Принимайте оплату картой: деньги идут прямо вашей академии.",
   "Reach families where they read: texts, WhatsApp and email.":
@@ -38,8 +38,8 @@ export const STRINGS: Record<string, string> = {
   Wearables: "Носимые устройства",
   "Measured data, with a guardian's yes first.": "Измеренные данные, сначала с согласия опекуна.",
   "Ads and social": "Реклама и соцсети",
-  "Find new families, and see which ad worked.":
-    "Находите новые семьи и смотрите, какая реклама сработала.",
+  "Coming with the Ads connector: ads that find new families and show which ad worked.":
+    "Скоро с рекламным коннектором: реклама, которая находит новые семьи и показывает, какое объявление сработало.",
   "Sign-in": "Вход",
   "Adults sign in with the identity they already have.":
     "Взрослые входят с помощью уже имеющегося удостоверения.",
@@ -91,8 +91,8 @@ export const STRINGS: Record<string, string> = {
   "{count} connections, one directory": "Подключений: {count}, один каталог",
   "Does it work with Stripe, WhatsApp, our calendar?":
     "Работает ли это со Stripe, WhatsApp, нашим календарём?",
-  "Yes, and each connection says what it does with your data. Connect your own accounts from the console, free on every plan, and see what is live today and what is coming next.":
-    "Да, и каждое подключение объясняет, что оно делает с вашими данными. Подключайте свои аккаунты в панели управления, бесплатно на любом тарифе, и смотрите, что работает сейчас и что появится дальше.",
+  "Yes, and each connection says what it does with your data and what it costs. Connect your own accounts from the console, and see what is live today and what is coming next.":
+    "Да, и каждое подключение объясняет, что оно делает с вашими данными и сколько стоит. Подключайте свои аккаунты в панели управления и смотрите, что работает сейчас и что появится дальше.",
   "How Apps works": "Как работает Apps",
   "Providers an academy can connect, by what they do":
     "Сервисы, которые может подключить академия, по назначению",
@@ -101,7 +101,7 @@ export const STRINGS: Record<string, string> = {
   "Coming: {count}": "Скоро: {count}",
   "Works with, not endorsed by": "Работает с этими сервисами, но не одобрен ими",
   "How connections work": "Как работают подключения",
-  "Free and never metered": "Бесплатно и без счётчика",
+  "What it costs, said first": "Стоимость указана сразу",
   "Connecting your own Stripe, Unifonic, Twilio, WhatsApp or Footbar account costs nothing.":
     "Подключение вашего аккаунта Stripe, Unifonic, Twilio, WhatsApp или Footbar ничего не стоит.",
   "Told before, logged after": "Сначала объясняем, потом записываем",
@@ -134,8 +134,8 @@ export const STRINGS: Record<string, string> = {
   "The same controls everywhere": "Одинаковые настройки везде",
   "Every connection is yours to read and switch off":
     "Любое подключение можно проверить и отключить",
-  "Connecting is free on every plan and never metered. Your provider bills you for its own service.":
-    "Подключение бесплатно на любом тарифе и без счётчика. Свой сервис вам выставляет сам провайдер.",
+  "Each connection's page says what it costs, and your provider bills you for its own service.":
+    "На странице каждого подключения указано, сколько оно стоит, а свой сервис вам выставляет сам провайдер.",
   "Each connection lists what it can read, what it can change, and where it is processed.":
     "Каждое подключение показывает, что оно может читать и менять и где обрабатываются данные.",
   "The audit log records who connected it and when.":
@@ -669,6 +669,39 @@ export const STRINGS: Record<string, string> = {
     "Когда интеграция с Freshdesk выйдет, она появится в «Приложениях» в консоли, и вы подключите её там. До этого настраивать нечего.",
   "When Tawk.to ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
     "Когда интеграция с Tawk.to выйдет, она появится в «Приложениях» в консоли, и вы подключите её там. До этого настраивать нечего.",
+  // Meta and TikTok of the Ads connector while it is off sale (CTO 28 Nov): Coming, future tense.
+  "Coming: Facebook and Instagram audiences, lead forms and results will reach your console.":
+    "Скоро: аудитории, лид-формы и результаты Facebook и Instagram появятся в вашей панели управления.",
+  "Coming: TikTok will join Facebook and Instagram in the same Ads connector.":
+    "Скоро: TikTok присоединится к Facebook и Instagram в том же рекламном коннекторе.",
+  "Coming: Facebook and Instagram audiences, lead forms and results will reach your console. What it does with your data, what is coming, and the questions academies ask.":
+    "Скоро: аудитории, лид-формы и результаты Facebook и Instagram появятся в вашей панели управления. Что он будет делать с вашими данными, что скоро появится и ответы на вопросы академий.",
+  "Coming: TikTok will join Facebook and Instagram in the same Ads connector. What it does with your data, what is coming, and the questions academies ask.":
+    "Скоро: TikTok присоединится к Facebook и Instagram в том же рекламном коннекторе. Что он будет делать с вашими данными, что скоро появится и ответы на вопросы академий.",
+  "Facebook and Instagram ads, coming to your console":
+    "Реклама в Facebook и Instagram скоро в вашей панели",
+  "TikTok ads, coming to the same console": "Реклама в TikTok скоро в той же панели",
+  "Meta integration: Facebook and Instagram ads, coming to your console":
+    "Интеграция с Meta: реклама в Facebook и Instagram скоро в вашей панели",
+  "TikTok integration: TikTok ads, coming to the same console":
+    "Интеграция с TikTok: реклама в TikTok скоро в той же панели",
+  "The Ads connector will bring Facebook and Instagram audiences, lead forms and results into your console. It is not on sale yet, and nothing is charged before it opens.":
+    "Рекламный коннектор принесёт в вашу панель управления аудитории, лид-формы и результаты Facebook и Instagram. Он пока не продаётся, и до запуска мы ничего не списываем.",
+  "The Ads connector will reach families on TikTok from the same place as Facebook and Instagram. It is not on sale yet, and nothing is charged before it opens.":
+    "Рекламный коннектор будет находить семьи в TikTok там же, где Facebook и Instagram. Он пока не продаётся, и до запуска мы ничего не списываем.",
+  "Children's details, medical notes, safeguarding cases and messages will never be sent to an advertising connection":
+    "Данные детей, медицинские заметки, дела по защите детей и сообщения никогда не будут передаваться в рекламные подключения",
+  "When the Ads connector opens, it appears in Apps in your console and you connect your Meta account there. There is nothing to set up before then.":
+    "Когда рекламный коннектор запустится, он появится в Apps в вашей панели управления, и там вы подключите свой аккаунт Meta. До этого настраивать нечего.",
+  "When the Ads connector opens, it appears in Apps in your console and you connect your TikTok account there. There is nothing to set up before then.":
+    "Когда рекламный коннектор запустится, он появится в Apps в вашей панели управления, и там вы подключите свой аккаунт TikTok. До этого настраивать нечего.",
+  "Not today. The Ads connector is not on sale yet, and nothing is charged before it opens.":
+    "Сейчас нет. Рекламный коннектор пока не продаётся, и до запуска мы ничего не списываем.",
+  "About the Ads connector": "О рекламном коннекторе",
+  "Pro or higher, when it opens": "Pro или выше, когда он запустится",
+  "The Ads connector is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.":
+    "Рекламный коннектор пока не продаётся, и до запуска мы ничего не списываем. Подключения, которые работают сейчас, есть в каталоге.",
+  "No VAT is charged on Academorix prices.": "НДС на цены Academorix не начисляется.",
 };
 
 export const MARKS: Record<string, string> = {
@@ -694,4 +727,6 @@ export const MARKS: Record<string, string> = {
   "Answer families from your own Tawk.to": "своего Tawk.to",
   "Connect Academorix to the apps you use": "приложениям, которыми вы пользуетесь",
   "Your events, your tools": "ваши инструменты",
+  "Facebook and Instagram ads, coming to your console": "скоро в вашей панели",
+  "TikTok ads, coming to the same console": "скоро в той же панели",
 };

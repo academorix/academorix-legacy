@@ -15,7 +15,7 @@
           "to": "src/__tests__/*.test.ts"
         },
         {
-          "file": "apps/sites/scripts/site-edge.test.mjs",
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
           "from": "read(\"../edge/src/owned.ts\")",
           "to": "read(\"../edge/src/functions/owned.ts\")"
         },
@@ -163,7 +163,7 @@
           "to": "apps/cms/src/constants/schema-types"
         },
         {
-          "file": "apps/landing/components/land/README.md",
+          "file": "apps/landing/src/components/land/README.md",
           "from": "apps/cms/schemaTypes",
           "to": "apps/cms/src/constants/schema-types"
         }
@@ -233,7 +233,7 @@
           "to": "src/functions/__tests__/catalogue-keys.test.ts there checks"
         },
         {
-          "file": "apps/landing/scripts/data-location-copy.test.mjs",
+          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
           "from": "  \"apps/oversight-mobile/components\",\n  \"apps/oversight-mobile/lib\",\n",
           "to": "  \"apps/oversight-mobile/src\",\n"
         }
@@ -655,7 +655,7 @@
           "to": "    \"apps/sites/src\",\n"
         },
         {
-          "file": "apps/console/scripts/website-matrix.test.mjs",
+          "file": "apps/console/scripts/__tests__/website-matrix.test.mjs",
           "from": "const SECTIONS = \"apps/sites/components/site/sections/\";",
           "to": "const SECTIONS = \"apps/sites/src/components/site/sections/\";"
         },
@@ -670,7 +670,7 @@
           "to": "a file of `apps/sites/src/components/site/sections/`."
         },
         {
-          "file": "apps/landing/scripts/data-location-copy.test.mjs",
+          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
           "from": "  \"apps/sites/components\",\n  \"apps/sites/lib\",\n",
           "to": "  \"apps/sites/src\",\n"
         },
@@ -693,6 +693,11 @@
           "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
           "from": "/apps\\/sites\\/components\\/site\\/sections\\/contact\\.tsx: 1 anchor site/",
           "to": "/apps\\/sites\\/src\\/components\\/site\\/sections\\/contact\\.tsx: 1 anchor site/"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-shared-logic.test.mjs",
+          "from": "/apps\\/sites\\/lib\\/offers\\.ts: 1 intl site/",
+          "to": "/apps\\/sites\\/src\\/functions\\/offers\\.ts: 1 intl site/"
         }
       ]
     },
@@ -1028,6 +1033,11 @@
           "file": "packages/academorix/cli/__tests__/ci/box-green-split.test.mjs",
           "from": "[\"scripts/run-node-tests.mjs\", \"scripts/legal-v1.test.mjs\"]",
           "to": "[\"scripts/run-node-tests.mjs\", \"scripts/__tests__/legal-v1.test.mjs\"]"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/ci/box-green-split.test.mjs",
+          "from": "assert.match(calls[1], /scripts\\/legal-v1\\.test\\.mjs$/);",
+          "to": "assert.match(calls[1], /scripts\\/__tests__\\/legal-v1\\.test\\.mjs$/);"
         }
       ]
     },
@@ -1424,6 +1434,16 @@
           "file": "apps/console/src/components/dashboard/video/__tests__/library-controls.test.ts",
           "from": "readFileSync(join(dir, file), \"utf8\")",
           "to": "readFileSync(join(dir, \"..\", file), \"utf8\")"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "from": "readFileSync(path.join(srcDir, \"styles.css\"), \"utf8\")",
+          "to": "readFileSync(path.join(srcDir, \"styles\", \"styles.css\"), \"utf8\")"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "from": "compile(css, { base: srcDir, onDependency() {} })",
+          "to": "compile(css, { base: path.join(srcDir, \"styles\"), onDependency() {} })"
         }
       ]
     }

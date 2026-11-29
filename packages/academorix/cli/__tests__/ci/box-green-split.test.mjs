@@ -635,7 +635,7 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
     calls[1].startsWith(`node ${resolve(w, "apps/landing")} scripts/run-node-tests.mjs`),
     calls[1],
   );
-  assert.match(calls[1], /scripts\/legal-v1\.test\.mjs$/);
+  assert.match(calls[1], /scripts\/__tests__\/legal-v1\.test\.mjs$/);
   // Shard 2 in the same worktree: refused before anything runs.
   const r2 = spawnSync(
     process.execPath,

@@ -136,7 +136,7 @@ test("sites: Intl is allowed in apps/sites/src/functions/intl.ts and nowhere els
   assert.equal(sitesRoot({ "apps/sites/src/functions/intl.ts": DAY }).code, 0);
   const lib = sitesRoot({ "apps/sites/src/functions/offers.ts": DAY });
   assert.equal(lib.code, 1, lib.out);
-  assert.match(lib.out, /apps\/sites\/lib\/offers\.ts: 1 intl site/);
+  assert.match(lib.out, /apps\/sites\/src\/functions\/offers\.ts: 1 intl site/);
   const component = sitesRoot({ "apps/sites/src/components/site/frame.tsx": DAY });
   assert.equal(component.code, 1, component.out);
   // Only the formatter's own file: an intl.ts in another folder is not it.

@@ -76,7 +76,7 @@ function require_from_vite() {
 /** The missing variables, sorted, each with where it is read ("utilities" or a dist file name). */
 export async function missingVariables() {
   const { compile, Scanner } = await tailwind();
-  const css = readFileSync(path.join(srcDir, "styles.css"), "utf8")
+  const css = readFileSync(path.join(srcDir, "styles", "styles.css"), "utf8")
     .replace('@import "@heroui-pro/react/css";', "")
     .replace('@source "../node_modules/@heroui-pro/react/dist";', "");
   const files = stackraWebFiles();
@@ -88,8 +88,13 @@ export async function missingVariables() {
     })),
   }).scan();
   const own = new Scanner({ sources: [{ base: srcDir, pattern: "**/*", negated: false }] }).scan();
-  const all = (await compile(css, { base: srcDir, onDependency() {} })).build([...own, ...stackra]);
-  const fromStackra = (await compile(css, { base: srcDir, onDependency() {} })).build(stackra);
+  const all = (await compile(css, { base: path.join(srcDir, "styles"), onDependency() {} })).build([
+    ...own,
+    ...stackra,
+  ]);
+  const fromStackra = (
+    await compile(css, { base: path.join(srcDir, "styles"), onDependency() {} })
+  ).build(stackra);
 
   const defined = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
   const read = new Map();

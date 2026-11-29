@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  ACCOUNT_ERASED_DEAD_LETTER_LOG,
   ACCOUNT_ERASED_RETRY,
   ACCOUNT_ERASED_SUBSCRIPTIONS,
   ATTEMPT_ALLOWANCE_MS,
@@ -31,14 +32,23 @@ function sources(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Each `new Subscription(accountErased, "<name>", { … });` in the services, with its config text. */
+/**
+ * Each `account-erased` subscription in the services, with its config text, in either shape the
+ * formatter writes: `new Subscription(accountErased, "<name>", {` … `\n});` when it fits on one
+ * line, or `new Subscription(\n  accountErased,\n  "<name>",\n  {` … `\n  },\n);` when the name
+ * makes it too long.
+ */
+const SUBSCRIPTION =
+  /new Subscription\(\s*accountErased,\s*"([a-z-]+)",\s*\{([\s\S]*?)\n(?:\}|  \},\n)\);/g;
+
+/** Every `new Subscription(` whose topic is `accountErased`, counted without reading the config. */
+const SUBSCRIPTION_START = /new Subscription\(\s*accountErased\s*,/g;
+
 function subscriptions(): { file: string; name: string; config: string }[] {
   const out: { file: string; name: string; config: string }[] = [];
   for (const f of sources(ROOT)) {
     const src = readFileSync(f, "utf8");
-    for (const m of src.matchAll(
-      /new Subscription\(accountErased, "([a-z-]+)", \{([\s\S]*?)\n\}\);/g,
-    ))
+    for (const m of src.matchAll(SUBSCRIPTION))
       out.push({
         file: relative(ROOT, f).split("\\").join("/"),
         name: m[1] ?? "",
@@ -48,13 +58,36 @@ function subscriptions(): { file: string; name: string; config: string }[] {
   return out;
 }
 
+/** An independent count: every `new Subscription(accountErased,` start, whatever follows it. */
+function subscriptionStarts(): number {
+  let n = 0;
+  for (const f of sources(ROOT))
+    n += [...readFileSync(f, "utf8").matchAll(SUBSCRIPTION_START)].length;
+  return n;
+}
+
 const LITERAL = `retryPolicy: { minBackoff: "${ACCOUNT_ERASED_RETRY.minBackoff}", maxBackoff: "${ACCOUNT_ERASED_RETRY.maxBackoff}", maxRetries: ${ACCOUNT_ERASED_RETRY.maxRetries} }`;
 
 describe("account-erased subscriptions (ACA-2557)", () => {
   const found = subscriptions();
 
-  it("are exactly the listed thirteen", () => {
+  it("are exactly the listed seventeen", () => {
+    expect(ACCOUNT_ERASED_SUBSCRIPTIONS).toHaveLength(17);
     expect(found.map((s) => s.name).sort()).toEqual([...ACCOUNT_ERASED_SUBSCRIPTIONS].sort());
+  });
+
+  it("the parse misses none: an independent count of subscription starts agrees", () => {
+    // A shape the parse can't read would be counted here and missing above.
+    expect(subscriptionStarts()).toBe(ACCOUNT_ERASED_SUBSCRIPTIONS.length);
+    expect(found).toHaveLength(subscriptionStarts());
+  });
+
+  it("reads both formatter shapes", () => {
+    const oneLine = `new Subscription(accountErased, "a-erased", {\n  handler: async (m) => {\n    await f({\n      x: 1,\n    });\n  },\n  ${LITERAL},\n});`;
+    const split = `new Subscription(\n  accountErased,\n  "b-erased",\n  {\n    handler: async (m) => {\n      await f(m);\n    },\n    ${LITERAL},\n  },\n);`;
+    const got = [...`${oneLine}\n${split}`.matchAll(SUBSCRIPTION)].map((m) => [m[1], m[2]]);
+    expect(got.map(([n]) => n)).toEqual(["a-erased", "b-erased"]);
+    for (const [, config] of got) expect(config).toContain(LITERAL);
   });
 
   it.each(found.map((s) => [s.name, s] as const))(
@@ -64,6 +97,22 @@ describe("account-erased subscriptions (ACA-2557)", () => {
       expect(s.config, s.file).toContain(`alertOnLastAttempt("${name}",`);
     },
   );
+});
+
+describe("the dead-letter alert (ACA-2557)", () => {
+  const field = (o: unknown, k: string): unknown =>
+    typeof o === "object" && o !== null && k in o ? Reflect.get(o, k) : undefined;
+
+  it("is a Better Stack log alert on the line alertOnLastAttempt logs, in production and staging", () => {
+    const cfg: unknown = JSON.parse(
+      readFileSync(join(ROOT, "..", "infra", "platform", "config", "betterstack.json"), "utf8"),
+    );
+    const alerts: unknown[] = [field(cfg, "logAlerts")].flat();
+    const ours = alerts.filter((a) => field(a, "message") === ACCOUNT_ERASED_DEAD_LETTER_LOG);
+    expect(
+      ours.map((a) => `${String(field(a, "env"))}/${String(field(a, "level"))}`).sort(),
+    ).toEqual(["prod/error", "staging/error"]);
+  });
 });
 
 describe("the retry budget", () => {

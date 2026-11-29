@@ -3,7 +3,8 @@ import { Topic } from "encore.dev/pubsub";
 /*
  * Account deletion topics. App Store guideline 5.1.1(v): users can delete their own account.
  * The endpoint sets deletion_requested_at, revokes sessions, and publishes account-deletion-requested.
- * A daily cron erases the account data 30 days later.
+ * The hourly erase-deleted-accounts cron erases the account 28 days after the request, so every
+ * copy is gone within the 30 days promised (account-erase-job.ts).
  */
 
 /**

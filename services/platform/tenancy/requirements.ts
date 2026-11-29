@@ -28,6 +28,7 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
+import { alertOnLastAttempt } from "../../lib/account-erased-retry";
 import { accountErased, type AccountErasedV1 } from "../identity/events";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -625,7 +626,11 @@ export const _requirementsAccountErased = new Subscription(
   "tenancy-requirements-account-erased",
   {
     handler: async (m) => {
-      await onRequirementsAccountErased(m);
+      await alertOnLastAttempt("tenancy-requirements-account-erased", m.userId, () =>
+        onRequirementsAccountErased(m),
+      );
     },
+    // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+    retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
   },
 );

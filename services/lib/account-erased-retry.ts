@@ -4,10 +4,14 @@ import { error } from "encore.dev/log";
 /*
  * ACA-2557 (Legal v2.2: an account is fully erased within 30 days of the request). identity erases
  * the account 2 days before the deadline (`ERASE_MARGIN_DAYS`, platform/identity/account-erase-job.ts)
- * and publishes `account-erased`; thirteen services then clear their own copies. Encore's default
- * retry (up to 100 tries, backing off to 10 minutes) could run on for most of a day, so every
- * `account-erased` subscription retries on this explicit policy instead, and logs an alert when
- * its last attempt fails, before the message dead-letters.
+ * and publishes `account-erased`; every service holding a copy then clears it, through the
+ * subscriptions in {@link ACCOUNT_ERASED_SUBSCRIPTIONS} (seventeen, in fourteen services). Encore's
+ * default retry (up to 100 tries, backing off to 10 minutes) could run on for most of a day, so
+ * every `account-erased` subscription retries on this explicit policy instead, and logs the alert
+ * {@link ACCOUNT_ERASED_DEAD_LETTER_LOG} when its last attempt fails, before the message
+ * dead-letters. The Better Stack log alert on that line pages the on-call (`logAlerts` in
+ * infra/platform/config/betterstack.json; live once the backend's logs reach Better Stack,
+ * docs/runbooks/incident.md §1; what to do: §5).
  */
 
 /**
@@ -36,7 +40,17 @@ export const ACCOUNT_ERASED_SUBSCRIPTIONS = [
   "commerce-account-erased",
   "ai-account-erased",
   "notifications-account-erased",
+  "marketing-site-asks-erased",
+  "tenancy-domain-account-erased",
+  "tenancy-requirements-account-erased",
+  "tenancy-staff-photo-account-erased",
 ] as const;
+
+/**
+ * The message of the error line a failed last attempt logs (fields: subscription, userId, error).
+ * The Better Stack log alert matches on it; infra/platform/config/betterstack.json names it.
+ */
+export const ACCOUNT_ERASED_DEAD_LETTER_LOG = "identity.account_erased_dead_letter";
 
 /** A generous upper bound on one handler attempt (ack deadline, a slow database). */
 export const ATTEMPT_ALLOWANCE_MS = 10 * 60_000;
@@ -76,8 +90,8 @@ function deliveryAttempt(): number | null {
 
 /**
  * Runs an `account-erased` handler. A failure is thrown on (so Encore retries it); on the last
- * attempt it first logs the alert `identity.account_erased_dead_letter`, so a message that would
- * otherwise dead-letter quietly is re-driven before the 30-day deadline.
+ * attempt it first logs the alert {@link ACCOUNT_ERASED_DEAD_LETTER_LOG} (the on-call's page), so
+ * a message that would otherwise dead-letter quietly is re-driven before the 30-day deadline.
  */
 export async function alertOnLastAttempt(
   subscription: (typeof ACCOUNT_ERASED_SUBSCRIPTIONS)[number],
@@ -88,7 +102,7 @@ export async function alertOnLastAttempt(
     await run();
   } catch (e) {
     if (isLastAttempt(deliveryAttempt(), ACCOUNT_ERASED_RETRY))
-      error("identity.account_erased_dead_letter", { subscription, userId, error: String(e) });
+      error(ACCOUNT_ERASED_DEAD_LETTER_LOG, { subscription, userId, error: String(e) });
     throw e;
   }
 }

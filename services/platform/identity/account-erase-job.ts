@@ -55,10 +55,13 @@ export function eraseThreshold(now: number, promiseDays: number): Date {
  * identity stores no phone number (contact phones live in the academies' records). Their owners
  * react to `account-erased`: people clears the guardian contact copy and the athlete login link
  * (`academy/people/member-erasure.ts`), commerce the saved-card details
- * (`money/commerce/member-erasure.ts`), and messaging, safety, notifications, assistant, ai and
- * community their own copies. Every one of those subscriptions retries on `ACCOUNT_ERASED_RETRY`
- * (`lib/account-erased-retry.ts`: hours at worst, inside the 2-day margin) and logs the alert
- * `account_erased_dead_letter` when its last attempt fails, before the message dead-letters.
+ * (`money/commerce/member-erasure.ts`), and workforce, medical, safety, mediaday, community,
+ * marketing (site operations and site asks), messaging, assistant, reports, ai, notifications and
+ * tenancy (custom domains, requirements, staff photos) their own copies: the seventeen
+ * subscriptions in `ACCOUNT_ERASED_SUBSCRIPTIONS`. Every one of them retries on
+ * `ACCOUNT_ERASED_RETRY` (`lib/account-erased-retry.ts`: hours at worst, inside the 2-day margin)
+ * and logs the alert `identity.account_erased_dead_letter` when its last attempt fails, before the
+ * message dead-letters; the Better Stack log alert on it pages the on-call (incident runbook §5).
  * Records the academy keeps (attendance, invoices, consents, audit logs) stay, linked to the
  * anonymised user.
  *

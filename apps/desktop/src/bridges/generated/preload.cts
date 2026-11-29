@@ -20,6 +20,11 @@ const KEYS: ReadonlySet<string> = new Set([
   "notify.allow",
   "notify.show",
   "notify.state",
+  "peripherals.configure",
+  "peripherals.devices",
+  "peripherals.drawer.open",
+  "peripherals.label.print",
+  "peripherals.receipt.print",
   "shell.open_at_login",
   "shell.prefs",
   "shell.ready",
@@ -33,6 +38,7 @@ const EVENTS: ReadonlySet<string> = new Set([
   "desktop:navigate",
   "desktop:palette",
   "desktop:welcome",
+  "peripherals.scan",
 ]);
 
 electron.contextBridge.exposeInMainWorld("academorixDesktop", {

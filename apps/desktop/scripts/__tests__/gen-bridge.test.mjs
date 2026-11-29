@@ -51,6 +51,11 @@ test("every bridge has its windows and a parser; every event its windows", () =>
       "notify.allow",
       "notify.show",
       "notify.state",
+      "peripherals.configure",
+      "peripherals.devices",
+      "peripherals.drawer.open",
+      "peripherals.label.print",
+      "peripherals.receipt.print",
       "shell.open_at_login",
       "shell.prefs",
       "shell.ready",
@@ -63,8 +68,37 @@ test("every bridge has its windows and a parser; every event its windows", () =>
   for (const b of bridges) assert.deepEqual(b.windows, ["main"], b.id);
   assert.deepEqual(
     events.map((e) => e.id),
-    ["desktop:menu", "desktop:navigate", "desktop:palette", "desktop:welcome"],
+    ["desktop:menu", "desktop:navigate", "desktop:palette", "desktop:welcome", "peripherals.scan"],
   );
+});
+
+test("desk hardware's keys are registered apart from the shell's, beside start(), with the same checks", () => {
+  const dispatch = generate().get(OUTPUTS.dispatch) ?? "";
+  const listed = (name) => {
+    const m = new RegExp(`export const ${name}: readonly BridgeKey\\[\\] = \\[([^\\]]*)\\]`).exec(
+      dispatch,
+    );
+    return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : null;
+  };
+  const shell = listed("SHELL_KEYS");
+  const peripherals = listed("PERIPHERALS_KEYS");
+  assert.ok(shell && peripherals);
+  assert.ok(shell.length > 0 && shell.every((k) => !k.startsWith("peripherals.")));
+  assert.deepEqual(peripherals, [
+    "peripherals.configure",
+    "peripherals.devices",
+    "peripherals.drawer.open",
+    "peripherals.label.print",
+    "peripherals.receipt.print",
+  ]);
+  const { bridges } = readDeclarations(DESKTOP_ROOT);
+  assert.deepEqual([...shell, ...peripherals].sort(), bridges.map((b) => b.id).sort());
+  // One register function per group, each through the same admitting registerGroup.
+  assert.match(dispatch, /export function registerBridges<E>\(/);
+  assert.match(dispatch, /export function registerPeripheralsBridges<E>\(/);
+  assert.match(dispatch, /registerGroup\(SHELL_KEYS, ipc, bridges, admit, refused\);/);
+  assert.match(dispatch, /registerGroup\(PERIPHERALS_KEYS, ipc, bridges, admit, refused\);/);
+  assert.match(dispatch, /const ctx = admit\(event, key\);\s*if \(!ctx\) \{\s*refused\(key\);/);
 });
 
 test("the preload exposes only the allow-listed names, never ipcRenderer or a generic send", () => {
@@ -150,6 +184,7 @@ test("bad declarations are refused with their place", () => {
       /key must be/,
     ],
     ['defineEvent({ name: "other:x", windows: ["main"] });', /name must be/],
+    ['defineEvent({ name: "peripherals.Scan", windows: ["main"] });', /name must be/],
     [
       'defineBridge({ key: "auth.get_token", windows: ["main"], parse: noInput("x"), handle: () => 1 });',
       /declared twice/,

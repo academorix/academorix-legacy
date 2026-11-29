@@ -24,7 +24,17 @@ export const OUTPUTS = {
 };
 
 const KEY_SHAPE = /^[a-z]+(?:\.[a-z_]+)+$/;
-const EVENT_SHAPE = /^desktop:[a-z-]+$/;
+/** A shell event (`desktop:menu`) or a desk hardware event (`peripherals.scan`, ACA-2792). */
+const EVENT_SHAPE = /^(?:desktop:[a-z-]+|peripherals\.[a-z_]+)$/;
+
+/**
+ * The keys registered apart from the shell's: each group's keys (by prefix) get their own generated register function,
+ * called beside main.ts start() (desk hardware, ACA-2792: start() is not edited for it). Every other key is the shell's
+ * and is registered by `registerBridges`. The preload and the allow-list hold every key of every group.
+ */
+export const GROUPS = [
+  { prefix: "peripherals.", register: "registerPeripheralsBridges", keys: "PERIPHERALS_KEYS" },
+];
 
 /**
  * A small tokenizer for the declaration files: identifiers, string literals (with their value), punctuation; comments
@@ -312,7 +322,22 @@ function allowList({ bridges, events }) {
   ].join("\n");
 }
 
+/** The group of `id`: one of GROUPS, or null for a shell key. */
+const groupOf = (id) => GROUPS.find((g) => id.startsWith(g.prefix)) ?? null;
+
+const REGISTER_PARAMS = [
+  "  ipc: IpcPort<E>,",
+  "  bridges: readonly RegisteredBridge[],",
+  "  admit: (event: E, key: BridgeKey) => BridgeContext | null,",
+  "  refused: (key: BridgeKey) => void,",
+];
+
 function dispatch({ bridges }) {
+  const shell = bridges.filter((b) => groupOf(b.id) === null).map((b) => b.id);
+  const groups = GROUPS.map((g) => ({
+    g,
+    ids: bridges.filter((b) => groupOf(b.id) === g).map((b) => b.id),
+  }));
   return [
     HEADER(
       "the main-process dispatch.",
@@ -326,17 +351,23 @@ function dispatch({ bridges }) {
     "  handle(channel: string, listener: (event: E, input: unknown) => Promise<unknown>): void;",
     "}",
     "",
-    "/** Registers every key; throws at start-up when a bridge is missing, extra or out of step with the allow-list. */",
-    "export function registerBridges<E>(",
-    "  ipc: IpcPort<E>,",
-    "  bridges: readonly RegisteredBridge[],",
-    "  admit: (event: E, key: BridgeKey) => BridgeContext | null,",
-    "  refused: (key: BridgeKey) => void,",
+    "/** The shell's keys: registered by main.ts start() through `registerBridges`. */",
+    list("export const SHELL_KEYS: readonly BridgeKey[] = ", shell, ";"),
+    ...groups.flatMap(({ g, ids }) => [
+      "",
+      `/** The ${g.prefix}* keys: registered beside main.ts start() through \`${g.register}\`. */`,
+      list(`export const ${g.keys}: readonly BridgeKey[] = `, ids, ";"),
+    ]),
+    "",
+    "/** Registers `keys`; throws at start-up when a bridge is missing, extra or out of step with the allow-list. */",
+    "function registerGroup<E>(",
+    "  keys: readonly BridgeKey[],",
+    ...REGISTER_PARAMS,
     "): void {",
     "  const byKey = new Map(bridges.map((b) => [b.key, b]));",
-    "  const extra = bridges.filter((b) => !Object.hasOwn(BRIDGE_WINDOWS, b.key)).map((b) => b.key);",
+    "  const extra = bridges.filter((b) => !keys.some((k) => k === b.key)).map((b) => b.key);",
     '  if (extra.length) throw new Error(`not in the allow-list (run bridge:gen): ${extra.join(", ")}`);',
-    "  const register = (key: BridgeKey) => {",
+    "  for (const key of keys) {",
     "    const bridge = byKey.get(key);",
     "    if (!bridge) throw new Error(`bridge ${key} has no handler`);",
     "    if (bridge.windows.join() !== BRIDGE_WINDOWS[key].join())",
@@ -349,9 +380,24 @@ function dispatch({ bridges }) {
     "      }",
     "      return bridge.run(input, ctx);",
     "    });",
-    "  };",
-    ...bridges.map((b) => `  register(${q(b.id)});`),
+    "  }",
     "}",
+    "",
+    "/** Registers the shell's keys; throws at start-up when a bridge is missing, extra or out of step. */",
+    "export function registerBridges<E>(",
+    ...REGISTER_PARAMS,
+    "): void {",
+    "  registerGroup(SHELL_KEYS, ipc, bridges, admit, refused);",
+    "}",
+    ...groups.flatMap(({ g }) => [
+      "",
+      `/** Registers the ${g.prefix}* keys; throws at start-up when a bridge is missing, extra or out of step. */`,
+      `export function ${g.register}<E>(`,
+      ...REGISTER_PARAMS,
+      "): void {",
+      `  registerGroup(${g.keys}, ipc, bridges, admit, refused);`,
+      "}",
+    ]),
     "",
   ].join("\n");
 }

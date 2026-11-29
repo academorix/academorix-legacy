@@ -20,6 +20,11 @@ export type BridgeKey =
   | "notify.allow"
   | "notify.show"
   | "notify.state"
+  | "peripherals.configure"
+  | "peripherals.devices"
+  | "peripherals.drawer.open"
+  | "peripherals.label.print"
+  | "peripherals.receipt.print"
   | "shell.open_at_login"
   | "shell.prefs"
   | "shell.ready"
@@ -42,6 +47,11 @@ export const BRIDGE_KEYS: readonly BridgeKey[] = [
   "notify.allow",
   "notify.show",
   "notify.state",
+  "peripherals.configure",
+  "peripherals.devices",
+  "peripherals.drawer.open",
+  "peripherals.label.print",
+  "peripherals.receipt.print",
   "shell.open_at_login",
   "shell.prefs",
   "shell.ready",
@@ -65,6 +75,11 @@ export const BRIDGE_WINDOWS: Readonly<Record<BridgeKey, readonly WindowLabel[]>>
   "notify.allow": ["main"],
   "notify.show": ["main"],
   "notify.state": ["main"],
+  "peripherals.configure": ["main"],
+  "peripherals.devices": ["main"],
+  "peripherals.drawer.open": ["main"],
+  "peripherals.label.print": ["main"],
+  "peripherals.receipt.print": ["main"],
   "shell.open_at_login": ["main"],
   "shell.prefs": ["main"],
   "shell.ready": ["main"],
@@ -78,11 +93,13 @@ export type DesktopEvent =
   | "desktop:menu"
   | "desktop:navigate"
   | "desktop:palette"
-  | "desktop:welcome";
+  | "desktop:welcome"
+  | "peripherals.scan";
 
 export const DESKTOP_EVENTS: Readonly<Record<DesktopEvent, readonly WindowLabel[]>> = {
   "desktop:menu": ["main"],
   "desktop:navigate": ["main"],
   "desktop:palette": ["main"],
   "desktop:welcome": ["main"],
+  "peripherals.scan": ["main"],
 };

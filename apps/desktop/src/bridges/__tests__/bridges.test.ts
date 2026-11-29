@@ -19,8 +19,8 @@ import {
   type BridgeContext,
   type RegisteredBridge,
 } from "../bridge.kind.ts";
-import { BRIDGE_KEYS, BRIDGE_WINDOWS, DESKTOP_EVENTS } from "../generated/allow-list.constant.ts";
-import { registerBridges } from "../generated/dispatch.function.ts";
+import { BRIDGE_WINDOWS, DESKTOP_EVENTS } from "../generated/allow-list.constant.ts";
+import { registerBridges, SHELL_KEYS } from "../generated/dispatch.function.ts";
 import { launcherBridges } from "../launcher.bridge.ts";
 import { shellBridges } from "../shell.bridge.ts";
 import {
@@ -155,9 +155,9 @@ function all() {
   return { k, shell, log, models, bridges, call };
 }
 
-test("the declared bridges are exactly the allow-list, each with its windows", () => {
+test("the shell's bridges are exactly the shell's part of the allow-list, each with its windows", () => {
   const { bridges } = all();
-  assert.deepEqual(bridges.map((b) => b.key).sort(), [...BRIDGE_KEYS]);
+  assert.deepEqual(bridges.map((b) => b.key).sort(), [...SHELL_KEYS]);
   const allowed = new Map<string, readonly string[]>(Object.entries(BRIDGE_WINDOWS));
   for (const b of bridges) assert.deepEqual([...b.windows], [...(allowed.get(b.key) ?? [])], b.key);
   assert.deepEqual(Object.keys(DESKTOP_EVENTS).sort(), [
@@ -165,6 +165,7 @@ test("the declared bridges are exactly the allow-list, each with its windows", (
     "desktop:navigate",
     "desktop:palette",
     "desktop:welcome",
+    "peripherals.scan",
   ]);
   // Every key and event serves the main window only (the kiosk and schedule windows are plan R2).
   for (const windows of [...Object.values(BRIDGE_WINDOWS), ...Object.values(DESKTOP_EVENTS)])
@@ -214,7 +215,7 @@ test("the dispatch admits every call before the bridge runs, and refuses the res
   );
   assert.deepEqual(
     [...handlers.keys()].sort(),
-    BRIDGE_KEYS.map((k) => `bridge:${k}`),
+    SHELL_KEYS.map((k) => `bridge:${k}`),
   );
   const getToken = handlers.get("bridge:auth.get_token");
   assert.ok(getToken);

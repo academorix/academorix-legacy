@@ -19,6 +19,11 @@ export type DesktopBridgeKey =
   | "notify.allow"
   | "notify.show"
   | "notify.state"
+  | "peripherals.configure"
+  | "peripherals.devices"
+  | "peripherals.drawer.open"
+  | "peripherals.label.print"
+  | "peripherals.receipt.print"
   | "shell.open_at_login"
   | "shell.prefs"
   | "shell.ready"
@@ -32,4 +37,5 @@ export type DesktopEventName =
   | "desktop:menu"
   | "desktop:navigate"
   | "desktop:palette"
-  | "desktop:welcome";
+  | "desktop:welcome"
+  | "peripherals.scan";

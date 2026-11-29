@@ -11,17 +11,51 @@ export interface IpcPort<E> {
   handle(channel: string, listener: (event: E, input: unknown) => Promise<unknown>): void;
 }
 
-/** Registers every key; throws at start-up when a bridge is missing, extra or out of step with the allow-list. */
-export function registerBridges<E>(
+/** The shell's keys: registered by main.ts start() through `registerBridges`. */
+export const SHELL_KEYS: readonly BridgeKey[] = [
+  "auth.clear_token",
+  "auth.get_token",
+  "auth.set_token",
+  "auth.settle",
+  "auth.sign_out",
+  "badge.set",
+  "launcher.set_today",
+  "menu.set_state",
+  "menu.set_text",
+  "menu.set_typing",
+  "notify.allow",
+  "notify.show",
+  "notify.state",
+  "shell.open_at_login",
+  "shell.prefs",
+  "shell.ready",
+  "shell.set_open_at_login",
+  "shell.set_prefs",
+  "welcome.finish",
+  "welcome.status",
+];
+
+/** The peripherals.* keys: registered beside main.ts start() through `registerPeripheralsBridges`. */
+export const PERIPHERALS_KEYS: readonly BridgeKey[] = [
+  "peripherals.configure",
+  "peripherals.devices",
+  "peripherals.drawer.open",
+  "peripherals.label.print",
+  "peripherals.receipt.print",
+];
+
+/** Registers `keys`; throws at start-up when a bridge is missing, extra or out of step with the allow-list. */
+function registerGroup<E>(
+  keys: readonly BridgeKey[],
   ipc: IpcPort<E>,
   bridges: readonly RegisteredBridge[],
   admit: (event: E, key: BridgeKey) => BridgeContext | null,
   refused: (key: BridgeKey) => void,
 ): void {
   const byKey = new Map(bridges.map((b) => [b.key, b]));
-  const extra = bridges.filter((b) => !Object.hasOwn(BRIDGE_WINDOWS, b.key)).map((b) => b.key);
+  const extra = bridges.filter((b) => !keys.some((k) => k === b.key)).map((b) => b.key);
   if (extra.length) throw new Error(`not in the allow-list (run bridge:gen): ${extra.join(", ")}`);
-  const register = (key: BridgeKey) => {
+  for (const key of keys) {
     const bridge = byKey.get(key);
     if (!bridge) throw new Error(`bridge ${key} has no handler`);
     if (bridge.windows.join() !== BRIDGE_WINDOWS[key].join())
@@ -34,25 +68,25 @@ export function registerBridges<E>(
       }
       return bridge.run(input, ctx);
     });
-  };
-  register("auth.clear_token");
-  register("auth.get_token");
-  register("auth.set_token");
-  register("auth.settle");
-  register("auth.sign_out");
-  register("badge.set");
-  register("launcher.set_today");
-  register("menu.set_state");
-  register("menu.set_text");
-  register("menu.set_typing");
-  register("notify.allow");
-  register("notify.show");
-  register("notify.state");
-  register("shell.open_at_login");
-  register("shell.prefs");
-  register("shell.ready");
-  register("shell.set_open_at_login");
-  register("shell.set_prefs");
-  register("welcome.finish");
-  register("welcome.status");
+  }
+}
+
+/** Registers the shell's keys; throws at start-up when a bridge is missing, extra or out of step. */
+export function registerBridges<E>(
+  ipc: IpcPort<E>,
+  bridges: readonly RegisteredBridge[],
+  admit: (event: E, key: BridgeKey) => BridgeContext | null,
+  refused: (key: BridgeKey) => void,
+): void {
+  registerGroup(SHELL_KEYS, ipc, bridges, admit, refused);
+}
+
+/** Registers the peripherals.* keys; throws at start-up when a bridge is missing, extra or out of step. */
+export function registerPeripheralsBridges<E>(
+  ipc: IpcPort<E>,
+  bridges: readonly RegisteredBridge[],
+  admit: (event: E, key: BridgeKey) => BridgeContext | null,
+  refused: (key: BridgeKey) => void,
+): void {
+  registerGroup(PERIPHERALS_KEYS, ipc, bridges, admit, refused);
 }

@@ -193,7 +193,11 @@ export function guardModelFacts(value: unknown): GuardedFacts {
  * - a link or a picture (any URL, photo, avatar, image, storage key): signed URLs and photos stay
  *   in the app;
  * - a health or safeguarding word (medical, allergy, condition, medication, injury, clearance …);
- * - anything the schema can't show (a truncated type or an open map): left out, never guessed.
+ * - anything the schema can't show (a truncated type or an open map): left out, never guessed;
+ * - a cell no key names (`table.rows[][]`, a top-level list of strings): a report table's cell is
+ *   whatever its column says (an athlete's, a payer's or a coach's name), so it is left out
+ *   (`unkeyed_cell`), and a report's `groups[].label` is left out too: `groups` is not a labelled
+ *   thing, since a report grouped by athlete labels each group with the athlete's name.
  *
  * What stays: ids, enums and status words, numbers, money in minor units, dates and times, flags,
  * and the short labels the academy's staff set (a session title, a team or venue name).
@@ -210,7 +214,8 @@ export type OutputFieldRefusal =
   | "secret"
   | "media"
   | "health"
-  | "safety_line";
+  | "safety_line"
+  | "unkeyed_cell";
 
 /** The field classes of the endpoint's service: names classed special / secret, and personal. */
 export interface OutputFieldClasses {
@@ -390,7 +395,7 @@ const PERSON_CONTAINER =
  * word: `homeTeam`, `todaySession`, `scheduleSpaces`): a bare `name` or `title` on one is a label.
  */
 const LABEL_CONTAINER =
-  /^(teams?|venues?|sessions?|squads?|groups?|class(es)?|programs?|programmes?|courses?|branch(es)?|facilit(y|ies)|pitch(es)?|courts?|rooms?|locations?|sites?|spaces?|events?|fixtures?|competitions?|tournaments?|leagues?|seasons?|levels?|plans?|products?|packages?|drills?|badges?|awards?|categor(y|ies)|tags?|sports?|positions?|skills?|metrics?|divisions?|zones?|areas?|lanes?|pools?|slots?|shifts?|kits?|templates?|units?|modules?|roles?|services?|memberships?|tiers?|grades?|formations?|stages?|phases?|rounds?|ladders?|structures?|nodes?|scopes?|regions?|cit(y|ies)|countr(y|ies)|currenc(y|ies)|academ(y|ies)|clubs?|schools?|organi[sz]ations?|brands?|channels?|campaigns?|boards?|curricul(um|a)|blocks?|tracks?|resources?|equipment|apps?|forms?|discounts?|promos?|policies|policy|projects?|workflows?|reports?)$/i;
+  /^(teams?|venues?|sessions?|squads?|class(es)?|programs?|programmes?|courses?|branch(es)?|facilit(y|ies)|pitch(es)?|courts?|rooms?|locations?|sites?|spaces?|events?|fixtures?|competitions?|tournaments?|leagues?|seasons?|levels?|plans?|products?|packages?|drills?|badges?|awards?|categor(y|ies)|tags?|sports?|positions?|skills?|metrics?|divisions?|zones?|areas?|lanes?|pools?|slots?|shifts?|kits?|templates?|units?|modules?|roles?|services?|memberships?|tiers?|grades?|formations?|stages?|phases?|rounds?|ladders?|structures?|nodes?|scopes?|regions?|cit(y|ies)|countr(y|ies)|currenc(y|ies)|academ(y|ies)|clubs?|schools?|organi[sz]ations?|brands?|channels?|campaigns?|boards?|curricul(um|a)|blocks?|tracks?|resources?|equipment|apps?|forms?|discounts?|promos?|policies|policy|projects?|workflows?|reports?)$/i;
 
 /** The last word of a camelCase, snake_case or kebab-case key (`taggedAthletes` → `Athletes`). */
 function lastWord(key: string): string {
@@ -584,6 +589,12 @@ function placeUnder(
   };
 }
 
+/**
+ * A leaf no key names: a list's rows of rows (`rows[][]`) or a list at the top of the answer (`[]`).
+ * Its value is whatever the position means (a report table's first column is a person's name).
+ */
+const UNKEYED_LEAF = /(^|\[\])\[\]$/;
+
 /** `[].a`, `a`, `a.b[]`, `a[].b.c`: a dotted path of keys, rows as `[]`. */
 const FIELD_PATH = /^(?:\[\])*(?:[^.[\]]+(?:\[\])*)?(?:\.[^.[\]]+(?:\[\])*)*$/;
 
@@ -602,6 +613,7 @@ export function fieldPathRefusal(
   if (!path || !FIELD_PATH.test(path)) return "not_a_path";
   const keys = pathTokens(path).filter((t) => t !== "[]");
   if (!keys.length) return "not_a_path";
+  if (UNKEYED_LEAF.test(path)) return "unkeyed_cell";
   let parent: string | null = null;
   for (const key of keys) {
     const why = outputFieldRefusal(key, classes, placeUnder(parent, endpoint));
@@ -691,6 +703,7 @@ export function outputAllowList(
     const types = typesOf(s);
     const scalar = types.some((t) => SCALAR_TYPES.has(t)) || Array.isArray(s.enum);
     if (!scalar || !path) return;
+    if (UNKEYED_LEAF.test(path)) return drop("unkeyed_cell");
     // A text leaf under a person word (`athletes: ["Maya"]`, `winner: "Omar"`) is a name. The key
     // itself already passed with its object's place.
     const text = types.includes("string") || (Array.isArray(s.enum) && !types.length);

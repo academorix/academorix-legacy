@@ -456,6 +456,46 @@ describe("outputAllowList over an answer schema", () => {
     ).toEqual(["name"]);
   });
 
+  it("leaves out a report table's cells and a report group's label (the verify's D6)", () => {
+    const str = { type: "string" };
+    const num = { type: "number" };
+    const attendance = {
+      type: "object",
+      properties: {
+        groups: {
+          type: "array",
+          items: { type: "object", properties: { key: str, label: str } },
+        },
+        table: {
+          type: "object",
+          properties: {
+            currency: str,
+            rows: { type: "array", items: { type: "array", items: { anyOf: [str, num] } } },
+          },
+        },
+        hours: {
+          type: "array",
+          items: { type: "array", items: { type: "object", properties: { open: str } } },
+        },
+      },
+    };
+    const { fields, dropped } = outputAllowList(attendance, undefined, "attendanceAnalytics");
+    expect(fields).toEqual(["groups[].key", "hours[][].open", "table.currency"]);
+    expect(dropped).toEqual({ person_name: 1, unkeyed_cell: 2 });
+    expect(outputAllowList({ type: "array", items: str }).fields).toEqual([]);
+    const refused: [path: string, why: string][] = [
+      ["groups[].label", "person_name"],
+      ["groups[].name", "person_name"],
+      ["table.rows[][]", "unkeyed_cell"],
+      ["data.attendance.table.rows[][]", "unkeyed_cell"],
+    ];
+    for (const [path, why] of refused)
+      expect(fieldPathRefusal(path, NONE, "runReport"), path).toBe(why);
+    for (const path of ["groups[].key", "hours[][].open", "tags[]"])
+      expect(fieldPathRefusal(path, NONE, "runReport"), path).toBeNull();
+    expect(isLabelContainerKey("groups")).toBe(false);
+  });
+
   it("leaves out what the schema can't show: a truncated type or an open map", () => {
     const { fields, dropped } = outputAllowList({
       type: "object",

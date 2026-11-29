@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 505,
   "exposedWritesIdempotent": 855,
   "withRisk": 1139,
-  "withResource": 346,
+  "withResource": 357,
   "withApp": 20,
   "live": 241,
   "sensitive": 121,
@@ -113209,8 +113209,13 @@
    "audit": [
     "workforce_template.applied"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceRotaTemplates",
+   "invalidates": [
+    "workforceShifts",
+    "workforcePlan",
+    "workforceInsight",
+    "workforceBoard"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -113464,8 +113469,10 @@
    "audit": [
     "workforce_template.archived"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceRotaTemplates",
+   "invalidates": [
+    "workforceRotaTemplates"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -113613,8 +113620,13 @@
    "audit": [
     "workforce_shift.assigned"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceShifts",
+   "invalidates": [
+    "workforceShifts",
+    "workforcePlan",
+    "workforceInsight",
+    "workforceBoard"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -113713,8 +113725,15 @@
    "audit": [
     "workforce_shift.cancelled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceShifts",
+   "invalidates": [
+    "workforceShifts",
+    "workforcePlan",
+    "workforceInsight",
+    "workforceBoard",
+    "workforceTasks",
+    "workforceChecklists"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -114065,8 +114084,13 @@
    "audit": [
     "workforce_shift.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceShifts",
+   "invalidates": [
+    "workforceShifts",
+    "workforcePlan",
+    "workforceInsight",
+    "workforceBoard"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -114226,8 +114250,10 @@
    "audit": [
     "workforce_template.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceRotaTemplates",
+   "invalidates": [
+    "workforceRotaTemplates"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -114814,7 +114840,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "workforceShifts",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -115056,7 +115082,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "workforceRotaTemplates",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -115194,7 +115220,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "workforcePlan",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -115244,8 +115270,13 @@
    "audit": [
     "workforce_rota.published"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceShifts",
+   "invalidates": [
+    "workforceShifts",
+    "workforcePlan",
+    "workforceInsight",
+    "workforceBoard"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -115846,8 +115877,10 @@
    "audit": [
     "workforce_template.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceRotaTemplates",
+   "invalidates": [
+    "workforceRotaTemplates"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

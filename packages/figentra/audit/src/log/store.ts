@@ -9,7 +9,7 @@ import {
   type ChainHead,
   type ChainVerification,
   type VerifyOptions,
-} from "./chain";
+} from "../integrity/chain";
 import type { AuditDraft, AuditEvent } from "./event";
 import { queryAudit, type AuditPage, type AuditQuery } from "./query";
 

@@ -7,8 +7,8 @@
  * The server redacts before a view leaves it; the console only renders what it
  * was sent and asks for a revealed copy (which is itself audited) on demand.
  */
-import type { AuditEvent } from "./event";
-import { AUDIT_ACTIONS } from "./actions";
+import type { AuditEvent } from "../log/event";
+import { AUDIT_ACTIONS } from "../log/actions";
 import {
   classifyField,
   classRank,
@@ -16,7 +16,7 @@ import {
   type FieldClass,
   type FieldClassification,
 } from "./classification";
-import type { AuditValue, FieldChange } from "./diff";
+import type { AuditValue, FieldChange } from "../integrity/diff";
 
 /** Permission keys (checked by IAM; the audit package only names them). */
 export const AUDIT_PERMISSIONS = {

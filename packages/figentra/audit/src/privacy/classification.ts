@@ -9,7 +9,7 @@
  * A target type can force a floor (every field of a medical card is `special`);
  * field-name rules then raise individual fields. The highest class wins.
  */
-import type { AuditTargetType } from "./actions";
+import type { AuditTargetType } from "../log/actions";
 
 export type FieldClass = "public" | "internal" | "pii" | "special";
 

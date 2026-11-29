@@ -5,7 +5,7 @@
  */
 import { AUDIT_ACTIONS, type AuditAction, type AuditModule, type AuditTargetType } from "./actions";
 import type { AuditEvent } from "./event";
-import type { AuditIso as Iso } from "./primitives";
+import type { AuditIso as Iso } from "../core/primitives";
 import type { RetentionClass } from "./retention";
 
 export interface AuditQuery {

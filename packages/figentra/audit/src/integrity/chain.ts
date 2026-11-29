@@ -3,10 +3,10 @@
  * header including `contentDigest`. Changing, inserting, deleting or reordering
  * any event breaks every hash after it; `verifyChain()` names the first break.
  */
-import { AUDIT_ACTIONS } from "./actions";
+import { AUDIT_ACTIONS } from "../log/actions";
 import { toAuditValue } from "./diff";
-import { AUDIT_ID_PREFIX, type AuditDraft, type AuditEvent } from "./event";
-import { retainUntil } from "./retention";
+import { AUDIT_ID_PREFIX, type AuditDraft, type AuditEvent } from "../log/event";
+import { retainUntil } from "../log/retention";
 import { sha256Hex } from "./sha256";
 
 export const GENESIS_HASH = "0".repeat(64);

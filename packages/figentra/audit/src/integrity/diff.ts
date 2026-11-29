@@ -3,13 +3,13 @@
  * arrays compare as whole values (a reordered roster is one change, not n).
  * Only changed paths are kept, each with its field class.
  */
-import type { AuditTargetType } from "./actions";
+import type { AuditTargetType } from "../log/actions";
 import {
   classifyField,
   DEFAULT_CLASSIFICATION,
   type FieldClass,
   type FieldClassification,
-} from "./classification";
+} from "../privacy/classification";
 
 export type AuditValue =
   | string

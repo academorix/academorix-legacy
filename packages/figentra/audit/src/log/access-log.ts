@@ -6,7 +6,7 @@
  */
 import type { AuditTargetType } from "./actions";
 import type { AuditEvent } from "./event";
-import type { AuditId as Id, AuditIso, AuditRole } from "./primitives";
+import type { AuditId as Id, AuditIso, AuditRole } from "../core/primitives";
 
 /** The record kinds an access-log line names (the product's access-log resources). */
 export type AuditAccessResource =

@@ -471,7 +471,7 @@ export function findingsFor({
       "warn",
       `services/${p.service}/field-classes.ts`,
       `${p.service}: ${p.message}.`,
-      "Keep the side file to the literal shape in packages/figentra/audit/src/field-classes.ts.",
+      "Keep the side file to the literal shape in packages/figentra/audit/src/privacy/field-classes.ts.",
     );
 
   for (const [key, s] of Object.entries(doc.services)) {

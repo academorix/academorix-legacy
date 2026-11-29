@@ -1,9 +1,9 @@
-export * from "./actions";
-export * from "./access-log";
-export * from "./chain";
-export * from "./classification";
-export * from "./diff";
-export * from "./event";
+export * from "./log/actions";
+export * from "./log/access-log";
+export * from "./integrity/chain";
+export * from "./privacy/classification";
+export * from "./integrity/diff";
+export * from "./log/event";
 // `FieldClass` is already the audit log's four-class type (classification.ts), so the data
 // class of an entity field (F7) is exported as `DataFieldClass`.
 export {
@@ -14,10 +14,10 @@ export {
   type EntityFieldClasses,
   type FieldClass as DataFieldClass,
   type FieldClassTable,
-} from "./field-classes";
-export * from "./primitives";
-export * from "./query";
-export * from "./redaction";
-export * from "./retention";
-export * from "./sha256";
-export * from "./store";
+} from "./privacy/field-classes";
+export * from "./core/primitives";
+export * from "./log/query";
+export * from "./privacy/redaction";
+export * from "./log/retention";
+export * from "./integrity/sha256";
+export * from "./log/store";

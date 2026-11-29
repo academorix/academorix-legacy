@@ -392,6 +392,7 @@ const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
+const AiApprove = named(() => import("@/routes/ai-approve"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
@@ -939,6 +940,11 @@ export const routes: RouteObject[] = [
       {
         path: "oauth/authorize",
         element: fullPage("auth.oauth.docTitle", <OAuthAuthorize />),
+      },
+      // An email approval link: the change the assistant proposed and its one button (ACA-2724).
+      {
+        path: "ai/approve",
+        element: fullPage("auth.aiApprove.docTitle", <AiApprove />),
       },
       // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
       {

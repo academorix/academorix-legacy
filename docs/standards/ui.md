@@ -2952,6 +2952,34 @@ host's; they follow this file inside the frame. No board: each card is a composi
   tool without a card), the muted "This answer has no card. The assistant shows it as text."; an empty list, the
   table's own empty state "Nothing to show.".
 
+### Approval controls in chat apps and the email approval page (ACA-2724)
+
+Every write the assistant proposes in a chat app ends with three controls, Approve, Change and Cancel, under the
+server-built preview (the `ApprovalCard`'s title, lines and amount; never the model's words). The forms come from one
+place (`services/insights/assistant/approvals/render.ts`) inside the channel kit's limits, so the preview is what goes out.
+No board of its own: the chat forms are the channel previews' forms (below), and the email page is the `ApprovalCard`
+inside the auth frame, as the OAuth consent screen above.
+
+- **MUST** WhatsApp: the preview as the body of one interactive message with three reply buttons; Telegram: the preview
+  with an inline keyboard, Approve alone on the first row, Change and Cancel under it; Apple Messages: the preview as text,
+  then a list picker of the three; email: the preview and three links, one per control. Labels are the fifteen-language
+  words of `approvals/words.ts`, never longer than a WhatsApp button (20 characters).
+- **MUST** Typed text never approves. A typed "yes" while a preview waits gets the fixed line "Typing doesn't approve
+  anything…"; an expired, used or someone else's button gets the one fixed line "This button has expired or was already
+  used…", whatever the reason. Neither carries anything from the preview.
+- **MUST** A preview whose words carry a contact detail or a special-category term never goes to a chat app: the person
+  gets "Approve this change in the Academorix app" instead.
+- **MUST** The email page (`/ai/approve`, `apps/console/src/routes/ai-approve.tsx`) is one card in the auth frame: the
+  shield, "Approval needed", the preview's title as the heading (`dir="auto"`), the line "Academorix AI prepared this change
+  from your request", the lines, the amount (money formatter), "Nothing happens until you approve" with the expiry, the
+  signed-in account, then the link's one button (Approve primary; "Change it" or "Cancel the request" secondary) and "Use
+  another account" (ghost). Opening the link changes nothing; only the press does.
+- **MUST** A link that can't be used (expired, used, edited, another member's, or switched off) is the `StatePage` with the
+  `error` drawing and the server's fixed words; after the press, the `StatePage` with the `security` drawing says what
+  happened in the server's words and "You can close this page". The page never offers a second press.
+- A family member signs in the normal way and keeps their session for this page (no console role needed); the server
+  decides whose link it is.
+
 ### Channel previews (ACA-2731)
 
 How an Assistant answer reads in a chat app that can't draw the panel's blocks. One kit makes every channel form
@@ -4367,6 +4395,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 29 Nov 2026 | Cards inside outside assistants (MCP Apps): four Stackra-parts cards (KPIs, table, chart, approval preview without controls), the console's look, light + dark + RTL from the host, a strict CSP, only the tool's own result (5e, ACA-2727) |
 | 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
 | 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
+| 29 Nov 2026 | Approval controls in chat apps and the email approval page: Approve, Change and Cancel per channel form, fixed lines for typed text and refused buttons, a held preview approves in the app, and `/ai/approve` as the `ApprovalCard` in the auth frame with the link's one button (5e, ACA-2724) |
 | 29 Nov 2026 | Help Centre Assistant: one place in the search dialog ("Ask the Assistant, help pages only" with the typed words), the answer view with its cited pages and source numbers, no answer without a cited page, no entry point while off, no vote buttons (section 2, ACA-2732) |
 | 29 Nov 2026 | Channel previews: one kit for the plain channel form of every answer part (WhatsApp buttons and lists, Telegram keyboard, Apple list picker, the email kit), first names only, provider limits; the Settings > AI preview on the stage with no controls (5e, ACA-2731) |
 | 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |

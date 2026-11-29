@@ -5,7 +5,10 @@ export const roleless = (path: string) =>
   path.startsWith("/onboarding/") ||
   // The OAuth consent screen (ACA-2714): a family member connects their own assistant with no
   // console role; the server decides what they may allow.
-  path === "/oauth/authorize";
+  path === "/oauth/authorize" ||
+  // An email approval link (ACA-2724): a family member approves a change the assistant proposed
+  // to them with no console role; the server decides whose link it is.
+  path === "/ai/approve";
 
 /** The gate's view of the session. A signed-in person is never "signed_out" because of a missing role. */
 export function sessionStatus(i: {

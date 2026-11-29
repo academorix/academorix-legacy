@@ -5131,5 +5131,76 @@
     "resource": "documents",
     "invalidates": ["documents"],
     "idempotent": true
+  },
+  "wearables.footbarStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/footbar/status/:athleteId",
+    "resource": "wearables"
+  },
+  "wearables.wearableSessions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/sessions",
+    "resource": "wearables"
+  },
+  "wearables.wearableSession": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/sessions/:id",
+    "resource": "wearables"
+  },
+  "development.wearableSuggestions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/development/wearable-suggestions",
+    "resource": "wearables"
+  },
+  "wearables.footbarIntegration": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/wearables/footbar-integration",
+    "resource": "wearables"
+  },
+  "wearables.connectFootbar": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/footbar/connect",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "wearables.confirmFootbarConnect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/footbar/confirm",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "wearables.disconnectFootbar": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/footbar/disconnect",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
+  },
+  "wearables.fetchEpts": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/wearables/epts/fetch",
+    "resource": "wearables",
+    "invalidates": ["wearables"],
+    "idempotent": true
   }
 }

@@ -5280,6 +5280,82 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  wearables: {
+    /** `GET /development/wearable-suggestions` (development.wearableSuggestions) */
+    attributeSuggestions: {
+      resource: "wearables",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "status", "suggestionId"],
+      key: ["wearables", "suggestions"],
+    },
+    /** `POST /wearables/footbar/confirm` (wearables.confirmFootbarConnect) */
+    confirmFootbarConnect: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `POST /wearables/footbar/connect` (wearables.connectFootbar) */
+    connectFootbar: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "consent", "shownTextVersion"],
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `POST /wearables/footbar/disconnect` (wearables.disconnectFootbar) */
+    disconnectFootbar: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "keepImported"],
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `POST /wearables/epts/fetch` (wearables.fetchEpts) */
+    fetchEpts: {
+      resource: "wearables",
+      op: "action",
+      method: "POST",
+      params: ["confirmationToken", "wearableSessionId"],
+      invalidates: ["wearables"],
+      idempotent: true,
+    },
+    /** `GET /wearables/footbar-integration` (wearables.footbarIntegration) */
+    footbarIntegration: {
+      resource: "wearables",
+      op: "list",
+      method: "GET",
+      key: ["wearables", "integration"],
+    },
+    /** `GET /wearables/footbar/status/:athleteId` (wearables.footbarStatus) */
+    footbarStatus: {
+      resource: "wearables",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["wearables", "status"],
+    },
+    /** `GET /wearables/sessions/:id` (wearables.wearableSession) */
+    wearableSession: {
+      resource: "wearables",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["wearables", "session"],
+    },
+    /** `GET /wearables/sessions` (wearables.wearableSessions) */
+    wearableSessions: {
+      resource: "wearables",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "from", "teamId", "to"],
+      key: ["wearables", "sessions"],
+    },
+  },
   webhooks: {
     /** `GET /webhooks/catalog` (webhooks.catalog) */
     webhookCatalog: {
@@ -6354,6 +6430,13 @@ export const endpointKeys = {
   walletPasses: {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
   },
+  wearables: {
+    attributeSuggestions: (params: object = {}) => endpointKey(endpointSpecs.wearables.attributeSuggestions, params),
+    footbarIntegration: () => endpointKey(endpointSpecs.wearables.footbarIntegration),
+    footbarStatus: (athleteId: unknown) => endpointKey(endpointSpecs.wearables.footbarStatus, { athleteId }),
+    wearableSession: (id: unknown) => endpointKey(endpointSpecs.wearables.wearableSession, { id }),
+    wearableSessions: (params: object = {}) => endpointKey(endpointSpecs.wearables.wearableSessions, params),
+  },
   webhooks: {
     webhookCatalog: () => endpointKey(endpointSpecs.webhooks.webhookCatalog),
     webhookDeliveries: (params: object = {}) => endpointKey(endpointSpecs.webhooks.webhookDeliveries, params),
@@ -6458,6 +6541,7 @@ export const resourceRoots = {
   trials: ["trials"],
   verification: ["verification"],
   walletPasses: ["walletPasses"],
+  wearables: ["wearables"],
   webhooks: ["webhooks"],
   websiteActivity: ["websiteActivity"],
   websiteCatalogue: ["websiteCatalogue"],

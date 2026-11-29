@@ -45,6 +45,7 @@ export * from "./tenancy";
 export * from "./trials";
 export * from "./verification";
 export * from "./wallet-passes";
+export * from "./wearables";
 export * from "./webhooks";
 export * from "./website";
 export * from "./website-content";

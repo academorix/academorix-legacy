@@ -3186,6 +3186,46 @@
           ]
         }
       }
+    },
+    "wearables": {
+      "resources": ["wearables"],
+      "endpoints": {
+        "wearables.footbarStatus": {
+          "hooks": [
+            { "name": "useFootbarStatus", "nullable": true, "key": ["wearables", "status"] }
+          ]
+        },
+        "wearables.wearableSessions": {
+          "hooks": [
+            { "name": "useWearableSessions", "gate": true, "key": ["wearables", "sessions"] }
+          ]
+        },
+        "wearables.wearableSession": {
+          "hooks": [
+            { "name": "useWearableSession", "nullable": true, "key": ["wearables", "session"] }
+          ]
+        },
+        "development.wearableSuggestions": {
+          "hooks": [
+            {
+              "name": "useAttributeSuggestions",
+              "call": "attributeSuggestions",
+              "key": ["wearables", "suggestions"]
+            }
+          ]
+        },
+        "wearables.footbarIntegration": {
+          "hooks": [
+            { "name": "useFootbarIntegration", "gate": "opts", "key": ["wearables", "integration"] }
+          ]
+        },
+        "wearables.connectFootbar": { "hooks": [{ "name": "useConnectFootbarMutation" }] },
+        "wearables.confirmFootbarConnect": {
+          "hooks": [{ "name": "useConfirmFootbarConnectMutation" }]
+        },
+        "wearables.disconnectFootbar": { "hooks": [{ "name": "useDisconnectFootbarMutation" }] },
+        "wearables.fetchEpts": { "hooks": [{ "name": "useFetchEptsMutation" }] }
+      }
     }
   }
 }

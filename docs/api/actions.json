@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 623,
+  "withResource": 632,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -28618,7 +28618,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "wearables",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -106205,8 +106205,10 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "wearables",
+   "invalidates": [
+    "wearables"
+   ],
    "app": "wearables",
    "live": false,
    "sensitive": false,
@@ -106255,8 +106257,10 @@
    "audit": [
     "wearable_connection.consented"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "wearables",
+   "invalidates": [
+    "wearables"
+   ],
    "app": "wearables",
    "live": false,
    "sensitive": false,
@@ -106350,8 +106354,10 @@
    "audit": [
     "wearable_connection.disconnected"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "wearables",
+   "invalidates": [
+    "wearables"
+   ],
    "app": "wearables",
    "live": false,
    "sensitive": false,
@@ -106490,8 +106496,10 @@
    "audit": [
     "epts_request.confirmed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "wearables",
+   "invalidates": [
+    "wearables"
+   ],
    "app": "wearables",
    "live": false,
    "sensitive": false,
@@ -106580,7 +106588,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "wearables",
    "invalidates": [],
    "app": "wearables",
    "live": false,
@@ -106628,7 +106636,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "wearables",
    "invalidates": [],
    "app": "wearables",
    "live": false,
@@ -107035,7 +107043,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "wearables",
    "invalidates": [],
    "app": "wearables",
    "live": false,
@@ -107082,7 +107090,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "wearables",
    "invalidates": [],
    "app": "wearables",
    "live": false,

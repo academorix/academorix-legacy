@@ -5,54 +5,54 @@ import { newIdempotencyKey } from "../idempotency";
 import type { WearableSessionQuery, WearablesClient } from "../wearables";
 import { useApi } from "./api-context";
 
+import { endpointKeys } from "../generated/query-keys";
+
 /*
  * Wearables (Footbar) hooks. Every key sits under "wearables". An approved
  * suggestion doesn't write the rating — it pre-fills the coach's assessment form
  * (`approvedSuggestionValues`) — but deciding refreshes "athlete"/"admin" reads too.
+ *
+ * Generated (ACA-183): 5 reads and 4 writes come from `generated/hooks/wearables.ts`
+ * (`pnpm gen:hooks`; resource "wearables" in services/endpoints.json, the "wearables" domain of
+ * hooks.config.json). Each read is keyed ["wearables", <name>, params]; a write refreshes
+ * "wearables". This file keeps the names and arguments screens import.
+ *
+ * Stays here, with its reason:
+ *   - `useTeamLoad`, `useEventLoad`: each combines two endpoints (the load and the team or event
+ *     it belongs to), which one generated read cannot call.
+ *   - `useEptsTimeline`: polls at the interval Footbar asked for (`retryAfterS`) while it prepares
+ *     the timeline, decided from the answer.
+ *   - `useDecideSuggestion`: its endpoint is the development domain's personal-best decision
+ *     (`development.decidePbSuggestion`), which the registry holds once, under "development".
+ *   - `useQuoteEpts`: a fresh cost quote each time the confirmation opens, taken on a press.
  */
 
 export const wearableKeys = {
-  status: (athleteId: string) => ["wearables", "status", athleteId] as const,
-  sessions: (q: WearableSessionQuery) => ["wearables", "sessions", q] as const,
-  session: (id: string) => ["wearables", "session", id] as const,
+  status: (athleteId: string) => endpointKeys.wearables.footbarStatus(athleteId),
+  sessions: (q: WearableSessionQuery) => endpointKeys.wearables.wearableSessions(q),
+  session: (id: string) => endpointKeys.wearables.wearableSession(id),
   teamLoad: (teamId: string, weeks: number) => ["wearables", "teamLoad", teamId, weeks] as const,
   eventLoad: (eventId: string) => ["wearables", "eventLoad", eventId] as const,
   suggestions: (q?: { status?: SuggestionStatus; athleteId?: string }) =>
-    ["wearables", "suggestions", q ?? {}] as const,
+    endpointKeys.wearables.attributeSuggestions(q ?? {}),
   epts: (sessionId: string) => ["wearables", "epts", sessionId] as const,
-  integration: ["wearables", "integration"] as const,
+  integration: endpointKeys.wearables.footbarIntegration(),
 };
+
+export {
+  useAttributeSuggestions,
+  useConfirmFootbarConnectMutation as useConfirmFootbarConnect,
+  useConnectFootbarMutation as useConnectFootbar,
+  useDisconnectFootbarMutation as useDisconnectFootbar,
+  useFetchEptsMutation as useFetchEpts,
+  useFootbarIntegration,
+  useFootbarStatus,
+  useWearableSession,
+  useWearableSessions,
+} from "../generated/hooks/wearables";
 
 const refresh = (qc: QueryClient, ...roots: string[]) =>
   Promise.all(["wearables", ...roots].map((r) => qc.invalidateQueries({ queryKey: [r] })));
-
-// --- reads ---------------------------------------------------------------------------
-export const useFootbarStatus = (athleteId: Id<"athlete"> | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: wearableKeys.status(athleteId ?? ""),
-    queryFn: () => api.footbarStatus(athleteId!),
-    enabled: !!athleteId,
-  });
-};
-
-export const useWearableSessions = (q: WearableSessionQuery, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: wearableKeys.sessions(q),
-    queryFn: () => api.wearableSessions(q),
-    enabled,
-  });
-};
-
-export const useWearableSession = (id: Id<"wearableSession"> | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: wearableKeys.session(id ?? ""),
-    queryFn: () => api.wearableSession(id!),
-    enabled: !!id,
-  });
-};
 
 export const useTeamLoad = (teamId: Id<"team"> | undefined, weeks = 6) => {
   const api = useApi();
@@ -72,17 +72,6 @@ export const useEventLoad = (eventId: Id<"event"> | undefined) => {
   });
 };
 
-export const useAttributeSuggestions = (q?: {
-  status?: SuggestionStatus;
-  athleteId?: Id<"athlete">;
-}) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: wearableKeys.suggestions(q),
-    queryFn: () => api.attributeSuggestions(q),
-  });
-};
-
 /** Polls while Footbar prepares the timeline (it answered 503 + Retry-After). */
 export const useEptsTimeline = (sessionId: Id<"wearableSession"> | undefined) => {
   const api = useApi();
@@ -94,15 +83,6 @@ export const useEptsTimeline = (sessionId: Id<"wearableSession"> | undefined) =>
       const d = q.state.data;
       return d?.status === "preparing" ? Math.max(1, d.retryAfterS ?? 3) * 1000 : false;
     },
-  });
-};
-
-export const useFootbarIntegration = (opts: { enabled?: boolean } = {}) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: wearableKeys.integration,
-    queryFn: () => api.footbarIntegration(),
-    enabled: opts.enabled ?? true,
   });
 };
 
@@ -130,12 +110,7 @@ function useWearableWrite<
   });
 }
 
-/** Records consent and returns the Footbar authorize URL (open it, or confirm directly when `sandbox`). */
-export const useConnectFootbar = () => useWearableWrite("connectFootbar");
-export const useConfirmFootbarConnect = () => useWearableWrite("confirmFootbarConnect");
-export const useDisconnectFootbar = () => useWearableWrite("disconnectFootbar");
 export const useDecideSuggestion = () => useWearableWrite("decideSuggestion", ["athlete", "admin"]);
-export const useFetchEpts = () => useWearableWrite("fetchEpts");
 
 /** A fresh cost quote each time the confirmation opens (not cached). */
 export const useQuoteEpts = () => {

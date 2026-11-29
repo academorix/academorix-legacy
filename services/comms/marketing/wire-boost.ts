@@ -1,10 +1,14 @@
 import type {
   AudienceFilters,
   BoostArea,
+  BoostMetaReview,
   BoostPauseReason,
+  BoostPromote,
+  BoostShownStatus,
   BoostState,
   MarketingChannel,
   MarketingContent,
+  SiteImagePeople,
 } from "@academorix/domain";
 
 /*
@@ -52,6 +56,10 @@ export interface MetaAdsWire {
 }
 
 export interface BoostMetaWire {
+  /** What the advert promotes; null on a boost made before the flow asked. */
+  promote: BoostPromote | null;
+  /** The advert's picture (a key of the academy's media), or null. */
+  imageKey: string | null;
   headline: string;
   primaryText: string;
   link: string;
@@ -63,12 +71,17 @@ export interface BoostMetaWire {
   maxSpendMinor: number;
 }
 
+/** Meta's figures for an advert, exactly as Meta reports them (nothing worked out by Academorix). */
 export interface BoostResultsWire {
   /** Integer minor units of the ad account's currency. */
   spendMinor: number;
   currency: string;
   impressions: number;
   clicks: number;
+  /** The people Meta says saw the advert. */
+  reach: number;
+  /** The leads Meta reports for the advert; null while Meta reports none ("No figures yet"). */
+  signUps: number | null;
   updatedAt: string | null;
 }
 
@@ -76,6 +89,12 @@ export interface BoostSummaryWire {
   id: string;
   name: string;
   state: BoostState;
+  /** How the console shows it: one word with an icon (domain `boostShownStatus`). */
+  shownStatus: BoostShownStatus;
+  /** Meta's review of the advert; null until Meta says (or no advert). */
+  metaReview: BoostMetaReview | null;
+  /** What the advert promotes; null for own channels only or an older boost. */
+  promote: BoostPromote | null;
   startsAt: string;
   endsAt: string;
   onMeta: boolean;
@@ -101,9 +120,39 @@ export interface BoostDetailWire extends BoostSummaryWire {
   launchedAt: string | null;
   pausedAt: string | null;
   endedAt: string | null;
+  /** The advert's picture and its photo-consent check now, or null without one. */
+  picture: BoostPictureWire | null;
   /** The server's answers for this caller and this boost. */
   canManage: boolean;
   canApprove: boolean;
+}
+
+/** One athlete tagged in an advert's picture and whether their photo consent covers advertising. */
+export interface BoostPictureAthleteWire {
+  /** `ath_…` */
+  id: string;
+  /** The athlete's name, for the academy's staff (never on a public page, never sent to Meta). */
+  name: string;
+  covered: boolean;
+}
+
+/**
+ * A picture of the academy's media as Boost's picture step shows it: who is in it, the check (`ok`:
+ * every tagged athlete is covered; a picture of nobody or staff passes) and a five-minute thumbnail
+ * link (null when the derived copy isn't ready).
+ */
+export interface BoostPictureWire {
+  key: string;
+  people: SiteImagePeople;
+  ok: boolean;
+  athletes: BoostPictureAthleteWire[];
+  url: string | null;
+  /** True when the picture was removed from the media (a draft that used it must pick another). */
+  gone: boolean;
+}
+
+export interface BoostPicturesWire {
+  items: BoostPictureWire[];
 }
 
 export interface BoostListWire {

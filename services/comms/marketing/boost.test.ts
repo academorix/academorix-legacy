@@ -5,6 +5,7 @@ import { config, marketing, people, tenancy } from "~encore/clients";
 
 import { buildTestWorld, letters, type TestWorld } from "../../academy/people/testing";
 import { gateTestOperator, idem, outcomeOf } from "../../lib/testing";
+import { onBoostAthleteUpdated, onBoostConsentChanged } from "./boost-consent";
 import { stopSpending, syncTenantBoosts } from "./boost-core";
 import { setMetaAdsFetchForTests } from "./meta-ads-config";
 import { handleMetaCallback, loadMetaConnection } from "./meta-ads-core";
@@ -36,6 +37,10 @@ import { tid } from "./tenant-sql";
  *   failures      Meta refusing a step leaves the boost failed and deletes what was made; a revoked
  *                 token fails the launch and asks for a reconnect
  *   tenants       another academy can't read, approve or pause a boost
+ *   picture       an advert's picture is a picture of the academy's media; sending, approving, the
+ *                 launch and running again refuse while one tagged athlete's photo consent doesn't
+ *                 cover advertising; a consent taken back pauses the running advert at once
+ *   results       reach and the leads Meta reports are stored exactly; Meta's review shows as a word
  */
 
 let A: TestWorld;
@@ -72,6 +77,10 @@ interface MetaIn {
   dailyBudgetMinor: number;
   /** Sent by a client that tries to pick the currency: the server ignores it. */
   currency?: string;
+  /** A picture of the academy's media (b1). */
+  imageKey?: string;
+  /** What the advert promotes (b1). */
+  promote?: string;
 }
 
 interface InputOver {
@@ -767,5 +776,370 @@ describe("disconnect", () => {
     expect(after).toMatchObject({ state: "failed", campaignId: null });
     const c = await connectionOf(A);
     expect(c).toMatchObject({ status: "disconnected", tokenBlob: null });
+  });
+});
+
+describe("the advert's picture and photo consent (b1)", () => {
+  const pg = (xs: readonly string[]) => `{${xs.join(",")}}`;
+  const athlete = () => newPublicId("athlete");
+
+  /** A ready picture of an academy's media tagging `athletes` (bytes are not needed to check it). */
+  async function addPicture(
+    w: TestWorld,
+    who: "none" | "staff" | "athletes",
+    athletes: string[],
+  ): Promise<string> {
+    const key = `img_${letters(10)}${letters(6)}`;
+    await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO site_images (tenant_id, key, file_id, people, athletes, width, height,
+           created_by, created_at)
+         VALUES (?::uuid, ?, ?, ?, ?::text[], 1600, 1067, ?::uuid, now())`,
+        [
+          tid(em),
+          key,
+          newPublicId("file"),
+          who,
+          pg(athletes),
+          fromPublicId("user", newPublicId("user")),
+        ],
+      ),
+    );
+    return key;
+  }
+
+  /** The kept consent answer for an athlete, stamped now (what a fresh read or a withdrawal stores). */
+  async function setCovered(w: TestWorld, athleteId: string, allowed: boolean): Promise<void> {
+    await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO site_image_consents (tenant_id, athlete_id, allowed, checked_at)
+         VALUES (?::uuid, ?, ?, now())
+         ON CONFLICT (tenant_id, athlete_id) DO UPDATE SET allowed = EXCLUDED.allowed,
+           checked_at = EXCLUDED.checked_at`,
+        [tid(em), athleteId, allowed],
+      ),
+    );
+  }
+
+  const withPicture = (imageKey: string): InputOver => ({
+    meta: { ...baseMeta(), imageKey, promote: "open_day" },
+  });
+
+  /** Put a picture on a boost that already runs (as if it had launched with it). */
+  async function givePicture(boostId: string, key: string): Promise<void> {
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `UPDATE boosts SET meta = jsonb_set(meta, '{imageKey}', to_jsonb(?::text))
+          WHERE tenant_id = ?::uuid AND id = ?::uuid`,
+        [key, tid(em), fromPublicId("boost", boostId)],
+      ),
+    );
+  }
+
+  beforeAll(async () => {
+    await connectMeta(A);
+    await setFlag(A.tenantId, "marketing.boost", true);
+    await setFlag(A.tenantId, "marketing.metaAds", true);
+  });
+
+  it("a draft takes a picture of its own academy's media only, and says what it promotes", async () => {
+    const mine = await addPicture(A, "none", []);
+    const d = await marketing.createBoost(input(withPicture(mine)), { authData: A.owner });
+    expect(d.meta).toMatchObject({ imageKey: mine, promote: "open_day" });
+    expect(d.promote).toBe("open_day");
+    expect(d.picture).toMatchObject({ key: mine, people: "none", ok: true, gone: false });
+    const theirs = await addPicture(B, "none", []);
+    expect(
+      await outcomeOf(marketing.createBoost(input(withPicture(theirs)), { authData: A.owner })),
+    ).toBe("marketing_boost_picture_missing");
+    expect(
+      await outcomeOf(
+        marketing.createBoost(input(withPicture("stf_0000000001")), { authData: A.owner }),
+      ),
+    ).toBe("marketing_boost_invalid_input");
+  });
+
+  it("sending and approving refuse while one tagged athlete isn't covered; nothing reaches Meta", async () => {
+    const maya = athlete();
+    const hana = athlete();
+    await setCovered(A, maya, true);
+    await setCovered(A, hana, false);
+    const key = await addPicture(A, "athletes", [maya, hana]);
+    const d = await marketing.createBoost(input(withPicture(key)), { authData: A.owner });
+    expect(d.picture?.ok).toBe(false);
+    expect(d.picture?.athletes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: maya, covered: true }),
+        expect.objectContaining({ id: hana, covered: false }),
+      ]),
+    );
+    expect(
+      await outcomeOf(
+        marketing.submitBoost(
+          { idempotencyKey: idem(), boostId: d.id, version: d.version },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("marketing_boost_picture_consent");
+    await setCovered(A, hana, true);
+    const sent = await marketing.submitBoost(
+      { idempotencyKey: idem(), boostId: d.id, version: d.version },
+      { authData: A.owner },
+    );
+    expect(sent.state).toBe("submitted");
+    // Taken back before the approval: the approval refuses and Meta is never asked.
+    await setCovered(A, hana, false);
+    const before = madeOnMeta("campaign").length;
+    expect(
+      await outcomeOf(
+        marketing.approveBoost(
+          { idempotencyKey: idem(), boostId: sent.id, version: sent.version },
+          { authData: A.admin },
+        ),
+      ),
+    ).toBe("marketing_boost_picture_consent");
+    expect(madeOnMeta("campaign")).toHaveLength(before);
+    const still = await marketing.boost({ boostId: sent.id }, { authData: A.owner });
+    expect(still.state).toBe("submitted");
+  });
+
+  it("an untagged picture of athletes never goes in an advert", async () => {
+    const key = await addPicture(A, "athletes", []);
+    const d = await marketing.createBoost(input(withPicture(key)), { authData: A.owner });
+    expect(
+      await outcomeOf(
+        marketing.submitBoost(
+          { idempotencyKey: idem(), boostId: d.id, version: d.version },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("marketing_boost_picture_consent");
+  });
+
+  it("the picture step lists each picture's check, and only this academy's pictures", async () => {
+    const layla = athlete();
+    await setCovered(A, layla, true);
+    const covered = await addPicture(A, "athletes", [layla]);
+    const theirs = await addPicture(B, "none", []);
+    const list = await marketing.boostPictures({ authData: A.owner });
+    const mine = list.items.find((p) => p.key === covered);
+    expect(mine).toMatchObject({ ok: true, people: "athletes" });
+    expect(mine?.athletes).toEqual([expect.objectContaining({ id: layla, covered: true })]);
+    expect(list.items.some((p) => p.key === theirs)).toBe(false);
+    // Boost off: the list is refused like every other Boost read of pictures.
+    await setFlag(A.tenantId, "marketing.boost", false);
+    expect(await outcomeOf(marketing.boostPictures({ authData: A.owner }))).toBe(
+      "marketing_boost_switched_off",
+    );
+    await setFlag(A.tenantId, "marketing.boost", true);
+    expect(await outcomeOf(marketing.boostPictures({ authData: A.coach }))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("a consent taken back pauses the running advert at once; it runs again only once covered", async () => {
+    const zayd = athlete();
+    await setCovered(A, zayd, true);
+    const key = await addPicture(A, "athletes", [zayd]);
+    const w = await waiting();
+    const live = await marketing.approveBoost(
+      { idempotencyKey: idem(), boostId: w.id, version: w.version },
+      { authData: A.admin },
+    );
+    expect(live.state).toBe("active");
+    await givePicture(live.id, key);
+    // Another athlete's withdrawal, and a yes, change nothing.
+    expect(
+      await onBoostConsentChanged({
+        version: 1,
+        dedupeKey: idem(),
+        tenantId: A.tenantId,
+        athleteId: athlete(),
+        kind: "photo",
+        granted: false,
+        occurredAt: new Date().toISOString(),
+      }),
+    ).toEqual({ stopped: 0 });
+    expect(
+      await onBoostConsentChanged({
+        version: 1,
+        dedupeKey: idem(),
+        tenantId: A.tenantId,
+        athleteId: zayd,
+        kind: "marketing",
+        granted: true,
+        occurredAt: new Date().toISOString(),
+      }),
+    ).toEqual({ stopped: 0 });
+    await setCovered(A, zayd, false);
+    expect(
+      await onBoostConsentChanged({
+        version: 1,
+        dedupeKey: idem(),
+        tenantId: A.tenantId,
+        athleteId: zayd,
+        kind: "marketing",
+        granted: false,
+        occurredAt: new Date().toISOString(),
+      }),
+    ).toEqual({ stopped: 1 });
+    const paused = await marketing.boost({ boostId: live.id }, { authData: A.owner });
+    expect(paused).toMatchObject({ state: "paused", pauseReason: "consent_withdrawn" });
+    expect(madeOnMeta("campaign").at(-1)?.status).toBe("PAUSED");
+    expect(
+      await outcomeOf(
+        marketing.resumeBoost(
+          { idempotencyKey: idem(), boostId: paused.id, version: paused.version },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("marketing_boost_picture_consent");
+    await setCovered(A, zayd, true);
+    const again = await marketing.resumeBoost(
+      { idempotencyKey: idem(), boostId: paused.id, version: paused.version },
+      { authData: A.owner },
+    );
+    expect(again.state).toBe("active");
+    // An archived athlete is never shown either.
+    await setCovered(A, zayd, false);
+    const r = await onBoostAthleteUpdated({
+      version: 1,
+      dedupeKey: idem(),
+      tenantId: A.tenantId,
+      athleteId: zayd,
+      scopePath: "root",
+      firstName: "Zayd",
+      lastName: "Test",
+      dateOfBirth: "2014-01-01",
+      gender: "male",
+      photoConsent: true,
+      selfUserId: null,
+      status: "archived",
+      occurredAt: new Date().toISOString(),
+    });
+    expect(r).toEqual({ stopped: 1 });
+  });
+
+  it("the hourly check pauses an advert whose picture's consent no longer covers advertising", async () => {
+    const omar = athlete();
+    await setCovered(A, omar, true);
+    const key = await addPicture(A, "athletes", [omar]);
+    const w = await waiting();
+    const live = await marketing.approveBoost(
+      { idempotencyKey: idem(), boostId: w.id, version: w.version },
+      { authData: A.admin },
+    );
+    await givePicture(live.id, key);
+    await setCovered(A, omar, false);
+    await syncTenantBoosts(A.tenantId);
+    const after = await marketing.boost({ boostId: live.id }, { authData: A.owner });
+    expect(after).toMatchObject({ state: "paused", pauseReason: "consent_withdrawn" });
+  });
+
+  it("a launch whose picture can't be copied fails before anything is made on Meta", async () => {
+    // A covered picture whose bytes are not in files: the signed link can't be made.
+    const key = await addPicture(A, "none", []);
+    const w = await waiting(withPicture(key));
+    const before = madeOnMeta("campaign").length;
+    const r = await marketing.approveBoost(
+      { idempotencyKey: idem(), boostId: w.id, version: w.version },
+      { authData: A.admin },
+    );
+    expect(r.state).toBe("failed");
+    expect(r.failureReason ?? "").toContain("picture");
+    expect(madeOnMeta("campaign")).toHaveLength(before);
+  });
+
+  it("keeps reach and the leads exactly as Meta reports them, and Meta's review as a word", async () => {
+    const w = await waiting();
+    const live = await marketing.approveBoost(
+      { idempotencyKey: idem(), boostId: w.id, version: w.version },
+      { authData: A.admin },
+    );
+    const campaign = madeOnMeta("campaign").at(-1);
+    const ad = madeOnMeta("ad").at(-1);
+    if (!campaign || !ad) throw new Error("made on Meta");
+    fake.setInsights(campaign.id, {
+      spend: "310.00",
+      impressions: "15200",
+      clicks: "312",
+      reach: "9840",
+    });
+    fake.setReview(ad.id, "PENDING_REVIEW");
+    const inReview = await marketing.boost({ boostId: live.id }, { authData: A.owner });
+    expect(inReview.shownStatus).toBe("in_review");
+    expect(inReview.metaReview).toBe("in_review");
+    // No `lead` row from Meta: no figure, never a 0 Meta didn't report.
+    expect(inReview.results).toMatchObject({
+      spendMinor: 31_000,
+      reach: 9_840,
+      clicks: 312,
+      signUps: null,
+    });
+    fake.setInsights(campaign.id, {
+      spend: "310.00",
+      impressions: "15200",
+      clicks: "312",
+      reach: "9840",
+      leads: "11",
+    });
+    fake.setReview(ad.id, "ACTIVE");
+    const stale = async () =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute(
+          "UPDATE boosts SET results_at = NULL WHERE tenant_id = ?::uuid AND id = ?::uuid",
+          [tid(em), fromPublicId("boost", live.id)],
+        ),
+      );
+    await stale();
+    const running = await marketing.boost({ boostId: live.id }, { authData: A.owner });
+    expect(running.shownStatus).toBe("running");
+    expect(running.results?.signUps).toBe(11);
+    fake.setReview(ad.id, "DISAPPROVED");
+    await stale();
+    const refused = await marketing.boost({ boostId: live.id }, { authData: A.owner });
+    expect(refused.shownStatus).toBe("not_approved");
+    const list = await marketing.boosts({}, { authData: A.owner });
+    expect(list.items.find((b) => b.id === live.id)?.shownStatus).toBe("not_approved");
+  });
+
+  it("a launch refused at switch-on with no stop to move it fails at once (not left launching)", async () => {
+    const w = await waiting();
+    let moved = false;
+    const setAccount = async (id: string) =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute("UPDATE meta_ad_connections SET ad_account_id = ? WHERE tenant_id = ?::uuid", [
+          id,
+          tid(em),
+        ]),
+      );
+    setMetaAdsFetchForTests(async (url, init) => {
+      if (!moved && (init?.method ?? "GET") === "POST" && new URL(url).pathname.endsWith("/ads")) {
+        moved = true;
+        // The connection changes under the launch, and nothing stops the boost.
+        await setAccount("act_900800700600");
+      }
+      return fake.fetch(url, init);
+    });
+    try {
+      expect(
+        await outcomeOf(
+          marketing.approveBoost(
+            { idempotencyKey: idem(), boostId: w.id, version: w.version },
+            { authData: A.admin },
+          ),
+        ),
+      ).toBe("marketing_boost_changed_reload");
+    } finally {
+      setMetaAdsFetchForTests(fake.fetch);
+      await setAccount(FAKE_AD_ACCOUNT_ID);
+    }
+    expect(moved).toBe(true);
+    const after = await marketing.boost({ boostId: w.id }, { authData: A.owner });
+    expect(after).toMatchObject({
+      state: "failed",
+      failureReason: "The launch stopped before it finished",
+    });
+    expect(madeOnMeta("campaign").at(-1)?.deleted).toBe(true);
   });
 });

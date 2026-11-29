@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BOOST_PROMOTES,
   BOOST_STATES,
   boostBudgetBounds,
+  boostPictureCheck,
+  boostShownStatus,
+  dailyFromTotal,
+  metaReviewOf,
   boostDays,
   boostEditable,
   boostMaxSpendMinor,
@@ -189,5 +194,96 @@ describe("money helpers", () => {
   it("shows only the last four digits of an ad account id", () => {
     expect(maskAdAccountId("act_100200300400")).toBe("•••• 0400");
     expect(maskAdAccountId("act_12")).toBe("••••");
+  });
+});
+
+describe("what an advert promotes and its picture", () => {
+  it("accepts the four kinds and a media picture, and refuses anything else", () => {
+    for (const promote of BOOST_PROMOTES) expect(validateBoostMeta(meta({ promote }))).toEqual([]);
+    expect(validateBoostMeta(meta({ imageKey: "img_0000000001" }))).toEqual([]);
+    expect(validateBoostMeta(meta({ imageKey: null }))).toEqual([]);
+    // A client sending a kind the flow doesn't have (what JSON from outside can carry).
+    const unknownKind: BoostMetaPart = JSON.parse(
+      JSON.stringify({ ...meta(), promote: "giveaway" }),
+    );
+    expect(validateBoostMeta(unknownKind)).toContain("Pick what the advert promotes");
+    // A coach's official photo (`stf_`) or a link is never an advert's picture.
+    for (const imageKey of ["stf_0000000001", "https://example.com/a.jpg", "img_x"])
+      expect(validateBoostMeta(meta({ imageKey }))).toContain(
+        "Pick a picture from your academy's media",
+      );
+  });
+});
+
+describe("the picture's photo consent check", () => {
+  const yes = new Set(["ath_maya001", "ath_layla02"]);
+  const covered = (id: string) => yes.has(id);
+
+  it("passes only when every tagged athlete is covered", () => {
+    expect(
+      boostPictureCheck({ people: "athletes", athletes: ["ath_maya001", "ath_layla02"] }, covered),
+    ).toEqual({
+      ok: true,
+      athletes: [
+        { id: "ath_maya001", covered: true },
+        { id: "ath_layla02", covered: true },
+      ],
+    });
+    const one = boostPictureCheck(
+      { people: "athletes", athletes: ["ath_maya001", "ath_layla02", "ath_hana003"] },
+      covered,
+    );
+    expect(one.ok).toBe(false);
+    expect(one.athletes.filter((a) => !a.covered).map((a) => a.id)).toEqual(["ath_hana003"]);
+  });
+
+  it("refuses an untagged picture of athletes and a missing declaration; nobody or staff pass", () => {
+    expect(boostPictureCheck({ people: "athletes", athletes: [] }, covered).ok).toBe(false);
+    expect(boostPictureCheck(null, covered).ok).toBe(false);
+    expect(boostPictureCheck({ people: "none", athletes: [] }, covered).ok).toBe(true);
+    expect(boostPictureCheck({ people: "staff", athletes: [] }, covered).ok).toBe(true);
+    // A picture of "nobody" that tags someone is inconsistent: refused.
+    expect(boostPictureCheck({ people: "none", athletes: ["ath_maya001"] }, covered).ok).toBe(
+      false,
+    );
+  });
+});
+
+describe("how a boost is shown", () => {
+  it("says the board's words for each state and Meta's review", () => {
+    expect(boostShownStatus("draft", true, null)).toBe("draft");
+    expect(boostShownStatus("submitted", true, null)).toBe("waiting_approval");
+    expect(boostShownStatus("launching", true, null)).toBe("sending");
+    expect(boostShownStatus("active", true, null)).toBe("in_review");
+    expect(boostShownStatus("active", true, "in_review")).toBe("in_review");
+    expect(boostShownStatus("active", true, "approved")).toBe("running");
+    expect(boostShownStatus("active", true, "not_approved")).toBe("not_approved");
+    // Own channels only: nothing for Meta to review.
+    expect(boostShownStatus("active", false, null)).toBe("running");
+    expect(boostShownStatus("paused", true, "approved")).toBe("paused");
+    expect(boostShownStatus("ended", true, "approved")).toBe("finished");
+    expect(boostShownStatus("failed", true, null)).toBe("stopped");
+    expect(boostShownStatus("failed", true, "not_approved")).toBe("not_approved");
+    expect(boostShownStatus("cancelled", false, null)).toBe("cancelled");
+  });
+
+  it("reads Meta's review from the ad's effective status", () => {
+    expect(metaReviewOf("PENDING_REVIEW")).toBe("in_review");
+    expect(metaReviewOf("IN_PROCESS")).toBe("in_review");
+    expect(metaReviewOf("DISAPPROVED")).toBe("not_approved");
+    expect(metaReviewOf("ACTIVE")).toBe("approved");
+    expect(metaReviewOf("CAMPAIGN_PAUSED")).toBe("approved");
+    expect(metaReviewOf("SOMETHING_NEW")).toBeNull();
+  });
+});
+
+describe("a total budget", () => {
+  it("is spread over the days, rounded down so the most spent never passes it", () => {
+    expect(dailyFromTotal(60_000, "2026-12-01T00:00:00Z", "2026-12-13T00:00:00Z")).toBe(5_000);
+    const daily = dailyFromTotal(10_000, "2026-12-01T00:00:00Z", "2026-12-04T00:00:00Z");
+    expect(daily).toBe(3_333);
+    expect(daily * 3).toBeLessThanOrEqual(10_000);
+    expect(dailyFromTotal(10_000, "2026-12-04T00:00:00Z", "2026-12-01T00:00:00Z")).toBe(0);
+    expect(dailyFromTotal(-5, "2026-12-01T00:00:00Z", "2026-12-04T00:00:00Z")).toBe(0);
   });
 });

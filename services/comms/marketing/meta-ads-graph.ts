@@ -1,6 +1,12 @@
 import { createHmac } from "node:crypto";
 
-import { metaAmountToMinor, metaTargeting, type BoostArea } from "@academorix/domain";
+import {
+  metaAmountToMinor,
+  metaReviewOf,
+  metaTargeting,
+  type BoostArea,
+  type BoostMetaReview,
+} from "@academorix/domain";
 
 import {
   META_ADS_SCOPES,
@@ -221,6 +227,11 @@ export interface MetaBoostSpec {
   dailyBudgetMinor: number;
   startsAt: string;
   endsAt: string;
+  /**
+   * A short-lived signed link to the picture's EXIF-free copy, or null for an advert without one.
+   * Meta copies the picture when it makes the creative; the link expires minutes later.
+   */
+  pictureUrl: string | null;
 }
 
 export interface MetaBoostIds {
@@ -299,6 +310,7 @@ export async function createMetaBoost(
             link: spec.link,
             message: spec.primaryText,
             name: spec.headline,
+            ...(spec.pictureUrl ? { picture: spec.pictureUrl } : {}),
             call_to_action: { type: "LEARN_MORE", value: { link: spec.link } },
           },
         }),
@@ -336,6 +348,10 @@ export interface MetaResults {
   spendMinor: number;
   impressions: number;
   clicks: number;
+  /** The people Meta says saw the advert. */
+  reach: number;
+  /** The leads Meta reports for the advert (its `lead` action); null while Meta reports none. */
+  signUps: number | null;
 }
 
 const count = (v: unknown): number => {
@@ -343,18 +359,41 @@ const count = (v: unknown): number => {
   return /^\d{1,15}$/.test(s) ? Number(s) : 0;
 };
 
-/** Spend (integer minor units of the account's currency), impressions and clicks so far. */
+/** The `lead` count of Meta's `actions` list, or null when the list has no such row. */
+function leadsOf(actions: unknown): number | null {
+  if (!Array.isArray(actions)) return null;
+  const row = actions.find((x) => isRecord(x) && x.action_type === "lead");
+  return isRecord(row) ? count(row.value) : null;
+}
+
+/**
+ * Spend (integer minor units of the account's currency), impressions, clicks, reach and the leads
+ * Meta reports so far: exactly Meta's figures, nothing worked out here.
+ */
 export async function metaCampaignResults(
   token: string,
   campaignId: string,
   currency: string,
 ): Promise<MetaResults> {
   const body = await call("GET", `/${campaignId}/insights`, token, {
-    fields: "spend,impressions,clicks",
+    fields: "spend,impressions,clicks,reach,actions",
     date_preset: "maximum",
   });
   const row = dataOf(body).find(isRecord);
-  if (!row) return { spendMinor: 0, impressions: 0, clicks: 0 };
+  if (!row) return { spendMinor: 0, impressions: 0, clicks: 0, reach: 0, signUps: null };
   const spend = typeof row.spend === "string" ? metaAmountToMinor(row.spend, currency) : null;
-  return { spendMinor: spend ?? 0, impressions: count(row.impressions), clicks: count(row.clicks) };
+  return {
+    spendMinor: spend ?? 0,
+    impressions: count(row.impressions),
+    clicks: count(row.clicks),
+    reach: count(row.reach),
+    signUps: leadsOf(row.actions),
+  };
+}
+
+/** Meta's review of one ad, from its effective status (null: a word that says nothing about it). */
+export async function metaAdReview(token: string, adId: string): Promise<BoostMetaReview | null> {
+  const body = await call("GET", `/${adId}`, token, { fields: "effective_status" });
+  const status = isRecord(body) ? str(body.effective_status) : null;
+  return status ? metaReviewOf(status) : null;
 }

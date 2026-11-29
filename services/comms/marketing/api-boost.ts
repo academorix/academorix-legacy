@@ -1,5 +1,8 @@
 import {
   boostMaxSpendMinor,
+  boostPictureCheck,
+  boostShownStatus,
+  isBoostPromote,
   isMarketingChannel,
   validateBoostDraft,
   validateBoostMeta,
@@ -14,6 +17,7 @@ import { fromPublicId, pageLimit } from "@academorix/db";
 import { APIError, api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
+import { people } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
@@ -30,6 +34,7 @@ import {
   listBoosts,
   loadBoost,
   moveBoost,
+  pictureConsent,
   refreshResults,
   RESULTS_FRESH_MS,
   setBoostOnMeta,
@@ -49,7 +54,20 @@ import {
 } from "./meta-ads-core";
 import { assertAdsApp, boostOn, metaAdsOn } from "./meta-ads-gates";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
-import type { BoostDetailWire, BoostListWire, BoostSummaryWire } from "./wire-boost";
+import {
+  boostPictureLinks,
+  boostPictureRow,
+  boostPictureRows,
+  consentsFor,
+  type BoostPictureRow,
+} from "./site-images";
+import type {
+  BoostDetailWire,
+  BoostListWire,
+  BoostPictureWire,
+  BoostPicturesWire,
+  BoostSummaryWire,
+} from "./wire-boost";
 
 /*
  * Boost (ACA-1521, ideas bank B5): one guided flow, never an ads manager. Reads need
@@ -61,6 +79,11 @@ import type { BoostDetailWire, BoostListWire, BoostSummaryWire } from "./wire-bo
  * default), and for the Meta part `marketing.metaAds` (Ops, off by default), the Ads connector
  * add-on and a ready connection (account + page). Pause, end and cancel are never gated: an academy
  * can always stop spending. Every write carries an Idempotency-Key and leaves an audit event.
+ *
+ * The advert's picture is a picture of the academy's media: every athlete tagged in it needs photo
+ * consent that covers advertising. A draft may hold any picture of the media; sending it for
+ * approval, approving it, the launch itself, running it again and the hourly check each refuse or
+ * stop it while one tagged athlete is not covered (the server's check; the console only shows it).
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -111,6 +134,23 @@ const accountChanged = () =>
     "This advert runs in another ad account — stop it in Meta Ads Manager",
   );
 
+const pictureRefused = (gone: boolean) =>
+  gone
+    ? coded.failedPrecondition(
+        "marketing_boost_picture_missing",
+        "The advert's picture was removed from your media — choose another picture",
+      )
+    : coded.failedPrecondition(
+        "marketing_boost_picture_consent",
+        "A tagged athlete's photo consent doesn't cover advertising — choose another picture",
+      );
+
+/** Refuse unless every athlete tagged in the advert's picture is covered now (no picture: fine). */
+async function requirePictureConsent(a: Caller, imageKey: string | null | undefined) {
+  const check = await pictureConsent(a.tenantID, imageKey);
+  if (!check.ok) throw pictureRefused(check.gone);
+}
+
 const reconnect = () =>
   coded.failedPrecondition(
     "marketing_meta_ads_reconnect",
@@ -120,10 +160,14 @@ const reconnect = () =>
 // --- wire --------------------------------------------------------------------------------------------
 
 function summary(b: BoostRecord): BoostSummaryWire {
+  const review = b.meta ? b.metaReview : null;
   return {
     id: b.id,
     name: b.name,
     state: b.state,
+    shownStatus: boostShownStatus(b.state, b.meta !== null, review),
+    metaReview: review,
+    promote: b.meta?.promote ?? null,
     startsAt: b.startsAt,
     endsAt: b.endsAt,
     onMeta: b.meta !== null,
@@ -134,6 +178,8 @@ function summary(b: BoostRecord): BoostSummaryWire {
           currency: b.meta.currency,
           impressions: b.impressions,
           clicks: b.clicks,
+          reach: b.reach,
+          signUps: b.signUps,
           updatedAt: b.resultsAt,
         }
       : null,
@@ -142,13 +188,71 @@ function summary(b: BoostRecord): BoostSummaryWire {
   };
 }
 
+/** Athletes' names for the academy's staff (people answers at most 200; a miss shows no name). */
+async function athleteNames(ids: readonly string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { athletes } = await people
+    .athleteSummaries({ ids: [...new Set(ids)].slice(0, 200) })
+    .catch(() => ({ athletes: [] }));
+  return new Map(athletes.map((x) => [x.id, `${x.firstName} ${x.lastName}`.trim()]));
+}
+
+/**
+ * Pictures as the picture step shows them: the photo-consent check of each (read now; a failed read
+ * is a no) with the tagged athletes' names, and five-minute thumbnail links.
+ */
+async function picturesWire(
+  a: Caller,
+  rows: readonly BoostPictureRow[],
+): Promise<BoostPictureWire[]> {
+  const tagged = [...new Set(rows.flatMap((r) => r.declaration.athletes))];
+  const [covered, names, links] = await Promise.all([
+    consentsFor(a.tenantID, tagged).catch(() => new Map<string, boolean>()),
+    athleteNames(tagged),
+    boostPictureLinks(a.tenantID, rows, 480).catch(() => new Map<string, string>()),
+  ]);
+  return rows.map((r) => {
+    const check = boostPictureCheck(r.declaration, (id) => covered.get(id) === true);
+    return {
+      key: r.key,
+      people: r.declaration.people,
+      ok: check.ok,
+      athletes: check.athletes.map((x) => ({
+        id: x.id,
+        name: names.get(x.id) ?? "",
+        covered: x.covered,
+      })),
+      url: links.get(r.key) ?? null,
+      gone: false,
+    };
+  });
+}
+
+/** The advert's picture as the boost's detail shows it, or null without one. */
+async function pictureOf(
+  a: Caller,
+  imageKey: string | null | undefined,
+): Promise<BoostPictureWire | null> {
+  if (!imageKey) return null;
+  const row = await inTenant(a, (em) => boostPictureRow(em, imageKey));
+  if (!row)
+    return { key: imageKey, people: "none", ok: false, athletes: [], url: null, gone: true };
+  const [wire] = await picturesWire(a, [row]);
+  return wire ?? null;
+}
+
 async function detail(a: Caller, b: BoostRecord): Promise<BoostDetailWire> {
-  const names = await namesOf([b.createdBy, b.submittedBy, b.approvedBy]);
+  const [names, picture] = await Promise.all([
+    namesOf([b.createdBy, b.submittedBy, b.approvedBy]),
+    pictureOf(a, b.meta?.imageKey),
+  ]);
   const name = (id: string | null) => (id ? (names.get(id) ?? "") : "");
   return {
     ...summary(b),
     meta: b.meta
       ? {
+          promote: b.meta.promote ?? null,
+          imageKey: b.meta.imageKey ?? null,
           headline: b.meta.headline,
           primaryText: b.meta.primaryText,
           link: b.meta.link,
@@ -171,6 +275,7 @@ async function detail(a: Caller, b: BoostRecord): Promise<BoostDetailWire> {
     launchedAt: b.launchedAt,
     pausedAt: b.pausedAt,
     endedAt: b.endedAt,
+    picture,
     canManage: can(a, "marketing.manage", null),
     canApprove:
       b.state === "submitted" &&
@@ -189,6 +294,10 @@ async function mustLoad(a: Caller, id: string): Promise<BoostRecord> {
 // --- input -------------------------------------------------------------------------------------------
 
 interface BoostMetaInput {
+  /** trial · event · open_day · post */
+  promote?: string;
+  /** A picture of the academy's media (`img_…`), or null / absent for none. */
+  imageKey?: string | null;
   headline: string;
   primaryText: string;
   link: string;
@@ -223,7 +332,18 @@ async function checkInput(a: Caller, req: BoostInputWire): Promise<BoostWrite> {
   let meta: BoostMetaPart | null = null;
   if (req.meta) {
     const currency = await requireMetaReady(a);
+    const promote = req.meta.promote;
+    if (promote !== undefined && !isBoostPromote(promote))
+      throw coded.invalidArgument("marketing_boost_invalid_input", "Pick what the advert promotes");
+    const imageKey =
+      typeof req.meta.imageKey === "string" && req.meta.imageKey ? req.meta.imageKey : null;
+    // A draft may hold any picture of the media (the check is shown, and enforced at send); a key
+    // that is not a picture of this academy's media is refused here.
+    if (imageKey && !(await inTenant(a, (em) => boostPictureRow(em, imageKey))))
+      throw pictureRefused(true);
     meta = {
+      ...(promote !== undefined ? { promote } : {}),
+      imageKey,
       headline: String(req.meta.headline ?? "").trim(),
       primaryText: String(req.meta.primaryText ?? "").trim(),
       link: String(req.meta.link ?? "").trim(),
@@ -301,6 +421,24 @@ export const boost = api(
       const stale = !b.resultsAt || Date.now() - Date.parse(b.resultsAt) > RESULTS_FRESH_MS;
       if (b.state === "active" && b.meta && stale) b = await refreshResults(a.tenantID, b);
       return detail(a, b);
+    }),
+);
+
+/**
+ * `GET /marketing/boost-pictures` — the academy's ready pictures for an advert, newest first, each
+ * with its photo-consent check now (who is tagged, whose consent covers advertising) and a
+ * five-minute thumbnail link. `marketing.view` and Boost switched on.
+ */
+export const boostPictures = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/boost-pictures" },
+  async (): Promise<BoostPicturesWire> =>
+    guard(async () => {
+      const a = me();
+      await gate.requireModule("marketing", a.tenantID);
+      view(a);
+      await requireBoost(a);
+      const rows = await inTenant(a, (em) => boostPictureRows(em, 24));
+      return { items: await picturesWire(a, rows) };
     }),
 );
 
@@ -447,6 +585,7 @@ export const submitBoost = api(
             "marketing_boost_account_changed",
             "The ad account changed — edit the boost's budget and save it again",
           );
+        await requirePictureConsent(a, b.meta.imageKey);
       }
       const problems = validateBoostDraft(
         {
@@ -627,6 +766,7 @@ export const approveBoost = api(
             "marketing_boost_account_changed",
             "The ad account changed — send the boost back to edit its budget",
           );
+        await requirePictureConsent(a, b.meta.imageKey);
       }
       await idempotent(
         idempotencyStore,
@@ -656,14 +796,35 @@ export const approveBoost = api(
           });
           if (!claimed) throw reload();
           const launched = await launchOnMeta(a.tenantID, b);
-          // A disconnect or a switch going off stopped the launch before its advert was switched on:
-          // the stop already failed the boost and recorded why; what Meta made was deleted.
-          if (!launched.ok && launched.reason === "stopped") throw reload();
+          // A disconnect or a switch going off stopped the launch before its advert was switched on
+          // (what Meta made was deleted). A stop usually failed the boost already; when the switch-on
+          // was refused with no stop to move the row (the connection changed under the launch), it
+          // is moved here, at once, instead of waiting for the hourly stuck check.
+          if (!launched.ok && launched.reason === "stopped") {
+            const why = "The launch stopped before it finished";
+            const failed = await inTenant(a, (em) =>
+              moveBoost(em, b.id, ["launching"], "failed", null, { failure_reason: why }),
+            );
+            if (failed)
+              await recordAudit(a, a.tenantID, {
+                action: "boost.failed",
+                scopePath: rootOf(a),
+                target: { type: "boost", id: b.id, label: b.name },
+                changes: [
+                  { field: "state", before: "launching", after: "failed", class: "public" },
+                ],
+                reason: why,
+                idempotencyKey: req.idempotencyKey,
+              });
+            throw reload();
+          }
           if (!launched.ok) {
             const why =
               launched.reason === "reconnect"
                 ? "Meta access ended: connect the ad account again"
-                : "Meta refused the advert: check the ad account in Meta and try again";
+                : launched.reason === "picture"
+                  ? "The picture's photo consent no longer covers advertising, or the picture was removed: choose another picture"
+                  : "Meta refused the advert: check the ad account in Meta and try again";
             await inTenant(a, (em) =>
               moveBoost(em, b.id, ["launching"], "failed", null, { failure_reason: why }),
             );
@@ -827,6 +988,9 @@ export const resumeBoost = api(
       if (b.meta) {
         const currency = await requireMetaReady(a);
         if (currency !== b.meta.currency) throw accountChanged();
+        // Paused because a family took the consent back, or not: it runs again only while every
+        // tagged athlete is covered now.
+        await requirePictureConsent(a, b.meta.imageKey);
       }
       await idempotent(
         idempotencyStore,

@@ -18,7 +18,7 @@ to `@academorix/console-kit` instead; this package may say "Academorix".
 
 | Part | Console | Ops | State |
 | --- | --- | --- | --- |
-| Wordmark (the lockup) | `components/dashboard/wordmark.tsx` | `components/wordmark.tsx` | moved: `src/wordmark.tsx` |
+| Wordmark (the lockup) | `components/dashboard/wordmark.tsx` | `components/wordmark.tsx` | moved: `src/components/wordmark.tsx` |
 | Session lock (lock screen, lock state across tabs, idle timer, ⌘L, unlock flow; 27 Nov 2026) | none (new) | `screens/access.tsx` locked branch, `components/idle-lock.tsx` timer | moved: `src/lock/` (`@academorix/web-ui/lock`) |
 | Auth frame | `components/auth/auth-frame.tsx` | `components/auth-frame.tsx` | to move |
 | Boot splash | `components/boot-splash.tsx` | `components/boot-splash.tsx` | to move |

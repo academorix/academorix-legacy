@@ -50,6 +50,124 @@ export namespace assistant {
         guides: boolean
     }
 
+    /**
+     * An assistant chat channel on the wire: the same four as `AssistantChannel`
+     * (security/channel-rules.ts); `ASSISTANT_CHANNELS` is typed by that one, so the two can't drift.
+     */
+    export type AiAssistantChannel = "whatsapp" | "telegram" | "email" | "apple"
+
+    export interface AiDataFlowChannel {
+        channel: AiAssistantChannel
+        provider: string
+        processorKey: string
+        /**
+         * The provider is on the processor register.
+         */
+        inRegister: boolean
+
+        /**
+         * Where it processes, as the register says (`unconfirmed` until confirmed); null = no row.
+         */
+        where: string | null
+
+        location: string | null
+        /**
+         * The academy's record, when one exists.
+         */
+        recordedAt: string | null
+
+        /**
+         * The channel may carry AI messages for this academy now (as far as residency goes).
+         */
+        allowed: boolean
+
+        /**
+         * Why not, when it may not.
+         */
+        refusal: ResidencyRefusal | null
+
+        /**
+         * What has to happen before its place is known.
+         */
+        pending: string
+    }
+
+    export interface AiDataFlowRoute {
+        provider: AiInferenceProvider
+        /**
+         * Amazon Bedrock: the AWS Region. The Claude API: its inference location.
+         */
+        location: string
+
+        /**
+         * Where the legal text says it processes, in its own words.
+         */
+        place: string
+    }
+
+    /**
+     * `GET /assistant/ai/data-flow`: where AI data goes, plus whether the caller may record providers.
+     */
+    export interface AiDataFlowView {
+        canEdit: boolean
+        region: {
+            id: string
+            /**
+             * The id is in the registry.
+             */
+            known: boolean
+
+            /**
+             * The region is open (academies live there).
+             */
+            open: boolean
+
+            /**
+             * The cell serving this answer is the academy's own region.
+             */
+            servedHere: boolean
+
+            name: LocalisedName | null
+        }
+        /**
+         * Where everything the AI surface keeps is stored (the region's hosting place); null = nowhere.
+         */
+        storage: {
+            country: string
+            name: LocalisedName
+        } | null
+
+        /**
+         * The legal version whose approved routes apply (full major.minor.patch); null = malformed.
+         */
+        legalVersion: string | null
+
+        /**
+         * Where our own model may process for this academy (approved provider ∩ region policy).
+         */
+        inference: AiDataFlowRoute[]
+
+        channels: AiDataFlowChannel[]
+        children: {
+            /**
+             * The academy's AI switch is on.
+             */
+            academySwitchOn: boolean
+
+            /**
+             * A child's data reaches AI only with the guardian's AI consent (always true; the rule).
+             */
+            guardianConsentRequired: boolean
+        }
+        /**
+         * The residency answer for the in-app chat right now: allowed, or the first refusal.
+         */
+        chat: {
+            allowed: boolean
+            refusal: ResidencyRefusal | null
+        }
+    }
+
     export interface AiDraftWire {
         id: string
         capability: string
@@ -112,6 +230,11 @@ export namespace assistant {
          */
         day: string
     }
+
+    /**
+     * The AI providers an approved route can name (platform/ai `AiProviderId`).
+     */
+    export type AiInferenceProvider = "anthropic" | "bedrock"
 
     export type AiLength = "short" | "detailed"
 
@@ -830,6 +953,15 @@ export namespace assistant {
         notify: boolean
     }
 
+    /**
+     * A display name in every catalogue locale (the registry carries them; no screen hard-codes one).
+     */
+    export interface LocalisedName {
+        en: string
+        ar: string
+        ru: string
+    }
+
     export interface MatchReportWire {
         id: string
         fixtureId: string
@@ -928,6 +1060,17 @@ export namespace assistant {
         aiGenerated: boolean
     }
 
+    /**
+     * `POST /assistant/ai/channel-providers`.
+     */
+    export interface RecordChannelProviderRequest {
+        idempotencyKey: string
+        /**
+         * whatsapp | telegram | email | apple
+         */
+        channel: string
+    }
+
     export interface RenameRequest {
         idempotencyKey: string
         /**
@@ -935,6 +1078,11 @@ export namespace assistant {
          */
         title: string
     }
+
+    /**
+     * Why a call may not go ahead, in the order the rules run.
+     */
+    export type ResidencyRefusal = "region_unknown" | "region_not_open" | "storage_elsewhere" | "legal_version_unknown" | "no_approved_provider" | "provider_not_approved" | "channel_provider_not_in_register" | "channel_location_unconfirmed" | "channel_provider_not_recorded" | "channel_provider_changed" | "children_switch_off" | "children_consent_missing"
 
     export interface RunRequest {
         idempotencyKey: string
@@ -1053,6 +1201,7 @@ export namespace assistant {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academyAiFeatures = this.academyAiFeatures.bind(this)
+            this.aiDataFlowView = this.aiDataFlowView.bind(this)
             this.aiHintDismissed = this.aiHintDismissed.bind(this)
             this.aiHintShown = this.aiHintShown.bind(this)
             this.aiHintUsed = this.aiHintUsed.bind(this)
@@ -1090,6 +1239,8 @@ export namespace assistant {
             this.platformGuides = this.platformGuides.bind(this)
             this.publicHelp = this.publicHelp.bind(this)
             this.publicHelpStatus = this.publicHelpStatus.bind(this)
+            this.recordAiChannelProvider = this.recordAiChannelProvider.bind(this)
+            this.removeAiChannelProvider = this.removeAiChannelProvider.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.resetAiHints = this.resetAiHints.bind(this)
             this.resetPlatformGuide = this.resetPlatformGuide.bind(this)
@@ -1112,6 +1263,12 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/academy-features`)
             return await resp.json() as AcademyFeaturesResponse
+        }
+
+        public async aiDataFlowView(): Promise<AiDataFlowView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/ai/data-flow`)
+            return await resp.json() as AiDataFlowView
         }
 
         public async aiHintDismissed(kind: string, params: HintPress): Promise<AiHintsWire> {
@@ -1676,6 +1833,18 @@ export namespace assistant {
             return await resp.json() as {
     enabled: boolean
 }
+        }
+
+        public async recordAiChannelProvider(params: RecordChannelProviderRequest): Promise<AiDataFlowView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/ai/channel-providers`, JSON.stringify(params))
+            return await resp.json() as AiDataFlowView
+        }
+
+        public async removeAiChannelProvider(channel: string): Promise<AiDataFlowView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/ai/channel-providers/${encodeURIComponent(channel)}`)
+            return await resp.json() as AiDataFlowView
         }
 
         /**

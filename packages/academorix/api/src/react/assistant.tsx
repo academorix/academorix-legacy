@@ -5,8 +5,10 @@ import type { SetMemberAiCapInput } from "../ai-credits";
 import type { AiHintKind, UiApp } from "@academorix/domain";
 
 import type {
+  AiAssistantChannel,
   AiHints,
   CreateConnectorGrantInput,
+  RecordAiChannelProviderInput,
   SetAcademyAiFeaturesInput,
   SetAiPermissionsInput,
   AssistantDraftFeedbackInput,
@@ -72,6 +74,8 @@ export const assistantKeys = {
   connectorConsents: ["assistant", "connectors", "consent"] as const,
   connectorConsent: (client: string) => ["assistant", "connectors", "consent", client] as const,
   connectorGrants: ["assistant", "connectors", "grants"] as const,
+  /** Where AI data goes (ACA-2747): the academy admin's view. */
+  aiDataFlow: ["assistant", "ai", "data-flow"] as const,
   savedGuides: (app: string) => ["assistant", "guides", app] as const,
   /** The platform scope of the guides store: the apps' read (per app) and Ops' full list. */
   platformGuides: (app: string) => ["assistant", "guides", "platform", app] as const,
@@ -543,6 +547,40 @@ export function useRevokeConnectorGrant() {
   return useMutation({
     mutationFn: (id: string) => api.revokeConnectorGrant({ id }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: assistantKeys.connectorGrants }),
+  });
+}
+
+/**
+ * Where this academy's AI data goes (ACA-2747, `ai.policies`; not_found while off): owners /
+ * admins only (permission_denied otherwise). Pass `enabled` from the server's answer.
+ */
+export function useAiDataFlow(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.aiDataFlow,
+    queryFn: () => api.aiDataFlow(),
+    enabled,
+  });
+}
+
+/** Record the provider a chat channel passes through (settings.tenant.edit; audited). */
+export function useRecordAiChannelProvider() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<RecordAiChannelProviderInput, "idempotencyKey">) =>
+      api.recordAiChannelProvider(withIdempotencyKey(input)),
+    onSuccess: (flow) => qc.setQueryData(assistantKeys.aiDataFlow, flow),
+  });
+}
+
+/** Remove a chat channel's provider record (the channel stops). */
+export function useRemoveAiChannelProvider() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (channel: AiAssistantChannel) => api.removeAiChannelProvider({ channel }),
+    onSuccess: (flow) => qc.setQueryData(assistantKeys.aiDataFlow, flow),
   });
 }
 

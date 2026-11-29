@@ -574,6 +574,16 @@ export interface AssistantApi extends AiCreditsApi {
   /** Revoke one of the caller's grants (another's is not_found). */
   revokeConnectorGrant(input: { id: string }): Promise<{ grant: ConnectorGrant }>;
   /**
+   * Where this academy's AI data goes (ACA-2747, `ai.policies`; not_found while off): storage, the
+   * approved AI providers and Regions, each chat channel's provider and the children rule. Owners /
+   * admins (settings.tenant.view or .edit; permission_denied otherwise). All from the server.
+   */
+  aiDataFlow(): Promise<AiDataFlow>;
+  /** Record the provider a chat channel passes through (settings.tenant.edit; audited). */
+  recordAiChannelProvider(input: RecordAiChannelProviderInput): Promise<AiDataFlow>;
+  /** Remove a channel's provider record: the channel stops carrying AI messages. */
+  removeAiChannelProvider(input: { channel: AiAssistantChannel }): Promise<AiDataFlow>;
+  /**
    * The academy's saved AI guides for one app (`ai.guides`; not_found while off), each narrowed to
    * the caller by the server (steps they may not take are dropped; `stale` = anchors gone).
    */
@@ -690,6 +700,84 @@ export interface ConnectorGrant {
   createdAt: Iso;
   expiresAt: Iso;
   lastUsedAt: Iso | null;
+}
+
+/** An assistant chat channel (ACA-2717). */
+export type AiAssistantChannel = "whatsapp" | "telegram" | "email" | "apple";
+
+/** Why AI data may not go somewhere (services/insights/assistant/residency.ts, in rule order). */
+export type AiResidencyRefusal =
+  | "region_unknown"
+  | "region_not_open"
+  | "storage_elsewhere"
+  | "legal_version_unknown"
+  | "no_approved_provider"
+  | "provider_not_approved"
+  | "channel_provider_not_in_register"
+  | "channel_location_unconfirmed"
+  | "channel_provider_not_recorded"
+  | "channel_provider_changed"
+  | "children_switch_off"
+  | "children_consent_missing";
+
+/** A name in every catalogue locale, from the server's registry. */
+export interface AiLocalisedName {
+  en: string;
+  ar: string;
+  ru: string;
+}
+
+/** One place our own model may process for the academy (an approved provider ∩ the region). */
+export interface AiDataFlowRoute {
+  provider: "anthropic" | "bedrock";
+  /** Amazon Bedrock: the AWS Region. The Claude API: its inference location. */
+  location: string;
+  /** Where the legal text says it processes, in its own words. */
+  place: string;
+}
+
+/** One chat channel and the provider its messages pass through. */
+export interface AiDataFlowChannel {
+  channel: AiAssistantChannel;
+  provider: string;
+  processorKey: string;
+  /** The provider is on the processor register. */
+  inRegister: boolean;
+  /** Where it processes as the register says (`unconfirmed` until confirmed); null = not listed. */
+  where: string | null;
+  location: string | null;
+  recordedAt: Iso | null;
+  /** The channel may carry AI messages for this academy now (as far as residency goes). */
+  allowed: boolean;
+  refusal: AiResidencyRefusal | null;
+  /** What has to happen before its place is known (an owner step, a provider read). */
+  pending: string;
+}
+
+/** Where an academy's AI data goes (`aiDataFlow`). */
+export interface AiDataFlow {
+  region: {
+    id: string;
+    known: boolean;
+    open: boolean;
+    servedHere: boolean;
+    name: AiLocalisedName | null;
+  };
+  /** Where everything the AI surface keeps is stored; null = nowhere (unknown or closed region). */
+  storage: { country: string; name: AiLocalisedName } | null;
+  legalVersion: string | null;
+  inference: readonly AiDataFlowRoute[];
+  channels: readonly AiDataFlowChannel[];
+  children: { academySwitchOn: boolean; guardianConsentRequired: boolean };
+  /** The residency answer for the in-app chat right now. */
+  chat: { allowed: boolean; refusal: AiResidencyRefusal | null };
+  /** The caller may record channel providers (settings.tenant.edit). */
+  canEdit: boolean;
+}
+
+export interface RecordAiChannelProviderInput {
+  idempotencyKey: string;
+  channel: AiAssistantChannel;
 }
 
 export interface CreateConnectorGrantInput {

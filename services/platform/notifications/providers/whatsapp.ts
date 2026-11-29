@@ -37,6 +37,12 @@ export interface WhatsAppSendInput {
 
 export type WhatsAppStatus = "sent" | "delivered" | "read" | "failed";
 
+/*
+ * Both of Academorix's numbers (the academy messaging number and the assistant's own, ACA-2733)
+ * share this webhook. `phoneNumberId` is the receiving number Meta names in each change
+ * (`value.metadata.phone_number_id`); whatsapp.ts routes every event by it. `sentAt` is Meta's
+ * message `timestamp` (seconds, read as milliseconds): the assistant refuses a stale one.
+ */
 export type WhatsAppEvent =
   | {
       kind: "status";
@@ -44,8 +50,16 @@ export type WhatsAppEvent =
       status: WhatsAppStatus;
       callbackData: string | null;
       error: string | null;
+      phoneNumberId?: string;
     }
-  | { kind: "inbound"; from: string; text: string; providerMessageId?: string };
+  | {
+      kind: "inbound";
+      from: string;
+      text: string;
+      providerMessageId?: string;
+      phoneNumberId?: string;
+      sentAt?: number;
+    };
 
 /** Meta error codes that mean the 24-hour window is closed (send a template instead). */
 export const WINDOW_CLOSED = "whatsapp:131047";
@@ -141,6 +155,7 @@ export const whatsappCloud = {
       entry?: {
         changes?: {
           value?: {
+            metadata?: { phone_number_id?: string };
             statuses?: {
               id?: string;
               status?: string;
@@ -150,6 +165,7 @@ export const whatsappCloud = {
             messages?: {
               from?: string;
               id?: string;
+              timestamp?: string;
               type?: string;
               text?: { body?: string };
               button?: { text?: string };
@@ -166,6 +182,9 @@ export const whatsappCloud = {
     const out: WhatsAppEvent[] = [];
     for (const e of body.entry ?? [])
       for (const c of e.changes ?? []) {
+        const receiver = c.value?.metadata?.phone_number_id;
+        const to =
+          typeof receiver === "string" && receiver !== "" ? { phoneNumberId: receiver } : {};
         for (const s of c.value?.statuses ?? []) {
           if (!s.id || !["sent", "delivered", "read", "failed"].includes(s.status ?? "")) continue;
           out.push({
@@ -174,16 +193,20 @@ export const whatsappCloud = {
             status: s.status as WhatsAppStatus,
             callbackData: s.biz_opaque_callback_data ?? null,
             error: s.errors?.[0]?.code != null ? `whatsapp:${s.errors[0].code}` : null,
+            ...to,
           });
         }
         for (const m of c.value?.messages ?? []) {
           const text = m.text?.body ?? m.button?.text;
           if (!m.from || text == null) continue;
+          const seconds = Number(m.timestamp);
           out.push({
             kind: "inbound",
             from: `+${m.from.replace(/^\+/, "")}`,
             text,
             providerMessageId: m.id,
+            ...to,
+            ...(m.timestamp && Number.isFinite(seconds) ? { sentAt: seconds * 1000 } : {}),
           });
         }
       }

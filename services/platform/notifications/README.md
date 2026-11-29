@@ -76,7 +76,7 @@ the deliveries cron releases scheduled ones.
 
 Crons: `notifications-deliveries` (1 min: due / deferred / retries / scheduled announcements),
 `notifications-digests` (15 min). Secrets: `ResendApiKey`, `ResendWebhookSecret`,
-`ExpoAccessToken` (optional), `WebPushVapidPrivateKey` (browser push, web-push.ts), `WhatsAppAccessToken`, `WhatsAppAppSecret`,
+`ExpoAccessToken` (optional), `WebPushVapidPrivateKey` (browser push, web-push.ts), `WhatsAppAccessToken`, `WhatsAppAssistantAccessToken` (the assistant's own sender, ACA-2733), `WhatsAppAppSecret`,
 `WhatsAppWebhookVerifyToken`, plus the SMS ones below — names only, a human sets each value.
 
 ## Resend events
@@ -116,6 +116,21 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
 - Webhook: callback `https://<api host>/notifications/webhooks/whatsapp`, verify token =
   `WhatsAppWebhookVerifyToken`, subscribe to `messages`. Statuses `delivered` / `read` / `failed`
   update the delivery and publish `delivery-updated` (read → opened).
+- **The assistant's own sender (ACA-2733, `whatsapp-interactive.ts`).** The Academorix Assistant
+  writes from a second number on the same Meta app, never this one: `envConfig().whatsapp.assistantPhoneNumberId`
+  per environment (set by the owner; "" = none, and production waits for owner step ACA-2758) and the
+  secret `WhatsAppAssistantAccessToken`; the app secret and the webhook are shared. After the one
+  signature check every event is routed by the number Meta names (`value.metadata.phone_number_id`,
+  `whatsappSenderFor`): the messaging number's events take the path above, unchanged; the assistant
+  number's inbound is published only as `assistant-whatsapp-inbound` for the assistant channel adapter
+  (never `whatsapp-inbound`, never a thread), once per Meta message id and only within five minutes;
+  its statuses never touch a delivery; an event for neither number (or naming none, once an assistant
+  number exists) is dropped. STOP / START on the assistant number use the same keywords, act on the
+  assistant number only (`assistant_whatsapp_contacts`, the suppression list's keyed HMAC, no person
+  or academy) and are confirmed from it; a STOP on the messaging number never stops the assistant.
+  `sendFromAssistant` sends only from the assistant number, never to a stopped phone, and free-form
+  text only inside the window the phone opened. While no assistant number is set, everything is the
+  messaging number's, as before.
 - **Fallback (13.2, a durable workflow since BL 14.15).** A transactional WhatsApp send that
   returns `sent` starts a `message-fallback` run (`workflows.ts`, run id `msg-fallback:<delivery>`)
   in the same transaction. Its async `whatsapp-delivered` step waits up to 10 minutes for the

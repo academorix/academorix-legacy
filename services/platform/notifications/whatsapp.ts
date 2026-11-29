@@ -13,7 +13,14 @@ import { getOrm } from "./orm";
 import { whatsappCloud, whatsappSender, type WhatsAppCredentials } from "./providers/whatsapp";
 import { receiptArrived } from "./workflows";
 import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
+import { whatsappSenderFor } from "../../insights/assistant/security/channel-rules";
 import { liftTextSuppression, recordTextSuppression } from "./text-suppressions";
+import {
+  assistantPhoneNumberId,
+  assistantWhatsAppCredentials,
+  assistantWhatsAppMissing,
+  handleAssistantInbound,
+} from "./whatsapp-interactive";
 import { isStartKeyword, webhookVerifyToken, whatsappCredentials } from "./whatsapp-send";
 
 /*
@@ -21,6 +28,13 @@ import { isStartKeyword, webhookVerifyToken, whatsappCredentials } from "./whats
  *
  *   GET  /notifications/webhooks/whatsapp   PUBLIC — Meta's subscription handshake (verify token)
  *   POST /notifications/webhooks/whatsapp   PUBLIC — statuses + inbound, signed by the app secret
+ *
+ * Two senders share this webhook (ACA-2733): the academy messaging number and the Academorix
+ * Assistant's own number (whatsapp-interactive.ts). After the one signature check, every event is
+ * routed by the number it was sent to (`whatsappSenderFor`): the messaging number's events take the
+ * path below, unchanged; the assistant number's inbound goes only to the assistant channel adapter;
+ * an event for neither is dropped. While no assistant number is configured, everything is the
+ * messaging number's, as before.
  */
 async function applyStatus(
   ev: {
@@ -222,15 +236,35 @@ export async function handleWhatsAppWebhook(
   now = new Date(),
 ): Promise<WebhookResult> {
   const creds = whatsappCredentials();
-  if (!creds) {
+  const assistant = assistantWhatsAppCredentials();
+  // One Meta app, one app secret: whichever sender is configured carries it.
+  const appSecret = creds?.appSecret ?? assistant?.appSecret;
+  if (!appSecret) {
     error("whatsapp webhook refused: WhatsApp is not configured in this environment");
     return json(503, { error: "not configured" });
   }
-  if (!whatsappCloud.verifyWebhook(req, creds.appSecret))
-    return json(401, { error: "unauthorized" });
-  for (const ev of whatsappCloud.parseWebhook(req.rawBody))
+  if (!whatsappCloud.verifyWebhook(req, appSecret)) return json(401, { error: "unauthorized" });
+  const ids = { messaging: creds?.phoneNumberId ?? "", assistant: assistantPhoneNumberId() };
+  for (const ev of whatsappCloud.parseWebhook(req.rawBody)) {
+    const sender = whatsappSenderFor(ev.phoneNumberId, ids);
+    if (sender === "unknown") {
+      warn("whatsapp webhook event dropped: sent to neither configured number", { kind: ev.kind });
+      continue;
+    }
+    if (sender === "assistant") {
+      // The assistant number's statuses never touch an academy's deliveries: its sends have none.
+      if (ev.kind !== "inbound") continue;
+      if (assistant) await handleAssistantInbound(ev, assistant, now);
+      else
+        error("whatsapp assistant inbound dropped: the assistant sender is not configured", {
+          missing: assistantWhatsAppMissing(),
+        });
+      continue;
+    }
+    if (!creds) continue; // the messaging number is not configured here: nothing of its to apply
     if (ev.kind === "status") await applyStatus(ev, now);
     else await applyInbound(ev, creds, now);
+  }
   return json(200, { ok: true });
 }
 

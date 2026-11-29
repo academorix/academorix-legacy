@@ -483,6 +483,27 @@ describe("WhatsApp public ids and template sync", () => {
       expect(w.businessAccountId).toBe("");
     }
   });
+  it("the assistant sender (ACA-2733) is empty until the owner sets it, never the messaging id", () => {
+    const all = [
+      configFor("staging", api, "staging"),
+      configFor("staging", api, "dev"),
+      configFor("staging", api, "pr7", true),
+      configFor("production", api, "prod-aws"),
+      configFor("production", api, "production"),
+      configFor("local", api, ""),
+      configFor("test", api, ""),
+    ];
+    expect(configFor("production", api, "prod-aws").whatsapp.assistantPhoneNumberId).toBe("");
+    expect(configFor("staging", api, "staging").whatsapp.assistantPhoneNumberId).toBe("");
+    const shared = all.filter(
+      (c) =>
+        c.whatsapp.assistantPhoneNumberId !== "" &&
+        c.whatsapp.assistantPhoneNumberId === c.whatsapp.phoneNumberId,
+    );
+    expect(shared).toEqual([]);
+    for (const name of ["local", "test"] as const)
+      expect(configFor(name, api, "").whatsapp.assistantPhoneNumberId).toBe("");
+  });
   it("template sync is off in every environment", () => {
     expect(configFor("staging", api, "staging").whatsapp.templateSync).toBe(false);
     expect(configFor("staging", api, "dev").whatsapp.templateSync).toBe(false);

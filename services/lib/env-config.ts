@@ -138,6 +138,15 @@ export interface EnvConfig {
   readonly whatsapp: {
     /** The sending number's Phone Number ID (WhatsApp Manager → API setup). */
     readonly phoneNumberId: string;
+    /**
+     * The Academorix Assistant's own sending number (ACA-2733): a second Phone Number ID on the same
+     * Meta app, kept apart from the academy messaging number above. Inbound messages to it go only to
+     * the assistant channel adapter, never to a staff-family message thread. Its token is the secret
+     * `WhatsAppAssistantAccessToken`; the app secret and the webhook are shared. "" = no assistant
+     * sender here (every inbound message is the messaging number's, as before). Never equal to
+     * `phoneNumberId` (an equal id counts as not configured).
+     */
+    readonly assistantPhoneNumberId: string;
     /** The WhatsApp Business Account id (WhatsApp Manager): its template catalogue is synced (13.5). */
     readonly businessAccountId: string;
     /** The approved utility template used outside the 24-hour window: {{1}} academy, {{2}} text. */
@@ -515,6 +524,13 @@ const STRIPE_PUBLISHABLE_KEY = {
  * is registered.
  */
 const WHATSAPP_PHONE_NUMBER_ID = { staging: "1544926162031118", production: "" } as const;
+/**
+ * The Academorix Assistant's own WhatsApp Phone Number IDs (ACA-2733; public Meta ids, not
+ * secrets), per environment. The owner sets each value: staging gets a number added to the test
+ * account (Meta's test number above stays the academy messaging sender), production waits for the
+ * production assistant number (owner step ACA-2758). "" = no assistant sender in that environment.
+ */
+const WHATSAPP_ASSISTANT_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
 /**
  * The WhatsApp Business Account ids (public Meta ids, not secrets). Staging is the test account
  * (owner, 27 Nov); production stays "" until the real account is registered.
@@ -925,6 +941,9 @@ export function configFor(
       phoneNumberId: sandbox
         ? ""
         : WHATSAPP_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
+      assistantPhoneNumberId: sandbox
+        ? ""
+        : WHATSAPP_ASSISTANT_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
       businessAccountId: sandbox
         ? ""
         : WHATSAPP_BUSINESS_ACCOUNT_ID[name === "production" ? "production" : "staging"],

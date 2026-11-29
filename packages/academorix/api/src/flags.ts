@@ -791,12 +791,21 @@ export const CAPABILITY_FLAGS = {
    * (`apps/desktop/src/peripherals`, through `GET /me/config`) and later by the tablet. A device works only while its
    * switch here and the desk's own setting are both on; otherwise every call refuses and no device is reached. Off in
    * every environment, development included, until a Platform Operator turns it on for one academy; never in an all-on
-   * list. No card terminal or customer display switch yet: those devices have no desktop driver (waves h4, h5).
+   * list. No customer display switch yet: that device has no driver.
    */
   "peripherals.barcodeScanner": offEverywhere("Desk hardware: barcode and QR scanner", true),
   "peripherals.receiptPrinter": offEverywhere("Desk hardware: receipt printer", true),
   "peripherals.cashDrawer": offEverywhere("Desk hardware: cash drawer", true),
   "peripherals.labelPrinter": offEverywhere("Desk hardware: label printer", true),
+  /**
+   * The card terminal (ACA-2792 wave h5): Stripe Terminal on the staff app, a Bluetooth reader or Tap to Pay on the
+   * phone. Read twice: by commerce (`services/money/commerce/terminal.ts`), which refuses a connection token, the
+   * reader's location and a card-present payment while it is off, and by the mobile app's desk hardware home, which
+   * keeps the card terminal port refusing. Off in every environment until a Platform Operator turns it on for one
+   * academy; never in an all-on list. Even when on, commerce refuses while Stripe does not offer Terminal in the
+   * academy's Stripe account country (`stripeTerminalAvailability`, domain): today neither the UAE nor Qatar.
+   */
+  "peripherals.cardTerminal": offEverywhere("Desk hardware: card terminal (Stripe Terminal)", true),
   /**
    * Income from the venue (wave 6, docs: WAVE-6-VENUE-INCOME-BRIEF): a space's ending (book and pay now, ask for a
    * quote, we will contact you), hire extras and quotes (QT-year-number) with their money rules. Money and a

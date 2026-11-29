@@ -355,6 +355,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
   },
+  "peripherals.cardTerminal": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
   "facilities.hireIncome": {
     owner: "billing",
     expires: "2027-03-31",

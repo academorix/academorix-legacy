@@ -794,6 +794,7 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
       "peripherals.receiptPrinter",
       "peripherals.cashDrawer",
       "peripherals.labelPrinter",
+      "peripherals.cardTerminal",
     ]) {
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();

@@ -1535,6 +1535,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   "camera.recording_stored": a("Recording file stored", "facilities", "venue_camera", "transition"),
+  // The coach live view (ACA-2833, ADR 0081): ids, the way (venue | remote) and the reason word; never a name.
+  "camera.live_view_opened": a(
+    "Camera watched live by a coach",
+    "facilities",
+    "venue_camera",
+    "view",
+  ),
+  "camera.live_view_ended": a(
+    "Live view of a camera ended",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
   "camera.recording_purged": a(
     "Recording file purged after 30 days",
     "facilities",

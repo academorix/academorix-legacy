@@ -433,6 +433,15 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     description:
       "A pairing code works for 10 minutes and once, for one venue. Recording still needs the automatic consent gate: it arms only when every checked-in athlete has a filming consent.",
   },
+  // The coach live view (ACA-2833, ADR 0081; DPIA section 9: coaches only, never families, never public).
+  // Restricted: "*" never reaches it, so an owner or admin watches only with a coach grant on that team.
+  "cameras.live.view": {
+    group: "Facilities",
+    label: "Watch a venue camera live, about a second behind, during their own team's session",
+    description:
+      "Only while the session is armed: recording switched on and every checked-in athlete with a filming consent. Coaches of the team only; never families or the public, and never sent as a link.",
+    restricted: true,
+  },
 
   // --- Planner by Academorix: plans for a new venue or a change (services/academy/planner) ----
   // Owners / admins through "*"; a branch manager is given `planning.view` only (reads plans).

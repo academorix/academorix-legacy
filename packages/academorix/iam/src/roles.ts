@@ -195,6 +195,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "community.participate",
       { permission: "community.post", when: "own-teams" },
       { permission: "community.live", when: "own-teams" },
+      // The coach live view (ACA-2833): restricted, their own teams' armed sessions only.
+      { permission: "cameras.live.view", when: "own-teams" },
       { permission: "pickup.release", when: "own-teams" },
       { permission: "studio.team.edit", when: "own-teams" },
       { permission: "playercard.assess", when: "own-teams" },
@@ -240,6 +242,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "community.participate",
       { permission: "community.post", when: "own-teams" },
       { permission: "community.live", when: "own-teams" },
+      // The coach live view (ACA-2833): restricted, their own teams' armed sessions only.
+      { permission: "cameras.live.view", when: "own-teams" },
       { permission: "pickup.release", when: "own-teams" },
       { permission: "studio.team.edit", when: "own-teams" },
       { permission: "playercard.assess", when: "own-teams" },

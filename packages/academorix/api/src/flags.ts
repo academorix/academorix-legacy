@@ -1839,6 +1839,20 @@ export const CAPABILITY_FLAGS = {
    * bars that draw the crest have shipped (design first, with ACA-1839). Never in an all-on list.
    */
   "comms.crestReaction": offEverywhere("Comms: academy crest as a reaction", true),
+  /**
+   * Naming rules for teams, chat groups and channels (L5, ACA-1841): the academy keeps prefixes per
+   * kind ("U12-", "GK-", "Parents-"; Settings keys `tenancy.naming.*`), offered as a hint when a
+   * team, a chat group or a channel is created and kept only when staff send one. Off in every
+   * environment until a Platform Operator turns it on for one academy or for all (ideas workflow,
+   * owner 28 Nov: built behind its own flag, off). The server enforces it:
+   * `tenancy.namingRules` / `tenancy.updateNamingRules` refuse while it is off, and
+   * `tenancy.upsertTeam`, `messaging.startGroup` and `messaging.sendBroadcast` refuse a
+   * `namePrefix`. A name sent without one is kept as typed either way. Never in an all-on list.
+   */
+  "tenancy.namingRules": offEverywhere(
+    "Academy: naming rules for teams, groups and channels",
+    true,
+  ),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

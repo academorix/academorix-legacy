@@ -75,6 +75,41 @@ export namespace lib {
     }
 
     /**
+     * The wire shape of both GET and PUT (plain arrays: the Encore parser reads wire types).
+     */
+    export interface NamingRulesWire {
+        rules: {
+            team: string[]
+            group: string[]
+            channel: string[]
+        }
+        /**
+         * How many prefixes one kind may hold.
+         */
+        maxPrefixes: number
+
+        /**
+         * The longest prefix, in characters (`{ageGroup}` not counted).
+         */
+        maxLength: number
+
+        /**
+         * The placeholder a team prefix may hold: the team's own age group.
+         */
+        ageGroupToken: string
+
+        /**
+         * No prefix is set for any kind (the default).
+         */
+        isDefault: boolean
+
+        /**
+         * The caller may change the rules (`settings.tenant.edit` at the academy).
+         */
+        canManage: boolean
+    }
+
+    /**
      * The wire shape of both GET and PUT (explicit unions: the Encore parser reads wire types).
      */
     export interface QuickReactionsWire {

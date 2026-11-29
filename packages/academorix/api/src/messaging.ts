@@ -198,6 +198,11 @@ export interface MessagingApi {
       teamId: string;
       body: string;
       attachments?: readonly FileDraft[];
+      /**
+       * The academy's channel naming-rule prefix staff kept (ACA-1841), in front of the subject,
+       * never twice. Omit to keep the subject exactly as typed.
+       */
+      namePrefix?: string | null;
     },
   ): Promise<ThreadDetail>;
   /**
@@ -213,6 +218,11 @@ export interface MessagingApi {
       body: string;
       attachments?: readonly FileDraft[];
       mentions?: readonly Id<"user">[];
+      /**
+       * The naming-rule prefix staff kept (ACA-1841): a channel prefix with `teamId`, a chat-group
+       * prefix with `userIds`. In front of the subject, never twice; omit to keep it as typed.
+       */
+      namePrefix?: string | null;
     },
   ): Promise<ThreadDetail>;
   sendMessage(

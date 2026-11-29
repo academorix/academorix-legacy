@@ -104,6 +104,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           teamId: i.teamId,
           body: i.body,
           ...(fileIds ? { fileIds } : {}),
+          ...(i.namePrefix ? { namePrefix: i.namePrefix } : {}),
         }),
       );
     },
@@ -123,6 +124,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           body: i.body,
           ...(fileIds ? { fileIds } : {}),
           ...(i.mentions?.length ? { mentions: [...i.mentions] } : {}),
+          ...(i.namePrefix ? { namePrefix: i.namePrefix } : {}),
         }),
       );
     },

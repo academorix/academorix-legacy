@@ -25,6 +25,10 @@ export const FLAG_GATED_SETTING_KEYS: ReadonlyMap<string, string> = new Map([
   // Academy quick reactions (ACA-1839): community and messaging.
   ["community.quickReactions", "comms.quickReactions"],
   ["messaging.quickReactions", "comms.quickReactions"],
+  // Naming rules for teams, chat groups and channels (ACA-1841): tenancy's three keys.
+  ["tenancy.naming.teamPrefixes", "tenancy.namingRules"],
+  ["tenancy.naming.groupPrefixes", "tenancy.namingRules"],
+  ["tenancy.naming.channelPrefixes", "tenancy.namingRules"],
 ]);
 
 /** Whether the console offers this settings key, given which modules (and flags) are on. */

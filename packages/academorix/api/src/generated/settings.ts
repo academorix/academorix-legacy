@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "e29xbu";
+export const SETTINGS_REGISTRY_FINGERPRINT = "7uxdbq";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -406,6 +406,9 @@ export type SettingKey =
   | "tenancy.domains.graceDays"
   | "tenancy.domains.unknownFlagDays"
   | "tenancy.domains.watchDays"
+  | "tenancy.naming.channelPrefixes"
+  | "tenancy.naming.groupPrefixes"
+  | "tenancy.naming.teamPrefixes"
   | "tours.autoplay"
   | "tours.seen"
   | "trial.sessions"
@@ -840,6 +843,9 @@ export interface SettingValues {
   "tenancy.domains.graceDays": number;
   "tenancy.domains.unknownFlagDays": number;
   "tenancy.domains.watchDays": number;
+  "tenancy.naming.channelPrefixes": string[];
+  "tenancy.naming.groupPrefixes": string[];
+  "tenancy.naming.teamPrefixes": string[];
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "trial.sessions": unknown;
@@ -9830,6 +9836,62 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": "setting.unit.days",
     "operatorOnly": true
   }),
+  "tenancy.naming.channelPrefixes": /* @__PURE__ */ formMeta("tenancy.naming.channelPrefixes", {
+    "module": "tenancy",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "naming",
+      "prefix",
+      "name",
+      "channel",
+      "announcement"
+    ],
+    "page": "general",
+    "group": "naming",
+    "order": 3,
+    "customPage": "namingRules"
+  }),
+  "tenancy.naming.groupPrefixes": /* @__PURE__ */ formMeta("tenancy.naming.groupPrefixes", {
+    "module": "tenancy",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "naming",
+      "prefix",
+      "name",
+      "group",
+      "chat"
+    ],
+    "page": "general",
+    "group": "naming",
+    "order": 2,
+    "customPage": "namingRules"
+  }),
+  "tenancy.naming.teamPrefixes": /* @__PURE__ */ formMeta("tenancy.naming.teamPrefixes", {
+    "module": "tenancy",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "naming",
+      "prefix",
+      "name",
+      "team"
+    ],
+    "page": "general",
+    "group": "naming",
+    "order": 1,
+    "customPage": "namingRules"
+  }),
   "tours.autoplay": /* @__PURE__ */ formMeta("tours.autoplay", {
     "module": "identity",
     "type": "boolean",
@@ -11633,6 +11695,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tenancy.domains.unknownFlagDays.description",
   "setting.tenancy.domains.watchDays",
   "setting.tenancy.domains.watchDays.description",
+  "setting.tenancy.naming.channelPrefixes",
+  "setting.tenancy.naming.channelPrefixes.description",
+  "setting.tenancy.naming.groupPrefixes",
+  "setting.tenancy.naming.groupPrefixes.description",
+  "setting.tenancy.naming.teamPrefixes",
+  "setting.tenancy.naming.teamPrefixes.description",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",

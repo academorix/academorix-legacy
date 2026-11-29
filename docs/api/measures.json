@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 50,
-  "sourceFiles": 2333,
-  "sourceLines": 486434,
-  "testFiles": 1413,
-  "testLines": 320790,
-  "endpoints": 2660
+  "sourceFiles": 2336,
+  "sourceLines": 486926,
+  "testFiles": 1416,
+  "testLines": 321444,
+  "endpoints": 2662
  },
  "casts": {
   "services": {
@@ -210,20 +210,20 @@
  },
  "ceremony": {
   "apiError": 412,
-  "can": 454,
-  "coded": 4515,
+  "can": 455,
+  "coded": 4521,
   "defineEndpoint": 0,
   "fromPublicId": 1799,
-  "guard": 2285,
-  "idempotent": 708,
-  "recordAudit": 613,
+  "guard": 2287,
+  "idempotent": 709,
+  "recordAudit": 614,
   "recordSystemAudit": 81,
-  "requirePermission": 369,
-  "tenantCaller": 1140,
-  "withTenant": 1877
+  "requirePermission": 370,
+  "tenantCaller": 1142,
+  "withTenant": 1878
  },
  "handlers": {
-  "endpoints": 2660,
+  "endpoints": 2662,
   "unmeasured": 2,
   "median": 32,
   "p90": 89,
@@ -1041,8 +1041,8 @@
    }
   },
   "messaging": {
-   "sourceLines": 4684,
-   "testLines": 2760,
+   "sourceLines": 4764,
+   "testLines": 2919,
    "casts": {
     "asAny": 0,
     "asNever": 108,
@@ -1051,7 +1051,7 @@
    "ceremony": {
     "apiError": 0,
     "can": 8,
-    "coded": 48,
+    "coded": 49,
     "defineEndpoint": 0,
     "fromPublicId": 29,
     "guard": 25,
@@ -1064,8 +1064,8 @@
    },
    "handlers": {
     "endpoints": 32,
-    "median": 31,
-    "p90": 82,
+    "median": 36,
+    "p90": 86,
     "max": 106
    }
   },
@@ -1563,8 +1563,8 @@
    }
   },
   "tenancy": {
-   "sourceLines": 54087,
-   "testLines": 29805,
+   "sourceLines": 54321,
+   "testLines": 30075,
    "casts": {
     "asAny": 0,
     "asNever": 157,
@@ -1572,22 +1572,22 @@
    },
    "ceremony": {
     "apiError": 40,
-    "can": 34,
-    "coded": 533,
+    "can": 35,
+    "coded": 534,
     "defineEndpoint": 0,
     "fromPublicId": 288,
-    "guard": 286,
-    "idempotent": 83,
-    "recordAudit": 75,
+    "guard": 288,
+    "idempotent": 84,
+    "recordAudit": 76,
     "recordSystemAudit": 9,
-    "requirePermission": 76,
-    "tenantCaller": 144,
-    "withTenant": 267
+    "requirePermission": 77,
+    "tenantCaller": 146,
+    "withTenant": 268
    },
    "handlers": {
-    "endpoints": 309,
+    "endpoints": 311,
     "median": 30,
-    "p90": 83,
+    "p90": 80,
     "max": 368
    }
   },
@@ -1826,8 +1826,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 20357,
-   "testLines": 10817,
+   "sourceLines": 20535,
+   "testLines": 11042,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -1836,7 +1836,7 @@
    "ceremony": {
     "apiError": 18,
     "can": 5,
-    "coded": 61,
+    "coded": 65,
     "defineEndpoint": 0,
     "fromPublicId": 10,
     "guard": 0,

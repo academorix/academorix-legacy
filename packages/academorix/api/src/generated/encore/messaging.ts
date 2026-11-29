@@ -658,6 +658,11 @@ export namespace messaging {
     teamId: string
     body: string
     fileIds?: string[]
+    /**
+     * The academy's channel prefix staff kept (naming rules, ACA-1841), in front of the subject,
+     * never twice. Omit to keep the subject exactly as typed.
+     */
+    namePrefix?: string | null
 }): Promise<ThreadDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -666,10 +671,11 @@ export namespace messaging {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body:    params.body,
-                fileIds: params.fileIds,
-                subject: params.subject,
-                teamId:  params.teamId,
+                body:       params.body,
+                fileIds:    params.fileIds,
+                namePrefix: params.namePrefix,
+                subject:    params.subject,
+                teamId:     params.teamId,
             }
 
             // Now make the actual call to the API
@@ -713,7 +719,8 @@ export namespace messaging {
          * Starts a conversation where every member sees every reply (2.70): a `team` conversation
          * (`teamId`: the team's guardians and adult athletes, `messages.broadcast` on the team) or a
          * `group` of chosen people (`userIds`: staff only, the guardian copy for every minor). A
-         * family is never in one without staff.
+         * family is never in one without staff. `namePrefix` (ACA-1841): one of the academy's naming
+         * rules kept in front of the subject (a channel prefix for a team, a chat-group prefix for people).
          */
         public async startGroup(params: {
     idempotencyKey: string
@@ -735,6 +742,12 @@ export namespace messaging {
      * Public user ids to mention (thread members only, max 20, validated).
      */
     mentions?: string[]
+
+    /**
+     * The naming-rule prefix staff kept (ACA-1841), in front of the subject, never twice; it must
+     * be one the academy offers. Omit to keep the subject exactly as typed.
+     */
+    namePrefix?: string | null
 }): Promise<ThreadDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -743,13 +756,14 @@ export namespace messaging {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                athleteId: params.athleteId,
-                body:      params.body,
-                fileIds:   params.fileIds,
-                mentions:  params.mentions,
-                subject:   params.subject,
-                teamId:    params.teamId,
-                userIds:   params.userIds,
+                athleteId:  params.athleteId,
+                body:       params.body,
+                fileIds:    params.fileIds,
+                mentions:   params.mentions,
+                namePrefix: params.namePrefix,
+                subject:    params.subject,
+                teamId:     params.teamId,
+                userIds:    params.userIds,
             }
 
             // Now make the actual call to the API

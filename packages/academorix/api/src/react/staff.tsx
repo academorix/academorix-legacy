@@ -25,6 +25,8 @@ import { useTenancy } from "./tenancy";
 
 export const staffKeys = {
   invites: ["admin", "staff-invites"] as const,
+  /** The academy's naming rules for teams, chat groups and channels (ACA-1841). */
+  namingRules: ["admin", "naming-rules"] as const,
   /** ACA-2144: the invite this browser opened (its httpOnly cookie). */
   pendingInvite: ["invite", "pending"] as const,
 };
@@ -48,6 +50,43 @@ export const useSaveTeam = () => {
         qc.invalidateQueries({ queryKey: ["myTeams"] }),
         qc.invalidateQueries({ queryKey: ["team"] }),
       ]),
+  });
+};
+
+/**
+ * The academy's naming rules (ACA-1841): prefixes per kind, the limits and `canManage`. Pass
+ * `enabled = false` unless the `tenancy.namingRules` flag is on: the server refuses while it is
+ * off, and the create forms show no hint then.
+ */
+export const useNamingRules = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: staffKeys.namingRules,
+    queryFn: () => api.namingRules(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    staleTime: 60_000,
+    enabled,
+  });
+};
+
+/** Staff with `settings.tenant.edit` set every kind's prefixes (ACA-1841); idempotent. */
+export const useUpdateNamingRules = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<{
+        team: readonly string[];
+        group: readonly string[];
+        channel: readonly string[];
+      }>,
+    ): ReturnType<StaffApi["updateNamingRules"]> =>
+      api.updateNamingRules({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: staffKeys.namingRules }),
   });
 };
 

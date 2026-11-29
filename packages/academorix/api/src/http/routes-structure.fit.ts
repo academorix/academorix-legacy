@@ -102,6 +102,9 @@ export const STRUCTURE_ROUTE_SERVES = {
       >
     >(true),
   saveTeam: fits<Serves<Wire<"tenancy", "upsertTeam">, Out<"saveTeam">>>(true),
+  namingRules: fits<Serves<Wire<"tenancy", "namingRules">, Out<"namingRules">>>(true),
+  updateNamingRules:
+    fits<Serves<Wire<"tenancy", "updateNamingRules">, Out<"updateNamingRules">>>(true),
   importTeams: fits<Serves<Wire<"tenancy", "importTeams">, Out<"importTeams">>>(true),
   setStaffPhoto: fits<Serves<Wire<"tenancy", "setStaffPhoto">, Out<"setStaffPhoto">>>(true),
   updateStaff: fits<Serves<Wire<"tenancy", "updateStaff">, Out<"updateStaff">>>(true),

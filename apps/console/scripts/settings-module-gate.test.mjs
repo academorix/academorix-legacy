@@ -83,6 +83,33 @@ test("the flag-gated keys are the ones the services register", () => {
   assert.match(messaging, /QUICK_REACTIONS_KEY = "messaging\.quickReactions"/);
 });
 
+/* Naming rules (ACA-1841): behind `tenancy.namingRules`, off everywhere; no module gate. */
+test("the naming-rule keys are offered only with their flag on", () => {
+  const tenancy = readFileSync(
+    resolve(import.meta.dirname, "../../../packages/academorix/domain/src/naming-rules.ts"),
+    "utf8",
+  );
+  for (const k of [
+    "tenancy.naming.teamPrefixes",
+    "tenancy.naming.groupPrefixes",
+    "tenancy.naming.channelPrefixes",
+  ]) {
+    assert.equal(FLAG_GATED_SETTING_KEYS.get(k), "tenancy.namingRules", k);
+    assert.ok(tenancy.includes(`"${k}"`), `${k} is the key the domain names`);
+    assert.equal(settingOffered(k, on), false, `${k} without a flag answer`);
+    assert.equal(
+      settingOffered(k, on, () => false),
+      false,
+      `${k} with the flag off`,
+    );
+    assert.equal(
+      settingOffered(k, off, (f) => f === "tenancy.namingRules"),
+      true,
+      `${k} with the flag on`,
+    );
+  }
+});
+
 test("other modules' keys are untouched", () => {
   assert.equal(settingOffered("privacy.analytics", off), true);
   assert.equal(settingOffered("notifications.quietHours", off), true);

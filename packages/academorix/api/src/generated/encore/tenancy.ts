@@ -3095,6 +3095,24 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
+    export interface UpdateNamingRulesRequest {
+        idempotencyKey: string
+        /**
+         * Team prefixes, in the order the hint offers them; one may hold `{ageGroup}`.
+         */
+        team: string[]
+
+        /**
+         * Chat group prefixes.
+         */
+        group: string[]
+
+        /**
+         * Channel prefixes (team conversations and announcements).
+         */
+        channel: string[]
+    }
+
     export interface UsageLedgerLineWire {
         key: UsageMeterKey
         unit: UsageUnit
@@ -3329,6 +3347,7 @@ export namespace tenancy {
             this.myRealms = this.myRealms.bind(this)
             this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
+            this.namingRules = this.namingRules.bind(this)
             this.orgHubDomains = this.orgHubDomains.bind(this)
             this.orgSiteHub = this.orgSiteHub.bind(this)
             this.organizationBilling = this.organizationBilling.bind(this)
@@ -3400,6 +3419,7 @@ export namespace tenancy {
             this.tenantTheme = this.tenantTheme.bind(this)
             this.themeDraft = this.themeDraft.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
+            this.updateNamingRules = this.updateNamingRules.bind(this)
             this.updateOrganizationMember = this.updateOrganizationMember.bind(this)
             this.updateRegion = this.updateRegion.bind(this)
             this.updateSeasonStatus = this.updateSeasonStatus.bind(this)
@@ -5080,6 +5100,12 @@ export namespace tenancy {
 }
         }
 
+        public async namingRules(): Promise<lib.NamingRulesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/naming-rules`)
+            return await resp.json() as lib.NamingRulesWire
+        }
+
         /**
          * `GET /organizations/:id/website-hub/domains`
          */
@@ -6389,6 +6415,24 @@ export namespace tenancy {
             return await resp.json() as contracts.BusinessEntityWire
         }
 
+        public async updateNamingRules(params: UpdateNamingRulesRequest): Promise<lib.NamingRulesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channel: params.channel,
+                group:   params.group,
+                team:    params.team,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/naming-rules`, JSON.stringify(body), {headers})
+            return await resp.json() as lib.NamingRulesWire
+        }
+
         /**
          * `PATCH /organizations/:id/members/:userId` — change role and / or reach.
          */
@@ -6615,6 +6659,8 @@ export namespace tenancy {
         /**
          * `POST /tenancy/teams` — create (no `teamId`: a new `team` node under the branch) or edit a
          * team's profile and coaches. `teams.create` on the branch (owners / admins / branch managers).
+         * `namePrefix` (create only, ACA-1841): one of the academy's team naming rules, filled with the
+         * age group, kept in front of the name; without it the name is saved exactly as typed.
          */
         public async upsertTeam(params: {
     idempotencyKey: string
@@ -6631,6 +6677,11 @@ export namespace tenancy {
         staffId: string
         role: "head_coach" | "assistant"
     }[]
+    /**
+     * The academy's team prefix staff kept (as offered, `{ageGroup}` filled in), in front of the
+     * name, never twice. Create only; omit to keep the name exactly as typed.
+     */
+    namePrefix?: string | null
 }): Promise<TeamWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -6645,6 +6696,7 @@ export namespace tenancy {
                 coaches:       params.coaches,
                 level:         params.level,
                 name:          params.name,
+                namePrefix:    params.namePrefix,
                 seasonId:      params.seasonId,
                 sportKey:      params.sportKey,
                 status:        params.status,

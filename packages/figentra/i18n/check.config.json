@@ -209,7 +209,9 @@
     "ops.requirements.source.stripe",
     "setting.option.paymentProcessor.stripe",
     "setting.option.paymentProcessor.figentra_pay",
-    "lock.opsProduct"
+    "lock.opsProduct",
+    "console.studio.formations.academorix",
+    "auth.realm.authority.product"
   ],
   "allowIdenticalWhy": {
     "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
@@ -261,7 +263,9 @@
     "ops.requirements.source.stripe": "brand name: Stripe, the payments provider",
     "setting.option.paymentProcessor.stripe": "brand name: Stripe, the payments provider, not translated",
     "setting.option.paymentProcessor.figentra_pay": "brand name: Figentra Pay, the product's own name, not translated",
-    "lock.opsProduct": "product name: Academorix Ops, the operator console's own name (the same name as ops.app.title), not translated"
+    "lock.opsProduct": "product name: Academorix Ops, the operator console's own name (the same name as ops.app.title), not translated",
+    "console.studio.formations.academorix": "brand name: Academorix, the label of the built-in formation set in Coach Studio (formations-page.tsx), not translated",
+    "auth.realm.authority.product": "product name: Oversight, the authority product named on the sign-in frame (auth-frame.tsx PoweredBy), not translated"
   },
   "allow": [
     "Academorix",

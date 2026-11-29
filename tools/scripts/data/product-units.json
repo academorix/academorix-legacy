@@ -141,6 +141,10 @@
       "product": "community",
       "labels": ["os:unknown"]
     },
+    "services/comms/showcase": {
+      "product": "showcase",
+      "labels": ["os:unknown"]
+    },
     "services/comms/marketing": {
       "product": "academorix",
       "labels": ["os:marketing", "os:experience"],
@@ -848,7 +852,7 @@
     },
     {
       "unit": "packages/academorix/domain",
-      "match": "^src/(player-card|avatars?|avatar-builder|avatar-config|avatar-seasons|default-avatars|role-avatars|development/shares)(\\.|/|$)",
+      "match": "^src/(player-card|avatars?|avatar-builder|avatar-config|avatar-seasons|default-avatars|role-avatars|development/shares|showcase)(\\.|/|$)",
       "product": "showcase",
       "note": "player card, the character avatar, share cards"
     },
@@ -941,7 +945,7 @@
     },
     {
       "unit": "packages/academorix/api",
-      "match": "^src/((generated/(hooks|fixtures)/|react/)?(player-card|shares)(\\.|/|$)|http/(routes|contract-scenarios)-(player-card|shares)(\\.|$))|^src/react/avatars(\\.|$)",
+      "match": "^src/((generated/(hooks|fixtures)/|react/)?(player-card|shares|showcase)(\\.|/|$)|http/(routes|contract-scenarios)-(player-card|shares|showcase)(\\.|$))|^src/react/avatars(\\.|$)",
       "product": "showcase",
       "note": "player card, shares and avatars"
     },
@@ -1259,6 +1263,12 @@
       "match": "^src/components/dashboard/player-card/",
       "product": "showcase",
       "note": "player card, radar, avatar on the card"
+    },
+    {
+      "unit": "apps/console",
+      "match": "^src/components/dashboard/showcase/",
+      "product": "showcase",
+      "note": "Showcase: home, editor, output and the render queue (spec 059)"
     },
     {
       "unit": "apps/console",

@@ -1092,4 +1092,5 @@ export const SERVICE_ERROR_CODES = [
   "showcase_already_published",
   "showcase_alt_text_required",
   "showcase_piece_rendering",
+  "showcase_version_conflict",
 ] as const;

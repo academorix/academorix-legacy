@@ -29,6 +29,7 @@ import { wearables } from "./wearables";
 import { community } from "./community";
 import { marketing } from "./marketing";
 import { messaging } from "./messaging";
+import { showcase } from "./showcase";
 import { site_sync } from "./site_sync";
 import { assistant } from "./assistant";
 import { reports } from "./reports";
@@ -82,6 +83,7 @@ export default class Client {
     public readonly community: community.ServiceClient
     public readonly marketing: marketing.ServiceClient
     public readonly messaging: messaging.ServiceClient
+    public readonly showcase: showcase.ServiceClient
     public readonly site_sync: site_sync.ServiceClient
     public readonly assistant: assistant.ServiceClient
     public readonly reports: reports.ServiceClient
@@ -144,6 +146,7 @@ export default class Client {
         this.community = new community.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
+        this.showcase = new showcase.ServiceClient(base)
         this.site_sync = new site_sync.ServiceClient(base)
         this.assistant = new assistant.ServiceClient(base)
         this.reports = new reports.ServiceClient(base)

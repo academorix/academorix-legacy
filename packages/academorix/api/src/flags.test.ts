@@ -119,6 +119,7 @@ const PILOT_OFF_SET = [
   "payroll",
   "performance",
   "privateSessions",
+  "showcase",
   "studio",
   "trials",
   "wearables",

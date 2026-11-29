@@ -177,6 +177,9 @@ export const MEDIADAY_PURPOSES: ReadonlySet<string> = new Set([
   "portrait_result",
 ]);
 
+/** Showcase's rendered outputs (spec 059): private, signed only through Showcase. */
+export const SHOWCASE_OUTPUT_PURPOSE = "showcase_output";
+
 /**
  * Safety records (owner rule, November 2026: child safety is never metered and never locked by a
  * plan or by billing): a pickup person's photo, an incident / return-to-play attachment,
@@ -734,6 +737,9 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // mediaday (`ownedFileUrl`), after its consent and approval checks; never by the generic
     // route, not even for its uploader.
     MEDIADAY_PURPOSES.has(f.purpose) ||
+    // A Showcase output (spec 059) is signed only through Showcase, after it checks again that
+    // every picture is still listed and every athlete shown still consents; never by this route.
+    f.purpose === SHOWCASE_OUTPUT_PURPOSE ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
     f.purpose === SKILL_CLIP_PURPOSE ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
@@ -1164,6 +1170,10 @@ const GENERATED: Record<string, readonly string[]> = {
   // Media day (services/coaching/mediaday): the portrait a job made, owned by the athlete;
   // removed with the athlete's consent withdrawal. Image types as `checkPortraitResult` accepts.
   portrait_result: ["image/png", "image/jpeg", "image/webp"],
+  // Showcase (spec 059, services/comms/showcase): a rendered output, owned by the output. Private:
+  // signed only through Showcase (`ownedFileUrl`) after its consent checks; hidden with every copy
+  // on a take-down (`takeDownShowcaseOutputs`). Written without metadata by the renderer.
+  showcase_output: ["image/png", "image/webp", "video/mp4"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 /** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */

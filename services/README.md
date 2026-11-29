@@ -15,7 +15,7 @@ services/
   coaching/             development, studio, studio-sync, wearables, video-analysis, mediaday
   care/                 safety, medical, documents
   money/                commerce, finance
-  comms/                messaging, marketing, community, site-sync
+  comms/                messaging, marketing, community, site-sync, showcase
   insights/             reports, assistant
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service

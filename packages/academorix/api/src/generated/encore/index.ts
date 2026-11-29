@@ -32,6 +32,7 @@ export const SERVICE_CLIENTS = {
     community: () => import("./community").then((m) => m.community.ServiceClient),
     marketing: () => import("./marketing").then((m) => m.marketing.ServiceClient),
     messaging: () => import("./messaging").then((m) => m.messaging.ServiceClient),
+    showcase: () => import("./showcase").then((m) => m.showcase.ServiceClient),
     site_sync: () => import("./site_sync").then((m) => m.site_sync.ServiceClient),
     assistant: () => import("./assistant").then((m) => m.assistant.ServiceClient),
     reports: () => import("./reports").then((m) => m.reports.ServiceClient),

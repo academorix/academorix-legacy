@@ -13,13 +13,14 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
   owner: {
     label: "Owner",
     description: "Everything, including billing and deleting the academy.",
-    // `community.publish_external` is restricted (never reached by "*"), so it is named here.
-    permissions: ["*", "community.publish_external"],
+    // `community.publish_external` and `showcase.publish` are restricted (never reached by "*"),
+    // so they are named here.
+    permissions: ["*", "community.publish_external", "showcase.publish"],
   },
   admin: {
     label: "Admin",
     description: "Everything except billing and ownership.",
-    permissions: ["*", "community.publish_external"],
+    permissions: ["*", "community.publish_external", "showcase.publish"],
     except: ["settings.billing.manage", "settings.ownership.transfer"],
   },
   branch_manager: {

@@ -239,6 +239,11 @@ export const MODULE_FLAGS = {
     staging: false,
     note: "server only so far (services/coaching/mediaday, fake provider only): off in staging and production (development may switch it on for local work) until the owner signs the Media day privacy assessment and the AI portrait consent exists. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition mediaday_module_off while it is off.",
   },
+  showcase: {
+    label: "Showcase (the academy's studio)",
+    pilot: false,
+    note: "services/comms/showcase and the console's Marketing > Showcase (spec 059, ACA-2483): renders new pictures of children, so it is off in production until the video renderer is wired (SC-1) and the Showcase DPIA addendum is signed (SC-9); on in staging with the demo academy's fake media. An operator turns it on for one academy with a tenant override; every endpoint answers failed_precondition showcase_module_off while it is off.",
+  },
 } as const satisfies Record<string, ModuleFlag>;
 
 export type ModuleKey = keyof typeof MODULE_FLAGS;
@@ -276,6 +281,7 @@ export const PILOT_OFF_MODULES = [
   "identityDocuments",
   "workforce",
   "mediaday",
+  "showcase",
 ] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];

@@ -564,6 +564,10 @@ export interface NotificationPayloads {
      * the batch covers several athletes; `count` is how many suggestions the batch raised.
      */
     card_suggestion_proposed: { suggestionId: string; athleteId: string; count?: number };
+    /** Showcase (spec 059): a render finished, failed, or a piece was taken down. Ids only. */
+    showcase_render_ready: { pieceId: string };
+    showcase_render_failed: { pieceId: string };
+    showcase_taken_down: { pieceId: string };
     /**
      * A message was reported: the person who oversees messages opens it (no text here).
      * `reportId` is the reported message's id; `reports` how many reports it has.
@@ -879,6 +883,12 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
   card_suggestion_proposed: {
     title: "Card suggestion",
     body: "A player card has a suggestion to review.",
+  },
+  showcase_render_ready: { title: "Your render is ready", body: "Open Showcase to see it." },
+  showcase_render_failed: { title: "A render failed", body: "Open Showcase to try again." },
+  showcase_taken_down: {
+    title: "A Showcase piece was taken down",
+    body: "A Showcase piece was taken down because a consent changed.",
   },
   message_reported: { title: "Message reported", body: "A message was reported for review." },
   website_profile_asked: {
@@ -1591,6 +1601,18 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: "/notifications",
     console: "/development/performance",
   }),
+  "staff.showcase_render_ready": (d) => ({
+    mobile: "/notifications",
+    console: d.pieceId ? `/marketing/showcase/${s(d.pieceId)}/output` : "/marketing/showcase",
+  }),
+  "staff.showcase_render_failed": () => ({
+    mobile: "/notifications",
+    console: "/marketing/showcase/renders",
+  }),
+  "staff.showcase_taken_down": (d) => ({
+    mobile: "/notifications",
+    console: d.pieceId ? `/marketing/showcase/${s(d.pieceId)}/output` : "/marketing/showcase",
+  }),
   "staff.video_analysis_ready": (d) => ({
     mobile: `/match/${s(d.fixtureId)}/video-results`,
     console: `/competition/video/${s(d.fixtureId)}`,
@@ -1883,6 +1905,9 @@ export const NEEDS_YOU: {
     expense_decided: false,
     expense_paid: false,
     card_suggestion_proposed: true,
+    showcase_render_ready: false,
+    showcase_render_failed: true, // Try again
+    showcase_taken_down: true, // owners and admins must know a piece came down
     message_reported: true,
     website_profile_asked: true, // the academy asks the member to show their profile
     website_quote_answered: false,

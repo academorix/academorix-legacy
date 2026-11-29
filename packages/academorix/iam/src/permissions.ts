@@ -185,6 +185,23 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     restricted: true,
   },
 
+  // Showcase (spec 059, services/comms/showcase): pieces made from the media library. Making a
+  // draft and queueing a render is `showcase.edit` (owners and admins through "*", a marketing role
+  // if the academy makes one); publishing a child's likeness is restricted `showcase.publish`.
+  "showcase.edit": {
+    group: "Community",
+    label: "Make Showcase pieces and render them",
+    description:
+      "Uses only photos the media library holds with consent; everyone shown is checked when a picture is added and when a render is queued. Never takes a photo down.",
+  },
+  "showcase.publish": {
+    group: "Community",
+    label: "Publish Showcase pieces to the academy community",
+    description:
+      "Owners and admins only. Never reached through a wildcard, an API key or support access. Everyone shown is checked again when the piece goes out and on every view.",
+    restricted: true,
+  },
+
   // media library (ACA-893): consented photos the academy already holds (community, goals,
   // staff photos); owners and admins only, through "*".
   "media.manage": {

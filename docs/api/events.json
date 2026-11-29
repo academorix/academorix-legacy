@@ -3,9 +3,9 @@
  "version": 1,
  "totals": {
   "topics": 130,
-  "subscriptions": 287,
-  "cronJobs": 120,
-  "services": 48
+  "subscriptions": 291,
+  "cronJobs": 124,
+  "services": 49
  },
  "topics": [
   {
@@ -135,6 +135,11 @@
      "name": "safety-account-erased",
      "service": "safety",
      "source": "services/care/safety/member-erasure.ts"
+    },
+    {
+     "name": "showcase-account-erased",
+     "service": "showcase",
+     "source": "services/comms/showcase/member-erasure.ts"
     },
     {
      "name": "tenancy-domain-account-erased",
@@ -331,6 +336,11 @@
      "name": "safety-athlete-updates",
      "service": "safety",
      "source": "services/care/safety/wiring.ts"
+    },
+    {
+     "name": "showcase-athlete-updated",
+     "service": "showcase",
+     "source": "services/comms/showcase/takedown.ts"
     }
    ]
   },
@@ -811,6 +821,11 @@
      "name": "marketing-site-image-consent",
      "service": "marketing",
      "source": "services/comms/marketing/site-images.ts"
+    },
+    {
+     "name": "showcase-consent-changed",
+     "service": "showcase",
+     "source": "services/comms/showcase/takedown.ts"
     },
     {
      "name": "video-analysis-consent",
@@ -2942,6 +2957,11 @@
      "source": "services/platform/settings/erasure.ts"
     },
     {
+     "name": "showcase-tenant-erasure",
+     "service": "showcase",
+     "source": "services/comms/showcase/erasure.ts"
+    },
+    {
      "name": "structure-tenant-erasure",
      "service": "structure",
      "source": "services/academy/structure/erasure.ts"
@@ -3902,6 +3922,34 @@
    "schedule": null,
    "every": "5m",
    "source": "services/academy/scheduling/waitlist.ts"
+  },
+  {
+   "name": "showcase-handoffs",
+   "service": "showcase",
+   "schedule": null,
+   "every": "15m",
+   "source": "services/comms/showcase/jobs.ts"
+  },
+  {
+   "name": "showcase-retention",
+   "service": "showcase",
+   "schedule": "40 3 * * *",
+   "every": null,
+   "source": "services/comms/showcase/jobs.ts"
+  },
+  {
+   "name": "showcase-run-jobs",
+   "service": "showcase",
+   "schedule": null,
+   "every": "1m",
+   "source": "services/comms/showcase/jobs.ts"
+  },
+  {
+   "name": "showcase-takedown",
+   "service": "showcase",
+   "schedule": null,
+   "every": "5m",
+   "source": "services/comms/showcase/jobs.ts"
   },
   {
    "name": "skills-clip-retention",

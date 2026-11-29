@@ -522,6 +522,8 @@ export const ID_PREFIX = {
   showcaseJob: "shj",
   /** Showcase: one rendered output (a `showcase_output` file). */
   showcaseOutput: "sho",
+  /** Showcase: one picture or athlete an output carries (`showcase_output_sources`). */
+  showcaseOutputSource: "sos",
   /** Showcase: one hand-off still owed after a take-down (community removal, files hide). */
   showcaseHandoff: "shh",
 } as const;

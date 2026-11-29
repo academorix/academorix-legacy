@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1xebky1";
+export const SETTINGS_REGISTRY_FINGERPRINT = "9trw5j";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -245,6 +245,7 @@ export type SettingKey =
   | "modules.safeguarding"
   | "modules.schedule"
   | "modules.seasons"
+  | "modules.showcase"
   | "modules.sports"
   | "modules.staff"
   | "modules.structure"
@@ -366,6 +367,8 @@ export type SettingKey =
   | "security.staff.requireVerifiedIdentity"
   | "security.turnstile.enforce"
   | "security.turnstile.nativeMagicLinksPerHour"
+  | "showcase.render.concurrency"
+  | "showcase.render.monthlyAllowance"
   | "signup.inviteOnly"
   | "sites.forms.botCheck"
   | "skills.clips.retentionDays"
@@ -660,6 +663,7 @@ export interface SettingValues {
   "modules.safeguarding": boolean;
   "modules.schedule": boolean;
   "modules.seasons": boolean;
+  "modules.showcase": boolean;
   "modules.sports": boolean;
   "modules.staff": boolean;
   "modules.structure": boolean;
@@ -781,6 +785,8 @@ export interface SettingValues {
   "security.staff.requireVerifiedIdentity": boolean;
   "security.turnstile.enforce": boolean;
   "security.turnstile.nativeMagicLinksPerHour": number;
+  "showcase.render.concurrency": number;
+  "showcase.render.monthlyAllowance": number;
   "signup.inviteOnly": boolean;
   "sites.forms.botCheck": "first-party" | "turnstile";
   "skills.clips.retentionDays": number;
@@ -9899,6 +9905,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "modules.showcase": {
+    "key": "modules.showcase",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.showcase",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "showcase"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "modules.sports": {
     "key": "modules.sports",
     "module": "config",
@@ -14569,6 +14611,77 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "showcase.render.concurrency": {
+    "key": "showcase.render.concurrency",
+    "module": "showcase",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.showcase.render.concurrency",
+    "description": "setting.showcase.render.concurrency.description",
+    "keywords": [
+      "showcase",
+      "render",
+      "queue",
+      "at a time"
+    ],
+    "page": "platform",
+    "group": "showcase",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 8,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "showcase.render.monthlyAllowance": {
+    "key": "showcase.render.monthlyAllowance",
+    "module": "showcase",
+    "type": "integer",
+    "default": 60,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.showcase.render.monthlyAllowance",
+    "description": "setting.showcase.render.monthlyAllowance.description",
+    "keywords": [
+      "showcase",
+      "render",
+      "allowance",
+      "month",
+      "limit"
+    ],
+    "page": "platform",
+    "group": "showcase",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 10000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "signup.inviteOnly": {
     "key": "signup.inviteOnly",
     "module": "identity",
@@ -17289,6 +17402,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.safeguarding",
           "modules.schedule",
           "modules.seasons",
+          "modules.showcase",
           "modules.sports",
           "modules.staff",
           "modules.structure",
@@ -17601,6 +17715,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "identity.stepUp.codeMinutes",
           "identity.stepUp.resendSeconds",
           "identity.stepUp.sendLimit"
+        ]
+      },
+      {
+        "id": "showcase",
+        "keys": [
+          "showcase.render.monthlyAllowance",
+          "showcase.render.concurrency"
         ]
       },
       {
@@ -18381,6 +18502,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.safeguarding",
   "setting.modules.schedule",
   "setting.modules.seasons",
+  "setting.modules.showcase",
   "setting.modules.sports",
   "setting.modules.staff",
   "setting.modules.structure",
@@ -18804,6 +18926,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.turnstile.enforce.description",
   "setting.security.turnstile.nativeMagicLinksPerHour",
   "setting.security.turnstile.nativeMagicLinksPerHour.description",
+  "setting.showcase.render.concurrency",
+  "setting.showcase.render.concurrency.description",
+  "setting.showcase.render.monthlyAllowance",
+  "setting.showcase.render.monthlyAllowance.description",
   "setting.signup.inviteOnly",
   "setting.signup.inviteOnly.description",
   "setting.sites.forms.botCheck",

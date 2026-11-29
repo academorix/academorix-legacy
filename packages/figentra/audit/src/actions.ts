@@ -204,6 +204,10 @@ export type AuditTargetType =
   | "workforce_clock"
   // media day: an AI studio portrait job (services/coaching/mediaday)
   | "portrait"
+  // Showcase (spec 059, services/comms/showcase): a piece, a render job, a rendered output
+  | "showcase_piece"
+  | "showcase_job"
+  | "showcase_output"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -378,6 +382,9 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
   portrait: "AI portrait",
+  showcase_piece: "Showcase piece",
+  showcase_job: "Showcase render",
+  showcase_output: "Showcase output",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -2625,6 +2632,59 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
   "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
   "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
+  // Showcase (spec 059): ids, formats, destinations, reason codes and counts only. Never a text
+  // layer, a caption, alt text, a file name or a person's name.
+  "showcase_piece.created": a(
+    "Showcase piece created",
+    "communication",
+    "showcase_piece",
+    "create",
+  ),
+  "showcase_piece.updated": a(
+    "Showcase piece changed",
+    "communication",
+    "showcase_piece",
+    "update",
+  ),
+  "showcase_piece.deleted": a(
+    "Showcase piece deleted",
+    "communication",
+    "showcase_piece",
+    "delete",
+  ),
+  "showcase_render.queued": a("Showcase render queued", "communication", "showcase_job", "create"),
+  "showcase_render.cancelled": a(
+    "Showcase render cancelled",
+    "communication",
+    "showcase_job",
+    "transition",
+  ),
+  "showcase_render.failed": a(
+    "Showcase render failed",
+    "communication",
+    "showcase_job",
+    "transition",
+  ),
+  "showcase_output.published": a(
+    "Showcase piece published",
+    "communication",
+    "showcase_output",
+    "transition",
+    "safeguarding",
+  ),
+  "showcase_output.downloaded": a(
+    "Showcase file downloaded",
+    "communication",
+    "showcase_output",
+    "export",
+  ),
+  "showcase_output.taken_down": a(
+    "Showcase piece taken down",
+    "communication",
+    "showcase_output",
+    "transition",
+    "safeguarding",
+  ),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

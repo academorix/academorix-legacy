@@ -310,3 +310,8 @@ test("a plan without app moves does nothing", async () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the apps layout is never rewritten by a move: its fixups name the old paths on purpose", () => {
+  assert.equal(skipFile("packages/academorix/cli/src/config/structure/apps-layout.json"), true);
+  assert.equal(skipFile("packages/academorix/cli/src/config/structure/tools-layout.json"), false);
+});

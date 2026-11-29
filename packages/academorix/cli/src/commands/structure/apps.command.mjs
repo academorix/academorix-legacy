@@ -11,6 +11,7 @@ import {
   applyApp,
   pendingFixups,
   pendingMoves,
+  pendingRegenerations,
 } from "../../core/structure/apps-apply.function.mjs";
 import { buildAppsPlan } from "../../core/structure/apps-plan.function.mjs";
 import { planFile, runStructure, structureOptions } from "../../core/structure-plan.function.mjs";
@@ -35,6 +36,7 @@ export function pendingCount(repoRoot, plan, layout, only) {
     if (only && name !== only) continue;
     n += pendingMoves(repoRoot, name, entry.moves).length;
     n += pendingFixups(repoRoot, layout.apps[name]?.fixups).length;
+    n += pendingRegenerations(repoRoot, layout.apps[name]?.regenerate).length;
   }
   return n;
 }
@@ -69,7 +71,7 @@ export default defineCommand({
             moves: entry.moves,
           });
           ctx.io.out(
-            `apps/${name}: ${r.moved} moved, ${r.specifiers} imports, ${r.urls} URLs, ${r.css} CSS paths, ${r.strings} string paths, ${r.fixups} fixups`,
+            `apps/${name}: ${r.moved} moved, ${r.specifiers} imports, ${r.urls} URLs, ${r.css} CSS paths, ${r.strings} string paths, ${r.fixups} fixups, ${r.regenerated} regenerated`,
           );
           const lists = [
             ["unresolved import in a moved file", r.unresolved],

@@ -28,6 +28,11 @@
           "file": ".github/workflows/frontends.yml",
           "from": "# src/owned.ts → zone routes",
           "to": "# src/functions/owned.ts → zone routes"
+        },
+        {
+          "file": "apps/edge/src/__tests__/edge.test.ts",
+          "from": "  const sources = readdirSync(import.meta.dirname).filter(\n    (f) => f.endsWith(\".ts\") && !f.endsWith(\".test.ts\") && !f.endsWith(\".d.ts\"),\n  );\n  assert.ok(sources.includes(\"index.ts\") && sources.includes(\"table.ts\"), \"the Worker's sources\");\n  for (const file of sources) {\n    const src = readFileSync(join(import.meta.dirname, file), \"utf8\");\n",
+          "to": "  const srcDir = join(import.meta.dirname, \"..\");\n  const sources = readdirSync(srcDir, { recursive: true, encoding: \"utf8\" }).filter(\n    (f) =>\n      f.endsWith(\".ts\") &&\n      !f.endsWith(\".test.ts\") &&\n      !f.endsWith(\".d.ts\") &&\n      !f.startsWith(\"__tests__\"),\n  );\n  assert.ok(\n    sources.includes(\"index.ts\") && sources.includes(\"functions/table.ts\"),\n    \"the Worker's sources\",\n  );\n  for (const file of sources) {\n    const src = readFileSync(join(srcDir, file), \"utf8\");\n"
         }
       ]
     },
@@ -233,7 +238,7 @@
           "to": "src/functions/__tests__/catalogue-keys.test.ts there checks"
         },
         {
-          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
+          "file": "apps/landing/scripts/data-location-copy.test.mjs",
           "from": "  \"apps/oversight-mobile/components\",\n  \"apps/oversight-mobile/lib\",\n",
           "to": "  \"apps/oversight-mobile/src\",\n"
         }
@@ -296,6 +301,11 @@
           "file": "apps/docs/scripts/check-worker-entry.mjs",
           "from": "/from \"\\.\\/lib\\/edge\\.mjs\"/",
           "to": "/from \"\\.\\/src\\/functions\\/edge\\.mjs\"/"
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/content.test.mjs",
+          "from": "join(app, \"components\", f)",
+          "to": "join(app, \"src\", \"components\", f)"
         }
       ]
     },
@@ -626,7 +636,7 @@
         },
         {
           "file": "apps/sites/scripts/__tests__/site-ld.test.mjs",
-          "from": "emittedTypes([\"../lib\", \"../app\"], import.meta.url)",
+          "from": "emittedTypes([\"../lib\", \"../../app\"], import.meta.url)",
           "to": "emittedTypes(\n    [\"../../src/functions\", \"../../src/constants\", \"../../src/types\", \"../../app\"],\n    import.meta.url,\n  )"
         },
         {
@@ -670,7 +680,7 @@
           "to": "a file of `apps/sites/src/components/site/sections/`."
         },
         {
-          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
+          "file": "apps/landing/scripts/data-location-copy.test.mjs",
           "from": "  \"apps/sites/components\",\n  \"apps/sites/lib\",\n",
           "to": "  \"apps/sites/src\",\n"
         },
@@ -910,14 +920,9 @@
           "to": "join(KIT, "
         },
         {
-          "file": "apps/landing/scripts/__tests__/motion-kit.test.mjs",
-          "from": "join(KIT, \"..\", \"..\", \"..\", \"src\", \"styles\", \"land\", \"motion.css\")",
-          "to": "join(KIT, \"..\", \"..\", \"..\", \"styles\", \"land\", \"motion.css\")"
-        },
-        {
           "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
           "from": "scripts\\/([\\w.-]+\\.test\\.mjs)",
-          "to": "scripts\\/__tests__\\/([\\w.-]+\\.test\\.mjs)"
+          "to": "scripts\\/(?:__tests__\\/)?([\\w.-]+\\.test\\.mjs)"
         },
         {
           "file": "apps/landing/scripts/check-pickers.mjs",
@@ -956,7 +961,7 @@
         },
         {
           "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
-          "from": "  \"apps/landing/components\",\n  \"apps/landing/lib\",\n",
+          "from": "  \"apps/landing/src/components\",\n  \"apps/landing/lib\",\n",
           "to": "  \"apps/landing/src\",\n"
         },
         {
@@ -976,8 +981,8 @@
         },
         {
           "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
-          "from": "  ...walk(join(WEB, \"src/functions/marketing\")),\n].filter(",
-          "to": "  ...walk(join(WEB, \"src/functions/marketing\")),\n  ...walk(join(WEB, \"src/constants/marketing\")),\n].filter("
+          "from": "...walk(join(WEB, \"src/functions/marketing\"))].filter(",
+          "to": "...walk(join(WEB, \"src/functions/marketing\")), ...walk(join(WEB, \"src/constants/marketing\"))].filter("
         },
         {
           "file": "apps/landing/scripts/__tests__/company-name.test.mjs",
@@ -1011,7 +1016,7 @@
         },
         {
           "file": "packages/academorix/cli/__tests__/check/check-illustrations.test.mjs",
-          "from": "    \"apps/landing/components\",\n    \"apps/landing/lib\",\n",
+          "from": "    \"apps/landing/src/components\",\n    \"apps/landing/lib\",\n",
           "to": "    \"apps/landing/src\",\n"
         },
         {
@@ -1038,6 +1043,98 @@
           "file": "packages/academorix/cli/__tests__/ci/box-green-split.test.mjs",
           "from": "assert.match(calls[1], /scripts\\/legal-v1\\.test\\.mjs$/);",
           "to": "assert.match(calls[1], /scripts\\/__tests__\\/legal-v1\\.test\\.mjs$/);"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-plain-shell.test.mjs",
+          "from": "[\"components\", \"join\", \"join-route.tsx\"]",
+          "to": "[\"src\", \"components\", \"join\", \"join-route.tsx\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-plain-shell.test.mjs",
+          "from": "[\"components\", \"auth\", \"magic-link-route.tsx\"]",
+          "to": "[\"src\", \"components\", \"auth\", \"magic-link-route.tsx\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-plain-shell.test.mjs",
+          "from": "[\"components\", \"share\", \"share-route.tsx\"]",
+          "to": "[\"src\", \"components\", \"share\", \"share-route.tsx\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-plain-shell.test.mjs",
+          "from": "[\"components\", \"pay\", \"pay-route.tsx\"]",
+          "to": "[\"src\", \"components\", \"pay\", \"pay-route.tsx\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"components\", \"join\", \"join-route.tsx\")",
+          "to": "read(WEB, \"src\", \"components\", \"join\", \"join-route.tsx\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"components\", \"pay\", \"pay-route.tsx\")",
+          "to": "read(WEB, \"src\", \"components\", \"pay\", \"pay-route.tsx\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"components\", \"auth\", \"magic-link-route.tsx\")",
+          "to": "read(WEB, \"src\", \"components\", \"auth\", \"magic-link-route.tsx\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"lib\", \"marketing\", \"seo.ts\")",
+          "to": "read(WEB, \"src\", \"functions\", \"marketing\", \"seo.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/pay-route.test.mjs",
+          "from": "[\"lib\", \"pay\", \"api.ts\"]",
+          "to": "[\"src\", \"functions\", \"pay\", \"api.ts\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/pay-route.test.mjs",
+          "from": "[\"lib\", \"share\", \"resolve.ts\"]",
+          "to": "[\"src\", \"functions\", \"share\", \"resolve.ts\"]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/legal-record-private.test.mjs",
+          "from": "    \"apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts\",\n    \"apps/landing/src/constants/marketing/content/docs/legal.ts\",\n    \"apps/landing/src/constants/marketing/content/legal-pin.ts\",\n    // The company-name rule names the v2.2 files it exempts (CTO-approved entries) and its test\n    // checks those entries; neither reads them.\n    \"apps/landing/scripts/company-name-rule.mjs\",\n    \"apps/landing/scripts/__tests__/company-name.test.mjs\",\n    \"apps/landing/scripts/__tests__/legal-record-private.test.mjs\",\n    \"apps/landing/scripts/__tests__/legal-v22.test.mjs\",\n",
+          "to": "    // The company-name rule names the v2.2 files it exempts (CTO-approved entries) and its test\n    // checks those entries; neither reads them.\n    \"apps/landing/scripts/__tests__/company-name.test.mjs\",\n    \"apps/landing/scripts/__tests__/legal-record-private.test.mjs\",\n    \"apps/landing/scripts/__tests__/legal-v22.test.mjs\",\n    \"apps/landing/scripts/company-name-rule.mjs\",\n    \"apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts\",\n    \"apps/landing/src/constants/marketing/content/docs/legal.ts\",\n    \"apps/landing/src/constants/marketing/content/legal-pin.ts\",\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "import { readdirSync, readFileSync } from \"node:fs\";",
+          "to": "import { existsSync, readdirSync, readFileSync } from \"node:fs\";"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "test(\"the test script names no file that does not exist\", () => {",
+          "to": "test(\"the test script names no file outside scripts/ that does not exist\", () => {\n  const outside = [\n    ...testScript.matchAll(/(?:^|\\s)((?:src|app)\\/[\\w./-]+\\.test\\.mjs)(?=\\s|$)/g),\n  ].map((m) => m[1]);\n  assert.ok(\n    outside.includes(\"src/components/land/kit/__tests__/link-url.test.mjs\"),\n    \"the guard sees the link-url test\",\n  );\n  const gone = outside.filter((p) => !existsSync(new URL(`../../${p}`, import.meta.url)));\n  assert.deepEqual(gone, [], `named in the test script but missing on disk: ${gone.join(\", \")}`);\n});\n\ntest(\"the test script names no file under scripts/ that does not exist\", () => {"
+        },
+        {
+          "file": ".gitignore",
+          "from": "!apps/landing/lib/marketing/content/docs/legal-v1.generated.ts",
+          "to": "!apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts"
+        },
+        {
+          "file": ".gitignore",
+          "from": "!apps/landing/lib/marketing/content/ar/legal-v1.generated.ts",
+          "to": "!apps/landing/src/constants/marketing/content/ar/legal-v1.generated.ts"
+        },
+        {
+          "file": ".gitignore",
+          "from": "!apps/landing/lib/marketing/content/docs/legal-v22.generated.ts",
+          "to": "!apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts"
+        }
+      ],
+      "regenerate": [
+        {
+          "file": ".generated/pressables-baseline.json",
+          "env": "PRESSABLES_BASELINE",
+          "argv": [
+            "packages/academorix/cli/src/scripts/check/check-pressables.script.mjs",
+            "apps/landing/app",
+            "apps/landing/src/components",
+            "--write"
+          ]
         }
       ]
     },

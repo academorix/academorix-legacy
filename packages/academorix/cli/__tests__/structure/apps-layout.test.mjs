@@ -17,16 +17,19 @@ import {
   escapedSpecPairs,
   pendingFixups,
   pendingMoves,
+  pendingRegenerations,
   replaceEscapedSpecs,
   replaceFolderPaths,
   replaceQuotedSpecs,
   replacePathTokens,
   rewriteRelativeRefs,
+  runRegeneration,
   literalRefs,
   rootRefs,
   withoutOverlaps,
   urlRefs,
 } from "../../src/core/structure/apps-apply.function.mjs";
+import { readLayout } from "../../src/commands/structure/apps.command.mjs";
 import {
   buildAppsPlan,
   kindOf,
@@ -663,4 +666,73 @@ test("a fixup whose replacement contains its own text is refused", () => {
       }),
     /would apply twice/,
   );
+});
+
+test("a regeneration step rebuilds a generated file with its own tool on a copy, and a second run changes nothing", () => {
+  const repo = repoWith({
+    "tools/count.mjs":
+      'import { readdirSync, writeFileSync } from "node:fs";\nwriteFileSync(process.env.COUNT_FILE, `${readdirSync("src").length}\\n`);\n',
+    "src/a.ts": "export const a = 1;\n",
+    "baseline.txt": "0\n",
+  });
+  const step = { file: "baseline.txt", env: "COUNT_FILE", argv: ["tools/count.mjs"] };
+  // a dry run reports the difference and writes nothing
+  assert.deepEqual(pendingRegenerations(repo, [step]), [step]);
+  assert.equal(readFileSync(join(repo, "baseline.txt"), "utf8"), "0\n");
+  assert.equal(runRegeneration(repo, step, true), true);
+  assert.equal(readFileSync(join(repo, "baseline.txt"), "utf8"), "1\n");
+  assert.equal(runRegeneration(repo, step, true), false);
+  assert.deepEqual(pendingRegenerations(repo, [step]), []);
+  assert.deepEqual(pendingRegenerations(repo, undefined), []);
+});
+
+test("applyApp rebuilds the generated files the app's layout names, after the fixups, and counts them", () => {
+  const repo = repoWith({
+    "apps/demo/src/lib/price.ts": "export const price = 1;\n",
+    "tools/count.mjs":
+      'import { readFileSync, writeFileSync } from "node:fs";\nconst n = readFileSync("apps/demo/src/functions/price.ts", "utf8").length;\nwriteFileSync(process.env.COUNT_FILE, `${n}\\n`);\n',
+    "baseline.txt": "0\n",
+  });
+  const config = {
+    rules: [{ from: "src/lib/", kind: "lib" }],
+    regenerate: [{ file: "baseline.txt", env: "COUNT_FILE", argv: ["tools/count.mjs"] }],
+  };
+  const plan = buildAppsPlan(repo, { apps: { demo: config } });
+  const first = applyApp({
+    repoRoot: repo,
+    name: "demo",
+    config,
+    moves: plan.apps.demo.moves,
+    format: false,
+  });
+  assert.equal(first.regenerated, 1);
+  assert.equal(readFileSync(join(repo, "baseline.txt"), "utf8"), "24\n");
+  const again = applyApp({
+    repoRoot: repo,
+    name: "demo",
+    config,
+    moves: plan.apps.demo.moves,
+    format: false,
+  });
+  assert.equal(again.regenerated, 0);
+});
+
+test("the committed apps layout: no fixup applies twice, every fixup and regeneration step is complete", () => {
+  const layout = readLayout();
+  for (const [name, app] of Object.entries(layout.apps)) {
+    for (const fx of app.fixups ?? []) {
+      assert.ok(fx.file && typeof fx.from === "string" && typeof fx.to === "string", name);
+      assert.ok(fx.from.length > 0, `${name}: ${fx.file} has an empty "from"`);
+      assert.equal(fx.to.includes(fx.from), false, `${name}: ${fx.file}: "to" contains "from"`);
+    }
+    for (const step of app.regenerate ?? []) {
+      assert.ok(step.file && step.env && Array.isArray(step.argv) && step.argv.length > 0, name);
+      assert.ok(
+        step.argv.every((a) => typeof a === "string"),
+        name,
+      );
+    }
+  }
+  // the pressables baseline is rebuilt for the landing, whose lib/analytics.tsx now sits under a scanned folder
+  assert.equal(layout.apps.landing.regenerate?.[0]?.file, ".generated/pressables-baseline.json");
 });

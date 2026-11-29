@@ -42,6 +42,13 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "apps-replay",
+    summary:
+      "replay `structure apps --apply` on a scratch clone of the base commit and prove it equals the committed tree",
+    load: () => import("./structure/apps-replay.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "tools",
     summary: "plan and apply the move of tools/ into the CLI (root scripts become commands)",
     load: () => import("./structure/tools.command.mjs"),

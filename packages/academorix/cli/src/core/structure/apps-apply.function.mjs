@@ -1,10 +1,19 @@
 // Academorix file contract:
-// Purpose: applies the committed apps layout plan to one app: git mv through the move engine (imports, re-exports, dynamic import() and vi.mock specifiers, `@/` aliases), then the paths a move changes that are not imports (`new URL("./x", import.meta.url)`, `join(root, "lib", "x.ts")`, CSS @import/@source/url(), exact file paths named as strings), then the configured fixups; idempotent.
+// Purpose: applies the committed apps layout plan to one app: git mv through the move engine (imports, re-exports, dynamic import() and vi.mock specifiers, `@/` aliases), then the paths a move changes that are not imports (`new URL("./x", import.meta.url)`, `join(root, "lib", "x.ts")`, CSS @import/@source/url(), exact file paths named as strings), then the configured fixups, then the generated files a move makes stale (rebuilt by their own tool); idempotent.
 // Boundary: edits only what a move makes stale (paths, never logic); record documents, the lockfile and the structure plans are never edited; what it cannot rewrite safely (a folder named in a script, a path built from segments) is reported for a fixup in apps-layout.json.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  rmdirSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { skipFile } from "./codemods/rules/apps.function.mjs";
 import { TEST as TEST_FILE } from "./apps-plan.function.mjs";
@@ -47,6 +56,39 @@ export function pendingFixups(repoRoot, fixups = []) {
     const p = join(repoRoot, f.file);
     return existsSync(p) && readFileSync(p, "utf8").includes(f.from);
   });
+}
+
+/**
+ * Runs one regeneration step: a generated file that a move makes stale and that its own tool rebuilds
+ * (`{ file, env, argv }`: the repo-relative file, the environment variable that points the tool at the file
+ * it reads and writes, the node arguments, run from the repo root). The tool works on a copy, so a dry run
+ * writes nothing. True when the rebuilt file differs from the one in the tree; with `write` the tree's file
+ * is replaced.
+ */
+export function runRegeneration(repoRoot, step, write) {
+  const file = join(repoRoot, step.file);
+  const dir = mkdtempSync(join(tmpdir(), "apps-regen-"));
+  try {
+    const copy = join(dir, "file");
+    const before = existsSync(file) ? readFileSync(file, "utf8") : null;
+    if (before !== null) writeFileSync(copy, before);
+    execFileSync(process.execPath, step.argv, {
+      cwd: repoRoot,
+      env: { ...process.env, [step.env]: copy },
+      stdio: ["ignore", "ignore", "pipe"],
+    });
+    const after = existsSync(copy) ? readFileSync(copy, "utf8") : null;
+    if (after === before) return false;
+    if (write && after !== null) writeFileSync(file, after);
+    return true;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Regeneration steps whose rebuilt file differs from the tree's. */
+export function pendingRegenerations(repoRoot, steps = []) {
+  return steps.filter((s) => runRegeneration(repoRoot, s, false));
 }
 
 /** A relative path written the way a file names another: `./x` or `../x`, a trailing slash kept. */
@@ -541,6 +583,7 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
     css: 0,
     strings: 0,
     fixups: 0,
+    regenerated: 0,
     unmatchedFixups: [],
     folderReaders: [],
     unresolved: [],
@@ -756,6 +799,12 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       touched.add(p);
       report.fixups += 1;
     } else if (!text.includes(fx.to)) report.unmatchedFixups.push(`${fx.file}: ${fx.from}`);
+  }
+  // generated files a move makes stale (a baseline that now counts files it did not scan): rebuilt by their own tool
+  for (const step of config.regenerate ?? []) {
+    if (!runRegeneration(repoRoot, step, true)) continue;
+    touched.add(join(repoRoot, step.file));
+    report.regenerated += 1;
   }
   // folders that are gone: every place that still names one is reported (a fixup in apps-layout.json fixes it)
   const goneRepo = [...gone].map((d) => `${appRel}/${d}`);

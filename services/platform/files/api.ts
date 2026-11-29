@@ -41,6 +41,7 @@ import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
+import { DOWNLOAD_TTL_S, downloadTtlSeconds } from "./voice-link";
 import { hasPdfMagic, needsPdfMagic, NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE } from "./pdf-magic";
 import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpose";
 import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
@@ -72,7 +73,8 @@ const HIGHLIGHT_MAX_BYTES = 40 * 1024 * 1024;
  * file moves to `scanning`, joins the scan queue and `file-uploaded` goes out. The scanner
  * (`scan.ts`: local EICAR check, or GuardDuty Malware Protection for S3 via a scan-staging
  * copy) marks it `clean`, or quarantines it (`infected` / `unscannable`: object removed,
- * never downloadable). Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
+ * never downloadable). Downloads: a signed GET URL (5 minutes; a message's voice note its length
+ * plus a minute, `voice-link.ts`) for a clean file, to its uploader, the readers
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
  * receipts and finance documents). An export job's file (purpose `export`, row 20.14) answers its
@@ -251,7 +253,6 @@ async function isOwnSafetyUpload(a: AuthData & { tenantID: string }, fileId: str
 }
 
 const UPLOAD_TTL_S = 15 * 60;
-const DOWNLOAD_TTL_S = 5 * 60;
 
 export interface StoredFileWire {
   id: string;
@@ -830,10 +831,13 @@ export const downloadUrl = api(
         variant != null && f.variants.includes(variant)
           ? variantKey(f.objectKey, variant)
           : f.objectKey;
-      const signed = await careFiles.signedDownloadUrl(key, { ttl: DOWNLOAD_TTL_S });
+      // A message's voice note is signed for one playback only (FU 47, `voice-link.ts`): the
+      // link anyone holding a copy could replay lives for the note's length plus a minute.
+      const ttl = downloadTtlSeconds(f);
+      const signed = await careFiles.signedDownloadUrl(key, { ttl });
       return {
         url: signed.url,
-        expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
         file: fileWire(f),
       };
     }),

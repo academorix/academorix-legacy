@@ -2717,6 +2717,46 @@
         "marketing.createShortLink": { "hooks": [{ "name": "useCreateShortLinkMutation" }] },
         "marketing.revokeShortLink": { "hooks": [{ "name": "useRevokeShortLinkMutation" }] }
       }
+    },
+    "academy-admin": {
+      "resources": ["academyAdmin"],
+      "endpoints": {
+        "tenancy.sandboxStatus": {
+          "hooks": [{ "name": "useSandbox", "gate": true, "key": ["admin", "sandbox"] }]
+        },
+        "identity.listApiKeys": {
+          "hooks": [
+            { "name": "useApiKeys", "call": "apiKeys", "gate": true, "key": ["admin", "apiKeys"] }
+          ]
+        },
+        "tenancy.customDomains": {
+          "hooks": [{ "name": "useCustomDomains", "gate": true, "key": ["admin", "domains"] }]
+        },
+        "tenancy.domainConnectOffer": {
+          "hooks": [
+            {
+              "name": "useDomainConnectOfferFor",
+              "arg": { "kind": "object", "optional": false },
+              "gate": true,
+              "key": ["admin", "domainConnect"],
+              "staleTime": 60000
+            }
+          ]
+        },
+        "identity.revokeApiKey": { "hooks": [{ "name": "useRevokeApiKeyMutation" }] },
+        "identity.rotateApiKey": { "hooks": [{ "name": "useRotateApiKeyMutation" }] },
+        "tenancy.addCustomDomain": { "hooks": [{ "name": "useAddCustomDomainMutation" }] },
+        "tenancy.verifyCustomDomain": { "hooks": [{ "name": "useVerifyCustomDomainMutation" }] },
+        "tenancy.emailDomainSteps": {
+          "hooks": [
+            { "name": "useEmailCustomDomainStepsMutation", "call": "emailCustomDomainSteps" }
+          ]
+        },
+        "tenancy.removeCustomDomain": { "hooks": [{ "name": "useRemoveCustomDomainMutation" }] },
+        "people.athleteDataExport": {
+          "hooks": [{ "name": "useAthleteDataExportMutation", "legacyInvalidates": ["audit"] }]
+        }
+      }
     }
   }
 }

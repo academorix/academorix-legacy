@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 533,
+  "withResource": 544,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -41977,7 +41977,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "academyAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -43852,8 +43852,10 @@
    "audit": [
     "api_key.revoked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -43900,8 +43902,10 @@
     "api_key.created",
     "api_key.revoked"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -62974,8 +62978,10 @@
    "audit": [
     "record.exported"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -88897,8 +88903,10 @@
    "audit": [
     "custom_domain.added"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -91307,7 +91315,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "academyAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -91886,7 +91894,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "academyAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -92019,8 +92027,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -95578,8 +95588,10 @@
    "audit": [
     "custom_domain.removed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -96762,7 +96774,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "academyAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -100887,8 +100899,10 @@
    "audit": [
     "custom_domain.verified"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyAdmin",
+   "invalidates": [
+    "academyAdmin"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

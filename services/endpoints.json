@@ -4399,5 +4399,96 @@
     "resource": "marketing",
     "invalidates": ["marketing"],
     "idempotent": true
+  },
+  "tenancy.sandboxStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/sandbox",
+    "resource": "academyAdmin"
+  },
+  "identity.listApiKeys": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/api-keys",
+    "resource": "academyAdmin"
+  },
+  "tenancy.customDomains": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/domains",
+    "resource": "academyAdmin"
+  },
+  "tenancy.domainConnectOffer": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/domains/:domainId/connect",
+    "resource": "academyAdmin"
+  },
+  "identity.revokeApiKey": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/identity/api-keys/:keyId/revoke",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "identity.rotateApiKey": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/identity/api-keys/:keyId/rotate",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.addCustomDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/domains",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.verifyCustomDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/domains/:domainId/verify",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.emailDomainSteps": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/domains/:domainId/email-steps",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "tenancy.removeCustomDomain": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/tenancy/domains/:domainId",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
+  },
+  "people.athleteDataExport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/athletes/:id/data-export",
+    "resource": "academyAdmin",
+    "invalidates": ["academyAdmin"],
+    "idempotent": true
   }
 }

@@ -11,6 +11,100 @@ import { endpointKey, infiniteKey, type EndpointSpec } from "../endpoint-registr
  */
 
 export const endpointSpecs = {
+  academyAdmin: {
+    /** `GET /identity/api-keys` (identity.listApiKeys) */
+    apiKeys: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "apiKeys"],
+    },
+    /** `PUT /identity/api-keys/:keyId/revoke` (identity.revokeApiKey) */
+    revokeApiKey: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["keyId"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /identity/api-keys/:keyId/rotate` (identity.rotateApiKey) */
+    rotateApiKey: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["keyId"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `POST /people/athletes/:id/data-export` (people.athleteDataExport) */
+    athleteDataExport: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["academyAdmin", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/domains` (tenancy.addCustomDomain) */
+    addCustomDomain: {
+      resource: "academyAdmin",
+      op: "create",
+      method: "POST",
+      params: ["hostname", "purpose"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/domains` (tenancy.customDomains) */
+    customDomains: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "domains"],
+    },
+    /** `GET /tenancy/domains/:domainId/connect` (tenancy.domainConnectOffer) */
+    domainConnectOfferFor: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      params: ["domainId"],
+      key: ["admin", "domainConnect"],
+    },
+    /** `POST /tenancy/domains/:domainId/email-steps` (tenancy.emailDomainSteps) */
+    emailCustomDomainSteps: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "POST",
+      params: ["domainId", "to"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `DELETE /tenancy/domains/:domainId` (tenancy.removeCustomDomain) */
+    removeCustomDomain: {
+      resource: "academyAdmin",
+      op: "delete",
+      method: "DELETE",
+      params: ["domainId"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/sandbox` (tenancy.sandboxStatus) */
+    sandbox: {
+      resource: "academyAdmin",
+      op: "list",
+      method: "GET",
+      key: ["admin", "sandbox"],
+    },
+    /** `PUT /tenancy/domains/:domainId/verify` (tenancy.verifyCustomDomain) */
+    verifyCustomDomain: {
+      resource: "academyAdmin",
+      op: "action",
+      method: "PUT",
+      params: ["domainId"],
+      invalidates: ["academyAdmin", "admin"],
+      idempotent: true,
+    },
+  },
   assistant: {
     /** `GET /ai/settings` (ai.aiSettings) */
     aiSettings: {
@@ -5135,6 +5229,12 @@ export const endpointSpecs = {
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
+  academyAdmin: {
+    apiKeys: () => endpointKey(endpointSpecs.academyAdmin.apiKeys),
+    customDomains: () => endpointKey(endpointSpecs.academyAdmin.customDomains),
+    domainConnectOfferFor: (params: object = {}) => endpointKey(endpointSpecs.academyAdmin.domainConnectOfferFor, params),
+    sandbox: () => endpointKey(endpointSpecs.academyAdmin.sandbox),
+  },
   assistant: {
     aiSettings: () => endpointKey(endpointSpecs.assistant.aiSettings),
     myAssistantJobs: () => endpointKey(endpointSpecs.assistant.myAssistantJobs),
@@ -5500,6 +5600,7 @@ export const endpointKeys = {
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
 export const resourceRoots = {
+  academyAdmin: ["admin"],
   academyClosure: ["academyClosure"],
   assistant: ["assistant"],
   athletes: ["admin", "athlete"],

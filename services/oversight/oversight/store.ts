@@ -1,3 +1,4 @@
+import { appendAuditLine } from "./audit-store";
 import { withAuthority, withFiguresJobList, type Em } from "./authority-context";
 import {
   computeFigureCells,
@@ -157,7 +158,11 @@ export async function workOutFigures(
   });
 }
 
-/** Replace an authority's register with `rows` (an import replaces the whole register). */
+/**
+ * Replace an authority's register with `rows` (an import replaces the whole register). The replace is a
+ * system line of the authority's audit log (how many academies, never which), written in the same
+ * transaction.
+ */
 export async function replaceRegister(
   authorityId: string,
   rows: readonly RegisterAcademy[],
@@ -182,6 +187,12 @@ export async function replaceRegister(
         ],
       );
     }
+    await appendAuditLine(em, authorityId, {
+      actor: { kind: "system" },
+      kind: "system",
+      what: { key: "oversight.audit.text.register_replaced", params: { academies: rows.length } },
+      academy: { kind: "all" },
+    });
     return rows.length;
   });
 }

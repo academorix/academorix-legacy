@@ -15,6 +15,8 @@ Nothing reads `app.tenant_id`.
 | `getOversightFigures` | GET | `/oversight/figures?scope=` | official (`authority`) | the counts of the overview and the wall, summed over the precomputed cells inside the caller's reach; `scope` (an office or area id) narrows, honoured only inside reach, else `oversight_not_found`; cached 60 s per authority and reach |
 | `replaceAuthorityRegister` | POST | `/internal/oversight/register` | internal | the register import job and seeds replace an authority's register whole (at most 5 000 rows), then its figures are worked out at once; a bad row refuses the whole write (`invalid_input`) |
 | `runOversightFiguresJob` | POST | `/internal/oversight/figures/run` | internal, cron `oversight-figures` (every hour) | works out every authority's figures, one authority per transaction; a failure is logged by authority id and the rest carry on |
+| `listAuditEntries` | GET | `/oversight/audit/entries?q=&kind=&officialId=&academyId=&from=&to=&cursor=&limit=` | official (`authority`), the chairman (`can.viewAudit`; the auditor waits for a granted window) | the authority's audit log, newest first, 1 to 100 lines a page (25 by default), opaque cursor, `total`; lines about an academy outside reach are left out, and an academy filter outside reach answers `oversight_not_found`; reading is itself a `read` line; another role is `missing_permission` |
+| `verifyAuthorityAudit` | POST | `/internal/oversight/audit/verify` | internal | walks one authority's chain and names the first break (`seq_gap`, `prev_hash_mismatch`, `hash_mismatch`, `other_authority`) |
 
 ## The figures (figures.ts)
 
@@ -34,10 +36,28 @@ Nothing reads `app.tenant_id`.
   academies with one of those sports (an academy with no sport passes). A scope wider than the grant
   (an area above a granted one) is outside it.
 
+## The audit log (audit.ts, audit-store.ts, audit-api.ts)
+
+ADR 0065 decisions 1 and 3: the authority's own log, never the tenant chain of `services/platform/audit`.
+`authority_audit_lines` (migration 2) is append-only and hash-chained per authority (`PRIMARY KEY
+(authority_id, seq)`; `hash = sha256(prevHash ‖ canonical(line))` with `@academorix/audit`'s
+`canonicalJson` and genesis hash), under RLS on `app.authority_id` with SELECT and INSERT policies only
+and a trigger that refuses UPDATE, DELETE and TRUNCATE. A line is appended in the same transaction as
+the action it records (`appendAuditLine`), serialised per authority by an advisory lock.
+
+A line holds the actor (an official's user id and role, or the system), the kind (the contract's
+`AuditKind`), a catalogue sentence (`oversight.audit.text.*`) with code-like parameters (no space
+fits, so never a name or a typed reason), the academy (`one` with its register reference, `all`,
+`hidden` with no reference) and a reference already masked. Names are joined by the reader. Lines
+written today: reading the log (`read_audit_log`) and a register import (`register_replaced`, system,
+how many academies).
+
 ## Not built yet (ACA-845 follow-ups)
 
 The live counters (sessions now, athletes now) and the figures fed by the academies' own figures jobs
 (versioned events, suppression at source and at read; BACKEND-BRIEF section 7) wait on the feed
 decision; the wall's mood word; the register import job and the register / academies calls of the
-contract; audit of authority actions (ADR 0065), files, exports and the Assistant (checklist rows 6 to
-18). The parked M1 (visit rules, `land/oversight/hr-13` / `hr-14`) moves onto `withAuthority` here.
+contract; the audit log's options, export and the auditor's access window (`getAuditOptions`,
+`recordAuditExport`, `setAuditAccessEnd`, the workspace), the mirror lines into the academy's audit and
+the family's access log (ADR 0065 point 5), retention, files, exports and the Assistant (checklist
+rows 6 to 18). The parked M1 (visit rules, `land/oversight/hr-13` / `hr-14`) moves onto `withAuthority` here.

@@ -25,6 +25,91 @@ import { makeRecord, BaseClient } from "./base";
  * `impersonationGuard` (nobody impersonates an official).
  */
 export namespace oversight {
+    export interface AuditEntriesRequest {
+        /**
+         * Words of a catalogue key, a reference or an academy reference.
+         */
+        q?: string
+
+        kind?: string
+        /**
+         * An official's user id.
+         */
+        officialId?: string
+
+        /**
+         * An academy's register reference, inside the caller's reach.
+         */
+        academyId?: string
+
+        /**
+         * Inclusive days, YYYY-MM-DD (UTC).
+         */
+        from?: string
+
+        to?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface AuditEntriesResponse {
+        items: AuditEntryWire[]
+        /**
+         * Opaque. Absent on the last page.
+         */
+        nextCursor?: string
+
+        /**
+         * Lines the filter keeps across every page.
+         */
+        total: number
+    }
+
+    export interface AuditEntryWire {
+        /**
+         * The line's own reference (`AUD-000123`). Latin, never mirrored.
+         */
+        id: string
+
+        at: string
+        actor: {
+            kind: "official" | "system"
+            /**
+             * The official's user id (`usr_…`); null for the system.
+             */
+            officialId: string | null
+
+            role: string | null
+        }
+        /**
+         * One of the contract's AuditKind words.
+         */
+        kind: string
+
+        what: AuditTextWire
+        detail: AuditTextWire | null
+        /**
+         * `one` with the register reference, `all`, `hidden` where the academy may not be said, or null.
+         */
+        academy: {
+            kind: "one" | "all" | "hidden"
+            academyRef: string | null
+        } | null
+
+        /**
+         * Already masked where it must be; null when hidden or none.
+         */
+        reference: string | null
+    }
+
+    export interface AuditTextWire {
+        key: string
+        /**
+         * Code-like values only: ids, days, counts, words of the catalogue.
+         */
+        params: { [key: string]: string | number }
+    }
+
     /**
      * The counts, every one a number of academies.
      */
@@ -86,6 +171,7 @@ export namespace oversight {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.getOversightFigures = this.getOversightFigures.bind(this)
+            this.listAuditEntries = this.listAuditEntries.bind(this)
         }
 
         /**
@@ -100,6 +186,27 @@ export namespace oversight {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/oversight/figures`, undefined, {query})
             return await resp.json() as FiguresResponse
+        }
+
+        /**
+         * `GET /oversight/audit/entries` — the authority's log, newest first, inside the caller's reach.
+         */
+        public async listAuditEntries(params: AuditEntriesRequest): Promise<AuditEntriesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                academyId:  params.academyId,
+                cursor:     params.cursor,
+                from:       params.from,
+                kind:       params.kind,
+                limit:      params.limit === undefined ? undefined : String(params.limit),
+                officialId: params.officialId,
+                q:          params.q,
+                to:         params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/audit/entries`, undefined, {query})
+            return await resp.json() as AuditEntriesResponse
         }
     }
 }

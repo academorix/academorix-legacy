@@ -9590,5 +9590,7 @@
   "oversight.mobile.record.branches": "Places",
   "oversight.mobile.today.emptyInspector": "Your route for today is clear. New {inspections} show here when they are planned.",
   "oversight.mobile.signIn.body": "This preview runs on sample data. Choose who to sign in as.",
-  "oversight.mobile.map.pinVisit": "Stop {stop}, {academy}, {time}, {status}"
+  "oversight.mobile.map.pinVisit": "Stop {stop}, {academy}, {time}, {status}",
+  "oversight.audit.text.read_audit_log": "{filtered, select, yes {Read the audit log, with filters} other {Read the audit log}}",
+  "oversight.audit.text.register_replaced": "{academies, plural, one {Imported the register: # academy} other {Imported the register: # academies}}"
 }

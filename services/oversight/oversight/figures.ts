@@ -196,7 +196,10 @@ export function computeFigureCells(
 const segmentsOf = (path: string) => path.split("/").filter((s) => s !== "");
 
 /** Whether a cell is inside the reach. */
-export function cellInReach(cell: FigureCell, reach: FiguresReach): boolean {
+export function cellInReach(
+  cell: Pick<FigureCell, "officeIds" | "areaPaths" | "sports">,
+  reach: FiguresReach,
+): boolean {
   if (reach.sports !== null && cell.sports.length > 0) {
     if (!cell.sports.some((s) => reach.sports!.includes(s))) return false;
   }

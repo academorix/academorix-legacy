@@ -1,7 +1,7 @@
 import { defineEntity, p } from "@mikro-orm/core";
 
 /*
- * oversight's tables (migration 1). Every one is authority-owned under RLS on `authority_id`
+ * oversight's tables (migrations 1 and 2). Every one is authority-owned under RLS on `authority_id`
  * (`app.authority_id`, see authority-context.ts); the store writes through `em.execute` inside
  * `withAuthority`. Register references, office / area ids, sport keys, licence words, dates and
  * counts of academies only: no person and no name.
@@ -63,4 +63,31 @@ export const FigureRunRow = defineEntity({
   },
 });
 
-export const ENTITIES = [RegisterAcademyRow, FigureCellRow, FigureRunRow];
+/**
+ * One line of an authority's audit log (migration 2, ADR 0065): append-only, hash-chained per
+ * authority. Ids, words and codes only; written by audit-store.ts through `em.execute`.
+ */
+export const AuthorityAuditLineRow = defineEntity({
+  name: "AuthorityAuditLineRow",
+  tableName: "authority_audit_lines",
+  properties: {
+    authorityId: p.text().primary(),
+    seq: p.bigint("number").primary(),
+    at: ts(),
+    actorKind: p.text(),
+    actorUserId: p.text().nullable(),
+    actorRole: p.text().nullable(),
+    kind: p.text(),
+    whatKey: p.text(),
+    whatParams: p.json(),
+    detailKey: p.text().nullable(),
+    detailParams: p.json(),
+    academyKind: p.text().nullable(),
+    academyRef: p.text().nullable(),
+    reference: p.text().nullable(),
+    prevHash: p.text(),
+    hash: p.text(),
+  },
+});
+
+export const ENTITIES = [RegisterAcademyRow, FigureCellRow, FigureRunRow, AuthorityAuditLineRow];

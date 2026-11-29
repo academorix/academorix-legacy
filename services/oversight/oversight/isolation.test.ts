@@ -6,6 +6,7 @@ import { oversight } from "~encore/clients";
 import { authAs, grant } from "../../lib/testing";
 import { withAuthority } from "./authority-context";
 import type { RegisterAcademyInput } from "./api";
+import { appendAuditLine } from "./audit-store";
 import { getOrm } from "./orm";
 import { authoritiesToWorkOut } from "./store";
 import { newAuthorityId, officialAs } from "./testing";
@@ -191,5 +192,134 @@ describe("oversight figures: authority isolation", () => {
       { authData: officialAs({ authorityID: A }) },
     );
     expect(a.figures.academies).toBe(2);
+  });
+});
+
+/*
+ * Authority isolation of the audit log (ADR 0065): each authority reads its own chain only, a limited
+ * reach leaves out lines about academies outside it, only the chairman reads (the auditor waits for a
+ * granted window), reading is a line, the log is append-only and the chain verifies.
+ */
+describe("oversight audit log: authority isolation", () => {
+  const A = newAuthorityId();
+  const B = newAuthorityId();
+  const chairA = officialAs({ authorityID: A, role: "chairman" });
+  const chairB = officialAs({ authorityID: B, role: "chairman" });
+
+  beforeAll(async () => {
+    await oversight.replaceAuthorityRegister({
+      authorityId: A,
+      academies: [row("A-1", "office-1", "north"), row("A-2", "office-2", "south")],
+    });
+    await oversight.replaceAuthorityRegister({
+      authorityId: B,
+      academies: [row("B-1", "office-1", "north")],
+    });
+    await withAuthority(await getOrm(), A, (em) =>
+      appendAuditLine(em, A, {
+        actor: { kind: "official", userId: chairA.userID, role: "chairman" },
+        kind: "opening",
+        what: { key: "oversight.audit.text.opened_shared_record", params: {} },
+        academy: { kind: "one", academyRef: "A-2" },
+        reference: "REC-••42",
+      }),
+    );
+  });
+
+  it("each authority reads its own lines, never the other's", async () => {
+    const a = await oversight.listAuditEntries({ kind: "opening" }, { authData: chairA });
+    expect(a.items.map((e) => e.academy?.academyRef)).toEqual(["A-2"]);
+    const b = await oversight.listAuditEntries({ kind: "opening" }, { authData: chairB });
+    expect(b.items).toEqual([]);
+    const sys = await oversight.listAuditEntries({ kind: "system" }, { authData: chairB });
+    expect(sys.items.map((e) => e.what)).toEqual([
+      { key: "oversight.audit.text.register_replaced", params: { academies: 1 } },
+    ]);
+  });
+
+  it("reading the log is a line of the log", async () => {
+    const before = await oversight.listAuditEntries({ kind: "read" }, { authData: chairA });
+    const after = await oversight.listAuditEntries({ kind: "read" }, { authData: chairA });
+    expect(after.total).toBe(before.total + 1);
+    expect(after.items[0]).toMatchObject({
+      kind: "read",
+      actor: { kind: "official", officialId: chairA.userID, role: "chairman" },
+      what: { key: "oversight.audit.text.read_audit_log" },
+    });
+  });
+
+  it("only the chairman reads; the auditor without a window, other roles and members are refused", async () => {
+    for (const role of ["auditor", "head_of_licensing", "inspector"]) {
+      const r = await refusal(
+        oversight.listAuditEntries({}, { authData: officialAs({ authorityID: A, role }) }),
+      );
+      expect(r).toEqual({ code: "permission_denied", stable: "missing_permission" });
+    }
+    const member = authAs({ tenantID: newPublicId("tenant"), grants: [grant("owner", "root")] });
+    expect((await refusal(oversight.listAuditEntries({}, { authData: member }))).code).toBe(
+      "not_found",
+    );
+  });
+
+  it("a limited reach leaves out lines about academies outside it", async () => {
+    const office1 = officialAs({
+      authorityID: A,
+      role: "chairman",
+      allReach: false,
+      officeIDs: ["office-1"],
+    });
+    const seen = await oversight.listAuditEntries({ kind: "opening" }, { authData: office1 });
+    expect(seen.items).toEqual([]);
+    const r = await refusal(
+      oversight.listAuditEntries({ academyId: "A-2" }, { authData: office1 }),
+    );
+    expect(r).toEqual({ code: "not_found", stable: "oversight_not_found" });
+    const all = await oversight.listAuditEntries({ kind: "system" }, { authData: office1 });
+    expect(all.items.length).toBeGreaterThan(0);
+  });
+
+  it("pages with an opaque cursor; a cursor we did not make is refused", async () => {
+    const first = await oversight.listAuditEntries({ limit: 1 }, { authData: chairA });
+    expect(first.items).toHaveLength(1);
+    expect(first.nextCursor).toBeDefined();
+    const next = await oversight.listAuditEntries(
+      { limit: 1, cursor: first.nextCursor },
+      { authData: chairA },
+    );
+    expect(next.items[0]!.id).not.toBe(first.items[0]!.id);
+    const r = await refusal(
+      oversight.listAuditEntries({ cursor: "not-ours" }, { authData: chairA }),
+    );
+    expect(r).toEqual({ code: "invalid_argument", stable: "invalid_cursor" });
+  });
+
+  it("RLS fail-closed: without withAuthority no line is seen", async () => {
+    expect(await count("SELECT count(*)::int AS n FROM authority_audit_lines")).toBe(0);
+  });
+
+  it("a line for another authority is refused (WITH CHECK)", async () => {
+    await expect(
+      withAuthority(await getOrm(), B, (em) =>
+        em.execute(
+          `INSERT INTO authority_audit_lines (authority_id, seq, at, actor_kind, kind, what_key,
+             prev_hash, hash)
+           VALUES (?, 999, now(), 'system', 'system', 'oversight.audit.text.read_audit_log', repeat('0', 64), repeat('0', 64))`,
+          [A],
+        ),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it("the log is append-only: an update or delete changes nothing, and the chain still holds", async () => {
+    const orm = await getOrm();
+    for (const sql of [
+      `UPDATE authority_audit_lines SET kind = 'decision'`,
+      `DELETE FROM authority_audit_lines`,
+    ])
+      await withAuthority(orm, A, (em) => em.execute(sql)).catch(() => undefined);
+    const v = await oversight.verifyAuthorityAudit({ authorityId: A });
+    expect(v.ok).toBe(true);
+    expect(v.lines).toBeGreaterThanOrEqual(2);
+    expect(v.firstBreak).toBeNull();
   });
 });

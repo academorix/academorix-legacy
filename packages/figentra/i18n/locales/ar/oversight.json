@@ -9590,5 +9590,7 @@
   "oversight.mobile.map.openAcademyHint": "يعرض سجلّها",
   "oversight.mobile.today.yourRoute": "مسارك لهذا اليوم بالترتيب",
   "oversight.mobile.tab.map": "الخريطة",
-  "oversight.mobile.language.all": "كل اللغات"
+  "oversight.mobile.language.all": "كل اللغات",
+  "oversight.audit.text.read_audit_log": "{filtered, select, yes {اطّلع على سجل التدقيق مع تصفية} other {اطّلع على سجل التدقيق}}",
+  "oversight.audit.text.register_replaced": "{academies, plural, zero {استورد السجل: لا أكاديميات} one {استورد السجل: أكاديمية واحدة} two {استورد السجل: أكاديميتان} few {استورد السجل: # أكاديميات} many {استورد السجل: # أكاديمية} other {استورد السجل: # أكاديمية}}"
 }

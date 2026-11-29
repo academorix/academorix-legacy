@@ -23331,6 +23331,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "نموذج المساعد أو Academorix",
   "setting.option.aiApprovalMode.app_only": "في Academorix فقط",
   "setting.option.aiApprovalMode.off": "لا يُجري المساعدون الخارجيون أي تغييرات",
+  "console.assistant.approvalMode.saved": "تم الحفظ. يتّبعه المساعدون الخارجيون بدءًا من تغييرهم التالي.",
+  "console.assistant.approvalMode.readOnly": "لا يمكن تغيير هذا إلا لمن يدير إعدادات الأكاديمية.",
   "setting.ai.credits.memberCap": "أرصدة الذكاء الاصطناعي لكل عضو شهريًا",
   "setting.ai.credits.memberCap.description": "عدد أرصدة الذكاء الاصطناعي التي يمكن لكل عضو استخدامها في الشهر، أو 0 بلا حد للعضو. يمكنك تحديد عدد مختلف لعضو واحد. الأرصدة المشتراة لا ترفع هذا الحد.",
   "setting.ai.academyKey.anthropic": "مفتاح Claude API الخاص بأكاديميتك",

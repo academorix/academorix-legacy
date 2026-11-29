@@ -20036,6 +20036,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "Formular des Assistenten oder Academorix",
   "setting.option.aiApprovalMode.app_only": "Nur in Academorix",
   "setting.option.aiApprovalMode.off": "Externe Assistenten ändern nichts",
+  "console.assistant.approvalMode.saved": "Gespeichert. Externe Assistenten halten sich ab ihrer nächsten Änderung daran.",
+  "console.assistant.approvalMode.readOnly": "Nur wer die Einstellungen der Akademie verwaltet, kann das ändern.",
   "setting.ai.credits.memberCap": "KI-Guthaben pro Mitglied und Monat",
   "setting.ai.credits.memberCap.description": "Wie viele KI-Guthaben jedes Mitglied in einem Kalendermonat nutzen darf, oder 0 für keine Begrenzung pro Mitglied. Für ein einzelnes Mitglied können Sie eine andere Zahl festlegen. Gekaufte Guthaben erhöhen sie nie.",
   "setting.ai.academyKey.anthropic": "Eigener Claude-API-Schlüssel",

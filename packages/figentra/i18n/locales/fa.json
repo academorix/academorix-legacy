@@ -20032,6 +20032,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "فرم دستیار یا Academorix",
   "setting.option.aiApprovalMode.app_only": "فقط در Academorix",
   "setting.option.aiApprovalMode.off": "دستیارهای بیرونی هیچ تغییری نمی‌دهند",
+  "console.assistant.approvalMode.saved": "ذخیره شد. دستیارهای بیرونی از تغییر بعدی خود از آن پیروی می‌کنند.",
+  "console.assistant.approvalMode.readOnly": "فقط کسی که تنظیمات آکادمی را مدیریت می‌کند می‌تواند این را تغییر دهد.",
   "setting.ai.credits.memberCap": "اعتبار هوش مصنوعی هر عضو در ماه",
   "setting.ai.credits.memberCap.description": "هر عضو در یک ماه تقویمی چند اعتبار هوش مصنوعی می‌تواند مصرف کند، یا 0 برای بدون محدودیت عضو. برای یک عضو می‌توانید عددی متفاوت تعیین کنید. اعتبارهای خریداری‌شده هرگز آن را بالا نمی‌برند.",
   "setting.ai.academyKey.anthropic": "کلید API اختصاصی Claude",

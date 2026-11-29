@@ -524,6 +524,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "അസിസ്റ്റന്റിന്റെ ഫോം അല്ലെങ്കിൽ Academorix",
   "setting.option.aiApprovalMode.app_only": "Academorix-ൽ മാത്രം",
   "setting.option.aiApprovalMode.off": "പുറത്തുള്ള അസിസ്റ്റന്റുകൾ മാറ്റങ്ങളൊന്നും വരുത്തില്ല",
+  "console.assistant.approvalMode.saved": "സേവ് ചെയ്തു. പുറത്തുള്ള അസിസ്റ്റന്റുകൾ അടുത്ത മാറ്റം മുതൽ ഇത് പാലിക്കും.",
+  "console.assistant.approvalMode.readOnly": "അക്കാദമിയുടെ ക്രമീകരണങ്ങൾ കൈകാര്യം ചെയ്യുന്നവർക്ക് മാത്രമേ ഇത് മാറ്റാൻ കഴിയൂ.",
   "ops.requirements.doc.revealBody": "പൂർണ്ണ റഫറൻസ് എന്തിനാണ് വേണ്ടതെന്ന് പറയുക. വെളിപ്പെടുത്തൽ നിങ്ങളുടെ പേര്, സമയം, കാരണം എന്നിവയോടൊപ്പം രേഖപ്പെടുത്തും; മൂല്യം തന്നെ ഒരിക്കലും രേഖപ്പെടുത്തില്ല. റഫറൻസ് കാരണത്തിൽ പേസ്റ്റ് ചെയ്യരുത്.",
   "ops.requirements.decide.academyReasonNoNumber": "പ്രശ്നം വിവരിക്കുക; നമ്പർ ടൈപ്പ് ചെയ്യരുത്.",
   "common.academy": "അക്കാദമി",

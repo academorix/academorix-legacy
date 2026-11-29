@@ -23331,6 +23331,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "Форма ассистента или Academorix",
   "setting.option.aiApprovalMode.app_only": "Только в Academorix",
   "setting.option.aiApprovalMode.off": "Внешние ассистенты ничего не меняют",
+  "console.assistant.approvalMode.saved": "Сохранено. Внешние ассистенты будут следовать этому со следующего изменения.",
+  "console.assistant.approvalMode.readOnly": "Изменить это может только тот, кто управляет настройками академии.",
   "setting.ai.credits.memberCap": "ИИ-кредиты на участника в месяц",
   "setting.ai.credits.memberCap.description": "Сколько ИИ-кредитов каждый участник может использовать за календарный месяц, или 0 — без лимита. Для одного участника можно задать другое число. Купленные кредиты этот лимит не увеличивают.",
   "setting.ai.academyKey.anthropic": "Собственный ключ Claude API",

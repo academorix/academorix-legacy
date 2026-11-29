@@ -20032,6 +20032,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "Form ng assistant o Academorix",
   "setting.option.aiApprovalMode.app_only": "Sa Academorix lang",
   "setting.option.aiApprovalMode.off": "Walang binabago ang mga panlabas na assistant",
+  "console.assistant.approvalMode.saved": "Na-save. Susundin ito ng mga panlabas na assistant mula sa susunod nilang pagbabago.",
+  "console.assistant.approvalMode.readOnly": "Ang namamahala lang sa mga setting ng academy ang makakapagbago nito.",
   "setting.ai.credits.memberCap": "Buwanang AI credit kada miyembro",
   "setting.ai.credits.memberCap.description": "Ilang AI credit ang puwedeng gamitin ng bawat miyembro sa isang kalendaryong buwan, o 0 kung walang limitasyon sa miyembro. Puwede kang magtakda ng ibang bilang para sa isang miyembro. Hindi ito tinataasan ng mga biniling credit.",
   "setting.ai.academyKey.anthropic": "Sariling Claude API key",

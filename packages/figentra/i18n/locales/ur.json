@@ -20426,6 +20426,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "اسسٹنٹ کا فارم یا Academorix",
   "setting.option.aiApprovalMode.app_only": "صرف Academorix میں",
   "setting.option.aiApprovalMode.off": "بیرونی اسسٹنٹس کوئی تبدیلی نہیں کرتے",
+  "console.assistant.approvalMode.saved": "محفوظ ہو گیا۔ بیرونی اسسٹنٹس اپنی اگلی تبدیلی سے اس پر عمل کریں گے۔",
+  "console.assistant.approvalMode.readOnly": "اسے صرف وہی بدل سکتا ہے جو اکیڈمی کی سیٹنگز سنبھالتا ہے۔",
   "setting.ai.credits.memberCap": "ہر رکن کے لیے ماہانہ AI کریڈٹس",
   "setting.ai.credits.memberCap.description": "ہر رکن ایک کیلنڈر مہینے میں کتنے AI کریڈٹس استعمال کر سکتا ہے، یا 0 اگر رکن کے لیے کوئی حد نہ ہو۔ آپ کسی ایک رکن کے لیے الگ تعداد مقرر کر سکتے ہیں۔ خریدے گئے کریڈٹس اس حد کو نہیں بڑھاتے۔",
   "setting.ai.academyKey.anthropic": "آپ کی اپنی Claude API کلید",

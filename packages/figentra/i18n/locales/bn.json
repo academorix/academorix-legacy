@@ -20032,6 +20032,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "অ্যাসিস্ট্যান্টের ফর্ম বা Academorix",
   "setting.option.aiApprovalMode.app_only": "শুধু Academorix-এ",
   "setting.option.aiApprovalMode.off": "বাইরের অ্যাসিস্ট্যান্ট কোনো পরিবর্তন করে না",
+  "console.assistant.approvalMode.saved": "সেভ হয়েছে। বাইরের অ্যাসিস্ট্যান্টরা তাদের পরের পরিবর্তন থেকে এটি মেনে চলবে।",
+  "console.assistant.approvalMode.readOnly": "শুধু যিনি একাডেমির সেটিংস পরিচালনা করেন তিনিই এটি বদলাতে পারেন।",
   "setting.ai.credits.memberCap": "প্রতি সদস্যের মাসিক AI ক্রেডিট",
   "setting.ai.credits.memberCap.description": "প্রতিটি সদস্য এক ক্যালেন্ডার মাসে কতগুলো AI ক্রেডিট ব্যবহার করতে পারেন, অথবা সদস্যপ্রতি কোনো সীমা না চাইলে 0। কোনো একজন সদস্যের জন্য আলাদা সংখ্যা দিতে পারেন। কেনা ক্রেডিট এই সীমা কখনো বাড়ায় না।",
   "setting.ai.academyKey.anthropic": "আপনার নিজস্ব Claude API কী",

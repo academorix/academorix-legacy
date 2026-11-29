@@ -23401,6 +23401,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "Formulário do assistente ou Academorix",
   "setting.option.aiApprovalMode.app_only": "Só no Academorix",
   "setting.option.aiApprovalMode.off": "Assistentes externos não fazem alterações",
+  "console.assistant.approvalMode.saved": "Salvo. Os assistentes externos seguem isso a partir da próxima alteração.",
+  "console.assistant.approvalMode.readOnly": "Só quem gerencia as configurações da academia pode alterar isso.",
   "setting.ai.credits.memberCap": "Créditos de IA por membro a cada mês",
   "setting.ai.credits.memberCap.description": "Quantos créditos de IA cada membro pode usar em um mês do calendário, ou 0 para nenhum limite por membro. Você pode definir outro número para um membro. Créditos comprados nunca aumentam esse limite.",
   "setting.ai.academyKey.anthropic": "Sua própria chave da API do Claude",

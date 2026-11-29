@@ -528,6 +528,8 @@
   "setting.option.aiApprovalMode.elicitation_or_app": "助手的表单或 Academorix",
   "setting.option.aiApprovalMode.app_only": "仅在 Academorix 中",
   "setting.option.aiApprovalMode.off": "外部助手不能进行任何更改",
+  "console.assistant.approvalMode.saved": "已保存。外部助手将从下一次更改起遵循此设置。",
+  "console.assistant.approvalMode.readOnly": "只有管理学院设置的人可以更改此项。",
   "ops.requirements.doc.revealBody": "请说明您为什么需要完整的参考编号。显示操作会连同您的姓名、时间和理由一起记录；编号本身从不记录。请勿将参考编号粘贴到理由中。",
   "ops.requirements.decide.academyReasonNoNumber": "请描述问题；不要输入编号。",
   "common.academy": "学院",

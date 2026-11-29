@@ -510,6 +510,24 @@ test("replacePathTokens maps an app token written root-absolute, as Vite names a
   );
 });
 
+test("urlRefs maps template paths on the own folder and relative template prefixes", () => {
+  const repo = join(base, `refs${(n += 1)}`);
+  mkdirSync(join(repo, "src/x/__tests__"), { recursive: true });
+  mkdirSync(join(repo, "packages/i18n/locales"), { recursive: true });
+  writeFileSync(join(repo, "src/x/registry.ts"), "");
+  const text =
+    "const dir = import.meta.dirname;\nreadFileSync(`${dir}/registry.ts`);\nread(`../../packages/i18n/locales/${l}.json`);\n";
+  const r = rewriteRelativeRefs(
+    text,
+    urlRefs,
+    join(repo, "src/x"),
+    join(repo, "src/x/__tests__"),
+    () => undefined,
+  );
+  assert.match(r.text, /`\$\{dir\}\/\.\.\/registry\.ts`/);
+  assert.match(r.text, /read\(`\.\.\/\.\.\/\.\.\/packages\/i18n\/locales\/\$\{l\}\.json`\)/);
+});
+
 test("cssRefs finds @import, @source and url()", () => {
   const css =
     '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';

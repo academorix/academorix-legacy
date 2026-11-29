@@ -153,6 +153,28 @@ export function urlRefs(text) {
     const start = m.index + m[0].indexOf("`") + 1;
     out.push({ start, length: m[1].length, spec: m[1] });
   }
+  // a relative template prefix outside new URL: read(`../src/components/${p}`) (read from the file's folder)
+  for (const m of text.matchAll(/`(\.\.?\/(?:[^`$]*\/)?)[^`$/]*\$\{/g)) {
+    const start = m.index + 1;
+    if (out.some((r) => r.start === start)) continue;
+    out.push({ start, length: m[1].length, spec: m[1], tpl: true });
+  }
+  // a template path on the file's own folder: `${import.meta.dirname}/registry.ts`, `${dir}/../x`
+  const own = new RegExp(`\`\\$\\{(?:${selfNames(text).join("|")})\\}/([^\`$]+)(?=\`|\\$\\{)`, "g");
+  for (const m of text.matchAll(own)) {
+    const path = m[1];
+    const end = m.index + m[0].length;
+    const closed = text[end] === "`";
+    const head = closed ? path : path.slice(0, path.lastIndexOf("/") + 1);
+    if (!head) continue;
+    out.push({
+      start: end - path.length,
+      length: head.length,
+      spec: head.replace(/\/$/, "") || ".",
+      tpl: true,
+      render: (next) => next.replace(/^\.\//, "") + (head.endsWith("/") ? "/" : ""),
+    });
+  }
   const seg = new RegExp(
     `\\b(?:join|resolve)\\(\\s*(?:${selfNames(text).join("|")})((?:\\s*,\\s*(["'])[^"'\\n]*\\2)+)`,
     "g",

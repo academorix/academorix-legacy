@@ -7,4 +7,4 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
  * Documents's own Postgres database (Encore provisions one per service).
  * Migrations are plain SQL in ./migrations/.
  */
-export const db = new SQLDatabase("documents", { migrations: "./migrations" });
+export const db = new SQLDatabase("documents", { migrations: "../database/migrations" });

@@ -7,4 +7,4 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
  * Ocr's own Postgres database (Encore provisions one per service).
  * Migrations are plain SQL in ./migrations/.
  */
-export const db = new SQLDatabase("ocr", { migrations: "./migrations" });
+export const db = new SQLDatabase("ocr", { migrations: "../database/migrations" });

@@ -1,3 +1,3 @@
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 
-export const db = new SQLDatabase("iam", { migrations: "./migrations" });
+export const db = new SQLDatabase("iam", { migrations: "../database/migrations" });

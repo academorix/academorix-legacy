@@ -12,4 +12,4 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
  *
  * Medical profile/card data lives in medical's own database (compliance requirement).
  */
-export const db = new SQLDatabase("safety", { migrations: "./migrations" });
+export const db = new SQLDatabase("safety", { migrations: "../database/migrations" });

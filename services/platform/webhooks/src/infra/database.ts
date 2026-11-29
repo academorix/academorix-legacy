@@ -7,4 +7,4 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
  * Webhooks's own Postgres database (Encore provisions one per service).
  * Migrations are plain SQL in ./migrations/.
  */
-export const db = new SQLDatabase("webhooks", { migrations: "./migrations" });
+export const db = new SQLDatabase("webhooks", { migrations: "../database/migrations" });

@@ -7,4 +7,4 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
  * Person_registry's own Postgres database (Encore provisions one per service).
  * Migrations are plain SQL in ./migrations/.
  */
-export const db = new SQLDatabase("person_registry", { migrations: "./migrations" });
+export const db = new SQLDatabase("person_registry", { migrations: "../database/migrations" });

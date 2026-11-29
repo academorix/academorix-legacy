@@ -7,4 +7,4 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
  * Facilities's own Postgres database (Encore provisions one per service).
  * Migrations are plain SQL in ./migrations/.
  */
-export const db = new SQLDatabase("facilities", { migrations: "./migrations" });
+export const db = new SQLDatabase("facilities", { migrations: "../database/migrations" });

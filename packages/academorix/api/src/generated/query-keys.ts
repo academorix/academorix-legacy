@@ -2386,6 +2386,15 @@ export const endpointSpecs = {
       paginated: "cursor",
       key: ["security", "history"],
     },
+    /** `POST /identity/staff/:userId/second-step/reset` (identity.resetStaffSecondStep) */
+    resetStaffSecondStep: {
+      resource: "security",
+      op: "action",
+      method: "POST",
+      params: ["userId", "reason"],
+      invalidates: ["security"],
+      idempotent: true,
+    },
   },
   shares: {
     /** `POST /development/shares` (development.createShareLink) */

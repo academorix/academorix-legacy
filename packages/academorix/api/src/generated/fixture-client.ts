@@ -1053,6 +1053,7 @@ export function createFixtureClient(
     resetPassword: (...args) => run("resetPassword", args),
     resetPlatformGuide: (...args) => run("resetPlatformGuide", args),
     resetSetting: (...args) => run("resetSetting", args),
+    resetStaffSecondStep: (...args) => run("resetStaffSecondStep", args),
     resolutionCase: (...args) => run("resolutionCase", args),
     resolveCountryReview: (...args) => run("resolveCountryReview", args),
     resolveEntitlementExceptions: (...args) => run("resolveEntitlementExceptions", args),

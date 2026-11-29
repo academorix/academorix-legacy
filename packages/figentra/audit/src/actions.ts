@@ -2622,6 +2622,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
     "security",
   ),
+  // An academy owner or admin reset a staff member's second step (ACA-2767,
+  // services/platform/identity/staff-factor-reset.ts): the member's id, what was removed (counts) and
+  // the reason the owner or admin typed; never a factor, code or key.
+  "member.factor_reset": a(
+    "Staff member's second step reset",
+    "access",
+    "user",
+    "update",
+    "security",
+  ),
   "support_session.requested": a(
     "Support session request",
     "access",

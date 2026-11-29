@@ -148,6 +148,43 @@ describe("securityStatusFrom", () => {
     });
     expect(nothing.backupCodesNeeded).toBe(false);
   });
+
+  it("an academy's reset keeps the member in grace until its set-up window closes (ACA-2767)", () => {
+    const policy = { requireFor: ["coach"], graceDays: 0 };
+    const until = new Date(NOW.getTime() + 7 * DAY);
+    const base = {
+      roles: ["coach"],
+      policy,
+      graceStartedAt: new Date(NOW.getTime() - 30 * DAY),
+      factors: none,
+      backupCodesRemaining: null,
+      now: NOW,
+    };
+    expect(securityStatusFrom(base)).toMatchObject({ enrolmentDue: true, resetSetupUntil: null });
+    const open = securityStatusFrom({ ...base, resetEnrolUntil: until });
+    expect(open).toMatchObject({
+      requirement: "required",
+      enrolmentDue: false,
+      graceEndsAt: until.toISOString(),
+      resetSetupUntil: until.toISOString(),
+    });
+    // Closed window: the policy applies again.
+    expect(
+      securityStatusFrom({ ...base, resetEnrolUntil: new Date(NOW.getTime() - DAY) }),
+    ).toMatchObject({ enrolmentDue: true, resetSetupUntil: null });
+    // Enrolled again: nothing to set up, whatever the window says.
+    expect(
+      securityStatusFrom({
+        ...base,
+        factors: { passkeys: 1, totp: false },
+        resetEnrolUntil: until,
+      }),
+    ).toMatchObject({ enrolmentDue: false, resetSetupUntil: null, graceEndsAt: null });
+    // No policy at all: the window still sends the member to set-up first.
+    expect(
+      securityStatusFrom({ ...base, roles: ["coach"], policy: null, resetEnrolUntil: until }),
+    ).toMatchObject({ enrolmentDue: false, resetSetupUntil: until.toISOString() });
+  });
 });
 
 describe("native passkey helpers", () => {

@@ -599,3 +599,63 @@ Residual: a session bound to an academy's own host is judged by the host policy 
 as before, which offers no break-glass there; the owner uses the platform host. The mobile app gets
 the same server answers (no academy access, the switch refusal); taking a mobile session to an
 academy's single sign-on waits for mobile single sign-on (ACA-2780).
+
+## Staff second-step reset (ACA-2767)
+
+A coach or front-desk member who loses their phone asks an owner or admin of their academy, not Academorix
+support: Staff detail, Security, "Reset second step". Server and permission now; the console drawer waits for its
+board (ACA-2786 item 2). Behind the platform flag `identity.staffFactorReset` (on in development and staging, off in
+production until the drawer and its staging run; a kept kill switch afterwards).
+
+- **Endpoint.** `POST /identity/staff/:userId/second-step/reset` with `{ reason }` and an `Idempotency-Key`
+  (`staff-factor-reset.ts`; rules in `staff-factor-reset-rule.ts`). The academy is the session's active one, never a
+  parameter. The client hook is `useResetStaffSecondStep` (`@academorix/api/react`).
+- **Who.** `staff.security.reset` at the academy's root, held through the owner or admin role over the WHOLE academy
+  (a branch-scoped admin is refused). It is role-only (`@academorix/iam` `role-only.ts`): never in a custom role,
+  never a single grant, never reached by an API key; identity is `humanOnly` too, and a job's read-only AuthData is
+  refused. Never inside a support session.
+- **Confirm.** A fresh authenticator code, backup code or passkey of the caller's own
+  (`requireFreshStrongSecondFactor`); the code emailed to the caller's address never counts. Plus a typed reason (5
+  to 500 characters, no hidden or bidirectional characters), kept in the audit log only.
+- **What it does, in one transaction.** The member's passkeys, authenticator, backup codes and wrong-code lockout go,
+  two-step is switched off and every session of the account ends (the core of the operator reset,
+  `resetOperatorFactorIn`); the membership gets `factor_reset_at`, `factor_reset_by` and
+  `factor_reset_enrol_until` = now + 7 days (migration 43); `member_factor_reset.done` (ids and counts) is written in
+  the same transaction. After the commit: the audit line `member.factor_reset` (actor, member, reason, counts) and
+  one "factor removed" email per kind to the member, in their language.
+- **The member's next sign-in.** `GET /identity/me/security` answers `resetSetupUntil` while the account has no factor
+  and the window is open; the console's `FactorGate` sends them to Sign-in and security to set up a new passkey or
+  authenticator app (with new backup codes) before anything else. Inside the window the academy's own factor
+  requirement waits (no `enrolmentDue`, the grace ends with the window); after it, the requirement applies again.
+  Members may always enrol (`enrolmentDecision`), so there is no enrolment deadlock.
+- **Refused**, each one value-free answer and a `member_factor_reset.refused` event with its word only: yourself;
+  an owner's factors by an admin (only another owner); the academy's only owner (Ops support recovery, ACA-2707);
+  an account used beyond this academy, as one word whatever the reason (a membership of any other academy, the Ops
+  roster, an Oversight official, or a roster that can't be read: Ops support with a second approver); nothing to
+  remove; no fresh factor; no reason. Someone who is not staff of the caller's active academy, or no such account,
+  is `identity_staff_member_not_found`, and nothing about them is recorded against the academy: an admin of academy
+  A learns nothing about a member of B. Because an account in another academy is refused, other academies are never
+  touched and have nothing to be told.
+
+### Threat model
+
+In model: an insider without the owner / admin role, a branch-scoped admin or a custom role; a stolen owner / admin
+session without a fresh factor, or with only the caller's mailbox; an operator in a support session; an API key or
+a job's AuthData; an admin removing an owner's factors; anyone removing the sole owner's; an admin of A reaching a
+member of B or learning about their other academies, factors or operator status; a reset that spills beyond the
+academy (another academy, Ops, Oversight); a replayed or doubled request; a session that outlives the reset. Out of
+model: a hostile database administrator, the owner's compromised device, two colluding owners, and an access JWT
+minted before the reset (it lives to its own short expiry; ACA-2783 adds refresh-token revocation).
+
+### What the route parses (auth-read rule, 24 Nov)
+
+| Route | Methods | Parsed by | Content types | Counted or refused |
+| --- | --- | --- | --- | --- |
+| `POST /identity/staff/:userId/second-step/reset` | POST (declared POST only) | Encore's typed decoder, before the handler | JSON; any other body is refused by Encore or decoded into the same fields, and the handler runs every check on the decoded request | Not a Better Auth route and not a sign-in step: a signed-in owner / admin with a fresh factor only; idempotent per caller and key |
+
+### Following the flow to where the user lands
+
+No redirect and no form post: the console calls the typed endpoint with the session it already has. The member's
+sessions are deleted in the reset's transaction, so their next request on any device answers unauthenticated and
+they sign in again (password, sign-in link or code) and land on Sign-in and security. No Playwright run is needed
+for the reset itself; the set-up after it is the existing enrolment flow.

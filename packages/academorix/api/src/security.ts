@@ -1,3 +1,7 @@
+import type { Id } from "@academorix/domain";
+
+import type { Idempotent } from "./idempotency";
+
 /*
  * Spec 044 — the member's own sign-in factors and the active academy's requirement
  * (`GET /identity/me/security`, services/platform/identity/security.ts). Enrolment itself goes through
@@ -29,6 +33,18 @@ export interface MySecurity {
   accepted: ("totp" | "passkey")[];
   /** The account has a password. Two-step asks for it, so without one: add a passkey or set a password first (an operator-roster account is the exception, N8). */
   hasPassword: boolean;
+  /**
+   * An owner or admin of the active academy reset the member's second step (ACA-2767) and they have
+   * not set up a new one: until this time (ISO) the apps send them to set-up first. Null otherwise.
+   */
+  resetSetupUntil: string | null;
+}
+
+/** What `resetStaffSecondStep` answers (ACA-2767). */
+export interface StaffSecondStepReset {
+  userId: Id<"user">;
+  /** The member's set-up window closes at this time (ISO): their next sign-in sets up a new factor. */
+  enrolUntil: string;
 }
 
 /** One of the member's own sign-ins (BL 12.10). */
@@ -66,4 +82,12 @@ export interface SecurityApi {
   mySignInHistory(q?: { cursor?: string; limit?: number }): Promise<SignInHistoryPage>;
   /** `GET /identity/security/sign-ins` — the academy's members' sign-ins (`audit.view`). */
   academySignIns(q?: { cursor?: string; limit?: number }): Promise<AcademySignInsPage>;
+  /**
+   * `POST /identity/staff/:userId/second-step/reset` — an owner or admin of the whole academy
+   * (`staff.security.reset`) removes a staff member's passkeys, authenticator and backup codes and
+   * ends their sessions, after a fresh second step of their own and with a reason (ACA-2767).
+   */
+  resetStaffSecondStep(
+    input: Idempotent & { userId: Id<"user">; reason: string },
+  ): Promise<StaffSecondStepReset>;
 }

@@ -515,6 +515,14 @@
             }
           ]
         },
+        "identity.resetStaffSecondStep": {
+          "hooks": [
+            {
+              "name": "useResetStaffSecondStepMutation",
+              "call": "resetStaffSecondStep"
+            }
+          ]
+        },
         "identity.academySignIns": {
           "hooks": [
             {

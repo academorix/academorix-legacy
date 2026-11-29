@@ -345,6 +345,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "remove from academy and leave an academy: on in development and staging, off in production until the console's removal confirm and leave screens exist (design-first, ACA-2786); then a kept kill switch",
     removal: "services/platform/identity/README.md (Removing someone ends their access)",
   },
+  "identity.staffFactorReset": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "owner or admin resets a staff member's second step: on in development and staging, off in production until the console drawer has its board (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Staff second-step reset)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

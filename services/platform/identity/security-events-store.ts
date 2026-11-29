@@ -60,6 +60,10 @@ export const SECURITY_ACTIONS = [
   "operator_factor_reset.cancelled",
   "operator_factor_reset.refused",
   "operator_factor_reset.lapsed",
+  // ACA-2767: an academy owner or admin reset a staff member's second step (staff-factor-reset.ts),
+  // or was refused (the refusal's word only). Ids and counts; never a reason, factor or code.
+  "member_factor_reset.done",
+  "member_factor_reset.refused",
   "sso.connection.saved",
   "sso.connection.tested",
   "sso.domain.added",

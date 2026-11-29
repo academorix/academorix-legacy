@@ -38,6 +38,7 @@ export const mySecurityFixture: Res<identity.ServiceClient, "mySecurity"> = {
   enrolmentDue: false,
   accepted: ["totp"],
   hasPassword: false,
+  resetSetupUntil: null,
 };
 
 /** `GET /identity/me/security/history` (identity.mySignInHistory) */
@@ -53,9 +54,16 @@ export const mySignInHistoryFixture: Res<identity.ServiceClient, "mySignInHistor
   nextCursor: null,
 };
 
+/** `POST /identity/staff/:userId/second-step/reset` (identity.resetStaffSecondStep) */
+export const resetStaffSecondStepFixture: Res<identity.ServiceClient, "resetStaffSecondStep"> = {
+  userId: "userId",
+  enrolUntil: "enrolUntil",
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const securityFixtures = {
   "identity.academySignIns": { method: "GET", path: "/identity/security/sign-ins", response: academySignInsFixture },
   "identity.mySecurity": { method: "GET", path: "/identity/me/security", response: mySecurityFixture },
   "identity.mySignInHistory": { method: "GET", path: "/identity/me/security/history", response: mySignInHistoryFixture },
+  "identity.resetStaffSecondStep": { method: "POST", path: "/identity/staff/:userId/second-step/reset", response: resetStaffSecondStepFixture },
 } as const;

@@ -797,6 +797,22 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * An academy owner or admin resets a staff member's second step (ACA-2767,
+   * `services/platform/identity/staff-factor-reset.ts`): Staff detail, Security, "Reset second step". A kill switch
+   * read per request by the identity service: off, or a store that cannot be read, and the endpoint answers not_found
+   * as if it did not exist. On in development and staging; OFF in production until the console drawer has its board
+   * (ACA-2786 item 2) and the reset has passed its staging run, when a Platform Operator turns it on. Global only: no
+   * academy or user can switch it.
+   */
+  "identity.staffFactorReset": {
+    label: "Owners and admins reset a staff member's second step",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

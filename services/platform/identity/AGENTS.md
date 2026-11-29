@@ -156,6 +156,15 @@
   address (same answer, no oracle); verified accounts are never counted. App Attest / Play Integrity is
   the follow-up that closes the `Origin` bypass.
 
+- **Staff second-step reset** (ACA-2767, `staff-factor-reset.ts`, README "Staff second-step reset"): owners and
+  admins of the WHOLE academy only (`staff.security.reset`, role-only in `@academorix/iam`: never a custom role, a
+  single grant or an API key), a fresh strong factor of the caller's own (never `email_code`), a reason, never in a
+  support session. Keep: the refusal order (caller, reason, factor, then the target; `not_found` before anything about
+  someone outside the active academy), "account-wide" as ONE word for another academy / the Ops roster / Oversight /
+  an unreadable roster, the reset and its `member_factor_reset.done` event in one transaction with the membership
+  locked and re-read, and the memberships writes through the target's own RLS key (`set_config('app.user_id')`).
+  Never widen it to an account with another membership: the reset is account-wide, so those go to Ops support.
+
 ## PII
 
 | Data                                                 | Table                      | Class        | Notes                                                               |

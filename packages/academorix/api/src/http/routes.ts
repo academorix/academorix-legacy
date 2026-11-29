@@ -721,6 +721,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /identity/security/sign-ins",
     impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
   },
+  resetStaffSecondStep: {
+    service: "identity",
+    endpoint: "POST /identity/staff/:userId/second-step/reset",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.identity.resetStaffSecondStep(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
   // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
   account: {
     service: "tenancy",

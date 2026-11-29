@@ -668,6 +668,14 @@ export namespace identity {
          * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
          */
         hasPassword: boolean
+
+        /**
+         * An owner or admin of the active academy reset the member's second step (ACA-2767,
+         * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) the apps
+         * send them to set-up first (the console's FactorGate) and the academy's own requirement waits for
+         * it (no `enrolmentDue` inside it). Null when there is no open reset window.
+         */
+        resetSetupUntil: string | null
     }
 
     /**
@@ -910,6 +918,14 @@ export namespace identity {
         status: "password_reset"
     }
 
+    export interface ResetStaffSecondStepRequest {
+        idempotencyKey: string
+        /**
+         * Why (5 to 500 characters), shown in the audit log.
+         */
+        reason: string
+    }
+
     export interface SaveAppearanceRequest {
         idempotencyKey: string
         mode?: string
@@ -1131,6 +1147,14 @@ export namespace identity {
         revision: number
     }
 
+    export interface StaffSecondStepResetWire {
+        userId: string
+        /**
+         * The member's set-up window closes at this time (ISO): their next sign-in sets up a new factor.
+         */
+        enrolUntil: string
+    }
+
     export interface StepUpRequest {
         idempotencyKey: string
         /**
@@ -1254,6 +1278,7 @@ export namespace identity {
             this.requestOperatorRecovery = this.requestOperatorRecovery.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
+            this.resetStaffSecondStep = this.resetStaffSecondStep.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.rotateApiKey = this.rotateApiKey.bind(this)
             this.saveAcademySso = this.saveAcademySso.bind(this)
@@ -2117,6 +2142,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/reset`, JSON.stringify(params))
             return await resp.json() as ResetPasswordResponse
+        }
+
+        /**
+         * `POST /identity/staff/:userId/second-step/reset` — see the header.
+         */
+        public async resetStaffSecondStep(userId: string, params: ResetStaffSecondStepRequest): Promise<StaffSecondStepResetWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/staff/${encodeURIComponent(userId)}/second-step/reset`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffSecondStepResetWire
         }
 
         /**

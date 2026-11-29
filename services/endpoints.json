@@ -806,6 +806,15 @@
     "path": "/identity/me/security/history",
     "resource": "security"
   },
+  "identity.resetStaffSecondStep": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/identity/staff/:userId/second-step/reset",
+    "resource": "security",
+    "invalidates": ["security"],
+    "idempotent": true
+  },
   "identity.requestDataExport": {
     "expose": true,
     "auth": true,

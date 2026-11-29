@@ -5,7 +5,7 @@ import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
 import { db } from "./db";
-import { graceStart, securityStatusFrom } from "./security-status";
+import { graceStart, resetEnrolUntilOf, securityStatusFrom } from "./security-status";
 
 /*
  * The academy's second-factor policy, enforced (BL 3.1; settings `security.factor.requireFor`
@@ -18,7 +18,10 @@ import { graceStart, securityStatusFrom } from "./security-status";
  *     banner from `GET /identity/me/security` (graceEndsAt);
  *   - covered, not enrolled, grace over: the request's grants are removed (auth.ts), so every
  *     academy endpoint answers as for a member without access until they enrol. Identity's own
- *     account and enrolment endpoints, sign-out and switching academy keep working.
+ *     account and enrolment endpoints, sign-out and switching academy keep working;
+ *   - an owner or admin of the academy reset the member's second step (ACA-2767,
+ *     staff-factor-reset.ts): for the 7 days its enrolment window is open the member counts as in
+ *     grace (the console sends them to set-up first), then the policy above applies again.
  *
  * Not applied to API keys or Impersonation Sessions (the operator path is unchanged). A "not
  * due" answer is cached in-process for 30 s; a "due" one never is, so enrolling unblocks the
@@ -91,12 +94,14 @@ export async function factorEnrolmentDue(
     if (!met) {
       // The grace period starts the first time identity sees the policy apply (as on me/security).
       const graceStartedAt = await graceStart(userID, tenantID, true);
+      const resetEnrolUntil = await resetEnrolUntilOf(userID, tenantID);
       due = securityStatusFrom({
         roles,
         policy,
         graceStartedAt,
         factors,
         backupCodesRemaining: codes,
+        resetEnrolUntil,
         // The stamp is the database's clock: never evaluate "before" it (a 0-day grace).
         now: new Date(Math.max(now.getTime(), graceStartedAt?.getTime() ?? 0)),
       }).enrolmentDue;

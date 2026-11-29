@@ -456,12 +456,18 @@ retired record and says so.
 - *Threat model (stated first; the tests verify only against it).* One person cannot retire a record: a retire names a
   proposer and a SECOND approver, two different people on the approver list with two different keys, and carries both
   people's SSH signatures over its exact text; self-approval (one name twice, or one key under two names) is refused by
-  the endpoint and again by the table. A key is its raw key material (the 32 Ed25519 bytes), never its type prefix,
-  FIDO application, comment or name (round 5): whoever holds one private key can sign both as `ssh-ed25519` and as
-  `sk-ssh-ed25519@openssh.com`, so the same key listed under both prefixes and two names is one person. The approver
-  list refuses that when it loads (every retire is then refused until the list is fixed), a retire whose two keys are
-  one key material is refused again, the table stores and compares both key materials, and only the canonical encoding
-  of a key that is not of small order is accepted. A retire never makes an UNAPPLIED file pass: the guard uses nothing the retired
+  the endpoint and again by the table. A key is its canonical key material: the 32 Ed25519 bytes with the sign bit
+  (the top bit of byte 31) masked, never its type prefix, sign bit, FIDO application, comment or name (rounds 5 and 7).
+  Whoever holds one private key can sign both as `ssh-ed25519` and as `sk-ssh-ed25519@openssh.com`, and as A and as
+  -A (the same bytes with the sign bit flipped: the scalar a gives -a), so the same key listed under both prefixes, or
+  as A and -A, under two names is one person. The approver list refuses that when it loads (every retire is then
+  refused until the list is fixed), a retire whose two keys are one canonical key material is refused again, the
+  table stores and compares both canonical key materials, and only the canonical encoding of a key in the prime-order
+  subgroup is accepted (on the curve, not of small order, and no A + T with T of small order: A's own scalar signs for
+  that too, and its bytes differ from A's, so it is refused outright). Signatures are still verified under the exact listed key; the masked material is for
+  comparing identities only. Only `ssh-ed25519` and `sk-ssh-ed25519@openssh.com` keys are accepted: an ECDSA,
+  sk-ECDSA, RSA, DSA, certificate or unknown key type on the list makes it unusable, and a signature in such a type
+  never verifies (round 7). A retire never makes an UNAPPLIED file pass: the guard uses nothing the retired
   record says, and no range recorded before it proves a file ran any more (those ranges keep their refusals), so the
   guard only becomes stricter or equal, except for the refusals the retired record itself caused (proved over
   generated ledgers in `ci/scripts/migration-retire.test.mjs`). No route changes or removes a retire or a record; the
@@ -479,8 +485,9 @@ retired record and says so.
   people's names only once both signatures verified; never a token or a signature).
 - *Who approves, and how the approver is authenticated (the decision).* The deploy token names nobody, so it cannot
   show who approved. Each person signs the retire's text with their OWN SSH key (`ssh-keygen -Y sign -n
-  deploy-retire@academorix.com`; Ed25519, or a hardware-backed `sk-ssh-ed25519` key, which must be touched); the private
-  key never leaves their machine or hardware key. The server checks both signatures against the public keys in
+  deploy-retire@academorix.com`; Ed25519, or a hardware-backed `sk-ssh-ed25519` key, which must be touched; no other
+  key type is accepted); the private key never leaves their machine or hardware key. The server checks both
+  signatures against the public keys in
   `services/platform/config/deploy-retire-approvers.ts`, a file of the release: adding or removing an approver is a
   reviewed commit the CTO approves, and it takes effect only with the release that carries it, so a token holder alone
   can neither sign nor add a name. No shared secret is in a file and no new secret is introduced. The sk-ed25519
@@ -599,8 +606,10 @@ guard can read anything and before the flip:
   Encore environment before this release rolls out (a throw-away value shorter than 32 characters keeps the endpoint
   closed: it answers `404`);
 - the first two retire approvers (owner and CTO): each adds their SSH PUBLIC key line (`~/.ssh/<key>.pub`, Ed25519 or
-  `sk-ssh-ed25519`) to `services/platform/config/deploy-retire-approvers.ts` in one reviewed commit (round 4). A public
-  key is not a secret; never a private key;
+  `sk-ssh-ed25519` only: an ECDSA, RSA, DSA or certificate line makes the list unusable) to
+  `services/platform/config/deploy-retire-approvers.ts` in one reviewed commit (round 4). A key is its canonical key
+  material, the 32 bytes with the sign bit masked, so a key and its negation are one person (round 7). A public key is
+  not a secret; never a private key;
 - box 1 (an OWNER step: the folder is root-owned): install `ci/scripts/migration-deploy-guard.mjs`,
   `ci/scripts/migration-order-lib.mjs`, `ci/scripts/migration-roll-ledger.mjs` (round 3) and
   `tools/box/deploy-guard-env` (executable) into `/usr/local/lib/academorix-deploy/`, with `node` and `jq` on

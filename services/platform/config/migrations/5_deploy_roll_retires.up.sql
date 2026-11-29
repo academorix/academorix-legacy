@@ -18,6 +18,14 @@
 -- its record by the table too, not only by the store: (record_id, env, record_digest) references the record's own id,
 -- environment and digest, so no insert can retire a record of another environment or name another digest.
 --
+-- r7 (CTO Idris 29 Nov 2026, still before this file ran anywhere: no environment has applied it, and only the unmerged
+-- ACA-2851 branches r4 to r7 carry it, none of them in development, main or staging; the number stays 5 and no new
+-- migration is added): a key's material is its CANONICAL key material, the SHA-256 of the 32
+-- Ed25519 bytes with the sign bit (the top bit of byte 31) cleared (deploy-retire-signature.ts `canonicalKeyBytes`,
+-- `keyMaterialOf`). A and -A (one y, the two x) come from the private scalars a and -a, so one person holds both: they
+-- are one key, and the two-people CHECK below refuses them as proposer and approver because their stored materials are
+-- equal. Only ssh-ed25519 and sk-ssh-ed25519@openssh.com keys reach this table (every other key type is refused before).
+--
 -- A platform table, not tenant data, like the ledger: record ids, digests, a reason typed by staff, the two people's
 -- handles (deploy-retire-approvers.ts), their SSH key fingerprints and signatures (public, kept so a retire can be
 -- verified again later). No academy, no token, no secret, no tenant column.
@@ -42,13 +50,14 @@ CREATE TABLE deploy_roll_retires (
   approver           text NOT NULL CHECK (approver ~ '^[a-z][a-z0-9-]{1,31}$'),
   proposer_key       text NOT NULL CHECK (proposer_key ~ '^SHA256:[A-Za-z0-9+/]{43}$'),
   approver_key       text NOT NULL CHECK (approver_key ~ '^SHA256:[A-Za-z0-9+/]{43}$'),
-  proposer_key_material text NOT NULL CHECK (proposer_key_material ~ '^SHA256:[A-Za-z0-9+/]{43}$'), -- raw key bytes
+  proposer_key_material text NOT NULL CHECK (proposer_key_material ~ '^SHA256:[A-Za-z0-9+/]{43}$'), -- sign bit cleared
   approver_key_material text NOT NULL CHECK (approver_key_material ~ '^SHA256:[A-Za-z0-9+/]{43}$'),
   proposer_signature text NOT NULL CHECK (length(proposer_signature) BETWEEN 1 AND 4096),
   approver_signature text NOT NULL CHECK (length(approver_signature) BETWEEN 1 AND 4096),
   recorded_at        timestamptz NOT NULL DEFAULT now(),
   -- Two different people with two different keys: self-approval is refused here too, not only by the endpoint. Two
-  -- keys are different only when their raw key material differs (one key under two type prefixes is one key).
+  -- keys are different only when their canonical key material differs (one key under two type prefixes, or as A and
+  -- -A, is one key).
   CONSTRAINT deploy_roll_retires_two_people CHECK (
     proposer <> approver AND proposer_key <> approver_key AND proposer_key_material <> approver_key_material
   ),

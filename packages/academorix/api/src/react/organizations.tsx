@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Organization reads (R1-107): the switcher's list and one organization's home and members.
@@ -12,6 +13,7 @@ import { useApi } from "./api-context";
 
 export const organizationKeys = {
   mine: ["organizations", "mine"] as const,
+  realms: ["organizations", "realms"],
   home: (id: string) => ["organizations", "home", id] as const,
   members: (id: string) => ["organizations", "members", id] as const,
 };
@@ -46,3 +48,24 @@ export const useOrganizationMembers = (id: string | null | undefined) => {
     retry: false,
   });
 };
+
+/**
+ * `GET /me/realms` — the signed-in person's own places (academies, organizations, authorities),
+ * each opening on its own address (board AuthRealmStates E). Nothing of anyone else's.
+ */
+export const useMyRealms = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: organizationKeys.realms,
+    queryFn: () => api.myRealms(),
+    enabled,
+    retry: false,
+  });
+};
+
+/**
+ * "Sign everyone out now" (owners / admins of the organization; the server refuses anyone else):
+ * ends every member's sessions now, the caller's current one only when `includeMine`.
+ */
+export const useEndOrganizationSessions = () =>
+  useIdempotentWrite("endOrganizationSessions", { roots: ["organizations"] });

@@ -33,6 +33,7 @@ import {
   type StoredPasskey,
 } from "./auth-data";
 import { DEFAULT_OFFICIAL, LOCAL_NOW } from "./base";
+import { effectiveDirectory } from "./directory";
 import { requireOpenGate } from "./onboarding";
 import type { FixtureRuntime } from "./runtime";
 import { WORLDS, type World, type WorldOfficial } from "./world";
@@ -652,6 +653,7 @@ type Calls = Pick<
   | "removePasskey"
   | "beginStepUp"
   | "completeStepUp"
+  | "beginSsoStepUp"
 >;
 
 const METHODS: readonly AuthMethod[] = ["sso", "passkey"];
@@ -981,6 +983,29 @@ export function authFlowsFixture(rt: FixtureRuntime): Calls {
           methods: ["code"] as const,
           codeLength: CODE_LENGTH,
           attemptsLeft: attemptsLeft(rt, official.id),
+        };
+      }),
+
+    beginSsoStepUp: ({ returnHost, returnPath }) =>
+      rt.act("beginSsoStepUp", () => {
+        const { world, official } = rt.caller();
+        if (!String(returnHost ?? "").trim())
+          throw invalid("returnHost", "Come back to this authority's own address.");
+        const path = /^\/(?!\/)[\w\-./]*$/.test(String(returnPath ?? "")) ? returnPath : "/";
+        // The demo's provider answers at once for the person who asked: this session is stamped.
+        const session = currentSession(rt);
+        if (!session) throw new ApiError("unauthenticated", "Sign in to continue.");
+        session.ssoStepUpAt = rt.nowMs();
+        // A screen asked: from now on the windows are real.
+        authStateOf(rt).stepUp = "enforced";
+        recordAudit(rt, { world, official }, LOCAL_NOW, {
+          kind: "sign_in",
+          what: { key: "stepped_up" },
+          academy: "all",
+        });
+        return {
+          startUrl: `${path}#sso_step_up=confirmed`,
+          provider: effectiveDirectory(rt, world).label,
         };
       }),
 

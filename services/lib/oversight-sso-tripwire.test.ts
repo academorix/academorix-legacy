@@ -1,0 +1,393 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+/*
+ * Oversight tripwire (CTO ruling a, 28 Nov 2026; tightened in auth realm r3). A record that names a
+ * person opens only after a fresh single sign-on confirmation (board AuthRealmStates F), and the
+ * server is what refuses: lib/step-up.ts `requireFreshSsoStepUp`. The Oversight service
+ * (`services/oversight`) is not on this base yet, so no endpoint can call it today. This test
+ * PASSES while `services/oversight` is absent, and FAILS as soon as it exists and any of its
+ * named-record endpoints is missing or does not call `requireFreshSsoStepUp`.
+ *
+ * How it finds the named-record paths: the Oversight contract is the source of truth. Its route
+ * table (packages/academorix/oversight-api/src/http/routes.ts, `OVERSIGHT_ROUTES`) gives every
+ * method a block `<method>: { verb, path, …, stepUp, …, service }`. Every block with
+ * `stepUp: "named_record"` and `service: "oversight"` is a named-record path (today
+ * `getRequestView`, `openRequestView`, `openEvidenceDocument`, `openAcademyDocument` and the one
+ * before them). The test reads those blocks as text (no import, so it needs no package build).
+ *
+ * Then, in every `.ts` file under services/oversight (tests and generated files left out), with
+ * comments stripped first (a guard in a comment is no guard):
+ *   - each Encore endpoint is one `api(…)` / `api.raw(…)` call, read to its closing parenthesis;
+ *   - its `path:` and `method:` are read in either quote style (or a plain template literal); a
+ *     call matches a named-record route by path and verb (no verb, or `"*"`, matches every verb;
+ *     another verb on the same path, a list beside a named-record create, is no named record);
+ *   - EVERY named-record route must be declared by some such call, and EACH declaring call must
+ *     call `requireFreshSsoStepUp(` inside its own parentheses: two endpoints in one file are judged
+ *     apart, and a guard elsewhere in the file doesn't count. The guard is looked for with every
+ *     string and template literal blanked too (auth realm r4): a guard only inside a string is no
+ *     guard (the verifier's variant G).
+ * A named-record path services/oversight doesn't declare fails too: either the paths changed shape
+ * (update this test) or the endpoint isn't built yet (then it isn't built with the guard).
+ *
+ * Limits of a text check (for the CTO, auth realm r4): a guard inside a closure that is never
+ * called (variant H), or inside a branch that never runs (`if (false)`, variant I), still passes.
+ * Only a review or a runtime test of the endpoint catches those.
+ */
+
+const repo = path.resolve(import.meta.dirname, "../..");
+const ROUTES = path.join(repo, "packages/academorix/oversight-api/src/http/routes.ts");
+const SERVICE = path.join(repo, "services/oversight");
+
+interface Route {
+  method: string;
+  /** The HTTP verb (`GET`, `POST` …). */
+  verb: string;
+  path: string;
+}
+
+/** The named-record routes of the Oversight contract: method, verb and path. */
+function namedRecordRoutes(routesSource: string): Route[] {
+  const out: Route[] = [];
+  // One block per method: `  name: {` at two spaces, up to the next such line.
+  const starts = [...routesSource.matchAll(/^ {2}([A-Za-z][A-Za-z0-9]*): \{$/gm)];
+  starts.forEach((m, i) => {
+    const from = m.index ?? 0;
+    const to = starts[i + 1]?.index ?? routesSource.length;
+    const block = routesSource.slice(from, to);
+    const route = /\n {4}path: "([^"]+)"/.exec(block)?.[1];
+    const verb = /\n {4}verb: "([A-Z]+)"/.exec(block)?.[1] ?? "";
+    if (
+      route &&
+      /\n {4}stepUp: "named_record"/.test(block) &&
+      /\n {4}service: "oversight"/.test(block)
+    )
+      out.push({ method: m[1] ?? "", verb, path: route });
+  });
+  return out;
+}
+
+/**
+ * The source with every comment blanked (strings, template literals and regular characters kept),
+ * so neither a guard nor a path inside a comment is seen. Positions are kept (comments become
+ * spaces, line breaks stay).
+ */
+function stripComments(src: string): string {
+  let out = "";
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i] ?? "";
+    const next = src[i + 1] ?? "";
+    if (c === "/" && next === "/") {
+      while (i < src.length && src[i] !== "\n") {
+        out += " ";
+        i++;
+      }
+      continue;
+    }
+    if (c === "/" && next === "*") {
+      const end = src.indexOf("*/", i + 2);
+      const stop = end === -1 ? src.length : end + 2;
+      for (; i < stop; i++) out += src[i] === "\n" ? "\n" : " ";
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      out += c;
+      i++;
+      while (i < src.length && src[i] !== c) {
+        if (src[i] === "\\") {
+          out += src.slice(i, i + 2);
+          i += 2;
+          continue;
+        }
+        out += src[i];
+        i++;
+      }
+      out += src[i] ?? "";
+      i++;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
+/**
+ * The source with every string and template literal's contents blanked (its quotes kept,
+ * positions kept, line breaks kept), so a guard named only inside a string is not seen. A template
+ * literal's `${…}` goes too: a guard there is not how an endpoint calls one, so it fails closed.
+ */
+function blankStrings(src: string): string {
+  let out = "";
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i] ?? "";
+    if (c === '"' || c === "'" || c === "`") {
+      out += c;
+      i++;
+      while (i < src.length && src[i] !== c) {
+        const step = src[i] === "\\" ? 2 : 1;
+        for (let k = 0; k < step && i < src.length; k++, i++) out += src[i] === "\n" ? "\n" : " ";
+      }
+      out += src[i] ?? "";
+      i++;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
+/** The index just past the parenthesis closing the one at `open` (strings skipped), or the end. */
+function closingParen(src: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === "`") {
+      i++;
+      while (i < src.length && src[i] !== c) i += src[i] === "\\" ? 2 : 1;
+      continue;
+    }
+    if (c === "(") depth++;
+    else if (c === ")") {
+      depth--;
+      if (depth === 0) return i + 1;
+    }
+  }
+  return src.length;
+}
+
+/** Every Encore endpoint declaration (`api(…)`, `api.raw(…)`) in comment-free source, whole. */
+function apiCalls(clean: string): string[] {
+  const calls: string[] = [];
+  for (const m of clean.matchAll(/(?<![\w$.])api(?:\.raw)?\s*\(/g)) {
+    const open = (m.index ?? 0) + m[0].length - 1;
+    calls.push(clean.slice(m.index ?? 0, closingParen(clean, open)));
+  }
+  return calls;
+}
+
+/** The `path:` an endpoint declaration names, in any quote style, or null. */
+function declaredPath(call: string): string | null {
+  return /\bpath\s*:\s*(["'`])([^"'`$]+)\1/.exec(call)?.[2] ?? null;
+}
+
+/** The `method:` an endpoint declaration names (upper case), or null (any, as `"*"`). */
+function declaredVerb(call: string): string | null {
+  const v = /\bmethod\s*:\s*(["'`])([A-Za-z*]+)\1/.exec(call)?.[2]?.toUpperCase() ?? null;
+  return v === "*" ? null : v;
+}
+
+/** A route's key: verb and path. */
+const routeKey = (verb: string, p: string) => `${verb} ${p}`;
+
+/**
+ * The named-record routes no endpoint declares (`missing`, `VERB path`) and the declarations that
+ * don't call the guard inside their own `api(…)` (`unguarded`, `VERB path (file)`). A declaration
+ * matches a route by path and verb; one naming no verb (or `"*"`) matches every verb of the path,
+ * so it must be guarded. Another verb on the same path (a list beside a named-record create) is
+ * not a named record and is left alone.
+ */
+function namedRecordGaps(
+  routes: readonly Route[],
+  files: readonly { file: string; source: string }[],
+): { missing: string[]; unguarded: string[] } {
+  const wanted = new Set(routes.map((r) => routeKey(r.verb, r.path)));
+  const found = new Set<string>();
+  const unguarded: string[] = [];
+  for (const f of files)
+    for (const call of apiCalls(stripComments(f.source))) {
+      const p = declaredPath(call);
+      if (!p) continue;
+      const verb = declaredVerb(call);
+      const hits = routes
+        .filter((r) => r.path === p && (verb === null || r.verb === verb))
+        .map((r) => routeKey(r.verb, r.path));
+      if (hits.length === 0) continue;
+      for (const k of hits) found.add(k);
+      if (!/\brequireFreshSsoStepUp\s*\(/.test(blankStrings(call)))
+        unguarded.push(`${verb ? routeKey(verb, p) : routeKey("*", p)} (${f.file})`);
+    }
+  return { missing: [...wanted].filter((k) => !found.has(k)).sort(), unguarded };
+}
+
+/** What the tripwire reports: nothing while the service is absent, else its gaps. */
+function tripwireProblems(
+  routes: readonly Route[],
+  files: readonly { file: string; source: string }[] | null,
+): string[] {
+  if (files === null) return [];
+  const { missing, unguarded } = namedRecordGaps(routes, files);
+  return [
+    ...missing.map((p) => `not declared: ${p}`),
+    ...unguarded.map((p) => `no requireFreshSsoStepUp: ${p}`),
+  ];
+}
+
+/** Every service source file under `dir` (tests and generated files left out). */
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    if (name === "node_modules" || name === "encore.gen") continue;
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...sourceFiles(full));
+    else if (name.endsWith(".ts") && !name.endsWith(".test.ts") && !name.endsWith(".d.ts"))
+      out.push(full);
+  }
+  return out;
+}
+
+describe("Oversight tripwire: named records call requireFreshSsoStepUp", () => {
+  const routes = namedRecordRoutes(readFileSync(ROUTES, "utf8"));
+
+  it("reads the named-record paths from the Oversight contract", () => {
+    expect(routes.map((r) => r.method)).toEqual(
+      expect.arrayContaining([
+        "getRequestView",
+        "openRequestView",
+        "openEvidenceDocument",
+        "openAcademyDocument",
+      ]),
+    );
+    for (const r of routes) {
+      expect(r.path.startsWith("/oversight/")).toBe(true);
+      expect(["GET", "POST", "PUT", "PATCH", "DELETE"]).toContain(r.verb);
+    }
+  });
+
+  it("passes while services/oversight is absent; once it exists, every named-record path is declared and guarded", () => {
+    const files = existsSync(SERVICE)
+      ? sourceFiles(SERVICE).map((file) => ({
+          file: path.relative(repo, file),
+          source: readFileSync(file, "utf8"),
+        }))
+      : null;
+    expect(tripwireProblems(routes, files)).toEqual([]);
+  });
+});
+
+describe("the tripwire's detector (the verifier's variants, auth realm r3)", () => {
+  const VIEW = "/oversight/requests/:requestId/view";
+  const OPEN = "/oversight/requests/:requestId/openings";
+  const R: Route[] = [
+    { method: "getRequestView", verb: "GET", path: VIEW },
+    { method: "openRequestView", verb: "POST", path: OPEN },
+  ];
+  /** The verb each fixture path is declared with (as the contract has it). */
+  const verbOf = (p: string) => (p === OPEN ? "POST" : "GET");
+  const guarded = (p: string, q = '"', verb = verbOf(p)) =>
+    `export const e${p.length} = api({ expose: true, method: "${verb}", path: ${q}${p}${q} }, async (req) => {\n  requireFreshSsoStepUp(caller());\n  return view(req);\n});\n`;
+  const bare = (p: string, q = '"', verb = verbOf(p)) =>
+    `export const b${p.length}${verb} = api({ expose: true, method: "${verb}", path: ${q}${p}${q} }, async (req) => view(req));\n`;
+  const one = (source: string) => [{ file: "services/oversight/views.ts", source }];
+  const FILE = "(services/oversight/views.ts)";
+
+  it("A: an unguarded named-record endpoint fails", () => {
+    expect(tripwireProblems(R, one(bare(VIEW) + guarded(OPEN)))).toEqual([
+      `no requireFreshSsoStepUp: GET ${VIEW} ${FILE}`,
+    ]);
+  });
+
+  it("B: a guard only in a comment fails (line and block comments)", () => {
+    const line = bare(VIEW).replace(
+      "async (req) =>",
+      "async (req) => // requireFreshSsoStepUp(a)\n",
+    );
+    const block = `/* requireFreshSsoStepUp(a) */\n${bare(VIEW)}`;
+    for (const source of [line + guarded(OPEN), block + guarded(OPEN)])
+      expect(tripwireProblems(R, one(source))).toEqual([
+        `no requireFreshSsoStepUp: GET ${VIEW} ${FILE}`,
+      ]);
+  });
+
+  it("C: a single-quoted unguarded path fails though another path is guarded", () => {
+    expect(tripwireProblems(R, one(guarded(VIEW) + bare(OPEN, "'")))).toEqual([
+      `no requireFreshSsoStepUp: POST ${OPEN} ${FILE}`,
+    ]);
+  });
+
+  it("D: two endpoints in one file, only one guarded, fails", () => {
+    expect(tripwireProblems(R, one(guarded(VIEW) + bare(OPEN, "`")))).toEqual([
+      `no requireFreshSsoStepUp: POST ${OPEN} ${FILE}`,
+    ]);
+  });
+
+  it("G: a guard named only inside a string or template literal fails", () => {
+    for (const quoted of [
+      `log("requireFreshSsoStepUp(caller())");`,
+      "log('requireFreshSsoStepUp(caller())');",
+      "log(`requireFreshSsoStepUp(caller())`);",
+    ]) {
+      const source = bare(VIEW).replace(
+        "async (req) => view(req)",
+        `async (req) => {\n  ${quoted}\n  return view(req);\n}`,
+      );
+      expect(tripwireProblems(R, one(source + guarded(OPEN)))).toEqual([
+        `no requireFreshSsoStepUp: GET ${VIEW} ${FILE}`,
+      ]);
+    }
+  });
+
+  it("E: services/oversight absent passes", () => {
+    expect(tripwireProblems(R, null)).toEqual([]);
+  });
+
+  it("every named-record route must be declared: one missing fails", () => {
+    expect(tripwireProblems(R, one(guarded(VIEW)))).toEqual([`not declared: POST ${OPEN}`]);
+    expect(tripwireProblems(R, one("export const nothing = 1;"))).toEqual([
+      `not declared: GET ${VIEW}`,
+      `not declared: POST ${OPEN}`,
+    ]);
+  });
+
+  it("a path only in a comment is not a declaration", () => {
+    expect(tripwireProblems(R, one(`// ${bare(VIEW)}${guarded(OPEN)}`))).toEqual([
+      `not declared: GET ${VIEW}`,
+    ]);
+  });
+
+  it("another verb on a named-record path is no named record; the named one still counts", () => {
+    // An unguarded GET beside the named-record POST (a list beside a create) is left alone…
+    expect(
+      tripwireProblems(R, one(guarded(VIEW) + guarded(OPEN) + bare(OPEN, '"', "GET"))),
+    ).toEqual([]);
+    // …but it doesn't stand in for the POST: that one must still be declared and guarded.
+    expect(tripwireProblems(R, one(guarded(VIEW) + guarded(OPEN, '"', "GET")))).toEqual([
+      `not declared: POST ${OPEN}`,
+    ]);
+  });
+
+  it('an endpoint declaring any verb ("*") on a named-record path must be guarded', () => {
+    expect(tripwireProblems(R, one(guarded(VIEW) + bare(OPEN, '"', "*")))).toEqual([
+      `no requireFreshSsoStepUp: * ${OPEN} ${FILE}`,
+    ]);
+  });
+
+  it("every route declared and guarded, in either quote style or api.raw, passes", () => {
+    const raw = guarded(OPEN, "'").replace("= api(", "= api.raw(");
+    expect(tripwireProblems(R, one(guarded(VIEW) + raw))).toEqual([]);
+    // Across files too.
+    expect(
+      tripwireProblems(R, [
+        { file: "services/oversight/a.ts", source: guarded(VIEW) },
+        { file: "services/oversight/b.ts", source: guarded(OPEN, "'") },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("blanks strings, keeping their quotes, positions and line breaks", () => {
+    expect(blankStrings(`a("x(y)") + 'z' + \`q\nr\``)).toBe(`a("    ") + ' ' + \` \n \``);
+    expect(blankStrings('f("a\\"b")')).toBe('f("    ")');
+  });
+
+  it("strips comments without touching strings that look like them", () => {
+    expect(stripComments('const u = "http://x"; // gone')).toBe('const u = "http://x";        ');
+    const call = apiCalls(stripComments(guarded(OPEN)))[0] ?? "";
+    expect(declaredPath(call)).toBe(OPEN);
+    expect(declaredVerb(call)).toBe("POST");
+  });
+});

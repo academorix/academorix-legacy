@@ -59,6 +59,7 @@ import { isDesktop } from "@/lib/desktop-env";
 import { academyThemeInput } from "@/lib/academy-theme";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { useAuthRealm } from "@/lib/auth-realm";
+import { landingAfterSignIn } from "@/lib/realm-choice";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
 import { holdsConsoleSession, takeSignedOutNote } from "@/lib/session-status";
 import { useTheme } from "@/lib/theme";
@@ -72,6 +73,7 @@ import {
   encodeSsoNote,
   helpCentreUrl,
   narrowLookup,
+  orgGuestRoleRefusal,
   orgSsoRefusal,
   SSO_NOTE_KEY,
 } from "@/lib/sign-in-realm";
@@ -172,7 +174,7 @@ function WebSignInPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const askedNext = safeNext(params.get("next"));
   const { status, signIn, completeTwoFactor } = useConsoleSession();
   const { t, locale } = useI18n();
   const track = useTrack();
@@ -191,6 +193,12 @@ function WebSignInPage() {
   const quick = useFlag("earlyAccess");
 
   const hint = currentWorkspaceHint();
+  // Board AuthRealmStates E: the platform's own sign-in lands on "Choose where to go", which goes
+  // straight on to the console for anyone with one place or academies only.
+  const next = landingAfterSignIn(askedNext, {
+    platform: realm.status === "platform",
+    workspaceHint: hint,
+  });
   /** The email handed over by /session-expired (router state — never the URL). */
   const carried = (location.state as { email?: unknown } | null)?.email;
 
@@ -301,6 +309,11 @@ function WebSignInPage() {
    * sign-on (identity `ORGANIZATION_SSO_REQUIRED`). Its words, or null for any other failure.
    */
   const ssoRefused = (e: unknown): string | null => {
+    // A guest holding an owner or admin role in such an organization (option A, FIG-88).
+    if (isIdentityError(e, "guest_role_refused")) {
+      const g = orgGuestRoleRefusal(e.realm ?? { name: "" });
+      return t(g.key, g.values);
+    }
     if (!isIdentityError(e, "sso_required")) return null;
     const m = orgSsoRefusal(e.realm ?? { name: "", sso: null });
     return t(m.key, m.values);

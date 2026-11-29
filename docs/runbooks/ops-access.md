@@ -298,3 +298,11 @@ Do all three, in this order, the same day:
 5. Record the review as a Linear issue on team ACA titled `Ops access review <yyyy> Q<n>`: date, who
    reviewed (role), counts only (operators on the roster, break-glass addresses, One-time PIN sign-ins, people
    removed) and any fix made. No names or addresses in the issue. Close it when the fixes are done.
+
+### 6.5 Operator identities, never an academy guest account
+
+Operators help an academy or an organization only with their operator identity (the Ops console and a support
+grant, which opens an audited Impersonation Session), never with an academy account added as a guest. An
+organization that requires single sign-on refuses a guest holding an owner, admin or settings-managing role at
+grant time and at every sign-in (`ORGANIZATION_GUEST_ROLE_REFUSED`, which points here), so such an account
+can't sign in at all; ask the academy for a support grant instead.

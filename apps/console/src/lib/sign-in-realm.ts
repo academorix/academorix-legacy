@@ -348,6 +348,21 @@ export function orgSsoRefusal(realm: {
   return { key: "auth.realm.orgSso.refused", values: { name, label } };
 }
 
+/**
+ * The refusal's words when a guest of an organization that requires single sign-on holds an owner
+ * or admin role there (identity `ORGANIZATION_GUEST_ROLE_REFUSED`, option A).
+ */
+export function orgGuestRoleRefusal(realm: {
+  name: string;
+}):
+  | { key: "auth.realm.orgSso.guestRole"; values: { name: string } }
+  | { key: "auth.realm.orgSso.guestRoleNoName"; values: Record<string, never> } {
+  const name = realm.name.trim();
+  return name
+    ? { key: "auth.realm.orgSso.guestRole", values: { name } }
+    : { key: "auth.realm.orgSso.guestRoleNoName", values: {} };
+}
+
 /** The lookup's methods and providers, narrowed to what the realm allows. */
 export function narrowLookup(
   ways: RealmWays,

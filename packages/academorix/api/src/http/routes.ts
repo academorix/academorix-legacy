@@ -752,6 +752,22 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /organizations/:id/members",
     impl: (c) => async (id) => wire((await c.enc.tenancy.organizationMembersList(id)).members),
   },
+  endOrganizationSessions: {
+    service: "tenancy",
+    endpoint: "POST /organizations/:id/sessions/end",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.endOrganizationSessions(input.organizationId, {
+          idempotencyKey: input.idempotencyKey,
+          includeMine: input.includeMine,
+        }),
+      ),
+  },
+  myRealms: {
+    service: "tenancy",
+    endpoint: "GET /me/realms",
+    impl: (c) => async () => wire((await c.enc.tenancy.myRealms()).realms),
+  },
   businessEntities: {
     service: "tenancy",
     endpoint: "GET /account/entities",

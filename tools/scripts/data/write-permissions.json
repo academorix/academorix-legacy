@@ -70,6 +70,7 @@
     "identity.saveMyAvatar": "Saves the caller's own avatar (profile.ts); the subject is always the caller.",
     "identity.saveMyProfile": "Saves the caller's own profile, preferred name and verified phone (profile.ts); the subject is always the caller.",
     "identity.sendStepUpCode": "Step-up code for the caller's own session: it mails a one-time code to the signed-in member's own verified address only; operators, support sessions and realms that need an authenticator are refused (step-up.ts).",
+    "identity.beginSsoStepUp": "Starts a single sign-on confirmation for the caller's own session: the state records the caller's user and session id from AuthData, the provider's answer stamps only that session and only when it names the caller (sso-step-up.ts).",
     "identity.signOutDesktop": "Signs the caller's own desktop session out: the delete is limited to the caller's own session id and user id (desktop-sign-in.ts).",
     "identity.stepUp": "The caller proves a second factor for their own session (step-up.ts); it raises only the caller's own session.",
     "identity.switchTenant": "Switches the caller's own session to another academy they belong to: the tenant id is only a hint checked against the caller's own memberships, anything else answers not_found (api.ts, ADR 0014).",

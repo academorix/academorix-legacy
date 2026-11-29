@@ -383,6 +383,7 @@ const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
 const AuthReturn = named(authStatus, "AuthReturnPage");
 const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
+const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
@@ -897,6 +898,9 @@ export const routes: RouteObject[] = [
       // A realm's single sign-on comes back here with a one-time code in the fragment (public;
       // ADR 0056, identity sso.ts `completePage`).
       { path: "sso/complete", element: fullPage("auth.realm.sso.docTitle", <SsoComplete />) },
+      // After the platform's own sign-in: "Choose where to go" for a person with places of more
+      // than one kind (board AuthRealmStates E); everyone else goes straight on to the console.
+      { path: "realms", element: fullPage("auth.realm.choose.docTitle", <ChooseRealm />) },
       // The desktop app signing in through this browser (public; Continue needs the session).
       {
         path: "desktop/authorize",

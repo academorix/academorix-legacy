@@ -57,6 +57,16 @@ export interface MyOrganization {
   canMoveAcademies: boolean;
 }
 
+/** What "Sign everyone out now" ended (`POST /organizations/:id/sessions/end`). */
+export interface OrganizationSessionsEnded {
+  /** Members whose sessions were ended. */
+  people: number;
+  /** Sessions ended. */
+  ended: number;
+  /** The caller's current session was kept. */
+  keptMine: boolean;
+}
+
 /** One academy's figures in the organization home. Money: integer minor units of `currency`. */
 export interface OrganizationAcademyRollup {
   tenantId: string;
@@ -184,6 +194,16 @@ export interface SettingsApi {
   organizationHome(id: string): Promise<OrganizationHome>;
   /** `GET /organizations/:id/members` — owners / admins only (anyone else is refused). */
   organizationMembers(id: string): Promise<readonly OrganizationMember[]>;
+  /**
+   * `POST /organizations/:id/sessions/end` — "Sign everyone out now" (owners / admins; anyone else
+   * is refused): ends every session of the organization's members now, keeping the caller's
+   * current one unless `includeMine`. Audited in each academy.
+   */
+  endOrganizationSessions(input: {
+    idempotencyKey: string;
+    organizationId: string;
+    includeMine: boolean;
+  }): Promise<OrganizationSessionsEnded>;
   /** `GET /settings/:key` — `key` = `<scopeId|tenant>:<page>`. */
   scopeSettings(key: string): Promise<SettingsValues>;
   /** `PATCH /settings/:key` — merges `values` into the stored ones. */

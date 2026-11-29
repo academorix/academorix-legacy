@@ -599,6 +599,33 @@
     "$ref": "#/$defs/StepUpChallenge"
    }
   },
+  "beginSsoStepUp": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "returnHost": true,
+    "returnPath": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "returnHost": {
+      "type": "string"
+     },
+     "returnPath": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "returnHost",
+     "returnPath"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/SsoStepUpStart"
+   }
+  },
   "completeStepUp": {
    "deprecated": false,
    "inputOptional": false,
@@ -53283,6 +53310,17 @@
      ],
      "description": "Until when the last step-up counts, or `null` when none counts."
     },
+    "ssoConfirmedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "When this session last confirmed through the authority's single sign-on (a step-up before a\nrecord that names a person, board AuthRealmStates F), or `null` when it has not. Absent from\na server that does not say."
+    },
     "device": {
      "$ref": "#/$defs/SessionDevice"
     }
@@ -55926,6 +55964,23 @@
    ],
    "additionalProperties": false,
    "description": "One single sign-on button: its label and protocol, never an issuer, a client id or an address."
+  },
+  "SsoStepUpStart": {
+   "type": "object",
+   "properties": {
+    "startUrl": {
+     "type": "string"
+    },
+    "provider": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "startUrl",
+    "provider"
+   ],
+   "additionalProperties": false,
+   "description": "Where a single sign-on step-up goes: the authority's provider page for this confirmation, and the\nconnection's label for the button (\"Confirm with your NYSA account\")."
   },
   "StaffRoleKey": {
    "type": "string",

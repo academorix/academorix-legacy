@@ -1055,6 +1055,24 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // an organization owner or admin ended its members' sessions ("Sign everyone out now", tenancy
+  // org-sign-out.ts): one line per academy, actor and organization ids only
+  "organization.sessions_ended": a(
+    "Everyone signed out of the organization",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  // a guest (off the organization's verified single sign-on domains) found holding an owner or
+  // admin role at sign-in: refused and the grant flagged (identity org-sso-sign-in.ts)
+  "organization.guest_role_flagged": a(
+    "Guest's owner or admin role flagged",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),

@@ -1421,6 +1421,31 @@ export namespace tenancy {
 
     export type DomainStage = "added" | "dns_verified" | "certificate_issued" | "live"
 
+    export interface EndOrganizationSessionsWire {
+        /**
+         * Members whose sessions were ended.
+         */
+        people: number
+
+        /**
+         * Sessions ended.
+         */
+        ended: number
+
+        /**
+         * The caller's current session was kept.
+         */
+        keptMine: boolean
+    }
+
+    export interface EndSessionsRequest {
+        idempotencyKey: string
+        /**
+         * End the caller's own current session too (they sign in again).
+         */
+        includeMine: boolean
+    }
+
     export interface EntityStatusRequest {
         idempotencyKey: string
         status: "active" | "archived"
@@ -1501,6 +1526,43 @@ export namespace tenancy {
         label: string
         addOn: boolean
         amountMinor: number
+    }
+
+    export type MyRealmKind = "academy" | "organization" | "authority"
+
+    export interface MyRealmWire {
+        kind: MyRealmKind
+        /**
+         * `ten_…`, `acc_…` or `aut_…`.
+         */
+        id: string
+
+        /**
+         * The place's public name (an authority's in English, else its short name).
+         */
+        name: string
+
+        /**
+         * An authority's name in its languages (the console picks the reader's); null for the others.
+         */
+        names: { [key: string]: string } | null
+
+        /**
+         * The person's role there, as a key the console words: an academy persona (`coach`, `staff`,
+         * `family`, `athlete`, else `member`), an organization role (`owner`, `admin`, `viewer`) or an
+         * official's role (`inspector`, `chairman` …).
+         */
+        role: string
+
+        /**
+         * The address it opens on (`elitesports.academorix.com`), or null when it has none yet.
+         */
+        host: string | null
+
+        /**
+         * A public https logo, or null.
+         */
+        logoUrl: string | null
     }
 
     export interface MyStaffPhotoWire {
@@ -3156,6 +3218,7 @@ export namespace tenancy {
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.emailDomainSteps = this.emailDomainSteps.bind(this)
             this.emailOrgHubDomainSteps = this.emailOrgHubDomainSteps.bind(this)
+            this.endOrganizationSessions = this.endOrganizationSessions.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.exportAgreementProof = this.exportAgreementProof.bind(this)
             this.getOrganizationSignIn = this.getOrganizationSignIn.bind(this)
@@ -3166,6 +3229,7 @@ export namespace tenancy {
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myOrganizations = this.myOrganizations.bind(this)
+            this.myRealms = this.myRealms.bind(this)
             this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
             this.orgHubDomains = this.orgHubDomains.bind(this)
@@ -4656,6 +4720,22 @@ export namespace tenancy {
 }
         }
 
+        public async endOrganizationSessions(id: string, params: EndSessionsRequest): Promise<EndOrganizationSessionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                includeMine: params.includeMine,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/sessions/end`, JSON.stringify(body), {headers})
+            return await resp.json() as EndOrganizationSessionsWire
+        }
+
         /**
          * `GET /account/entities/:entityId/documents/:fileId` — a signed GET URL for one of a business
          * entity's legal documents (row 12.33). The entity belongs to the account, so every academy of
@@ -4762,7 +4842,10 @@ export namespace tenancy {
          * an entity of another academy is assigned to this academy's nodes (unassign it first);
          * - the old organization's grants there are revoked, the new organization's members who reach
          * every academy get theirs; old-organization members with a chosen reach lose it;
-         * - audited in the academy (`academy.moved`).
+         * - audited in the academy (`academy.moved`);
+         * - refused while the destination requires single sign-on and anyone holding an owner, admin or
+         * settings-managing grant in the academy would be its guest (`tenancy_move_would_make_guests`,
+         * counted; org-guests.ts `assertMoveMakesNoGuests`).
          */
         public async moveAcademyToOrganization(id: string, params: {
     idempotencyKey: string
@@ -4817,6 +4900,16 @@ export namespace tenancy {
             const resp = await this.baseClient.callTypedAPI("GET", `/me/organizations`)
             return await resp.json() as {
     organizations: contracts.OrganizationWire[]
+}
+        }
+
+        public async myRealms(): Promise<{
+    realms: MyRealmWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/me/realms`)
+            return await resp.json() as {
+    realms: MyRealmWire[]
 }
         }
 

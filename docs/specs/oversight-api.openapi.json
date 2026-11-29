@@ -2422,6 +2422,98 @@
     }
    }
   },
+  "/identity/me/step-up/sso": {
+   "post": {
+    "operationId": "beginSsoStepUp",
+    "tags": [
+     "session",
+     "service:identity"
+    ],
+    "summary": "Starts a confirmation through the authority's single sign-on (identity `POST /identity/me/step-up/sso`; board AuthRealmStates F).",
+    "description": "**Write:** no (a new provider round trip each time). The single sign-on confirmation before a record that names a person (board AuthRealmStates F): `{ startUrl, provider }`, the authority's provider page and the connection's label. The provider comes back to `returnPath` on `returnHost` (a host of this authority, else `invalid_argument`) with `#sso_step_up=confirmed` or `failed`; only the session that asked is stamped, and only when the provider names the person who asked. A named record answers `permission_denied`, reason `sso_reauth_required` (details `purpose`, `provider`), without a confirmation in the last ten minutes\n\nContract: Starts a confirmation through the authority's single sign-on (identity `POST /identity/me/step-up/sso`; board AuthRealmStates F). A record that names a person opens only within ten minutes of one where the authority connected its provider: a recent sign-in or an authenticator code is not enough (`permission_denied`, reason `sso_reauth_required`, details `purpose` and `provider`). The provider comes back to `returnPath` on `returnHost` (a host of this authority, else `invalid_argument`) with `#sso_step_up=confirmed` or `failed`; only the session that asked is stamped, and only when the provider names the person who asked. A POST with no key; the answer is a single-use link (never cached).\n\nWho: signed-in official. Levels: -.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/OversightRequest"
+     },
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "returnHost": {
+          "type": "string"
+         },
+         "returnPath": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "returnHost",
+         "returnPath"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SsoStepUpStart"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error409"
+     },
+     "429": {
+      "$ref": "#/components/responses/Error429"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "-",
+     "who": "signed-in official",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "identity"
+    }
+   }
+  },
   "/identity/me/step-up": {
    "post": {
     "operationId": "completeStepUp",
@@ -79680,6 +79772,17 @@
       ],
       "description": "Until when the last step-up counts, or `null` when none counts."
      },
+     "ssoConfirmedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When this session last confirmed through the authority's single sign-on (a step-up before a\nrecord that names a person, board AuthRealmStates F), or `null` when it has not. Absent from\na server that does not say."
+     },
      "device": {
       "$ref": "#/components/schemas/SessionDevice"
      }
@@ -82323,6 +82426,23 @@
     ],
     "additionalProperties": false,
     "description": "One single sign-on button: its label and protocol, never an issuer, a client id or an address."
+   },
+   "SsoStepUpStart": {
+    "type": "object",
+    "properties": {
+     "startUrl": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "startUrl",
+     "provider"
+    ],
+    "additionalProperties": false,
+    "description": "Where a single sign-on step-up goes: the authority's provider page for this confirmation, and the\nconnection's label for the button (\"Confirm with your NYSA account\")."
    },
    "StaffRoleKey": {
     "type": "string",

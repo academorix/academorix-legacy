@@ -65,6 +65,57 @@
   `sign_in.break_glass_alert_failed`. Membership or policy unreadable: refused ("try again"), never
   open. A new derived way in must mark its create and prove its prior session; never widen the
   allow-list by path alone.
+  **Guests** (option A, FIG-88): the rule binds the addresses on the organization's VERIFIED
+  single sign-on domains, read at each sign-in (no verified domain: no guests). An off-domain guest's
+  allow-list is exactly a passkey or an email code (plus a derived create); a guest holding owner or
+  admin is refused every way in (403 `ORGANIZATION_GUEST_ROLE_REFUSED`) and the grant is flagged in
+  tenancy (`flagOrganizationGuestRole`: `account_members.guest_flagged_at`, an audit line per
+  academy); tenancy refuses granting those roles to a guest (`tenancy_guest_cannot_hold_role`).
+- **Sign-in method** (`sign-in-method.ts`): Better Auth 1.7.25 gives the hook the route TEMPLATE;
+  OAuth answers are `/callback/:id` with the provider in `ctx.params` (`google`, `apple`, `uaepass`).
+  Map by template and provider id, never by a concrete path.
+- **Single sign-on step-up** (AuthRealmStates F, `sso-step-up.ts`): `POST /identity/me/step-up/sso`
+  starts a provider round trip for the caller's realm (organization or authority), back to a host of
+  that realm only; the answer stamps `session.ssoStepUpAt` on the session that asked, only when it
+  names the person who asked (`sso-step-up-rule.ts`). The round trip forces a real sign-in (OIDC
+  `prompt=login` + `max_age=0`, SAML `ForceAuthn`) and the answer's `auth_time` / `AuthnInstant` must
+  fall inside it, else `not_reauthenticated` and nothing is stamped. `AuthData.ssoStepUpAt`;
+  `lib/step-up.ts` `requireFreshSsoStepUp` (the realm's `stepUp.minutes`, ten by default,
+  `lib/step-up-window.ts`) guards a named-record read. It never creates a session or changes a role.
+  `services/lib/oversight-sso-tripwire.test.ts` fails once `services/oversight` exists and any
+  named-record path is undeclared or its own `api(…)` call doesn't call it (comments ignored).
+- **Guests and single sign-on** (`org-sso-rule.ts`): a guest's owner or admin role, or a forbidden
+  academy-level role (iam `guestForbiddenAcademyGrants`), refuses every way in, `/sso/redeem`
+  included (no early allow), and a realm host's child session or the console hand-off made from a
+  live session too (`heldGuestRole`, `identity_guest_role_refused`). Domain verify / remove is
+  refused while it would turn an owner or admin into a guest (`org-sso-lockout.ts`); tenancy refuses
+  turning single sign-on on the same way, and while the organization has no verified domain yet
+  (`tenancy_sso_required_needs_verified_domain`, r5: it would sign nobody in). Both count the
+  organization's owners and admins and its academies' holders of a guest-forbidden grant (tenancy
+  `organizationPrivilegedMembers`), read the policy uncached (`realmPolicyFresh`; unreadable =
+  refused, `identity_sso_policy_unavailable`), and check again after their commit, undoing it on a
+  lockout, so a racing pair never both land. An undo that fails answers a typed error carrying the
+  lockout's words (`identity_sso_domain_undo_failed`, or `identity_sso_domain_undo_taken` when
+  another organization verified the domain meanwhile) and raises `ops alert (high): sso domain
+  change undo failed`. Leaving no verified domain while single sign-on is required locks out every
+  owner and admin (single sign-on then signs nobody in), so the last domain's removal is refused and
+  its lapse kept (r4). The daily DNS re-check never drops a lapsed domain that would lock someone
+  out: it stays verified with a warning (`lapsed_protected`, its start in
+  `sso_domains.lapse_protected_at`), owners and admins are told in-app every day, Ops by the log
+  alert `ops alert: sso domain lapse kept verified` and, from day 14, `ops alert (high): sso domain
+  lapse unresolved` (`sso.domain.lapse_escalated`); it is never removed automatically (CTO ruling,
+  28 Nov 2026). It keeps only the lockout protection: single sign-on through it accepts only a
+  provider subject already linked to the connection (`sso_identities`) whose account is already a
+  member; no address is matched by email, no new subject linked, no just-in-time or SCIM account, no
+  account taken over, no group making a newcomer a member (`not_allowed`; an owner or admin who
+  never used single sign-on uses break-glass, r5) until it is proved again. Lockout and guest reads
+  never slice id lists (lib/id-batches.ts: callers chunk, capped endpoints refuse). A member of a
+  strict organization can't set a password (`ORGANIZATION_SSO_ONLY`).
+- **Sign everyone out now / my realms** (`realm-support.ts`, internal): tenancy ends an
+  organization's members' sessions of that organization's realms only (`org-sign-out-scope.ts`:
+  authority and other realms' sessions survive; the caller's own kept unless chosen;
+  `organization.sessions_ended` security event, counts only) and reads the caller's own authority
+  places (id and role word only).
 
 - **No takeover of an address by a pre-registered credential** (ACA-2430: wherever sign-up is open, the
   sandbox environments today). Anyone can register someone else's address with a password of their own; it can't

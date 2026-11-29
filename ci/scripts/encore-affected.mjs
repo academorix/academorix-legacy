@@ -137,6 +137,10 @@ export const ALWAYS = [
   "platform/ai/sensitive-endpoints.test.ts",
   "platform/audit/catalog-coverage.test.ts",
   "platform/config/catalog-coverage.test.ts",
+  // Holds the deploy guard's database list to every `new SQLDatabase` and its token to one reader (ACA-2851).
+  "platform/config/deploy-migrations.test.ts",
+  // Holds the roll ledger to two routes under /internal/deploy/, one setter of app.deploy_ledger and append-only SQL (ACA-2851 r3).
+  "platform/config/deploy-ledger.test.ts",
   "platform/config/sentinel.test.ts",
   "platform/iam/catalog-coverage.test.ts",
   // Pins the sender class at every send call site, including the family invite in academy/people.

@@ -118,15 +118,27 @@ const read = async <T>(a: Caller, fn: (em: Em) => Promise<T>) => withTenant(awai
 
 // --- overview -----------------------------------------------------------------------------------
 
+/**
+ * The family's safety home. Its own cards (each child, autonomy, team photos) are the family's;
+ * each module's part is filled only while that module is on for the caller (ACA-2630): the
+ * tracker and live codes are `pickup`'s, the incidents to sign `incidents`', the open alerts
+ * `emergency`'s. A module switched off answers its part empty (no session, nothing counted), the
+ * same as a quiet day, so the home never shows what the module's own endpoints refuse.
+ */
 export const familySafety = api(
   { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/family" },
   async (): Promise<FamilySafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const teams = await read(a, async (em) =>
-        teamIdsOfAthletes(em, [...(await childIdsOf(em, a.userID))]),
-      );
-      const sessions = await todaysSessions(teams);
+      const [pickupOn, incidentsOn, emergencyOn] = await Promise.all([
+        gate.moduleOn("pickup", a.tenantID),
+        gate.moduleOn("incidents", a.tenantID),
+        gate.moduleOn("emergency", a.tenantID),
+      ]);
+      const teams = pickupOn
+        ? await read(a, async (em) => teamIdsOfAthletes(em, [...(await childIdsOf(em, a.userID))]))
+        : [];
+      const sessions = pickupOn ? await todaysSessions(teams) : [];
       return read(a, async (em) => {
         const kids = [
           ...(await athletesById(em, [...(await childIdsOf(em, a.userID))])).values(),
@@ -140,7 +152,9 @@ export const familySafety = api(
         const now = new Date();
         const children = [];
         for (const k of kids) {
-          const codes = await em.find(CodeRow, { athleteId: k.id as never });
+          // Pickup off: no code is read and no session was, so the tracker answers as on a day
+          // without a session and no code counts.
+          const codes = pickupOn ? await em.find(CodeRow, { athleteId: k.id as never }) : [];
           children.push({
             athleteId: k.id,
             name: fullName(k),
@@ -150,10 +164,12 @@ export const familySafety = api(
             tracker: await trackerView(em, k.id, fullName(k), sessions),
             liveCodes: codes.filter((c) => pickupCodeState(toDomainCode(c, null), now) === "live")
               .length,
-            incidentsAwaitingSignOff: await em.count(IncidentRow, {
-              athleteId: k.id as never,
-              status: "awaiting_sign_off",
-            }),
+            incidentsAwaitingSignOff: incidentsOn
+              ? await em.count(IncidentRow, {
+                  athleteId: k.id as never,
+                  status: "awaiting_sign_off",
+                })
+              : 0,
             inTeamPhotos: photoInForce(entries, k.id, photoPolicy),
           });
         }
@@ -162,11 +178,13 @@ export const familySafety = api(
         // another way" (ACA-2251), which is not the family's own answer (`myAck` reads null for it
         // too). An $or, never `<> 'reached'` alone: the status is NULL for the unanswered and a NULL
         // comparison would drop them.
-        const pending = await em.find(RecipientRow, {
-          userId: a.userID as never,
-          $or: [{ ackAt: null }, { ackStatus: "reached" }],
-          notifiedAt: { $ne: null },
-        });
+        const pending = emergencyOn
+          ? await em.find(RecipientRow, {
+              userId: a.userID as never,
+              $or: [{ ackAt: null }, { ackStatus: "reached" }],
+              notifiedAt: { $ne: null },
+            })
+          : [];
         const open = pending.length
           ? await em.count(BroadcastRow, {
               id: { $in: pending.map((p) => p.broadcastId) as never[] },

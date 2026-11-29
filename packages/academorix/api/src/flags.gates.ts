@@ -126,7 +126,8 @@ const coachSafetyShared = {
 
 /** care/safety/family.ts: a family's own safety home and its privacy rights. */
 const familySafetyShared = {
-  familySafety: "The family's safety home: each card on it is its own module's read.",
+  familySafety:
+    "The family's safety home: each module's part (tracker and codes, incidents to sign, alerts) is filled only while that module is on (gate.moduleOn).",
   consentCenter:
     "A guardian's consent answers: a privacy right, readable whatever is switched off.",
   setConsent: "A guardian's yes or no: a privacy right, recordable whatever is switched off.",

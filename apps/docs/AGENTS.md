@@ -10,6 +10,9 @@ The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
 - Write to `docs/standards/docs.md` (the style guide). `pnpm docs:lint` checks sentence length, banned, internal,
   sport and sample words, bold labels against that language's catalogue, shot ids and the frontmatter; it runs in
   this unit's `lint`. A new page has no baseline entry; `lib/style-lint.baseline.json` only comes down.
+- `pnpm docs:check` (nightly in `tools/scripts/full-checks.sh`) lists each article the code no longer backs: a gone
+  source, module, permission, label, app place, shot route or in-app help target. Fix the page (and its `updated`
+  day) or the code; on the build box each drifted page becomes one ledger "new issue" line, never a Linear write.
 - Every article carries the twelve frontmatter v2 fields (`docs/standards/docs-frontmatter.md`; `next build` fails
   without them). `status` and `permission` name a flags.ts module and an iam key: the badge and the "Needs:" line
   are worked out from them (`lib/products.ts`, `lib/page-facts.ts`), never typed on the page. After a flags.ts or

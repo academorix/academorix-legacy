@@ -15,6 +15,7 @@
     "build:cf": "node scripts/check-publish.mjs && node scripts/check-worker-entry.mjs && opennextjs-cloudflare build",
     "publish:check": "node scripts/check-publish.mjs",
     "docs:lint": "node scripts/docs-lint.mjs",
+    "docs:check": "node --no-warnings --experimental-transform-types --import ../../tools/scripts/ts-resolve.mjs scripts/docs-check.mjs",
     "smoke:cf": "node scripts/worker-smoke.mjs",
     "preview:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "facts:gen": "node --no-warnings --experimental-transform-types --import ../../tools/scripts/ts-resolve.mjs scripts/product-facts-gen.mjs",

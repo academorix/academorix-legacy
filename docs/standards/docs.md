@@ -142,3 +142,36 @@ only comes down:
 - An older page may not get worse. One more finding of a rule fails.
 - When you fix an older page, run `pnpm docs:lint --write-baseline` and commit the lower numbers.
   The script refuses while any page is over its numbers.
+
+## Keeping pages true
+
+**Every night,** `pnpm docs:check` (`apps/docs/scripts/docs-check.mjs`, `apps/docs/lib/drift.ts`)
+compares each article with the code as it is now. It is built on `guides:check` and runs in the
+nightly full run (`tools/scripts/full-checks.sh`). It never fails the run: it is a report.
+
+| Finding | Severity | What it means |
+| --- | --- | --- |
+| `source-missing` | broken | A file in `sources` no longer exists. |
+| `source-changed` | review | A file in `sources` changed after the page's `updated` day. |
+| `status-gone`, `status-badge` | broken, review | The `status` module left `flags.ts`, or its badge would now read differently. |
+| `permission-gone`, `permission-label` | broken, review | The `permission` key left the iam catalogue, or its "Needs:" label changed. |
+| `label-missing` | broken | A bold label is no longer in that language's catalogue (beyond the page's baseline debt). |
+| `anchor-gone` | broken | A bold label names an app place that no screen carries any more (the guide manifest). |
+| `anchor-permission` | review | A page with `permission: none` sends the reader to a place that needs a permission. |
+| `shot-missing`, `shot-route` | broken | A shot is not in the catalogue, or it captures an address no console route serves. |
+| `help-heading`, `help-route` | broken | An in-app help link lands on a heading that is gone, or is offered on a route that is gone. |
+| site-wide | broken, review | A stale guide manifest, anchors placed but not defined, stale product facts, in-app help ids with no article. |
+
+There is one entry per drifted page. On the build box the nightly run sets `DOCS_CHECK_LEDGER` to
+the Linear ledger, and each page with a broken finding becomes one "new issue" line there. Add
+`--review` to file the review-only pages too. A page gets one line per `updated` day and severity,
+never two. docs:check never writes to Linear itself.
+
+```bash
+pnpm docs:check                                        # the report
+pnpm docs:check --ledger <file> [--review]             # append new-issue lines
+pnpm docs:check --strict                               # exit 1 on a broken finding
+```
+
+To clear an entry, fix the page (and set its `updated` day) or fix the code, then run
+`pnpm docs:check` again.

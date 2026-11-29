@@ -7506,5 +7506,236 @@
     "resource": "ops-website",
     "invalidates": ["ops-website"],
     "idempotent": true
+  },
+  "identity.signupAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/signup/availability",
+    "resource": "signup"
+  },
+  "tenancy.workspaceSlugAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/signup/slug-availability",
+    "resource": "signup"
+  },
+  "tenancy.signupDataRegions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/signup/data-regions",
+    "resource": "signup"
+  },
+  "identity.signupOutbox": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/dev/signup-outbox",
+    "resource": "signup"
+  },
+  "tenancy.createAcademy": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/signup/academy",
+    "resource": "signup",
+    "invalidates": ["signup"],
+    "idempotent": true
+  },
+  "tenancy.academyPlan": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/plan",
+    "resource": "academyPlan"
+  },
+  "tenancy.choosePlan": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/plan/choose",
+    "resource": "academyPlan",
+    "invalidates": ["academyPlan"],
+    "idempotent": true
+  },
+  "tenancy.getReadiness": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/readiness",
+    "resource": "readiness"
+  },
+  "tenancy.goLive": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/go-live",
+    "resource": "readiness",
+    "invalidates": ["readiness"],
+    "idempotent": true
+  },
+  "tenancy.academyBilling": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/billing",
+    "resource": "academyBilling"
+  },
+  "tenancy.academyAddOnStacking": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/add-ons/stacking",
+    "resource": "academyBilling"
+  },
+  "tenancy.subscribeAcademyPlan": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/billing/subscribe",
+    "resource": "academyBilling",
+    "invalidates": ["academyBilling", "academyPlan"],
+    "idempotent": true
+  },
+  "tenancy.buyAiTopUp": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/billing/ai-top-up",
+    "resource": "academyBilling",
+    "invalidates": ["academyBilling"],
+    "idempotent": true
+  },
+  "tenancy.buyVideoTopUp": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/billing/video-top-up",
+    "resource": "academyBilling",
+    "invalidates": ["academyBilling"],
+    "idempotent": true
+  },
+  "onboarding.onboardingSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/onboarding/summary",
+    "resource": "onboardingSummary"
+  },
+  "onboarding.onboardingAnalytics": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/onboarding/analytics",
+    "resource": "onboardingSummary"
+  },
+  "onboarding.onboardingSample": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/onboarding/sample",
+    "resource": "onboardingSummary"
+  },
+  "onboarding.startOnboardingRun": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/onboarding/runs",
+    "resource": "onboardingSummary",
+    "invalidates": ["onboardingSummary"],
+    "idempotent": true
+  },
+  "onboarding.loadOnboardingSample": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/onboarding/sample",
+    "resource": "onboardingSummary",
+    "invalidates": ["onboardingSummary"],
+    "idempotent": true
+  },
+  "onboarding.removeOnboardingSample": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/onboarding/sample",
+    "resource": "onboardingSummary",
+    "invalidates": ["onboardingSummary"],
+    "idempotent": true
+  },
+  "onboarding.saveOnboardingPosition": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/onboarding/runs/:runId/position",
+    "resource": "onboardingPosition",
+    "invalidates": ["onboardingPosition"],
+    "idempotent": true
+  },
+  "commerce.connectStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/connect",
+    "resource": "connect"
+  },
+  "commerce.connectPayouts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/connect/payouts",
+    "resource": "connect"
+  },
+  "commerce.connectBalance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/connect/balance",
+    "resource": "connect"
+  },
+  "commerce.completeConnectOAuth": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/commerce/admin/connect/oauth-complete",
+    "resource": "connect",
+    "invalidates": ["connect"],
+    "idempotent": true
+  },
+  "commerce.startConnectOnboarding": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/commerce/admin/connect/onboarding",
+    "resource": "connectLinks",
+    "invalidates": ["connectLinks"],
+    "idempotent": true
+  },
+  "tenancy.scopeSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/settings/:key",
+    "resource": "scopeSettings"
+  },
+  "tenancy.saveScopeSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/settings/:key",
+    "resource": "scopeSettings",
+    "invalidates": ["scopeSettings"],
+    "idempotent": true
+  },
+  "tenancy.updateBusinessEntity": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/account/entities/:id",
+    "resource": "businessEntities",
+    "invalidates": ["businessEntities"],
+    "idempotent": true
   }
 }

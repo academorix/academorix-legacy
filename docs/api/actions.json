@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 874,
+  "withResource": 903,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -10897,8 +10897,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "connect",
+   "invalidates": [
+    "connect"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -10987,7 +10989,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "connect",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -11126,7 +11128,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "connect",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -11225,7 +11227,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "connect",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -17823,8 +17825,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "connectLinks",
+   "invalidates": [
+    "connectLinks"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -44701,7 +44705,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "signup",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -44744,7 +44748,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "signup",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -62517,8 +62521,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "onboardingSummary",
+   "invalidates": [
+    "onboardingSummary"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -62562,7 +62568,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "onboardingSummary",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -62652,7 +62658,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "onboardingSummary",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -62697,7 +62703,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "onboardingSummary",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -62744,8 +62750,10 @@
    "audit": [
     "sample_data.removed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "onboardingSummary",
+   "invalidates": [
+    "onboardingSummary"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -62839,8 +62847,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "onboardingPosition",
+   "invalidates": [
+    "onboardingPosition"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -62933,8 +62943,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "onboardingSummary",
+   "invalidates": [
+    "onboardingSummary"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -88718,7 +88730,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "academyBilling",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -88897,7 +88909,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "academyBilling",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -89028,7 +89040,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "academyPlan",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -90688,8 +90700,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyBilling",
+   "invalidates": [
+    "academyBilling"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -90735,8 +90749,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyBilling",
+   "invalidates": [
+    "academyBilling"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -90968,8 +90984,10 @@
    "audit": [
     "plan.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyPlan",
+   "invalidates": [
+    "academyPlan"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -91336,8 +91354,10 @@
     "agreement.accepted",
     "plan.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "signup",
+   "invalidates": [
+    "signup"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -93001,7 +93021,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "readiness",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -93093,8 +93113,10 @@
    "audit": [
     "academy.went_live"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "readiness",
+   "invalidates": [
+    "readiness"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -97511,8 +97533,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "scopeSettings",
+   "invalidates": [
+    "scopeSettings"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -97738,7 +97762,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "scopeSettings",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -98925,7 +98949,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "signup",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -100310,8 +100334,11 @@
     "plan.changed",
     "plan.checkout_started"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "academyBilling",
+   "invalidates": [
+    "academyBilling",
+    "academyPlan"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -100885,8 +100912,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "businessEntities",
+   "invalidates": [
+    "businessEntities"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -101588,7 +101617,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "signup",
    "invalidates": [],
    "app": null,
    "live": false,

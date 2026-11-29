@@ -315,6 +315,68 @@ test("a bare argument is refused on a write with more than one field", () => {
   assert.throws(() => emitWrites(false, { arg: { kind: "scalar", name: "name" } }), /one field/);
 });
 
+test("retryWhen retries while the rule holds on the error, and imports the rule", () => {
+  const config = {
+    domains: {
+      things: {
+        resources: ["things"],
+        endpoints: {
+          "things.status": {
+            hooks: [
+              {
+                name: "useStatus",
+                retryWhen: { module: "src/errors.ts", name: "isRetryable", times: 2 },
+              },
+            ],
+          },
+          "things.thing": { hooks: [{ name: "useThing" }] },
+        },
+      },
+    },
+  };
+  const model = buildModel({ registry: readRegistry, client: readClient, config });
+  const text = emitHooks(model.domains[0], {
+    outDir: "/out",
+    configDir: "/out",
+    client: "/out/client.ts",
+    clientModule: "/out/client.ts",
+    clientType: "AcademorixClient",
+    hooks: "/out/hooks.ts",
+    rules: "/out/rules.ts",
+    registryLabel: "registry",
+    clientLabel: "client",
+    configLabel: "config",
+  }).text;
+  assert.match(text, /retry: \(count, error\) => count < 2 && isRetryable\(error\)/);
+  assert.match(text, /import \{ isRetryable \} from "\.\.\/src\/errors";/);
+});
+
+test("retry and retryWhen together are refused", () => {
+  const config = {
+    domains: {
+      things: {
+        resources: ["things"],
+        endpoints: {
+          "things.status": {
+            hooks: [
+              {
+                name: "useStatus",
+                retry: false,
+                retryWhen: { module: "src/errors.ts", name: "isRetryable", times: 2 },
+              },
+            ],
+          },
+          "things.thing": { hooks: [{ name: "useThing" }] },
+        },
+      },
+    },
+  };
+  assert.throws(
+    () => buildModel({ registry: readRegistry, client: readClient, config }),
+    /two answers to one question/,
+  );
+});
+
 test("callbacks is refused on a read", () => {
   const config = {
     domains: {

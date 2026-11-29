@@ -42,8 +42,8 @@ export interface EndpointQueryOptions<O = unknown, S = O> {
   staleTime?: number;
   /** Milliseconds an unused result is kept; `0` for an answer that must not be shown again stale. */
   gcTime?: number;
-  /** `false` for a read whose failure is an answer (a preview, a check), not a blip. */
-  retry?: boolean;
+  /** `false` for a read whose failure is an answer (a preview, a check), not a blip; or a rule. */
+  retry?: boolean | ((failureCount: number, error: Error) => boolean);
   /** `false` for an audited read: opening it again is a new access, never a background refetch. */
   refetchOnWindowFocus?: boolean;
   /** Poll: a fixed interval in milliseconds, or one decided from the last result (`false` stops). */
@@ -143,6 +143,8 @@ export interface EndpointMutationOptions<O = unknown, I = unknown> {
    * hooks the config marks `callbacks` type the answer and the input; the others take none.
    */
   onSuccess?: (data: O, input: I) => void;
+  /** Before the request goes out: an answer the screen already knows put into the cache. */
+  onMutate?: (input: I) => void;
   /** `0` for a write whose answer is a bearer secret (a card sheet's client secret): not kept. */
   gcTime?: number;
 }
@@ -159,12 +161,13 @@ export function useEndpointMutation<I extends { idempotencyKey: string }, O, V =
 ) {
   const api = useApi();
   const qc = useQueryClient();
-  const { networkMode, onSuccess, gcTime } = options;
+  const { networkMode, onSuccess, onMutate, gcTime } = options;
   return useMutation<O, Error, V>({
     ...(networkMode ? { networkMode, retry: false } : {}),
     ...(gcTime !== undefined ? { gcTime } : {}),
     mutationFn: (variables) =>
       call(api, withIdempotencyKey(adapt ? adapt(variables) : bodyOf(variables)) as unknown as I),
+    ...(onMutate ? { onMutate: (variables: V) => onMutate(variables) } : {}),
     ...(onSuccess ? { onSuccess: (data, variables) => onSuccess(data, variables) } : {}),
     // settled, not success: an `aborted` write may still have landed, so refresh either way
     onSettled: () =>

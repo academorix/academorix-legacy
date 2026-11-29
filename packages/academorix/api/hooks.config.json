@@ -5,7 +5,7 @@
     "A domain lists the registry resources it owns; every registry endpoint of those resources gets a",
     "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",
     "\"call\" (the client method; default: the endpoint's export name), \"nullable\" (pass null until",
-    "ready), \"keepPrevious\", \"staleTime\" (ms or \"Infinity\"), \"gcTime\" (ms), \"retry\", \"refetchOnFocus\": false,",
+    "ready), \"keepPrevious\", \"staleTime\" (ms or \"Infinity\"), \"gcTime\" (ms), \"retry\", \"retryWhen\" ({ module, name, times }: retry while a rule holds on the error), \"refetchOnFocus\": false,",
     "\"infinite\": false, \"arg\" (override the derived",
     "argument), \"open\" (a stream's realtime adapter: { module, name }), \"gate\" (a trailing",
     "`enabled = true` argument; \"opts\": a trailing `opts: { enabled?: boolean } = {}`), \"refetchInterval\" (ms), \"pollWhile\" ({ module, name, ms }: poll",
@@ -4805,6 +4805,229 @@
         },
         "marketing.opsImportSiteTemplate": {
           "hooks": [{ "name": "useOpsImportSiteTemplateMutation" }]
+        }
+      }
+    },
+    "signup": {
+      "resources": ["signup", "academyPlan", "readiness", "academyBilling"],
+      "endpoints": {
+        "identity.signupAvailability": {
+          "hooks": [
+            {
+              "name": "useSignupAvailability",
+              "staleTime": 60000,
+              "retry": false,
+              "key": ["signup", "availability"]
+            }
+          ]
+        },
+        "tenancy.workspaceSlugAvailability": {
+          "hooks": [
+            {
+              "name": "useWorkspaceSlugAvailabilityFor",
+              "arg": { "kind": "scalar", "name": "slug" },
+              "gate": true,
+              "staleTime": 30000,
+              "retry": false,
+              "key": ["signup", "slug"]
+            }
+          ]
+        },
+        "tenancy.signupDataRegions": {
+          "hooks": [
+            {
+              "name": "useSignupDataRegions",
+              "gate": true,
+              "staleTime": 60000,
+              "retry": false,
+              "key": ["signup", "dataRegions"]
+            }
+          ]
+        },
+        "identity.signupOutbox": {
+          "hooks": [
+            {
+              "name": "useSignupOutbox",
+              "arg": { "kind": "scalar", "name": "email" },
+              "nullable": true,
+              "gate": true,
+              "staleTime": 0,
+              "retry": false,
+              "key": ["signup", "outbox"]
+            }
+          ]
+        },
+        "tenancy.createAcademy": { "hooks": [{ "name": "useCreateAcademyMutation" }] },
+        "tenancy.academyPlan": { "hooks": [{ "name": "useAcademyPlan", "gate": true }] },
+        "tenancy.choosePlan": {
+          "hooks": [
+            {
+              "name": "useChooseAcademyPlanMutation",
+              "call": "chooseAcademyPlan",
+              "refreshAll": true,
+              "callbacks": true
+            }
+          ]
+        },
+        "tenancy.getReadiness": {
+          "hooks": [
+            { "name": "useReadiness", "call": "readiness", "gate": true, "staleTime": 15000 }
+          ]
+        },
+        "tenancy.goLive": {
+          "hooks": [{ "name": "useGoLiveMutation", "refreshAll": true, "callbacks": true }]
+        },
+        "tenancy.academyBilling": {
+          "hooks": [{ "name": "useAcademyBilling", "gate": true, "retry": false }]
+        },
+        "tenancy.academyAddOnStacking": {
+          "hooks": [
+            {
+              "name": "useAcademyAddOnStackingFor",
+              "gate": true,
+              "retry": false,
+              "key": ["academyBilling", "stacking"]
+            }
+          ]
+        },
+        "tenancy.subscribeAcademyPlan": {
+          "hooks": [{ "name": "useSubscribeAcademyPlanMutation", "callbacks": true }]
+        },
+        "tenancy.buyAiTopUp": { "hooks": [{ "name": "useBuyAiTopUpMutation" }] },
+        "tenancy.buyVideoTopUp": { "hooks": [{ "name": "useBuyVideoTopUpMutation" }] }
+      }
+    },
+    "onboarding": {
+      "resources": [
+        "onboardingSummary",
+        "onboardingPosition",
+        "connect",
+        "connectLinks",
+        "scopeSettings",
+        "businessEntities"
+      ],
+      "endpoints": {
+        "onboarding.onboardingSummary": {
+          "hooks": [
+            {
+              "name": "useOnboardingSummary",
+              "gate": true,
+              "staleTime": 60000,
+              "retryWhen": { "module": "src/errors.ts", "name": "isRetryableError", "times": 2 },
+              "key": ["onboardingSummary", "summary"]
+            }
+          ]
+        },
+        "onboarding.onboardingAnalytics": {
+          "hooks": [
+            {
+              "name": "useOnboardingAnalytics",
+              "arg": { "kind": "scalar", "name": "journey" },
+              "gate": true,
+              "staleTime": 60000,
+              "retryWhen": { "module": "src/errors.ts", "name": "isRetryableError", "times": 2 },
+              "key": ["onboardingSummary", "analytics"]
+            }
+          ]
+        },
+        "onboarding.onboardingSample": {
+          "hooks": [
+            {
+              "name": "useSampleData",
+              "gate": true,
+              "staleTime": 60000,
+              "pollWhile": {
+                "module": "src/onboarding.ts",
+                "name": "onboardingSampleLoading",
+                "ms": 3000
+              },
+              "key": ["onboardingSummary", "sample"]
+            }
+          ]
+        },
+        "onboarding.startOnboardingRun": {
+          "hooks": [{ "name": "useStartOnboardingRunMutation", "callbacks": true }]
+        },
+        "onboarding.loadOnboardingSample": {
+          "hooks": [
+            {
+              "name": "useLoadOnboardingSampleMutation",
+              "callbacks": true,
+              "legacyInvalidates": ["admin", "notifications"]
+            }
+          ]
+        },
+        "onboarding.removeOnboardingSample": {
+          "hooks": [
+            {
+              "name": "useRemoveOnboardingSampleMutation",
+              "callbacks": true,
+              "legacyInvalidates": ["admin"]
+            }
+          ]
+        },
+        "onboarding.saveOnboardingPosition": {
+          "hooks": [{ "name": "useSaveOnboardingPositionMutation", "callbacks": true }]
+        },
+        "commerce.connectStatus": {
+          "hooks": [
+            {
+              "name": "useConnectStatus",
+              "gate": true,
+              "retry": false,
+              "key": ["admin", "connect-status"]
+            }
+          ]
+        },
+        "commerce.connectPayouts": {
+          "hooks": [
+            {
+              "name": "useConnectPayouts",
+              "gate": true,
+              "retry": false,
+              "key": ["admin", "connect-payouts"]
+            }
+          ]
+        },
+        "commerce.connectBalance": {
+          "hooks": [
+            {
+              "name": "useConnectBalance",
+              "gate": true,
+              "retry": false,
+              "key": ["admin", "connect-balance"]
+            }
+          ]
+        },
+        "commerce.completeConnectOAuth": {
+          "hooks": [
+            { "name": "useCompleteConnectOAuthMutation", "legacyInvalidates": ["readiness"] }
+          ]
+        },
+        "commerce.startConnectOnboarding": {
+          "hooks": [{ "name": "useStartConnectOnboardingMutation" }]
+        },
+        "tenancy.scopeSettings": {
+          "hooks": [
+            {
+              "name": "useSettingsValues",
+              "arg": { "kind": "scalar", "name": "key" },
+              "gate": true,
+              "key": ["admin", "scope-settings"]
+            }
+          ]
+        },
+        "tenancy.saveScopeSettings": { "hooks": [{ "name": "useSaveScopeSettingsMutation" }] },
+        "tenancy.businessEntities": {
+          "hooks": [
+            { "name": "useBusinessEntities", "gate": true, "key": ["admin", "business-entities"] }
+          ]
+        },
+        "tenancy.createBusinessEntity": {
+          "hooks": [{ "name": "useCreateBusinessEntityMutation" }]
+        },
+        "tenancy.updateBusinessEntity": {
+          "hooks": [{ "name": "useUpdateBusinessEntityMutation" }]
         }
       }
     }

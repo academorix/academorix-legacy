@@ -640,6 +640,12 @@ export function buildModel({ registry, client, config }) {
         if (h.staleTime !== undefined && h.staleTime !== "Infinity" && !(h.staleTime >= 0))
           fail(`${name}: "staleTime" is milliseconds or "Infinity"`);
         if (h.gcTime !== undefined && !(h.gcTime >= 0)) fail(`${name}: "gcTime" is milliseconds`);
+        if (h.retryWhen && !(h.retryWhen.module && h.retryWhen.name && h.retryWhen.times > 0))
+          fail(
+            `${name}: "retryWhen" is { "module", "name", "times" } (retry while the rule holds)`,
+          );
+        if (h.retryWhen && h.retry !== undefined)
+          fail(`${name}: "retry" and "retryWhen" are two answers to one question`);
       } else if (kind === "mutation" && h.arg) {
         const fields = meta.params.filter((p) => p !== "idempotencyKey" && p !== "idempotency-key");
         if (h.arg.kind !== "scalar" || !ident(h.arg.name ?? "") || fields.length !== 1)
@@ -690,6 +696,7 @@ export function buildModel({ registry, client, config }) {
         refetchInterval: h.refetchInterval,
         refetchOnFocus: h.refetchOnFocus,
         pollWhile: h.pollWhile ?? null,
+        retryWhen: h.retryWhen ?? null,
         staleTime: h.staleTime,
         gcTime: h.gcTime,
         retry: h.retry,
@@ -954,6 +961,10 @@ export function emitHooks(d, paths) {
     if (h.staleTime !== undefined) opts.push(`staleTime: ${staleTimeOf(h)}`);
     if (h.gcTime !== undefined) opts.push(`gcTime: ${JSON.stringify(h.gcTime)}`);
     if (h.retry !== undefined) opts.push(`retry: ${JSON.stringify(h.retry)}`);
+    if (h.retryWhen)
+      opts.push(
+        `retry: (count, error) => count < ${JSON.stringify(h.retryWhen.times)} && ${h.retryWhen.name}(error)`,
+      );
     if (h.refetchOnFocus === false) opts.push("refetchOnWindowFocus: false");
     if (h.refetchInterval !== undefined)
       opts.push(`refetchInterval: ${JSON.stringify(h.refetchInterval)}`);
@@ -1018,10 +1029,11 @@ export function emitHooks(d, paths) {
 
   const opens = new Map();
   for (const h of d.hooks) {
-    const ref = h.kind === "stream" ? h.open : h.pollWhile;
-    if (!ref) continue;
-    const mod = importPath(file, resolve(paths.configDir, ref.module));
-    opens.set(mod, [...(opens.get(mod) ?? []), ref.name]);
+    const refs = [h.kind === "stream" ? h.open : h.pollWhile, h.retryWhen].filter(Boolean);
+    for (const ref of refs) {
+      const mod = importPath(file, resolve(paths.configDir, ref.module));
+      opens.set(mod, [...(opens.get(mod) ?? []), ref.name]);
+    }
   }
   const out = [header([paths.registryLabel, paths.clientLabel, paths.configLabel])];
   out.push(`import type { ${C} } from "${importPath(file, paths.clientModule)}";`);

@@ -4373,6 +4373,146 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  onboarding: {
+    /** `POST /commerce/admin/connect/oauth-complete` (commerce.completeConnectOAuth) */
+    completeConnectOAuth: {
+      resource: "connect",
+      op: "action",
+      method: "POST",
+      params: ["code", "state"],
+      invalidates: ["connect", "admin", "readiness"],
+      idempotent: true,
+    },
+    /** `GET /commerce/admin/connect/balance` (commerce.connectBalance) */
+    connectBalance: {
+      resource: "connect",
+      op: "list",
+      method: "GET",
+      key: ["admin", "connect-balance"],
+    },
+    /** `GET /commerce/admin/connect/payouts` (commerce.connectPayouts) */
+    connectPayouts: {
+      resource: "connect",
+      op: "list",
+      method: "GET",
+      key: ["admin", "connect-payouts"],
+    },
+    /** `GET /commerce/admin/connect` (commerce.connectStatus) */
+    connectStatus: {
+      resource: "connect",
+      op: "list",
+      method: "GET",
+      key: ["admin", "connect-status"],
+    },
+    /** `POST /commerce/admin/connect/onboarding` (commerce.startConnectOnboarding) */
+    startConnectOnboarding: {
+      resource: "connectLinks",
+      op: "action",
+      method: "POST",
+      params: ["country", "refreshUrl", "returnUrl"],
+      invalidates: ["connectLinks"],
+      idempotent: true,
+    },
+    /** `POST /onboarding/sample` (onboarding.loadOnboardingSample) */
+    loadOnboardingSample: {
+      resource: "onboardingSummary",
+      op: "create",
+      method: "POST",
+      params: ["size"],
+      invalidates: ["onboardingSummary", "admin", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /onboarding/analytics` (onboarding.onboardingAnalytics) */
+    onboardingAnalytics: {
+      resource: "onboardingSummary",
+      op: "list",
+      method: "GET",
+      params: ["journey"],
+      key: ["onboardingSummary", "analytics"],
+    },
+    /** `GET /onboarding/sample` (onboarding.onboardingSample) */
+    sampleData: {
+      resource: "onboardingSummary",
+      op: "list",
+      method: "GET",
+      key: ["onboardingSummary", "sample"],
+    },
+    /** `GET /onboarding/summary` (onboarding.onboardingSummary) */
+    onboardingSummary: {
+      resource: "onboardingSummary",
+      op: "list",
+      method: "GET",
+      key: ["onboardingSummary", "summary"],
+    },
+    /** `DELETE /onboarding/sample` (onboarding.removeOnboardingSample) */
+    removeOnboardingSample: {
+      resource: "onboardingSummary",
+      op: "delete",
+      method: "DELETE",
+      invalidates: ["onboardingSummary", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /onboarding/runs/:runId/position` (onboarding.saveOnboardingPosition) */
+    saveOnboardingPosition: {
+      resource: "onboardingPosition",
+      op: "action",
+      method: "PUT",
+      params: ["runId", "step"],
+      invalidates: ["onboardingPosition"],
+      idempotent: true,
+    },
+    /** `POST /onboarding/runs` (onboarding.startOnboardingRun) */
+    startOnboardingRun: {
+      resource: "onboardingSummary",
+      op: "action",
+      method: "POST",
+      params: ["journey"],
+      invalidates: ["onboardingSummary"],
+      idempotent: true,
+    },
+    /** `GET /account/entities` (tenancy.businessEntities) */
+    businessEntities: {
+      resource: "businessEntities",
+      op: "list",
+      method: "GET",
+      key: ["admin", "business-entities"],
+    },
+    /** `POST /account/entities` (tenancy.createBusinessEntity) */
+    createBusinessEntity: {
+      resource: "businessEntities",
+      op: "create",
+      method: "POST",
+      params: ["address", "country", "crNumber", "legalName", "type", "vatNumber"],
+      invalidates: ["businessEntities", "admin"],
+      idempotent: true,
+    },
+    /** `PATCH /settings/:key` (tenancy.saveScopeSettings) */
+    saveScopeSettings: {
+      resource: "scopeSettings",
+      op: "update",
+      method: "PATCH",
+      params: ["key", "values"],
+      invalidates: ["scopeSettings", "admin"],
+      idempotent: true,
+    },
+    /** `GET /settings/:key` (tenancy.scopeSettings) */
+    settingsValues: {
+      resource: "scopeSettings",
+      op: "get",
+      method: "GET",
+      params: ["key"],
+      key: ["admin", "scope-settings"],
+    },
+    /** `PATCH /account/entities/:id` (tenancy.updateBusinessEntity) */
+    updateBusinessEntity: {
+      resource: "businessEntities",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "patch"],
+      invalidates: ["businessEntities", "admin"],
+      idempotent: true,
+    },
+  },
   opsConsole: {
     /** `GET /support/operator/jobs` (support.operatorJobs) */
     operatorJobs: {
@@ -5873,6 +6013,130 @@ export const endpointSpecs = {
       params: ["token"],
       invalidates: ["shares"],
       idempotent: true,
+    },
+  },
+  signup: {
+    /** `GET /signup/availability` (identity.signupAvailability) */
+    signupAvailability: {
+      resource: "signup",
+      op: "list",
+      method: "GET",
+      key: ["signup", "availability"],
+    },
+    /** `GET /dev/signup-outbox` (identity.signupOutbox) */
+    signupOutbox: {
+      resource: "signup",
+      op: "list",
+      method: "GET",
+      params: ["email"],
+      key: ["signup", "outbox"],
+    },
+    /** `GET /tenancy/add-ons/stacking` (tenancy.academyAddOnStacking) */
+    academyAddOnStackingFor: {
+      resource: "academyBilling",
+      op: "list",
+      method: "GET",
+      params: ["adding"],
+      key: ["academyBilling", "stacking"],
+    },
+    /** `GET /tenancy/billing` (tenancy.academyBilling) */
+    academyBilling: {
+      resource: "academyBilling",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /tenancy/plan` (tenancy.academyPlan) */
+    academyPlan: {
+      resource: "academyPlan",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /tenancy/billing/ai-top-up` (tenancy.buyAiTopUp) */
+    buyAiTopUp: {
+      resource: "academyBilling",
+      op: "action",
+      method: "POST",
+      params: ["cancelUrl", "pack", "successUrl"],
+      invalidates: ["academyBilling"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/billing/video-top-up` (tenancy.buyVideoTopUp) */
+    buyVideoTopUp: {
+      resource: "academyBilling",
+      op: "action",
+      method: "POST",
+      params: ["cancelUrl", "pack", "successUrl"],
+      invalidates: ["academyBilling"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/plan/choose` (tenancy.choosePlan) */
+    chooseAcademyPlan: {
+      resource: "academyPlan",
+      op: "action",
+      method: "POST",
+      params: ["plan"],
+      invalidates: ["academyPlan"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `POST /signup/academy` (tenancy.createAcademy) */
+    createAcademy: {
+      resource: "signup",
+      op: "action",
+      method: "POST",
+      params: [
+        "attribution",
+        "country",
+        "dataRegion",
+        "documentLocale",
+        "inviteCode",
+        "language",
+        "name",
+        "slug",
+        "sports",
+        "userAgent",
+      ],
+      invalidates: ["signup"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/readiness` (tenancy.getReadiness) */
+    readiness: {
+      resource: "readiness",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /tenancy/go-live` (tenancy.goLive) */
+    goLive: {
+      resource: "readiness",
+      op: "action",
+      method: "POST",
+      invalidates: ["readiness"],
+      refreshAll: true,
+      idempotent: true,
+    },
+    /** `GET /signup/data-regions` (tenancy.signupDataRegions) */
+    signupDataRegions: {
+      resource: "signup",
+      op: "list",
+      method: "GET",
+      key: ["signup", "dataRegions"],
+    },
+    /** `POST /tenancy/billing/subscribe` (tenancy.subscribeAcademyPlan) */
+    subscribeAcademyPlan: {
+      resource: "academyBilling",
+      op: "action",
+      method: "POST",
+      params: ["cancelUrl", "interval", "plan", "successUrl"],
+      invalidates: ["academyBilling", "academyPlan"],
+      idempotent: true,
+    },
+    /** `GET /signup/slug-availability` (tenancy.workspaceSlugAvailability) */
+    workspaceSlugAvailabilityFor: {
+      resource: "signup",
+      op: "list",
+      method: "GET",
+      params: ["slug"],
+      key: ["signup", "slug"],
     },
   },
   skills: {
@@ -8793,6 +9057,16 @@ export const endpointKeys = {
   ocr: {
     ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
   },
+  onboarding: {
+    connectBalance: () => endpointKey(endpointSpecs.onboarding.connectBalance),
+    connectPayouts: () => endpointKey(endpointSpecs.onboarding.connectPayouts),
+    connectStatus: () => endpointKey(endpointSpecs.onboarding.connectStatus),
+    onboardingAnalytics: (journey: unknown) => endpointKey(endpointSpecs.onboarding.onboardingAnalytics, { journey }),
+    sampleData: () => endpointKey(endpointSpecs.onboarding.sampleData),
+    onboardingSummary: () => endpointKey(endpointSpecs.onboarding.onboardingSummary),
+    businessEntities: () => endpointKey(endpointSpecs.onboarding.businessEntities),
+    settingsValues: (key: unknown) => endpointKey(endpointSpecs.onboarding.settingsValues, { key }),
+  },
   opsConsole: {
     operatorJobs: () => endpointKey(endpointSpecs.opsConsole.operatorJobs),
     operatorLiveReleases: () => endpointKey(endpointSpecs.opsConsole.operatorLiveReleases),
@@ -8908,6 +9182,16 @@ export const endpointKeys = {
   },
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
+  },
+  signup: {
+    signupAvailability: () => endpointKey(endpointSpecs.signup.signupAvailability),
+    signupOutbox: (email: unknown) => endpointKey(endpointSpecs.signup.signupOutbox, { email }),
+    academyAddOnStackingFor: (params: object = {}) => endpointKey(endpointSpecs.signup.academyAddOnStackingFor, params),
+    academyBilling: () => endpointKey(endpointSpecs.signup.academyBilling),
+    academyPlan: () => endpointKey(endpointSpecs.signup.academyPlan),
+    readiness: () => endpointKey(endpointSpecs.signup.readiness),
+    signupDataRegions: () => endpointKey(endpointSpecs.signup.signupDataRegions),
+    workspaceSlugAvailabilityFor: (slug: unknown) => endpointKey(endpointSpecs.signup.workspaceSlugAvailabilityFor, { slug }),
   },
   skills: {
     skillChallenge: (id: unknown) => endpointKey(endpointSpecs.skills.skillChallenge, { id }),
@@ -9092,14 +9376,18 @@ export const endpointKeys = {
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
 export const resourceRoots = {
   academyAdmin: ["admin"],
+  academyBilling: ["academyBilling"],
   academyClosure: ["academyClosure"],
+  academyPlan: ["academyPlan"],
   access: ["access"],
   assistant: ["assistant"],
   athletes: ["admin", "athlete"],
   audit: ["audit"],
+  businessEntities: ["admin"],
   coachNotes: ["coachNotes"],
   commerce: ["commerce"],
   competition: ["competition"],
+  connect: ["admin"],
   "custom-attributes": ["custom-attributes"],
   dataExport: ["dataExport"],
   development: ["athlete", "development"],
@@ -9127,6 +9415,7 @@ export const resourceRoots = {
   messages: ["messages"],
   notifications: ["notifications"],
   ocr: ["ocr"],
+  onboardingSummary: ["onboardingSummary"],
   "ops-website": ["ops-website"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],
@@ -9140,6 +9429,7 @@ export const resourceRoots = {
   personLinks: ["personLinks"],
   playerCard: ["playerCard"],
   privateSessions: ["privateSessions"],
+  readiness: ["readiness"],
   records: ["records"],
   regions: ["regions"],
   registers: ["registers"],
@@ -9147,11 +9437,13 @@ export const resourceRoots = {
   rosters: ["rosters"],
   safety: ["safety"],
   schedule: ["schedule"],
+  scopeSettings: ["admin"],
   search: ["search"],
   security: ["security"],
   "session-lock": ["session-lock"],
   "settings-fw": ["settings-fw"],
   shares: ["shares"],
+  signup: ["signup"],
   skills: ["skills"],
   staffAdmin: ["admin", "invite"],
   staffAssignments: ["staffAssignments"],

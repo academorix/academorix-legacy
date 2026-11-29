@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2143,
-  "sourceLines": 442838,
-  "testFiles": 1254,
-  "testLines": 280767,
+  "sourceFiles": 2151,
+  "sourceLines": 443554,
+  "testFiles": 1266,
+  "testLines": 282081,
   "endpoints": 2480
  },
  "casts": {
@@ -216,7 +216,7 @@
   "endpoints": 2480,
   "unmeasured": 2,
   "median": 32,
-  "p90": 88,
+  "p90": 89,
   "max": 366,
   "largest": [
    {
@@ -261,13 +261,13 @@
    },
    {
     "key": "attendance.importAttendanceHistory",
-    "lines": 222,
-    "source": "services/academy/attendance/history-import.ts:109"
+    "lines": 223,
+    "source": "services/academy/attendance/history-import.ts:110"
    },
    {
     "key": "safety.verifyPickup",
-    "lines": 222,
-    "source": "services/care/safety/coach.ts:674"
+    "lines": 223,
+    "source": "services/care/safety/coach.ts:678"
    }
   ]
  },
@@ -422,8 +422,8 @@
    }
   },
   "attendance": {
-   "sourceLines": 3872,
-   "testLines": 3493,
+   "sourceLines": 3907,
+   "testLines": 3591,
    "casts": {
     "asAny": 0,
     "asNever": 73,
@@ -445,9 +445,9 @@
    },
    "handlers": {
     "endpoints": 27,
-    "median": 43,
-    "p90": 99,
-    "max": 222
+    "median": 44,
+    "p90": 100,
+    "max": 223
    }
   },
   "audit": {
@@ -509,8 +509,8 @@
    }
   },
   "commerce": {
-   "sourceLines": 40310,
-   "testLines": 23295,
+   "sourceLines": 40421,
+   "testLines": 23414,
    "casts": {
     "asAny": 1,
     "asNever": 309,
@@ -533,7 +533,7 @@
    "handlers": {
     "endpoints": 222,
     "median": 39,
-    "p90": 91,
+    "p90": 92,
     "max": 242
    }
   },
@@ -597,7 +597,7 @@
   },
   "config": {
    "sourceLines": 2949,
-   "testLines": 3343,
+   "testLines": 3333,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -654,8 +654,8 @@
    }
   },
   "documents": {
-   "sourceLines": 2404,
-   "testLines": 2774,
+   "sourceLines": 2444,
+   "testLines": 2867,
    "casts": {
     "asAny": 0,
     "asNever": 58,
@@ -677,14 +677,14 @@
    },
    "handlers": {
     "endpoints": 20,
-    "median": 17,
-    "p90": 113,
-    "max": 122
+    "median": 18,
+    "p90": 114,
+    "max": 123
    }
   },
   "facilities": {
-   "sourceLines": 9643,
-   "testLines": 6269,
+   "sourceLines": 9692,
+   "testLines": 6363,
    "casts": {
     "asAny": 0,
     "asNever": 40,
@@ -706,9 +706,9 @@
    },
    "handlers": {
     "endpoints": 55,
-    "median": 41,
-    "p90": 110,
-    "max": 159
+    "median": 42,
+    "p90": 111,
+    "max": 160
    }
   },
   "files": {
@@ -741,8 +741,8 @@
    }
   },
   "finance": {
-   "sourceLines": 5800,
-   "testLines": 2954,
+   "sourceLines": 5812,
+   "testLines": 2962,
    "casts": {
     "asAny": 0,
     "asNever": 109,
@@ -1031,8 +1031,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 20942,
-   "testLines": 14527,
+   "sourceLines": 20982,
+   "testLines": 14630,
    "casts": {
     "asAny": 0,
     "asNever": 56,
@@ -1055,8 +1055,8 @@
    "handlers": {
     "endpoints": 87,
     "median": 28,
-    "p90": 73,
-    "max": 124
+    "p90": 74,
+    "max": 125
    }
   },
   "ocr": {
@@ -1118,8 +1118,8 @@
    }
   },
   "people": {
-   "sourceLines": 20523,
-   "testLines": 11037,
+   "sourceLines": 20588,
+   "testLines": 11142,
    "casts": {
     "asAny": 1,
     "asNever": 419,
@@ -1141,7 +1141,7 @@
    },
    "handlers": {
     "endpoints": 133,
-    "median": 53,
+    "median": 54,
     "p90": 104,
     "max": 307
    }
@@ -1234,8 +1234,8 @@
    }
   },
   "reports": {
-   "sourceLines": 6161,
-   "testLines": 2172,
+   "sourceLines": 6202,
+   "testLines": 2275,
    "casts": {
     "asAny": 0,
     "asNever": 58,
@@ -1258,13 +1258,13 @@
    "handlers": {
     "endpoints": 43,
     "median": 15,
-    "p90": 58,
-    "max": 100
+    "p90": 59,
+    "max": 101
    }
   },
   "safety": {
-   "sourceLines": 11902,
-   "testLines": 8568,
+   "sourceLines": 11965,
+   "testLines": 8715,
    "casts": {
     "asAny": 0,
     "asNever": 270,
@@ -1286,14 +1286,14 @@
    },
    "handlers": {
     "endpoints": 91,
-    "median": 33,
+    "median": 34,
     "p90": 97,
-    "max": 222
+    "max": 223
    }
   },
   "scheduling": {
-   "sourceLines": 12170,
-   "testLines": 6843,
+   "sourceLines": 12211,
+   "testLines": 6936,
    "casts": {
     "asAny": 0,
     "asNever": 201,
@@ -1316,8 +1316,8 @@
    "handlers": {
     "endpoints": 83,
     "median": 46,
-    "p90": 109,
-    "max": 189
+    "p90": 110,
+    "max": 190
    }
   },
   "settings": {
@@ -1379,8 +1379,8 @@
    }
   },
   "structure": {
-   "sourceLines": 1155,
-   "testLines": 874,
+   "sourceLines": 1181,
+   "testLines": 967,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -1402,8 +1402,8 @@
    },
    "handlers": {
     "endpoints": 10,
-    "median": 10,
-    "p90": 38,
+    "median": 11,
+    "p90": 39,
     "max": 91
    }
   },
@@ -1495,8 +1495,8 @@
    }
   },
   "tenancy": {
-   "sourceLines": 51069,
-   "testLines": 26652,
+   "sourceLines": 51143,
+   "testLines": 26779,
    "casts": {
     "asAny": 0,
     "asNever": 157,
@@ -1518,8 +1518,8 @@
    },
    "handlers": {
     "endpoints": 295,
-    "median": 29,
-    "p90": 79,
+    "median": 30,
+    "p90": 80,
     "max": 366
    }
   },
@@ -1758,8 +1758,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 19299,
-   "testLines": 9220,
+   "sourceLines": 19418,
+   "testLines": 9361,
    "casts": {
     "asAny": 0,
     "asNever": 0,

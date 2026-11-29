@@ -11,20 +11,20 @@
 -- carries a config 4 (4_flag_attestations). 5 is the next free number above both. Whichever 4 lands second renumbers
 -- above 5 (the merge-time gate refuses it otherwise); this file never moves once it has run anywhere.
 --
--- r5 (CTO Idris 29 Nov 2026, before this file ran anywhere: no environment and no other branch carries it): one key is
--- its RAW KEY MATERIAL, so the same 32 Ed25519 bytes listed as `ssh-ed25519` under one name and as
--- `sk-ssh-ed25519@openssh.com` under another are one person. Each side's key material (SHA-256 of the raw key bytes,
--- deploy-retire-signature.ts `keyMaterialOf`) is stored next to its fingerprint and must differ. And a retire is bound to
--- its record by the table too, not only by the store: (record_id, env, record_digest) references the record's own id,
--- environment and digest, so no insert can retire a record of another environment or name another digest.
---
--- r7 (CTO Idris 29 Nov 2026, still before this file ran anywhere: no environment has applied it, and only the unmerged
--- ACA-2851 branches r4 to r7 carry it, none of them in development, main or staging; the number stays 5 and no new
--- migration is added): a key's material is its CANONICAL key material, the SHA-256 of the 32
--- Ed25519 bytes with the sign bit (the top bit of byte 31) cleared (deploy-retire-signature.ts `canonicalKeyBytes`,
--- `keyMaterialOf`). A and -A (one y, the two x) come from the private scalars a and -a, so one person holds both: they
--- are one key, and the two-people CHECK below refuses them as proposer and approver because their stored materials are
--- equal. Only ssh-ed25519 and sk-ssh-ed25519@openssh.com keys reach this table (every other key type is refused before).
+-- r7 (CTO Idris 29 Nov 2026, before this file ran anywhere: no environment has applied it, and only the unmerged
+-- ACA-2851 branches r4 to r8 carry it, none of them in development, main or staging; the number stays 5 and no new
+-- migration is added): a key's identity is its CANONICAL key material, the SHA-256 of the 32 Ed25519 bytes with the sign
+-- bit (the top bit of byte 31) cleared (deploy-retire-signature.ts `canonicalKeyBytes`, `keyMaterialOf`). It is stored
+-- next to each side's fingerprint, and the two must differ. The same 32 bytes listed as `ssh-ed25519` under one name and
+-- as `sk-ssh-ed25519@openssh.com` under another are one key, and so are A and -A (one y, the two x): they come from the
+-- private scalars a and -a, so one person holds both. The two-people CHECK below refuses them as proposer and approver
+-- because their stored materials are equal. A key reaches this table only when it is the canonical encoding of an
+-- Ed25519 point that is on the curve and in the prime-order subgroup (deploy-retire-signature.ts, the on-curve and
+-- subgroup check), because under cofactored verification A's scalar also signs for A + T (T of small order): one person
+-- with two keys. Only ssh-ed25519 and sk-ssh-ed25519@openssh.com keys reach this table (every other key type is refused
+-- before). And a retire is bound to its record by the table too, not only by the store: (record_id, env, record_digest)
+-- references the record's own id, environment and digest, so no insert can retire a record of another environment or
+-- name another digest.
 --
 -- A platform table, not tenant data, like the ledger: record ids, digests, a reason typed by staff, the two people's
 -- handles (deploy-retire-approvers.ts), their SSH key fingerprints and signatures (public, kept so a retire can be

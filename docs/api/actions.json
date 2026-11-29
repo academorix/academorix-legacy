@@ -63882,7 +63882,7 @@
     "user"
    ],
    "permission": [
-    "oversight.answers.manage"
+    "oversight.answers.permit"
    ],
    "permissionSource": "helper",
    "permissionChecks": [],
@@ -64056,7 +64056,7 @@
     "user"
    ],
    "permission": [
-    "oversight.answers.manage"
+    "oversight.answers.settings"
    ],
    "permissionSource": "helper",
    "permissionChecks": [],

@@ -13,8 +13,9 @@ import { newAuthorityId, officialAs } from "./testing";
 
 /*
  * Video and voice-note answers on the wire (ACA-878, CTO decision of 26 Nov; CTO ruling 29 Nov): off by
- * default, only an official holding the catalogue permission oversight.answers.manage (the head of
- * licensing and the inspector, never an academy role) switches them or asks for a permit, a permit only after the notice and never on a mystery visit, an academy
+ * default, only an official holding oversight.answers.settings (the head of licensing) switches them and
+ * only one holding oversight.answers.permit (the inspector) asks for a permit (one key per write, never an
+ * academy role), a permit only after the notice and never on a mystery visit, an academy
  * outside reach is not_found, authorities never see each other's settings or recordings (RLS
  * fail-closed), and the retention job deletes what is past its time with one system line.
  */
@@ -97,8 +98,10 @@ describe("oversight answer media", () => {
     expect(r).toEqual({ code: "invalid_argument", stable: "oversight_unsupported_type" });
   });
 
-  it("only a holder of oversight.answers.manage switches it; another role is missing_permission", async () => {
+  it("only a holder of oversight.answers.settings switches it; another role is missing_permission", async () => {
     for (const role of [
+      // The inspector holds the permit key, never the settings key.
+      "inspector",
       "chairman",
       "safeguarding_lead",
       "analyst",
@@ -251,8 +254,15 @@ describe("oversight answer media", () => {
     }
   });
 
-  it("only a holder of oversight.answers.manage asks for a permit; no role name decides", async () => {
-    for (const role of ["chairman", "safeguarding_lead", "analyst", "call_centre", "auditor"]) {
+  it("only a holder of oversight.answers.permit asks for a permit; no role name decides", async () => {
+    for (const role of [
+      "chairman",
+      "safeguarding_lead",
+      "analyst",
+      "technical_director",
+      "call_centre",
+      "auditor",
+    ]) {
       const r = await refusal(
         oversight.permitAnswerRecording(ask(), { authData: officialAs({ authorityID: A, role }) }),
       );
@@ -261,9 +271,13 @@ describe("oversight answer media", () => {
     expect(
       (await refusal(oversight.permitAnswerRecording(ask(), { authData: chairmanA }))).code,
     ).toBe("permission_denied");
-    // The head of licensing holds the same key, so may ask too.
+    // The head of licensing holds the settings key, never the permit key.
+    expect(await refusal(oversight.permitAnswerRecording(ask(), { authData: headA }))).toEqual({
+      code: "permission_denied",
+      stable: "missing_permission",
+    });
     expect(
-      (await oversight.permitAnswerRecording(ask(), { authData: headA })).recordingId,
+      (await oversight.permitAnswerRecording(ask(), { authData: inspectorA })).recordingId,
     ).toBeTruthy();
   });
 
@@ -323,20 +337,27 @@ describe("oversight answer media", () => {
         ).code,
       ).toBe("not_found");
     }
-    const smuggled = authAs({
-      tenantID: newPublicId("tenant"),
-      grants: [{ ...grant("owner", "root"), role: null, permission: "oversight.answers.manage" }],
-    });
-    expect(
-      (
-        await refusal(
-          oversight.setAnswerMediaSettings(
-            { videoAnswers: true, voiceAnswers: true, retentionMonths: 12 },
-            { authData: smuggled },
-          ),
-        )
-      ).code,
-    ).toBe("not_found");
+    for (const permission of ["oversight.answers.settings", "oversight.answers.permit"]) {
+      const smuggled = authAs({
+        tenantID: newPublicId("tenant"),
+        grants: [{ ...grant("owner", "root"), role: null, permission }],
+      });
+      expect(
+        (
+          await refusal(
+            oversight.setAnswerMediaSettings(
+              { videoAnswers: true, voiceAnswers: true, retentionMonths: 12 },
+              { authData: smuggled },
+            ),
+          )
+        ).code,
+        permission,
+      ).toBe("not_found");
+      expect(
+        (await refusal(oversight.permitAnswerRecording(ask(), { authData: smuggled }))).code,
+        permission,
+      ).toBe("not_found");
+    }
   });
 
   it("RLS fail-closed: a query without withAuthority sees zero rows", async () => {

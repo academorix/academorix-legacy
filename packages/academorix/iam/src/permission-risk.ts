@@ -178,7 +178,8 @@ export const PERMISSION_RISK = {
   "reports.export": "L3",
   "site.content.edit": "L3",
   // --- oversight (authority-only)
-  "oversight.answers.manage": "L4",
+  "oversight.answers.permit": "L4",
+  "oversight.answers.settings": "L4",
 } as const satisfies Partial<Record<AcademorixPermission, ActionRisk>>;
 
 export type PermissionWithRisk = keyof typeof PERMISSION_RISK;

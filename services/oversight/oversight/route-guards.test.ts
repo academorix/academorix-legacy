@@ -33,6 +33,15 @@ function endpoints(): { name: string; options: string; file: string }[] {
 
 const official = (role: string) => ({ principal: "authority" as const, authority: { role } });
 
+/**
+ * The role lists of the two answer writes in `OVERSIGHT_ROUTE_ROLES` before ACA-878 (this file's
+ * route-guards.ts at bd814cb617). The split keys (CTO ruling 29 Nov) must serve exactly these roles.
+ */
+const PRE_878_ROUTE_ROLES = {
+  setAnswerMediaSettings: ["head_of_licensing"],
+  permitAnswerRecording: ["inspector"],
+} as const satisfies Readonly<Record<keyof typeof OVERSIGHT_ROUTE_PERMISSIONS, readonly string[]>>;
+
 describe("default-deny principal guards", () => {
   it("finds the service's endpoints", () => {
     const names = endpoints().map((e) => e.name);
@@ -151,26 +160,38 @@ describe("default-deny principal guards", () => {
       expect(routeRefusal("listAuditEntries", official(role))).toBe("missing_permission");
   });
 
-  it("gates answer recording and the media setting on oversight.answers.manage, never a role name (ACA-878)", () => {
+  it("gates the media setting and answer recording on one key each, never a role name (ACA-878)", () => {
     const A = newAuthorityId();
+    expect(OVERSIGHT_ROUTE_PERMISSIONS).toEqual({
+      setAnswerMediaSettings: "oversight.answers.settings",
+      permitAnswerRecording: "oversight.answers.permit",
+    });
     for (const route of ["setAnswerMediaSettings", "permitAnswerRecording"]) {
-      expect(OVERSIGHT_ROUTE_PERMISSIONS).toHaveProperty(route, "oversight.answers.manage");
       expect(Object.hasOwn(OVERSIGHT_ROUTE_ROLES, route), route).toBe(false);
-      for (const role of ["head_of_licensing", "inspector"])
-        expect(
-          routePermissionRefusal(route, officialAs({ authorityID: A, role })),
-          role,
-        ).toBeNull();
-      for (const role of OFFICIAL_ROLES.filter(
-        (r) => r !== "head_of_licensing" && r !== "inspector",
-      ))
-        expect(routePermissionRefusal(route, officialAs({ authorityID: A, role })), role).toBe(
-          "missing_permission",
-        );
       expect(routePermissionRefusal(route, officialAs({ authorityID: A, role: "mayor" }))).toBe(
         "missing_permission",
       );
     }
+    // Each role is refused the other's key.
+    const head = officialAs({ authorityID: A, role: "head_of_licensing" });
+    const inspector = officialAs({ authorityID: A, role: "inspector" });
+    expect(routePermissionRefusal("setAnswerMediaSettings", head)).toBeNull();
+    expect(routePermissionRefusal("permitAnswerRecording", head)).toBe("missing_permission");
+    expect(routePermissionRefusal("permitAnswerRecording", inspector)).toBeNull();
+    expect(routePermissionRefusal("setAnswerMediaSettings", inspector)).toBe("missing_permission");
+  });
+
+  it("the permission-gated routes serve exactly the roles they served before ACA-878", () => {
+    const A = newAuthorityId();
+    for (const [route, roles] of Object.entries(PRE_878_ROUTE_ROLES)) {
+      const served = OFFICIAL_ROLES.filter(
+        (role) => routePermissionRefusal(route, officialAs({ authorityID: A, role })) === null,
+      );
+      expect(served, route).toEqual([...roles]);
+    }
+    expect(Object.keys(OVERSIGHT_ROUTE_PERMISSIONS).sort()).toEqual(
+      Object.keys(PRE_878_ROUTE_ROLES).sort(),
+    );
   });
 
   it("an academy owner or admin is never served a permission-gated route", () => {

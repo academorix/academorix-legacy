@@ -181,7 +181,7 @@ const settingsParams = (s: AnswerMediaSettings) => ({
 });
 
 /**
- * An official holding `oversight.answers.manage` changed the setting (ACA-878): who (the line's actor),
+ * An official holding `oversight.answers.settings` changed the setting (ACA-878): who (the line's actor),
  * when (the line's time), what it is now (`what`) and what it was before (`detail`). Codes and counts
  * only: never a name, a typed reason or a recording.
  */

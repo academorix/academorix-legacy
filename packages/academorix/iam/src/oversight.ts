@@ -30,15 +30,17 @@ export const AUTHORITY_PERMISSIONS: readonly AcademorixPermission[] =
 /**
  * Each authority role's bundle of authority-only keys. A role not listed holds none.
  *
- * `oversight.answers.manage` (video and voice-note answers): the head of licensing, who owns the
- * authority's setting, and the inspector, who records on a visit. The chair, the safeguarding lead,
- * the analyst, the technical director, the call centre and the auditor hold none.
+ * Video and voice-note answers (CTO ruling 29 Nov: one key per write, each held by exactly the role
+ * that held that write before ACA-878): `oversight.answers.settings` by the head of licensing, who owns
+ * the authority's setting (`manageSettings`), and `oversight.answers.permit` by the inspector, who
+ * records on a visit (`conductInspections`). Neither holds the other's key. The chair, the
+ * safeguarding lead, the analyst, the technical director, the call centre and the auditor hold none.
  */
 export const AUTHORITY_ROLE_PERMISSIONS: Readonly<
   Partial<Record<AuthorityRole, readonly AcademorixPermission[]>>
 > = {
-  head_of_licensing: ["oversight.answers.manage"],
-  inspector: ["oversight.answers.manage"],
+  head_of_licensing: ["oversight.answers.settings"],
+  inspector: ["oversight.answers.permit"],
 };
 
 /** The authority-only keys an authority role holds (none for an unknown role). */

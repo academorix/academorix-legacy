@@ -38,7 +38,8 @@ const FIGURES_ROLES = [
 
 /**
  * Video and voice answers (ACA-878): the roles that plan, record or review a visit read the setting.
- * Changing it and recording are gated on `oversight.answers.manage` (OVERSIGHT_ROUTE_PERMISSIONS).
+ * Changing it is gated on `oversight.answers.settings` and recording on `oversight.answers.permit`
+ * (OVERSIGHT_ROUTE_PERMISSIONS).
  */
 const ANSWER_MEDIA_READER_ROLES = [
   "chairman",
@@ -72,12 +73,13 @@ export const OVERSIGHT_ROUTE_ROLES: Readonly<Record<string, readonly string[]>> 
 };
 
 /**
- * Every exposed endpoint gated on a catalogue permission, and the key (ACA-878). An official holds the
- * key only through their authority role's bundle; an academy role never does.
+ * Every exposed endpoint gated on a catalogue permission, and the key (ACA-878). An official holds a
+ * key only through their authority role's bundle; an academy role never does. One key per write (CTO
+ * ruling 29 Nov), so each write stays with the one role that held it before.
  */
 export const OVERSIGHT_ROUTE_PERMISSIONS = {
-  setAnswerMediaSettings: "oversight.answers.manage",
-  permitAnswerRecording: "oversight.answers.manage",
+  setAnswerMediaSettings: "oversight.answers.settings",
+  permitAnswerRecording: "oversight.answers.permit",
 } as const satisfies Readonly<Record<string, AcademorixPermission>>;
 
 export type PermissionRoute = keyof typeof OVERSIGHT_ROUTE_PERMISSIONS;

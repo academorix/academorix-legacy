@@ -13,8 +13,10 @@ import { db } from "./db";
 /*
  * Rank-bounded granting of Oversight's authority-only keys (ACA-878, CTO ruling 29 Nov): an authority's
  * administrator manages its officials, but never raises their OWN role to one carrying a key they do
- * not hold already (oversight.answers.manage), neither by changing their member row nor by accepting an
- * invitation they sent to themselves. Raising someone else stays the administrators' job.
+ * not hold already (oversight.answers.settings, oversight.answers.permit), neither by changing their
+ * member row nor by accepting an invitation they sent to themselves. With one key per write, moving
+ * between the head of licensing and the inspector gains the other's key, so it is a raise too. Raising
+ * someone else stays the administrators' job.
  */
 
 const password = randomBytes(18).toString("base64url");
@@ -48,6 +50,8 @@ describe("authority roles: rank-bounded self-change (ACA-878)", () => {
   let authorityId: string;
   let chair: Awaited<ReturnType<typeof person>>;
   let analyst: Awaited<ReturnType<typeof person>>;
+  let head: Awaited<ReturnType<typeof person>>;
+  let inspector: Awaited<ReturnType<typeof person>>;
 
   /** The AuthData the authHandler builds for an official of this authority (tests only). */
   const officialAuth = (userId: string, role: string, admin: boolean): AuthData => ({
@@ -110,9 +114,13 @@ describe("authority roles: rank-bounded self-change (ACA-878)", () => {
           'invite', 'admin')`;
     await join(chair.userId, "chairman", true);
     await join(analyst.userId, "analyst", false);
+    head = await person("head");
+    inspector = await person("inspector");
+    await join(head.userId, "head_of_licensing", true);
+    await join(inspector.userId, "inspector", true);
   });
 
-  it("an administrator cannot give themselves a role carrying oversight.answers.manage", async () => {
+  it("an administrator cannot give themselves a role carrying an answer key", async () => {
     const auth = officialAuth(chair.userId, "chairman", true);
     for (const role of ["head_of_licensing", "inspector"]) {
       const r = await refusal(
@@ -127,6 +135,25 @@ describe("authority roles: rank-bounded self-change (ACA-878)", () => {
       });
     }
     expect(await roleOf(chair.userId)).toBe("chairman");
+  });
+
+  it("the head of licensing and the inspector cannot take each other's role (and key) themselves", async () => {
+    for (const [who, from, to] of [
+      [head, "head_of_licensing", "inspector"],
+      [inspector, "inspector", "head_of_licensing"],
+    ] as const) {
+      const r = await refusal(
+        identity.changeAuthorityMember(
+          { idempotencyKey: idem(), userId: who.userId, role: to },
+          { authData: officialAuth(who.userId, from, true) },
+        ),
+      );
+      expect(r, from).toEqual({
+        code: "permission_denied",
+        stable: "identity_authority_no_self_elevation",
+      });
+      expect(await roleOf(who.userId), from).toBe(from);
+    }
   });
 
   it("an administrator still gives another official a role carrying it", async () => {

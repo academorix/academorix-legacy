@@ -31,23 +31,21 @@ const stored = (over: Partial<GrantData>): GrantData => ({
   ...over,
 });
 
-const holds = (grants: ReturnType<typeof toIamGrants>) =>
-  resolvePermissions(grants, null).has("oversight.answers.manage");
+const KEYS = ["oversight.answers.permit", "oversight.answers.settings"] as const;
+
+/** The answer keys the grants hold, in KEYS order. */
+const held = (grants: ReturnType<typeof toIamGrants>) => {
+  const r = resolvePermissions(grants, null);
+  return KEYS.filter((p) => r.has(p));
+};
+
+const officialGrants = (role: string) =>
+  toIamGrants({ userID: "usr_a", grants: [], principal: "authority", authority: authority(role) });
 
 describe("toIamGrants and authority-only keys", () => {
-  it("an official holds oversight.answers.manage only through the head of licensing or inspector role", () => {
-    for (const role of ["head_of_licensing", "inspector"])
-      expect(
-        holds(
-          toIamGrants({
-            userID: "usr_a",
-            grants: [],
-            principal: "authority",
-            authority: authority(role),
-          }),
-        ),
-        role,
-      ).toBe(true);
+  it("the settings key only through the head of licensing, the permit key only through the inspector", () => {
+    expect(held(officialGrants("head_of_licensing"))).toEqual(["oversight.answers.settings"]);
+    expect(held(officialGrants("inspector"))).toEqual(["oversight.answers.permit"]);
     for (const role of [
       "chairman",
       "safeguarding_lead",
@@ -57,17 +55,7 @@ describe("toIamGrants and authority-only keys", () => {
       "auditor",
       "owner",
     ])
-      expect(
-        holds(
-          toIamGrants({
-            userID: "usr_a",
-            grants: [],
-            principal: "authority",
-            authority: authority(role),
-          }),
-        ),
-        role,
-      ).toBe(false);
+      expect(held(officialGrants(role)), role).toEqual([]);
   });
 
   it("an authority principal never carries an academy grant, nor anything without its authority", () => {
@@ -85,12 +73,17 @@ describe("toIamGrants and authority-only keys", () => {
     ).toEqual([]);
   });
 
-  it("an academy owner or admin never holds it, and a stored grant naming it is dropped", () => {
+  it("an academy owner or admin never holds either, and a stored grant naming one is dropped", () => {
     for (const role of ["owner", "admin"])
-      expect(holds(toIamGrants({ userID: "usr_m", grants: [stored({ role })] })), role).toBe(false);
-    const smuggled = stored({ permission: "oversight.answers.manage" });
-    expect(toIamGrants({ userID: "usr_m", grants: [smuggled] })).toEqual([]);
-    expect(toIamGrants({ userID: "usr_m", grants: [smuggled], principal: "member" })).toEqual([]);
+      expect(held(toIamGrants({ userID: "usr_m", grants: [stored({ role })] })), role).toEqual([]);
+    for (const permission of KEYS) {
+      const smuggled = stored({ permission });
+      expect(toIamGrants({ userID: "usr_m", grants: [smuggled] }), permission).toEqual([]);
+      expect(
+        toIamGrants({ userID: "usr_m", grants: [smuggled], principal: "member" }),
+        permission,
+      ).toEqual([]);
+    }
   });
 
   it("keeps an academy member's other grants as they were", () => {

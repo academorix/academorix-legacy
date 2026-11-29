@@ -35,9 +35,10 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
    visit, and a silent stamp is audited; a public handshake token is 256 random bits stored only as
    HMAC-SHA256 under a server key.
 9. Video and voice-note answers (ACA-878, CTO decision of 26 Nov) stay OFF per authority until an official
-   holding `oversight.answers.manage` turns them on; never default them on. Changing the setting and asking
-   for a permit need that key (CTO ruling 29 Nov: the head of licensing and the inspector hold it, no
-   academy role can); each write is an audit line with who, when, the before (`detail`) and the after,
+   holding `oversight.answers.settings` turns them on; never default them on. Changing the setting needs
+   `oversight.answers.settings` (the head of licensing only) and asking for a permit
+   `oversight.answers.permit` (the inspector only); CTO rulings 29 Nov: one key per write, neither role
+   holds the other's, no academy role can hold either; each write is an audit line with who, when, the before (`detail`) and the after,
    ids and codes only. A recording needs a permit (`permitAnswerRecording`)
    issued after the notice was shown and the people present told; never on a mystery visit (a client
    hint may only refuse); kept 12 months by default and never longer; deleted by the retention job. A

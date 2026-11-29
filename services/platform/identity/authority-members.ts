@@ -212,7 +212,7 @@ export const changeAuthorityMember = api(
       if (req.status !== undefined && req.status !== "active" && req.status !== "suspended")
         throw coded.invalidArgument("identity_authority_status_invalid", "active or suspended");
       // Rank-bounded (ACA-878): an administrator never raises their own role to one carrying an
-      // authority-only key (oversight.answers.manage) they do not already hold.
+      // authority-only key (oversight.answers.settings, oversight.answers.permit) they do not already hold.
       if (
         req.role !== undefined &&
         req.userId === a.userID &&

@@ -462,14 +462,22 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "site.content.edit": { group: "Website", label: "Edit the academy website" },
 
   // --- Oversight (services/oversight): an authority's officials, never an academy ------------
-  // Authority-only (ACA-878, CTO ruling 29 Nov): held only through an authority role's bundle
+  // Authority-only (ACA-878, CTO rulings 29 Nov): held only through an authority role's bundle
   // (oversight.ts, AUTHORITY_ROLE_PERMISSIONS); never in an academy role, a custom role, an API key
-  // or an academy grant (platform/iam refuses it). Restricted, so "*" never reaches it.
-  "oversight.answers.manage": {
+  // or an academy grant (platform/iam refuses them). Restricted, so "*" never reaches them. Two keys,
+  // one per write, so each stays with the one role that held it before ACA-878.
+  "oversight.answers.permit": {
     group: "Oversight",
-    label: "Turn video and voice-note answers on or off, and record them on a visit",
+    label: "Record video and voice-note answers on a visit",
     description:
-      "Changes the authority's recording setting and asks for a recording permit after the notice. Every use is audited with ids only.",
+      "Asks for a recording permit after the notice was shown and the people present told. Every use is audited with ids only.",
+    restricted: true,
+  },
+  "oversight.answers.settings": {
+    group: "Oversight",
+    label: "Turn video and voice-note answers on or off",
+    description:
+      "Changes the authority's recording setting and how long recordings are kept. Every change is audited with ids only.",
     restricted: true,
   },
 });

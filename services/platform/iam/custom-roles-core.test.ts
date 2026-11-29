@@ -35,7 +35,8 @@ describe("custom roles: expansion", () => {
     expect(expandGroups(everyGroup)).not.toContain("iam.grants.manage");
     expect(allowedInCustomRole("iam.grants.manage")).toBe(false);
     // Oversight's keys are an authority's, never an academy's (ACA-878).
-    expect(allowedInCustomRole("oversight.answers.manage")).toBe(false);
+    expect(allowedInCustomRole("oversight.answers.permit")).toBe(false);
+    expect(allowedInCustomRole("oversight.answers.settings")).toBe(false);
   });
 
   it("Read keeps only view / read permissions", () => {
@@ -98,10 +99,9 @@ describe("authority-only keys in an academy grant (ACA-878)", () => {
     expiresAt: null,
   });
 
-  it("names oversight.answers.manage given directly, and nothing for an academy role", () => {
-    expect(authorityOnlyIn(draft({ permission: "oversight.answers.manage" }))).toEqual([
-      "oversight.answers.manage",
-    ]);
+  it("names an answer key given directly, and nothing for an academy role", () => {
+    for (const permission of ["oversight.answers.permit", "oversight.answers.settings"])
+      expect(authorityOnlyIn(draft({ permission })), permission).toEqual([permission]);
     for (const role of ["owner", "admin", "branch_manager", "coach", "dsl", "custom:crl_x"])
       expect(authorityOnlyIn(draft({ role })), role).toEqual([]);
     expect(authorityOnlyIn(draft({ permission: "athletes.view" }))).toEqual([]);

@@ -106,6 +106,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   wallets: ["/commerce/wallets", ["orders", "invoices", "discounts"]],
   discounts: ["/commerce/discounts", ["plans", "orders", "invoices"]],
   "payment-plans": ["/commerce/payment-plans", ["invoices", "orders", "wallets"]],
+  schools: ["/finance/schools", ["invoices", "payment-plans", "memberships"]],
   reception: ["/front-desk", ["visitors", "approvals", "bookings"]],
   visitors: ["/front-desk/visitors", ["reception", "approvals", "access-log"]],
   approvals: ["/front-desk/approvals", ["reception", "visitors", "registrations"]],

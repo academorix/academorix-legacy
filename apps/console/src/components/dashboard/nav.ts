@@ -944,6 +944,15 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["instalments", "installments", "dunning", "overdue"],
       },
+      {
+        id: "schools",
+        label: "Schools that pay", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/finance/schools`,
+        pictogram: "invoice",
+        module: "M7",
+        status: "live",
+        keywords: ["school", "purchase order", "split billing", "sponsor", "b2b"],
+      },
     ],
   },
   {
@@ -1479,7 +1488,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pictogram: "payment",
     pages: [
       { id: "finance-overview" },
-      { id: "invoices", tabs: ["payment-plans"] },
+      { id: "invoices", tabs: ["payment-plans", "schools"] },
       { id: "payments", tabs: ["payouts", "wallets", "exceptions"] },
       { id: "memberships", tabs: ["plans", "entitlements"] },
       { id: "pricing", tabs: ["discounts", "booking-policies"] },

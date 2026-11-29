@@ -427,6 +427,16 @@ const FeePlanEdit = named(feePlansPage, "FeePlanEditRoute");
 const Discounts = named(discountsPage, "DiscountsView");
 const DiscountCreate = named(discountsPage, "DiscountCreateRoute");
 const DiscountEdit = named(discountsPage, "DiscountEditRoute");
+const schoolsPage = () => import("@/components/dashboard/commerce/schools-view");
+const Schools = named(schoolsPage, "SchoolsView");
+const SchoolCreate = named(schoolsPage, "SchoolCreateRoute");
+const SchoolEdit = named(schoolsPage, "SchoolEditRoute");
+const SchoolRecord = named(schoolsPage, "SchoolRecordRoute");
+const SchoolAthleteAdd = named(schoolsPage, "SchoolAthleteAddRoute");
+const SchoolPurchaseOrderNew = named(schoolsPage, "SchoolPurchaseOrderNewRoute");
+const SchoolPurchaseOrderEdit = named(schoolsPage, "SchoolPurchaseOrderEditRoute");
+const SchoolInvoiceNew = named(schoolsPage, "SchoolInvoiceNewRoute");
+const SchoolSplit = named(schoolsPage, "SchoolSplitRoute");
 const plansPage = () => import("@/components/dashboard/commerce/payment-plans-view");
 const PaymentPlans = named(plansPage, "PaymentPlansView");
 const PaymentPlanCreate = named(plansPage, "PaymentPlanCreateRoute");
@@ -1348,6 +1358,26 @@ export const routes: RouteObject[] = [
             children: [
               { path: "new", element: <InvoiceCreate /> },
               { path: "import", element: <ImportOpeningBalances /> },
+            ],
+          },
+          // Schools that pay (ACA-783): accounts, the record drawer and its forms, split charges.
+          {
+            path: "finance/schools",
+            element: page("nav.item.schools", <Schools />),
+            children: [
+              { path: "new", element: <SchoolCreate /> },
+              { path: "split", element: <SchoolSplit /> },
+              {
+                path: ":accountId",
+                element: <SchoolRecord />,
+                children: [
+                  { path: "edit", element: <SchoolEdit /> },
+                  { path: "athletes/add", element: <SchoolAthleteAdd /> },
+                  { path: "purchase-orders/new", element: <SchoolPurchaseOrderNew /> },
+                  { path: "purchase-orders/:poId", element: <SchoolPurchaseOrderEdit /> },
+                  { path: "invoices/new", element: <SchoolInvoiceNew /> },
+                ],
+              },
             ],
           },
           {

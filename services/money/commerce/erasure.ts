@@ -27,7 +27,8 @@ import { getOrm } from "./orm";
  *   uuid, free text and embedded histories are cleared.
  *
  *   HARD-DELETED: everything operational — saved cards, Stripe customer / connect refs, pay
- *   links, the catalogue, dunning, the outbox and idempotency rows, attendance read model,
+ *   links, the catalogue, school billing accounts with their athletes, purchase orders and
+ *   invoice links / split shares (the school contact's name and email go with the academy), dunning, the outbox and idempotency rows, attendance read model,
  *   reconciliation runs, ZATCA credentials / profiles, settings, counters — plus the global
  *   ids-only rows keyed by the tenant (known_tenants, stripe_events, provider_refs,
  *   invoice_pay_links).

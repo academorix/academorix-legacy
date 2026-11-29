@@ -203,6 +203,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | wallets                       | /commerce/wallets                      | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | discounts                     | /commerce/discounts                    | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | payment-plans                 | /commerce/payment-plans                | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | schools                       | /finance/schools                       | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | reception                     | /front-desk                            | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | visitors                      | /front-desk/visitors                   | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | approvals                     | /front-desk/approvals                  | ✓     | ✓     | ✓          | ·     | ·       | ✓       |

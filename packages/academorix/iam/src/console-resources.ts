@@ -181,6 +181,14 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
   wallets: { module: "M6", actions: all("wallet.adjust", ["create"]) },
   discounts: { module: "M7", actions: all("discounts.manage") },
   "payment-plans": { module: "M7", actions: all("payment_plans.manage") },
+  // Schools that pay (ACA-783): academy-wide accounts holding a contact's personal data; the server
+  // requires finance.manage at the academy root for every read and write.
+  schools: {
+    module: "M7",
+    read: "finance.manage",
+    readDeniedReason: "Owners, admins and finance only.",
+    actions: all("finance.manage"),
+  },
   // Finance ops — reads gated too (costs and pay aren't for every console role)
   expenses: {
     module: "M11",

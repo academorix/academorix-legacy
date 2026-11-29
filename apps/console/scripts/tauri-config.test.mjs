@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildCsp, imageHosts, localSigning, overlay } from "./tauri-config.mjs";
+import { buildCsp, imageHosts, localSigning, overlay, posthogSources } from "./tauri-config.mjs";
 
 test("CSP carries only the build's API origin", () => {
   const csp = buildCsp("https://staging.api.academorix.com/");
@@ -70,4 +70,50 @@ test("a picture host must be a bare https origin", () => {
 });
 test("without a list the build keeps its pictures (any https) rather than lose them", () => {
   assert.match(buildCsp("https://api.academorix.com"), /img-src 'self' data: blob: https:;/);
+});
+test("PostHog (ACA-2643): only its ingestion origin and asset host, only with a key", () => {
+  assert.equal(posthogSources(undefined, "https://eu.i.posthog.com"), null);
+  assert.equal(posthogSources("  ", undefined), null);
+  const eu = posthogSources("phc_test", undefined);
+  assert.deepEqual(eu, {
+    api: "https://eu.i.posthog.com",
+    assets: "https://eu-assets.i.posthog.com",
+  });
+  const csp = buildCsp("https://api.academorix.com", "https://media.academorix.com", eu);
+  assert.match(csp, /; script-src 'self' https:\/\/eu-assets\.i\.posthog\.com;/);
+  assert.match(
+    csp,
+    /; connect-src 'self' https:\/\/api\.academorix\.com wss:\/\/api\.academorix\.com https:\/\/eu\.i\.posthog\.com https:\/\/eu-assets\.i\.posthog\.com;/,
+  );
+  assert.doesNotMatch(csp, /'unsafe-eval'|script-src[^;]*https:(\s|;)|\*/);
+  assert.deepEqual(posthogSources("phc_test", "https://us.i.posthog.com"), {
+    api: "https://us.i.posthog.com",
+    assets: "https://us-assets.i.posthog.com",
+  });
+  // A reverse proxy serves both from its own origin: named once.
+  const proxied = buildCsp(
+    "https://api.academorix.com",
+    "",
+    posthogSources("phc_test", "https://e.academorix.com/ingest"),
+  );
+  assert.match(
+    proxied,
+    /connect-src 'self' https:\/\/api\.academorix\.com wss:\/\/api\.academorix\.com https:\/\/e\.academorix\.com;/,
+  );
+  for (const bad of [
+    "http://eu.i.posthog.com",
+    "eu.i.posthog.com",
+    "https://eu.i.posthog.com/?a=1",
+  ])
+    assert.throws(() => posthogSources("phc_test", bad), bad);
+});
+test("without a PostHog key the desktop CSP is unchanged: no script-src, no PostHog origin", () => {
+  const csp = overlay({ VITE_API_URL: "https://api.academorix.com" }).app.security.csp;
+  assert.doesNotMatch(csp, /posthog|script-src/);
+  const withKey = overlay({
+    VITE_API_URL: "https://api.academorix.com",
+    VITE_POSTHOG_KEY: "phc_test",
+    VITE_POSTHOG_HOST: "https://eu.i.posthog.com",
+  }).app.security.csp;
+  assert.match(withKey, /script-src 'self' https:\/\/eu-assets\.i\.posthog\.com;/);
 });

@@ -22,7 +22,7 @@ import {
   readStoredConsent,
 } from "./consent";
 import { ACADEMORIX_EVENTS, MARKETING_CHANNEL_SETS, marketingChannelSet } from "./events";
-import { normalizePath, REDACTED, sanitizeProps, scrubLabel } from "./redact";
+import { normalizePath, normalizeUrl, REDACTED, sanitizeProps, scrubLabel } from "./redact";
 import { replayAllowedOn } from "./replay";
 import { createAnalytics, type AnalyticsAdapter, type TrackedEvent } from "./tracker";
 
@@ -205,6 +205,50 @@ describe("no child PII — redaction", () => {
     expect(normalizePath("/sign-in?next=%2Finvite%2Faccept%3Ftoken%3Dten_x.y")).toBe("/sign-in");
     // Not an invite link: a page called "i" elsewhere keeps its words.
     expect(normalizePath("/help/i/faq")).toBe("/help/i/faq");
+  });
+
+  it("ACA-2643: the path is decoded and its slashes collapsed before the scrub", () => {
+    // A doubled slash or an escaped one still reads as the invite route.
+    expect(normalizePath("//i/K7QM-4XPA")).toBe("/i/:id");
+    expect(normalizePath("/i%2FK7QM-4XPA")).toBe("/i/:id");
+    expect(normalizePath("/I%2fk7qm4xpa/")).toBe("/I/:id/");
+    expect(normalizePath("///r//GRD-000045")).toBe("/r/:id");
+    // An escaped `?` or `#` ends the path once decoded.
+    expect(normalizePath("/athletes%3Fq%3DReem")).toBe("/athletes");
+    expect(normalizePath("/athletes%23per_3Lm")).toBe("/athletes");
+    // A malformed escape cannot be read, so nothing of the path is kept.
+    expect(normalizePath("/i/K7QM%zz")).toBe(REDACTED);
+    expect(normalizePath("/athletes/%E0%A4%A")).toBe(REDACTED);
+    expect(normalizeUrl("https://console.example.test/r/ATH-000123%zz?q=1")).toBe(REDACTED);
+  });
+
+  it("ACA-2643: a record link's reference never survives, nor a display id or a signed id", () => {
+    // `/r/<ref>`: a display id or a QR token, and whatever else follows `/r/`.
+    expect(normalizePath("/r/ATH-000123")).toBe("/r/:id");
+    expect(normalizePath("/r/rqr_7Qk2mPz.Hc3u_9-xYzAbCdEfGhIjKlMnOpQrStUvWxYz0123456789a")).toBe(
+      "/r/:id",
+    );
+    expect(normalizePath("/R/anything-at-all")).toBe("/R/:id");
+    expect(normalizeUrl("https://console.academorix.com/r/GRD-000045?from=qr#per_1")).toBe(
+      "https://console.academorix.com/r/:id",
+    );
+    // Display ids and signed ids anywhere in a path.
+    expect(normalizePath("/athletes/ATH-000123/medical")).toBe("/athletes/:id/medical");
+    expect(normalizePath("/guardians/grd-45")).toBe("/guardians/:id");
+    expect(normalizePath("/qr/rqr_x.mac")).toBe("/qr/:id");
+    // Not a record link: a page called "r" elsewhere keeps its words.
+    expect(normalizePath("/reports/r/summary")).toBe("/reports/r/summary");
+  });
+
+  it("ACA-2643: an ordinary path comes through unchanged", () => {
+    expect(normalizePath("/athletes")).toBe("/athletes");
+    expect(normalizePath("/settings/billing/plan")).toBe("/settings/billing/plan");
+    expect(normalizePath("/reports/term-review")).toBe("/reports/term-review");
+    expect(normalizePath("/")).toBe("/");
+    expect(normalizePath("/help/i/faq/")).toBe("/help/i/faq/");
+    expect(normalizeUrl("https://console.academorix.com/schedule/week")).toBe(
+      "https://console.academorix.com/schedule/week",
+    );
   });
 
   it("end to end: what reaches a provider has no PII", () => {

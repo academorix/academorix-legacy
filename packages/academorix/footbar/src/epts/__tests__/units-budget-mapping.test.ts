@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createRequestBudget, isoWeekStart } from "../budget";
-import { SESSION_DETAIL, SESSION_DETAIL_SPARSE } from "../__recorded__/recorded";
+import { createRequestBudget, isoWeekStart } from "../../client/budget";
+import { SESSION_DETAIL, SESSION_DETAIL_SPARSE } from "../../__recorded__/recorded";
 import { toActivity, toWearableMetrics } from "../mapping";
 import { sessionDetailSchema } from "../schemas";
 import { formatDistance, formatDuration, formatPercent, formatSpeed } from "../units";

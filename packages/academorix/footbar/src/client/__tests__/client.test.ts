@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createFootbarClient } from "../client";
 import { FootbarHttpError } from "../errors";
-import { fakeFetch, json, text } from "../testing/fake-fetch";
+import { fakeFetch, json, text } from "../../testing/fake-fetch";
 import {
   EPTS_EVENTS,
   EPTS_METADATA,
@@ -11,9 +11,9 @@ import {
   SESSION_DETAIL,
   SESSION_DETAIL_SPARSE,
   SESSION_LIST,
-} from "../__recorded__/recorded";
-import { summarizeEptsEvents } from "../epts-events";
-import { aggregateTracking } from "../epts-tracking";
+} from "../../__recorded__/recorded";
+import { summarizeEptsEvents } from "../../epts/epts-events";
+import { aggregateTracking } from "../../epts/epts-tracking";
 import { parseRetryAfter, withRetry } from "../retry";
 
 const noSleep = { sleep: async () => undefined, random: () => 0.5 };

@@ -5,7 +5,7 @@
  * unguessable path token (itself an application secret). Deliveries retry up
  * to 3×, so processing is idempotent on `(object_id, aspect_type, event_time)`.
  */
-import { webhookBodySchema } from "./schemas";
+import { webhookBodySchema } from "../epts/schemas";
 
 export type FootbarWebhookEvent =
   | {

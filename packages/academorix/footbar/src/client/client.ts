@@ -5,9 +5,9 @@
  * meters database requests against the weekly budget.
  */
 import { FootbarHttpError } from "./errors";
-import type { paths } from "./generated/footbar-api";
-import type { FetchLike } from "./oauth";
-import { FOOTBAR_BASE_URL } from "./pkce";
+import type { paths } from "../generated/footbar-api";
+import type { FetchLike } from "../auth/oauth";
+import { FOOTBAR_BASE_URL } from "../auth/pkce";
 import { parseRetryAfter, withRetry, type RetryOptions } from "./retry";
 import {
   parseWith,
@@ -17,7 +17,7 @@ import {
   type FootbarProfile,
   type FootbarSessionDetail,
   type FootbarSessionListPage,
-} from "./schemas";
+} from "../epts/schemas";
 
 export type FootbarPath = keyof paths;
 

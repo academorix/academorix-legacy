@@ -9,8 +9,8 @@
  * already rotated. `invalid_grant` → the connection is marked `needs_reconnect`
  * and the stored refresh token is discarded.
  */
-import { FootbarOAuthError, FootbarReconnectRequired } from "./errors";
-import type { TokenResponse } from "./schemas";
+import { FootbarOAuthError, FootbarReconnectRequired } from "../client/errors";
+import type { TokenResponse } from "../epts/schemas";
 
 export interface StoredTokens {
   accessToken: string;

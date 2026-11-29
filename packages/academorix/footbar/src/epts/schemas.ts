@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 
-import { FootbarParseError } from "./errors";
+import { FootbarParseError } from "../client/errors";
 
 /** A number that may arrive as a numeric string, "", null or be missing → number | null. */
 const looseNumber = z

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseEventLine, summarizeEptsEvents } from "../epts-events";
 import { parseEptsMetadata } from "../epts-metadata";
 import { aggregateTracking, bandOf, parseTrackingLine, readTrackingFrames } from "../epts-tracking";
-import { EPTS_EVENTS, EPTS_METADATA, EPTS_TRACKING } from "../__recorded__/recorded";
+import { EPTS_EVENTS, EPTS_METADATA, EPTS_TRACKING } from "../../__recorded__/recorded";
 import { readLines, streamFromChunks } from "../lines";
 
 /** Split a text into awkward chunks (mid-line, mid-number) to prove the line reader. */

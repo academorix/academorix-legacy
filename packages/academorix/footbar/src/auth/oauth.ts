@@ -3,9 +3,14 @@
  * backend it comes from `secret("FootbarClientSecret")` (value set by a human);
  * this package never reads configuration or the environment.
  */
-import { FootbarHttpError, FootbarOAuthError } from "./errors";
+import { FootbarHttpError, FootbarOAuthError } from "../client/errors";
 import { FOOTBAR_BASE_URL } from "./pkce";
-import { oauthErrorSchema, parseWith, tokenResponseSchema, type TokenResponse } from "./schemas";
+import {
+  oauthErrorSchema,
+  parseWith,
+  tokenResponseSchema,
+  type TokenResponse,
+} from "../epts/schemas";
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 

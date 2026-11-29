@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { ConfigContext, ExpoConfig } from "expo/config";
@@ -18,7 +19,13 @@ const expo: ExpoConfig = JSON.parse(
 ).expo;
 
 /** The app config exactly as EAS and prebuild resolve it (app.json through app.config.ts). */
-const resolved = appConfig({ config: expo } as ConfigContext);
+const context: ConfigContext = {
+  projectRoot: fileURLToPath(new URL("..", import.meta.url)),
+  staticConfigPath: null,
+  packageJsonPath: null,
+  config: expo,
+};
+const resolved = appConfig(context);
 
 type PluginEntry = NonNullable<ExpoConfig["plugins"]>[number];
 

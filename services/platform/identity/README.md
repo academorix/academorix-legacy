@@ -286,7 +286,7 @@ member's OS account (it can read the keychain), a compromised browser.
 | An app's own token used to mint another app | Decided from the session rows (`client`, the chain's user agent), never from how the credential is carried | desktop-sign-in.test.ts "who may mint" |
 | An old or factor-less sign-in | Within 24 h and the academy's session lifetime; a two-step account must have proved an app factor in that window | desktop-sign-in.test.ts |
 | Operators, support sessions | Refused at the mint and again at the exchange (roster asked directly; unreachable = no) | desktop-sign-in.test.ts |
-| The app's window posts the form itself | `desktopWindowGuardPlugin` (Better Auth `onRequest`, before any body is read): 403 `SIGN_IN_WITH_BROWSER`, mapped by `@academorix/identity` to `use_browser`, never `invalid_credentials` | desktop-sign-in-electron.test.ts, desktop-sign-in-rule.test.ts, identity client.test.ts |
+| The app's window posts the form itself | `desktopWindowGuardPlugin` (Better Auth `onRequest`, before any body is read): a request with no credential gets 403 `SIGN_IN_WITH_BROWSER`, mapped by `@academorix/identity` to `use_browser`, never `invalid_credentials`. A request already signed in with `Authorization: Bearer` and no cookie (the installed Tauri console and the Electron app revoking sessions, managing two-factor and passkeys, signing out) passes to Better Auth as before; Better Auth's sign-in, sign-up, magic-link and email-code routes still check its `Origin` themselves and refuse a desktop window | desktop-sign-in-electron.test.ts, desktop-sign-in-rule.test.ts, identity client.test.ts |
 | Something goes wrong in production before signing | The platform flag: off or unreadable, the mint and the exchange answer `not_found` as if they did not exist; sign-out never waits for it | desktop-sign-in-electron.test.ts "kill switch" |
 
 Every refusal is value-free: the exchange's is one answer for an unknown, expired, used, mismatched or
@@ -300,11 +300,14 @@ verifier, a state, a callback or a token.
 | `POST /identity/desktop/authorize` | POST (declared POST only) | Encore's typed decoder, before the handler | JSON. Any other body is decided by Encore's runtime before the handler: refused, or decoded into the same three fields; either way the handler runs every check on the decoded request | Counted per member (`DESKTOP_AUTHORIZE_LIMIT`) after the origin, operator and request checks; a refused request mints nothing. A cross-site simple request (form or `text/plain`) carries a foreign `Origin` and is refused whatever its body |
 | `POST /identity/desktop/exchange` | POST (declared POST only) | Encore's typed decoder | JSON; any other body refused by Encore or decoded into the same fields | Counted per network (`DESKTOP_EXCHANGE_LIMIT`) as the handler's first step, whatever the body and whatever the flag |
 | `POST /identity/desktop/sign-out` | POST only | Encore | JSON (empty body) | Bearer of a desktop session only |
-| `/auth/*` from a desktop window | every unsafe method (POST, PUT, PATCH, DELETE …) | not parsed: `desktopWindowGuardPlugin` answers in `onRequest`, before routing and body parsing | JSON, `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`, none: all refused alike | Refused (403 `SIGN_IN_WITH_BROWSER`); GET, HEAD and OPTIONS go on to Better Auth unchanged |
+| `/auth/*` from a desktop window, no credential | every unsafe method (POST, PUT, PATCH, DELETE …) | not parsed: `desktopWindowGuardPlugin` answers in `onRequest`, before routing and body parsing (it reads the method, `Origin`, whether a `Cookie` is sent and the `Authorization` scheme) | JSON, `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`, none: all refused alike | Refused (403 `SIGN_IN_WITH_BROWSER`); a cookie without a bearer, or a bearer sent with a cookie, counts as no credential; GET, HEAD and OPTIONS go on to Better Auth unchanged |
+| `/auth/*` from a desktop window, `Authorization: Bearer <token>` and no cookie | every method | Better Auth, as before ACA-1201 | as Better Auth parses them | Passed to Better Auth unchanged: it checks the origin only on its sign-in, sign-up, magic-link and email-code routes (refused there, 403, never a wrong password) |
 
 The typed routes are not Better Auth routes, so Better Auth parses nothing on them; their guards and limiters sit
 in the handler, after Encore's decoding, so no body shape skips them. The `/auth/*` refusal is tested through the
-real `auth.handler` for every content type above and every unsafe method. The staging check names a form-encoded
+real `auth.handler` for every content type above and every unsafe method, and so is the pass of a bearer-signed
+app (`/revoke-other-sessions`, `/two-factor/enable` from `tauri://localhost`, `http://tauri.localhost` and
+`app://console`). The staging check names a form-encoded
 and a `text/plain` POST to both typed routes, to record Encore's answer.
 
 ### Following the flow to where the user lands

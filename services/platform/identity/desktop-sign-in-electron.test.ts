@@ -510,6 +510,92 @@ describe("a desktop window posting to /auth/* is told to use the browser, never 
     expect(good.status).toBe(200);
   });
 
+  it("an app signed in with a bearer still does its account actions from its window", async () => {
+    // The installed Tauri console (tauri://localhost, and http://tauri.localhost on Windows) and
+    // the Electron app (app://console) send `Authorization: Bearer` and no cookie. Better Auth
+    // never checked these requests' origin, so the guard must not refuse them either.
+    for (const [i, origin] of WINDOWS.entries()) {
+      const p = await person(`aw6${i}`);
+      // A second session (another device) for "sign out everywhere else" to end.
+      await getAuth().api.signInEmail({
+        body: { email: p.email, password },
+        headers: new Headers({ "user-agent": CHROME }),
+      });
+      expect(await sessionsOf(p.uuid), origin).toBeGreaterThanOrEqual(2);
+      const post = (route: string, body: Record<string, string>) =>
+        getAuth().handler(
+          new Request(`${authBase()}${route}`, {
+            method: "POST",
+            headers: {
+              origin,
+              authorization: `Bearer ${p.token}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify(body),
+          }),
+        );
+
+      const revoke = await post("/revoke-other-sessions", {});
+      expect(await answerCode(revoke), origin).not.toBe(SIGN_IN_WITH_BROWSER_CODE);
+      expect(revoke.status, origin).toBe(200);
+      expect(await sessionsOf(p.uuid), origin).toBe(1);
+
+      const enable = await post("/two-factor/enable", { password });
+      expect(await answerCode(enable), origin).not.toBe(SIGN_IN_WITH_BROWSER_CODE);
+      expect(enable.status, origin).toBe(200);
+    }
+  });
+
+  it("a sign-in with no credential is still refused; a bearer with a cookie is no credential", async () => {
+    const p = await person("aw7");
+    const before = await sessionsOf(p.uuid);
+    const cookie = await cookieOf(p.token);
+    const extras: Record<string, string>[] = [
+      {},
+      { cookie },
+      { cookie, authorization: `Bearer ${p.token}` },
+    ];
+    for (const origin of WINDOWS)
+      for (const extra of extras) {
+        const res = await getAuth().handler(
+          new Request(`${authBase()}/sign-in/email`, {
+            method: "POST",
+            headers: { origin, "content-type": "application/json", ...extra },
+            body: JSON.stringify({ email: p.email, password }),
+          }),
+        );
+        const label = `${origin} ${Object.keys(extra).join("+") || "none"}`;
+        expect(res.status, label).toBe(403);
+        expect(await answerCode(res), label).toBe(SIGN_IN_WITH_BROWSER_CODE);
+      }
+    expect(await sessionsOf(p.uuid)).toBe(before);
+  });
+
+  it("a bearer on a sign-in route from the window is still refused by Better Auth's own check", async () => {
+    // The guard leaves a bearer request to Better Auth; its sign-in routes check the Origin
+    // whatever the credential (`formCsrfMiddleware`), so the window still cannot sign in in place,
+    // and the answer is never a wrong password.
+    const p = await person("aw8");
+    const before = await sessionsOf(p.uuid);
+    for (const origin of WINDOWS) {
+      const res = await getAuth().handler(
+        new Request(`${authBase()}/sign-in/email`, {
+          method: "POST",
+          headers: {
+            origin,
+            authorization: `Bearer ${p.token}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ email: p.email, password }),
+        }),
+      );
+      expect(res.status, origin).toBe(403);
+      expect(await answerCode(res), origin).not.toBe("INVALID_EMAIL_OR_PASSWORD");
+      expect(res.headers.getSetCookie(), origin).toEqual([]);
+    }
+    expect(await sessionsOf(p.uuid)).toBe(before);
+  });
+
   it("the phone app (no Origin) is untouched", async () => {
     const p = await person("aw5");
     const res = await getAuth().handler(

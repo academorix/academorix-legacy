@@ -17,10 +17,16 @@ import type { EnvName } from "../../lib/env-config";
  *               exchange.
  *   App window  a request to `/auth/*` whose `Origin` is a desktop window (`app://console`,
  *               `tauri://localhost`, the Windows webview's `http(s)://tauri.localhost`, or any
- *               other non-web scheme that is not one of our trusted app schemes) never reaches
- *               Better Auth: it is answered "sign in with your browser" (403,
- *               `SIGN_IN_WITH_BROWSER`), never as a wrong password. Safe methods (GET, HEAD,
- *               OPTIONS) pass: Better Auth's own origin check does not judge them either.
+ *               other non-web scheme that is not one of our trusted app schemes) and that carries
+ *               no bearer session never reaches Better Auth: it is answered "sign in with your
+ *               browser" (403, `SIGN_IN_WITH_BROWSER`), never as a wrong password. Safe methods
+ *               (GET, HEAD, OPTIONS) pass: Better Auth's own origin check does not judge them
+ *               either. So does a request already signed in with `Authorization: Bearer` and no
+ *               cookie (the installed Tauri console's and the Electron app's account actions:
+ *               revoke sessions, two-factor, passkeys, sign-out): Better Auth judges it exactly as
+ *               before ACA-1201, checking the origin only where it always did (with a cookie, or on
+ *               its sign-in, sign-up, magic-link and email-code routes, which refuse a desktop
+ *               window's origin themselves).
  */
 
 /** The platform flag behind desktop sign-in (a kill switch; OFF in production until ACA-761). */
@@ -123,13 +129,37 @@ export function isDesktopWindowOrigin(
   return !trusted.some((t) => schemeOf(t) === scheme);
 }
 
+/** The credential headers of a request to `/auth/*`, as the guard reads them (values never kept). */
+export interface AuthRequestCredential {
+  /** The `Authorization` header, or null when absent. */
+  authorization: string | null | undefined;
+  /** Whether a `Cookie` header was sent at all (Better Auth's own test for checking the origin). */
+  hasCookie: boolean;
+}
+
+/**
+ * Whether a request is already signed in with a bearer session and sends no cookie: the
+ * `Authorization` scheme is `Bearer` (any case) followed by a token, read the way Better Auth's
+ * bearer plugin reads it. Better Auth checks such a request's origin only on its sign-in, sign-up,
+ * magic-link and email-code routes (`formCsrfMiddleware`), so the guard leaves it to Better Auth.
+ * The token is not judged here: a wrong one is no session, exactly as before.
+ */
+export function carriesBearerSession(credential: AuthRequestCredential): boolean {
+  if (credential.hasCookie) return false;
+  const header = credential.authorization ?? "";
+  if (header.slice(0, 7).toLowerCase() !== "bearer ") return false;
+  return header.slice(7).trim() !== "";
+}
+
 /** Whether `/auth/*` refuses a request as coming from a desktop window (see the file comment). */
 export function desktopWindowRefused(
   method: string | null | undefined,
   origin: string | null | undefined,
   trusted: readonly string[],
+  credential: AuthRequestCredential,
 ): boolean {
   if (SAFE_METHODS.has((method ?? "").toUpperCase())) return false;
+  if (carriesBearerSession(credential)) return false;
   return isDesktopWindowOrigin(origin, trusted);
 }
 

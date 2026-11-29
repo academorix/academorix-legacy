@@ -14,8 +14,17 @@ import { authTrustedOrigins } from "./sign-in-hosts";
  * `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`, none) and every
  * route, known or not. It never lets anything through that Better Auth's own origin check would
  * refuse: it only answers earlier, with the real cause (403, `SIGN_IN_WITH_BROWSER`). Safe
- * methods pass on to Better Auth as before. It reads only the method and the `Origin` header;
- * nothing is logged.
+ * methods pass on to Better Auth as before.
+ *
+ * A request already signed in with `Authorization: Bearer` and no cookie passes on too: that is
+ * the installed Tauri console and the Electron app doing account actions after signing in through
+ * the browser (revoke a session, two-factor, passkeys, unlink, phone verify, sign-out). Better
+ * Auth checks the origin of such a request only on its sign-in, sign-up, magic-link and email-code
+ * routes, where it refuses a desktop window itself, so these pass exactly as they did before this
+ * guard.
+ *
+ * It reads only the method, the `Origin` header, whether a `Cookie` header is present and the
+ * `Authorization` scheme; nothing is kept or logged.
  */
 
 /** The 403 a desktop window gets from `/auth/*` (exported for tests). */
@@ -33,7 +42,16 @@ export function desktopWindowGuardPlugin(
   return {
     id: "academorix-desktop-window-guard",
     onRequest: async (request) => {
-      if (!desktopWindowRefused(request.method, request.headers.get("origin"), trusted())) return;
+      const refused = desktopWindowRefused(
+        request.method,
+        request.headers.get("origin"),
+        trusted(),
+        {
+          authorization: request.headers.get("authorization"),
+          hasCookie: request.headers.has("cookie"),
+        },
+      );
+      if (!refused) return;
       return { response: desktopWindowRefusal() };
     },
   };

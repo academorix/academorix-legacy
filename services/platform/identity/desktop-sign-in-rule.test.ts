@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_DESKTOP_CALLBACKS,
+  carriesBearerSession,
   challengeMethodAllowed,
   DESKTOP_SIGN_IN_FLAG,
   desktopCallbackFor,
@@ -24,6 +25,9 @@ import {
 
 /** What `authTrustedOrigins()` holds besides web origins: the phone app's scheme. */
 const TRUSTED = ["https://console.academorix.com", "https://*.academorix.com", "academorix://"];
+
+/** A request with neither an `Authorization` header nor a cookie (the in-window sign-in form). */
+const NO_CREDENTIAL = { authorization: null, hasCookie: false };
 
 describe("the callback address is fixed per environment", () => {
   it("production is academorix://, staging (and a local run, and a test) academorix-staging://", () => {
@@ -132,12 +136,44 @@ describe("a desktop window on /auth/* is told to use the browser, never 'wrong p
       expect(isDesktopWindowOrigin(o, TRUSTED)).toBe(false);
   });
 
-  it("refuses every unsafe method, whatever the body; safe methods pass", () => {
+  it("refuses every unsafe method that carries no credential, whatever the body; safe methods pass", () => {
     for (const m of ["POST", "post", "PUT", "PATCH", "DELETE", "CONNECT", "", null])
-      expect(desktopWindowRefused(m, "app://console", TRUSTED)).toBe(true);
+      expect(desktopWindowRefused(m, "app://console", TRUSTED, NO_CREDENTIAL)).toBe(true);
     for (const m of ["GET", "HEAD", "OPTIONS", "get"])
-      expect(desktopWindowRefused(m, "app://console", TRUSTED)).toBe(false);
-    expect(desktopWindowRefused("POST", "https://console.academorix.com", TRUSTED)).toBe(false);
+      expect(desktopWindowRefused(m, "app://console", TRUSTED, NO_CREDENTIAL)).toBe(false);
+    expect(
+      desktopWindowRefused("POST", "https://console.academorix.com", TRUSTED, NO_CREDENTIAL),
+    ).toBe(false);
+  });
+
+  it("an app already signed in with a bearer and no cookie passes on to Better Auth", () => {
+    const bearer = { authorization: "Bearer abc.def", hasCookie: false };
+    for (const origin of ["app://console", "tauri://localhost", "http://tauri.localhost"])
+      for (const m of ["POST", "PUT", "PATCH", "DELETE"])
+        expect(desktopWindowRefused(m, origin, TRUSTED, bearer), `${m} ${origin}`).toBe(false);
+    for (const authorization of ["Bearer abc", "bearer abc", "BEARER abc", "Bearer   abc  "])
+      expect(carriesBearerSession({ authorization, hasCookie: false }), authorization).toBe(true);
+  });
+
+  it("no bearer, an empty one, another scheme, or a bearer sent with a cookie is no credential", () => {
+    for (const credential of [
+      NO_CREDENTIAL,
+      { authorization: undefined, hasCookie: false },
+      { authorization: "", hasCookie: false },
+      { authorization: "Bearer", hasCookie: false },
+      { authorization: "Bearer ", hasCookie: false },
+      { authorization: "Bearer    ", hasCookie: false },
+      { authorization: "Basic dXNlcjpwYXNz", hasCookie: false },
+      { authorization: "Bearerabc", hasCookie: false },
+      { authorization: "Token abc", hasCookie: false },
+      // With a cookie, Better Auth checks the origin itself, and a desktop window fails it.
+      { authorization: "Bearer abc.def", hasCookie: true },
+      { authorization: null, hasCookie: true },
+    ]) {
+      const label = `${String(credential.authorization)} cookie=${String(credential.hasCookie)}`;
+      expect(carriesBearerSession(credential), label).toBe(false);
+      expect(desktopWindowRefused("POST", "app://console", TRUSTED, credential), label).toBe(true);
+    }
   });
 
   it("the answer names the real cause and carries none of the wrong-password codes", () => {

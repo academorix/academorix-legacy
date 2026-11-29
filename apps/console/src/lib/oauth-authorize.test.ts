@@ -97,7 +97,7 @@ describe("what the page shows", () => {
 
 describe("SSO-aware connections and step-up (ACA-2715)", () => {
   it("asks 'Confirm it's you' before Allow only when the server says so for the scopes kept", () => {
-    const writes = { needed: "writes" as const };
+    const writes: { needed: "writes" } = { needed: "writes" };
     assert.equal(confirmBeforeAllow(null, ["family.book"], ["family.book"]), false);
     assert.equal(confirmBeforeAllow({ needed: "never" }, ["family.book"], ["family.book"]), false);
     assert.equal(confirmBeforeAllow(writes, ["family.book"], ["family.read"]), false);

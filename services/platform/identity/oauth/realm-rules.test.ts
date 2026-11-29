@@ -16,6 +16,7 @@ import {
   tokenLifetimes,
   writePressRefusal,
   writeStepUp,
+  type ConsentRealmVerdict,
   type GrantLife,
   type OAuthRealm,
   type OAuthSessionFacts,
@@ -199,7 +200,12 @@ describe("T1 and T2: UAE PASS and passkeys", () => {
 });
 
 describe("T2 and T5: step-up before a grant that can act", () => {
-  const ok = { ok: true as const, factorDue: false, stepUpMinutes: 10, strong: false };
+  const ok: Extract<ConsentRealmVerdict, { ok: true }> = {
+    ok: true,
+    factorDue: false,
+    stepUpMinutes: 10,
+    strong: false,
+  };
 
   it("write scopes are the ones that act; an unknown scope counts as one", () => {
     expect(isWriteScope("family.read")).toBe(false);

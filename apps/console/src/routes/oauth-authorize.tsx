@@ -230,7 +230,7 @@ export default function OAuthAuthorizePage() {
 
   const academyName = data?.academy?.name ?? "";
   const sso = data?.signIn?.sso ?? null;
-  const lifetime = data ? oauthLifetime(data) : { unit: "days" as const, count: 90 };
+  const lifetime = oauthLifetime(data ?? { expiresInDays: 90, expiresInHours: 90 * 24 });
 
   const errorTitle = t("auth.oauth.error.title");
   const errorBody =

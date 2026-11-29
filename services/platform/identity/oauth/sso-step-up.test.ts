@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
+import type { GrantChangedV1 } from "../../iam/events";
 import { envConfig } from "../../../lib/env-config";
 import { authAs, idem, outcomeOf, testSlug } from "../../../lib/testing";
 import { resolveAuth } from "../auth";
@@ -551,11 +552,11 @@ describe("T4: a leaver loses every grant at once", () => {
     await identity.switchTenant({ idempotencyKey: idem(), tenantId: tB }, { authData: a });
     const inB = await connect(await browser(p.token), tB, ["family.read"]);
     lifecycleDeps.stillMember = async (_u, tenantId) => tenantId !== tA;
-    const msg = {
-      version: 1 as const,
+    const msg: GrantChangedV1 = {
+      version: 1,
       dedupeKey: `grant.revoked:${idem()}`,
       tenantId: tA,
-      kind: "revoked" as const,
+      kind: "revoked",
       grantId: "gra_test",
       userId: p.userId,
       role: "family",

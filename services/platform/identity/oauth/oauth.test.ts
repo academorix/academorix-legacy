@@ -169,6 +169,14 @@ async function browser(token: string): Promise<AuthData> {
   return a;
 }
 
+/** The session proved an authenticator code just now (a write scope needs it, ACA-2715). */
+async function steppedUp(a: AuthData): Promise<AuthData> {
+  await db.exec`
+    UPDATE "session" SET "secondFactor" = 'totp', "secondFactorAt" = now()
+    WHERE id = ${a.sessionID ?? ""}`;
+  return { ...a, secondFactor: "totp", secondFactorAt: new Date().toISOString() };
+}
+
 /** Consent, Allow, and the code from the redirect. */
 async function allow(
   a: AuthData,
@@ -253,6 +261,10 @@ describe("the whole flow", () => {
       scopes: ["family.read", "family.book"],
       expiresInDays: 90,
       replaces: false,
+      // ACA-2715: family.book acts, so Allow with it kept asks "Confirm it's you" first.
+      writeScopes: ["family.book"],
+      signIn: null,
+      stepUp: { needed: "writes", strong: false, minutes: 10 },
     });
     const t = await tokens(a);
     expect(t.access.split(".")).toHaveLength(3);
@@ -492,6 +504,8 @@ describe("cross-tenant token", () => {
       scopes: ["family.read"],
       resource: resource(),
       expiresAt: new Date(now.getTime() + 86_400_000),
+      signedInWith: "password",
+      stepUpAt: null,
       now,
     });
     const s = await grantStanding(await getGrant(id), now);
@@ -781,7 +795,8 @@ describe("the four layers (ACA-2716)", () => {
     assistantOpen();
     serveClientDocument();
     const p = await person("oa-layers", [tA]);
-    const a = await browser(p.token);
+    // A write scope needs a fresh factor first (ACA-2715): this session just proved one.
+    const a = await steppedUp(await browser(p.token));
     const { code, verifier } = await allow(a, pkce(), ["family.read", "family.book"]);
     const r = await exchange(code, verifier);
     const access = str(bodyOf(r).access_token);

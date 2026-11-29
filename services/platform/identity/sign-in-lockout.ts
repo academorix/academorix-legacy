@@ -15,6 +15,8 @@ import {
 import { recordAccountChange } from "./account-change";
 import { db } from "./db";
 import { failureCode, raceToFloor } from "./equal-timing";
+import { recordRefusedSignIn } from "./sign-in-alert";
+import { wrongPasswordOutcome } from "./sign-in-history-rule";
 
 /*
  * Per-account lockout (backlog 7.13, gap audit G.30, §10.6). The per-address limits
@@ -96,7 +98,8 @@ export async function sendLockoutEmail(email: string, now = Date.now()): Promise
 
 /**
  * One wrong password for an account (ACA-2772: `sign_in.password_failed`): the security event and
- * the audit lines, no email (the lockout's tells the person). Keyed by the window and the try's
+ * the audit lines, no email (the lockout's tells the person), and a row of the person's sign-in
+ * history (ACA-2771; the try that paused password sign-in reads "locked"). Keyed by the window and the try's
  * number, so each wrong try is one line and a retried hook adds none. Nothing for an address without
  * an account. Never throws.
  */
@@ -110,7 +113,7 @@ export async function noteWrongPassword(
       SELECT id, email FROM "user" WHERE email = ${normalizeEmail(email)}`;
     if (!user) return;
     const window = rateLimitKey(SIGN_IN_LOCKOUT, user.email, now).window;
-    await recordAccountChange({
+    const told = await recordAccountChange({
       event: "sign_in.password_failed",
       userUuid: user.id,
       // The cache down counts nothing (0): each such try is its own line.
@@ -119,6 +122,10 @@ export async function noteWrongPassword(
       device: null,
       details: { attempt },
     });
+    // ACA-2771: the try in the person's own sign-in history (device label, country, outcome), once
+    // (a retried hook finds the try told already and adds no second row).
+    if (told !== "already_told")
+      await recordRefusedSignIn(user.id, wrongPasswordOutcome(attempt, SIGN_IN_LOCKOUT.max));
   } catch (e) {
     warn("wrong password not recorded", { code: failureCode(e) });
   }

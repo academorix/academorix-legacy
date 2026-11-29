@@ -16,6 +16,13 @@ import { laterOf, recoveryEnrolUntilOf } from "./member-recovery-store";
 import { SECOND_FACTOR_REQUIRED } from "./member-factor-rule";
 import { getOrm } from "./orm";
 import {
+  historyCountryOf,
+  historyMethodOf,
+  historyOutcomeOf,
+  historySince,
+  type SignInOutcome,
+} from "./sign-in-history-rule";
+import {
   graceStart,
   resetEnrolUntilOf,
   securityStatusFrom,
@@ -146,7 +153,7 @@ export const secondFactorEnrolled = api(
     }),
 );
 
-// --- sign-in history (BL 12.10) -------------------------------------------------------------
+// --- sign-in history (BL 12.10; ACA-2771) ----------------------------------------------------
 
 export interface SignInEventWire {
   /** ISO time of the sign-in. */
@@ -158,6 +165,16 @@ export interface SignInEventWire {
   newDevice: boolean;
 }
 
+/** One row of the person's own history: a sign-in, or a refused password try (ACA-2771). */
+export interface MySignInEventWire extends SignInEventWire {
+  /** How it was made (`password`, `passkey`, `email_link`, `email_code`, `google`, `apple`, `uae_pass`, `sso`); null when not recorded. */
+  method: string | null;
+  /** The edge's ISO 3166 country code (a country only: never a city or an IP); null when unknown. */
+  country: string | null;
+  /** `succeeded`; `password_failed` (a wrong password); `locked` (the try that paused password sign-in). */
+  outcome: SignInOutcome;
+}
+
 export interface SignInHistoryRequest {
   limit?: number;
   /** `nextCursor` of the previous page. */
@@ -165,11 +182,14 @@ export interface SignInHistoryRequest {
 }
 
 export interface SignInHistoryResponse {
-  items: SignInEventWire[];
+  items: MySignInEventWire[];
   nextCursor: string | null;
 }
 
-/** `GET /identity/me/security/history` — the caller's own recent sign-ins, newest first. */
+/**
+ * `GET /identity/me/security/history` — the caller's own sign-ins and refused password tries of the
+ * last 90 days, newest first (device label, method, country, outcome).
+ */
 export const mySignInHistory = api(
   { expose: true, auth: true, method: "GET", path: "/identity/me/security/history" },
   async (req: SignInHistoryRequest): Promise<SignInHistoryResponse> =>
@@ -179,19 +199,34 @@ export const mySignInHistory = api(
       const before = req.cursor ? new Date(req.cursor) : null;
       if (before && Number.isNaN(before.getTime()))
         throw coded.invalidArgument("identity_invalid_cursor", "invalid cursor");
-      const rows: { at: Date; browser: string | null; os: string | null; newDevice: boolean }[] =
-        [];
+      const since = historySince(Date.now());
+      const rows: {
+        at: Date;
+        browser: string | null;
+        os: string | null;
+        newDevice: boolean;
+        method: string | null;
+        country: string | null;
+        outcome: string;
+      }[] = [];
       for await (const r of db.query<(typeof rows)[number]>`
-        SELECT occurred_at AS "at", browser, os, new_device AS "newDevice"
+        SELECT occurred_at AS "at", browser, os, new_device AS "newDevice", method, country, outcome
         FROM sign_in_events
-        WHERE user_id = ${uid} AND (${before}::timestamptz IS NULL OR occurred_at < ${before})
+        WHERE user_id = ${uid} AND occurred_at >= ${since}
+          AND (${before}::timestamptz IS NULL OR occurred_at < ${before})
         ORDER BY occurred_at DESC LIMIT ${limit + 1}`)
         rows.push(r);
-      const page = rows.slice(0, limit);
-      return {
-        items: page.map((r) => ({ ...r, at: r.at.toISOString() })),
-        nextCursor: rows.length > limit ? page[limit - 1]!.at.toISOString() : null,
-      };
+      const page = rows.slice(0, limit).map((r) => ({
+        at: r.at.toISOString(),
+        browser: r.browser,
+        os: r.os,
+        newDevice: r.newDevice,
+        method: historyMethodOf(r.method),
+        country: historyCountryOf(r.country),
+        outcome: historyOutcomeOf(r.outcome),
+      }));
+      const last = page.at(-1);
+      return { items: page, nextCursor: rows.length > limit && last ? last.at : null };
     }),
 );
 
@@ -239,7 +274,7 @@ export const academySignIns = api(
              FROM sign_in_events e
              JOIN memberships m ON m.user_id::text = e.user_id
              JOIN "user" u ON u.id = e.user_id
-            WHERE m.tenant_id = ?::uuid AND m.status = 'active'
+            WHERE m.tenant_id = ?::uuid AND m.status = 'active' AND e.outcome = 'succeeded'
               AND (?::timestamptz IS NULL OR e.occurred_at < ?::timestamptz)
             ORDER BY e.occurred_at DESC LIMIT ?`,
           [fromPublicId("tenant", a.tenantID), before, before, limit + 1],

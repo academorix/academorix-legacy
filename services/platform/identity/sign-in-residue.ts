@@ -26,6 +26,8 @@ import { codeBrowserIdentifier, codeIdentifier } from "./sign-in-code-rule";
  *      Better Auth and `password-policy.ts` both filter on the expiry.
  *   2. `eraseSignInResidue` (inside the account erase transaction): the erased account's live
  *      rows go at once, so its address, number or id is not left behind for up to their lifetime.
+ *   3. ACA-2771: the same sweep ends email changes whose code ran out, deletes change rows 30 days
+ *      after their window, and keeps the personal sign-in history to its 90 days.
  */
 
 /**
@@ -40,10 +42,25 @@ export const RESIDUE_GRACE = "1 hour";
  */
 export const ACCOUNT_CHANGE_KEEP = "30 days";
 
+/**
+ * ACA-2771: how long an email change's row is kept after its window ends (the code's time, the undo
+ * window, or when it was withdrawn or undone): long enough to answer a support question, then gone.
+ */
+export const EMAIL_CHANGE_KEEP = "30 days";
+
+/** ACA-2771: the personal sign-in history shows and keeps the last 90 days (sign-in-history-rule.ts). */
+export const SIGN_IN_HISTORY_KEEP = "90 days";
+
 /** `POST /internal/identity/purge-sign-in-residue` — the daily sweep (cron only). */
 export const purgeSignInResidue = api(
   { expose: false, method: "POST", path: "/internal/identity/purge-sign-in-residue" },
-  async (): Promise<{ verification: number; operatorRequests: number; accountChanges: number }> => {
+  async (): Promise<{
+    verification: number;
+    operatorRequests: number;
+    accountChanges: number;
+    emailChanges: number;
+    signInEvents: number;
+  }> => {
     const verification = await db.queryRow<{ n: number }>`
       WITH gone AS (
         DELETE FROM verification
@@ -62,10 +79,29 @@ export const purgeSignInResidue = api(
         WHERE at < now() - ${ACCOUNT_CHANGE_KEEP}::text::interval
         RETURNING 1)
       SELECT count(*)::int AS n FROM gone`;
+    const emailChanges = await db.queryRow<{ n: number }>`
+      WITH gone AS (
+        DELETE FROM email_changes
+        WHERE status <> 'pending'
+          AND GREATEST(code_expires_at, undo_until, ended_at) < now() - ${EMAIL_CHANGE_KEEP}::text::interval
+        RETURNING 1)
+      SELECT count(*)::int AS n FROM gone`;
+    // A pending change whose code ran out long ago: withdrawn by time.
+    await db.exec`
+      UPDATE email_changes SET status = 'cancelled', ended_at = now()
+      WHERE status = 'pending' AND code_expires_at < now() - ${RESIDUE_GRACE}::text::interval`;
+    const signInEvents = await db.queryRow<{ n: number }>`
+      WITH gone AS (
+        DELETE FROM sign_in_events
+        WHERE occurred_at < now() - ${SIGN_IN_HISTORY_KEEP}::text::interval
+        RETURNING 1)
+      SELECT count(*)::int AS n FROM gone`;
     const out = {
       verification: verification?.n ?? 0,
       operatorRequests: operatorRequests?.n ?? 0,
       accountChanges: accountChanges?.n ?? 0,
+      emailChanges: emailChanges?.n ?? 0,
+      signInEvents: signInEvents?.n ?? 0,
     };
     // Counts only: never an identifier, address or id.
     info("sign-in residue purged", out);
@@ -110,4 +146,8 @@ export async function eraseSignInResidue(tx: Tx, owner: ResidueOwner): Promise<v
   // ACA-2772: the account's told changes and the countries it signed in from (hashes only).
   await tx.exec`DELETE FROM account_changes WHERE user_id = ${owner.id}`;
   await tx.exec`DELETE FROM known_countries WHERE user_id = ${owner.id}`;
+  // ACA-2771: the account's address changes (its addresses, old and new) and its sign-in history
+  // (device labels, countries): the erase anonymises the user row, so no cascade removes them.
+  await tx.exec`DELETE FROM email_changes WHERE user_id = ${owner.id}`;
+  await tx.exec`DELETE FROM sign_in_events WHERE user_id = ${owner.id}`;
 }

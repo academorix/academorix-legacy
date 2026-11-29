@@ -28,6 +28,10 @@ describe("identity migrations", () => {
         // from (HMACs): the account's own, code-enforced (account-change.ts, sign-in-country.ts).
         "account_changes",
         "known_countries",
+        // ACA-2771: an account's address changes (the pending code's HMAC, the held previous address
+        // and the undo token's hash): the account's own, code-enforced (email-change.ts); a proposal's
+        // academy endpoints filter by the caller's own academy (email-change-proposal.ts).
+        "email_changes",
         "account_data_exports",
         // ACA-2707: backup codes (hashed), the code lockout of an account without an authenticator,
         // and operator recovery requests: the account's own, code-enforced (backup-codes.ts,

@@ -1,10 +1,14 @@
 import { createHmac } from "node:crypto";
 
+import { currentRequest } from "encore.dev";
 import { warn } from "encore.dev/log";
 
+import { edgeCountryCode } from "../../lib/edge-country";
+import { countryCode } from "./account-events";
 import { db } from "./db";
 import { sendAuthEmail, type DeviceLabel } from "./mailer";
 import { authSecret } from "./secrets";
+import { historyMethodOf, type SignInOutcome } from "./sign-in-history-rule";
 
 /*
  * New-sign-in security alert. Better Auth's `databaseHooks.session.create.after` calls
@@ -127,13 +131,52 @@ export async function sendSignInAlert(
   }
 }
 
-/** Remember this session's device; alert the owner when it's new (exported for tests). */
-export async function noteSignIn(session: {
-  id: string;
-  userId: string;
-  userAgent?: string | null;
-  createdAt?: Date | null;
-}): Promise<"first_device" | "known_device" | "alerted" | "skipped"> {
+/** The calling request's coarse device label, or null outside a request or without a user agent. */
+export function requestDeviceLabel(): DeviceLabel | null {
+  const req = currentRequest();
+  if (!req || req.type !== "api-call") return null;
+  const ua = req.headers["user-agent"];
+  const value = Array.isArray(ua) ? ua[0] : ua;
+  return value ? deviceLabel(value) : null;
+}
+
+/**
+ * ACA-2771: one refused password try in the person's sign-in history (`outcome` password_failed, or
+ * locked for the try that paused password sign-in): the coarse device label and the edge's country of
+ * the calling request, no session. Never throws: the history never changes a sign-in's answer.
+ */
+export async function recordRefusedSignIn(
+  userUuid: string,
+  outcome: Exclude<SignInOutcome, "succeeded">,
+  device: DeviceLabel | null = requestDeviceLabel(),
+  country: string | null = countryCode(edgeCountryCode()),
+): Promise<void> {
+  try {
+    await db.exec`
+      INSERT INTO sign_in_events (user_id, occurred_at, browser, os, new_device, session_id, method,
+                                  country, outcome)
+      VALUES (${userUuid}, now(), ${device?.browser ?? null}, ${device?.os ?? null}, false, NULL,
+              'password', ${country}, ${outcome})`;
+  } catch (e) {
+    warn("sign-in history write failed", { error: e instanceof Error ? e.name : "error" });
+  }
+}
+
+/**
+ * Remember this session's device; alert the owner when it's new (exported for tests). The history
+ * row also carries how the session was made (`signInMethod`, stamped by better-auth.ts) and the edge's
+ * country (`country`, the calling request's by default).
+ */
+export async function noteSignIn(
+  session: {
+    id: string;
+    userId: string;
+    userAgent?: string | null;
+    createdAt?: Date | null;
+    signInMethod?: unknown;
+  },
+  country: string | null = countryCode(edgeCountryCode()),
+): Promise<"first_device" | "known_device" | "alerted" | "skipped"> {
   try {
     const label = deviceLabel(session.userAgent);
     const hash = deviceHash(session.userId, label);
@@ -145,8 +188,9 @@ export async function noteSignIn(session: {
       RETURNING (xmax = 0) AS inserted`;
     const isNew = row?.inserted === true;
     // History row (BL 12.10); a failed write must not hide the alert below.
-    await db.exec`INSERT INTO sign_in_events (user_id, occurred_at, browser, os, new_device, session_id)
-        VALUES (${session.userId}, ${session.createdAt ?? new Date()}, ${label.browser}, ${label.os}, ${isNew}, ${session.id})`.catch(
+    const method = historyMethodOf(session.signInMethod);
+    await db.exec`INSERT INTO sign_in_events (user_id, occurred_at, browser, os, new_device, session_id, method, country, outcome)
+        VALUES (${session.userId}, ${session.createdAt ?? new Date()}, ${label.browser}, ${label.os}, ${isNew}, ${session.id}, ${method}, ${country}, 'succeeded')`.catch(
       (e) => warn("sign-in history write failed", { error: String(e) }),
     );
     if (!isNew) return "known_device";

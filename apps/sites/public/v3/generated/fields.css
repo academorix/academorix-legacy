@@ -4,3 +4,4 @@
 @media (pointer: coarse){.ax .bf select.input,.ax .bf select.input.sm{height:44px;font-size:16px}}
 @media (forced-colors: active){.ax select.input{appearance:auto;background-image:none}}
 .ax label.st-consent{min-block-size:44px;padding-block:12px}
+.ax label.st-check:has(> input[type="radio"]){min-block-size:44px;padding-block:12px}

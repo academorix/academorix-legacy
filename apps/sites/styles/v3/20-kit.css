@@ -1561,12 +1561,15 @@
   background: var(--st-ground-2);
   font-size: var(--st-fs-small);
 }
-/* day card: one trial date as a radio card */
+/* choice card (SITE-T28): a form choice (a label around a real radio) or a booking step (a link) is one
+   card with one fine edge and no shadow, a 44 px target at least; chosen = the shared chosen look above
+   and the filled radio */
 .ax .st-daycard {
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
+  min-height: 44px;
   padding: 12px;
   border-radius: var(--st-radius);
   border: 1px solid var(--field-border);

@@ -388,7 +388,7 @@
 .ax .st-stephead .segs .speed{height:6px}
 .ax .st-stepnav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block-start:8px}
 .ax .st-picked{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;border-radius:var(--st-radius-c);background:var(--st-ground-2);font-size:var(--st-fs-small)}
-.ax .st-daycard{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:var(--st-radius);border:1px solid var(--field-border);background:var(--st-card);color:var(--foreground);text-align:start;min-width:0}
+.ax .st-daycard{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:12px;border-radius:var(--st-radius);border:1px solid var(--field-border);background:var(--st-card);color:var(--foreground);text-align:start;min-width:0}
 .ax .st-daycard.st-off{background:var(--st-ground-2);color:var(--muted)}
 .ax .st-formnote{display:flex;align-items:flex-start;gap:8px;font-size:var(--st-fs-meta);line-height:1.45;color:var(--muted)}
 .ax .st-formnote .ic{width:16px;height:16px;flex:none;margin-block-start:1px}

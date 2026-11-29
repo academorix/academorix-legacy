@@ -883,3 +883,107 @@ test("a consent line takes the common look (ACA-1022, look only): its own label,
   assert.match(fields, /\.ax label\.st-consent\{min-block-size:44px;padding-block:12px\}/);
   assert.match(form, /<FieldsSheet \/>/);
 });
+
+test("choices take the common look (SITE-T28, ACA-2652): real radios in their labels, cards and lines 44 px, the shared chosen look and the dot", () => {
+  const site = read("public", "v3", "site.css");
+  const fields = read("public", "v3", "generated", "fields.css");
+  // A group of choices is a stack, the cards never touching.
+  assert.match(site, /\.ax \.st-choice\{display:flex;flex-direction:column;gap:8px;/);
+  // A choice card: one fine edge, the theme's corners, the card surface, a 44 px target at least,
+  // words at the start of the line in either direction.
+  const card = site.match(/\.ax \.st-daycard\{([^}]*)\}/);
+  assert.ok(card, "the choice card rule");
+  for (const decl of [
+    "min-height:44px",
+    "padding:12px",
+    "border-radius:var(--st-radius)",
+    "border:1px solid var(--field-border)",
+    "background:var(--st-card)",
+    "text-align:start",
+  ])
+    assert.ok(card[1].split(";").includes(decl), decl);
+  // No choice-card rule draws a shadow or a second edge, or names a physical side (Arabic mirrors).
+  for (const [, sel, body] of site.matchAll(/([^{}]*st-daycard[^{}]*)\{([^}]*)\}/g)) {
+    assert.doesNotMatch(body, /box-shadow|outline/, sel);
+    assert.doesNotMatch(body, /\b(?:left|right)\b|-(?:left|right)\b/, sel);
+  }
+  // Hover is the faint glow over the card's own face, never on the chosen or a switched-off one.
+  assert.match(
+    site,
+    /\.ax \.st-daycard:not\(\.on,\.st-off,:has\(input:checked\)\):hover\{background-image:linear-gradient\(var\(--st-glow\),var\(--st-glow\)\)\}/,
+  );
+  // The chosen one (a current step link or a checked radio): the shared chosen look (accent tint,
+  // the link edge, bold) and the filled dot beside it, so it never reads by colour alone.
+  assert.match(
+    site,
+    /\.ax \.st-daycard\.on,\.ax \.st-daycard\[data-selected="true"\],\.ax label\.st-daycard:has\(input:checked\),[^{]*\{background:var\(--accent-soft\);color:var\(--accent-soft-foreground\);border-color:var\(--link\);font-weight:700\}/,
+  );
+  assert.match(site, /\.ax \.radio\.on::after\{content:"";width:8px;height:8px;/);
+  assert.match(
+    site,
+    /\.ax label:has\(input:checked\)>\.radio::after\{content:"";width:8px;height:8px;/,
+  );
+  // Keyboard focus on the hidden radio rings the whole card or line.
+  assert.match(
+    site,
+    /\.ax label:has\(input:focus-visible\)\{outline:2px solid var\(--focus\);outline-offset:2px\}/,
+  );
+  // Switched off (a full date, a step with no link): muted, the not-allowed sign, no hover or press.
+  assert.match(
+    site,
+    /\.ax label\.st-daycard:has\(input:disabled\)\{background:var\(--st-ground-2\);color:var\(--muted\);cursor:not-allowed\}/,
+  );
+  assert.match(
+    site,
+    /\.ax \.st-daycard\.st-off,[^{]*\{opacity:0\.5;cursor:not-allowed;transform:none;filter:none;pointer-events:none\}/,
+  );
+  // A radio line (a short choice in a row) is a 44 px target like the consent line (the fields sheet).
+  assert.match(
+    fields,
+    /\.ax label\.st-check:has\(> input\[type="radio"\]\)\{min-block-size:44px;padding-block:12px\}/,
+  );
+
+  // Every radio the site draws is a real one, hidden (`sr`), inside the label of a choice card or a
+  // radio line, followed by the drawn dot; a form drawing a radio line links the fields sheet.
+  const walk = (dir) =>
+    readdirSync(join(SITES, dir), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory()
+        ? walk(join(dir, e.name))
+        : e.name.endsWith(".tsx")
+          ? [join(dir, e.name)]
+          : [],
+    );
+  let radios = 0;
+  for (const f of walk(join("components", "site"))) {
+    const src = read(f);
+    const inputs = [...src.matchAll(/<input\b([\s\S]*?)\/>/g)].filter(([, a]) =>
+      /type="radio"/.test(a),
+    );
+    if (!inputs.length) continue;
+    const wrapped = [
+      ...src.matchAll(
+        /<label\b[^>]*className=(?:"([^"]*)"|\{([^}]*)\})[^>]*>\s*<input\b([\s\S]*?)\/>\s*<span aria-hidden="true" className="radio" \/>/g,
+      ),
+    ].filter(([, , , a]) => /type="radio"/.test(a));
+    assert.equal(wrapped.length, inputs.length, `${f}: every radio sits in its label with the dot`);
+    for (const [, cls, expr, attrs] of wrapped) {
+      assert.match(cls ?? expr, /st-daycard|st-check/, f);
+      assert.match(attrs, /className="sr"/, f);
+    }
+    if (wrapped.some(([, cls]) => cls === "st-check")) assert.match(src, /<FieldsSheet \/>/, f);
+    radios += inputs.length;
+  }
+  assert.ok(radios >= 8, `radios found: ${radios}`);
+
+  // A booking step is a link card: the current one says so (aria-current and data-selected) and
+  // shows the filled dot; a step with nothing to hand off to is switched off, its reason in words.
+  const parts = read("components", "site", "booking", "parts.tsx");
+  assert.match(parts, /aria-current=\{selected \? "true" : undefined\}/);
+  assert.match(parts, /className=\{selected \? "st-daycard on" : "st-daycard"\}/);
+  assert.match(parts, /data-selected=\{selected \? "true" : undefined\}/);
+  assert.match(
+    parts,
+    /<span aria-hidden="true" className=\{selected \? "radio on" : "radio"\} \/>/,
+  );
+  assert.match(parts, /<div aria-disabled="true" className="st-daycard st-off">/);
+});

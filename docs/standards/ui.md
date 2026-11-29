@@ -3177,6 +3177,12 @@ a later decision differ, the later one is written there.
   **MUST** A consent line is the checkbox's own label (`label.st-check.st-consent` around the box and the sentence),
   unticked until the visitor ticks it, the wording unchanged; a 44 px target, the box on the first line of a
   sentence that wraps, a policy link inside it underlined in the link colour (ACA-1022).
+  **MUST** A choice is a real radio inside its own label. A short one in a row is a radio line (`label.st-check`, a
+  44 px target, the dot on the first line); a longer one, or a booking step, is a choice card (`.st-daycard`: a label
+  around the radio, or a link with `aria-current` and `data-selected`), one fine edge, no shadow, 44 px at least. Hover
+  is the faint glow and press the card's press scale; the chosen one takes the shared chosen look (accent tint, bold,
+  the link edge) and the filled dot, never colour alone; the focus ring rings the whole card or line; a switched-off
+  one is muted with its reason in words, shows the not-allowed sign and has no hover or press (SITE-T28, ACA-2652).
 
 ### 5g.7 Data display
 
@@ -3830,6 +3836,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 29 Nov 2026 | Second factor (ACA-2707): "Use another way" lists every enrolled factor from the server after the first factor, one shared `SecondFactorPanel` / `OtherWays`; a failed passkey in plain words (another Academorix address, no passkey here, generic) with its error name reported; Ops "Can't use any of these?" opens operator recovery; operator enrolment shows the backup codes once before the gate opens ("Lock screen (console and Ops)") |
 | 29 Nov 2026 | CN-1a (lead 19 Nov): a stripe reads `mark`, never `keyline`; the console rail, flyout, settings and modules lists drop their keyline start bars (a class the theme never defined, so they drew nothing) for the selected look, and the Two-level strip adds the corner mark (5g.1 colour roles, ACA-953) |
 | 28 Nov 2026 | Landing layout: the sub-nav under the header in the one sticky stack, two hero types (immersive only on home, AI, Studio, Sites and Enterprise), Night and Volt bands always inset with equal gaps, standard section rhythm (5g.2, ACA-2610, from ACA-2532) |
+| 29 Nov 2026 | Academy websites: choices are real radios in their labels, radio lines and choice cards in one look (44 px, the shared chosen look and the dot, switched-off ones never press) (5g.6, SITE-T28, ACA-2652) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |

@@ -1,6 +1,6 @@
 import type { EventKind, Id, InvoiceStatus } from "@academorix/domain";
 import { useEffect } from "react";
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 
 import type {
   AcademorixClient,
@@ -8,10 +8,17 @@ import type {
   EligibilityPreviewQuery,
   EventQuery,
 } from "../client";
-import type { AdminHouseholdQuery } from "../households";
+import { endpointKey, type EndpointSpec } from "../endpoint-registry";
+import { useInfiniteAdminAthletePage } from "../generated/hooks/athletes";
+import {
+  useAdminInvoicesFor,
+  useInvoicesFor,
+  usePayInvoiceMutation,
+} from "../generated/hooks/core";
 import { endpointKeys } from "../generated/query-keys";
+import type { AdminHouseholdQuery } from "../households";
 import { useApi } from "./api-context";
-import { useIdempotentWrite } from "./idempotent-write";
+import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 export { ApiProvider, useApi } from "./api-context";
 export {
@@ -21,71 +28,160 @@ export {
   type WriteInput,
 } from "./idempotent-write";
 
+/*
+ * The core reads and writes of the three apps (the member, the guardian, the coach, the console).
+ *
+ * Generated (ACA-183): every read and write that is one endpoint comes from `generated/hooks/core.ts`
+ * (`pnpm gen:hooks`; resources "events", "tenantContext", "announcements", "invoices", "staff",
+ * "seasons", "sports", "structure", "athleteAdmin", "planCatalogue" and the write-only
+ * "sessionWrites", "structureWrites", "athleteWrites" and "paymentWrites" in services/endpoints.json,
+ * the "core" domain of hooks.config.json), and the signed-in member from the "identity" domain. The
+ * reads keep the key roots they had ("events", "event", "coachToday", "admin" …); a write refreshes
+ * exactly the roots it refreshed before (its `legacyInvalidates`) and the audit log, which is why
+ * those four write resources have no read. `queryKeys` are the generated read keys, so the apps'
+ * cache writes (`setQueryData(queryKeys.me, …)`) reach the read.
+ *
+ * Stays here, with its reason:
+ *   - the reads and writes of a client method that composes several endpoints (my teams, a team, the
+ *     family, the admin overview and teams, cancelling a session, saving attributes): the registry
+ *     has one endpoint per entry, so they use the runtime helpers over a spec of their own (the key
+ *     and the refresh), not a generated hook.
+ *   - `useUpsertBranch`, `useUpsertRegistrationWindow`: the input names the node it applies to
+ *     (`scopeId` / `scope`), which the tenant-and-scope rule refuses as a generated parameter until
+ *     the owner says how a target scope may be sent.
+ *   - `useAdminEligibilityPreview`: a POST that reads (a preview), so it has no registry entry.
+ *   - `useDemoAccounts`: the dev sign-in list, a test-environment call outside the contract.
+ *   - `useDevSeedSignIn`, `useMarkAnnouncementRead`: the server takes no idempotency key (each call is
+ *     its own sign-in; a read receipt is first-read-wins), so they cannot be generated writes.
+ */
+
+/** A spec for a client method that composes several endpoints: the key it is cached under. */
+const composite = (
+  resource: string,
+  key: readonly [string, string],
+  method = "GET",
+): EndpointSpec => ({
+  resource,
+  op: "get",
+  method: method === "POST" ? "POST" : "GET",
+  key,
+});
+const myTeamsSpec = composite("myTeams", ["myTeams", "myTeams"]);
+const teamSpec = composite("team", ["team", "team"]);
+const familySpec = composite("family", ["family", "family"]);
+const overviewSpec = composite("admin", ["admin", "overview"]);
+const adminTeamsSpec = composite("admin", ["admin", "teams"]);
+const eligibilitySpec = composite("admin", ["admin", "eligibilityPreview"], "POST");
+const demoAccountsSpec = composite("demoAccounts", ["demoAccounts", "demoAccounts"]);
+
 export const queryKeys = {
-  me: ["me"] as const,
-  tenant: ["tenant"] as const,
-  announcements: ["announcements"] as const,
-  demoAccounts: ["demoAccounts"] as const,
-  events: (q: EventQuery) => ["events", q] as const,
-  event: (id: string) => ["event", id] as const,
-  coachToday: ["coachToday"] as const,
-  myTeams: ["myTeams"] as const,
-  team: (id: string) => ["team", id] as const,
+  me: endpointKeys.identity.me(),
+  tenant: endpointKeys.core.tenantContext(),
+  announcements: endpointKeys.core.announcements(),
+  demoAccounts: endpointKey(demoAccountsSpec),
+  events: (q: EventQuery) => endpointKeys.core.events(q),
+  event: (id: string) => endpointKeys.core.event(id),
+  coachToday: endpointKeys.core.coachToday(),
+  myTeams: endpointKey(myTeamsSpec),
+  team: (id: string) => endpointKey(teamSpec, { id }),
   /** Generated (row 14.1): the athletes keys come from `generated/query-keys.ts`. */
   athlete: (id: string) => endpointKeys.athletes.athlete(id),
-  attendance: (eventId: string) => ["attendance", eventId] as const,
-  family: ["family"] as const,
-  invoices: (status?: InvoiceStatus) => ["invoices", status ?? "all"] as const,
-  invoice: (id: string) => ["invoice", id] as const,
-  adminOverview: ["admin", "overview"] as const,
+  attendance: (eventId: string) => endpointKeys.core.attendance(eventId),
+  family: endpointKey(familySpec),
+  invoices: (status?: InvoiceStatus) => endpointKeys.core.invoicesFor(status ? { status } : {}),
+  invoice: (id: string) => endpointKeys.core.invoice(id),
+  adminOverview: endpointKey(overviewSpec),
   adminAthletes: (q?: AdminAthleteQuery) => endpointKeys.athletes.adminAthletes(q),
-  adminTeams: ["admin", "teams"] as const,
+  adminTeams: endpointKey(adminTeamsSpec),
   adminInvoices: (status?: InvoiceStatus, payerUserId?: Id<"user">) =>
-    ["admin", "invoices", status ?? "all", payerUserId ?? "all"] as const,
+    endpointKeys.core.adminInvoicesFor(status || payerUserId ? { status, payerUserId } : {}),
   adminEvents: (q: { from: string; to: string; teamId?: string; kind?: string }) =>
-    ["admin", "events", q] as const,
-  adminStaff: ["admin", "staff"] as const,
-  adminStructure: ["admin", "structure"] as const,
-  adminSeasons: ["admin", "seasons"] as const,
-  adminSeason: (id: string) => ["admin", "season", id] as const,
+    endpointKeys.core.adminEvents(q),
+  adminStaff: endpointKeys.core.adminStaff(),
+  adminStructure: endpointKeys.core.adminStructure(),
+  adminSeasons: endpointKeys.core.adminSeasons(),
+  adminSeason: (id: string) => endpointKeys.core.adminSeason(id),
   adminRolloverPreview: (q: { fromSeasonId: string; toSeasonId: string }) =>
-    ["admin", "rollover", q] as const,
-  adminSports: ["admin", "sports"] as const,
+    endpointKeys.core.adminRolloverPreview(q),
+  adminSports: endpointKeys.core.adminSports(),
   // M2 — every athlete read sits under "admin" or "athlete" so athlete writes refresh them all.
   adminAthletePage: (q?: AdminAthleteQuery) => endpointKeys.athletes.adminAthletePage(q),
   adminAthlete: (id: string) => endpointKeys.athletes.adminAthlete(id),
-  adminAthletePages: (q?: AdminAthleteQuery) => ["admin", "athletePages", q ?? {}] as const,
+  adminAthletePages: (q?: AdminAthleteQuery) =>
+    endpointKeys.athletes.infiniteAdminAthletePage(q ?? {}),
   /** Under "admin": every athlete / guardian write that invalidates "admin" refreshes it. */
-  adminHouseholds: (q?: AdminHouseholdQuery) => ["admin", "households", q ?? {}] as const,
+  adminHouseholds: (q?: AdminHouseholdQuery) => endpointKeys.core.adminHouseholds(q ?? {}),
   athleteTimeline: (id: string) => endpointKeys.athletes.athleteTimeline(id),
   adminTransfers: (q?: { status?: string; athleteId?: string }) =>
-    ["admin", "transfers", q ?? {}] as const,
-  adminEligibilityPreview: (q: EligibilityPreviewQuery) =>
-    ["admin", "eligibilityPreview", q] as const,
+    endpointKeys.core.adminTransfers(q ?? {}),
+  adminEligibilityPreview: (q: EligibilityPreviewQuery) => endpointKey(eligibilitySpec, q),
   adminTransferPreview: (q: { enrollmentId: string; toTeamId: string; effectiveOn: string }) =>
-    ["admin", "transferPreview", q] as const,
-  adminPlans: ["admin", "plans"] as const,
+    endpointKeys.core.adminTransferPreview(q),
+  adminPlans: endpointKeys.core.adminPlans(),
 };
 
+export {
+  useAdminEvents,
+  useAdminHouseholds,
+  useAdminPlans,
+  useAdminRolloverPreview,
+  useAdminSeason,
+  useAdminSeasons,
+  useAdminSports,
+  useAdminStaff,
+  useAdminStructure,
+  useAdminTransferPreview,
+  useAdminTransfers,
+  useAnnouncements,
+  useApplyOnboardingStructureMutation as useApplyOnboardingStructure,
+  useArchiveDocumentMutation as useArchiveDocument,
+  useAddDocumentMutation as useAddDocument,
+  useAttendance,
+  useChaseRsvpsMutation as useChaseRsvps,
+  useCoachToday,
+  useCompleteTransferMutation as useCompleteTransfer,
+  useCorrectAttendanceMarkMutation as useCorrectAttendanceMark,
+  useCreateSeasonMutation as useCreateSeason,
+  useDecideTransferMutation as useDecideTransfer,
+  useDeleteDocumentMutation as useDeleteDocument,
+  useEndEnrollmentMutation as useEndEnrollment,
+  useEnrollAthleteMutation as useEnrollAthlete,
+  useEvent,
+  useEvents,
+  useImportGuardiansMutation as useImportGuardians,
+  useInvoice,
+  useLockAttendanceMutation as useLockAttendance,
+  useMarkAttendanceMutation as useMarkAttendance,
+  useReactivateGuardianLinkMutation as useReactivateGuardianLink,
+  useRejectAttendanceMutation as useRejectAttendance,
+  useRemoveGuardianLinkMutation as useRemoveGuardianLink,
+  useRequestTransferMutation as useRequestTransfer,
+  useRespondRsvpMutation as useRespondRsvp,
+  useRolloverSeasonMutation as useRolloverSeason,
+  useSaveAthleteAvatarMutation as useSaveAthleteAvatar,
+  useSaveAttendanceMutation as useSaveAttendance,
+  useSetConsentsMutation as useSetConsents,
+  useSetEnrollmentCustomAttributesMutation as useSetEnrollmentCustomAttributes,
+  useSetGuardianPreferencesMutation as useSetGuardianPreferences,
+  useSetSportEnabledMutation as useSetSportEnabled,
+  useSetSportTerminologyMutation as useSetSportTerminology,
+  useSuspendGuardianLinkMutation as useSuspendGuardianLink,
+  useTenantContext,
+  useUpdateDocumentMutation as useUpdateDocument,
+  useUpdateMembershipMutation as useUpdateMembership,
+  useUpdateSeasonStatusMutation as useUpdateSeasonStatus,
+  useUpsertAgeRuleMutation as useUpsertAgeRule,
+  useUpsertGuardianLinkMutation as useUpsertGuardianLink,
+  useVerifyDocumentMutation as useVerifyDocument,
+} from "../generated/hooks/core";
+
+/** `gcTime: 0` for a write whose answer is a bearer secret (a card sheet's client secret). */
+export const usePayInvoice = () => usePayInvoiceMutation({ gcTime: 0 });
+
 // --- reads -------------------------------------------------------------------
-export const useMe = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.me,
-    queryFn: () => api.me(),
-    enabled,
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
-};
-export const useDemoAccounts = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.demoAccounts,
-    queryFn: () => api.demoAccounts(),
-    staleTime: Infinity,
-  });
-};
+export const useDemoAccounts = () =>
+  useEndpointQuery(demoAccountsSpec, {}, (api) => api.demoAccounts(), { staleTime: Infinity });
+
 /**
  * Dev tools "Sign in now" (test environments only): signs a seed account in. The response sets
  * the session cookie, so the caller loads the app afresh on success (nothing to invalidate). No
@@ -95,28 +191,7 @@ export const useDevSeedSignIn = () => {
   const api = useApi();
   return useMutation({ mutationFn: (email: string) => api.devSeedSignIn({ email }) });
 };
-export const useTenantContext = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.tenant,
-    queryFn: () => api.tenantContext(),
-    staleTime: 10 * 60_000,
-  });
-};
-/**
- * The announcements feed. While one of them is still `sending` (the background fan-out,
- * ACA-2120) and carries progress (staff who may send), it refetches every 3 s so the progress
- * line moves; it stops on any other status (`sent`, `sent_with_failures`). Families never poll.
- */
-export const useAnnouncements = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.announcements,
-    queryFn: () => api.announcements(),
-    refetchInterval: (q) =>
-      q.state.data?.some((a) => a.status === "sending" && a.progress) ? 3_000 : false,
-  });
-};
+
 /**
  * Leaves a read receipt for an announcement the caller opened (best effort: the read rate in
  * ANALYTICS.md counts it; a failure is not worth a toast). No cache to refresh.
@@ -147,295 +222,75 @@ export function useReportAnnouncementsSeen(
     }
   }, [items, mutate]);
 }
-export const useEvents = (q: EventQuery) => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.events(q), queryFn: () => api.events(q) });
-};
-export const useEvent = (id: Id<"event">) => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.event(id), queryFn: () => api.event(id) });
-};
-export const useCoachToday = () => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.coachToday, queryFn: () => api.coachToday() });
-};
-export const useMyTeams = () => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.myTeams, queryFn: () => api.myTeams() });
-};
-export const useTeam = (id: Id<"team">) => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.team(id), queryFn: () => api.team(id) });
-};
-export const useAttendance = (eventId: Id<"event">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.attendance(eventId),
-    queryFn: () => api.attendance(eventId),
-  });
-};
-export const useFamily = () => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.family, queryFn: () => api.family() });
-};
-export const useInvoices = (status?: InvoiceStatus) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.invoices(status),
-    queryFn: () => api.invoices(status ? { status } : undefined),
-  });
-};
-export const useInvoice = (id: Id<"invoice">, enabled = true) => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.invoice(id), queryFn: () => api.invoice(id), enabled });
-};
+export const useMyTeams = () => useEndpointQuery(myTeamsSpec, {}, (api) => api.myTeams());
+export const useTeam = (id: Id<"team">) =>
+  useEndpointQuery(teamSpec, { id }, (api, p) => api.team(p.id));
+export const useFamily = () => useEndpointQuery(familySpec, {}, (api) => api.family());
+export const useInvoices = (status?: InvoiceStatus) =>
+  useInvoicesFor(status ? { status } : undefined);
 
 // --- writes ------------------------------------------------------------------
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: infer A) => unknown
   ? A
   : never;
 
-function useWrite<K extends keyof AcademorixClient>(
-  method: K,
-  roots: (input: Arg<K>) => string[],
-  /** `gcTime: 0` for a write whose answer is a bearer secret (a card sheet's client secret). */
-  opts: { gcTime?: number } = {},
-) {
-  return useIdempotentWrite(method, {
-    // Every write also records an audit event, so open History tabs refresh too.
-    roots: (input) => [...roots(input as unknown as Arg<K>), "audit"],
-    ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
-  });
-}
+/** A write over a client method that composes several endpoints: the roots it refreshes, as before. */
+const compositeWrite = (op: EndpointSpec["op"], roots: readonly string[]): EndpointSpec => ({
+  resource: roots[0] ?? "events",
+  op,
+  method: "POST",
+  // Every write also records an audit event, so open History tabs refresh too.
+  invalidates: [...roots, "audit"],
+});
 
-export const useRespondRsvp = () =>
-  useWrite("respondRsvp", () => ["events", "event", "family", "coachToday", "team", "athlete"]);
-export const useChaseRsvps = () => useWrite("chaseRsvps", () => ["event"]);
+const cancelEventSpec = compositeWrite("action", [
+  "events",
+  "event",
+  "coachToday",
+  "team",
+  "family",
+  "myTeams",
+]);
 export const useCancelEvent = () =>
-  useWrite("cancelEvent", () => ["events", "event", "coachToday", "team", "family", "myTeams"]);
-export const useSaveAttendance = () =>
-  useWrite("saveAttendance", () => [
-    "attendance",
-    "event",
-    "coachToday",
-    "team",
-    "athlete",
-    "events",
-    "registers",
-  ]);
-export const useRejectAttendance = () =>
-  useWrite("rejectAttendance", () => ["attendance", "event", "coachToday", "registers"]);
-export const useLockAttendance = () =>
-  useWrite("lockAttendance", () => ["attendance", "event", "coachToday", "registers", "events"]);
-/** Correct one mark on a submitted or confirmed register (reason required, audited). */
-export const useCorrectAttendanceMark = () =>
-  useWrite("correctAttendanceMark", () => [
-    "attendance",
-    "event",
-    "coachToday",
-    "team",
-    "athlete",
-    "events",
-    "registers",
-  ]);
-export const useMarkAttendance = () =>
-  useWrite("markAttendance", () => [
-    "attendance",
-    "event",
-    "coachToday",
-    "team",
-    "athlete",
-    "events",
-    "registers",
-  ]);
+  useEndpointMutation(cancelEventSpec, (api, input: Arg<"cancelEvent">) => api.cancelEvent(input));
+
+const updateAttributesSpec = compositeWrite("update", ["athlete", "team", "admin"]);
 export const useUpdateAttributes = () =>
-  useWrite("updateAttributes", () => ["athlete", "team", "admin"]);
-/** Same endpoint as `usePayWithSplit`: the answer may carry a card sheet's client secret (ACA-676). */
-export const usePayInvoice = () =>
-  useWrite("payInvoice", () => ["invoices", "invoice", "family"], { gcTime: 0 });
-export const useUpdateMembership = () => useWrite("updateMembership", () => ["family"]);
-
-// --- console (academy staff) --------------------------------------------------------
-export const useAdminOverview = () => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminOverview, queryFn: () => api.adminOverview() });
-};
-export const useAdminTeams = () => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminTeams, queryFn: () => api.adminTeams() });
-};
-export const useAdminInvoices = (status?: InvoiceStatus, payerUserId?: Id<"user">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.adminInvoices(status, payerUserId),
-    queryFn: () => api.adminInvoices(status || payerUserId ? { status, payerUserId } : undefined),
-  });
-};
-export const useAdminEvents = (q: {
-  from: string;
-  to: string;
-  teamId?: Id<"team">;
-  kind?: EventKind;
-}) => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminEvents(q), queryFn: () => api.adminEvents(q) });
-};
-export const useAdminStaff = () => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminStaff, queryFn: () => api.adminStaff() });
-};
-
-// --- console · structure & seasons (M1) ------------------------------------------------
-export const useAdminStructure = () => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminStructure, queryFn: () => api.adminStructure() });
-};
-export const useAdminSeasons = () => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminSeasons, queryFn: () => api.adminSeasons() });
-};
-export const useAdminSeason = (id: Id<"season"> | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.adminSeason(id ?? ""),
-    queryFn: () => api.adminSeason(id!),
-    enabled: id !== null,
-  });
-};
-/** The rollover plan; pass `null` until both seasons are chosen. */
-export const useAdminRolloverPreview = (
-  q: { fromSeasonId: Id<"season">; toSeasonId: Id<"season"> } | null,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.adminRolloverPreview(q ?? { fromSeasonId: "", toSeasonId: "" }),
-    queryFn: () => api.adminRolloverPreview(q!),
-    enabled: q !== null,
-    retry: false,
-  });
-};
-export const useAdminSports = () => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminSports, queryFn: () => api.adminSports() });
-};
+  useEndpointMutation(updateAttributesSpec, (api, input: Arg<"updateAttributes">) =>
+    api.updateAttributes(input),
+  );
 
 /** Structure writes change console reads and the tenant bootstrap (seasons, branches, overlay). */
-const STRUCTURE_ROOTS = () => ["admin", "tenant"];
-export const useCreateSeason = () => useWrite("createSeason", STRUCTURE_ROOTS);
-export const useUpdateSeasonStatus = () => useWrite("updateSeasonStatus", STRUCTURE_ROOTS);
+const structureSpec = compositeWrite("update", ["admin", "tenant"]);
+export const useUpsertBranch = () =>
+  useEndpointMutation(structureSpec, (api, input: Arg<"upsertBranch">) => api.upsertBranch(input));
 export const useUpsertRegistrationWindow = () =>
-  useWrite("upsertRegistrationWindow", STRUCTURE_ROOTS);
-export const useUpsertAgeRule = () => useWrite("upsertAgeRule", STRUCTURE_ROOTS);
-export const useRolloverSeason = () => useWrite("rolloverSeason", STRUCTURE_ROOTS);
-export const useSetSportEnabled = () => useWrite("setSportEnabled", STRUCTURE_ROOTS);
-/** Relabels reach every screen that reads terminology, so events refresh too. */
-export const useSetSportTerminology = () =>
-  useWrite("setSportTerminology", () => ["admin", "tenant", "events", "event"]);
-export const useUpsertBranch = () => useWrite("upsertBranch", STRUCTURE_ROOTS);
-/** One call for the onboarding Structure step; teams and the structure refresh once, at the end. */
-export const useApplyOnboardingStructure = () =>
-  useWrite("applyOnboardingStructure", () => ["admin", "myTeams", "team"]);
+  useEndpointMutation(structureSpec, (api, input: Arg<"upsertRegistrationWindow">) =>
+    api.upsertRegistrationWindow(input),
+  );
+
+// --- console (academy staff) --------------------------------------------------------
+export const useAdminOverview = () =>
+  useEndpointQuery(overviewSpec, {}, (api) => api.adminOverview());
+export const useAdminTeams = () => useEndpointQuery(adminTeamsSpec, {}, (api) => api.adminTeams());
+export const useAdminInvoices = (status?: InvoiceStatus, payerUserId?: Id<"user">) =>
+  useAdminInvoicesFor(status || payerUserId ? { status, payerUserId } : undefined);
 
 // --- athletes (M2) ---------------------------------------------------------------------
 // The athletes hooks are generated from the endpoint registry (row 14.1) and re-exported under
 // the names they always had; guardians, documents, enrollments and transfers follow (row 14.4).
 export * from "./athletes";
 /** Endless-scroll form of the athlete list: `fetchNextPage` follows the server's `nextCursor`. */
-export const useAdminAthleteInfinite = (q?: Omit<AdminAthleteQuery, "cursor">) => {
-  const api = useApi();
-  return useInfiniteQuery({
-    queryKey: queryKeys.adminAthletePages(q),
-    queryFn: ({ pageParam }) => api.adminAthletePage({ ...q, cursor: pageParam }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-  });
-};
-/** Families: households with guardians, children, payers, balance, contact and consents. */
-export const useAdminHouseholds = (q?: AdminHouseholdQuery) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.adminHouseholds(q),
-    queryFn: () => api.adminHouseholds(q),
-    placeholderData: keepPreviousData,
-  });
-};
-export const useAdminTransfers = (q?: Parameters<AcademorixClient["adminTransfers"]>[0]) => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminTransfers(q), queryFn: () => api.adminTransfers(q) });
-};
-/** Create-flow eligibility check; pass `null` until a team (and a date of birth or athlete) is chosen. */
-export const useAdminEligibilityPreview = (q: EligibilityPreviewQuery | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.adminEligibilityPreview(q ?? { teamId: "tea_" as Id<"team"> }),
-    queryFn: () => api.adminEligibilityPreview(q!),
-    enabled: q !== null,
-    retry: false,
-  });
-};
-export const useAdminTransferPreview = (
-  q: Parameters<AcademorixClient["adminTransferPreview"]>[0] | null,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.adminTransferPreview(
-      q ?? { enrollmentId: "", toTeamId: "", effectiveOn: "" },
-    ),
-    queryFn: () => api.adminTransferPreview(q!),
-    enabled: q !== null,
-    retry: false,
-  });
-};
-export const useAdminPlans = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.adminPlans,
-    queryFn: () => api.adminPlans(),
-    staleTime: 5 * 60_000,
-  });
-};
+export const useAdminAthleteInfinite = useInfiniteAdminAthletePage;
 
-/** Athlete writes refresh console reads, athlete profiles/timelines and the family overview. */
-const ATHLETE_ROOTS = () => ["admin", "athlete", "family"];
-/** …and rosters, when placements change. */
-const PLACEMENT_ROOTS = () => [
-  "admin",
-  "athlete",
-  "family",
-  "team",
-  "myTeams",
-  "coachToday",
-  "events",
-];
-/**
- * An athlete's character avatar (guardians and the athlete themself). Refreshes every read that
- * draws the athlete: rosters, family views, profiles, console lists, message threads.
- */
-export const useSaveAthleteAvatar = () =>
-  useWrite("saveAthleteAvatar", () => [...PLACEMENT_ROOTS(), "messages"]);
-/** Guardian CSV import (row 12.28): dry run + commit; a commit links guardians to athletes. */
-export const useImportGuardians = () =>
-  useWrite("importGuardians", () => [...ATHLETE_ROOTS(), "notifications"]);
-export const useUpsertGuardianLink = () => useWrite("upsertGuardianLink", ATHLETE_ROOTS);
-export const useSuspendGuardianLink = () => useWrite("suspendGuardianLink", ATHLETE_ROOTS);
-export const useReactivateGuardianLink = () => useWrite("reactivateGuardianLink", ATHLETE_ROOTS);
-export const useRemoveGuardianLink = () => useWrite("removeGuardianLink", ATHLETE_ROOTS);
-// The card portrait falls back to the silhouette when photo consent is withdrawn.
-export const useSetConsents = () =>
-  useWrite("setConsents", () => [...ATHLETE_ROOTS(), "playerCard"]);
-export const useSetGuardianPreferences = () => useWrite("setGuardianPreferences", ATHLETE_ROOTS);
-export const useAddDocument = () => useWrite("addDocument", ATHLETE_ROOTS);
-export const useUpdateDocument = () => useWrite("updateDocument", ATHLETE_ROOTS);
-export const useVerifyDocument = () => useWrite("verifyDocument", ATHLETE_ROOTS);
-export const useArchiveDocument = () => useWrite("archiveDocument", ATHLETE_ROOTS);
-export const useDeleteDocument = () => useWrite("deleteDocument", ATHLETE_ROOTS);
-export const useEnrollAthlete = () => useWrite("enrollAthlete", PLACEMENT_ROOTS);
-export const useSetEnrollmentCustomAttributes = () =>
-  useWrite("setEnrollmentCustomAttributes", ATHLETE_ROOTS);
-export const useEndEnrollment = () => useWrite("endEnrollment", PLACEMENT_ROOTS);
-export const useRequestTransfer = () => useWrite("requestTransfer", ATHLETE_ROOTS);
-export const useDecideTransfer = () => useWrite("decideTransfer", ATHLETE_ROOTS);
-export const useCompleteTransfer = () => useWrite("completeTransfer", PLACEMENT_ROOTS);
+/** Create-flow eligibility check; pass `null` until a team (and a date of birth or athlete) is chosen. */
+export const useAdminEligibilityPreview = (q: EligibilityPreviewQuery | null) =>
+  useEndpointQuery(
+    eligibilitySpec,
+    q ?? {},
+    (api) => (q ? api.adminEligibilityPreview(q) : Promise.reject(new Error("nothing to preview"))),
+    { enabled: q !== null, retry: false },
+  );
 
 // --- notification center ---------------------------------------------------------------
 export * from "./notifications";

@@ -1712,6 +1712,592 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  core: {
+    /** `GET /attendance/:eventId` (attendance.attendance) */
+    attendance: {
+      resource: "events",
+      op: "get",
+      method: "GET",
+      params: ["eventId"],
+      key: ["attendance", "attendance"],
+    },
+    /** `POST /attendance/:eventId/marks/:athleteId/correct` (attendance.correctMark) */
+    correctAttendanceMark: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "POST",
+      params: ["eventId", "athleteId", "minutesLate", "reason", "status"],
+      invalidates: [
+        "sessionWrites",
+        "attendance",
+        "event",
+        "coachToday",
+        "team",
+        "athlete",
+        "events",
+        "registers",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /attendance/:eventId/lock` (attendance.lockAttendance) */
+    lockAttendance: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "PUT",
+      params: ["eventId"],
+      invalidates: [
+        "sessionWrites",
+        "attendance",
+        "event",
+        "coachToday",
+        "registers",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /attendance/:eventId/marks` (attendance.markAthlete) */
+    markAttendance: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "POST",
+      params: [
+        "eventId",
+        "athleteId",
+        "method",
+        "minutesLate",
+        "note",
+        "observedAt",
+        "recordedAt",
+        "sentAt",
+        "status",
+      ],
+      invalidates: [
+        "sessionWrites",
+        "attendance",
+        "event",
+        "coachToday",
+        "team",
+        "athlete",
+        "events",
+        "registers",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /attendance/:eventId/reject` (attendance.rejectAttendance) */
+    rejectAttendance: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "PUT",
+      params: ["eventId", "reason"],
+      invalidates: ["sessionWrites", "attendance", "event", "coachToday", "registers", "audit"],
+      idempotent: true,
+    },
+    /** `POST /attendance/:eventId` (attendance.saveAttendance) */
+    saveAttendance: {
+      resource: "sessionWrites",
+      op: "create",
+      method: "POST",
+      params: ["eventId", "marks", "submit", "version"],
+      invalidates: [
+        "sessionWrites",
+        "attendance",
+        "event",
+        "coachToday",
+        "team",
+        "athlete",
+        "events",
+        "registers",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /commerce/admin/invoices` (commerce.adminInvoices) */
+    adminInvoicesFor: {
+      resource: "invoices",
+      op: "list",
+      method: "GET",
+      params: ["payerUserId", "status"],
+      key: ["admin", "invoices"],
+    },
+    /** `GET /commerce/family/invoices/:id` (commerce.familyInvoice) */
+    invoice: {
+      resource: "invoices",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["invoice", "invoice"],
+    },
+    /** `GET /commerce/family/invoices` (commerce.familyInvoices) */
+    invoicesFor: {
+      resource: "invoices",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["invoices", "family"],
+    },
+    /** `GET /commerce/plans` (commerce.membershipPlans) */
+    adminPlans: {
+      resource: "planCatalogue",
+      op: "list",
+      method: "GET",
+      key: ["admin", "plans"],
+    },
+    /** `POST /commerce/pay` (commerce.payWithSplit) */
+    payInvoice: {
+      resource: "paymentWrites",
+      op: "action",
+      method: "POST",
+      params: ["invoiceId", "orderId", "paymentMethodId", "walletMinor"],
+      invalidates: ["paymentWrites", "invoices", "invoice", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /commerce/memberships/:id/action` (commerce.payerUpdateMembership) */
+    updateMembership: {
+      resource: "paymentWrites",
+      op: "action",
+      method: "PUT",
+      params: ["id", "action"],
+      invalidates: ["paymentWrites", "family", "audit"],
+      idempotent: true,
+    },
+    /** `GET /notifications/announcements` (notifications.announcements) */
+    announcements: {
+      resource: "announcements",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /people/athletes/:athleteId/documents` (people.addDocument) */
+    addDocument: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "POST",
+      params: ["athleteId", "expiresOn", "issuedOn", "label", "number", "type"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/documents/:documentId/archive` (people.archiveDocument) */
+    archiveDocument: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["documentId", "archived"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/transfers/:transferId/complete` (people.completeTransfer) */
+    completeTransfer: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["transferId"],
+      invalidates: [
+        "athleteWrites",
+        "admin",
+        "athlete",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /people/transfers/:transferId/decision` (people.decideTransfer) */
+    decideTransfer: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["transferId", "decision", "note"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /people/documents/:documentId` (people.deleteDocument) */
+    deleteDocument: {
+      resource: "athleteWrites",
+      op: "delete",
+      method: "DELETE",
+      params: ["documentId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/enrollments/:enrollmentId/end` (people.endEnrollment) */
+    endEnrollment: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["enrollmentId", "endedOn", "reason"],
+      invalidates: [
+        "athleteWrites",
+        "admin",
+        "athlete",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /people/enrollments` (people.enrollAthlete) */
+    enrollAthlete: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "POST",
+      params: [
+        "ageOverride",
+        "athleteId",
+        "customAttributes",
+        "jerseyNumber",
+        "squadRole",
+        "startedOn",
+        "teamId",
+      ],
+      invalidates: [
+        "athleteWrites",
+        "admin",
+        "athlete",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /people/households` (people.households) */
+    adminHouseholds: {
+      resource: "athleteAdmin",
+      op: "list",
+      method: "GET",
+      params: ["branchScopeId", "cursor", "limit", "missingConsents", "owing", "q"],
+      paginated: "cursor",
+      key: ["admin", "households"],
+    },
+    /** `POST /people/guardians/import` (people.importGuardians) */
+    importGuardians: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "POST",
+      params: ["csv", "dryRun", "holdInvites"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "notifications", "audit"],
+      idempotent: true,
+    },
+    /** `GET /people/transfers` (people.listTransfers) */
+    adminTransfers: {
+      resource: "athleteAdmin",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "status"],
+      key: ["admin", "transfers"],
+    },
+    /** `PUT /people/athletes/:athleteId/guardians/:userId/reactivate` (people.reactivateGuardianLink) */
+    reactivateGuardianLink: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["athleteId", "userId", "reason"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /people/athletes/:athleteId/guardians/:userId` (people.removeGuardianLink) */
+    removeGuardianLink: {
+      resource: "athleteWrites",
+      op: "delete",
+      method: "DELETE",
+      params: ["athleteId", "userId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `POST /people/transfers` (people.requestTransfer) */
+    requestTransfer: {
+      resource: "athleteWrites",
+      op: "create",
+      method: "POST",
+      params: ["carryOver", "effectiveOn", "enrollmentId", "reason", "toTeamId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PATCH /people/athletes/:id/avatar` (people.saveAthleteAvatar) */
+    saveAthleteAvatar: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PATCH",
+      params: ["id", "avatar"],
+      invalidates: [
+        "athleteWrites",
+        "admin",
+        "athlete",
+        "family",
+        "team",
+        "myTeams",
+        "coachToday",
+        "events",
+        "messages",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /people/athletes/:athleteId/consents` (people.setConsents) */
+    setConsents: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["athleteId", "consents", "guardianUserId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "playerCard", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/enrollments/:enrollmentId/custom-attributes` (people.setEnrollmentCustomAttributes) */
+    setEnrollmentCustomAttributes: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["enrollmentId", "values"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/athletes/:athleteId/preferences` (people.setGuardianPreferences) */
+    setGuardianPreferences: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["athleteId", "communication", "guardianUserId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/athletes/:athleteId/guardians/:userId/suspend` (people.suspendGuardianLink) */
+    suspendGuardianLink: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["athleteId", "userId", "reason"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `GET /people/transfer-preview` (people.transferPreview) */
+    adminTransferPreview: {
+      resource: "athleteAdmin",
+      op: "list",
+      method: "GET",
+      params: ["effectiveOn", "enrollmentId", "toTeamId"],
+      key: ["admin", "transferPreview"],
+    },
+    /** `PATCH /people/documents/:documentId` (people.updateDocument) */
+    updateDocument: {
+      resource: "athleteWrites",
+      op: "update",
+      method: "PATCH",
+      params: ["documentId", "expiresOn", "issuedOn", "label", "number", "type"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/athletes/:athleteId/guardians` (people.upsertGuardianLink) */
+    upsertGuardianLink: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: [
+        "athleteId",
+        "canPickUp",
+        "communication",
+        "consents",
+        "custodyNote",
+        "guardian",
+        "isPrimary",
+        "order",
+        "relationship",
+      ],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /people/documents/:documentId/verify` (people.verifyDocument) */
+    verifyDocument: {
+      resource: "athleteWrites",
+      op: "action",
+      method: "PUT",
+      params: ["documentId"],
+      invalidates: ["athleteWrites", "admin", "athlete", "family", "audit"],
+      idempotent: true,
+    },
+    /** `POST /events/:id/chase` (scheduling.chaseRsvps) */
+    chaseRsvps: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["sessionWrites", "event", "audit"],
+      idempotent: true,
+    },
+    /** `GET /events/:id` (scheduling.event) */
+    event: {
+      resource: "events",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["event", "event"],
+    },
+    /** `GET /events` (scheduling.events) */
+    events: {
+      resource: "events",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "from", "kind", "teamId", "to", "view"],
+      key: ["events", "events"],
+    },
+    /** `GET /events` (scheduling.events) */
+    coachToday: {
+      resource: "events",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "from", "kind", "teamId", "to", "view"],
+      key: ["coachToday", "coachToday"],
+    },
+    /** `GET /events` (scheduling.events) */
+    adminEvents: {
+      resource: "events",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "from", "kind", "teamId", "to", "view"],
+      key: ["admin", "events"],
+    },
+    /** `POST /events/:id/rsvp` (scheduling.respondRsvp) */
+    respondRsvp: {
+      resource: "sessionWrites",
+      op: "action",
+      method: "POST",
+      params: ["id", "athleteId", "expectedVersion", "note", "status"],
+      invalidates: [
+        "sessionWrites",
+        "events",
+        "event",
+        "family",
+        "coachToday",
+        "team",
+        "athlete",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /tenancy/rollover/preview` (tenancy.adminRolloverPreview) */
+    adminRolloverPreview: {
+      resource: "structure",
+      op: "list",
+      method: "GET",
+      params: ["fromSeasonId", "toSeasonId"],
+      key: ["admin", "rollover"],
+    },
+    /** `GET /tenancy/seasons/:id` (tenancy.adminSeason) */
+    adminSeason: {
+      resource: "seasons",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["admin", "season"],
+    },
+    /** `GET /tenancy/seasons` (tenancy.adminSeasons) */
+    adminSeasons: {
+      resource: "seasons",
+      op: "list",
+      method: "GET",
+      key: ["admin", "seasons"],
+    },
+    /** `GET /tenancy/sports` (tenancy.adminSports) */
+    adminSports: {
+      resource: "sports",
+      op: "list",
+      method: "GET",
+      key: ["admin", "sports"],
+    },
+    /** `GET /tenancy/staff` (tenancy.adminStaff) */
+    adminStaff: {
+      resource: "staff",
+      op: "list",
+      method: "GET",
+      key: ["admin", "staff"],
+    },
+    /** `GET /tenancy/structure` (tenancy.adminStructure) */
+    adminStructure: {
+      resource: "structure",
+      op: "list",
+      method: "GET",
+      key: ["admin", "structure"],
+    },
+    /** `POST /tenancy/onboarding/structure` (tenancy.applyOnboardingStructure) */
+    applyOnboardingStructure: {
+      resource: "structureWrites",
+      op: "action",
+      method: "POST",
+      params: ["branches", "organizationScopeId", "regionId", "season", "sports", "teams"],
+      invalidates: ["structureWrites", "admin", "myTeams", "team", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/seasons` (tenancy.createSeason) */
+    createSeason: {
+      resource: "seasons",
+      op: "create",
+      method: "POST",
+      params: ["ageCutoff", "endsOn", "name", "organizationScopeId", "startsOn"],
+      invalidates: ["seasons", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/rollover` (tenancy.rolloverSeason) */
+    rolloverSeason: {
+      resource: "structureWrites",
+      op: "action",
+      method: "POST",
+      params: ["fromSeasonId", "teamIds", "toSeasonId"],
+      invalidates: ["structureWrites", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/sports/:sportKey/enabled` (tenancy.setSportEnabled) */
+    setSportEnabled: {
+      resource: "structureWrites",
+      op: "action",
+      method: "PUT",
+      params: ["sportKey", "enabled"],
+      invalidates: ["structureWrites", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /tenancy/sports/:sportKey/terminology` (tenancy.setSportTerminology) */
+    setSportTerminology: {
+      resource: "structureWrites",
+      op: "action",
+      method: "PUT",
+      params: ["sportKey", "terminology"],
+      invalidates: ["structureWrites", "admin", "tenant", "events", "event", "audit"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/tenant-context` (tenancy.tenantContext) */
+    tenantContext: {
+      resource: "tenantContext",
+      op: "list",
+      method: "GET",
+      key: ["tenant", "tenant"],
+    },
+    /** `PUT /tenancy/seasons/:seasonId/status` (tenancy.updateSeasonStatus) */
+    updateSeasonStatus: {
+      resource: "seasons",
+      op: "action",
+      method: "PUT",
+      params: ["seasonId", "status"],
+      invalidates: ["seasons", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/seasons/:seasonId/age-rules` (tenancy.upsertAgeRule) */
+    upsertAgeRule: {
+      resource: "structureWrites",
+      op: "action",
+      method: "POST",
+      params: ["seasonId", "ageGroup", "cutoff", "maxAge", "minAge", "ruleId"],
+      invalidates: ["structureWrites", "admin", "tenant", "audit"],
+      idempotent: true,
+    },
+  },
   customAttributes: {
     /** `PUT /structure/custom-attributes/:id/archive` (structure.archiveCustomAttribute) */
     archiveCustomAttribute: {
@@ -3779,6 +4365,12 @@ export const endpointSpecs = {
     dataExportStatus: {
       resource: "dataExport",
       op: "get",
+      method: "GET",
+    },
+    /** `GET /identity/me` (identity.me) */
+    me: {
+      resource: "me",
+      op: "list",
       method: "GET",
     },
     /** `POST /identity/me/step-up/passkey/verify` (identity.passkeyStepUpVerify) */
@@ -9685,6 +10277,29 @@ export const endpointKeys = {
     ladder: (id: unknown) => endpointKey(endpointSpecs.competition.ladder, { id }),
     ladders: (params: object = {}) => endpointKey(endpointSpecs.competition.ladders, params),
   },
+  core: {
+    attendance: (eventId: unknown) => endpointKey(endpointSpecs.core.attendance, { eventId }),
+    adminInvoicesFor: (params: object = {}) => endpointKey(endpointSpecs.core.adminInvoicesFor, params),
+    invoice: (id: unknown) => endpointKey(endpointSpecs.core.invoice, { id }),
+    invoicesFor: (params: object = {}) => endpointKey(endpointSpecs.core.invoicesFor, params),
+    adminPlans: () => endpointKey(endpointSpecs.core.adminPlans),
+    announcements: () => endpointKey(endpointSpecs.core.announcements),
+    adminHouseholds: (params: object = {}) => endpointKey(endpointSpecs.core.adminHouseholds, params),
+    infiniteAdminHouseholds: (params: object = {}) => infiniteKey(endpointSpecs.core.adminHouseholds, params),
+    adminTransfers: (params: object = {}) => endpointKey(endpointSpecs.core.adminTransfers, params),
+    adminTransferPreview: (params: object = {}) => endpointKey(endpointSpecs.core.adminTransferPreview, params),
+    event: (id: unknown) => endpointKey(endpointSpecs.core.event, { id }),
+    events: (params: object = {}) => endpointKey(endpointSpecs.core.events, params),
+    coachToday: () => endpointKey(endpointSpecs.core.coachToday),
+    adminEvents: (params: object = {}) => endpointKey(endpointSpecs.core.adminEvents, params),
+    adminRolloverPreview: (params: object = {}) => endpointKey(endpointSpecs.core.adminRolloverPreview, params),
+    adminSeason: (id: unknown) => endpointKey(endpointSpecs.core.adminSeason, { id }),
+    adminSeasons: () => endpointKey(endpointSpecs.core.adminSeasons),
+    adminSports: () => endpointKey(endpointSpecs.core.adminSports),
+    adminStaff: () => endpointKey(endpointSpecs.core.adminStaff),
+    adminStructure: () => endpointKey(endpointSpecs.core.adminStructure),
+    tenantContext: () => endpointKey(endpointSpecs.core.tenantContext),
+  },
   customAttributes: {
     customAttributes: (params: object = {}) => endpointKey(endpointSpecs.customAttributes.customAttributes, params),
   },
@@ -9800,6 +10415,7 @@ export const endpointKeys = {
   },
   identity: {
     dataExportStatus: () => endpointKey(endpointSpecs.identity.dataExportStatus),
+    me: () => endpointKey(endpointSpecs.identity.me),
   },
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
@@ -10210,7 +10826,9 @@ export const resourceRoots = {
   aiOperator: ["aiOperator"],
   aiPermissions: ["aiPermissions"],
   aiSidekick: ["aiSidekick"],
+  announcements: ["announcements"],
   assistant: ["assistant"],
+  athleteAdmin: ["admin"],
   athletes: ["admin", "athlete"],
   audit: ["audit"],
   businessEntities: ["admin"],
@@ -10224,6 +10842,7 @@ export const resourceRoots = {
   development: ["athlete", "development"],
   documents: ["documents"],
   enrollment: ["enrollment"],
+  events: ["admin", "attendance", "coachToday", "event", "events"],
   facilities: ["facilities"],
   "family-invites": ["family-invites"],
   finance: ["finance"],
@@ -10237,10 +10856,12 @@ export const resourceRoots = {
   hireQuotes: ["hireQuotes"],
   hireTerms: ["hireTerms"],
   invites: ["invites"],
+  invoices: ["admin", "invoice", "invoices"],
   marketing: ["marketing"],
   matchLive: ["matchLive"],
   matchLog: ["matchLog"],
   matchReports: ["matchReports"],
+  me: ["me"],
   medical: ["medical"],
   memberships: ["memberships"],
   messages: ["messages"],
@@ -10258,6 +10879,7 @@ export const resourceRoots = {
   orgSiteHub: ["tenancy"],
   organizations: ["organizations"],
   personLinks: ["personLinks"],
+  planCatalogue: ["admin"],
   playerCard: ["playerCard"],
   privateSessions: ["privateSessions"],
   readiness: ["readiness"],
@@ -10270,18 +10892,23 @@ export const resourceRoots = {
   schedule: ["schedule"],
   scopeSettings: ["admin"],
   search: ["search"],
+  seasons: ["admin"],
   security: ["security"],
   "session-lock": ["session-lock"],
   "settings-fw": ["settings-fw"],
   shares: ["shares"],
   signup: ["signup"],
   skills: ["skills"],
+  sports: ["admin"],
+  staff: ["admin"],
   staffAdmin: ["admin", "invite"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
+  structure: ["admin"],
   studio: ["studio"],
   support: ["support"],
   tenancy: ["tenancy"],
+  tenantContext: ["tenant"],
   theming: ["theming"],
   "trial-video": ["trial-video"],
   trials: ["trials"],

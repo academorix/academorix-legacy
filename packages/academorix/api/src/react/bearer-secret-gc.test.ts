@@ -33,8 +33,8 @@ describe("bearer-secret writes use gcTime 0 (ACA-748)", () => {
     const index = read("index.tsx");
     const hook = index.slice(index.indexOf("export const usePayInvoice"));
     expect(hook.slice(0, 200)).toContain("{ gcTime: 0 }");
-    const write = index.slice(index.indexOf("function useWrite"));
-    expect(write.slice(0, 600)).toContain("gcTime: opts.gcTime");
+    // The generated write helper passes the option to the mutation.
+    expect(read("endpoint-hooks.ts")).toContain("...(gcTime !== undefined ? { gcTime } : {})");
   });
 
   it.each(["useStartConnectOnboarding", "useStartConnectOAuth"])(

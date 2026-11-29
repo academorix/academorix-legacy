@@ -13,6 +13,7 @@ export * from "./coach-notes";
 export * from "./commerce";
 export * from "./community";
 export * from "./competition";
+export * from "./core";
 export * from "./custom-attributes";
 export * from "./development";
 export * from "./documents";

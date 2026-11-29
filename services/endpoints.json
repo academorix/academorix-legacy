@@ -8425,5 +8425,386 @@
     "resource": "aiGuides",
     "invalidates": ["aiGuides"],
     "idempotent": true
+  },
+  "scheduling.events": {
+    "expose": true,
+    "auth": true,
+    "path": "/events",
+    "resource": "events",
+    "method": "GET"
+  },
+  "scheduling.event": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/events/:id",
+    "resource": "events"
+  },
+  "attendance.attendance": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/attendance/:eventId",
+    "resource": "events"
+  },
+  "tenancy.tenantContext": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/tenant-context",
+    "resource": "tenantContext"
+  },
+  "commerce.familyInvoices": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/family/invoices",
+    "resource": "invoices"
+  },
+  "tenancy.adminStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/structure",
+    "resource": "structure"
+  },
+  "tenancy.adminRolloverPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/rollover/preview",
+    "resource": "structure"
+  },
+  "people.households": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/households",
+    "resource": "athleteAdmin"
+  },
+  "people.listTransfers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/transfers",
+    "resource": "athleteAdmin"
+  },
+  "people.transferPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/transfer-preview",
+    "resource": "athleteAdmin"
+  },
+  "commerce.membershipPlans": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/plans",
+    "resource": "planCatalogue"
+  },
+  "scheduling.respondRsvp": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/events/:id/rsvp",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "scheduling.chaseRsvps": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/events/:id/chase",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.saveAttendance": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/attendance/:eventId",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.rejectAttendance": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/attendance/:eventId/reject",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.lockAttendance": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/attendance/:eventId/lock",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.correctMark": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/attendance/:eventId/marks/:athleteId/correct",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "attendance.markAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/attendance/:eventId/marks",
+    "resource": "sessionWrites",
+    "invalidates": ["sessionWrites"],
+    "idempotent": true
+  },
+  "commerce.payWithSplit": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/commerce/pay",
+    "resource": "paymentWrites",
+    "invalidates": ["paymentWrites"],
+    "idempotent": true
+  },
+  "commerce.payerUpdateMembership": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/commerce/memberships/:id/action",
+    "resource": "paymentWrites",
+    "invalidates": ["paymentWrites"],
+    "idempotent": true
+  },
+  "tenancy.upsertAgeRule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/seasons/:seasonId/age-rules",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "tenancy.rolloverSeason": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/rollover",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "tenancy.setSportEnabled": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/sports/:sportKey/enabled",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "tenancy.setSportTerminology": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/tenancy/sports/:sportKey/terminology",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "tenancy.applyOnboardingStructure": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/onboarding/structure",
+    "resource": "structureWrites",
+    "invalidates": ["structureWrites"],
+    "idempotent": true
+  },
+  "people.saveAthleteAvatar": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/people/athletes/:id/avatar",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.importGuardians": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/guardians/import",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.upsertGuardianLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/guardians",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.suspendGuardianLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/guardians/:userId/suspend",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.reactivateGuardianLink": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/guardians/:userId/reactivate",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.removeGuardianLink": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/people/athletes/:athleteId/guardians/:userId",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.setConsents": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/consents",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.setGuardianPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/athletes/:athleteId/preferences",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.addDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/athletes/:athleteId/documents",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.updateDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/people/documents/:documentId",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.verifyDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/documents/:documentId/verify",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.archiveDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/documents/:documentId/archive",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.deleteDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/people/documents/:documentId",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.enrollAthlete": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/enrollments",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.setEnrollmentCustomAttributes": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/enrollments/:enrollmentId/custom-attributes",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.endEnrollment": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/enrollments/:enrollmentId/end",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.requestTransfer": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/people/transfers",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.decideTransfer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/transfers/:transferId/decision",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "people.completeTransfer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/people/transfers/:transferId/complete",
+    "resource": "athleteWrites",
+    "invalidates": ["athleteWrites"],
+    "idempotent": true
+  },
+  "identity.me": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/identity/me",
+    "resource": "me"
   }
 }

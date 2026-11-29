@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 990,
+  "withResource": 1035,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -6398,7 +6398,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "events",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -6544,8 +6544,10 @@
    "audit": [
     "attendance_register.mark_corrected"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "sessionWrites",
+   "invalidates": [
+    "sessionWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -6883,8 +6885,10 @@
     "attendance_register.locked",
     "attendance_register.submitted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "sessionWrites",
+   "invalidates": [
+    "sessionWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -6934,8 +6938,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "sessionWrites",
+   "invalidates": [
+    "sessionWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -7302,8 +7308,10 @@
    "audit": [
     "attendance_register.rejected"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "sessionWrites",
+   "invalidates": [
+    "sessionWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -7545,8 +7553,10 @@
     "attendance_register.saved",
     "attendance_register.submitted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "sessionWrites",
+   "invalidates": [
+    "sessionWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -12518,7 +12528,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "invoices",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -13887,7 +13897,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "planCatalogue",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -14635,8 +14645,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "paymentWrites",
+   "invalidates": [
+    "paymentWrites"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -14721,8 +14733,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "paymentWrites",
+   "invalidates": [
+    "paymentWrites"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -42420,7 +42434,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "me",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -63131,8 +63145,10 @@
    "audit": [
     "document.added"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -63375,8 +63391,10 @@
     "document.archived",
     "document.restored"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -64024,8 +64042,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -64513,8 +64533,10 @@
    "audit": [
     "transfer.decided"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -64657,8 +64679,10 @@
    "audit": [
     "document.deleted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -64795,8 +64819,10 @@
    "audit": [
     "enrollment.ended"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -64843,8 +64869,10 @@
    "audit": [
     "enrollment.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -65441,7 +65469,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "athleteAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -65545,8 +65573,10 @@
    "audit": [
     "guardian_link.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -65921,7 +65951,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "athleteAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -66614,8 +66644,10 @@
     "guardian_link.reactivated",
     "guardian_link.suspended"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -67146,8 +67178,10 @@
    "audit": [
     "guardian_link.removed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -67244,8 +67278,10 @@
    "audit": [
     "transfer.requested"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -67586,8 +67622,10 @@
    "audit": [
     "athlete.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -67914,8 +67952,10 @@
    "audit": [
     "consent.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -67961,8 +68001,10 @@
    "audit": [
     "enrollment.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -68008,8 +68050,10 @@
    "audit": [
     "guardian_link.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -68192,8 +68236,10 @@
     "guardian_link.reactivated",
     "guardian_link.suspended"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -68544,7 +68590,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "athleteAdmin",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -68916,8 +68962,10 @@
    "audit": [
     "document.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -69069,8 +69117,10 @@
    "audit": [
     "guardian_link.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -69116,8 +69166,10 @@
    "audit": [
     "document.verified"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "athleteWrites",
+   "invalidates": [
+    "athleteWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -76570,8 +76622,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "sessionWrites",
+   "invalidates": [
+    "sessionWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -76817,7 +76871,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "events",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -76862,7 +76916,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "events",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -77881,8 +77935,10 @@
    "audit": [
     "rsvp.answered"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "sessionWrites",
+   "invalidates": [
+    "sessionWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -89617,7 +89673,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "structure",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -89850,7 +89906,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "structure",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -90082,8 +90138,10 @@
     "team.created",
     "team.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "structureWrites",
+   "invalidates": [
+    "structureWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -96997,8 +97055,10 @@
    "audit": [
     "season.rolled_over"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "structureWrites",
+   "invalidates": [
+    "structureWrites"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -98705,8 +98765,10 @@
    "audit": [
     "sport.toggled"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "structureWrites",
+   "invalidates": [
+    "structureWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -98752,8 +98814,10 @@
    "audit": [
     "sport.terminology_changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "structureWrites",
+   "invalidates": [
+    "structureWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -100718,7 +100782,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "tenantContext",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -101227,8 +101291,10 @@
    "audit": [
     "age_rule.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "structureWrites",
+   "invalidates": [
+    "structureWrites"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,

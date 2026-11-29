@@ -266,6 +266,7 @@ const directory: PageDoc = {
       searchLabel: "Search integrations",
       allCategories: "All categories",
       categoryLabel: "Category",
+      categoryTrigger: "Show categories",
       statusLabel: "Status",
       allStatus: "All {count}",
       liveStatus: "Live {count}",

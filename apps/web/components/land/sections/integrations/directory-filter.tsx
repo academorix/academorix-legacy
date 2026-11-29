@@ -97,6 +97,7 @@ export function DirectoryFilter({
             { id: "all", label: section.allCategories },
             ...INTEGRATION_CATEGORIES.map((c) => ({ id: c, label: categoryName(words, c) })),
           ]}
+          triggerLabel={section.categoryTrigger}
           value={category}
         />
         <Segment

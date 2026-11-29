@@ -123,6 +123,11 @@ export const integrationsDirectory = defineSection(
     str("searchLabel", { required: true }),
     str("allCategories", { required: true }),
     str("categoryLabel", { required: true }),
+    str("categoryTrigger", {
+      required: true,
+      description:
+        '"Show categories": the name and tooltip of the icon-only button that opens the category list.',
+    }),
     str("statusLabel", { required: true }),
     str("allStatus", { required: true, description: "{count}" }),
     str("liveStatus", { required: true, description: "{count}" }),

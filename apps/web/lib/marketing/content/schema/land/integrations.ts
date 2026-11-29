@@ -87,6 +87,8 @@ export interface IntegrationsDirectorySection extends SectionBase {
   /** "All categories". */
   allCategories: string;
   categoryLabel: string;
+  /** Accessible name and tooltip of the category picker's icon-only open button: "Show categories". */
+  categoryTrigger: string;
   statusLabel: string;
   /** "All {count}", "Live {count}", "Coming {count}". */
   allStatus: string;

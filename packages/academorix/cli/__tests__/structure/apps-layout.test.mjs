@@ -12,8 +12,10 @@ import { after, test } from "node:test";
 import {
   applyApp,
   cssRefs,
+  escapedSpecPairs,
   pendingFixups,
   pendingMoves,
+  replaceEscapedSpecs,
   replacePathTokens,
   rewriteRelativeRefs,
   literalRefs,
@@ -367,6 +369,23 @@ test("rootRefs follows a reader helper and maps a folder plus a built part only 
   assert.match(r.text, /read\("src", "components", "site", f\)/);
   assert.match(r.text, /read\("lib", f\)/);
   assert.match(r.text, /x\.read\("lib", "site\.ts"\)/);
+});
+
+test("escapedSpecPairs and replaceEscapedSpecs move import specifiers pinned in a regular expression", () => {
+  const pairs = escapedSpecPairs(
+    [
+      { from: "lib/embed.ts", to: "src/functions/embed.ts" },
+      { from: "components/site/page.tsx", to: "src/components/site/page.tsx" },
+    ],
+    [{ prefix: "@/", root: "." }],
+  );
+  const text =
+    'assert.match(w, /from "\\.\\/lib\\/embed\\.ts"/);\nassert.match(p, /from "@\\/components\\/site\\/page"/);\nassert.match(q, /@\\/lib\\/embed-x/);\n';
+  const r = replaceEscapedSpecs(text, pairs);
+  assert.match(r.text, /from "\\\.\\\/src\\\/functions\\\/embed\\\.ts"/);
+  assert.match(r.text, /from "@\\\/src\\\/components\\\/site\\\/page"/);
+  assert.match(r.text, /@\\\/lib\\\/embed-x/);
+  assert.equal(r.count, 2);
 });
 
 test("cssRefs finds @import, @source and url()", () => {

@@ -339,6 +339,48 @@ export function replacePathTokens(text, pairs, appName) {
   return { text: out, count };
 }
 
+/**
+ * The specifiers of moved files as a test pins them in a regular expression (`/from "\.\/lib\/embed\.ts"/`,
+ * `/@\/lib\/registry-sport/`): `./<path>` from the app's root and each `@/` alias, with and without the extension, written
+ * with `\.` and `\/`. Returns `[old, new]` pairs.
+ */
+export function escapedSpecPairs(moves, aliases = []) {
+  const esc = (p) => p.replace(/\./g, "\\.").replace(/\//g, "\\/");
+  const bare = (p) => p.replace(/\.[cm]?[jt]sx?$/, "");
+  const pairs = new Map();
+  for (const m of moves) {
+    const forms = [["./", ""]];
+    for (const a of aliases)
+      forms.push([a.prefix, a.root === "." ? "" : `${a.root.replace(/\/$/, "")}/`]);
+    for (const [prefix, root] of forms) {
+      if (!m.from.startsWith(root) || !m.to.startsWith(root)) continue;
+      const of = (p) => prefix + p.slice(root.length);
+      pairs.set(esc(of(m.from)), esc(of(m.to)));
+      if (bare(m.from) !== m.from) pairs.set(esc(of(bare(m.from))), esc(of(bare(m.to))));
+    }
+  }
+  return [...pairs];
+}
+
+/** Replaces the escaped specifiers of `pairs` in a text, longest first, each match once. */
+export function replaceEscapedSpecs(text, pairs) {
+  if (!pairs.length) return { text, count: 0 };
+  const map = new Map(pairs);
+  const re = new RegExp(
+    `(?:${[...map.keys()]
+      .sort((a, b) => b.length - a.length)
+      .map(escapeRe)
+      .join("|")})(?![\\w-])`,
+    "g",
+  );
+  let count = 0;
+  const out = text.replace(re, (hit) => {
+    count += 1;
+    return map.get(hit) ?? hit;
+  });
+  return { text: out, count };
+}
+
 const TEXT_EXT =
   /\.(?:[cm]?[jt]sx?|json|jsonc|ya?ml|md|mdx|css|html|sh|toml|txt|swift|py|rb|kt|gradle|plist|xml)$/;
 
@@ -492,6 +534,15 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       if (!r.count) continue;
       writeFileSync(p, r.text);
       touched.add(p);
+      report.strings += r.count;
+    }
+    // import specifiers a test pins in a regular expression: `/from "\\.\\/lib\\/embed\\.ts"/`
+    const escPairs = escapedSpecPairs(pending, config.aliases ?? []);
+    for (const file of codeFiles(appDir)) {
+      const r = replaceEscapedSpecs(readFileSync(file, "utf8"), escPairs);
+      if (!r.count) continue;
+      writeFileSync(file, r.text);
+      touched.add(file);
       report.strings += r.count;
     }
     // another app naming this one's files relatively: `../landing/lib/x.ts`

@@ -686,6 +686,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "on in staging and production under the 200 credits a day cap (owner decision 28 Nov 2026, all on, FIG-88); review once the chat has a month of use",
   },
+  "ai.publicHelp.docs": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the Help Centre Assistant's own switch beside ai.publicHelp (ACA-2732)",
+  },
   "ai.publicHelp.dailyCapCredits": {
     owner: "ai",
     permanent: true,

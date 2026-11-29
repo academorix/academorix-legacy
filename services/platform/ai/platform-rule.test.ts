@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ID_PREFIX } from "@academorix/domain";
+import { capabilitySwitchedOff, ID_PREFIX } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -42,6 +42,17 @@ describe("platformRefusal", () => {
       /capability/,
     );
     expect(PLATFORM_CAPABILITIES.operator).toContain("operator.ticket-triage");
+  });
+
+  it("meters the Help Centre Assistant as its own public capability, off with the help chat's switch", () => {
+    expect(PLATFORM_CAPABILITIES.public).toEqual(["public.help", "public.help.docs"]);
+    expect(platformRefusal({ ...ok, capability: "public.help.docs" })).toBeNull();
+    expect(platformRefusal({ ...ok, bucket: "operator", capability: "public.help.docs" })).toMatch(
+      /capability/,
+    );
+    // An operator's `ai.capabilities.off` entry for the help chat switches the Assistant off too.
+    expect(capabilitySwitchedOff(["public.help"], "public.help.docs")).toBe(true);
+    expect(capabilitySwitchedOff(["public.help.docs"], "public.help")).toBe(false);
   });
 
   it("refuses an empty or oversized prompt", () => {

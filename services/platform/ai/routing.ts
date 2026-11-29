@@ -43,6 +43,7 @@ export const TIER_MAP: Readonly<Record<string, TextModelTier>> = {
   "assistant.web": "main",
   "assistant.ask": "main",
   "public.help": "main",
+  "public.help.docs": "main",
   "onboarding.guide": "main",
   "operator.assistant": "main",
   "workflow.term-report": "main",

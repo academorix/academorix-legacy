@@ -296,6 +296,19 @@ describe('owner decision 28 Nov 2026 ("all on now", FIG-88)', () => {
       "not_overridable",
     );
   });
+
+  it("keeps the Help Centre Assistant off in every environment, global only (ACA-2732)", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["ai.publicHelp.docs"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.docs", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.docs", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp.docs", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(AI_DAY1_ON).not.toContain("ai.publicHelp.docs");
+  });
 });
 
 describe("AI platform kill switch", () => {

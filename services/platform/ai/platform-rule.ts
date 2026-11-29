@@ -1,7 +1,8 @@
 /*
  * Platform AI calls (phase 4), the pure rules: model calls made for no academy — the operator's
- * assist (platform operators only, behind `ai.operator.assist`) and the public website's help
- * chat (behind `ai.publicHelp`). Each is a bucket with its own capabilities, output cap and
+ * assist (platform operators only, behind `ai.operator.assist`), the public website's help
+ * chat (behind `ai.publicHelp`) and the Help Centre Assistant (`public.help.docs`, behind
+ * `ai.publicHelp` and `ai.publicHelp.docs`; ACA-2732). Each is a bucket with its own capabilities, output cap and
  * hourly limit, metered in `ai_platform_usage` (counts only). No tools, ever: a platform call
  * never reads or changes records. No Encore.
  *
@@ -29,7 +30,7 @@ export type PlatformBucket = (typeof PLATFORM_BUCKETS)[number];
 /** The capabilities each bucket may meter (a closed list). */
 export const PLATFORM_CAPABILITIES: Record<PlatformBucket, readonly string[]> = {
   operator: ["operator.ticket-triage", "operator.academy-health", "operator.assistant"],
-  public: ["public.help"],
+  public: ["public.help", "public.help.docs"],
 };
 
 /**

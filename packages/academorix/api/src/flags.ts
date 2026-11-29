@@ -1429,6 +1429,14 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The Help Centre Assistant on help.academorix.com (ACA-2732, services/insights/assistant/
+   * docs-help.ts): answers from the public Help Centre articles only and cites them, with no
+   * sign-in. It also needs `ai.publicHelp` on, and spends from that chat's daily cap. Off in every
+   * environment and out of every all-on list: production waits for the AI day-1 switch-on gates
+   * (Oryx live, legal v1.0.2, the role-gate fixes, the privacy sign-off). Global only.
+   */
+  "ai.publicHelp.docs": offEverywhere("Academorix AI: the Help Centre Assistant", false),
+  /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
    * OFF, billing, Stripe and the public catalogue read the code price book; ON, they read the
    * approved catalogue versions (the code stays the seed and the fallback). Global; one flag so a

@@ -354,30 +354,49 @@ export function mdxToHelpLines(mdx: string): string[] {
     .filter((t) => t && t !== "-" && t !== ":");
 }
 
+/** Whether a line may go into a corpus: not left out, no email address, no {placeholder}. */
+const keepLine =
+  (exclude: (text: string) => boolean) =>
+  (t: string | null | undefined): t is string =>
+    !!t && !exclude(t) && !EMAIL.test(t) && !PLACEHOLDER.test(t);
+
 /**
- * An article as one corpus section: `## title`, the description, the body lines, then where to
- * read it. Like a help page, an article whose title holds special-category words is left out
- * whole and any other line on its own; lines with an email address or a {placeholder} too.
+ * An article's title and its kept lines (the description, then the body). Like a help page, an
+ * article whose title holds special-category words is left out whole and any other line on its
+ * own; lines with an email address or a {placeholder} too. A heading whose every line was left out
+ * goes with them. Null when nothing is left. Shared by the help corpus (`helpArticleSection`) and
+ * the Help Centre Assistant's per-article corpus (docs-help-build.ts).
  */
-export function helpArticleSection(
+export function helpArticleLines(
   article: HelpArticle,
   exclude: (text: string) => boolean = () => false,
-): string | null {
+): { title: string; lines: string[] } | null {
   const title = clean(article.title);
   if (!title || exclude(title)) return null;
-  const keep = (t: string | null | undefined): t is string =>
-    !!t && !exclude(t) && !EMAIL.test(t) && !PLACEHOLDER.test(t);
+  const keep = keepLine(exclude);
   const description = clean(article.description);
   const kept = mdxToHelpLines(article.body).filter(keep);
   // A heading whose every line was left out goes too (the next line is a heading, or none).
   const heading = (t: string | undefined) => t === undefined || /[:?]$/.test(t);
   const body = kept.filter((t, i) => !(/[:?]$/.test(t) && heading(kept[i + 1])));
   if (!body.length) return null;
+  return { title, lines: [...(keep(description) ? [description] : []), ...body] };
+}
+
+/**
+ * An article as one corpus section: `## title`, the description, the body lines (as
+ * `helpArticleLines` keeps them), then where to read it.
+ */
+export function helpArticleSection(
+  article: HelpArticle,
+  exclude: (text: string) => boolean = () => false,
+): string | null {
+  const kept = helpArticleLines(article, exclude);
+  if (!kept) return null;
   return [
-    `## ${title}`,
-    ...(keep(description) ? [description] : []),
-    ...body,
-    ...(keep(article.url) ? [`${l.article}: ${article.url}`] : []),
+    `## ${kept.title}`,
+    ...kept.lines,
+    ...(keepLine(exclude)(article.url) ? [`${l.article}: ${article.url}`] : []),
   ].join("\n");
 }
 

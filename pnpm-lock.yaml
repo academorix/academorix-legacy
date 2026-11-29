@@ -1165,9 +1165,15 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@academorix/peripherals':
+        specifier: workspace:^
+        version: link:../../packages/academorix/peripherals
       '@napi-rs/keyring':
         specifier: catalog:desktop
         version: 2.1.2
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       electron:
         specifier: catalog:desktop

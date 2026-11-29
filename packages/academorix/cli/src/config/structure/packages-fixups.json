@@ -28,11 +28,6 @@
       "replace": "\"fixture/__tests__/contract.api-keys.test.ts\""
     },
     {
-      "file": "packages/oversight/api/src/fixture/__tests__/contract.test.ts",
-      "find": "collect(fileURLToPath(new URL(\".\", import.meta.url)));",
-      "replace": "collect(fileURLToPath(new URL(\"../../\", import.meta.url)));"
-    },
-    {
       "file": "packages/oversight/api/src/fixture/__tests__/demo-proofs.guard.test.ts",
       "find": "const repo = join(here, \"../../../..\");",
       "replace": "const repo = join(here, \"../../../../../..\");"
@@ -98,6 +93,21 @@
       "file": "packages/academorix/cli/src/scripts/gen/field-classes.script.mjs",
       "find": "const AUDIT_DIR = \"packages/figentra/audit/src\";",
       "replace": "const AUDIT_DIR = \"packages/figentra/audit/src/privacy\";"
+    },
+    {
+      "file": "packages/academorix/api/scripts/gen-contract.mjs",
+      "find": "every exported `*Api` interface in `src/*.ts` (plus EXTRA_PARTS) \u2014",
+      "replace": "every exported `*Api` interface in `src/**/*.ts` outside generated/, http/, react/ and tests (plus EXTRA_PARTS) \u2014"
+    },
+    {
+      "file": "packages/academorix/api/scripts/gen-contract.mjs",
+      "find": "function readParts() {\n  const isPart = (name) => name.endsWith(\"Api\") || CONFIG.extraParts.includes(name);\n  const parts = new Map();\n  const files = readdirSync(src)\n    .filter((f) => f.endsWith(\".ts\") && !f.endsWith(\".test.ts\") && !f.endsWith(\".d.ts\"))\n    .sort();",
+      "replace": "/**\n * Every source file that may declare a contract interface, relative to `src/` (posix): the root and the concern\n * folders (`academy/`, `platform/`, ...), not the generated client, the http and react layers or the tests.\n */\nfunction contractFiles() {\n  const skip = new Set([\"generated\", \"http\", \"react\", \"__tests__\", \"node_modules\"]);\n  const out = [];\n  const walk = (dir, prefix) => {\n    for (const entry of readdirSync(dir, { withFileTypes: true })) {\n      if (entry.isDirectory()) {\n        if (!skip.has(entry.name)) walk(join(dir, entry.name), `${prefix}${entry.name}/`);\n      } else if (\n        entry.name.endsWith(\".ts\") &&\n        !entry.name.endsWith(\".test.ts\") &&\n        !entry.name.endsWith(\".d.ts\")\n      )\n        out.push(`${prefix}${entry.name}`);\n    }\n  };\n  walk(src, \"\");\n  return out.sort();\n}\n\nfunction readParts() {\n  const isPart = (name) => name.endsWith(\"Api\") || CONFIG.extraParts.includes(name);\n  const parts = new Map();\n  const files = contractFiles();"
+    },
+    {
+      "file": "packages/academorix/api/scripts/gen-contract.mjs",
+      "find": "'import { NotAvailableError } from \"../errors\";',",
+      "replace": "'import { NotAvailableError } from \"../core/errors\";',"
     }
   ]
 }

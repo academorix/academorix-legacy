@@ -85,6 +85,17 @@ export interface CreateFlowDefinition<V extends FlowValues = FlowValues, D = unk
   action?: "create" | "edit";
   /** Keep a local draft (default: true for creates, false for edits). */
   draft?: boolean;
+  /**
+   * Who or what the draft is (RegisterAthlete: "Aisha Al Zaabi"): the head's line under the title
+   * reads "<name> · draft saved 10:14" once a draft is kept. Empty: "Draft saved 10:14".
+   */
+  draftName?: (values: V) => string;
+  /**
+   * "When you finish" (RegisterAthlete, CreateFlow): what happens on the last press, beside the
+   * step's fields (below them in a narrow drawer). Plain consequences in the person's words; it
+   * never holds a field or an action.
+   */
+  aside?: (values: V, data: D) => ReactNode;
 }
 
 /** Declare a flow with its value and data types inferred. */

@@ -46,6 +46,7 @@ import { defineCreateFlow, type StepRenderProps } from "../flows/types";
 import { isBranch } from "../tenancy/scope-picker";
 import { formatDate } from "../format";
 import { CheckLine, DocumentStatusChip } from "./chips";
+import { finishLines } from "./register-finish-model";
 import { FromTo } from "../from-to";
 import { CheckingLine } from "../ui";
 import { Notice } from "@/components/platform";
@@ -1025,6 +1026,47 @@ function MembershipNote({ values, data }: StepRenderProps<RegisterValues, Regist
   );
 }
 
+/**
+ * "When you finish" (RegisterAthlete): the last press registers the athlete (and places them in
+ * the team), invites the guardians staff typed in, links existing family accounts and sends the
+ * first invoice when a plan is chosen; worked out from what is entered so far (`finishLines`).
+ */
+function WhenYouFinish({
+  values,
+  data,
+  priceText,
+}: {
+  values: RegisterValues;
+  data: RegisterData;
+  priceText: (price: Money) => string;
+}) {
+  const t = useT();
+  const team = data.teams.find((r) => r.team.id === values.teamId)?.team.name ?? null;
+  // A plan needs a team (the Membership step hides it without one).
+  const plan = values.teamId ? data.plans.find((p) => p.id === values.planId) : undefined;
+  const payer = values.guardians.find((g) => g.key === values.payer);
+  const lines = finishLines(
+    {
+      name: `${values.firstName} ${values.lastName}`,
+      teamName: team,
+      newGuardians: values.guardians.filter((g) => !g.userId).length,
+      linkedGuardians: values.guardians.filter((g) => g.userId).length,
+      planPrice: plan ? priceText(plan.price) : null,
+      payerName: payer ? guardianName(payer, t) : null,
+    },
+    t("console.athletes.register.finish.theAthlete"),
+  );
+  return (
+    <ul className="m-0 list-none space-y-2 p-0" data-testid="register-when-you-finish">
+      {lines.map((line) => (
+        <li key={line.key} className="type-small text-muted">
+          {t(line.key, line.values)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // --- the flow -------------------------------------------------------------------------------
 
 const PLAN_OPTION = {
@@ -1062,6 +1104,9 @@ export function buildRegisterFlow(
     description: t("console.athletes.register.description"),
     submitLabel: t("console.athletes.register.title"),
     review: true,
+    // The head reads "<name> · draft saved 10:14"; beside the fields, what the last press does.
+    draftName: (v) => `${v.firstName} ${v.lastName}`,
+    aside: (v, d) => <WhenYouFinish data={d} priceText={priceText} values={v} />,
     initialValues: () => ({
       idempotencyKey: crypto.randomUUID(),
       firstName: "",

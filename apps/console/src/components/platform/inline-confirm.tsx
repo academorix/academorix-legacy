@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "re
 
 import { useT } from "@/lib/i18n";
 
-import { ShortcutKbd } from "./command-center/shortcut-kbd";
+import { ShortcutTip } from "./command-center/shortcut-tip";
 import { ariaKeyShortcuts, SHORTCUTS } from "./command-center/shortcuts";
 import { useShortcut } from "./command-center/use-shortcut";
 
@@ -130,14 +130,15 @@ function InlineConfirmPanel({
           <Button ref={cancel} variant="tertiary" onPress={onCancel}>
             {cancelLabel ?? t("console.drawer.cancel")}
           </Button>
-          <Button
-            aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
-            variant={tone === "danger" ? "danger" : "primary"}
-            onPress={onConfirm}
-          >
-            {confirmLabel}
-            <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
-          </Button>
+          <ShortcutTip label={confirmLabel} shortcut={SHORTCUTS.primary}>
+            <Button
+              aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
+              variant={tone === "danger" ? "danger" : "primary"}
+              onPress={onConfirm}
+            >
+              {confirmLabel}
+            </Button>
+          </ShortcutTip>
         </div>
       </div>
     </div>

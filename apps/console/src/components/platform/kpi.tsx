@@ -15,6 +15,7 @@ import {
   kpiIsInteractive,
   kpiPhase,
   kpiSummary,
+  kpiValueKind,
   type KpiState,
 } from "./kpi-model";
 import { SelectedMark } from "./selected-mark";
@@ -25,7 +26,9 @@ import { SelectedMark } from "./selected-mark";
  * (a pressable with hover, focus, pressed and selected states) or open the report behind it,
  * and it draws every data state: loading (a skeleton only after 300 ms), empty, failed with
  * retry, no access, stale and offline. The value arrives already formatted (`formatMoney`,
- * `format.number`); `MetricKpi` is the adapter that formats numbers.
+ * `format.number`); `MetricKpi` is the adapter that formats numbers. A tone colours the words
+ * under the figure and their mark, never the figure itself: the figure stays in the foreground on
+ * every board (ACA-2646), and a warning or danger is told by the icon and the words.
  */
 
 export type { KpiState };
@@ -208,6 +211,9 @@ export function Kpi({
     );
 
   const figureSize = size === "lg" ? "type-display lg:type-display-xl" : "type-title";
+  // Words and chips never take the display face: only a figure does (kpiValueKind).
+  const valueKind = kpiValueKind(value);
+  const wordsSize = size === "lg" ? "type-h2" : "type-h3";
 
   return (
     <KPIRoot
@@ -249,9 +255,13 @@ export function Kpi({
               data-slot="kpi-value"
               role="definition"
             >
-              <Figure className={clsx(figureSize, "whitespace-nowrap", tone && TONE_TEXT[tone])}>
-                {value}
-              </Figure>
+              {valueKind === "figure" ? (
+                <Figure className={clsx(figureSize, "whitespace-nowrap")}>{value}</Figure>
+              ) : valueKind === "words" ? (
+                <span className={clsx(wordsSize, "whitespace-nowrap")}>{value}</span>
+              ) : (
+                <span className="flex min-w-0 flex-wrap items-center gap-1.5">{value}</span>
+              )}
               {unit ? <span className="type-small text-muted">{unit}</span> : null}
             </span>
           ) : (

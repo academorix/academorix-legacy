@@ -147,6 +147,17 @@ describe("sessions of a camera", () => {
     expect(sessionForCamera(list, spaces, at)).toBeNull();
     expect(nextSessionForCamera(list, spaces, at)?.id).toBe("evt_next");
   });
+
+  it("a session starting within the next minute is not running yet: no camera records before its start", () => {
+    // A camera arms only inside its session (ACA-2830): a start even one second ahead is still ahead, and a gate run
+    // then finds no session and holds; it records from the start itself.
+    const soon = [s("evt_soon", "2026-11-12T14:30:01.000Z", "2026-11-12T15:30:00.000Z")];
+    expect(sessionForCamera(soon, spaces, at)).toBeNull();
+    expect(nextSessionForCamera(soon, spaces, at)?.id).toBe("evt_soon");
+    expect(sessionForCamera(soon, spaces, Date.parse("2026-11-12T14:30:01.000Z"))?.id).toBe(
+      "evt_soon",
+    );
+  });
 });
 
 describe("cameraNameProblem", () => {

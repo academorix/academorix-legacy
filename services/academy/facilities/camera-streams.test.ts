@@ -24,6 +24,8 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { giveFamilyConsent, syncU10IntoSafety } from "../../care/safety/test-world";
+import { EventRow } from "../scheduling/entities";
+import { getOrm as schedulingOrm } from "../scheduling/orm";
 import { opsWorld, soonSession, type OpsWorld } from "../scheduling/test-world";
 import {
   StreamArmIntentRow,
@@ -38,6 +40,7 @@ import { onConsentForCameras } from "./stream-events";
 import { applyGateStep, regateAcademy } from "./stream-gate";
 import { fakeStreams } from "./stream-provider-registry";
 import { streamRetentionFor } from "./stream-retention";
+import { freshPairingAllowance } from "./test-world";
 
 const spy = vi.spyOn(auditRecorded, "publish");
 afterEach(() => spy.mockClear());
@@ -92,6 +95,20 @@ const inputOf = async (tenantId: string, cameraId: string) =>
     em.findOneOrFail(StreamInputRow, { cameraId }, { refresh: true }),
   );
 
+/**
+ * A U10 session in `spaceId` that is running now. The gate arms a camera only inside its session
+ * (`sessionForCamera`: start <= now < end), and `soonSession(w, 1)` starts at a whole minute up to 60 s ahead, so a
+ * gate run right after it finds no session and holds. Scheduling refuses a start in the past, so it is made for
+ * later and moved to have started 5 minutes ago (the coach live view's `runningSession`).
+ */
+async function runningSession(w: OpsWorld, spaceId: string): Promise<string> {
+  const id = await soonSession(w, 3, { resourceIds: [spaceId] });
+  await withTenant(await schedulingOrm(), { tenantID: w.tenantId }, (em) =>
+    em.nativeUpdate(EventRow, { id }, { startsAt: new Date(Date.now() - 5 * 60_000) }),
+  );
+  return id;
+}
+
 describe("cameras that stream themselves: switched off", () => {
   let w: OpsWorld;
   beforeAll(async () => {
@@ -139,6 +156,8 @@ describe("cameras that stream themselves: switched on", () => {
 
   beforeAll(async () => {
     fakeStreams.reset();
+    // This file pairs phones: its own pairing allowance, whatever the files before it spent.
+    await freshPairingAllowance();
     w = await opsWorld();
     other = await opsWorld();
     await setGlobalFlag("venue.cameras.available", true);
@@ -402,7 +421,7 @@ describe("cameras that stream themselves: switched on", () => {
     });
 
     it("recording on but nobody checked in: held (unknown is never nobody)", async () => {
-      session = await soonSession(w, 1, { resourceIds: [w.resources.pitch1] });
+      session = await runningSession(w, w.resources.pitch1);
       await facilities.setSessionRecording(
         { eventId: session, idempotencyKey: idem(), on: true },
         { authData: w.owner },
@@ -617,7 +636,7 @@ describe("cameras that stream themselves: switched on", () => {
           ),
         ),
       ).toBe("not_found");
-      session = await soonSession(w, 1, { resourceIds: [w.resources.pitch2] });
+      session = await runningSession(w, w.resources.pitch2);
       await facilities.setSessionRecording(
         { eventId: session, idempotencyKey: idem(), on: true },
         { authData: w.owner },
@@ -709,7 +728,7 @@ describe("cameras that stream themselves: switched on", () => {
         },
         { authData: w.owner },
       );
-      const s = await soonSession(w, 1, { resourceIds: [w.resources.pool] });
+      const s = await runningSession(w, w.resources.pool);
       poolSession = s;
       await facilities.setSessionRecording(
         { eventId: s, idempotencyKey: idem(), on: true },
@@ -882,7 +901,8 @@ describe("cameras that stream themselves: switched on", () => {
         after: "stop_owed",
         class: "internal",
       });
-      expect(stopped?.target.eventId).toBeUndefined();
+      // The camera only: the audit kit writes an absent target field as null (lib/kit/audit.ts).
+      expect(stopped?.target.eventId).toBeNull();
       expect((await inputOf(w.tenantId, lane.id)).stopOwedAt).toBeNull();
       expect(fakeStreams.inputs.get(ref)?.recording).toBe(false);
       // Once nothing is owed, a step on fresh reads arms as usual.

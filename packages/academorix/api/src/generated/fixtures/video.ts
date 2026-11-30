@@ -18,6 +18,8 @@ export const operatorVideoRunsFixture: Res<support.ServiceClient, "operatorVideo
     month: "month",
     spendMicros: 1,
     budgetMicros: 1,
+    footageMinutes: 1,
+    footageAmountMinor: null,
     perDay: [
       {
         day: "day",
@@ -39,6 +41,17 @@ export const operatorVideoRunsFixture: Res<support.ServiceClient, "operatorVideo
       videosUsed: 1,
       videosHeld: 1,
       estimatedCostMicros: 1,
+      unpricedRuns: 1,
+      footageMinutes: 1,
+      footageAmountMinor: null,
+    },
+  ],
+  kinds: [
+    {
+      kind: "kind",
+      runs: 1,
+      footageMinutes: 1,
+      computeSeconds: 1,
     },
   ],
   failures: [
@@ -53,15 +66,21 @@ export const operatorVideoRunsFixture: Res<support.ServiceClient, "operatorVideo
       tenantId: "tenantId",
       name: "name",
       runner: "runner",
+      kind: "kind",
+      footageMinutes: 1,
       status: "status",
       errorCode: null,
       attempts: 1,
       gpuSeconds: 1,
-      estimatedCostMicros: 1,
+      estimatedCostMicros: null,
       createdAt: "createdAt",
       finishedAt: null,
     },
   ],
+  rates: {
+    footagePrice: null,
+    cloudRunMicrosPerHour: null,
+  },
 };
 
 /** `POST /video/matches/:id/events` (video_analysis.addVideoEvent) */
@@ -103,6 +122,7 @@ export const approveMatchFixture: Res<video_analysis.ServiceClient, "approveMatc
   },
   confidenceThreshold: 1,
   sample: false,
+  processedIn: null,
 };
 
 /** `POST /video/matches/:id/cancel` (video_analysis.cancelMatchAnalysis) */
@@ -131,6 +151,7 @@ export const cancelMatchAnalysisFixture: Res<video_analysis.ServiceClient, "canc
   },
   confidenceThreshold: 1,
   sample: false,
+  processedIn: null,
 };
 
 /** `POST /video/matches` (video_analysis.createVideoMatch) */
@@ -159,6 +180,7 @@ export const createVideoMatchFixture: Res<video_analysis.ServiceClient, "createV
   },
   confidenceThreshold: 1,
   sample: false,
+  processedIn: null,
 };
 
 /** `DELETE /video/matches/:id` (video_analysis.deleteVideoMatch) */
@@ -227,6 +249,7 @@ export const matchIdentitiesFixture: Res<video_analysis.ServiceClient, "matchIde
   notConsented: 1,
   playerStats: false,
   sample: false,
+  processedIn: null,
 };
 
 /** `GET /video/matches/:id/moment` (video_analysis.matchMoment) */
@@ -259,6 +282,7 @@ export const matchMomentFixture: Res<video_analysis.ServiceClient, "matchMoment"
     },
   ],
   sample: false,
+  processedIn: null,
 };
 
 /** `GET /video/jobs` (video_analysis.myVideoJobs) */
@@ -326,6 +350,7 @@ export const retryMatchAnalysisFixture: Res<video_analysis.ServiceClient, "retry
   },
   confidenceThreshold: 1,
   sample: false,
+  processedIn: null,
 };
 
 /** `PUT /video/matches/:id/calibration` (video_analysis.setMatchCalibration) */
@@ -427,6 +452,7 @@ export const videoEventsFixture: Res<video_analysis.ServiceClient, "videoEvents"
   ],
   editable: false,
   sample: false,
+  processedIn: null,
 };
 
 /** `GET /video/matches/:id` (video_analysis.videoMatch) */
@@ -455,6 +481,7 @@ export const videoMatchFixture: Res<video_analysis.ServiceClient, "videoMatch"> 
   },
   confidenceThreshold: 1,
   sample: false,
+  processedIn: null,
 };
 
 /** `GET /video/matches` (video_analysis.videoMatches) */
@@ -485,6 +512,7 @@ export const videoMatchesFixture: Res<video_analysis.ServiceClient, "videoMatche
       },
       confidenceThreshold: 1,
       sample: false,
+      processedIn: null,
     },
   ],
 };
@@ -513,6 +541,7 @@ export const videoSummaryFixture: Res<video_analysis.ServiceClient, "videoSummar
         },
       ],
       sample: false,
+      processedIn: null,
     },
   ],
 };

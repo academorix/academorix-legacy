@@ -144,6 +144,7 @@ export const createStudioFormationFixture: Res<studio.ServiceClient, "createStud
   ownerUserId: "ownerUserId",
   updatedAt: "updatedAt",
   canEdit: false,
+  usedInLineups: 1,
 };
 
 /** `POST /studio/props` (studio.createStudioProp) */
@@ -191,6 +192,8 @@ export const forkStudioDrillFixture: Res<studio.ServiceClient, "forkStudioDrill"
   updatedAt: "updatedAt",
   archivedAt: null,
   canEdit: false,
+  updatedByName: null,
+  usedInPlans: 1,
   title: "title",
   category: "category",
   objective: "objective",
@@ -243,6 +246,7 @@ export const myRoleFixture: Res<studio.ServiceClient, "myRole"> = {
     ],
     swim: null,
     sequence: null,
+    showCues: false,
   },
   role: null,
   lane: null,
@@ -285,6 +289,15 @@ export const planFromCurriculumUnitFixture: Res<studio.ServiceClient, "planFromC
       durationMin: 1,
       intensity: 1,
       notes: null,
+      groupIds: ["groupIds"],
+    },
+  ],
+  groups: [
+    {
+      id: "id",
+      name: "name",
+      coachStaffId: null,
+      athleteIds: ["athleteIds"],
     },
   ],
   version: 1,
@@ -293,6 +306,24 @@ export const planFromCurriculumUnitFixture: Res<studio.ServiceClient, "planFromC
   team: null,
   canEdit: false,
   session: null,
+  changeNotes: [
+    {
+      at: "at",
+      text: "text",
+      players: [
+        {
+          id: "id",
+          name: "name",
+        },
+      ],
+      coaches: [
+        {
+          id: "id",
+          name: "name",
+        },
+      ],
+    },
+  ],
 };
 
 /** `POST /studio/ai/proposals` (studio.proposeStudioBoardChanges) */
@@ -321,6 +352,7 @@ export const proposeStudioBoardChangesFixture: Res<studio.ServiceClient, "propos
           y: 1,
         },
       ],
+      reason: "reason",
     },
   ],
   skipped: 1,
@@ -355,9 +387,14 @@ export const proposeStudioBoardChangesFixture: Res<studio.ServiceClient, "propos
     ],
     swim: null,
     sequence: null,
+    showCues: false,
   },
   aiGenerated: false,
   model: "model",
+  credits: null,
+  remaining: null,
+  allowance: null,
+  nearCap: false,
 };
 
 /** `POST /studio/curricula` (studio.saveStudioCurriculum) */
@@ -422,6 +459,8 @@ export const saveStudioDrillFixture: Res<studio.ServiceClient, "saveStudioDrill"
   updatedAt: "updatedAt",
   archivedAt: null,
   canEdit: false,
+  updatedByName: null,
+  usedInPlans: 1,
   title: "title",
   category: "category",
   objective: "objective",
@@ -498,6 +537,15 @@ export const saveStudioPlanFixture: Res<studio.ServiceClient, "saveStudioPlan"> 
       durationMin: 1,
       intensity: 1,
       notes: null,
+      groupIds: ["groupIds"],
+    },
+  ],
+  groups: [
+    {
+      id: "id",
+      name: "name",
+      coachStaffId: null,
+      athleteIds: ["athleteIds"],
     },
   ],
   version: 1,
@@ -506,6 +554,24 @@ export const saveStudioPlanFixture: Res<studio.ServiceClient, "saveStudioPlan"> 
   team: null,
   canEdit: false,
   session: null,
+  changeNotes: [
+    {
+      at: "at",
+      text: "text",
+      players: [
+        {
+          id: "id",
+          name: "name",
+        },
+      ],
+      coaches: [
+        {
+          id: "id",
+          name: "name",
+        },
+      ],
+    },
+  ],
 };
 
 /** `GET /studio/sessions/:eventId` (studio.sessionStudio) */
@@ -589,6 +655,7 @@ export const studioBoardFixture: Res<studio.ServiceClient, "studioBoard"> = {
     ],
     swim: null,
     sequence: null,
+    showCues: false,
   },
   sharedWithAthletes: false,
   drillId: null,
@@ -597,6 +664,8 @@ export const studioBoardFixture: Res<studio.ServiceClient, "studioBoard"> = {
   archivedAt: null,
   team: null,
   canEdit: false,
+  origin: "origin",
+  plan: null,
 };
 
 /** `GET /studio/boards` (studio.studioBoards) */
@@ -702,6 +771,8 @@ export const studioDrillsFixture: Res<studio.ServiceClient, "studioDrills"> = {
       updatedAt: "updatedAt",
       archivedAt: null,
       canEdit: false,
+      updatedByName: null,
+      usedInPlans: 1,
       title: "title",
       category: "category",
       objective: "objective",
@@ -739,6 +810,7 @@ export const studioFormationsFixture: Res<studio.ServiceClient, "studioFormation
       ownerUserId: "ownerUserId",
       updatedAt: "updatedAt",
       canEdit: false,
+      usedInLineups: 1,
     },
   ],
 };
@@ -829,6 +901,15 @@ export const studioPlanFixture: Res<studio.ServiceClient, "studioPlan"> = {
       durationMin: 1,
       intensity: 1,
       notes: null,
+      groupIds: ["groupIds"],
+    },
+  ],
+  groups: [
+    {
+      id: "id",
+      name: "name",
+      coachStaffId: null,
+      athleteIds: ["athleteIds"],
     },
   ],
   version: 1,
@@ -837,6 +918,24 @@ export const studioPlanFixture: Res<studio.ServiceClient, "studioPlan"> = {
   team: null,
   canEdit: false,
   session: null,
+  changeNotes: [
+    {
+      at: "at",
+      text: "text",
+      players: [
+        {
+          id: "id",
+          name: "name",
+        },
+      ],
+      coaches: [
+        {
+          id: "id",
+          name: "name",
+        },
+      ],
+    },
+  ],
 };
 
 /** `GET /studio/plans` (studio.studioPlans) */

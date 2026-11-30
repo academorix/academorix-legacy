@@ -6638,6 +6638,15 @@ export const endpointSpecs = {
       invalidates: ["safety", "notifications"],
       idempotent: true,
     },
+    /** `PUT /safety/emergency-broadcasts/:id/reached` (safety.confirmEmergencyReached) */
+    confirmEmergencyReached: {
+      resource: "safety",
+      op: "action",
+      method: "PUT",
+      params: ["id", "userIds"],
+      invalidates: ["safety", "notifications"],
+      idempotent: true,
+    },
     /** `GET /safety/consents/:athleteId` (safety.consentCenter) */
     consentCenter: {
       resource: "safety",
@@ -6690,6 +6699,20 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["safety", "emergencyCandidates"],
+    },
+    /** `GET /safety/admin/family-consents` (safety.familyConsentReport) */
+    familyConsentReport: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "familyConsentReport"],
+    },
+    /** `GET /safety/family-consent` (safety.familyConsentStatus) */
+    familyConsentStatus: {
+      resource: "safety",
+      op: "list",
+      method: "GET",
+      key: ["safety", "familyConsent"],
     },
     /** `GET /safety/family` (safety.familySafety) */
     familySafety: {
@@ -7671,7 +7694,7 @@ export const endpointSpecs = {
       resource: "studio",
       op: "create",
       method: "POST",
-      params: ["blocks", "id", "objectives", "sportKey", "teamId", "title", "version"],
+      params: ["blocks", "groups", "id", "objectives", "sportKey", "teamId", "title", "version"],
       invalidates: ["studio"],
       idempotent: true,
     },
@@ -8066,11 +8089,10 @@ export const endpointSpecs = {
       idempotent: true,
     },
     /** `GET /support/chat/identity` (support.supportChatIdentity) */
-    supportChatIdentityFor: {
+    supportChatIdentity: {
       resource: "support",
       op: "list",
       method: "GET",
-      params: ["locale"],
       key: ["support", "chat"],
     },
     /** `GET /support/routing` (support.supportRouting) */
@@ -10109,6 +10131,15 @@ export const endpointSpecs = {
       invalidates: ["websiteRevamp", "marketing"],
       idempotent: true,
     },
+    /** `PUT /marketing/site/visibility` (marketing.saveSiteVisibility) */
+    saveSiteVisibility: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "PUT",
+      params: ["contactEmail", "contactPhone", "maintenanceUntil", "mode", "password"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
     /** `PUT /marketing/site/v2/schedule` (marketing.setSiteSchedule) */
     setSiteSchedule: {
       resource: "websiteRevamp",
@@ -10154,6 +10185,13 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["marketing", "site-schedule"],
+    },
+    /** `GET /marketing/site/visibility` (marketing.siteVisibility) */
+    siteVisibility: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-visibility"],
     },
     /** `POST /marketing/site/v2/news/:id/unpublish` (marketing.unpublishSiteNews) */
     unpublishSiteNews: {
@@ -10793,6 +10831,8 @@ export const endpointKeys = {
     emergencyBroadcast: (id: unknown) => endpointKey(endpointSpecs.safety.emergencyBroadcast, { id }),
     emergencyBroadcasts: () => endpointKey(endpointSpecs.safety.emergencyBroadcasts),
     emergencyCandidates: () => endpointKey(endpointSpecs.safety.emergencyCandidates),
+    familyConsentReport: () => endpointKey(endpointSpecs.safety.familyConsentReport),
+    familyConsentStatus: () => endpointKey(endpointSpecs.safety.familyConsentStatus),
     familySafety: () => endpointKey(endpointSpecs.safety.familySafety),
     incident: (id: unknown) => endpointKey(endpointSpecs.safety.incident, { id }),
     incidentAttachmentUrlFor: (params: object = {}) => endpointKey(endpointSpecs.safety.incidentAttachmentUrlFor, params),
@@ -10893,7 +10933,7 @@ export const endpointKeys = {
     operatorTenant: (id: unknown) => endpointKey(endpointSpecs.support.operatorTenant, { id }),
     operatorTenants: () => endpointKey(endpointSpecs.support.operatorTenants),
     operatorUserFlags: (userId: unknown) => endpointKey(endpointSpecs.support.operatorUserFlags, { userId }),
-    supportChatIdentityFor: (params: object = {}) => endpointKey(endpointSpecs.support.supportChatIdentityFor, params),
+    supportChatIdentity: () => endpointKey(endpointSpecs.support.supportChatIdentity),
     supportRouting: () => endpointKey(endpointSpecs.support.supportRouting),
     supportSession: () => endpointKey(endpointSpecs.support.supportSession),
   },
@@ -11027,6 +11067,7 @@ export const endpointKeys = {
     siteFormSettings: () => endpointKey(endpointSpecs.websiteRevamp.siteFormSettings),
     siteNewsPost: (id: unknown) => endpointKey(endpointSpecs.websiteRevamp.siteNewsPost, { id }),
     siteSchedule: () => endpointKey(endpointSpecs.websiteRevamp.siteSchedule),
+    siteVisibility: () => endpointKey(endpointSpecs.websiteRevamp.siteVisibility),
     widgetUsage: (days: unknown) => endpointKey(endpointSpecs.websiteRevamp.widgetUsage, { days }),
     orgSiteHub: (organizationId: unknown) => endpointKey(endpointSpecs.websiteRevamp.orgSiteHub, { organizationId }),
   },

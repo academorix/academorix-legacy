@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, type WithDefaults, type WriteVariables, u
 import { endpointSpecs } from "../query-keys";
 
 /*
- * website-revamp: hooks for 45 registry endpoint(s). Tenant and scope are never parameters
+ * website-revamp: hooks for 47 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -151,6 +151,10 @@ export const useSaveSavedWidgetMutation = (options?: EndpointMutationOptions) =>
 export const useSaveSiteNewsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"saveSiteNews">, WriteVariables<In<"saveSiteNews">>, C>) =>
   useEndpointMutation<In<"saveSiteNews">, Out<"saveSiteNews">, WriteVariables<In<"saveSiteNews">>, C>(E.saveSiteNews, (api, input) => api.saveSiteNews(input), options);
 
+/** `PUT /marketing/site/visibility` (marketing.saveSiteVisibility); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
+export const useSaveSiteVisibilityMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"saveSiteVisibility">, WriteVariables<In<"saveSiteVisibility">>, C>) =>
+  useEndpointMutation<In<"saveSiteVisibility">, Out<"saveSiteVisibility">, WriteVariables<In<"saveSiteVisibility">>, C>(E.saveSiteVisibility, (api, input) => api.saveSiteVisibility(input), options);
+
 /** `PUT /marketing/site/v2/schedule` (marketing.setSiteSchedule); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
 export const useSetSiteScheduleMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"setSiteSchedule">, WriteVariables<In<"setSiteSchedule">>, C>) =>
   useEndpointMutation<In<"setSiteSchedule">, Out<"setSiteSchedule">, WriteVariables<In<"setSiteSchedule">>, C>(E.setSiteSchedule, (api, input) => api.setSiteSchedule(input), options);
@@ -174,6 +178,10 @@ export const useSiteNewsPost = (id: In<"siteNewsPost"> | null | undefined) =>
 /** `GET /marketing/site/v2/schedule` (marketing.siteSchedule). Idle while `enabled` is false. */
 export const useSiteSchedule = (enabled = true) =>
   useEndpointQuery(E.siteSchedule, {}, (api) => api.siteSchedule(), { enabled, retry: false, refetchInterval: 30000 });
+
+/** `GET /marketing/site/visibility` (marketing.siteVisibility). Idle while `enabled` is false. */
+export const useSiteVisibility = (enabled = true) =>
+  useEndpointQuery(E.siteVisibility, {}, (api) => api.siteVisibility(), { enabled, retry: false, refetchOnWindowFocus: false });
 
 /** `POST /marketing/site/v2/news/:id/unpublish` (marketing.unpublishSiteNews); the idempotency key is added here. Refreshes: websiteRevamp, marketing. Takes the screen's own `onSuccess`. */
 export const useUnpublishSiteNewsMutation = <C = unknown>(options?: EndpointMutationOptions<Out<"unpublishSiteNews">, WriteVariables<In<"unpublishSiteNews">>, C>) =>

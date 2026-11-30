@@ -499,6 +499,7 @@ export const operatorTenantFixture: Res<support.ServiceClient, "operatorTenant">
   liveMarkedBy: null,
   offer: null,
   dpa: null,
+  typeModules: null,
 };
 
 /** `GET /support/operator/tenants` (support.operatorTenants) */
@@ -620,9 +621,6 @@ export const setUserFlagFixture: Res<support.ServiceClient, "setUserFlag"> = {
 /** `GET /support/chat/identity` (support.supportChatIdentity) */
 export const supportChatIdentityFixture: Res<support.ServiceClient, "supportChatIdentity"> = {
   provider: "none",
-  enabled: false,
-  reason: null,
-  chatwoot: null,
 };
 
 /** `GET /support/routing` (support.supportRouting) */

@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } f
 import { endpointSpecs } from "../query-keys";
 
 /*
- * safety: hooks for 48 registry endpoint(s). Tenant and scope are never parameters
+ * safety: hooks for 51 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -63,6 +63,10 @@ export const useCancelPickupCodeMutation = (options?: EndpointMutationOptions) =
 export const useCloseEmergencyBroadcastMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.closeEmergencyBroadcast, (api, input: In<"closeEmergencyBroadcast">) => api.closeEmergencyBroadcast(input), options);
 
+/** `PUT /safety/emergency-broadcasts/:id/reached` (safety.confirmEmergencyReached); the idempotency key is added here. Refreshes: safety, notifications. */
+export const useConfirmEmergencyReachedMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.confirmEmergencyReached, (api, input: In<"confirmEmergencyReached">) => api.confirmEmergencyReached(input), options);
+
 /** `GET /safety/consents/:athleteId` (safety.consentCenter). Pass null (or undefined) until ready. */
 export const useConsentCenter = (athleteId: In<"consentCenter"> | null | undefined) =>
   useEndpointQuery(E.consentCenter, { athleteId }, (api) => api.consentCenter(athleteId as In<"consentCenter">), { enabled: athleteId != null });
@@ -90,6 +94,14 @@ export const useEmergencyBroadcasts = () =>
 /** `GET /safety/emergency-candidates` (safety.emergencyCandidates). */
 export const useEmergencyCandidates = () =>
   useEndpointQuery(E.emergencyCandidates, {}, (api) => api.emergencyCandidates());
+
+/** `GET /safety/admin/family-consents` (safety.familyConsentReport). */
+export const useFamilyConsentReport = () =>
+  useEndpointQuery(E.familyConsentReport, {}, (api) => api.familyConsentReport());
+
+/** `GET /safety/family-consent` (safety.familyConsentStatus). Idle while `enabled` is false. */
+export const useFamilyConsentStatus = (enabled = true) =>
+  useEndpointQuery(E.familyConsentStatus, {}, (api) => api.familyConsentStatus(), { enabled });
 
 /** `GET /safety/family` (safety.familySafety). */
 export const useFamilySafety = () =>

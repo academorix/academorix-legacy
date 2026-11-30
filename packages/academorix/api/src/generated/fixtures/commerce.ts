@@ -737,6 +737,7 @@ export const listEntitlementExceptionsFixture: Res<commerce.ServiceClient, "list
       invoiceId: null,
       units: null,
       amount: null,
+      amountWithVat: null,
       keptStatus: null,
       incomingStatus: null,
       occurrences: 1,
@@ -820,6 +821,8 @@ export const listPolicyVersionsFixture: Res<commerce.ServiceClient, "listPolicyV
   versions: [
     {
       id: "id",
+      scopePath: "scopePath",
+      academyWide: false,
       version: 1,
       effectiveFrom: "effectiveFrom",
       effectiveUntil: null,
@@ -948,6 +951,8 @@ export const listPricingOffersFixture: Res<commerce.ServiceClient, "listPricingO
 /** `GET /commerce/admin/memberships/:id/pause-suggestion` (commerce.membershipPauseSuggestion) */
 export const membershipPauseSuggestionFixture: Res<commerce.ServiceClient, "membershipPauseSuggestion"> = {
   suggestInjuryPause: false,
+  year: 1,
+  daysUsedThisYear: 1,
 };
 
 /** `GET /commerce/memberships/:id/recommendation` (commerce.membershipRecommendation) */
@@ -1020,6 +1025,7 @@ export const myEntitlementsFixture: Res<commerce.ServiceClient, "myEntitlements"
           source: "allowance",
           units: 1,
           available: 1,
+          spendable: 1,
           reserved: 1,
           consumed: 1,
           forfeited: 1,
@@ -1389,6 +1395,7 @@ export const playerEntitlementsFixture: Res<commerce.ServiceClient, "playerEntit
         source: "allowance",
         units: 1,
         available: 1,
+        spendable: 1,
         reserved: 1,
         consumed: 1,
         forfeited: 1,

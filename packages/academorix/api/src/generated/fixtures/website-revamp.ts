@@ -1164,6 +1164,20 @@ export const saveSiteNewsFixture: Res<marketing.ServiceClient, "saveSiteNews"> =
   ],
 };
 
+/** `PUT /marketing/site/visibility` (marketing.saveSiteVisibility) */
+export const saveSiteVisibilityFixture: Res<marketing.ServiceClient, "saveSiteVisibility"> = {
+  mode: "coming_soon",
+  chosen: false,
+  hasPassword: false,
+  maintenanceUntil: null,
+  contactPhone: null,
+  contactEmail: null,
+  published: false,
+  host: null,
+  changedAt: null,
+  canEdit: false,
+};
+
 /** `PUT /marketing/site/v2/schedule` (marketing.setSiteSchedule) */
 export const setSiteScheduleFixture: Res<marketing.ServiceClient, "setSiteSchedule"> = {
   schedule: null,
@@ -1396,6 +1410,20 @@ export const siteScheduleFixture: Res<marketing.ServiceClient, "siteSchedule"> =
       emailed: false,
     },
   ],
+};
+
+/** `GET /marketing/site/visibility` (marketing.siteVisibility) */
+export const siteVisibilityFixture: Res<marketing.ServiceClient, "siteVisibility"> = {
+  mode: "coming_soon",
+  chosen: false,
+  hasPassword: false,
+  maintenanceUntil: null,
+  contactPhone: null,
+  contactEmail: null,
+  published: false,
+  host: null,
+  changedAt: null,
+  canEdit: false,
 };
 
 /** `POST /marketing/site/v2/news/:id/unpublish` (marketing.unpublishSiteNews) */
@@ -1642,12 +1670,14 @@ export const websiteRevampFixtures = {
   "marketing.rotateWidgetKey": { method: "POST", path: "/marketing/site/widget-keys/:id/rotate", response: rotateWidgetKeyFixture },
   "marketing.saveSavedWidget": { method: "PUT", path: "/marketing/site/widgets/:id", response: saveSavedWidgetFixture },
   "marketing.saveSiteNews": { method: "PUT", path: "/marketing/site/v2/news/:id", response: saveSiteNewsFixture },
+  "marketing.saveSiteVisibility": { method: "PUT", path: "/marketing/site/visibility", response: saveSiteVisibilityFixture },
   "marketing.setSiteSchedule": { method: "PUT", path: "/marketing/site/v2/schedule", response: setSiteScheduleFixture },
   "marketing.siteAssistantDrafts": { method: "GET", path: "/marketing/site/v2/assistant/drafts", response: siteAssistantDraftsFixture },
   "marketing.siteCoachAnswers": { method: "GET", path: "/marketing/site/v2/coaches/answers", response: siteCoachAnswersFixture },
   "marketing.siteFormSettings": { method: "GET", path: "/marketing/site/forms", response: siteFormSettingsFixture },
   "marketing.siteNewsPost": { method: "GET", path: "/marketing/site/v2/news/:id", response: siteNewsPostFixture },
   "marketing.siteSchedule": { method: "GET", path: "/marketing/site/v2/schedule", response: siteScheduleFixture },
+  "marketing.siteVisibility": { method: "GET", path: "/marketing/site/visibility", response: siteVisibilityFixture },
   "marketing.unpublishSiteNews": { method: "POST", path: "/marketing/site/v2/news/:id/unpublish", response: unpublishSiteNewsFixture },
   "marketing.updateSiteImage": { method: "PATCH", path: "/marketing/site/v2/images/:key", response: updateSiteImageFixture },
   "marketing.widgetUsage": { method: "GET", path: "/marketing/site/widget-usage", response: widgetUsageFixture },

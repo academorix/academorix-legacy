@@ -51,9 +51,9 @@ export const useHelpFor = (params: In<"helpForRoute">, opts: { enabled?: boolean
 export const useIntercomIdentityFor = (params?: In<"intercomIdentity">, opts: { enabled?: boolean } = {}) =>
   useEndpointQuery<NonNullable<In<"intercomIdentity">>, Out<"intercomIdentity">>(E.intercomIdentityFor, params ?? {}, (api, p) => api.intercomIdentity(p), { enabled: opts.enabled ?? true, staleTime: 600000, retry: false });
 
-/** `GET /support/grants` (support.listGrants). */
-export const useSupportGrants = () =>
-  useEndpointQuery(E.supportGrants, {}, (api) => api.supportGrants(), { staleTime: 0 });
+/** `GET /support/grants` (support.listGrants). Idle while `enabled` is false. */
+export const useSupportGrants = (enabled = true) =>
+  useEndpointQuery(E.supportGrants, {}, (api) => api.supportGrants(), { enabled, staleTime: 0 });
 
 /** `GET /support/tickets` (support.listTickets). Idle while `opts.enabled` is false. */
 export const useSupportTicketList = (params?: In<"supportTickets">, opts: { enabled?: boolean } = {}) =>
@@ -140,8 +140,8 @@ export const useSetUserFlagMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.setUserFlag, (api, input: In<"setUserFlag">) => api.setUserFlag(input), options);
 
 /** `GET /support/chat/identity` (support.supportChatIdentity). Idle while `opts.enabled` is false. */
-export const useSupportChatIdentityFor = (params?: In<"supportChatIdentity">, opts: { enabled?: boolean } = {}) =>
-  useEndpointQuery<NonNullable<In<"supportChatIdentity">>, Out<"supportChatIdentity">>(E.supportChatIdentityFor, params ?? {}, (api, p) => api.supportChatIdentity(p), { enabled: opts.enabled ?? true, staleTime: 600000, retry: false });
+export const useSupportChatIdentity = (opts: { enabled?: boolean } = {}) =>
+  useEndpointQuery(E.supportChatIdentity, {}, (api) => api.supportChatIdentity(), { enabled: opts.enabled ?? true, staleTime: 600000, retry: false });
 
 /** `GET /support/routing` (support.supportRouting). Idle while `opts.enabled` is false. */
 export const useSupportRouting = (opts: { enabled?: boolean } = {}) =>

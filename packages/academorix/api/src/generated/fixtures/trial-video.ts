@@ -16,6 +16,7 @@ type Res<C, M extends keyof C> = C[M] extends (...args: never[]) => Promise<infe
 export const assessTrialVideoFixture: Res<video_analysis.ServiceClient, "assessTrialVideo"> = {
   sessionId: "sessionId",
   created: 1,
+  cutting: 1,
   withoutMoments: 1,
   failed: 1,
 };
@@ -35,6 +36,7 @@ export const createTrialVideoFixture: Res<video_analysis.ServiceClient, "createT
   errorCode: null,
   createdAt: "createdAt",
   sample: false,
+  processedIn: null,
 };
 
 /** `DELETE /video/trials/sessions/:id` (video_analysis.deleteTrialVideo) */
@@ -98,6 +100,7 @@ export const setTrialTrackFixture: Res<video_analysis.ServiceClient, "setTrialTr
         },
       ],
       sample: false,
+      processedIn: null,
     },
   ],
   withoutConsent: 1,
@@ -160,6 +163,7 @@ export const trialVideoSlotFixture: Res<video_analysis.ServiceClient, "trialVide
         },
       ],
       sample: false,
+      processedIn: null,
     },
   ],
   withoutConsent: 1,
@@ -200,6 +204,7 @@ export const trialistVideoFixture: Res<video_analysis.ServiceClient, "trialistVi
       },
     ],
     sample: false,
+    processedIn: null,
   },
 };
 

@@ -70,6 +70,7 @@ export const reviewSkillAttemptFixture: Res<video_analysis.ServiceClient, "revie
   retentionUntil: null,
   canDelete: false,
   sample: false,
+  processedIn: null,
 };
 
 /** `GET /video/skills/challenges/:id` (video_analysis.skillChallenge) */
@@ -108,6 +109,7 @@ export const skillChallengeFixture: Res<video_analysis.ServiceClient, "skillChal
     },
   ],
   sample: false,
+  processedIn: null,
   attempts: [
     {
       id: "id",
@@ -125,6 +127,7 @@ export const skillChallengeFixture: Res<video_analysis.ServiceClient, "skillChal
       retentionUntil: null,
       canDelete: false,
       sample: false,
+      processedIn: null,
     },
   ],
   recorders: [
@@ -172,6 +175,7 @@ export const startSkillAttemptFixture: Res<video_analysis.ServiceClient, "startS
   retentionUntil: null,
   canDelete: false,
   sample: false,
+  processedIn: null,
 };
 
 /** `GET /video/skills/teams/:teamId/challenges` (video_analysis.teamSkillChallenges) */

@@ -287,6 +287,7 @@ export const assistantAvailabilityFixture: Res<assistant.ServiceClient, "assista
     stories: false,
     video: false,
     videoAsk: false,
+    attachments: false,
   },
 };
 

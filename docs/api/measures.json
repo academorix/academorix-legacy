@@ -4,9 +4,9 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2140,
-  "sourceLines": 442280,
-  "testFiles": 1253,
-  "testLines": 281116,
+  "sourceLines": 442117,
+  "testFiles": 1256,
+  "testLines": 281710,
   "endpoints": 2477
  },
  "casts": {
@@ -19,7 +19,7 @@
    "apps/console": {
     "asAny": 0,
     "asNever": 75,
-    "asUnknownAs": 22
+    "asUnknownAs": 23
    },
    "apps/docs": {
     "asAny": 0,
@@ -69,7 +69,7 @@
    "packages/academorix/api": {
     "asAny": 0,
     "asNever": 37,
-    "asUnknownAs": 22
+    "asUnknownAs": 20
    },
    "packages/academorix/brand": {
     "asAny": 0,
@@ -316,8 +316,8 @@
   },
   "migrations.test.ts": {
    "files": 44,
-   "lines": 2788,
-   "sharedLines": 636,
+   "lines": 2853,
+   "sharedLines": 641,
    "sharedShare": 28
   },
   "orm.ts": {
@@ -364,8 +364,8 @@
    }
   },
   "ai": {
-   "sourceLines": 11397,
-   "testLines": 10661,
+   "sourceLines": 11407,
+   "testLines": 10833,
    "casts": {
     "asAny": 0,
     "asNever": 1,
@@ -394,7 +394,7 @@
   },
   "assistant": {
    "sourceLines": 20841,
-   "testLines": 14413,
+   "testLines": 14444,
    "casts": {
     "asAny": 0,
     "asNever": 53,
@@ -596,7 +596,7 @@
    }
   },
   "config": {
-   "sourceLines": 2949,
+   "sourceLines": 2948,
    "testLines": 3343,
    "casts": {
     "asAny": 0,
@@ -713,7 +713,7 @@
   },
   "files": {
    "sourceLines": 10298,
-   "testLines": 9277,
+   "testLines": 9311,
    "casts": {
     "asAny": 0,
     "asNever": 74,
@@ -916,7 +916,7 @@
   },
   "marketing": {
    "sourceLines": 33288,
-   "testLines": 22208,
+   "testLines": 22209,
    "casts": {
     "asAny": 6,
     "asNever": 5,
@@ -1264,7 +1264,7 @@
   },
   "safety": {
    "sourceLines": 11919,
-   "testLines": 8748,
+   "testLines": 8770,
    "casts": {
     "asAny": 0,
     "asNever": 270,
@@ -1322,7 +1322,7 @@
   },
   "settings": {
    "sourceLines": 3156,
-   "testLines": 2660,
+   "testLines": 2889,
    "casts": {
     "asAny": 0,
     "asNever": 5,
@@ -1466,8 +1466,8 @@
    }
   },
   "support": {
-   "sourceLines": 12954,
-   "testLines": 6754,
+   "sourceLines": 12741,
+   "testLines": 6679,
    "casts": {
     "asAny": 0,
     "asNever": 118,
@@ -1490,7 +1490,7 @@
    "handlers": {
     "endpoints": 118,
     "median": 31,
-    "p90": 64,
+    "p90": 58,
     "max": 160
    }
   },
@@ -1553,8 +1553,8 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 16535,
-   "testLines": 13826,
+   "sourceLines": 16578,
+   "testLines": 13871,
    "casts": {
     "asAny": 0,
     "asNever": 286,
@@ -1669,8 +1669,8 @@
    }
   },
   "website": {
-   "sourceLines": 10342,
-   "testLines": 5330,
+   "sourceLines": 10336,
+   "testLines": 5390,
    "casts": {
     "asAny": 0,
     "asNever": 29,
@@ -1758,8 +1758,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 19319,
-   "testLines": 9220,
+   "sourceLines": 19323,
+   "testLines": 9295,
    "casts": {
     "asAny": 0,
     "asNever": 0,

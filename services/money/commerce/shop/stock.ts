@@ -35,7 +35,7 @@ import { guard, coded } from "../../../lib/errors";
 import { actorUserId, userActor, writeOp, type Tx } from "../op";
 import { holds, paymentsCaller, read, staff, type Caller } from "../shared";
 import type { ShopStockLevelWire, ShopStockMovementWire, ShopStockReason } from "../wire";
-import { namedNodeAnswer } from "./stock-scope";
+import { resolveNamedNode } from "./stock-scope";
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
@@ -192,7 +192,8 @@ const scopeNotFound = () =>
 /**
  * The path of a live node of the caller's own academy, whether or not their grants reach it;
  * `null` when the academy holds no live node with that id. The tenant comes from the session
- * (RLS in tenancy), so another academy's node answers `null` exactly like a made-up id.
+ * (RLS in tenancy), so another academy's node answers `null` exactly like a made-up id. A
+ * malformed id is `null` by its spelling alone (no data read), the same for every caller.
  */
 export async function academyNodePath(scopeId: string): Promise<string | null> {
   if (!tryFromPublicId("scope", scopeId)) return null;
@@ -206,19 +207,32 @@ export async function academyNodePath(scopeId: string): Promise<string | null> {
 }
 
 /**
- * The node a request names, inside the caller's `orders.manage` (ACA-1912): another academy's
- * node answers not_found (never confirming it exists); a node of this academy outside the grant
- * answers permission_denied. Only a node the context does not list is looked up.
+ * Whether the caller can already see every node of their academy: `structure.view` anywhere opens
+ * `GET /tenancy/structure` (and the regions, teams and staff boards), which list every branch of
+ * the academy whatever the grant; `structure` is a core module, never switched off. A front desk
+ * or finance grant on one branch has no `structure.view`: their context (`tenancy.context`, the
+ * scope switcher) lists only their own subtree and its ancestors, never a sibling branch.
+ */
+export const seesAcademyStructure = (a: Caller) => holds(a, "structure.view", null);
+
+/**
+ * The node a request names, inside the caller's `orders.manage` (ACA-1912, CTO condition 30 Nov):
+ * another academy's node and an unknown id answer not_found (never confirming they exist); a node
+ * of this academy outside the grant answers permission_denied only where the caller can already
+ * see it (their context lists it, or they read the whole structure), and not_found otherwise.
+ * Every id costs the same academy lookup before the answer (`resolveNamedNode`).
  */
 async function grantedNode(
   a: Caller,
   nodes: Map<string, ScopeNodeWire>,
   scopeId: string,
 ): Promise<ScopeNodeWire> {
-  const shown = nodes.get(scopeId);
-  const answer = namedNodeAnswer(shown, shown ? null : await academyNodePath(scopeId), (path) =>
-    holds(a, "orders.manage", path),
-  );
+  const answer = await resolveNamedNode(scopeId, {
+    shown: (id) => nodes.get(id),
+    academyPath: academyNodePath,
+    allowed: (path) => holds(a, "orders.manage", path),
+    seesAcademy: seesAcademyStructure(a),
+  });
   if (answer.kind === "not_found") throw scopeNotFound();
   if (answer.kind === "permission_denied") {
     staff(a, "orders.manage", answer.path);
@@ -244,9 +258,10 @@ export async function stockNode(
 }
 
 /**
- * The nodes a staff list covers: one node (checked against the caller's `orders.manage` grants;
- * another academy's node answers not_found, a node of this academy outside the grant
- * permission_denied) or, without one, every node inside those grants.
+ * The nodes a staff list covers: one node (checked against the caller's `orders.manage` grants
+ * as `grantedNode` answers: not_found for another academy's node, an unknown id or a sibling the
+ * caller can't see; permission_denied for a node they can see outside the grant) or, without one,
+ * every node inside those grants.
  */
 export async function visibleNodes(
   a: Caller,

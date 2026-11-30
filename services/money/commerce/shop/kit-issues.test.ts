@@ -256,9 +256,28 @@ describe("kit handed out at registration", () => {
       scopeId,
       items: [{ productId: shirt, variant: "M", quantity: 1 }],
     });
+    // ACA-1912, CTO condition 30 Nov: a front desk has no structure.view, and its context lists
+    // only its own branch and the academy, so a sibling branch answers exactly like another
+    // academy's branch or a made-up id: not_found. A branch manager reads the whole structure
+    // (GET /tenancy/structure lists every branch), so a sibling tells them nothing new:
+    // permission_denied. Nothing is written on any refused path.
+    const riyadhBefore = await onHand(W, shirt, "M", W.riyadh.id);
+    for (const scopeId of [W.riyadh.id, other.dubai.id, newPublicId("scope")])
+      await expect(
+        commerce.issueRegistrationKit(request(scopeId), { authData: dubaiDesk }),
+      ).rejects.toMatchObject({ code: "not_found" });
+    const dubaiManager = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("branch_manager", W.dubai.path)],
+      name: "Mona Manager",
+    });
     await expect(
-      commerce.issueRegistrationKit(request(W.riyadh.id), { authData: dubaiDesk }),
+      commerce.issueRegistrationKit(request(W.riyadh.id), { authData: dubaiManager }),
     ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      commerce.issueRegistrationKit(request(other.dubai.id), { authData: dubaiManager }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect(await onHand(W, shirt, "M", W.riyadh.id)).toBe(riyadhBefore);
     await expect(
       commerce.issueRegistrationKit(request(W.dubai.id), { authData: W.family }),
     ).rejects.toMatchObject({ code: "permission_denied" });

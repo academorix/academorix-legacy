@@ -7,7 +7,7 @@
  * `FORCE ROW LEVEL SECURITY` on `shop_stock`, `shop_stock_movements`, `shop_stocktakes` and
  * `shop_stocktake_lines`. Encore suite (ci-box).
  */
-import { withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
@@ -144,22 +144,49 @@ describe("shop stock isolation", () => {
     expect(levels.every((l) => l.scopeId === A.riyadh.id)).toBe(true);
     const moves = (await commerce.adminShopStockMovements({}, { authData: riyadhDesk })).movements;
     expect(moves.every((m) => m.scopeId === A.riyadh.id)).toBe(true);
-    await expect(
-      commerce.adminShopStock({ scopeId: A.dubai.id }, { authData: riyadhDesk }),
-    ).rejects.toMatchObject({ code: "permission_denied" });
-    await expect(
+    // ACA-1912, CTO condition 30 Nov: a front desk has no structure.view, and its context lists
+    // only its own branch and the academy, so a sibling branch answers exactly like another
+    // academy's branch or a made-up id: not_found. A branch manager reads the whole structure
+    // (GET /tenancy/structure lists every branch), so a sibling tells them nothing new:
+    // permission_denied. Nothing is written on any refused path.
+    const levelsA = async () =>
+      (await commerce.adminShopStock({ productId: shirtA }, { authData: A.owner })).levels.map(
+        (l) => [l.scopeId, l.onHand],
+      );
+    const before = await levelsA();
+    const transferTo = (toScopeId: string, authData: typeof riyadhDesk) =>
       commerce.transferShopStock(
         {
           idempotencyKey: idem(),
           productId: shirtA,
           variant: "M",
           fromScopeId: A.riyadh.id,
-          toScopeId: A.dubai.id,
+          toScopeId,
           quantity: 1,
         },
-        { authData: riyadhDesk },
-      ),
+        { authData },
+      );
+    for (const scopeId of [A.dubai.id, B.dubai.id, newPublicId("scope")]) {
+      await expect(
+        commerce.adminShopStock({ scopeId }, { authData: riyadhDesk }),
+      ).rejects.toMatchObject({ code: "not_found" });
+      await expect(transferTo(scopeId, riyadhDesk)).rejects.toMatchObject({ code: "not_found" });
+    }
+    const riyadhManager = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("branch_manager", A.riyadh.path)],
+      name: "Rana Manager",
+    });
+    await expect(
+      commerce.adminShopStock({ scopeId: A.dubai.id }, { authData: riyadhManager }),
     ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(transferTo(A.dubai.id, riyadhManager)).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    await expect(transferTo(B.dubai.id, riyadhManager)).rejects.toMatchObject({
+      code: "not_found",
+    });
+    expect(await levelsA()).toEqual(before);
   });
 
   it("ignores a tenant id the client slips into the request", async () => {

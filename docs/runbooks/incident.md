@@ -193,15 +193,45 @@ pages on it.
      redrive**); it reaches safety only. Delete a message that no longer holds from the
      dead-letter queue first.
 5. **Clear the dead-letter count** once every replayed message was handled (its trace has no error):
-   call the internal endpoint `POST /internal/safety/dsl-rota-delivery/dead-letters/clear` (no body;
-   it answers `{ cleared: <count> }`) by the route used for internal endpoints on that environment
-   (as in `docs/runbooks/pre-import-production-checks.md` §7). The health read is healthy again,
-   the canary pings on its next run (within 5 minutes) and Better Stack closes the heartbeat
+   call `safety.clearDslRotaDeadLetters` (`POST /internal/safety/dsl-rota-delivery/dead-letters/clear`,
+   no body; it answers `{ "cleared": <count> }`) by the route below. The health read is healthy
+   again, the canary pings on its next run (within 5 minutes) and Better Stack closes the heartbeat
    incident by itself.
-6. **Check** that `GET /internal/safety/dsl-rota-delivery/health` answers `healthy: true` and the
-   canary heartbeat is up. Until the rota is right, the academy's safeguarding concerns may be
-   unread: if a case may have reached no reader, follow the privacy and safeguarding track (section
-   3) in `docs/runbooks/incident-standard.md`.
+6. **Check** that `safety.dslRotaDeliveryHealth` (`GET /internal/safety/dsl-rota-delivery/health`,
+   same route) answers `"healthy": true` and the canary heartbeat is up. Until the rota is right,
+   the academy's safeguarding concerns may be unread: if a case may have reached no reader, follow
+   the privacy and safeguarding track (section 3) in `docs/runbooks/incident-standard.md`.
+
+**How an operator calls the two internal endpoints (steps 5 and 6).** Both are `expose: false`
+(`services/care/safety/dsl-rota-delivery.ts`): the API gateway never serves them from the internet,
+so a `curl` to `api.academorix.com` cannot reach them, and neither Encore MCP can either (the local
+one's `call_endpoint` reaches only `encore run`; the Encore Cloud one has no call tool). The route is
+the one this repo already uses for an operator-run private endpoint in a deployed environment
+(`seedTestAcademy` in `services/platform/tenancy/dev-seed.ts`, `docs/DEMO-ACCOUNTS.md`): **Encore
+Cloud's API explorer, on the environment itself**. It needs a member of the Encore Cloud app with
+access to that environment (the on-call operator; the DSL asks them).
+
+| Environment | Where | Endpoint to call |
+| --- | --- | --- |
+| `production-gcp` | Encore Cloud → the app → environment `production-gcp` → **API Explorer** | service `safety` → `dslRotaDeliveryHealth` (GET) or `clearDslRotaDeadLetters` (POST, empty body) → **Call** |
+| `production-aws` (once it exists: the Encore Cloud environment on AWS, `docs/plans/runway-standard-implementation-2026-11-17.md`) | Encore Cloud → the app → environment `production-aws` → **API Explorer** | the same two |
+| `staging-gcp` (to practise first) | the same, environment `staging-gcp` | the same two |
+
+- **Order**: health first (note `deadLetters`), clear once, health again (`deadLetters: 0`). Clear
+  only after step 4: clearing earlier hides dead letters that were never replayed, and the canary
+  would ping while the rota is still wrong. A second clear is harmless (it answers `cleared: 0`).
+- **Both answers are counts only** (`healthy`, `reasons`, `oldestUndeliveredMinutes`,
+  `retryingMessages`, `deadLetters`; `cleared`): no academy, person, grant, case or message. Write
+  in the incident record only the environment, the time (UTC), who ran it and those counts. Never a
+  message body (step 4).
+- **Trail**: the call shows in that environment's traces in Encore Cloud (endpoint
+  `safety.clearDslRotaDeadLetters`), and safety logs `dsl_rota_dead_letters_cleared` at warn level
+  with the subscription and the count. No reason is asked and nothing is written to the audit log,
+  so the incident record is where the reason goes.
+- **If the API explorer does not list `safety` → `clearDslRotaDeadLetters` for that environment**,
+  stop and tell the CTO: production then has no supported route for this step. The fallback is an
+  audited Ops action (roster `support`, step-up, a reason, counts only), which does not exist yet
+  (ACA-2933 r3 finding).
 
 ## 5. Maintenance mode (ACA-2928)
 

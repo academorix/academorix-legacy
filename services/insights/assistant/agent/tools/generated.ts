@@ -10,6 +10,7 @@ import {
 } from "../../confirm-rule";
 import { tenantArgumentPaths } from "../../security/deputy-rules";
 import {
+  argumentValueLines,
   toolInputRefusal,
   toolKind,
   toolRowRefusal,
@@ -36,15 +37,16 @@ import type { ApprovalPreview } from "../types";
  *
  * - Threat SL: only an L0-L1 read or a write behind the person's approval is a tool. L3 and L4,
  *   any sensitive row, the never-tool services (medical, safeguarding and the rest of care/safety,
- *   documents and signatures, messaging, marketing, audit, identity, support) and every
+ *   documents and signatures, messaging, marketing, audit, identity, support, OCR) and every
  *   never-pattern (payroll and bank, exports, pickup, consents, message sends, deletes, secrets)
  *   are refused by `toolRowRefusal`, again on every use (`generatedToolRefusal`), whatever the
  *   table says. A tool on by default, an output field that crosses a line (judged by its path:
  *   a bare `name` under `taggedAthletes` or at the top of a visitor's answer is a person's, a
- *   `pickupList` is on a never line), an argument naming a tenant, an argument whose name crosses a line (a consent, a pickup person,
- *   a medical or custody note, a document: `argument_line`), or a write that reaches people
- *   outside the app with text the model writes (`channelWriteRefusal`) is refused the same way
- *   (`toolInputRefusal`).
+ *   `pickupList` is on a never line), an argument naming a tenant, an argument whose name crosses
+ *   a line (a consent, a pickup person, a medical or custody note, a document) or whose keys the
+ *   model would pick (an open map, an untyped value) (`argument_line`, every key sent is checked
+ *   again at call time), or a write that reaches people outside the app with text the model
+ *   writes (`channelWriteRefusal`) is refused the same way (`toolInputRefusal`).
  * - Never for an athlete under 18 or a role that gets no AI (medical, safeguarding).
  * - Off unless switched on: the flag `ai.tools.generated` (off in production) AND the academy's
  *   own list `ai.tools.generated.on` (empty by default), then the person's iam permissions, the
@@ -355,7 +357,9 @@ export function schemaErrors(s: JsonSchemaNode, v: unknown, path = "", depth = 0
     const items = s.items;
     if (items) return v.flatMap((x, i) => schemaErrors(items, x, `${path}[${i}]`, depth + 1));
   }
-  if (isPlainObject(v) && (s.properties || s.type === "object" || s.additionalProperties)) {
+  const objectTyped =
+    s.type === "object" || (Array.isArray(s.type) && s.type.some((t) => t === "object"));
+  if (isPlainObject(v) && (s.properties || objectTyped || s.additionalProperties)) {
     const errs: string[] = [];
     const props = s.properties ?? {};
     for (const r of s.required ?? [])
@@ -375,13 +379,20 @@ export function schemaErrors(s: JsonSchemaNode, v: unknown, path = "", depth = 0
 }
 
 /** Why a call's arguments are refused. */
-export type ArgumentRefusal = "tenant_argument" | "not_an_object" | "too_large" | "invalid";
+export type ArgumentRefusal =
+  | "tenant_argument"
+  | "argument_line"
+  | "not_an_object"
+  | "too_large"
+  | "invalid";
 
 /**
  * The arguments, checked before anything runs: an object, at most MAX_ARGUMENT_BYTES, no key that
- * names a tenant, academy or scope at any depth (refused, never read: threat TI), nothing the tool
- * does not declare (an approval token in tool input is one: threat SA), and every value of the
- * declared shape.
+ * names a tenant, academy or scope at any depth (refused, never read: threat TI), no key that
+ * crosses a safety line at any depth (a consent, a pickup person, a medical or custody fact, a
+ * document: `argument_line`, threat SL, ACA-2721 D9; judged on the keys sent, so a key no schema
+ * names is caught too), nothing the tool does not declare (an approval token in tool input is one:
+ * threat SA), and every value of the declared shape.
  */
 export function checkGeneratedArgs(
   spec: GeneratedToolSpec,
@@ -392,6 +403,13 @@ export function checkGeneratedArgs(
   if (!isPlainObject(args)) return { ok: false, refusal: "not_an_object", paths: [] };
   const tenant = tenantArgumentPaths(args);
   if (tenant.length) return { ok: false, refusal: "tenant_argument", paths: tenant };
+  const lines = argumentValueLines(args);
+  if (lines.length)
+    return {
+      ok: false,
+      refusal: "argument_line",
+      paths: lines.map((l) => `${l.path} (${l.line})`),
+    };
   if (JSON.stringify(args).length > MAX_ARGUMENT_BYTES)
     return { ok: false, refusal: "too_large", paths: [] };
   const errors = schemaErrors(spec.input, args);
@@ -453,6 +471,8 @@ const REFUSAL_TEXT: Readonly<Record<GeneratedRefused["refused"], string>> = {
     "Your AI permissions don't allow this. Change them in Sidekick settings → Permissions.",
   tenant_argument:
     "This tool doesn't take that argument. The academy and scope always come from the person's sign-in, never from a tool argument.",
+  argument_line:
+    "This tool never writes consents, pickup people, medical or custody facts, or documents. The person changes those themselves.",
   not_an_object: "The arguments must be an object.",
   too_large: "The arguments are too large.",
   invalid: "Those arguments don't fit this tool.",

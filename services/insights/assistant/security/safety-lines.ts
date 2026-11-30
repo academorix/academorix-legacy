@@ -11,7 +11,8 @@
  *   whatever its level says;
  * - never a tool: medical (clearances, injuries), safeguarding and everything else in care/safety
  *   (pickup people and codes, consents), documents and signatures, comms/messaging (message
- *   bodies), marketing sends, the audit log (reveal), identity and sign-in, support access;
+ *   bodies), marketing sends, the audit log (reveal), identity and sign-in, support access, OCR
+ *   (platform/ocr: what was read from a passport, an ID card, a visa or a certificate);
  *   payroll and bank details, identity document numbers, documents and their file URLs,
  *   signatures, consents (a consent write is the person's own act, never the model's), message
  *   sends (a body to one person or many), exports, video frames, secrets and deletes wherever they
@@ -74,6 +75,11 @@ export const NEVER_TOOL_SERVICES: readonly string[] = [
   "platform/audit",
   "platform/identity",
   "platform/support",
+  // An OCR job holds what was read from a passport, a national ID, a visa or a certificate
+  // (surname, given names, document number, date of birth), in full and unmasked under generic
+  // keys (`fields[].value`), so no name or path check can see it: identity documents are never
+  // tools wherever they live (ACA-2721 D8).
+  "platform/ocr",
 ];
 
 /** Patterns over a row's key, name and path, each with the line it enforces. */
@@ -85,6 +91,13 @@ const NEVER_PATTERNS: readonly { refusal: ToolRefusal; re: RegExp }[] = [
   {
     refusal: "identity_document",
     re: /identity-?doc|document-?number|passport|emirates-?id|national-?id/i,
+  },
+  // OCR and machine-readable zones read identity documents in any service (`ocr.getJob`,
+  // `/ocr/jobs/:id`, `scanOcr`, `mrzLines`, a Textract job; ACA-2721 D8). Case-sensitive, as a
+  // word or a camelCase part, so a word that holds the letters (`mediocre`, `democracy`) stays out.
+  {
+    refusal: "identity_document",
+    re: /(^|[^a-zA-Z])([Oo]cr|OCR|[Mm]rz|MRZ)([^a-z]|$)|[a-z](Ocr|OCR|Mrz|MRZ)([^a-z]|$)|[Tt]extract/,
   },
   { refusal: "export", re: /export|download|csv|backup|dump|bulk/i },
   { refusal: "video_frames", re: /frame|still|thumbnail/i },
@@ -240,7 +253,15 @@ export function channelWriteRefusal(t: ChannelWriteFacts): ToolRefusal | null {
  *   `documentFileIds`, a message, a CSV, WPS routing, frames …;
  * - a medical, safeguarding or custody fact (`CARE_ARGUMENT`): `medicalNotes`, `custodyNote`,
  *   `allergies`, an emergency contact … A consent, a pickup person and a medical fact are never
- *   written by the model, whichever endpoint takes them.
+ *   written by the model, whichever endpoint takes them;
+ * - or when an argument's names can't be read at all (`open`, ACA-2721 D9): an open map (an
+ *   object whose `additionalProperties` is a schema or `true`: an academy's custom fields, a
+ *   settings matrix), an untyped value (`{}`), a list whose rows are untyped, or a schema nested
+ *   deeper than the check reads. Their keys are the model's to pick at call time, so `allergies`
+ *   or `photo_consent` could be written under any of them: fail closed, as the output allow-lists
+ *   do for open maps.
+ * At call time the runtime also checks every key of the arguments it is handed against the same
+ * lines (`argumentValueLines`), so a key no schema names never reaches the endpoint.
  */
 
 /** Argument names (any letter case, any part of the name) that carry a medical, safeguarding or custody fact. */
@@ -252,21 +273,50 @@ export function argumentLineOf(name: string): ToolRefusal | "care" | null {
   return neverLineOf(name) ?? (CARE_ARGUMENT.test(name) ? "care" : null);
 }
 
-/** One input argument that crosses a line: its path (`guardians[].consents`) and the line. */
+/**
+ * One input argument that crosses a line: its path (`guardians[].consents`, an open map's
+ * `values{}`) and the line (`open` when its names can't be read).
+ */
 export interface ArgumentLine {
   path: string;
-  line: ToolRefusal | "care";
+  line: ToolRefusal | "care" | "open";
+}
+
+/** How deep `argumentLines` reads a schema; anything deeper is `open` (fail closed). */
+const MAX_ARGUMENT_DEPTH = 8;
+
+/** The JSON Schema `type` of a node as a list (empty when it names none). */
+function typesOf(s: Record<string, unknown>): readonly unknown[] {
+  return typeof s.type === "string" ? [s.type] : Array.isArray(s.type) ? s.type : [];
+}
+
+/** Whether a schema node says nothing of its value's shape (`{}`): it takes anything. */
+function untyped(s: Record<string, unknown>): boolean {
+  return (
+    typesOf(s).length === 0 &&
+    s.enum === undefined &&
+    s.const === undefined &&
+    s.properties === undefined &&
+    s.items === undefined &&
+    s.anyOf === undefined &&
+    s.oneOf === undefined &&
+    s.allOf === undefined
+  );
 }
 
 /**
  * Every argument path of an input schema (JSON Schema, as the manifest writes it) whose name crosses
  * a line (`argumentLineOf`), at any depth: object properties, list rows (`[]`) and the branches of
- * `anyOf` / `oneOf` / `allOf`. Pure; a schema it can't read gives none (an undeclared argument is
- * refused at call time).
+ * `anyOf` / `oneOf` / `allOf`; and every argument whose names it can't read (`open`: an open map,
+ * an untyped value, a list of untyped rows, or deeper than it reads). Pure; fails closed.
  */
 export function argumentLines(schema: unknown, path = "", depth = 0): ArgumentLine[] {
-  if (!isObject(schema) || depth > 8) return [];
+  const here = path || "(arguments)";
+  if (!isObject(schema) || untyped(schema)) return [{ path: here, line: "open" }];
+  if (depth > MAX_ARGUMENT_DEPTH) return [{ path: here, line: "open" }];
   const out: ArgumentLine[] = [];
+  const add = schema.additionalProperties;
+  if (add === true || isObject(add)) out.push({ path: `${path}{}`, line: "open" });
   if (isObject(schema.properties))
     for (const [k, v] of Object.entries(schema.properties)) {
       const at = path ? `${path}.${k}` : k;
@@ -275,9 +325,30 @@ export function argumentLines(schema: unknown, path = "", depth = 0): ArgumentLi
       out.push(...argumentLines(v, at, depth + 1));
     }
   if (isObject(schema.items)) out.push(...argumentLines(schema.items, `${path}[]`, depth + 1));
+  else if (typesOf(schema).includes("array")) out.push({ path: `${path}[]`, line: "open" });
   for (const alts of [schema.anyOf, schema.oneOf, schema.allOf])
     if (Array.isArray(alts)) for (const a of alts) out.push(...argumentLines(a, path, depth + 1));
   return [...new Map(out.map((a) => [a.path, a])).values()];
+}
+
+/**
+ * Every key of a call's arguments (the values the model sent, not their schema), at any depth and
+ * inside lists, whose name crosses a line (`argumentLineOf`). The runtime refuses a call with any
+ * (`argument_line`), whatever its schema says: the last check on a key no schema names. Pure.
+ */
+export function argumentValueLines(value: unknown, path = "", depth = 0): ArgumentLine[] {
+  if (depth > 32) return [{ path: path || "(arguments)", line: "open" }];
+  if (Array.isArray(value))
+    return value.flatMap((v, i) => argumentValueLines(v, `${path}[${i}]`, depth + 1));
+  if (!isObject(value)) return [];
+  const out: ArgumentLine[] = [];
+  for (const [k, v] of Object.entries(value)) {
+    const at = path ? `${path}.${k}` : k;
+    const line = argumentLineOf(k);
+    if (line) out.push({ path: at, line });
+    out.push(...argumentValueLines(v, at, depth + 1));
+  }
+  return out;
 }
 
 /** `argument_line` when any input argument crosses a line (`argumentLines`), else null. */

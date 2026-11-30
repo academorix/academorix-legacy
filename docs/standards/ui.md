@@ -1179,6 +1179,14 @@ PIN lock (5f) is a different lock and keeps its own screen.
 - **MUST** In the desktop app every tab shows the lock screen, Names hidden applies to the window's chrome, and the
   tab strip, Back, Forward, History and New tab do nothing until unlock
   ([Desktop window chrome](#desktop-window-chrome-owner-29-nov-2026-aca-2858)).
+- **MUST** An unlock or step-up with the emailed code by a member who has a passkey or an authenticator app
+  (only while `identity.emailStepUpForEnrolled` is on) tells the member by email and in the inbox: "Your
+  console was unlocked with an email code", with **This wasn't me** (ACA-2901 f4). The link opens the
+  console's `/security/wasnt-me`, a full page in the sign-in frame: signed out it goes to sign-in and comes
+  back; signed in it says what happened and offers **End every session** (an outlined danger button, last)
+  and **It was me** (ghost). Nothing ends on load. The server's `step_up_required` opens the same "Confirm
+  it's you", then the request runs once more; when it is done the page stays on its confirmation ("Every
+  session has ended", **Sign in**). A used, expired or invalid link is one line from the server's answer.
 
 ### Choosing a value: one picker, chosen by case
 
@@ -4162,6 +4170,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 30 Nov 2026 | Email-unlock notice (ACA-2901 f4, CTO): an unlock or step-up with the emailed code by a member with a passkey or an app is audited and told by email and inbox with **This wasn't me**, whose page (`/security/wasnt-me`) ends every session after a fresh second factor and stays on its confirmation; behind `identity.emailStepUpForEnrolled` ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Ops never offers "Code by email" (ACA-2901 f3, CTO): Ops lists it only when the server's factor answer (`emailCode`) allows it, never for an operator; the console still always lists it; an operator with no other way sees "Ask another operator for help", never an empty choice ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |

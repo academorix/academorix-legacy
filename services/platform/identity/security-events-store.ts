@@ -31,6 +31,8 @@ export const SECURITY_ACTIONS = [
   "session.unlocked",
   "step_up.succeeded",
   "step_up.failed",
+  // ACA-2901 f4: a member with a passkey or an app confirmed with the emailed code (the surface).
+  "step_up.email_code_used",
   "passkey.added",
   "passkey.removed",
   // ACA-2707: a passkey ceremony that failed in the browser (the error name only), backup codes

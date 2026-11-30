@@ -287,6 +287,9 @@ export const PLATFORM_ERROR_CODES = [
   "identity_turnstile_unavailable",
   "identity_use_8_to_128_characters",
   "identity_user_not_found",
+  "identity_wasnt_me_link_expired",
+  "identity_wasnt_me_link_invalid",
+  "identity_wasnt_me_link_used",
   "identity_you_can_ask_for_one_copy",
   // notifications
   "notifications_add_title",

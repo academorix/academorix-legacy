@@ -1341,6 +1341,7 @@ export namespace identity {
             this.testAcademySso = this.testAcademySso.bind(this)
             this.testAuthoritySso = this.testAuthoritySso.bind(this)
             this.testOrganizationSso = this.testOrganizationSso.bind(this)
+            this.wasntMe = this.wasntMe.bind(this)
         }
 
         /**
@@ -2653,6 +2654,22 @@ export namespace identity {
             return await resp.json() as {
     startUrl: string
 }
+        }
+
+        public async wasntMe(params: WasntMeRequest): Promise<WasntMeResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                token: params.token,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/wasnt-me`, JSON.stringify(body), {headers})
+            return await resp.json() as WasntMeResponse
         }
     }
 }

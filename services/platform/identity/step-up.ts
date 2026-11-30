@@ -29,6 +29,8 @@ import { recordLockEvent } from "./session-lock-events";
 import { lockReasonOf } from "./session-lock-rule";
 import { authSecret, isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
+import { noteEmailUnlock } from "./email-unlock";
+import { emailUnlockNoticeDue, emailUnlockSurfaceOf } from "./email-unlock-rule";
 import {
   EMAIL_STEP_UP_FOR_ENROLLED_FLAG,
   emailStepUpAllowed,
@@ -73,7 +75,10 @@ import {
  * emailed code is also refused (send and confirm, `step_up_authenticator_required`) while a realm's
  * second factor is due (`AuthData.realmFactorDue`) and to an authority principal (an Oversight
  * official): their requirement is met only by an authenticator app, a backup code, a passkey or the
- * provider's own MFA. Audited (ids only) in the active academy's log.
+ * provider's own MFA. Audited (ids only) in the active academy's log. With the flag on, every
+ * emailed-code confirmation by a member who has a passkey or an app also writes its own audit line
+ * (hashed IP / UA) and tells the member by email and in the inbox, with a signed, single-use "This
+ * wasn't me" link that ends every session (email-unlock.ts, wasnt-me.ts; ACA-2901 f4).
  *
  * shortcut: the mobile app's JWT carries no secondFactorAt (auth.ts), so a step-up only helps
  * cookie / bearer sessions; add a claim when a mobile flow needs it.
@@ -236,15 +241,20 @@ export const stepUp = api(
               "step_up_authenticator_required",
               STEP_UP_AUTHENTICATOR_REQUIRED,
             );
+          // The flag, read only when it can change the answer (an enrolled member's six digits).
+          const forEnrolled =
+            TOTP.test(code) &&
+            enrolled &&
+            !a.operator &&
+            !emailBarred &&
+            (await emailStepUpGate.read());
           const emailAllowed =
             TOTP.test(code) &&
             emailStepUpAllowed({
               operator: Boolean(a.operator),
               barred: emailBarred,
               enrolled,
-              // Read only when it can change the answer (an enrolled member's six digits).
-              forEnrolled:
-                enrolled && !a.operator && !emailBarred && (await emailStepUpGate.read()),
+              forEnrolled,
             });
           const pending = emailAllowed ? await stepUpCodes.get({ user: a.userID }) : null;
           if (pending) {
@@ -270,6 +280,11 @@ export const stepUp = api(
                 });
                 if (a.sessionLocked)
                   await recordLockEvent(a, "session.unlocked", "email_code", Date.parse(at));
+                // ACA-2901 f4: a member with a passkey or an app who used the mailbox instead is
+                // told (email + inbox, with "This wasn't me"), and it is audited. Only possible
+                // with identity.emailStepUpForEnrolled on; best effort, never fails the unlock.
+                if (emailUnlockNoticeDue({ factor: "email_code", enrolled, forEnrolled }))
+                  await noteEmailUnlock(a, { at, surface: emailUnlockSurfaceOf(a.sessionLocked) });
                 return { confirmedAt: at };
               }
               const attempts = pending.attempts + 1;

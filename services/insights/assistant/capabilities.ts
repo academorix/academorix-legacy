@@ -1,3 +1,5 @@
+import type { ModuleKey } from "@academorix/api";
+
 import { coded } from "../../lib/errors";
 import {
   isDeniedAssistantKind,
@@ -28,6 +30,7 @@ import {
  * The assistant's capabilities — one per AI entry point in the apps. Each names the record it
  * needs (if any), the allow-listed context builder (context.ts), and the instruction the model
  * gets. The engine (services/platform/ai) does the rest: enablement, limits, redaction, metering, audit.
+ * A capability tied to a module (CAPABILITY_MODULE) is answered by the shared module gate (./gate.ts).
  */
 
 export const ASSISTANT_LOCALES = ["en", "ar", "ru"] as const;
@@ -228,11 +231,11 @@ const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
 };
 
 /**
- * Capabilities that exist only while an academy module is on (`config.moduleFlag`): refused as
- * unknown before any record is read while it is off (run.ts). The wearables facts source is
- * registered only while `wearables` is on (ACA-1514).
+ * Capabilities that exist only while an academy module is on: refused as unknown before any record
+ * is read while it is off (run.ts, through the shared module gate in ./gate.ts, ACA-2890). The
+ * wearables facts source is registered only while `wearables` is on (ACA-1514).
  */
-export const CAPABILITY_MODULE: Partial<Record<Capability, string>> = {
+export const CAPABILITY_MODULE: Partial<Record<Capability, ModuleKey>> = {
   "athlete.wearables": "wearables",
 };
 

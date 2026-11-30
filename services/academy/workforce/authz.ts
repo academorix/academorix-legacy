@@ -5,6 +5,7 @@ import { config, iam } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, ownNodeOf, requireOnNode, tenantCaller } from "../../lib/authz";
 import { coded } from "../../lib/errors";
+import { makeModuleGate } from "../../lib/module-gate";
 import { computeVenueReach, inReach, type ReachVenue, type VenueReach } from "./rules-reach";
 import { workforceSettings, type WorkforceSettings } from "./settings-read";
 import { readAcademy } from "./venues";
@@ -29,8 +30,12 @@ import { readAcademy } from "./venues";
  *       Self-or-all reads: passes with `workforce.view`, `workforce.manage` or `workforce.self`;
  *       `all` is true for the first two (see everyone), false for self only (own rows).
  *   assertModuleOn(a: Caller): Promise<void>
- *       Refuses with failed_precondition `workforce_module_off` while the `workforce` module flag
- *       is off for the caller's academy (also when the flag store can't be read).
+ *       Refuses with failed_precondition `workforce_module_off` while the `workforce` module is
+ *       off for the caller's academy. The answer is the shared gate's (makeModuleGate,
+ *       ../../lib/module-gate.ts; ACA-2890): a stored OFF refuses, a global kill switch refuses
+ *       over an academy's ON, and while config can't be read the shared rules decide (kill switch
+ *       last known engaged or not known: refused; else the academy's last-known answer; else the
+ *       catalogue default).
  *   moduleOn(a: Caller): Promise<boolean>
  *       The same answer as a boolean, for the internal contract calls that reply `moduleOn: false`.
  *   auditScopePath(a: AuthData): string
@@ -259,31 +264,27 @@ export function venueWriteReach(
 
 // --- the module gate ----------------------------------------------------------------------------
 
-const MODULE_TTL_MS = 30_000;
-const moduleCache = new Map<string, { on: boolean; at: number }>();
+/**
+ * The shared gate (ACA-2890), never a copy of it: it keeps the 30-second answers per academy,
+ * member and key, the per-academy last-known answers and the kill switch's last state, and decides
+ * through moduleVerdict (../../lib/flag-answer.ts). It reads `workforce` only.
+ */
+const gate = makeModuleGate((_kind, _key, authData) =>
+  config.moduleFlag({ key: "workforce" }, authData ? { authData } : undefined),
+);
 
-/** Clears the gate's short-lived answers (tests). */
+/** Clears the gate's cached and last-known answers (tests). */
 export function _resetModuleCache(): void {
-  moduleCache.clear();
+  gate.reset();
 }
 
 /**
- * The `workforce` module switch for the caller's own academy and user. Config is asked with the
- * request's AuthData; a failed read is "off" (fails closed), and an answer is kept 30 seconds.
+ * The `workforce` module for the caller's own academy and user. Config is asked with the
+ * request's AuthData through the shared gate, which answers the kill switch, the stored state and
+ * the fallback rules.
  */
 export async function moduleOn(a: Caller): Promise<boolean> {
-  const key = `${a.tenantID}\u0000${a.userID}`;
-  const hit = moduleCache.get(key);
-  if (hit && Date.now() - hit.at < MODULE_TTL_MS) return hit.on;
-  let on: boolean;
-  try {
-    on = (await config.moduleFlag({ key: "workforce" }, { authData: a })).on;
-  } catch {
-    on = false;
-  }
-  moduleCache.set(key, { on, at: Date.now() });
-  if (moduleCache.size > 5000) moduleCache.delete(moduleCache.keys().next().value!);
-  return on;
+  return gate.moduleOn("workforce", a.tenantID);
 }
 
 /** `moduleOn`, refusing with failed_precondition `workforce_module_off` when it is off. */

@@ -12,6 +12,7 @@ import { academyRootOf, can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
+import { gate } from "./gate";
 import { assertNotMinorAthlete } from "./minors";
 import { assertCapabilityPermitted } from "./permissions";
 import { checkDraft } from "./checks";
@@ -39,7 +40,8 @@ import {
  * checks the academy's switch, limits, redacts, meters and audits. The answer is a DRAFT: the
  * apps label it AI-generated and let the person edit it before anything is saved — nothing here
  * writes to a record. Idempotent: a retried request replays the first answer (and is metered
- * once).
+ * once). A capability tied to a module is refused as unknown while the shared module gate
+ * (./gate.ts) answers it off.
  */
 
 interface RunRequest {
@@ -161,9 +163,11 @@ export const assistantRun = api(
       if (flagKey && !(await config.capabilityFlag({ key: flagKey })).on)
         throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
       // A capability that exists only while its module is on (wearables facts, ACA-1514): refused
-      // as unknown while the module is off, before any record is read; a failed read is off.
+      // as unknown while the module is off, before any record is read. The answer is the shared
+      // gate's (./gate.ts, ACA-2890): a stored OFF or a global kill switch refuses, and while config
+      // can't be read the shared rules decide.
       const moduleKey = CAPABILITY_MODULE[capability];
-      if (moduleKey && !(await config.moduleFlag({ key: moduleKey }).catch(() => null))?.on)
+      if (moduleKey && !(await gate.moduleOn(moduleKey, a.tenantID)))
         throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
       const def = capability === "assistant.ask" ? null : capabilityDef(capability);
       return idempotent(

@@ -78,7 +78,11 @@ let managers: string[] = [];
 beforeAll(async () => {
   A = await academy("wda");
   B = await academy("wdb");
-  vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true } as never);
+  vi.spyOn(config, "moduleFlag").mockResolvedValue({
+    on: true,
+    source: "store",
+    killSwitch: "clear",
+  });
   vi.spyOn(iam, "effectiveHolders").mockImplementation((async () => ({
     userIds: managers,
   })) as never);

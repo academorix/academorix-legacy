@@ -217,7 +217,11 @@ beforeAll(async () => {
     await academy("pld"),
     await academy("ple"),
   ];
-  vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true } as never);
+  vi.spyOn(config, "moduleFlag").mockResolvedValue({
+    on: true,
+    source: "store",
+    killSwitch: "clear",
+  });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
   })) as never);
@@ -308,7 +312,11 @@ describe("templates", () => {
       status: "not_found",
       code: "workforce_venue_not_found",
     });
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     expect(await fail(createTemplate(T))).toEqual({
       status: "failed_precondition",
       code: "workforce_module_off",

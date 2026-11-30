@@ -1,0 +1,53 @@
+---
+title: سجّل الحضور
+description: علّم من حضر الحصة في لوحة التحكم، واحفظ مسودة، ثم أرسل السجل.
+product: academorix
+section: attendance
+status: attendance
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/console/src/components/dashboard/registers/registers-view.tsx"
+  - "apps/console/src/components/dashboard/registers/session-register.tsx"
+  - "apps/console/src/components/dashboard/registers/registers-model.ts"
+  - "services/academy/attendance/api.ts"
+permission: attendance.take
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach", "admin"]} />
+
+لكل حصة سجل حضور. ويرى المدرب سجلات فرقه، ويرى المشرف السجلات كلها.
+قد تستخدم أكاديميتك كلمات أخرى.
+
+## افتح السجل
+
+1. افتح **الحضور** ثم **سجلات الحضور**.
+2. اختر المدة، مثل **اليوم** أو **7 أيام**. وصفِّ حسب الفريق أو الحالة إن احتجت.
+3. ابحث عن الحصة واختر **فتح سجل الحضور**.
+
+يبقى السجل **مفتوح** حتى يُرسل. ويصبح **متأخر** بعد 24 ساعة من انتهاء الحصة.
+
+## علّم كل رياضي
+
+1. علّم كل رياضي بأنه **حاضر** أو **متأخر** أو **غائب** أو **معذور**.
+2. لإضافة ملاحظة، اختر **إضافة ملاحظة** في صف الرياضي.
+3. حين يحضر معظم الرياضيين، اختر **تحديد الباقين كحاضرين**. فيُعلَّم كل من لم يُعلَّم بعد.
+4. لتتوقف وتكمل لاحقًا، اختر **حفظ المسودة**.
+5. حين يُعلَّم كل الرياضيين، اختر **إرسال السجل**.
+
+مع تشغيل اختصارات لوحة المفاتيح، حدّد رياضيًا واضغط P أو L أو A أو E للعلامات الأربع.
+
+## ماذا يحدث بعد ذلك
+
+إرسال كبير المدربين أو المدير يؤكّد السجل أيضًا. وإلا فينتظر السجل المرسل أن يؤكّده أحدهما. راجع
+[أكّد سجلًا أو أعده](/academorix/attendance/confirm-a-register).
+
+الفريق الذي لا رياضيين فيه ليس فيه ما يُعلَّم. سجّل الرياضيين في الفريق أولًا.
+
+## ذو صلة
+
+- [تسجيل الحضور](/academorix/attendance/registers)
+- [صحّح علامة](/academorix/attendance/correct-a-mark)

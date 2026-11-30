@@ -85,9 +85,6 @@
       "bold-label": 4,
       "terminology-line": 1
     },
-    "academorix/settings-and-roles/roles.ar.mdx": {
-      "bold-label": 1
-    },
     "academorix/settings-and-roles/roles.mdx": {
       "terminology-line": 1
     },
@@ -210,24 +207,14 @@
       "bold-label": 1,
       "terminology-line": 1
     },
-    "start/choose-your-role/admin.ar.mdx": {
-      "bold-label": 5
-    },
     "start/choose-your-role/admin.mdx": {
       "bold-label": 5
-    },
-    "start/choose-your-role/athlete.ar.mdx": {
-      "bold-label": 3
     },
     "start/choose-your-role/athlete.mdx": {
       "sentence-length": 1,
       "bold-label": 3
     },
     "start/choose-your-role/athlete.ru.mdx": {
-      "bold-label": 3
-    },
-    "start/choose-your-role/coach.ar.mdx": {
-      "sentence-length": 1,
       "bold-label": 3
     },
     "start/choose-your-role/coach.mdx": {
@@ -239,10 +226,6 @@
       "bold-label": 4,
       "punctuation": 2
     },
-    "start/choose-your-role/finance.ar.mdx": {
-      "sentence-length": 1,
-      "bold-label": 7
-    },
     "start/choose-your-role/finance.mdx": {
       "sentence-length": 2,
       "bold-label": 4,
@@ -251,11 +234,6 @@
     "start/choose-your-role/finance.ru.mdx": {
       "sentence-length": 1,
       "bold-label": 4
-    },
-    "start/choose-your-role/front-desk.ar.mdx": {
-      "sentence-length": 1,
-      "bold-label": 6,
-      "punctuation": 1
     },
     "start/choose-your-role/front-desk.mdx": {
       "sentence-length": 1,
@@ -267,10 +245,6 @@
       "bold-label": 7,
       "punctuation": 1
     },
-    "start/choose-your-role/medical.ar.mdx": {
-      "sentence-length": 1,
-      "bold-label": 3
-    },
     "start/choose-your-role/medical.mdx": {
       "sentence-length": 1,
       "bold-label": 5
@@ -279,14 +253,8 @@
       "punctuation": 3,
       "bold-label": 5
     },
-    "start/choose-your-role/owner.ar.mdx": {
-      "bold-label": 10
-    },
     "start/choose-your-role/owner.mdx": {
       "bold-label": 10
-    },
-    "start/choose-your-role/parent.ar.mdx": {
-      "bold-label": 3
     },
     "start/choose-your-role/parent.mdx": {
       "bold-label": 4

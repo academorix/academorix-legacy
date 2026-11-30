@@ -187,7 +187,14 @@ test("the home's people, role feet and section links follow the HelpV2Home board
   // next.config.mjs hands every role page's path to the build; the home reads it, never a file.
   const paths = parseRolePaths(JSON.stringify(rolePaths(roles)));
   assert.equal(rolePathFor(paths, "coach", "en").length, 7);
-  assert.equal(rolePathFor(paths, "coach", "ar").length, 6, "the Arabic page's own path");
+  // The Arabic page's own path (coach.ar.mdx), never the English one standing in.
+  const coachAr = rolePathSteps(readFileSync(join(roles, "coach.ar.mdx"), "utf8"));
+  assert.equal(coachAr.length, 7, "the Arabic coach page carries the seven-step path (ACA-2699)");
+  assert.deepEqual(
+    rolePathFor(paths, "coach", "ar").map((st) => st.href),
+    coachAr.map((st) => st.href),
+    "the Arabic page's own path",
+  );
   assert.deepEqual(rolePathFor(paths, "staff", "en"), [], "no path, no foot");
   assert.equal(parseRolePaths("not json").size, 0);
   assert.equal(parseRolePaths('{"coach":[{"href":1}]}').size, 0, "malformed steps are dropped");

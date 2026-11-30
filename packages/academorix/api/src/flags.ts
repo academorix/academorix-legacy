@@ -1015,6 +1015,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The revoked-before check (ACA-2919, `services/platform/identity/token-revocation.ts`): the authHandler refuses
+   * every credential issued before the member's stamp (This wasn't me, Sign out everywhere, a reset, a removal ...)
+   * and every JWT whose session ended, within 5 s. Read by the identity service every 5 s; a store that can't be read
+   * keeps the last good reading, or runs the check (fails closed). On in development and staging. OFF in production
+   * (HIGH) until the test track's adversarial verify of ACA-2919 passes, when a Platform Operator turns it ON.
+   * Once on, it never goes off through the flag store (a plain "off" is refused): turning it off is the Ops incident
+   * pause (operator with platform_config, a fresh second factor and a reason; audited; academy owners and Ops told),
+   * which turns it back on by itself after 60 minutes. The stamps are written whatever it says. ACA-2901 f3/f4
+   * (`identity.emailStepUpForEnrolled`) and ACA-2773 (`identity.academyRemoval`) go on in production only after this
+   * one is on. Global only: no academy or user can switch it.
+   */
+  "identity.tokenRevocationCheck": {
+    label: "Ended sessions stop working at once (revoked-before check)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

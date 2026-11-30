@@ -102,6 +102,8 @@ describe("identity migrations", () => {
         // ACA-2919: revoked-before stamps (member id, scope, time, cause). Code-enforced: read by
         // the authHandler by the verified credential's member id only (token-revocation.ts).
         "token_revocations",
+        // ACA-2919 kill switch: the incident pause (ids and times; platform-wide by design).
+        "token_revocation_check_pauses",
       ].sort(),
     );
   });

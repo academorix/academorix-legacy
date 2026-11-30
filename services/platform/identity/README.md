@@ -1300,9 +1300,24 @@ every credential it is shown: session cookie, session bearer token (browser, pho
   `sid`) must still be live, so "Sign out" on one device and "Sign out other devices" end the JWTs minted from
   those sessions too. Issue times: a JWT's `iat` (whole seconds, rounded against the token), a session row's or
   an API key's creation; an unknown issue time under a stamp is refused.
+- **The switch (kill switch, CTO FIG-88).** The platform flag `identity.tokenRevocationCheck` decides whether the
+  authHandler runs the check: on in development and staging, OFF in production (HIGH) until the test track's
+  adversarial verify of ACA-2919 passes, then ON. `identity.emailStepUpForEnrolled` (ACA-2901 f3/f4) and
+  `identity.academyRemoval` (ACA-2773) go on in production only after it. Once on, the flag store refuses a plain
+  "off" (config `incident-only-off.ts`): the only way off is the Ops incident pause (`/support/operator/
+  token-revocation-check/pause`; `platform_config`, a fresh second factor and a reason; an operator trail row and
+  a `token_revocation_check.paused` security event; every other operator emailed and every academy's owners told),
+  which turns the check back on by itself 60 minutes after it began (migration 58 bounds a pause to 60 minutes;
+  pausing again never extends it; an operator can end it sooner). The flag and the pause are read every 5 s per
+  instance; a flag the store can't answer keeps the last good reading, or runs the check (fails closed). The stamps
+  are written whatever the switch says.
+- **Stale-while-error.** When the stamps (or a JWT's session) can't be read, an instance answers from its last good
+  read for at most 5 minutes (`STALE_MAX_MS`), with a log line carrying the metric
+  `identity_token_revocation_stale_reads` each time (and a running count in the switch's state); then it refuses
+  (fails closed). A member with no good read is refused at once.
 - **Five seconds, closed.** Stamps and a JWT's session answer are kept in the instance's memory for at most 5 s
   (`REVOCATION_TTL_MS`; the cache refuses a longer TTL); the writer's own instance drops its entry at once. A read
-  that fails is never cached and refuses the request.
+  that fails is never cached; past the stale window above it refuses the request.
 - **Support sessions** follow their own rule (`supportAccessOf`: refused within 3 s of the grant ending) and are
   not checked here.
 - **Known edges.** A member removed from an academy and later invited back signs in once more before that academy

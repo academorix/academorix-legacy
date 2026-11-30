@@ -17,8 +17,10 @@
  *                API key's academy); the member's other academies are never touched
  *   unknown      a credential whose issue time is unknown is refused under any stamp that covers it
  *   cache        the stamps are read from identity's database and kept in memory for at most five
- *                seconds (`REVOCATION_TTL_MS`); a read that fails is never cached and refuses the
- *                request (fails closed)
+ *                seconds (`REVOCATION_TTL_MS`); a read that fails is never cached. While reads fail,
+ *                an instance may answer from its last good read for at most five minutes
+ *                (`STALE_MAX_MS`, stale-while-error, CTO FIG-88), logging and counting each time;
+ *                after that, or with no good read, it refuses the request (fails closed)
  *
  * This file is pure (no Encore import): the rule, the stamps' shape and the short-lived cache, so
  * the unit tests run without the runtime. Reading and writing the stamps is token-revocation.ts.
@@ -26,6 +28,12 @@
 
 /** The longest a member's stamps (or a session's liveness) may be served from memory: 5 s. */
 export const REVOCATION_TTL_MS = 5_000;
+
+/**
+ * Stale-while-error (CTO FIG-88, 30 Nov): while the stamps can't be read, the last good read may
+ * answer for at most 5 minutes from when it was read; then the check fails closed.
+ */
+export const STALE_MAX_MS = 5 * 60_000;
 
 /** Why a stamp moved. Ids and these words are all the security event records. */
 export const REVOCATION_CAUSES = [
@@ -135,9 +143,12 @@ export function issuedAtOf(v: {
 
 /**
  * A small in-memory cache whose entries live at most `ttlMs` (never more than five seconds). A
- * load that throws is not cached and the error reaches the caller, which refuses the request: a
- * miss that can't be read never lets a credential through. An entry is timed from when its load
- * STARTED, so a stamp written while it loaded is seen within the TTL either way.
+ * load that throws is not cached. With `staleMs` (at most `STALE_MAX_MS`), a load that throws is
+ * answered from the key's last good read while that read is at most `staleMs` old, and `onStale`
+ * is told (the caller logs a line and counts a metric each time); otherwise, or with no good read,
+ * the error reaches the caller, which refuses the request: a read that can't be made never lets a
+ * credential through past the stale window. An entry is timed from when its load STARTED, so a
+ * stamp written while it loaded is seen within the TTL either way.
  */
 export class RevocationCache<V> {
   readonly #entries = new Map<string, { at: number; value: V }>();
@@ -145,27 +156,53 @@ export class RevocationCache<V> {
   readonly #ttlMs: number;
   readonly #clock: () => number;
   readonly #max: number;
+  readonly #staleMs: number;
+  readonly #onStale: ((key: string, ageMs: number) => void) | null;
 
   constructor(
     load: (key: string) => Promise<V>,
-    options: { ttlMs?: number; clock?: () => number; max?: number } = {},
+    options: {
+      ttlMs?: number;
+      clock?: () => number;
+      max?: number;
+      /** Stale-while-error window, 0 (none, the default) to `STALE_MAX_MS`. */
+      staleMs?: number;
+      /** Told each time a failed read is answered from the last good one. */
+      onStale?: (key: string, ageMs: number) => void;
+    } = {},
   ) {
     const ttlMs = options.ttlMs ?? REVOCATION_TTL_MS;
     if (!(ttlMs > 0 && ttlMs <= REVOCATION_TTL_MS))
       throw new RangeError(`a revocation cache lives at most ${REVOCATION_TTL_MS} ms`);
+    const staleMs = options.staleMs ?? 0;
+    if (!(staleMs >= 0 && staleMs <= STALE_MAX_MS))
+      throw new RangeError(`a revocation cache answers stale for at most ${STALE_MAX_MS} ms`);
     this.#load = load;
     this.#ttlMs = ttlMs;
     this.#clock = options.clock ?? (() => Date.now());
     this.#max = options.max ?? 20_000;
+    this.#staleMs = staleMs;
+    this.#onStale = options.onStale ?? null;
   }
 
   async get(key: string): Promise<V> {
     const now = this.#clock();
     const hit = this.#entries.get(key);
-    // A clock that went back reads as expired, never as fresh.
+    // A clock that went back reads as expired, never as fresh (and never as stale-usable).
     if (hit && now >= hit.at && now - hit.at < this.#ttlMs) return hit.value;
+    let value: V;
+    try {
+      value = await this.#load(key);
+    } catch (e) {
+      // Stale-while-error: the last good read, while it is at most `staleMs` old; then closed.
+      if (hit && now >= hit.at && now - hit.at <= this.#staleMs) {
+        this.#onStale?.(key, now - hit.at);
+        return hit.value;
+      }
+      this.#entries.delete(key);
+      throw e;
+    }
     this.#entries.delete(key);
-    const value = await this.#load(key);
     if (this.#entries.size >= this.#max) {
       const oldest = this.#entries.keys().next();
       if (!oldest.done) this.#entries.delete(oldest.value);

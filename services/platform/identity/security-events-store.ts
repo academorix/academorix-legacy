@@ -160,6 +160,10 @@ export const SECURITY_ACTIONS = [
   "account_merge.lapsed",
   "account_merge.done",
   "account_merge.refused",
+  // ACA-2919 kill switch: an operator paused the revoked-before check (it turns back on by itself
+  // after 60 minutes) or ended the pause sooner. The pause's id and the minutes only.
+  "token_revocation_check.paused",
+  "token_revocation_check.resumed",
 ] as const;
 export type SecurityAction = (typeof SECURITY_ACTIONS)[number];
 

@@ -6,11 +6,13 @@ import type { AuthMethod } from "../../lib/auth-data";
 import { coded } from "../../lib/errors";
 import { db } from "./db";
 import { recordSecurityEvent, recordSecurityEventIn } from "./security-events-store";
+import { noteStaleRead, tokenRevocationCheckEnforced } from "./token-revocation-switch";
 import {
   ACADEMY_CAUSES,
   EVERY_ACADEMY,
   RevocationCache,
   revokedEverywhere,
+  STALE_MAX_MS,
   revokedInAcademy,
   stampsFromRows,
   type RevocationCause,
@@ -31,7 +33,15 @@ import {
  *   cache     both are kept in this instance's memory for at most 5 s (REVOCATION_TTL_MS); the
  *             writer drops its own instance's entry at once, the others see it within 5 s.
  *   fails     closed: a stamp or a session that can't be read refuses the request
- *             (`identity_session_ended`), and nothing is cached.
+ *             (`identity_session_ended`), and nothing is cached. Stale-while-error (CTO FIG-88): an
+ *             instance may answer from its last good read for at most 5 minutes while reads
+ *             fail, with a log line carrying the `identity_token_revocation_stale_reads` metric
+ *             each time (encore.dev/metrics can't be compiled under this repo's tsconfig); then it
+ *             fails closed.
+ *   switch    the platform flag `identity.tokenRevocationCheck` (token-revocation-switch.ts): on in
+ *             development and staging, OFF in production until the test track's adversarial
+ *             verify; once on, it goes off only through the Ops incident pause, which ends by
+ *             itself after 60 minutes. The stamps are written whatever the switch says.
  *   exempt    an Impersonation Session follows support access's own rule (auth.ts
  *             supportAccessOf: refused within 3 s of its grant ending), never this one.
  *
@@ -56,8 +66,28 @@ const loadSessionLive = async (key: string): Promise<boolean> => {
   return row?.live === true;
 };
 
-const stampCache = new RevocationCache<RevocationStamps>(loadStamps);
-const sessionCache = new RevocationCache<boolean>(loadSessionLive);
+/**
+ * Each failed read answered from the last good one (stale-while-error): one log line carrying the
+ * metric's name (`identity_token_revocation_stale_reads`, counted from the logs) and this
+ * instance's running count, which Ops also reads from the switch's state. Which cache, never a key.
+ */
+const staleLogged = (read: "stamps" | "session") => (_key: string, ageMs: number) => {
+  warn("token revocation unreadable; answered from the last good read", {
+    metric: "identity_token_revocation_stale_reads",
+    read,
+    ageSeconds: Math.round(ageMs / 1000),
+    count: noteStaleRead(read),
+  });
+};
+
+const stampCache = new RevocationCache<RevocationStamps>(loadStamps, {
+  staleMs: STALE_MAX_MS,
+  onStale: staleLogged("stamps"),
+});
+const sessionCache = new RevocationCache<boolean>(loadSessionLive, {
+  staleMs: STALE_MAX_MS,
+  onStale: staleLogged("session"),
+});
 
 const ENDED = "the session ended; sign in again";
 const ended = () => coded.unauthenticated("identity_session_ended", ENDED);
@@ -76,13 +106,16 @@ export interface PresentedCredential {
 /**
  * The authHandler's check before anything else is resolved: refuses (`identity_session_ended`) a
  * credential issued before the member's every-academy stamp, a JWT whose session ended, and any
- * credential while either can't be read. Answers the stamps for `assertLiveInAcademy`, or null for
- * an Impersonation Session (its own rule).
+ * credential while either can't be read (past the stale window). Answers the stamps for
+ * `assertLiveInAcademy`, or null for an Impersonation Session (its own rule) and while the switch
+ * is off.
  */
 export async function checkCredentialLive(
   c: PresentedCredential,
 ): Promise<RevocationStamps | null> {
   if (c.impersonationId) return null;
+  // The switch (identity.tokenRevocationCheck, an incident pause): off = the check is not run.
+  if (!(await tokenRevocationCheckEnforced())) return null;
   let stamps: RevocationStamps;
   let live: boolean;
   try {

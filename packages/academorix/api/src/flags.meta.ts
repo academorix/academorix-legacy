@@ -342,7 +342,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "platform",
     expires: "2027-03-31",
     reason:
-      "remove from academy and leave an academy: on in development and staging, off in production until the console's removal confirm and leave screens exist (design-first, ACA-2786); then a kept kill switch",
+      "remove from academy and leave an academy: on in development and staging, off in production until the console's removal confirm and leave screens exist (design-first, ACA-2786) and identity.tokenRevocationCheck (ACA-2919) is on in production (CTO FIG-88, 30 Nov); then a kept kill switch",
     removal: "services/platform/identity/README.md (Removing someone ends their access)",
   },
   "identity.staffFactorReset": {
@@ -425,7 +425,15 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "identity.emailStepUpForEnrolled": {
     owner: "platform",
     expires: "2027-01-31",
+    reason:
+      "ACA-2901 f3/f4 step-up by emailed code for enrolled members: on in development and staging; OFF in production, and turned on there only after identity.tokenRevocationCheck (ACA-2919) is on in production (CTO FIG-88, 30 Nov)",
     removal: "ACA-2901",
+  },
+  "identity.tokenRevocationCheck": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "ACA-2919 revoked-before check, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2919 passes, then ON. Once on it goes off only through the Ops incident pause (60 minutes, then on again by itself). identity.emailStepUpForEnrolled (ACA-2901 f3/f4) and identity.academyRemoval (ACA-2773) go on in production only after this one is on (CTO FIG-88, 30 Nov)",
   },
   "collaboration.liveBoards": {
     owner: "coaching",

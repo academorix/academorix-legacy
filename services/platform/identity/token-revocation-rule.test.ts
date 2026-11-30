@@ -8,6 +8,7 @@ import {
   NO_STAMPS,
   REVOCATION_CAUSES,
   REVOCATION_TTL_MS,
+  STALE_MAX_MS,
   RevocationCache,
   revokedEverywhere,
   revokedInAcademy,
@@ -226,5 +227,97 @@ describe("RevocationCache: at most five seconds, a miss that can't be read fails
     expect(loads).toBe(3);
     await cache.get("a");
     expect(loads).toBe(4);
+  });
+});
+
+describe("stale-while-error (CTO FIG-88): 5 minutes on the last good read, then closed", () => {
+  const clock = (start: number) => {
+    let now = start;
+    return {
+      now: () => now,
+      advance: (ms: number) => (now += ms),
+      set: (ms: number) => (now = ms),
+    };
+  };
+
+  it("answers from the last good read for 5 minutes while reads fail, telling each time", async () => {
+    const c = clock(T);
+    let fail = false;
+    const told: number[] = [];
+    const cache = new RevocationCache(
+      async () => {
+        if (fail) throw new Error("db down");
+        return stamps(T - 1);
+      },
+      { clock: c.now, staleMs: STALE_MAX_MS, onStale: (_k, age) => told.push(age) },
+    );
+    expect((await cache.get("u1")).all).toBe(T - 1);
+    fail = true;
+    c.set(T + 6_000);
+    expect((await cache.get("u1")).all).toBe(T - 1);
+    c.set(T + STALE_MAX_MS);
+    expect((await cache.get("u1")).all).toBe(T - 1);
+    // Each stale answer is told (the caller logs a line and counts the metric).
+    expect(told).toEqual([6_000, STALE_MAX_MS]);
+  });
+
+  it("past 5 minutes it fails closed, and a member with no good read fails at once", async () => {
+    const c = clock(T);
+    let fail = false;
+    const cache = new RevocationCache(
+      async () => {
+        if (fail) throw new Error("db down");
+        return stamps(null);
+      },
+      { clock: c.now, staleMs: STALE_MAX_MS },
+    );
+    await cache.get("u1");
+    fail = true;
+    c.set(T + STALE_MAX_MS + 1);
+    await expect(cache.get("u1")).rejects.toThrow("db down");
+    // The entry is gone: it never comes back as stale.
+    c.set(T + STALE_MAX_MS + 2);
+    await expect(cache.get("u1")).rejects.toThrow("db down");
+    await expect(cache.get("u2")).rejects.toThrow("db down");
+  });
+
+  it("a good read restarts the 5 minutes; a clock behind the read is never stale-usable", async () => {
+    const c = clock(T);
+    let fail = false;
+    const cache = new RevocationCache(
+      async () => {
+        if (fail) throw new Error("db down");
+        return stamps(null);
+      },
+      { clock: c.now, staleMs: STALE_MAX_MS },
+    );
+    await cache.get("u1");
+    c.set(T + 4 * 60_000);
+    await cache.get("u1"); // fresh read at T + 4 min
+    fail = true;
+    c.set(T + 8 * 60_000);
+    await expect(cache.get("u1")).resolves.toEqual(stamps(null)); // 4 min old: still stale-usable
+    c.set(T + 4 * 60_000 - 1);
+    await expect(cache.get("u1")).rejects.toThrow("db down");
+  });
+
+  it("without a stale window a failed read refuses at once, and no window exceeds 5 minutes", async () => {
+    const load = async () => NO_STAMPS;
+    expect(() => new RevocationCache(load, { staleMs: STALE_MAX_MS + 1 })).toThrow(RangeError);
+    expect(() => new RevocationCache(load, { staleMs: -1 })).toThrow(RangeError);
+    expect(STALE_MAX_MS).toBe(5 * 60_000);
+    const c = clock(T);
+    let fail = false;
+    const cache = new RevocationCache(
+      async () => {
+        if (fail) throw new Error("db down");
+        return NO_STAMPS;
+      },
+      { clock: c.now },
+    );
+    await cache.get("u1");
+    fail = true;
+    c.set(T + REVOCATION_TTL_MS);
+    await expect(cache.get("u1")).rejects.toThrow("db down");
   });
 });

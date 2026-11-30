@@ -93,6 +93,8 @@ export const PLATFORM_ERROR_CODES = [
   "config_operator_factor_required",
   "config_platform_operators_only",
   "config_reason_is_required",
+  // ACA-2919: identity.tokenRevocationCheck goes off only through the Ops incident pause
+  "config_token_revocation_check_pause_instead",
   "config_sign_in",
   "config_state_must_be_operational_or_maintenance",
   "config_tenantid_ten_is_required_for_tenant",
@@ -279,6 +281,9 @@ export const PLATFORM_ERROR_CODES = [
   "identity_staff_reset_unavailable",
   "identity_staff_reset_support_session",
   "identity_staff_reset_reason_required",
+  // ACA-2919 kill switch: pausing the revoked-before check (identity/token-revocation-switch.ts)
+  "identity_token_revocation_check_reason_required",
+  "identity_token_revocation_check_not_on",
   "identity_staff_member_not_found",
   "identity_staff_reset_self",
   "identity_staff_reset_owner_needs_owner",

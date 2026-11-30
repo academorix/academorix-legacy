@@ -31,6 +31,7 @@ import { reasonRule, validOperatorReason } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { readType, typeVerdict } from "../../lib/type-gate";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
+import { INCIDENT_ONLY_OFF_REFUSAL, incidentOnlyOffRefused } from "./incident-only-off";
 import { idempotencyStore } from "./cache";
 import {
   changeHistory,
@@ -222,6 +223,13 @@ export const setFlagOverride = api(
         );
       const reason = req.reason.trim();
       if (!reason) throw coded.invalidArgument("config_reason_is_required", "a reason is required");
+      // ACA-2919: the revoked-before check goes off only through the Ops incident pause, which
+      // turns it back on by itself after 60 minutes; never through a plain "off" here.
+      if (incidentOnlyOffRefused(req.key, req.value))
+        throw coded.failedPrecondition(
+          "config_token_revocation_check_pause_instead",
+          INCIDENT_ONLY_OFF_REFUSAL,
+        );
       // A text flag that is really a value (a model id, a token cap, a domain list) is checked
       // against its shape: a typo is refused here, with the field named, instead of being read
       // as "unset" later by the code that uses the flag.

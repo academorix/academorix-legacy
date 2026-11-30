@@ -40,6 +40,11 @@ export const MembershipRow = defineEntity({
     endedBy: p.text().nullable(),
     /** removed | left | deprovisioned (academy-removal-rule.ts). */
     endCause: p.text().nullable(),
+    /**
+     * ACA-2773 D2 (migration 50): who ended it, academy | organization. One the academy ended is
+     * never made active again by an organization's sync (addMembership `organization`).
+     */
+    endedVia: p.text().nullable(),
   },
   uniques: [{ properties: ["tenantId", "userId"], name: "memberships_tenant_user_key" }],
 });

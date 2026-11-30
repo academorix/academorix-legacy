@@ -10,7 +10,10 @@
  *     not_found, and nothing changes there);
  *   - "Leave this academy": refused for the only owner and without a fresh factor; the same effects;
  *   - deprovisioning: SCIM `active:false`, SCIM DELETE and the last single sign-on group removed end
- *     a live session within 5 seconds; a person the academy gave access directly keeps it.
+ *     a live session within 5 seconds; a person the academy gave access directly keeps it;
+ *   - fix round 1: an id in capitals is still the owner's id (D1); a removal or a leave by the
+ *     academy survives the organization's sync, while what the directory took away it gives back
+ *     (D2); two owners leaving, or removing each other, at once leave one owner (D3).
  */
 
 import { createHash, randomBytes } from "node:crypto";
@@ -90,6 +93,9 @@ async function member(a: Awaited<ReturnType<typeof academy>>, tag: string, role:
 
 const tenantsOf = async (auth: AuthData) =>
   (await identity.myMemberships({ authData: auth })).memberships.map((m) => m.tenantId);
+
+/** The same user id with its body upper-cased: it decodes to the same person (D1). */
+const upper = (id: string) => `usr_${id.slice("usr_".length).toUpperCase()}`;
 
 describe("Remove from academy", () => {
   let A: Awaited<ReturnType<typeof academy>>;
@@ -248,6 +254,41 @@ describe("Remove from academy", () => {
     ).toBe("identity_remove_yourself_by_leaving");
   });
 
+  it("compares ids in their one spelling: the owner in capitals is still the owner (D1)", async () => {
+    const admin = await member(A, "rmu", "admin");
+    const adminAuth = (await sessionIn(admin.email, A.tenantId)).auth;
+    expect(upper(A.owner.userId)).not.toBe(A.owner.userId);
+    expect(
+      await outcomeOf(
+        identity.removeFromAcademy(
+          { idempotencyKey: idem(), userId: upper(A.owner.userId) },
+          { authData: fresh(adminAuth) },
+        ),
+      ),
+    ).toBe("identity_only_owner_removes_owner");
+    // The only owner can't take themself out through the remove path either.
+    expect(
+      await outcomeOf(
+        identity.removeFromAcademy(
+          { idempotencyKey: idem(), userId: upper(A.owner.userId) },
+          { authData: fresh(ownerA) },
+        ),
+      ),
+    ).toBe("identity_remove_yourself_by_leaving");
+    expect(await tenantsOf(authAs({ tenantID: null, userID: A.owner.userId }))).toContain(
+      A.tenantId,
+    );
+    expect((await iam.rootOwners({ authData: A.ownerAuth })).userIds).toEqual([A.owner.userId]);
+    // A member named in capitals is removed, and answered, under their one id.
+    const t = await member(A, "rmv", "front_desk");
+    const out = await identity.removeFromAcademy(
+      { idempotencyKey: idem(), userId: upper(t.userId) },
+      { authData: fresh(ownerA) },
+    );
+    expect(out).toMatchObject({ userId: t.userId, status: "removed" });
+    expect(await tenantsOf(authAs({ tenantID: null, userID: t.userId }))).not.toContain(A.tenantId);
+  });
+
   it("answers not_found for another academy's member and changes nothing there", async () => {
     const theirs = await member(B, "rmx", "front_desk");
     expect(
@@ -340,21 +381,61 @@ describe("Leave this academy", () => {
     expect(out.status).toBe("left");
     expect((await iam.rootOwners({ authData: A.ownerAuth })).userIds).toEqual([A.owner.userId]);
   });
+
+  it("lets only one of the last two owners go when both leave at once (D3)", async () => {
+    const C = await academy("lvc");
+    const second = await member(C, "lvs", "owner");
+    const first = (await sessionIn(C.owner.email, C.tenantId)).auth;
+    const other = (await sessionIn(second.email, C.tenantId)).auth;
+    const outcomes = await Promise.all([
+      outcomeOf(identity.leaveAcademy({ idempotencyKey: idem() }, { authData: fresh(first) })),
+      outcomeOf(identity.leaveAcademy({ idempotencyKey: idem() }, { authData: fresh(other) })),
+    ]);
+    expect([...outcomes].sort()).toEqual(["identity_sole_owner_cannot_leave", "ok"]);
+    expect((await iam.rootOwners({ authData: C.ownerAuth })).userIds).toHaveLength(1);
+  });
+
+  it("lets only one of two owners removing each other at once go through (D3)", async () => {
+    const D = await academy("lvr");
+    const second = await member(D, "lvq", "owner");
+    const first = (await sessionIn(D.owner.email, D.tenantId)).auth;
+    const other = (await sessionIn(second.email, D.tenantId)).auth;
+    const outcomes = await Promise.all([
+      outcomeOf(
+        identity.removeFromAcademy(
+          { idempotencyKey: idem(), userId: second.userId },
+          { authData: fresh(first) },
+        ),
+      ),
+      outcomeOf(
+        identity.removeFromAcademy(
+          { idempotencyKey: idem(), userId: D.owner.userId },
+          { authData: fresh(other) },
+        ),
+      ),
+    ]);
+    expect([...outcomes].sort()).toEqual(["identity_only_owner_removes_owner", "ok"]);
+    expect((await iam.rootOwners({ authData: D.ownerAuth })).userIds).toHaveLength(1);
+  });
 });
 
 describe("deprovisioning ends access and sessions", () => {
   let A: Awaited<ReturnType<typeof academy>>;
   let conn: NonNullable<Awaited<ReturnType<typeof scimForTests.connectionOfToken>>>;
+  let orgId: string;
+  let ownerA: AuthData;
   const domain = `${testSlug("dp")}.example.org`;
 
   beforeAll(async () => {
     A = await academy("dpa");
+    ownerA = (await sessionIn(A.owner.email, A.tenantId)).auth;
     const org = (
       await tenancy.myOrganizations({
         authData: authAs({ tenantID: null, userID: A.owner.userId }),
       })
     ).organizations[0];
     if (!org) throw new Error("the academy's organization is missing");
+    orgId = org.id;
     // A configured directory connection, made directly (sso.test.ts covers setting one up).
     const token = `amx_scim_${randomBytes(32).toString("base64url")}`;
     const connId = uuidv7();
@@ -446,5 +527,64 @@ describe("deprovisioning ends access and sessions", () => {
     });
     expect((await resolveAuth({ authorization: `Bearer ${p.token}` })).tenantID).toBe(A.tenantId);
     expect(await tenantsOf(authAs({ tenantID: null, userID: p.userId }))).toContain(A.tenantId);
+  });
+
+  /** Every way an organization re-syncs a person: SCIM, and a single sign-on sign-in with a role. */
+  async function organizationResyncs(userId: string) {
+    // A SCIM recompute: the directory puts the person in the Staff group again.
+    await scimForTests.setMembers(conn, "Staff", [userId], []);
+    // What a sign-in through the organization's provider does (sso.ts settleClaims → applyRole).
+    await tenancy.syncSsoOrganizationMember({
+      accountId: orgId,
+      userId,
+      role: "viewer",
+      academyIds: null,
+    });
+  }
+
+  it("a removal by the academy survives the organization's sync (D2)", async () => {
+    const p = await directoryPerson("dpr");
+    await identity.removeFromAcademy(
+      { idempotencyKey: idem(), userId: p.userId },
+      { authData: fresh(ownerA) },
+    );
+    await organizationResyncs(p.userId);
+    expect(await tenantsOf(authAs({ tenantID: null, userID: p.userId }))).not.toContain(A.tenantId);
+    expect((await iam.resolve({ userID: p.userId, tenantID: A.tenantId })).grants).toEqual([]);
+  });
+
+  it("leaving stays left whatever the organization syncs (D2)", async () => {
+    const p = await directoryPerson("dpl");
+    const auth = await resolveAuth({ authorization: `Bearer ${p.token}` });
+    expect(
+      (await identity.leaveAcademy({ idempotencyKey: idem() }, { authData: fresh(auth) })).status,
+    ).toBe("left");
+    await organizationResyncs(p.userId);
+    expect(await tenantsOf(authAs({ tenantID: null, userID: p.userId }))).not.toContain(A.tenantId);
+    expect((await iam.resolve({ userID: p.userId, tenantID: A.tenantId })).grants).toEqual([]);
+  });
+
+  it("an invite from the academy brings a removed person back, then the sync applies (D2)", async () => {
+    const p = await directoryPerson("dpi");
+    await identity.removeFromAcademy(
+      { idempotencyKey: idem(), userId: p.userId },
+      { authData: fresh(ownerA) },
+    );
+    // The academy's own way back (an accepted invite calls addMembership without `organization`).
+    expect(
+      await identity.addMembership({ userId: p.userId, tenantId: A.tenantId, personas: [] }),
+    ).toMatchObject({ active: true, heldByAcademy: false });
+    await organizationResyncs(p.userId);
+    expect(await tenantsOf(authAs({ tenantID: null, userID: p.userId }))).toContain(A.tenantId);
+    expect((await iam.resolve({ userID: p.userId, tenantID: A.tenantId })).grants).not.toEqual([]);
+  });
+
+  it("the directory gives back what the directory took away (D2)", async () => {
+    const p = await directoryPerson("dpb");
+    await scimForTests.setMembers(conn, "Staff", [], [p.userId]);
+    expect(await tenantsOf(authAs({ tenantID: null, userID: p.userId }))).not.toContain(A.tenantId);
+    await scimForTests.setMembers(conn, "Staff", [p.userId], []);
+    expect(await tenantsOf(authAs({ tenantID: null, userID: p.userId }))).toContain(A.tenantId);
+    expect((await iam.resolve({ userID: p.userId, tenantID: A.tenantId })).grants).not.toEqual([]);
   });
 });

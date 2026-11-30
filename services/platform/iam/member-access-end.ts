@@ -85,6 +85,8 @@ export const endMemberAccess = api(
       const subjectUuid = tryFromPublicId("user", req.subjectUserId);
       if (!subjectUuid || !CAUSES.has(req.cause))
         throw coded.invalidArgument("iam_invalid_argument", "a user id and a known cause");
+      // The one spelling of the id (public ids decode without regard to case): what is published.
+      const subjectUserId = toPublicId("user", subjectUuid);
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       const actorUuid = tryFromPublicId("user", a.userID);
       const email = req.email?.trim().toLowerCase() || null;
@@ -119,7 +121,7 @@ export const endMemberAccess = api(
           });
           await publishGrant(a.tenantID, "revoked", {
             id: grantId,
-            subjectUserId: req.subjectUserId,
+            subjectUserId,
             role: g.role,
             permission: g.permission,
             scopePath: g.scope_path,

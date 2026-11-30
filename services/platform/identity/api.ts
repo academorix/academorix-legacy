@@ -20,6 +20,7 @@ import { authDataFor } from "./auth";
 import { enabledSocialProviders, getAuth, isTrustedCallbackURL } from "./better-auth";
 import { handleOneTimeLink } from "./one-time-links";
 import { linkChecks } from "./one-time-link-browser";
+import { heldByAcademy } from "./academy-removal-rule";
 import { idempotencyStore, signupAttempts } from "./cache";
 import { CREDENTIAL_REFUSAL, isCredentialRoute, isImpersonatedRequest } from "./impersonation";
 import { db } from "./db";
@@ -240,6 +241,24 @@ interface AddMembershipRequest {
    * world (`demoAccountAllowed`, which also applies the seed policy); ignored for anyone else.
    */
   restartFactorGrace?: boolean;
+  /**
+   * An organization's sync (tenancy org-access.ts: single sign-on, SCIM, an organization role or
+   * reach change). A membership the academy itself ended (removed the person, or they left:
+   * `ended_via = 'academy'`) is then left ended and untouched, and the answer says so
+   * (`heldByAcademy`): the organization can't undo the academy's removal (ACA-2773 D2). Anyone
+   * else (an invite the academy sent, onboarding) makes the membership active again as before.
+   */
+  organization?: boolean;
+}
+
+/** `addMembership`'s answer. */
+interface AddMembershipResponse {
+  /** The membership's id. */
+  id: string;
+  /** Whether it is active now. */
+  active: boolean;
+  /** The academy ended it itself and an organization's sync left it ended (`organization`). */
+  heldByAcademy: boolean;
 }
 
 /** Whether the user's email is one of the demo / review world's accounts in this environment. */
@@ -248,10 +267,13 @@ async function isDemoWorldUser(userUuid: string): Promise<boolean> {
   return !!row && demoAccountAllowed(normalizeEmail(row.email));
 }
 
-/** Internal: make a user a member of an academy (invites, onboarding, the dev seed). Idempotent. */
+/**
+ * Internal: make a user a member of an academy (invites, onboarding, an organization's sync, the
+ * dev seed). Idempotent. For an organization's sync, a membership the academy ended stays ended.
+ */
 export const addMembership = api(
   { expose: false, method: "POST", path: "/internal/identity/memberships" },
-  async (req: AddMembershipRequest): Promise<{ id: string; active: boolean }> =>
+  async (req: AddMembershipRequest): Promise<AddMembershipResponse> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
       const mustVerify = req.requireVerified !== false;
@@ -272,6 +294,13 @@ export const addMembership = api(
           tenantId: req.tenantId as never,
         });
         if (existing) {
+          // ACA-2773 D2: the academy removed the person (or they left); their organization's sync
+          // does not bring them back. Only the academy does, through an invite.
+          if (
+            req.organization === true &&
+            heldByAcademy({ status: existing.status, endedVia: existing.endedVia ?? null })
+          )
+            return { id: existing.id, active: false, heldByAcademy: true };
           existing.personas = [...new Set([...existing.personas, ...req.personas])];
           if (!pending) {
             existing.status = "active";
@@ -279,11 +308,12 @@ export const addMembership = api(
             existing.endedAt = null;
             existing.endedBy = null;
             existing.endCause = null;
+            existing.endedVia = null;
           }
           // Cleared, not stamped: the next check that finds the policy applying starts a fresh one.
           if (restartGrace) existing.factorGraceStartedAt = null;
           await em.flush();
-          return { id: existing.id, active: existing.status === "active" };
+          return { id: existing.id, active: existing.status === "active", heldByAcademy: false };
         }
         const row = em.create(MembershipRow, {
           id: newPublicId("tenantMember"),
@@ -297,9 +327,10 @@ export const addMembership = api(
           endedAt: null,
           endedBy: null,
           endCause: null,
+          endedVia: null,
         });
         await em.flush();
-        return { id: row.id, active: !pending };
+        return { id: row.id, active: !pending, heldByAcademy: false };
       });
     }),
 );

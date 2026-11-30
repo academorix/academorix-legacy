@@ -59,6 +59,13 @@ const SKIPPABLE = new Set<string>([ErrCode.FailedPrecondition, ErrCode.ResourceE
  */
 export type AccessEndCause = "removed" | "deprovisioned";
 
+/**
+ * The skip reason when the academy itself removed the person (or they left): the organization's
+ * sync gives no access there until the academy invites them back (ACA-2773 D2).
+ */
+export const HELD_BY_ACADEMY =
+  "the academy removed this person (or they left it); only the academy can invite them back";
+
 /** Give or take the organization's access in one academy. Returns a skip reason, or null. */
 async function syncOne(
   actor: AuthData,
@@ -70,7 +77,24 @@ async function syncOne(
 ): Promise<string | null> {
   const authData = actingIn(actor, tenantId);
   try {
-    if (role) await identity.addMembership({ userId, tenantId, personas: [] });
+    // ACA-2773 D2: a membership the academy ended stays ended (identity leaves it alone for an
+    // organization's sync), and the organization's grant there is taken away, not given: signing
+    // in again through single sign-on, a SCIM update or a role change can't undo the removal.
+    if (role) {
+      const m = await identity.addMembership({
+        userId,
+        tenantId,
+        personas: [],
+        organization: true,
+      });
+      if (m.heldByAcademy) {
+        await iam.syncOrganizationGrant(
+          { subjectUserId: userId, accountId, role: null },
+          { authData },
+        );
+        return HELD_BY_ACADEMY;
+      }
+    }
     const out = await iam.syncOrganizationGrant(
       { subjectUserId: userId, accountId, role: role ? orgIamRole(role) : null },
       { authData },

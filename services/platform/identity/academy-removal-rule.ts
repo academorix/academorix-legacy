@@ -10,8 +10,17 @@
  *   - `deprovisioned`  the organization's directory took the person away (SCIM `active:false`,
  *                      SCIM DELETE, or the last mapped single sign-on group removed) and they hold no
  *                      grant the academy gave directly.
+ *
+ * Who ended it (`memberships.ended_via`, migration 50):
+ *   - `academy`        the academy itself: "Remove from academy" or "Leave this academy". An
+ *                      organization's sync (single sign-on, SCIM, an organization role change) never
+ *                      makes such a membership active again; only the academy does, by inviting the
+ *                      person back;
+ *   - `organization`   the organization took away the person's only way in (its owner, admin or
+ *                      directory): the organization giving it back makes the membership active again.
  */
 
+import { toPublicId, tryFromPublicId } from "@academorix/db";
 import { notificationIntent, type NotificationIntent } from "@academorix/domain";
 
 /** Why a membership ended; also the `memberships.end_cause` column (migration 49). */
@@ -19,6 +28,42 @@ export type EndCause = "removed" | "left" | "deprovisioned";
 
 /** Every cause, in the order the migration's CHECK lists them. */
 export const END_CAUSES: readonly EndCause[] = ["removed", "left", "deprovisioned"];
+
+/** Who ended a membership; also the `memberships.ended_via` column (migration 50). */
+export type EndVia = "academy" | "organization";
+
+/** Every way, in the order the migration's CHECK lists them. */
+export const END_VIAS: readonly EndVia[] = ["academy", "organization"];
+
+/**
+ * The one spelling of a user id (`usr_…`) the rules compare, or null for anything that is not a
+ * user id. Public ids decode without regard to letter case, so `usr_ABC…` and `usr_abc…` name the
+ * same person: every id from a request is put through this before it is compared with an id the
+ * server holds (the caller, the owners), or an upper-cased spelling would slip past the owner and
+ * self rules while still naming the owner's row (ACA-2773 D1).
+ */
+export function canonicalUserId(value: string): string | null {
+  const uuid = tryFromPublicId("user", value);
+  return uuid ? toPublicId("user", uuid) : null;
+}
+
+/** A membership row, as far as the organization's sync needs it. */
+export interface HeldFacts {
+  status: string;
+  /** `memberships.ended_via`, or null for a membership that never ended. */
+  endedVia: string | null;
+}
+
+/**
+ * Whether the academy itself ended this membership (removed the person, or they left), so an
+ * organization's sync must leave it ended (ACA-2773 D2): a person removed by the academy does not
+ * come back by signing in again through their organization's single sign-on, a SCIM update or an
+ * organization role change. Only the academy brings them back (an invite). A membership the
+ * organization ended (`organization`) is the organization's to give back.
+ */
+export function heldByAcademy(m: HeldFacts): boolean {
+  return (m.status === "removed" || m.status === "left") && m.endedVia === "academy";
+}
 
 /** The membership status an ended membership takes: `left` for a person who left, else `removed`. */
 export function endedStatusOf(cause: EndCause): "removed" | "left" {

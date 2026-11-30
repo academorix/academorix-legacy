@@ -29,7 +29,18 @@
  *   5. one audit entry and one security event.
  *
  * Tenant and actor come from AuthData; the target is a hint checked against the caller's academy
- * (RLS): another academy's member answers not_found. The two user-facing endpoints sit behind the
+ * (RLS): another academy's member answers not_found. The target id is put in its one spelling
+ * (`canonicalUserId`) before anything compares it: public ids decode without regard to case, so an
+ * upper-cased owner id would otherwise name the owner's row and still pass the owner rule (D1).
+ *
+ * The owner rules ("only an owner removes an owner", "the only owner can't leave") are judged and
+ * acted on under one lock per academy (`underAcademyRemovalLock`): two owners leaving, or removing
+ * each other, at the same moment are taken one after the other, and the second sees the first's
+ * result, so an academy never ends up with no owner (D3).
+ *
+ * A membership the academy ended (`ended_via = 'academy'`) stays ended whatever the person's
+ * organization later syncs: addMembership leaves it alone for an organization's sync, which then
+ * gives no organization grant there (D2, tenancy org-access.ts). The two user-facing endpoints sit behind the
  * platform flag `identity.academyRemoval` (a kill switch, read per request; off = not_found); the
  * directory path is the security fix itself and never waits for the flag.
  */
@@ -49,11 +60,13 @@ import { requireFreshSecondFactor } from "../../lib/step-up";
 import {
   apiKeysRevokedIntents,
   auditActionOf,
+  canonicalUserId,
   endedStatusOf,
   leaveRefusal,
   planSessions,
   removalRefusal,
   type EndCause,
+  type EndVia,
   type RemovalRefusal,
 } from "./academy-removal-rule";
 import { recordAudit } from "./audit-publish";
@@ -130,6 +143,36 @@ async function membershipIn(tenantId: string, userUuid: string): Promise<Members
   return rows[0] ?? null;
 }
 
+/**
+ * Run `fn` holding the academy's removal lock: a transaction-scoped advisory lock in identity's
+ * database, keyed by the academy, released when the transaction ends (commit, rollback, or the
+ * connection dropping), so a crash can't leave it held. Every "Remove from academy" and "Leave this
+ * academy" reads the owners, judges the owner rules and ends the access inside it, so a second
+ * request in the same academy waits and then judges on the owners the first one left (ACA-2773 D3).
+ */
+export async function underAcademyRemovalLock<T>(
+  tenantId: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const tx = await db.begin();
+  try {
+    await tx.exec`SELECT pg_advisory_xact_lock(hashtextextended(${`academy-removal:${tenantId}`}, 0))`;
+    const out = await fn();
+    await tx.commit();
+    return out;
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
+}
+
+/** A user id from a request in its one spelling, or not_found (value-free) for anything else. */
+function targetOf(userId: string): string {
+  const target = canonicalUserId(userId);
+  if (!target) throw coded.notFound("identity_member_not_found", "member not found");
+  return target;
+}
+
 /** Turn a rule's refusal into the API error the apps read. */
 function refusalError(r: RemovalRefusal) {
   return r.kind === "permission_denied"
@@ -140,10 +183,11 @@ function refusalError(r: RemovalRefusal) {
 /** The steps 1 to 5 above, for one person in the academy `a` is bound to. */
 export async function endAccess(
   a: AuthData & { tenantID: string },
-  input: { userId: string; cause: EndCause; rootPath: string },
+  input: { userId: string; cause: EndCause; via: EndVia; rootPath: string },
 ): Promise<AcademyAccessEnded> {
   const tenantId = a.tenantID;
   const userUuid = fromPublicId("user", input.userId);
+  const userId = toPublicId("user", userUuid);
   const status = endedStatusOf(input.cause);
   const orm = await getOrm();
 
@@ -156,9 +200,10 @@ export async function endAccess(
     );
     if (!row || row.status === "removed" || row.status === "left") return null;
     const [done] = await em.execute<{ ended_at: Date }[]>(
-      `UPDATE memberships SET status = ?, ended_at = now(), ended_by = ?, end_cause = ?
+      `UPDATE memberships SET status = ?, ended_at = now(), ended_by = ?, end_cause = ?,
+          ended_via = ?
         WHERE id = ?::uuid RETURNING ended_at`,
-      [status, a.userID, input.cause, row.id],
+      [status, a.userID, input.cause, input.via, row.id],
     );
     return { id: row.id, before: row.status, endedAt: done ? new Date(done.ended_at) : new Date() };
   });
@@ -167,7 +212,7 @@ export async function endAccess(
   const account = await db.queryRow<{ email: string }>`
     SELECT email FROM "user" WHERE id = ${userUuid}`;
   const { grantsRevoked, invitesRevoked } = await iam.endMemberAccess({
-    subjectUserId: input.userId,
+    subjectUserId: userId,
     email: account ? normalizeEmail(account.email) : null,
     cause: input.cause,
   });
@@ -182,7 +227,7 @@ export async function endAccess(
     SELECT id, "activeTenantId", "impersonationId" IS NOT NULL AS impersonated,
       ("realmKind" IS NOT NULL OR "customHost" IS NOT NULL) AS "hostBound"
     FROM "session" WHERE "userId" = ${userUuid} AND "activeTenantId" = ${tenantId}`;
-  const remaining = await activeMembershipsOf(input.userId);
+  const remaining = await activeMembershipsOf(userId);
   const plan = planSessions(tenantId, sessions, remaining[0]?.tenantId ?? null);
   if (plan.end.length)
     await db.exec`
@@ -219,7 +264,7 @@ export async function endAccess(
     await recordAudit(a, tenantId, {
       action: auditActionOf(input.cause),
       scopePath: input.rootPath,
-      target: { type: "user", id: input.userId, label: null },
+      target: { type: "user", id: userId, label: null },
       changes: [{ field: "status", before: change.before, after: status, class: "public" }],
       dedupeKey: `${auditActionOf(input.cause)}:${membershipId}:${endedAt}`,
     });
@@ -234,7 +279,7 @@ export async function endAccess(
     await recordSecurityEvent({
       action: "academy_access.ended",
       actorId: a.userID,
-      subjectId: input.userId,
+      subjectId: userId,
       realm: { kind: "academy", id: tenantId },
       details: { cause: input.cause, ...counts },
     });
@@ -244,15 +289,15 @@ export async function endAccess(
       (r, o) => notifications.emitIntents(r, o),
       apiKeysRevokedIntents({
         owners: owners.userIds,
-        creatorUserId: input.userId,
+        creatorUserId: userId,
         revoked: keys.length,
-        dedupeKey: `${membershipId ?? input.userId}:${endedAt}`,
+        dedupeKey: `${membershipId ?? userId}:${endedAt}`,
         at: endedAt,
       }),
       "identity",
     );
   }
-  return { userId: input.userId, status, cause: input.cause, ...counts };
+  return { userId, status, cause: input.cause, ...counts };
 }
 
 interface RemoveFromAcademyRequest {
@@ -265,7 +310,8 @@ interface RemoveFromAcademyRequest {
  * "Remove from academy". An owner or admin (`iam.grants.manage` on the academy root) with a second
  * factor proved in the last few minutes ends another person's access to the session's academy.
  * Only an owner removes an owner; the caller removes themself only by leaving. A person who is not
- * (and never was) a member of this academy answers not_found, whatever academy they belong to.
+ * (and never was) a member of this academy answers not_found, whatever academy they belong to. The
+ * id is compared in its one spelling, and the owner rules are judged under the academy's lock.
  */
 export const removeFromAcademy = api(
   {
@@ -286,22 +332,26 @@ export const removeFromAcademy = api(
           "identity_idempotency_key_is_required",
           "Idempotency-Key is required",
         );
-      const userUuid = tryFromPublicId("user", req.userId);
-      const member = userUuid ? await membershipIn(a.tenantID, userUuid) : null;
+      const target = targetOf(req.userId);
+      const member = await membershipIn(a.tenantID, fromPublicId("user", target));
       if (!member) throw coded.notFound("identity_member_not_found", "member not found");
-      const owners = (await iam.rootOwners()).userIds;
-      const refused = removalRefusal({ actorUserId: a.userID, targetUserId: req.userId, owners });
-      if (refused) throw refusalError(refused);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: `removeFromAcademy:${req.userId}`,
-          key: req.idempotencyKey,
-        },
-        () => endAccess(a, { userId: req.userId, cause: "removed", rootPath: root.path }),
-      );
+      const key = req.idempotencyKey;
+      return underAcademyRemovalLock(a.tenantID, async () => {
+        const owners = (await iam.rootOwners()).userIds;
+        const refused = removalRefusal({ actorUserId: a.userID, targetUserId: target, owners });
+        if (refused) throw refusalError(refused);
+        return idempotent(
+          idempotencyStore,
+          {
+            tenant: a.tenantID,
+            actor: idempotencyActor(a),
+            op: `removeFromAcademy:${target}`,
+            key,
+          },
+          () =>
+            endAccess(a, { userId: target, cause: "removed", via: "academy", rootPath: root.path }),
+        );
+      });
     }),
 );
 
@@ -312,8 +362,8 @@ interface LeaveAcademyRequest {
 /**
  * "Leave this academy". The member leaves the academy their session is in (never one named in the
  * request), after a second factor proved in the last few minutes. The academy's only owner can't
- * leave it: they make someone else an owner first. The same effects as a removal, the caller's own
- * sessions included.
+ * leave it: they make someone else an owner first (judged under the academy's lock, so two owners
+ * leaving at once can't both go). The same effects as a removal, the caller's own sessions included.
  */
 export const leaveAcademy = api(
   { expose: true, auth: true, method: "POST", path: "/identity/academy/leave" },
@@ -327,20 +377,24 @@ export const leaveAcademy = api(
           "identity_idempotency_key_is_required",
           "Idempotency-Key is required",
         );
-      const owners = (await iam.rootOwners()).userIds;
-      const refused = leaveRefusal({ userId: a.userID, owners });
-      if (refused) throw refusalError(refused);
+      const key = req.idempotencyKey;
       const root = await tenancy.rootScope();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "leaveAcademy",
-          key: req.idempotencyKey,
-        },
-        () => endAccess(a, { userId: a.userID, cause: "left", rootPath: root.path }),
-      );
+      return underAcademyRemovalLock(a.tenantID, async () => {
+        const owners = (await iam.rootOwners()).userIds;
+        const refused = leaveRefusal({ userId: a.userID, owners });
+        if (refused) throw refusalError(refused);
+        return idempotent(
+          idempotencyStore,
+          {
+            tenant: a.tenantID,
+            actor: idempotencyActor(a),
+            op: "leaveAcademy",
+            key,
+          },
+          () =>
+            endAccess(a, { userId: a.userID, cause: "left", via: "academy", rootPath: root.path }),
+        );
+      });
     }),
 );
 
@@ -353,8 +407,9 @@ interface EndAcademyAccessRequest {
 
 /**
  * Internal (tenancy, organization access): the organization was the person's only way into the
- * academy the AuthData is bound to, and it was taken away. Runs the same removal. An academy the
- * person has no membership row in is skipped (nothing to end).
+ * academy the AuthData is bound to, and it was taken away. Runs the same removal, recorded as the
+ * organization's (`ended_via = 'organization'`: the organization giving access back brings the
+ * person back). An academy the person has no membership row in is skipped (nothing to end).
  */
 export const endAcademyAccess = api(
   {
@@ -367,13 +422,18 @@ export const endAcademyAccess = api(
   async (req: EndAcademyAccessRequest): Promise<{ ended: AcademyAccessEnded | null }> =>
     guard(async () => {
       const a = tenantCaller();
-      const userUuid = tryFromPublicId("user", req.userId);
-      if (!userUuid || (req.cause !== "removed" && req.cause !== "deprovisioned"))
+      const userId = canonicalUserId(req.userId);
+      if (!userId || (req.cause !== "removed" && req.cause !== "deprovisioned"))
         throw coded.invalidArgument("identity_invalid_argument", "a user id and a known cause");
-      if (!(await membershipIn(a.tenantID, userUuid))) return { ended: null };
+      if (!(await membershipIn(a.tenantID, fromPublicId("user", userId)))) return { ended: null };
       const root = await tenancy.rootScope();
       return {
-        ended: await endAccess(a, { userId: req.userId, cause: req.cause, rootPath: root.path }),
+        ended: await endAccess(a, {
+          userId,
+          cause: req.cause,
+          via: "organization",
+          rootPath: root.path,
+        }),
       };
     }),
 );

@@ -1,16 +1,21 @@
 /**
  * The pure rules of ending access to an academy (ACA-2773, academy-removal-rule.ts): who may
  * remove whom, the sole-owner rule for leaving, what happens to each session, and the owners'
- * value-free notice about revoked API keys.
+ * value-free notice about revoked API keys; the one spelling of a user id (D1) and a membership
+ * the academy ended staying ended for an organization's sync (D2).
  */
 
+import { toPublicId, uuidv7 } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import {
   apiKeysRevokedIntents,
   auditActionOf,
+  canonicalUserId,
   END_CAUSES,
+  END_VIAS,
   endedStatusOf,
+  heldByAcademy,
   leaveRefusal,
   planSessions,
   removalRefusal,
@@ -168,5 +173,65 @@ describe("causes", () => {
       ["left", "left", "academy_member.left"],
       ["deprovisioned", "removed", "academy_member.deprovisioned"],
     ]);
+  });
+});
+
+/** The same id with its body upper-cased: it decodes to the same row (public ids ignore case). */
+const upper = (id: string) => `usr_${id.slice("usr_".length).toUpperCase()}`;
+
+describe("canonicalUserId (D1)", () => {
+  const owner = toPublicId("user", uuidv7());
+
+  it("puts an upper-cased or mixed-case spelling back into the one spelling", () => {
+    expect(upper(owner)).not.toBe(owner);
+    expect(canonicalUserId(upper(owner))).toBe(owner);
+    const mixed = `${owner.slice(0, 12)}${owner.slice(12).toUpperCase()}`;
+    expect(canonicalUserId(mixed)).toBe(owner);
+    expect(canonicalUserId(owner)).toBe(owner);
+  });
+
+  it("answers null for anything that is not a user id", () => {
+    expect(canonicalUserId("")).toBeNull();
+    expect(canonicalUserId("usr_short")).toBeNull();
+    expect(canonicalUserId(`ten_${owner.slice(4)}`)).toBeNull();
+    expect(canonicalUserId(`USR_${owner.slice(4)}`)).toBeNull();
+  });
+
+  it("closes the owner bypass: an admin naming the owner in capitals is refused", () => {
+    const admin = toPublicId("user", uuidv7());
+    // The defect: the raw spelling slipped past both rules.
+    expect(
+      removalRefusal({ actorUserId: admin, targetUserId: upper(owner), owners: [owner] }),
+    ).toBeNull();
+    const target = canonicalUserId(upper(owner));
+    expect(target).not.toBeNull();
+    expect(
+      removalRefusal({ actorUserId: admin, targetUserId: target ?? "", owners: [owner] }),
+    ).toMatchObject({ code: "identity_only_owner_removes_owner" });
+    expect(
+      removalRefusal({ actorUserId: owner, targetUserId: target ?? "", owners: [owner] }),
+    ).toMatchObject({ code: "identity_remove_yourself_by_leaving" });
+  });
+});
+
+describe("heldByAcademy (D2)", () => {
+  it("holds a membership the academy ended: removed by it, or left", () => {
+    expect(heldByAcademy({ status: "removed", endedVia: "academy" })).toBe(true);
+    expect(heldByAcademy({ status: "left", endedVia: "academy" })).toBe(true);
+  });
+
+  it("lets the organization give back what the organization took away", () => {
+    expect(heldByAcademy({ status: "removed", endedVia: "organization" })).toBe(false);
+  });
+
+  it("never holds an active, pending or suspended membership, or one with no end record", () => {
+    expect(heldByAcademy({ status: "active", endedVia: null })).toBe(false);
+    expect(heldByAcademy({ status: "pending", endedVia: null })).toBe(false);
+    expect(heldByAcademy({ status: "suspended", endedVia: "academy" })).toBe(false);
+    expect(heldByAcademy({ status: "removed", endedVia: null })).toBe(false);
+  });
+
+  it("knows the two ways, in the migration's order", () => {
+    expect(END_VIAS).toEqual(["academy", "organization"]);
   });
 });

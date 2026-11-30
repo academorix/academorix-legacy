@@ -10,7 +10,8 @@
  * Every agreement is its own row and its own acceptance (the terms and the DPA separately), offered
  * only when the server's `canAccept` says this person may accept. A deep link names a row by its key
  * (`#terms`, `#safeguarding_lead`): the row is scrolled to and focused, and an agreement that is to
- * do opens its acceptance dialog.
+ * do opens its acceptance dialog. An open item the console can't finish yet (naming the
+ * safeguarding lead) has no action: its row says in plain words that it is coming.
  */
 import type { GoLiveRequirements } from "@academorix/api";
 import { useGoLiveRequirements } from "@academorix/api/react";
@@ -264,6 +265,12 @@ function CentreRowView({
           ) : null}
         </div>
         {line ? <p className="type-caption text-muted">{line}</p> : null}
+        {row.soon ? (
+          <p className="type-caption flex items-start gap-1.5" data-testid={`soon-${row.key}`}>
+            <Clock aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
+            <span>{t.dynamic(`console.setup.requirements.centre.soon.${row.key}`, "")}</span>
+          </p>
+        ) : null}
         {row.item?.reason ? (
           <p className="type-small" dir="auto">
             {t("console.setup.requirements.centre.reviewerNote", { note: row.item.reason })}

@@ -4,6 +4,7 @@
  * acceptance of the version in force; a version change asks again; Accept is offered only on the
  * server's `canAccept`; the acceptance sends exactly the version, language and hash shown (never a
  * version the client made up); and a deep link (`#terms`, `#safeguarding_lead`) names its row.
+ * The safeguarding lead row has no action yet (Users and roles refuses the role): it says it is coming.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -256,8 +257,46 @@ describe("who may accept is the server's answer", () => {
   });
   it("other items keep their links (the page they lead to checks its own permission)", () => {
     const p = page({ canAccept: false });
-    assert.deepEqual(rowOf(p, "safeguarding_lead").action, { kind: "link", to: "/settings/users" });
+    assert.deepEqual(rowOf(p, "sms_sender_name").action, {
+      kind: "link",
+      to: "/settings/notifications",
+    });
     assert.deepEqual(rowOf(p, "trade_licence").action, { kind: "documents" });
+  });
+});
+
+describe("the safeguarding lead can't be named from here yet", () => {
+  it("its open row has no action (no link to Users and roles) and says it is coming", () => {
+    for (const canAccept of [true, false]) {
+      const r = rowOf(page({ canAccept }), "safeguarding_lead");
+      assert.equal(r.state, "todo");
+      assert.equal(r.action, null);
+      assert.equal(r.soon, true);
+    }
+    for (const s of ["changes_requested", "rejected"] as const) {
+      const p = page();
+      const r = rowOf({ ...p, items: [item("safeguarding_lead", s)] }, "safeguarding_lead");
+      assert.equal(r.action, null);
+      assert.equal(r.soon, true);
+    }
+  });
+  it("once a lead is named the row is done and says nothing is coming", () => {
+    const p = page();
+    const r = rowOf({ ...p, items: [item("safeguarding_lead", "done")] }, "safeguarding_lead");
+    assert.equal(r.state, "done");
+    assert.equal(r.soon, false);
+  });
+  it("no other row says it is coming", () => {
+    for (const r of centreRows(page())) assert.equal(r.soon, r.key === "safeguarding_lead");
+  });
+  it("it is never the page's accent action", () => {
+    const p = page({ canAccept: false });
+    const only = {
+      ...p,
+      items: [item("safeguarding_lead"), item("sms_sender_name", "todo", false)],
+    };
+    assert.equal(primaryKey(centreRows(only)), "sms_sender_name");
+    assert.equal(primaryKey(centreRows({ ...p, items: [item("safeguarding_lead")] })), null);
   });
 });
 

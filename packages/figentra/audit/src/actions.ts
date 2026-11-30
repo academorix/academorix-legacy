@@ -2374,6 +2374,11 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "video_match",
     "view",
   ),
+  // A match's spoken note (video.matchNote): ids, length and whether it replaced one — never the audio.
+  // "played" is written at most once per person and note every five minutes.
+  "video_note.recorded": a("Match spoken note recorded", "development", "video_match", "create"),
+  "video_note.removed": a("Match spoken note removed", "development", "video_match", "delete"),
+  "video_note.played": a("Match spoken note played", "development", "video_match", "view"),
   // An operator removed what sample (demo-engine) results left in development and Coach Studio
   // (video-analysis sample-purge.ts): ids and counts only — never a value, a name or a board's content.
   "video_match.sample_purged": a(

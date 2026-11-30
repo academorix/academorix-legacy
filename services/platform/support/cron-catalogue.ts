@@ -296,6 +296,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/front-desk",
   },
   {
+    name: "iam-dsl-nomination-expiry-sweep",
+    title:
+      "Close safeguarding lead requests that ran out after 7 days and tell the person who asked",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
     name: "iam-invite-reminder-sweep",
     title: "Remind inviters and invitees once before a staff invite expires",
     schedule: "every 1h",
@@ -652,6 +659,30 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Lapse expired waitlist offers and offer freed places",
     schedule: "every 5m",
     service: "academy/scheduling",
+  },
+  {
+    name: "showcase-handoffs",
+    title: "Showcase: take-down hand-offs",
+    schedule: "every 15m",
+    service: "comms/showcase",
+  },
+  {
+    name: "showcase-retention",
+    title: "Showcase: retention",
+    schedule: "40 3 * * *",
+    service: "comms/showcase",
+  },
+  {
+    name: "showcase-run-jobs",
+    title: "Showcase: render queued jobs",
+    schedule: "every 1m",
+    service: "comms/showcase",
+  },
+  {
+    name: "showcase-takedown",
+    title: "Showcase: take-down sweep",
+    schedule: "every 5m",
+    service: "comms/showcase",
   },
   {
     name: "skills-clip-retention",

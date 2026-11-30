@@ -30,7 +30,9 @@ import { giveEntity } from "./testing";
  *     payment changes nothing twice; a payment that does not match changes nothing; the deposit is released once;
  *   - cross-tenant: another academy's package, quote, approval, pay link and withdrawal answer not_found, a payment
  *     message for another academy finds nothing, and RLS hides the rows;
- *   - a quote with a pay link out can't be declined or replaced, and its held space can't be cancelled by hand.
+ *   - a quote with a pay link out can't be declined or replaced, and its held space can't be cancelled by hand or by a
+ *     blackout / maintenance block that cancels clashing bookings; a payment for a hold that is no longer pending
+ *     confirms nothing.
  */
 
 const spy = vi.spyOn(auditRecorded, "publish");
@@ -633,6 +635,30 @@ describe("events and parties packages", () => {
           ),
         ),
       ).toBe("facilities_booking_held_by_pay_link");
+      // nor by a blackout or maintenance block that cancels the bookings it clashes with
+      const hold = await bookingOf(w, bookingId);
+      for (const kind of ["blackout", "maintenance"])
+        expect(
+          await outcomeOf(
+            facilities.addFacilityBlock(
+              {
+                idempotencyKey: idem(),
+                resourceId: hold?.resourceId ?? "",
+                kind,
+                reason: "Pitch resurfacing",
+                start: hold?.startsAt.toISOString() ?? "",
+                end: hold?.endsAt.toISOString() ?? "",
+                cancelClashingBookings: true,
+              },
+              as(w.owner),
+            ),
+          ),
+        ).toBe("facilities_booking_held_by_pay_link");
+      expect(await bookingOf(w, bookingId)).toMatchObject({
+        status: "pending_payment",
+        depositStatus: "pending",
+      });
+      expect((await saleOf(w, quoteId))?.state).toBe("awaiting_payment");
       // another quote for the same time can't hold the space
       const clash = await sent({ start: at(7, "10:30").toISOString() });
       expect(
@@ -754,6 +780,54 @@ describe("events and parties packages", () => {
         as(w.owner),
       );
       expect(again.amountMinor).toBe(20_000);
+    });
+
+    it("a payment for a hold that is no longer pending confirms nothing and accepts nothing", async () => {
+      const q = await sent({ start: at(9, "10:00").toISOString() });
+      const link = await facilities.sendPackagePayLink(
+        { idempotencyKey: idem(), quoteId: q.id },
+        as(w.owner),
+      );
+      const held = link.sale.packageSale?.bookingId ?? "";
+      const sale = await saleOf(w, q.id);
+      const paidInvoice = sale?.invoiceId ?? "";
+      expect(paidInvoice).toMatch(/^inv_/);
+      // the hold goes by a path other than the withdrawal (as a block did before it was refused)
+      await withTenant(await getOrm(), w.owner, (em) =>
+        em.nativeUpdate(
+          BookingRow,
+          { id: held },
+          { status: "cancelled", cancelReason: "Blackout: test", depositStatus: "none" },
+        ),
+      );
+      const msg: GuestInvoicePaidV1 = {
+        version: 1,
+        dedupeKey: `guest-invoice-paid:${paidInvoice}`,
+        tenantId: w.tenantId,
+        externalRef: `hire-quote:${q.id}`,
+        invoiceId: paidInvoice,
+        amountMinor: q.totals.dueNowMinor,
+        currency: "AED",
+        paidAt: new Date().toISOString(),
+      };
+      spy.mockClear();
+      await onPackagePaid(msg);
+      await onPackagePaid(msg);
+      expect(await saleOf(w, q.id)).toMatchObject({
+        state: "awaiting_payment",
+        paidMinor: null,
+        version: sale?.version,
+      });
+      expect(await bookingOf(w, held)).toMatchObject({
+        status: "cancelled",
+        orderPaid: false,
+        depositStatus: "none",
+      });
+      const after = await withTenant(await getOrm(), w.owner, (em) =>
+        em.findOne(HireQuoteRow, { id: q.id }, { refresh: true }),
+      );
+      expect(after?.status).not.toBe("accepted");
+      expect(events("hire.package_paid")).toHaveLength(0);
     });
 
     it("withdraw: the unpaid invoice is voided, the space let go, and the quote can be declined", async () => {

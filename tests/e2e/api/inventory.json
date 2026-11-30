@@ -111968,7 +111968,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:950"
+   "source": "services/academy/facilities/endpoints.ts:963"
   },
   {
    "service": "facilities",
@@ -112756,7 +112756,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1447"
+   "source": "services/academy/facilities/endpoints.ts:1460"
   },
   {
    "service": "facilities",
@@ -113242,7 +113242,7 @@
      "depositMinor"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1127"
+   "source": "services/academy/facilities/endpoints.ts:1140"
   },
   {
    "service": "facilities",
@@ -113536,7 +113536,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1058"
+   "source": "services/academy/facilities/endpoints.ts:1071"
   },
   {
    "service": "facilities",
@@ -113872,7 +113872,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1344"
+   "source": "services/academy/facilities/endpoints.ts:1357"
   },
   {
    "service": "facilities",
@@ -114155,7 +114155,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1776"
+   "source": "services/academy/facilities/endpoints.ts:1789"
   },
   {
    "service": "facilities",
@@ -118363,7 +118363,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1844"
+   "source": "services/academy/facilities/endpoints.ts:1857"
   },
   {
    "service": "facilities",
@@ -120615,7 +120615,7 @@
      "currency"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:996"
+   "source": "services/academy/facilities/endpoints.ts:1009"
   },
   {
    "service": "facilities",
@@ -125188,7 +125188,7 @@
      "ok"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1884"
+   "source": "services/academy/facilities/endpoints.ts:1897"
   },
   {
    "service": "facilities",
@@ -125228,7 +125228,7 @@
      "status"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1912"
+   "source": "services/academy/facilities/endpoints.ts:1925"
   },
   {
    "service": "facilities",
@@ -125749,7 +125749,7 @@
      "packages"
     ]
    },
-   "source": "services/academy/facilities/hire-packages.ts:1350"
+   "source": "services/academy/facilities/hire-packages.ts:1355"
   },
   {
    "service": "facilities",

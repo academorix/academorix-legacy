@@ -870,6 +870,19 @@ export const addFacilityBlock = api(
               "facilities_booking_clash_cancel_them",
               `${clashing.length} booking${clashing.length === 1 ? "" : "s"} clash — cancel them with the block, or pick other times`,
             );
+          // A space held for a package quote's pay link (ACA-1498) goes only when the link is withdrawn: a block that
+          // cancelled it would leave the hirer a live link for a space that is no longer held.
+          const held = clashing.length
+            ? await em.count(HirePackageSaleRow, {
+                bookingId: { $in: clashing.map((b) => b.id) },
+                state: { $in: ["quoted", "awaiting_payment"] },
+              })
+            : 0;
+          if (held)
+            throw coded.failedPrecondition(
+              "facilities_booking_held_by_pay_link",
+              "a clashing space is held for a quote's pay link: withdraw the pay link from the quote first, or pick other times",
+            );
           const reason = `${req.kind === "maintenance" ? "Maintenance" : "Blackout"}: ${req.reason.trim()}`;
           for (const b of clashing) cancelRow(b, reason);
           const now = new Date();

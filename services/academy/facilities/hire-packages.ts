@@ -1206,8 +1206,9 @@ export function quoteIdOfRef(ref: string): string | null {
  * A guest invoice was paid in full (commerce, `guest-invoice-paid`, at least once). For a package quote's invoice that is
  * still awaiting payment, and only when the amount and currency are exactly what the quote asked to confirm: the held
  * booking is confirmed (its deposit now held), the quote is accepted and the sale is paid, in one transaction, once. A
- * redelivery finds the sale paid and changes nothing. A payment that does not match leaves everything as it is (fail
- * closed) and is logged with ids only: staff settle it in commerce.
+ * redelivery finds the sale paid and changes nothing. A payment that does not match, or that comes when the space is no
+ * longer held (its booking not pending payment), leaves everything as it is (fail closed) and is logged with ids only:
+ * staff settle it in commerce.
  */
 export async function onPackagePaid(msg: GuestInvoicePaidV1): Promise<void> {
   const quoteId = quoteIdOfRef(msg.externalRef);
@@ -1241,6 +1242,18 @@ export async function onPackagePaid(msg: GuestInvoicePaidV1): Promise<void> {
       });
       return null;
     }
+    // The space must still be held for this sale: a payment for a hold that is gone (cancelled or confirmed by another
+    // path) confirms nothing and accepts nothing (fail closed); staff settle it in commerce.
+    const booking = sale.bookingId ? await em.findOne(BookingRow, { id: sale.bookingId }) : null;
+    if (!booking || booking.status !== "pending_payment") {
+      warn("a package quote's invoice was paid while its space was no longer held", {
+        quote: quoteId,
+        invoice: msg.invoiceId,
+        booking: sale.bookingId,
+        bookingStatus: booking?.status ?? null,
+      });
+      return null;
+    }
     const n = await em.nativeUpdate(
       HirePackageSaleRow,
       { quoteId, state: "awaiting_payment", version: sale.version },
@@ -1260,18 +1273,11 @@ export async function onPackagePaid(msg: GuestInvoicePaidV1): Promise<void> {
         { id: quoteId, status: was },
         { status: "accepted", version: quote.version + 1, updatedAt: now },
       );
-    let booking = null;
-    if (sale.bookingId) {
-      const b = await em.findOne(BookingRow, { id: sale.bookingId });
-      if (b) {
-        b.orderPaid = true;
-        b.orderId = msg.invoiceId;
-        if (b.depositStatus === "pending") b.depositStatus = "held";
-        if (b.status === "pending_payment") b.status = "confirmed";
-        b.version += 1;
-        booking = b;
-      }
-    }
+    booking.orderPaid = true;
+    booking.orderId = msg.invoiceId;
+    if (booking.depositStatus === "pending") booking.depositStatus = "held";
+    booking.status = "confirmed";
+    booking.version += 1;
     await em.flush();
     return { quote, was, booking };
   });
@@ -1284,7 +1290,7 @@ export async function onPackagePaid(msg: GuestInvoicePaidV1): Promise<void> {
       { field: "status", before: out.was, after: "accepted", class: "internal" },
       { field: "paidMinor", after: msg.amountMinor, class: "internal" },
       { field: "invoiceId", after: msg.invoiceId, class: "internal" },
-      { field: "bookingId", after: out.booking?.id ?? null, class: "internal" },
+      { field: "bookingId", after: out.booking.id, class: "internal" },
     ],
     dedupeKey: `hire.package_paid:${out.quote.id}`,
   });
@@ -1293,18 +1299,17 @@ export async function onPackagePaid(msg: GuestInvoicePaidV1): Promise<void> {
       recordChange(msg.tenantId, out.quote.scopePath, "hire_quote", out.quote.id, "update"),
     ),
   );
-  if (out.booking)
-    await announce(
-      recordChanged.publish(
-        recordChange(
-          msg.tenantId,
-          out.booking.scopePath,
-          "facility_booking",
-          out.booking.id,
-          "update",
-        ),
+  await announce(
+    recordChanged.publish(
+      recordChange(
+        msg.tenantId,
+        out.booking.scopePath,
+        "facility_booking",
+        out.booking.id,
+        "update",
       ),
-    );
+    ),
+  );
 }
 
 export const _packagePaid = new Subscription(guestInvoicePaid, "facilities-package-paid", {

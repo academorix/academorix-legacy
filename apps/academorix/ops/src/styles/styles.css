@@ -22,7 +22,7 @@
    defines no toast style of its own. */
 @import "@academorix/ui/feedback.css";
 
-@source "../node_modules/@heroui-pro/react/dist";
+@source "../../node_modules/@heroui-pro/react/dist";
 /* @academorix/web-ui: the parts both apps draw (the lockup, the lock screen). */
 @source "../../../../packages/platform/web-ui/src";
 

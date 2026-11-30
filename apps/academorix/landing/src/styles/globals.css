@@ -112,7 +112,7 @@
 /* One edge per product picture: a frame's screen root never draws a second edge (owner, 26 Nov). */
 @import "./land/frame-edge.css";
 
-@source "../node_modules/@heroui-pro/react/dist";
+@source "../../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic
    detection skips it behind node_modules). */
 @source "../../../../packages/figentra/analytics/src/core/web";

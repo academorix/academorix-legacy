@@ -15,7 +15,7 @@
 /* The Assistant's mark keeps the Academorix lime in every authority's brand. */
 @import "@academorix/brand/ai.css";
 
-@source "../node_modules/@heroui-pro/react/dist";
+@source "../../node_modules/@heroui-pro/react/dist";
 
 @custom-variant dark (&:is(.dark *));
 

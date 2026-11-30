@@ -17,7 +17,7 @@
  */
 @import "@academorix/theming/native.css";
 
-@source './node_modules/heroui-native/lib';
+@source '../../node_modules/heroui-native/lib';
 
 /*
  * Brand extras + type. Values are copied verbatim from @academorix/brand/tokens.css (the web

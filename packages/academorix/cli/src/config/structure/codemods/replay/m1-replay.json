@@ -1,5 +1,5 @@
 {
-  "note": "ACA-2841 Window B m1, step A: the four area tips combined by sequential replay on cbc6fc6270 (CLI edits first, then services, packages, apps, docs). Per area: the tip, the method, the conflicts met and every edit made by hand, as exact text ({file, from, to}, the file at its place after the area). Generated outputs (the Encore client, catalogues) are regenerated in step C, not fixed here.",
+  "note": "ACA-2841 Window B m1, step A: the four area tips combined by sequential replay on cbc6fc6270 (CLI edits first, then services, packages, apps, docs). Per area: the tip, the method, the conflicts met and every edit made by hand, as recorded edits the CLI applies: `academorix structure replay --area <area> --step <step>` (exact text { file, from, to }, a `from` that is the ours side of a conflict block resolves that block; { file, blob } a recorded result by content hash; `resolve` rules take one side of every block under a path). Step B (CTO ruling a) completed the record so a fresh replay from the base needs no person: the edits step A made outside its first record are added with a `why`. Generated outputs (the Encore client, the legal headers) are regenerated in step C, not here.",
   "base": "cbc6fc627028bb8f21c3f10918c50cb8067a6db5",
   "areas": [
     {
@@ -20,7 +20,22 @@
           "hunks": 24
         }
       },
-      "resolution": "a hunk both sides rewrote takes the composed path (services, apps and docs moves together); the structure registry keeps both entries; the layout check keeps the strict rules of services with the apps e2e and vitest reading; a docs hint the merge wrote twice is kept once"
+      "resolution": "a hunk both sides rewrote takes the composed path (services, apps and docs moves together); the structure registry keeps both entries; the layout check keeps the strict rules of services with the apps e2e and vitest reading; a docs hint the merge wrote twice is kept once",
+      "fixups": [
+        {
+          "at": "merge-docs",
+          "file": "packages/academorix/cli/src/config/check/illustration-allowlist.json",
+          "from": "  \"apps/academorix/landing/src/components/land/kit/live-shot-flags.ts\": \"country and EU flags (country-flag-icons artwork, the site's one flag set, ACA-2321) set into a product screen's stand-in flags\",\n  \"apps/academorix/landing/src/components/land/kit/provider.tsx\": \"third-party provider marks (Simple Icons, CC0), owner approved 15 Nov, drawn from path data in kit/provider-marks.ts\",\n  \"apps/academorix/landing/src/components/land/kit/motion.tsx\": \"the landing's animated attendance line, drawn from its values (data)\",\n  \"apps/academorix/landing/src/components/land/sections/addons/e-signatures/sign-mark.tsx\": \"to be replaced by a brand illustration, owed by the design lane\",\n  \"apps/academorix/landing/src/components/land/sections/addons/video-analysis/index.tsx\": \"to be replaced by a brand illustration, owed by the design lane\",\n  \"apps/academorix/landing/src/components/land/sections/home/hero-board-client.tsx\": \"the captured console screen's small UI glyphs (check, alert, chevron) in the live-shot .ic style, not illustrations\",\n  \"apps/sites/sites/src/components/site/icons.tsx\": \"a small UI glyph (docs/standards/ui.md lines 571-573, Illustrations: the allow-list kinds include \\\"a small UI glyph\\\"): the academy sites' 24-grid line icons (arrows, chevrons, check, close), not an illustration\",\n  \"apps/sites/sites/src/components/site/media.tsx\": \"the set's renderer, a logo and a diagram (docs/standards/ui.md lines 571-572, Illustrations: \\\"the set's renderer, a logo\\\"; line 562: \\\"Diagrams that explain a mechanism ... are not illustrations\\\"): the brand illustration set's renderer (Illustration), the academy crest stand-in for an academy with no logo (a logo placeholder: the shield in the academy colour with its initial) and the static map's schematic ground (where the places sit, no place names, the same for every academy); not illustrations\"\n",
+          "to": "  \"apps/academorix/landing/src/components/land/kit/live-shot-flags.ts\": \"country and EU flags (country-flag-icons artwork, the site's one flag set, ACA-2321) set into a product screen's stand-in flags\",\n  \"apps/academorix/landing/src/components/land/kit/provider.tsx\": \"third-party provider marks (Simple Icons, CC0), owner approved 15 Nov, drawn from path data in kit/provider-marks.ts\",\n  \"apps/academorix/landing/src/components/land/kit/motion.tsx\": \"the landing's animated attendance line, drawn from its values (data)\",\n  \"apps/academorix/landing/src/components/land/sections/addons/e-signatures/sign-mark.tsx\": \"to be replaced by a brand illustration, owed by the design lane\",\n  \"apps/academorix/landing/src/components/land/sections/addons/video-analysis/index.tsx\": \"to be replaced by a brand illustration, owed by the design lane\",\n  \"apps/academorix/landing/src/components/land/sections/home/hero-board-client.tsx\": \"the captured console screen's small UI glyphs (check, alert, chevron) in the live-shot .ic style, not illustrations\",\n  \"apps/sites/sites/src/components/site/icons.tsx\": \"a small UI glyph (apps/docs/src/internal/standards/ui.md lines 571-573, Illustrations: the allow-list kinds include \\\"a small UI glyph\\\"): the academy sites' 24-grid line icons (arrows, chevrons, check, close), not an illustration\",\n  \"apps/sites/sites/src/components/site/media.tsx\": \"the set's renderer, a logo and a diagram (apps/docs/src/internal/standards/ui.md lines 571-572, Illustrations: \\\"the set's renderer, a logo\\\"; line 562: \\\"Diagrams that explain a mechanism ... are not illustrations\\\"): the brand illustration set's renderer (Illustration), the academy crest stand-in for an academy with no logo (a logo placeholder: the shield in the academy colour with its initial) and the static map's schematic ground (where the places sit, no place names, the same for every academy); not illustrations\"\n",
+          "why": "the docs merge met two blocks here (rules_sad.py names one): the second takes the docs paths on the union's side too"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/structure/repo-layout-check.script.mjs",
+          "from": "  docs: \"no root docs/: the internal documents live in apps/docs/src/internal (owner rule a)\",\n",
+          "to": "",
+          "why": "the merge wrote the docs hint of the root-folder table twice; it is kept once"
+        }
+      ]
     },
     {
       "area": "services",
@@ -30,7 +45,14 @@
         "content": 11
       },
       "resolution": "all 11 in the CLI, each the hunk the union had already resolved; the tool re-run had nothing to apply",
-      "fixups": []
+      "fixups": [
+        {
+          "file": "packages/academorix/cli/src/scripts/structure/repo-layout-check.script.mjs",
+          "from": "  docs: \"no root docs/: the internal documents live in apps/docs/src/internal (owner rule a)\",\n",
+          "to": "",
+          "why": "the services tip brings the second docs hint back; it is kept once, as in the CLI union"
+        }
+      ]
     },
     {
       "area": "packages",
@@ -134,97 +156,119 @@
         {
           "file": "packages/academorix/api/src/core/flags.gates.ts",
           "from": "//                  client-only gate. services/platform/config/src/modules/flags/__tests__/on-everywhere.test.ts names each\n",
-          "to": "//                  client-only gate. services/platform/config/src/modules/flags/__tests__/on-everywhere.test.ts names each\n"
+          "to": "//                  client-only gate. services/platform/config/src/modules/flags/__tests__/on-everywhere.test.ts names each\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/api/src/core/http/routes-care.ts",
           "from": " * The rules live server-side and are tested there (services/care/medical/src/__tests__/medical.test.ts,\n * services/care/safety/src/__tests__/safety.test.ts): every medical read is audited as `record.viewed` and reaches\n",
-          "to": " * The rules live server-side and are tested there (services/care/medical/src/__tests__/medical.test.ts,\n * services/care/safety/src/__tests__/safety.test.ts): every medical read is audited as `record.viewed` and reaches\n"
+          "to": " * The rules live server-side and are tested there (services/care/medical/src/__tests__/medical.test.ts,\n * services/care/safety/src/__tests__/safety.test.ts): every medical read is audited as `record.viewed` and reaches\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/api/src/core/http/routes-development.ts",
           "from": " * `services/platform/service-kit/contracts-development.test.ts`; the casts below lean on that check.\n",
-          "to": " * `services/platform/service-kit/contracts-development.test.ts`; the casts below lean on that check.\n"
+          "to": " * `services/platform/service-kit/contracts-development.test.ts`; the casts below lean on that check.\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/api/src/core/http/routes-finance.ts",
           "from": " * contract by services/platform/service-kit/contracts-finance.test.ts; the `owner-finance` contract scenario\n",
-          "to": " * contract by services/platform/service-kit/contracts-finance.test.ts; the `owner-finance` contract scenario\n"
+          "to": " * contract by services/platform/service-kit/contracts-finance.test.ts; the `owner-finance` contract scenario\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/api/src/core/http/routes-marketing.ts",
           "from": " * `services/platform/service-kit/contracts-marketing.test.ts`.\n",
-          "to": " * `services/platform/service-kit/contracts-marketing.test.ts`.\n"
+          "to": " * `services/platform/service-kit/contracts-marketing.test.ts`.\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/api/src/core/http/routes-trials.ts",
           "from": " * is made honest by `services/platform/service-kit/contracts-trials.test.ts` and the `trials` contract scenario.\n",
-          "to": " * is made honest by `services/platform/service-kit/contracts-trials.test.ts` and the `trials` contract scenario.\n"
+          "to": " * is made honest by `services/platform/service-kit/contracts-trials.test.ts` and the `trials` contract scenario.\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/api/src/core/http/routes-wearables.ts",
           "from": " * `services/platform/service-kit/contracts-wearables.test.ts`.\n",
-          "to": " * `services/platform/service-kit/contracts-wearables.test.ts`.\n"
+          "to": " * `services/platform/service-kit/contracts-wearables.test.ts`.\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/cli/__tests__/gen/gen-service.test.mjs",
           "from": "} from \"../../src/core/gen/registry-rows.function.mjs\";\nimport { applyPreset } from \"../../src/core/gen/app.function.mjs\";\nimport { places } from \"../../src/core/gen/layout.function.mjs\";\nimport { checkTopics, parseTopics } from \"../../src/scripts/events/event-versions.script.mjs\";\n",
-          "to": "} from \"../../src/core/gen/functions/registry-rows.function.mjs\";\nimport { applyPreset } from \"../../src/core/gen/functions/app.function.mjs\";\nimport { places } from \"../../src/core/gen/layout.function.mjs\";\nimport {\n  checkTopics,\n  parseTopics,\n} from \"../../src/core/scripts/event-catalogue/event-versions.script.mjs\";\n"
+          "to": "} from \"../../src/core/gen/functions/registry-rows.function.mjs\";\nimport { applyPreset } from \"../../src/core/gen/functions/app.function.mjs\";\nimport { places } from \"../../src/core/gen/layout.function.mjs\";\nimport {\n  checkTopics,\n  parseTopics,\n} from \"../../src/core/scripts/event-catalogue/event-versions.script.mjs\";\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/cli/src/core/api/functions/declaration-facts.function.mjs",
-          "from": "import { DECLARATION_PATH } from \"../gen/layout.function.mjs\";\nimport { readServiceFrom, walkFolder } from \"../gen/read-service.function.mjs\";\n",
-          "to": "import { DECLARATION_PATH } from \"../../gen/layout.function.mjs\";\nimport { readServiceFrom, walkFolder } from \"../../gen/functions/read-service.function.mjs\";\n"
+          "from": "import { DECLARATION_PATH } from \"../../gen/layout.function.mjs\";\nimport { readServiceFrom, walkFolder } from \"../../gen/functions/read-service.function.mjs\";\n",
+          "to": "import { DECLARATION_PATH } from \"../../gen/layout.function.mjs\";\nimport { readServiceFrom, walkFolder } from \"../../gen/functions/read-service.function.mjs\";\n",
+          "at": "merge",
+          "why": "area_merge.py re-pointed the relative imports of this hunk after it recorded it: the block ours already is the resolution"
         },
         {
           "file": "packages/academorix/cli/src/core/commands/index.mjs",
           "from": "    name: \"services\",\n    summary:\n      \"plan and apply the services layout: src/infra, src/database, src/modules/<module>/<kind>, src/__tests__\",\n    load: () => import(\"./structure/services.command.mjs\"),\n  },\n  {\n    group: \"check\",\n    name: \"product-boundaries\",\n    summary:\n      \"fail on a new cross-product import; the existing ones are the baseline in .generated/\",\n    load: () => import(\"./check/product-boundaries.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"services-products\",\n    summary:\n      \"plan and apply the services products pass: services/<product>/<service>, the kind suffix, tests in __tests__/\",\n    load: () => import(\"./structure/services-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"docs\",\n    summary:\n      \"plan and apply the move of docs/ into apps/docs/src/internal (ADRs included; plans and history deleted)\",\n    load: () => import(\"./structure/docs.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n",
-          "to": "    name: \"services\",\n    summary:\n      \"plan and apply the services layout: src/infra, src/database, src/modules/<module>/<kind>, src/__tests__\",\n    load: () => import(\"./structure/services.command.mjs\"),\n  },\n  {\n    group: \"check\",\n    name: \"product-boundaries\",\n    summary:\n      \"fail on a new cross-product import; the existing ones are the baseline in .generated/\",\n    load: () => import(\"./check/product-boundaries.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"services-products\",\n    summary:\n      \"plan and apply the services products pass: services/<product>/<service>, the kind suffix, tests in __tests__/\",\n    load: () => import(\"./structure/services-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"docs\",\n    summary:\n      \"plan and apply the move of docs/ into apps/docs/src/internal (ADRs included; plans and history deleted)\",\n    load: () => import(\"./structure/docs.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"packages\",\n    summary:\n      \"plan and apply the packages layout (src grouped by concern, tests beside their subject, test kits in testing/)\",\n    load: () => import(\"./structure/packages.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"packages-products\",\n    summary:\n      \"plan and apply the packages products pass (product folders, src/{config,contracts,core,testing}, kind suffixes, loose tests, unit files)\",\n    load: () => import(\"./structure/packages-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n"
+          "to": "    name: \"services\",\n    summary:\n      \"plan and apply the services layout: src/infra, src/database, src/modules/<module>/<kind>, src/__tests__\",\n    load: () => import(\"./structure/services.command.mjs\"),\n  },\n  {\n    group: \"check\",\n    name: \"product-boundaries\",\n    summary:\n      \"fail on a new cross-product import; the existing ones are the baseline in .generated/\",\n    load: () => import(\"./check/product-boundaries.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"services-products\",\n    summary:\n      \"plan and apply the services products pass: services/<product>/<service>, the kind suffix, tests in __tests__/\",\n    load: () => import(\"./structure/services-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"docs\",\n    summary:\n      \"plan and apply the move of docs/ into apps/docs/src/internal (ADRs included; plans and history deleted)\",\n    load: () => import(\"./structure/docs.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"packages\",\n    summary:\n      \"plan and apply the packages layout (src grouped by concern, tests beside their subject, test kits in testing/)\",\n    load: () => import(\"./structure/packages.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"packages-products\",\n    summary:\n      \"plan and apply the packages products pass (product folders, src/{config,contracts,core,testing}, kind suffixes, loose tests, unit files)\",\n    load: () => import(\"./structure/packages-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n",
+          "at": "merge",
+          "unless": "    name: \"services\",\n    summary:\n      \"plan and apply the services layout: src/infra, src/database, src/modules/<module>/<kind>, src/__tests__\",\n    load: () => import(\"./structure/services.command.mjs\"),\n  },\n  {\n    group: \"check\",\n    name: \"product-boundaries\",\n    summary:\n      \"fail on a new cross-product import; the existing ones are the baseline in .generated/\",\n    load: () => import(\"./check/product-boundaries.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"services-products\",\n    summary:\n      \"plan and apply the services products pass: services/<product>/<service>, the kind suffix, tests in __tests__/\",\n    load: () => import(\"./structure/services-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"docs\",\n    summary:\n      \"plan and apply the move of docs/ into apps/docs/src/internal (ADRs included; plans and history deleted)\",\n    load: () => import(\"./structure/docs.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"packages\",\n    summary:\n      \"plan and apply the packages layout (src grouped by concern, tests beside their subject, test kits in testing/)\",\n    load: () => import(\"./structure/packages.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n    name: \"packages-products\",\n    summary:\n      \"plan and apply the packages products pass (product folders, src/{config,contracts,core,testing}, kind suffixes, loose tests, unit files)\",\n    load: () => import(\"./structure/packages-products.command.mjs\"),\n  },\n  {\n    group: \"structure\",\n",
+          "why": "the hunk keeps both sides (ours, then the docs registry entry): once resolved, the whole text shows it was made"
         },
         {
           "file": "packages/academorix/cli/src/core/scripts/ci/google-fonts-mock.script.cjs",
           "from": "const root = path.resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");\nconst web = path.join(root, \"apps\", \"academorix\", \"landing\");\n",
-          "to": "const root = path.resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");\nconst web = path.join(root, \"apps\", \"academorix\", \"landing\");\n"
+          "to": "const root = path.resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");\nconst web = path.join(root, \"apps\", \"academorix\", \"landing\");\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs",
           "from": "import { OWNED } from \"../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ROUTES,\n  ZONE,\n} from \"../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n",
-          "to": "import { OWNED } from \"../../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ROUTES,\n  ZONE,\n} from \"../../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n"
+          "to": "import { OWNED } from \"../../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ROUTES,\n  ZONE,\n} from \"../../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/cli/src/core/scripts/deploy/edge-domain-check.script.mjs",
           "from": "import { DETACH_PENDING } from \"../../../../../../workers/platform/edge/src/functions/detach.function.ts\";\nimport { OWNED } from \"../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ZONE,\n} from \"../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n",
-          "to": "import { DETACH_PENDING } from \"../../../../../../../workers/platform/edge/src/functions/detach.function.ts\";\nimport { OWNED } from \"../../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ZONE,\n} from \"../../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n"
+          "to": "import { DETACH_PENDING } from \"../../../../../../../workers/platform/edge/src/functions/detach.function.ts\";\nimport { OWNED } from \"../../../../../../../workers/platform/edge/src/functions/owned.function.ts\";\nimport {\n  EDGE_WORKER,\n  ZONE,\n} from \"../../../../../../../workers/platform/edge/src/functions/table.function.ts\";\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs",
           "from": "const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");\nexport const SRC = join(ROOT, \"apps/docs/src/internal/policies/legal/v2.2\");\nexport const OUT = join(\n  ROOT,\n  \"apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts\",\n);\n",
-          "to": "const ROOT = resolve(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n);\nexport const SRC = join(ROOT, \"apps/docs/src/internal/policies/legal/v2.2\");\nexport const OUT = join(\n  ROOT,\n  \"apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts\",\n);\n"
+          "to": "const ROOT = resolve(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n);\nexport const SRC = join(ROOT, \"apps/docs/src/internal/policies/legal/v2.2\");\nexport const OUT = join(\n  ROOT,\n  \"apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts\",\n);\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/cli/src/core/scripts/merge/regen-landing.script.mjs",
           "from": "    what: \"the measures file (apps/docs/src/internal/api/measures.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/scripts/gen/measure.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/scripts/gen/measure.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/measures.json\"],\n",
-          "to": "    what: \"the measures file (apps/docs/src/internal/api/measures.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/measure.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/measure.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/measures.json\"],\n"
+          "to": "    what: \"the measures file (apps/docs/src/internal/api/measures.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/measure.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/measure.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/measures.json\"],\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/cli/src/core/scripts/merge/regen-landing.script.mjs",
           "from": "    what: \"the add-on facts (apps/docs/src/internal/api/addons.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/scripts/gen/addon-facts.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/scripts/gen/addon-facts.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/addons.json\"],\n",
-          "to": "    what: \"the add-on facts (apps/docs/src/internal/api/addons.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/addon-facts.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/addon-facts.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/addons.json\"],\n"
+          "to": "    what: \"the add-on facts (apps/docs/src/internal/api/addons.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/addon-facts.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/addon-facts.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/api/addons.json\"],\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/cli/src/core/scripts/merge/regen-landing.script.mjs",
           "from": "    what: \"the field classes (apps/docs/src/internal/privacy/field-classes.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/scripts/gen/field-classes.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/scripts/gen/field-classes.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/privacy/field-classes.json\"],\n",
-          "to": "    what: \"the field classes (apps/docs/src/internal/privacy/field-classes.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/privacy/field-classes.json\"],\n"
+          "to": "    what: \"the field classes (apps/docs/src/internal/privacy/field-classes.json)\",\n    regen: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs\"],\n    check: [\"node\", \"packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs\", \"--check\"],\n    writes: [\"apps/docs/src/internal/privacy/field-classes.json\"],\n",
+          "at": "merge"
         },
         {
           "file": "packages/figentra/db/src/core/rls/scope-predicate.ts",
           "from": " * (services/platform/iam/src/__tests__/scope-predicate.explain.test.ts) pins the plan.\n",
-          "to": " * (services/platform/iam/src/__tests__/scope-predicate.explain.test.ts) pins the plan.\n"
+          "to": " * (services/platform/iam/src/__tests__/scope-predicate.explain.test.ts) pins the plan.\n",
+          "at": "merge"
         },
         {
           "file": "services/care/safety/src/__tests__/video-consent-text.test.ts",
           "from": "    readFileSync(\n      join(__dirname, `../../../../../packages/figentra/i18n/locales/${lang}.json`),\n      \"utf8\",\n    ),\n",
-          "to": "    readFileSync(\n      join(__dirname, `../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),\n      \"utf8\",\n    ),\n"
+          "to": "    readFileSync(\n      join(__dirname, `../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),\n      \"utf8\",\n    ),\n",
+          "at": "merge"
         },
         {
           "file": "packages/academorix/cli/__tests__/api/encore-client-fold.test.mjs",
@@ -410,9 +454,100 @@
           "file": "packages/academorix/cli/__tests__/gen/gen-layout.test.mjs",
           "from": "join(here, \"../fixtures/gen/lib/gen-service/fixtures\")",
           "to": "join(here, \"../fixtures/gen/gen-service\")"
+        },
+        {
+          "file": ".generated/structure/packages-products.json",
+          "blob": "6ecf2f5743681956c7860ac7a15cb2da5856485a",
+          "why": "the plan record of the packages area: the packages tip plan plus the 19 moves the m1 pass placed, sorted by path as step A wrote it (the tool reads the deleted generated and fixture paths as drift and would write the 19 alone)"
+        },
+        {
+          "file": "docs/standards/service-declaration.md",
+          "from": "`gen service` writes the services layout (`packages/academorix/cli/src/core/gen/layout.function.mjs` is the table of places, and\n",
+          "to": "`gen service` writes the services layout (`packages/academorix/cli/src/core/gen/functions/layout.function.mjs` is the table of places, and\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-fixups.config.mjs",
+          "from": "    file: \"packages/academorix/cli/src/scripts/structure/repo-layout-check.script.mjs\",\n",
+          "to": "    file: \"packages/academorix/cli/src/core/scripts/structure/repo-layout-check.script.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-homes.config.mjs",
+          "from": "      \"packages/academorix/cli/src/scripts/structure/check-maps.script.mjs\",\n      \"packages/academorix/cli/src/scripts/structure/module-readmes.script.mjs\",\n      \"packages/academorix/cli/src/scripts/structure/move-unit.script.mjs\",\n      \"packages/academorix/cli/src/scripts/structure/move-wave.script.mjs\",\n      \"packages/academorix/cli/src/scripts/structure/product-move.script.mjs\",\n      \"packages/academorix/cli/src/scripts/structure/propose-map.script.mjs\",\n      \"packages/academorix/cli/src/scripts/structure/unit-check.script.mjs\",\n",
+          "to": "      \"packages/academorix/cli/src/core/scripts/structure/check-maps.script.mjs\",\n      \"packages/academorix/cli/src/core/scripts/structure/module-readmes.script.mjs\",\n      \"packages/academorix/cli/src/core/scripts/structure/move-unit.script.mjs\",\n      \"packages/academorix/cli/src/core/scripts/structure/move-wave.script.mjs\",\n      \"packages/academorix/cli/src/core/scripts/structure/product-move.script.mjs\",\n      \"packages/academorix/cli/src/core/scripts/structure/propose-map.script.mjs\",\n      \"packages/academorix/cli/src/core/scripts/structure/unit-check.script.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-homes.config.mjs",
+          "from": "      \"packages/academorix/cli/src/core/structure/move-engine.function.mjs\",\n      \"packages/academorix/cli/src/core/api/encore-databases.function.mjs\",\n      \"packages/academorix/cli/src/scripts/structure/unit-check.script.mjs\",\n",
+          "to": "      \"packages/academorix/cli/src/core/structure/functions/move-engine.function.mjs\",\n      \"packages/academorix/cli/src/core/api/functions/encore-databases.function.mjs\",\n      \"packages/academorix/cli/src/core/scripts/structure/unit-check.script.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-homes.config.mjs",
+          "from": "      \"packages/academorix/cli/src/scripts/structure/unit-inventory.script.mjs\",\n",
+          "to": "      \"packages/academorix/cli/src/core/scripts/structure/unit-inventory.script.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-homes.config.mjs",
+          "from": "    referencedBy: [\"packages/academorix/cli/src/scripts/structure/structure-inventory.script.mjs\"],\n",
+          "to": "    referencedBy: [\n      \"packages/academorix/cli/src/core/scripts/structure/structure-inventory.script.mjs\",\n    ],\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-homes.config.mjs",
+          "from": "    path: \"packages/academorix/cli/src/scripts/structure/tidy.script.mjs\",\n",
+          "to": "    path: \"packages/academorix/cli/src/core/scripts/structure/tidy.script.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-homes.config.mjs",
+          "from": "    path: \"packages/academorix/cli/src/core/structure/codemods/rules/apps.function.mjs\",\n",
+          "to": "    path: \"packages/academorix/cli/src/core/structure/codemods/rules/functions/apps.function.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-homes.config.mjs",
+          "from": "    path: \"packages/academorix/cli/src/core/structure/codemods/rules/docs.function.mjs\",\n",
+          "to": "    path: \"packages/academorix/cli/src/core/structure/codemods/rules/functions/docs.function.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-homes.config.mjs",
+          "from": "    path: \"packages/academorix/cli/src/core/structure/tools-plan.function.mjs\",\n",
+          "to": "    path: \"packages/academorix/cli/src/core/structure/functions/tools-plan.function.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/config/structure/docs-homes.config.mjs",
+          "from": "    path: \"packages/academorix/cli/src/core/structure/tools-apply.function.mjs\",\n",
+          "to": "    path: \"packages/academorix/cli/src/core/structure/functions/tools-apply.function.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/api/functions/encore-client-fold.function.mjs",
+          "from": "// Governing contract: docs/standards/service-layout (src/modules/<module>/actions|functions|...); packages/academorix/cli/src/core/api/encore-client-split.function.mjs (the layout of the text)\n",
+          "to": "// Governing contract: docs/standards/service-layout (src/modules/<module>/actions|functions|...); packages/academorix/cli/src/core/api/functions/encore-client-split.function.mjs (the layout of the text)\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
+        },
+        {
+          "file": "packages/academorix/cli/src/core/structure/functions/apps-products.function.mjs",
+          "from": "    \"packages/academorix/cli/src/scripts/structure/product-map.script.mjs\",\n",
+          "to": "    \"packages/academorix/cli/src/core/scripts/structure/product-map.script.mjs\",\n",
+          "why": "a repo path that names a CLI file the packages pass moved (retoken.py in step A, one of the 20 stale CLI paths)"
         }
       ],
-      "stale_cli_paths_repointed": "20 repo paths that named a moved CLI file (docs-homes and docs-fixups configs, encore-client-fold, apps-products, service-declaration.md)"
+      "stale_cli_paths_repointed": "20 repo paths that named a moved CLI file (docs-homes and docs-fixups configs, encore-client-fold, apps-products, service-declaration.md)",
+      "resolve": [
+        {
+          "at": "merge",
+          "under": "/generated/",
+          "take": "ours",
+          "why": "the generated Encore client keeps the services regeneration at the packages path; encore gen client rewrites it on the m1 tip (step C)"
+        }
+      ]
     },
     {
       "area": "apps",
@@ -433,111 +568,129 @@
       "fixups": [
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs\"",
+          "why": "a fixups entry of the ops app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs\"",
+          "why": "a fixups entry of the sites app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs\"",
+          "why": "a fixups entry of the sites app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/commands/check/pressables.command.mjs",
-          "to": "packages/academorix/cli/src/core/commands/check/pressables.command.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/commands/check/pressables.command.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/commands/check/pressables.command.mjs\"",
+          "why": "a fixups entry of the sites app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs\"",
+          "why": "a fixups entry of the landing app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs\"",
+          "why": "a fixups entry of the landing app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/commands/check/pressables.command.mjs",
-          "to": "packages/academorix/cli/src/core/commands/check/pressables.command.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/commands/check/pressables.command.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/commands/check/pressables.command.mjs\"",
+          "why": "a fixups entry of the landing app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs\"",
+          "why": "a fixups entry of the landing app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/ci/box-green-split.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/ci/box-green-split.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/ci/box-green-split.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/ci/box-green-split.script.mjs\"",
+          "why": "a fixups entry of the landing app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs\"",
+          "why": "a refineFixups entry of the landing app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs\"",
+          "why": "a refineFixups entry of the landing app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs\"",
+          "why": "a fixups entry of the mobile app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/domain/src/sport-illustrations.ts",
-          "to": "packages/academorix/domain/src/core/sports/sport-illustrations.ts",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/domain/src/sport-illustrations.ts\"",
+          "to": "\"file\": \"packages/academorix/domain/src/core/sports/sport-illustrations.ts\"",
+          "why": "a fixups entry of the mobile app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs\"",
+          "why": "a fixups entry of the mobile app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs\"",
+          "why": "a fixups entry of the mobile app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs\"",
+          "why": "a fixups entry of the console app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "\"file\": \"packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs\"",
+          "to": "\"file\": \"packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs\"",
+          "why": "a fixups entry of the console app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "packages/academorix/cli/src/config/structure/apps-layout.json",
-          "from": "packages/academorix/cli/src/scripts/check/check-pressables.script.mjs",
-          "to": "packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs",
-          "why": "a fixup or regenerate step names a CLI file the packages pass moved"
+          "from": "            \"packages/academorix/cli/src/scripts/check/check-pressables.script.mjs\",\n",
+          "to": "            \"packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs\",\n",
+          "why": "a landing entry of the regenerate app names a CLI file the packages pass moved (the file it edits, not the text it writes)",
+          "at": "before"
         },
         {
           "file": "apps/academorix/mobile/src/functions/__tests__/sms-runbook.test.ts",
@@ -570,18 +723,6 @@
           "to": "\"..\",\n    \"academorix\",\n    \"console\","
         },
         {
-          "file": "apps/academorix/console/scripts/__tests__/maplibre-mlt.test.mjs",
-          "from": "new URL(\"../node_modules/maplibre-gl\"",
-          "to": "new URL(\"../../node_modules/maplibre-gl\"",
-          "why": "the tool maps a node_modules path only when the app is installed"
-        },
-        {
-          "file": "apps/academorix/ops/src/functions/__tests__/type-roles.test.ts",
-          "from": "new URL(\"../../node_modules/@academorix/brand/tokens.css\"",
-          "to": "new URL(\"../../../node_modules/@academorix/brand/tokens.css\"",
-          "why": "the tool maps a node_modules path only when the app is installed"
-        },
-        {
           "file": "apps/academorix/console/scripts/__tests__/dev-tools-proxy.test.mjs",
           "from": "\"../../../packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh\"",
           "to": "\"../../../../../packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh\""
@@ -600,8 +741,15 @@
           "file": "pnpm-workspace.yaml",
           "from": "  - \"apps/*\"\n  - \"packages/*/*\"\n",
           "to": "  - \"apps/*\"\n  - \"apps/*/*\"\n  - \"workers/*/*\"\n  - \"packages/*/*\"\n"
+        },
+        {
+          "file": "apps/academorix/ops/src/functions/__tests__/type-roles.test.ts",
+          "from": "new URL(\"../../node_modules/@academorix/brand/tokens.css\"",
+          "to": "new URL(\"../../../node_modules/@academorix/brand/tokens.css\"",
+          "why": "the apps tool leaves this test URL even with the app installed (it maps the stylesheets and maplibre-mlt itself): set by hand, as in step A"
         }
-      ]
+      ],
+      "node_modules": "with the apps installed the apps tool sets the maplibre-mlt test URL itself (its hand fixup is gone) and the @source paths of seven stylesheets (console, docs, landing, mobile, ops, oversight, oversight-mobile), which step A, run without the install, had left one folder short; the type-roles test URL the tool leaves even installed, so its hand fixup stays"
     },
     {
       "area": "docs",
@@ -640,11 +788,6 @@
           "to": "assert.deepEqual(dirs, [\"src/content/docs\"]);"
         },
         {
-          "file": "apps/academorix/docs/__tests__/public-pages.baseline.txt",
-          "from": "content/ and app/ entries",
-          "to": "src/content/ and src/app/ entries (165, all present)"
-        },
-        {
           "file": "apps/academorix/docs/src/styles/globals.css",
           "from": "@source not \"../src/internal\";",
           "to": "@source not \"../internal\";"
@@ -655,7 +798,25 @@
           "to": "apps/academorix/docs/src/internal/adr/"
         }
       ],
-      "records": "the ADRs equal the docs tip but for the site's new folder; the legal texts v1.0, v1.0.1 and v2.2 keep their SHA256SUMS"
+      "records": "the ADRs equal the docs tip but for the site's new folder; the legal texts v1.0, v1.0.1 and v2.2 keep their SHA256SUMS",
+      "notes": [
+        {
+          "file": "apps/academorix/docs/__tests__/public-pages.baseline.txt",
+          "note": "the baseline lists the public pages at their src/ places (165, all present): docs_carry.py writes it from the docs tip; not an exact-text edit"
+        }
+      ]
     }
-  ]
+  ],
+  "replay": {
+    "order": [
+      "cli: synthetic CLI-only commits of the services (5776f183e3), apps (cc75a11820) and docs (ba210f0c83) tips on the base; git merge-tree services x apps, resolve.py rules_sa.py; x docs, then `replay --area cli --step merge-docs`, resolve.py rules_sad.py; oxfmt on what changed; `replay --area cli`; oxfmt",
+      "services: git merge-tree -X ours (the CLI union wins the hunks it resolved) of the services tip; oxfmt; `replay --area services`; oxfmt",
+      "packages: area_merge.py with the packages tip (5eea1b4066); `replay --area packages --step merge` (the 19 hunks and the generated-client rule); `structure packages-products --plan` and `--apply`; oxfmt; `replay --area packages`; oxfmt",
+      "apps: apps_overlay.py (the apps tip's plan, authored files, the layout standard merged) and resolve.py rules_std.py; `replay --area apps --step before`; `structure apps --apply`; oxfmt; `replay --area apps`; oxfmt",
+      "docs: `structure docs --plan` and `--apply`; docs_carry.py (pinned to ba210f0c83); oxfmt; `replay --area docs`; oxfmt",
+      "record: this file at its place"
+    ],
+    "install_first": "a full offline install (--frozen-lockfile --offline --ignore-scripts, hard links) of the base before the replay (CTO ruling b): the apps tool then sets the node_modules-relative paths itself",
+    "scripts": "the evidence scripts of step A (resolve.py, rules_sa.py, rules_sad.py, rules_std.py, area_merge.py, apps_overlay.py, docs_carry.py) and the driver (replay.sh, fresh.sh) are kept with the step B evidence"
+  }
 }

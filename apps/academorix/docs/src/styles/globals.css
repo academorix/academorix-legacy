@@ -14,7 +14,7 @@
 /* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
 @import "./fonts.css";
 
-@source "../node_modules/fumadocs-ui/dist";
+@source "../../node_modules/fumadocs-ui/dist";
 @source not "../.next";
 @source not "../.open-next";
 @source not "../.source";

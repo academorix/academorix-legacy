@@ -179,11 +179,17 @@ async function trustedSignIn(ctx: GenericEndpointContext) {
   // A locked second step stays locked: the device does not open it either.
   if (await factorCodesLocked(user.id)) return ctx.json(ask);
 
-  // Spend the token first (compare-and-swap): of two requests showing it, one goes on.
-  const next = await spendDeviceToken(row.id, token);
-  if (!next) return ctx.json(ask);
+  // The challenge first (single use): a challenge that can't be spent leaves the device's token as
+  // it was, so a failure here never makes the device's next sign-in look like a copied token.
   const consumed = await ctx.context.internalAdapter.consumeVerificationValue(challenge);
   if (!consumed || consumed.value !== user.id) {
+    expireCookie(ctx, challengeCookie);
+    throw invalidChallenge();
+  }
+  // Then the token (compare-and-swap): of two requests showing it at once, one goes on; the other's
+  // challenge is spent, so it signs in with the password again (one value-free refusal).
+  const next = await spendDeviceToken(row.id, token);
+  if (!next) {
     expireCookie(ctx, challengeCookie);
     throw invalidChallenge();
   }

@@ -1,4 +1,9 @@
-import { stableErrorCode, type MySignInEvent, type TrustedDevice } from "@academorix/api";
+import {
+  isApiError,
+  stableErrorCode,
+  type MySignInEvent,
+  type TrustedDevice,
+} from "@academorix/api";
 import {
   useChangeMyPassword,
   useFlag,
@@ -1039,7 +1044,9 @@ function TrustedDevicesCard() {
   const forgetAll = useForgetMyTrustedDevices();
   const [pending, setPending] = useState<string | null>(null);
   const devices = list.data?.devices ?? [];
-  // Off and nothing listed: the card has nothing to say. A listed device stays forgettable.
+  // Off and nothing listed: the card has nothing to say. A listed device stays forgettable. In a
+  // support session the list is the member's own and is refused: the card is not shown.
+  if (isApiError(list.error, "permission_denied")) return null;
   if (!on && devices.length === 0 && !list.isPending) return null;
 
   async function forget(d: TrustedDevice) {

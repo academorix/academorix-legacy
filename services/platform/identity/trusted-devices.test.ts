@@ -392,7 +392,7 @@ describe("a trusted browser skips the sign-in's second step (and nothing else)",
     expect(await eventsOf(who.userId, "trusted_device.reused")).toHaveLength(1);
   });
 
-  it("two requests with one token at once: exactly one signs in", async () => {
+  it("two requests with one token at once: exactly one signs in, the other must start again", async () => {
     const who = await twoStepAccount("td-race");
     const device = await trustBrowser(who);
     const [c1, c2] = [await challenge(who, CHROME_MAC), await challenge(who, CHROME_MAC)];

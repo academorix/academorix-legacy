@@ -1,4 +1,4 @@
-import type { TrustedDevice } from "@academorix/api";
+import { isApiError, type TrustedDevice } from "@academorix/api";
 import {
   useFlag,
   useForgetMyTrustedDevice,
@@ -64,6 +64,8 @@ function TrustedDeviceSection({ token }: { token: string | null }) {
   const forgetAll = useForgetMyTrustedDevices();
   const [pending, setPending] = useState<string | null>(null);
   const devices = list.data?.devices ?? [];
+  // In a support session the list is the member's own and is refused: the section is not shown.
+  if (isApiError(list.error, "permission_denied")) return null;
   if (!on && devices.length === 0) return null;
 
   const date = (iso: string) =>

@@ -1,6 +1,6 @@
 import { errorCodeOf } from "@academorix/domain";
-import { describe, expect, it } from "vitest";
-import { identity, support } from "~encore/clients";
+import { describe, expect, it, vi } from "vitest";
+import { identity, notifications, support } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
 import { withGlobal } from "@academorix/db";
@@ -12,7 +12,8 @@ import { PAUSED_ACTION, RESUMED_ACTION } from "./revocation-check-rule";
 /*
  * ACA-2919 kill switch (CTO FIG-88, 30 Nov), Encore suite: written, run on the test track (no
  * Encore suites on box 1). The pure rules are identity's token-revocation-switch-rule.test.ts and
- * revocation-check-rule.test.ts here.
+ * revocation-check-rule.test.ts here (r4b: the endpoint's order, every refusal, the notices); the
+ * 60-minute end against the database is identity's token-revocation-switch.test.ts.
  */
 
 const codeOf = async (p: Promise<unknown>) => {
@@ -77,22 +78,8 @@ describe("ACA-2919 kill switch: the Ops incident pause", () => {
   });
 
   it("the Ops pause writes its operator trail row (the audit), then ends early with its own", async () => {
-    const u = await identity.createUser({
-      email: `ops-${crypto.randomUUID()}@example.test`,
-      name: "Rana Ops",
-      password: null,
-      givenName: "Rana",
-      familyName: "Ops",
-    });
-    await rosterAdd(null, {
-      userId: u.userId,
-      capabilities: ["platform_config"],
-      reason: "test track: the revoked-before check pause",
-    });
-    const auth = {
-      ...operatorAuth(u.userId, true),
-      operatorSession: { state: "active" },
-    } as unknown as ReturnType<typeof authAs>;
+    const { auth, userId } = await rosteredOperator(true);
+    const u = { userId };
     const reason = "INC-drill: revocation reads time out on one region";
     const out = await support.operatorPauseTokenRevocationCheck(
       { idempotencyKey: crypto.randomUUID(), reason },
@@ -114,4 +101,89 @@ describe("ACA-2919 kill switch: the Ops incident pause", () => {
     );
     expect(ended).toHaveLength(1);
   });
+
+  it("r4b: through Ops, a rostered operator without step-up is refused and nothing is written", async () => {
+    const { auth, userId } = await rosteredOperator(false);
+    expect(
+      await codeOf(
+        support.operatorPauseTokenRevocationCheck(
+          { idempotencyKey: crypto.randomUUID(), reason: "INC-drill: no step-up given" },
+          { authData: auth },
+        ),
+      ),
+    ).toBe("operator_step_up_required");
+    const rows = await withGlobal(await getOrm(), (em) =>
+      em.find(OperatorTenantLogRow, { action: PAUSED_ACTION, operatorUserId: userId as never }),
+    );
+    expect(rows).toHaveLength(0);
+    expect((await identity.tokenRevocationCheckState({ authData: auth })).pause).toBeNull();
+  });
+
+  it("r4b: through Ops, a pause without a reason is refused (and a short one)", async () => {
+    const { auth } = await rosteredOperator(true);
+    for (const reason of ["", "   ", "short"])
+      expect(
+        await codeOf(
+          support.operatorPauseTokenRevocationCheck(
+            { idempotencyKey: crypto.randomUUID(), reason },
+            { authData: auth },
+          ),
+        ),
+      ).toBe("support_reason_must_be_characters");
+    expect((await identity.tokenRevocationCheckState({ authData: auth })).enforced).toBe(true);
+  });
+
+  it("r4b: a pause emails every operator (the one who paused included) and tells the owners", async () => {
+    const { auth, email } = await rosteredOperator(true);
+    const mail = vi.spyOn(notifications, "sendTransactionalEmail");
+    const intents = vi.spyOn(notifications, "emitIntents");
+    try {
+      const out = await support.operatorPauseTokenRevocationCheck(
+        { idempotencyKey: crypto.randomUUID(), reason: "INC-drill: the owners and Ops are told" },
+        { authData: auth },
+      );
+      expect(out.alreadyPaused).toBe(false);
+      const to = mail.mock.calls.map(([req]) => (req as { to: string }).to);
+      expect(to).toContain(email);
+      // The owners' notice is sent after identity's commit, not awaited by the operator.
+      await vi.waitFor(
+        () => {
+          const keys = intents.mock.calls.flatMap(([req]) =>
+            ((req as { intents?: { dedupeKey?: string }[] }).intents ?? []).map((i) => i.dedupeKey),
+          );
+          expect(keys).toContain(`token-revocation-check-paused:${out.pause.id}`);
+        },
+        { timeout: 10_000 },
+      );
+    } finally {
+      mail.mockRestore();
+      intents.mockRestore();
+      await support.operatorResumeTokenRevocationCheck(
+        { idempotencyKey: crypto.randomUUID(), reason: "drill over, the check is back on" },
+        { authData: auth },
+      );
+    }
+  });
 });
+
+/** A rostered operator (`platform_config`) with an active Ops session; a fresh factor or a stale one. */
+async function rosteredOperator(fresh: boolean) {
+  const email = `ops-${crypto.randomUUID()}@example.test`;
+  const u = await identity.createUser({
+    email,
+    name: "Rana Ops",
+    password: null,
+    givenName: "Rana",
+    familyName: "Ops",
+  });
+  await rosterAdd(null, {
+    userId: u.userId,
+    capabilities: ["platform_config"],
+    reason: "test track: the revoked-before check pause",
+  });
+  const auth = {
+    ...operatorAuth(u.userId, fresh),
+    operatorSession: { state: "active" },
+  } as unknown as ReturnType<typeof authAs>;
+  return { auth, userId: u.userId, email };
+}

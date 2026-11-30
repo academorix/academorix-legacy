@@ -1,36 +1,46 @@
+import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { operatorWith } from "./authority";
 import { idempotencyStore } from "./cache";
 import { emailOperators, operatorsHolding } from "./operator-recovery";
+import { postOpsSlack } from "./ops-slack";
+import { OPERATOR_CAPABILITIES } from "./policy";
 import {
   pauseOperatorNotice,
-  pauseTrailEntry,
-  resumeTrailEntry,
+  pauseOpsAlert,
   REVOCATION_CHECK_CAPABILITY,
+  runPause,
+  runResume,
+  type PauseOutcome,
+  type SwitchSteps,
 } from "./revocation-check-rule";
 import { operatorReason } from "./settings-read";
 import { logOperatorAction } from "./trail";
-import { OPERATOR_CAPABILITIES } from "./policy";
 
 /*
  * The incident escape of the revoked-before check (ACA-2919 kill switch, CTO FIG-88 30 Nov). Once
  * the platform flag identity.tokenRevocationCheck is on, turning the check off is this pause and
- * nothing else (the flag store refuses a plain "off"):
+ * nothing else (the flag store refuses a plain "off"). API-only until the Ops screen exists:
  *
  *   GET  /support/operator/token-revocation-check          the flag, whether the check runs, the pause
  *   POST /support/operator/token-revocation-check/pause    pause it for 60 minutes; it turns back on by
  *                                                          itself (identity's rule never holds longer)
  *   POST /support/operator/token-revocation-check/resume   end the pause sooner
  *
- * Operators holding `platform_config` only (anyone else: not_found), with a fresh second factor and
- * a reason (`ops.reason.*`). Each write is an operator trail row (the audit: who, when, until when,
- * why) and identity records a security event; a pause also emails every other operator and tells
- * every academy's owners (identity). Pausing while a pause holds returns it, never extended.
+ * The rules (CTO addendum 3, r4b), in the order revocation-check-rule.ts `runPause` / `runResume`
+ * fixes: operators holding `platform_config` only (anyone else: not_found), a fresh second factor
+ * (`operator_step_up_required`) and a reason (`ops.reason.*`), before anything is read or written;
+ * identity checks the operator and the factor again, writes the pause with its security event in one
+ * transaction and tells every academy's owners; each write is an operator trail row (the audit:
+ * who, when, until when, why); a pause, and an early end, is emailed to every operator (the one who
+ * paused it included: a stolen session pausing it reaches the real operator's mailbox too) and
+ * posted to the Ops alerts channel. Pausing while a pause holds returns it, never extended.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -53,6 +63,58 @@ export const operatorTokenRevocationCheck = api(
     }),
 );
 
+/** The steps both writes share: the gate, the reason, the idempotency wrapper, the trail and Ops. */
+function switchSteps(op: "pause" | "resume", idempotencyKey: string): SwitchSteps<AuthData> {
+  return {
+    gate: () => operatorWith(REVOCATION_CHECK_CAPABILITY, { stepUp: true }),
+    reason: (raw) => operatorReason(raw),
+    once: (a, run) =>
+      idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `${op}TokenRevocationCheck:${a.userID}`,
+          key: idempotencyKey,
+        },
+        run,
+      ),
+    trail: (a, entry) => logOperatorAction(a, null, entry.action, entry.body),
+    tellOps: async (a, what) => {
+      if (what.paused)
+        info("support: revoked-before check paused", {
+          operator: a.userID,
+          until: what.pause.resumesAt,
+        });
+      const alert = pauseOpsAlert(
+        appMeta().environment.name,
+        what.paused
+          ? { paused: true, resumesAt: what.pause.resumesAt }
+          : { paused: false, resumed: true },
+      );
+      await Promise.all([
+        alert ? postOpsSlack(alert, "token_revocation_check") : undefined,
+        what.paused ? emailEveryOperator(what.pause) : undefined,
+      ]);
+    },
+  };
+}
+
+/** Every operator on the roster, the one who paused it included. Best effort: never throws. */
+async function emailEveryOperator(pause: PauseOutcome["pause"]): Promise<void> {
+  try {
+    await emailOperators(
+      await operatorsHolding(OPERATOR_CAPABILITIES, []),
+      (locale) => pauseOperatorNotice(locale, pause.resumesAt),
+      `token-revocation-check-paused:${pause.id}`,
+    );
+  } catch (e) {
+    warn("support: operators not told of the check pause", {
+      error: e instanceof Error ? e.name : "error",
+    });
+  }
+}
+
 export const operatorPauseTokenRevocationCheck = api(
   {
     expose: true,
@@ -66,45 +128,12 @@ export const operatorPauseTokenRevocationCheck = api(
     pause: { id: string; pausedAt: string; resumesAt: string };
     alreadyPaused: boolean;
   }> =>
-    guard(async () => {
-      const a = await operatorWith(REVOCATION_CHECK_CAPABILITY, { stepUp: true });
-      const reason = await operatorReason(req.reason);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: null,
-          actor: idempotencyActor(a),
-          op: `pauseTokenRevocationCheck:${a.userID}`,
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const out = await identity.pauseTokenRevocationCheck({ reason });
-          // The audit row: who paused it, until when and why (the trail is the operator's record).
-          const entry = pauseTrailEntry({
-            reason,
-            resumesAt: out.pause.resumesAt,
-            alreadyPaused: out.alreadyPaused,
-          });
-          await logOperatorAction(a, null, entry.action, entry.body);
-          if (!out.alreadyPaused) {
-            info("support: revoked-before check paused", {
-              operator: a.userID,
-              until: out.pause.resumesAt,
-            });
-            await emailOperators(
-              await operatorsHolding(OPERATOR_CAPABILITIES, [a.userID]),
-              (locale) => pauseOperatorNotice(locale, out.pause.resumesAt),
-              `token-revocation-check-paused:${out.pause.id}`,
-            ).catch((e: unknown) =>
-              warn("support: operators not told of the check pause", {
-                error: e instanceof Error ? e.name : "error",
-              }),
-            );
-          }
-          return out;
-        },
-      );
-    }),
+    guard(() =>
+      runPause(req.reason, {
+        ...switchSteps("pause", req.idempotencyKey),
+        pause: (reason) => identity.pauseTokenRevocationCheck({ reason }),
+      }),
+    ),
 );
 
 export const operatorResumeTokenRevocationCheck = api(
@@ -115,23 +144,10 @@ export const operatorResumeTokenRevocationCheck = api(
     path: "/support/operator/token-revocation-check/resume",
   },
   async (req: Idem & { reason: string }): Promise<{ resumed: boolean }> =>
-    guard(async () => {
-      const a = await operatorWith(REVOCATION_CHECK_CAPABILITY, { stepUp: true });
-      const reason = await operatorReason(req.reason);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: null,
-          actor: idempotencyActor(a),
-          op: `resumeTokenRevocationCheck:${a.userID}`,
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const out = await identity.resumeTokenRevocationCheck({ reason });
-          const entry = resumeTrailEntry({ reason, resumed: out.resumed });
-          await logOperatorAction(a, null, entry.action, entry.body);
-          return out;
-        },
-      );
-    }),
+    guard(() =>
+      runResume(req.reason, {
+        ...switchSteps("resume", req.idempotencyKey),
+        resume: (reason) => identity.resumeTokenRevocationCheck({ reason }),
+      }),
+    ),
 );

@@ -3,7 +3,12 @@ import { emptyAudience, META_AGE_MIN, type MarketingContent } from "@academorix/
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, marketing, people } from "~encore/clients";
 
-import { buildTestWorld, letters, type TestWorld } from "../../academy/people/testing";
+import {
+  buildTestWorld,
+  letters,
+  untilSafetyKnowsGuardian,
+  type TestWorld,
+} from "../../academy/people/testing";
 import { getOrm as tenancyOrm } from "../../platform/tenancy/orm";
 import { gateTestOperator, idem, outcomeOf } from "../../lib/testing";
 import { onBoostAthleteUpdated, onBoostConsentChanged } from "./boost-consent";
@@ -179,7 +184,6 @@ beforeAll(async () => {
           email: `mona.${letters()}@example.com`,
           phone: "+971 50 111 2222",
           relationship: "mother",
-          consents: { photo: true, medical: true },
           communication: { channels: ["email"], language: "en" },
         },
       ],
@@ -191,6 +195,14 @@ beforeAll(async () => {
   );
   guardian = kid.guardians[0]?.userId ?? "";
   await A.claim(guardian);
+  // Photo and emergency treatment are the guardian's own answer in the app (staff can never record
+  // a guardian's consent, ACA-2584): the Consent Centre must know her as the child's guardian first.
+  const asMona = A.guardianAuth(guardian, "Mona Nasser");
+  await untilSafetyKnowsGuardian(kid.athlete.id, asMona);
+  await people.setConsents(
+    { idempotencyKey: idem(), athleteId: kid.athlete.id, consents: { photo: true, medical: true } },
+    { authData: asMona },
+  );
   const s = await marketing.marketingSettings({ authData: A.owner });
   await marketing.recordMarketingConsent(
     {
@@ -228,7 +240,7 @@ describe("switches", () => {
     expect(own).toMatchObject({ state: "draft", onMeta: false, meta: null });
     await setFlag(A.tenantId, "marketing.metaAds", true);
     expect(await outcomeOf(marketing.createBoost(input(), { authData: A.coach }))).toBe(
-      "permission_denied",
+      "missing_permission",
     );
   });
 });
@@ -315,7 +327,7 @@ describe("approval: two people, once", () => {
           { authData: A.coach },
         ),
       ),
-    ).toBe("permission_denied");
+    ).toBe("missing_permission");
   });
 
   it("launches on Meta for adults in the circle only, with no member data, and schedules the campaign", async () => {
@@ -946,7 +958,7 @@ describe("the advert's picture and photo consent (b1)", () => {
     );
     await setFlag(A.tenantId, "marketing.boost", true);
     expect(await outcomeOf(marketing.boostPictures({ authData: A.coach }))).toBe(
-      "permission_denied",
+      "missing_permission",
     );
   });
 

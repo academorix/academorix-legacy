@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { documents, files, marketing, people, safety, tenancy } from "~encore/clients";
 
@@ -95,7 +95,9 @@ export async function buildTestWorld(
     const branch = over.branch === 2 ? b2 : b1;
     const n = await node("team", branch.id, over.name);
     const team: TeamSyncWire = {
-      id: newPublicId("team"),
+      // A team's id is its scope node's (as tenancy publishes it), so scheduling and attendance
+      // can know the same team when a suite syncs it there too.
+      id: toPublicId("team", fromPublicId("scope", n.id)),
       scopeId: n.id,
       scopePath: n.path,
       branchScopeId: branch.id,

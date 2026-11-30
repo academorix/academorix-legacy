@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { attendance, people, scheduling } from "~encore/clients";
 
@@ -195,9 +195,18 @@ describe("undo an athlete import", () => {
       { authData: W.owner },
     );
     expect(preview).toMatchObject({ willArchive: 1, alreadyArchived: 1, placementsEnding: 1 });
+    // A well-formed id no run has is not found; a malformed one is refused before any query (services/lib/errors.ts).
+    expect(
+      await code(
+        people.undoAthleteImportPreview(
+          { batchId: newPublicId("importBatch") },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("not_found");
     expect(
       await code(people.undoAthleteImportPreview({ batchId: "imb_nope" }, { authData: W.owner })),
-    ).toBe("not_found");
+    ).toBe("invalid_argument");
     const other = await buildTestWorld("imv");
     expect(
       await code(people.undoAthleteImportPreview({ batchId: batch.id }, { authData: other.owner })),
@@ -206,6 +215,33 @@ describe("undo an athlete import", () => {
 
   it("keeps an athlete with attendance since the import (the usage check)", async () => {
     const { first, batch, sfx } = await runImport();
+    // Scheduling and attendance know U10 Boys and the child on its roster (tenancy's team-changed and people's
+    // enrollment feed do this in production; this world syncs teams into people only).
+    await scheduling.syncTeam(
+      {
+        teamId: W.teams.u10.id,
+        name: "U10 Boys",
+        sportKey: "football",
+        ageGroup: "U10",
+        branchScopeId: W.branch.id,
+        branchName: "Downtown",
+      },
+      { authData: W.owner },
+    );
+    await scheduling.syncRoster(
+      {
+        teamId: W.teams.u10.id,
+        members: [
+          {
+            athleteId: first,
+            firstName: "Rami",
+            lastName: `Undo${sfx}`,
+            dateOfBirth: "2017-06-01",
+          },
+        ],
+      },
+      { authData: W.owner },
+    );
     const day = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
     await scheduling.importSessionHistory(
       {

@@ -238,7 +238,7 @@ test("repair: the live references follow their move, a frozen text and a registr
   const files = [
     "apps/academorix/docs/src/internal/runbooks/deploy.md",
     "apps/academorix/docs/src/internal/adr/0001-layout.md",
-    "apps/academorix/docs/src/internal/policies/legal/v2.2/CHANGES.md",
+    "apps/academorix/docs/src/internal/policies/legal/v9.9/CHANGES.md",
     "services/academorix/people/src/database/migrations/3_a.up.sql",
     "tools/ci/run.mjs",
     PATHMAP,
@@ -248,7 +248,7 @@ test("repair: the live references follow their move, a frozen text and a registr
     "apps/academorix/docs/src/internal/runbooks/deploy.md":
       "Run `ci/scripts/run.mjs`, then ci/scripts.\n",
     "apps/academorix/docs/src/internal/adr/0001-layout.md": "We keep ci/scripts/run.mjs.\n",
-    "apps/academorix/docs/src/internal/policies/legal/v2.2/CHANGES.md": "ci/scripts/run.mjs\n",
+    "apps/academorix/docs/src/internal/policies/legal/v9.9/CHANGES.md": "ci/scripts/run.mjs\n",
     "services/academorix/people/src/database/migrations/3_a.up.sql": "-- ci/scripts/run.mjs\n",
   };
   assert.deepEqual(repairStaleReferences({ files, read: reader(texts) }), [

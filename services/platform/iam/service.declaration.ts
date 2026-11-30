@@ -136,6 +136,10 @@ deletes zero rows.`,
       { export: "opsSafeguardingLeadConfirmations", file: "./dsl-ops-confirm" },
       // hand-written on the DSL stack branch (ACA-2885/2886/2894) that landed in chain-a862 after this service was declared
       { export: "opsConfirmSafeguardingLeadGrant", file: "./dsl-ops-confirm" },
+      // internal (expose: false), called by a cron: the grant-changed outbox relay (ACA-2929)
+      { export: "relayGrantOutbox", file: "./grant-outbox" },
+      // internal (expose: false), called by safety's rota check: the dsl holders in force (ACA-2929)
+      { export: "safeguardingLeadHolders", file: "./dsl-rota-source" },
     ],
   },
 });

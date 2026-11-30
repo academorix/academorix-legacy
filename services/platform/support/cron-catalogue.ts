@@ -296,6 +296,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/front-desk",
   },
   {
+    name: "iam-grant-outbox-relay",
+    title: "Relay iam's grant-changed events left in the outbox",
+    schedule: "every 1m",
+    service: "platform/iam",
+  },
+  {
     name: "iam-invite-reminder-sweep",
     title: "Remind inviters and invitees once before a staff invite expires",
     schedule: "every 1h",
@@ -600,6 +606,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "safety-credential-expiry",
     title: "Staff credentials: expiry reminders (30 / 14 / 7 / 0 days) and assignment blocking",
     schedule: "0 4 * * *",
+    service: "care/safety",
+  },
+  {
+    name: "safety-dsl-rota-check",
+    title:
+      "Safeguarding lead rota: repair it from iam's dsl grants and alert Ops on any drift (counts only)",
+    schedule: "every 15m",
     service: "care/safety",
   },
   {

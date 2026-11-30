@@ -8,7 +8,7 @@ import { coded, guard } from "../../lib/errors";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { GrantRow } from "./entities";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { bumpVersion, grantWire, type GrantWire } from "./grants";
 import { getOrm } from "./orm";
 
@@ -131,8 +131,11 @@ export const grantFounder = api(
         });
         await em.flush();
         await bumpVersion(em, fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID));
+        // ACA-2929: the event commits with the grant (iam's outbox), published just below.
+        await stageGrantChange(em, a.tenantID, "given", row);
         return { row, created: true };
       });
+      if (g.created) await publishGrantChangesSoon(a.tenantID);
       if (g.created) {
         await recordAudit(a, a.tenantID, {
           action: "grant.given",
@@ -145,7 +148,6 @@ export const grantFounder = api(
           ],
           reason: "Founder (self-serve sign-up)",
         });
-        await publishGrant(a.tenantID, "given", g.row);
       }
       return grantWire(g.row);
     }),

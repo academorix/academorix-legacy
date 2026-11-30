@@ -20,10 +20,25 @@ export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
   "tenant.suspended": "#acx-alerts-prod",
   "dispute.opened": "#acx-alerts-prod",
   "connect.payout_failed": "#acx-alerts-prod",
+  // ACA-2929: a consistency check repaired drift a lost or late event left (counts only).
+  "consistency.dsl_rota_repaired": "#acx-alerts-prod",
+  "consistency.staff_photo_leavers_repaired": "#acx-alerts-prod",
 };
 
-/** Change fields safe to show: plan / status words, country code, money. Nothing personal. */
-const SAFE_FIELDS = new Set(["plan", "status", "country", "amountMinor", "currency"]);
+/**
+ * Change fields safe to show: plan / status words, country code, money, and the consistency
+ * checks' counts (ACA-2929: how many were added / removed / taken down). Nothing personal.
+ */
+const SAFE_FIELDS = new Set([
+  "plan",
+  "status",
+  "country",
+  "amountMinor",
+  "currency",
+  "added",
+  "removed",
+  "left",
+]);
 
 const scalar = (v: unknown): string | null =>
   typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : null;

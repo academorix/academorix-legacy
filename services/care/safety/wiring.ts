@@ -1,7 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { iam } from "~encore/clients";
 
 import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
 import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/events";
@@ -13,7 +12,9 @@ import {
   type TeamChangedV1,
 } from "../../platform/tenancy/events";
 import { rememberTenant, type Em } from "./core";
-import { AthleteRow, AthleteTeamRow, DirectoryRow, DslRow } from "./entities";
+import { syncRotaMember } from "./dsl-rota-check";
+import { DSL_ROLE } from "./dsl-rota-drift";
+import { AthleteRow, AthleteTeamRow } from "./entities";
 import { applyStaff, upsertAthlete, upsertTeam } from "./internal";
 import { tellOwnersNoLead } from "./no-lead";
 import { getOrm } from "./orm";
@@ -67,30 +68,19 @@ export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
   });
 }
 
-export const DSL_ROLE = "dsl";
+export { DSL_ROLE };
 
+/**
+ * `safety-dsl-rota` (iam.grant-changed): a `dsl` grant was given or revoked, so the person's place
+ * on the rota is set from iam's answer NOW, whichever way the message points (ACA-2929). That makes
+ * it idempotent and order-safe: a redelivered or late "given" after the grant was taken back never
+ * puts a replaced lead back, and a revoke that leaves another `dsl` grant keeps them. Any real
+ * failure (iam, the database) throws, so Pub/Sub retries; nothing is swallowed. Whatever an event
+ * still misses, the `safety-dsl-rota-check` cron repairs from iam and tells Ops (dsl-rota-check.ts).
+ */
 export async function onGrantChanged(msg: GrantChangedV1): Promise<void> {
   if (msg.version !== 1 || msg.role !== DSL_ROLE) return;
-  // A revoke may leave another dsl grant in place: ask iam what the user holds now.
-  const holds =
-    msg.kind === "given" ||
-    (await iam.resolve({ userID: msg.userId, tenantID: msg.tenantId })).grants.some(
-      (g) => g.role === DSL_ROLE,
-    );
-  await inTenant(msg.tenantId, async (em) => {
-    const cur = await em.findOne(DslRow, { userId: msg.userId as never });
-    if (holds && !cur) {
-      const dir = await em.findOne(DirectoryRow, { userId: msg.userId as never });
-      em.create(DslRow, {
-        tenantId: msg.tenantId as never,
-        userId: msg.userId as never,
-        name: dir?.name ?? "Designated safeguarding lead",
-        updatedAt: new Date(),
-      });
-    }
-    if (!holds && cur) em.remove(cur);
-    await em.flush();
-  });
+  const holds = await syncRotaMember(msg.tenantId, msg.userId);
   // The lead was removed and the rota may now be empty with cases still open: tell the academy's
   // owners and admins now, not at tomorrow's reminder (a count of cases only, never a case).
   if (!holds)

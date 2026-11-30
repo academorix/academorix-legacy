@@ -57,7 +57,7 @@ import {
 } from "./dsl-confirmations";
 import { isRoundTrip, unheldConferred } from "./dsl-nominations-rules";
 import { dslFacts, lockAcademy } from "./dsl-store";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { assertStaffLoginRoom } from "./founder";
@@ -371,8 +371,11 @@ export const createGrant = api(
               fromPublicId("tenant", a.tenantID),
               fromPublicId("user", req.subjectUserId),
             );
+            // ACA-2929: the event commits with the grant (iam's outbox), published just below.
+            await stageGrantChange(em, a.tenantID, "given", row);
             return row;
           });
+          await publishGrantChangesSoon(a.tenantID);
           await recordAudit(a, a.tenantID, {
             action: "grant.given",
             scopePath: g.scopePath,
@@ -389,7 +392,6 @@ export const createGrant = api(
             reason: req.note ?? null,
             idempotencyKey: req.idempotencyKey,
           });
-          await publishGrant(a.tenantID, "given", g);
           await tellSubject(a, "granted", g, `grant.given:${g.id}`);
           return grantWire(g);
         },
@@ -544,8 +546,11 @@ export const revokeGrant = api(
           fromPublicId("tenant", a.tenantID),
           fromPublicId("user", gInner.subjectUserId),
         );
+        // ACA-2929: the event commits with the revocation (iam's outbox), published just below.
+        await stageGrantChange(em, a.tenantID, "revoked", gInner);
         return { g: gInner, changed: true };
       });
+      if (changed) await publishGrantChangesSoon(a.tenantID);
       if (changed)
         await recordAudit(a, a.tenantID, {
           action: "grant.revoked",
@@ -554,10 +559,7 @@ export const revokeGrant = api(
           changes: [{ field: "revokedAt", after: g.revokedAt!.toISOString(), class: "public" }],
           dedupeKey: `grant.revoked:${g.id}`,
         });
-      if (changed) {
-        await publishGrant(a.tenantID, "revoked", g);
-        await tellSubject(a, "revoked", g, `grant.revoked:${g.id}`);
-      }
+      if (changed) await tellSubject(a, "revoked", g, `grant.revoked:${g.id}`);
       return grantWire(g);
     }),
 );

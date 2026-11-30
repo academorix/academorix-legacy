@@ -5,63 +5,63 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 2515,
-  "tools": 409,
-  "generated": 404,
+  "catalogue": 2686,
+  "tools": 391,
+  "generated": 386,
   "hand": 5,
   "byKind": {
-   "action": 246,
-   "query": 163
+   "action": 238,
+   "query": 153
   },
   "byRisk": {
-   "L0": 116,
-   "L1": 93,
-   "L2": 200
+   "L0": 104,
+   "L1": 96,
+   "L2": 191
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 404
+   "wire": 386
   },
   "descriptionBySource": {
-   "declaration": 63,
-   "derived": 95,
+   "declaration": 65,
+   "derived": 90,
    "hand": 5,
-   "handler": 246
+   "handler": 231
   },
   "outputBySource": {
-   "derived": 404
+   "derived": 386
   },
   "outputDropped": {
    "bank": 1,
-   "contact": 113,
-   "free_text": 423,
+   "contact": 108,
+   "free_text": 385,
    "health": 8,
-   "media": 83,
-   "person_name": 968,
-   "personal": 43,
-   "safety_line": 43,
+   "media": 72,
+   "person_name": 908,
+   "personal": 44,
+   "safety_line": 44,
    "secret": 12,
    "unkeyed_cell": 6,
-   "unknown": 67
+   "unknown": 55
   },
-  "notToolKind": 58,
+  "notToolKind": 44,
   "refused": {
    "argument_line": 27,
    "channel_text": 4,
    "consent": 2,
    "delete": 8,
    "document": 8,
-   "export": 3,
+   "export": 4,
    "message_send": 2,
-   "not_member_endpoint": 1106,
+   "not_member_endpoint": 1176,
    "pickup": 1,
-   "risk_never": 468,
-   "risk_unread": 316,
-   "secret": 6,
-   "sensitive": 12,
-   "service_never": 64,
-   "tenant_argument": 13,
-   "write_unread": 13
+   "risk_never": 481,
+   "risk_unread": 426,
+   "secret": 5,
+   "sensitive": 16,
+   "service_never": 67,
+   "tenant_argument": 12,
+   "write_unread": 17
   },
   "on": 0
  },
@@ -1819,6 +1819,132 @@
    "toolKind": "approved_act"
   },
   {
+   "key": "attendance.undoImport",
+   "kind": "action",
+   "source": "generated",
+   "module": "attendance",
+   "class": "undoImport",
+   "permission": "events.manage",
+   "permissions": [
+    "events.manage"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Proposes attendance undo import for the signed-in member; it runs only after the person approves it (POST /attendance/imports/:batchId/undo).",
+   "descriptionSource": "derived",
+   "input": {
+    "type": "object",
+    "properties": {
+     "idempotencyKey": {
+      "type": "string"
+     },
+     "batchId": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "idempotencyKey",
+     "batchId",
+     "confirm"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "bulk"
+   ],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "POST",
+    "path": "/attendance/imports/:batchId/undo"
+   },
+   "tool": {
+    "name": "attendance_undo_import",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": false,
+     "openWorldHint": false
+    },
+    "fields": [
+     "kept",
+     "removed"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "attendance.undoMarks",
+   "kind": "action",
+   "source": "generated",
+   "module": "attendance",
+   "class": "undoMarks",
+   "permission": "events.manage",
+   "permissions": [
+    "events.manage"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Proposes attendance undo marks for the signed-in member; it runs only after the person approves it (POST /attendance/history/:batchId/undo).",
+   "descriptionSource": "derived",
+   "input": {
+    "type": "object",
+    "properties": {
+     "idempotencyKey": {
+      "type": "string"
+     },
+     "batchId": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "idempotencyKey",
+     "batchId",
+     "confirm"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "bulk"
+   ],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "POST",
+    "path": "/attendance/history/:batchId/undo"
+   },
+   "tool": {
+    "name": "attendance_undo_marks",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": false,
+     "openWorldHint": false
+    },
+    "fields": [
+     "kept",
+     "removed"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
    "key": "commerce.assignCases",
    "kind": "action",
    "source": "generated",
@@ -2809,52 +2935,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "community.communityBlocks",
-   "kind": "query",
-   "source": "generated",
-   "module": "community",
-   "class": "communityBlocks",
-   "permission": "community.view",
-   "permissions": [
-    "community.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "The members the caller blocked (ids only: names come from the posts the caller already saw).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/community/blocks"
-   },
-   "tool": {
-    "name": "community_community_blocks",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "blocked[].at",
-     "blocked[].userId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
    "key": "community.communityComments",
    "kind": "query",
    "source": "generated",
@@ -2909,398 +2989,6 @@
    "toolKind": "read"
   },
   {
-   "key": "community.communityFollows",
-   "kind": "query",
-   "source": "generated",
-   "module": "community",
-   "class": "communityFollows",
-   "permission": "community.view",
-   "permissions": [
-    "community.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "The nodes the caller follows: their posts, stories and live sessions notify the caller.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/community/follows"
-   },
-   "tool": {
-    "name": "community_community_follows",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "scopePaths[]"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "community.communityHome",
-   "kind": "query",
-   "source": "generated",
-   "module": "community",
-   "class": "communityHome",
-   "permission": "community.view",
-   "permissions": [
-    "community.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Reads community community home for the signed-in member (GET /community/home).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/community/home"
-   },
-   "tool": {
-    "name": "community_community_home",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "actorKind",
-     "canModerate",
-     "canOversee",
-     "externalPublishing",
-     "limits.clipSeconds",
-     "limits.commentChars",
-     "limits.postChars",
-     "livePaths[]",
-     "minor",
-     "paused[]",
-     "postPaths[]",
-     "postsHeld",
-     "quickReactions[]",
-     "rulesAccepted",
-     "rulesVersion",
-     "video"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "community.communityOversight",
-   "kind": "query",
-   "source": "generated",
-   "module": "community",
-   "class": "communityOversight",
-   "permission": "community.view",
-   "permissions": [
-    "community.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Safeguarding oversight (restricted `community.oversee`, the DSL rota): every post and story of the academy in any state, newest first. Each read is written to the audit log.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "cursor": {
-      "type": "string"
-     },
-     "state": {
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/community/oversight"
-   },
-   "tool": {
-    "name": "community_community_oversight",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "items[].audience.kind",
-     "items[].audience.scopePath",
-     "items[].audience.sportKey",
-     "items[].author.kind",
-     "items[].author.userId",
-     "items[].canDelete",
-     "items[].canEdit",
-     "items[].canModerate",
-     "items[].canReact",
-     "items[].canReport",
-     "items[].canShare",
-     "items[].commentBlocked",
-     "items[].commentCount",
-     "items[].commentsOff",
-     "items[].createdAt",
-     "items[].editedAt",
-     "items[].expiresAt",
-     "items[].id",
-     "items[].kind",
-     "items[].media[].durationSeconds",
-     "items[].media[].expiresAt",
-     "items[].media[].kind",
-     "items[].media[].ready",
-     "items[].mine",
-     "items[].noAthletesConfirmed",
-     "items[].reactions[].count",
-     "items[].reactions[].emoji",
-     "items[].reactions[].mine",
-     "items[].seen",
-     "items[].sharedPost.audience.kind",
-     "items[].sharedPost.audience.scopePath",
-     "items[].sharedPost.audience.sportKey",
-     "items[].sharedPost.author.kind",
-     "items[].sharedPost.author.userId",
-     "items[].sharedPost.available",
-     "items[].sharedPost.createdAt",
-     "items[].sharedPost.id",
-     "items[].sharedPost.media[].durationSeconds",
-     "items[].sharedPost.media[].expiresAt",
-     "items[].sharedPost.media[].kind",
-     "items[].sharedPost.media[].ready",
-     "items[].state",
-     "items[].stickers[].emoji",
-     "items[].stickers[].kind",
-     "items[].stickers[].ours",
-     "items[].stickers[].rotation",
-     "items[].stickers[].scale",
-     "items[].stickers[].theirs",
-     "items[].stickers[].x",
-     "items[].stickers[].y",
-     "items[].taggedAthletes[].id",
-     "items[].viewCount",
-     "nextCursor"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "community.communityOversightPost",
-   "kind": "query",
-   "source": "generated",
-   "module": "community",
-   "class": "communityOversightPost",
-   "permission": "community.view",
-   "permissions": [
-    "community.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "One post through oversight, with every comment (any state) and the moderation trail. Logged.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "postId": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "postId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/community/oversight/:postId"
-   },
-   "tool": {
-    "name": "community_community_oversight_post",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "actions[].action",
-     "actions[].at",
-     "post.audience.kind",
-     "post.audience.scopePath",
-     "post.audience.sportKey",
-     "post.author.kind",
-     "post.author.userId",
-     "post.canDelete",
-     "post.canEdit",
-     "post.canModerate",
-     "post.canReact",
-     "post.canReport",
-     "post.canShare",
-     "post.commentBlocked",
-     "post.commentCount",
-     "post.commentsOff",
-     "post.createdAt",
-     "post.editedAt",
-     "post.expiresAt",
-     "post.id",
-     "post.kind",
-     "post.media[].durationSeconds",
-     "post.media[].expiresAt",
-     "post.media[].kind",
-     "post.media[].ready",
-     "post.mine",
-     "post.noAthletesConfirmed",
-     "post.reactions[].count",
-     "post.reactions[].emoji",
-     "post.reactions[].mine",
-     "post.seen",
-     "post.sharedPost.audience.kind",
-     "post.sharedPost.audience.scopePath",
-     "post.sharedPost.audience.sportKey",
-     "post.sharedPost.author.kind",
-     "post.sharedPost.author.userId",
-     "post.sharedPost.available",
-     "post.sharedPost.createdAt",
-     "post.sharedPost.id",
-     "post.sharedPost.media[].durationSeconds",
-     "post.sharedPost.media[].expiresAt",
-     "post.sharedPost.media[].kind",
-     "post.sharedPost.media[].ready",
-     "post.state",
-     "post.stickers[].emoji",
-     "post.stickers[].kind",
-     "post.stickers[].ours",
-     "post.stickers[].rotation",
-     "post.stickers[].scale",
-     "post.stickers[].theirs",
-     "post.stickers[].x",
-     "post.stickers[].y",
-     "post.taggedAthletes[].id",
-     "post.viewCount",
-     "versions[].replacedAt",
-     "versions[].state",
-     "versions[].taggedAthletes"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "community.communityStories",
-   "kind": "query",
-   "source": "generated",
-   "module": "community",
-   "class": "communityStories",
-   "permission": "community.view",
-   "permissions": [
-    "community.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "The story rail: live stories grouped by audience node; groups with unseen stories first.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/community/stories"
-   },
-   "tool": {
-    "name": "community_community_stories",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "groups[].audience.kind",
-     "groups[].audience.scopePath",
-     "groups[].audience.sportKey",
-     "groups[].stories[].audience.kind",
-     "groups[].stories[].audience.scopePath",
-     "groups[].stories[].audience.sportKey",
-     "groups[].stories[].author.kind",
-     "groups[].stories[].author.userId",
-     "groups[].stories[].canDelete",
-     "groups[].stories[].canEdit",
-     "groups[].stories[].canModerate",
-     "groups[].stories[].canReact",
-     "groups[].stories[].canReport",
-     "groups[].stories[].canShare",
-     "groups[].stories[].commentBlocked",
-     "groups[].stories[].commentCount",
-     "groups[].stories[].commentsOff",
-     "groups[].stories[].createdAt",
-     "groups[].stories[].editedAt",
-     "groups[].stories[].expiresAt",
-     "groups[].stories[].id",
-     "groups[].stories[].kind",
-     "groups[].stories[].mine",
-     "groups[].stories[].noAthletesConfirmed",
-     "groups[].stories[].seen",
-     "groups[].stories[].sharedPost.available",
-     "groups[].stories[].sharedPost.createdAt",
-     "groups[].stories[].sharedPost.id",
-     "groups[].stories[].state",
-     "groups[].stories[].viewCount",
-     "groups[].unseen"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
    "key": "community.decideModeration",
    "kind": "action",
    "source": "generated",
@@ -3308,8 +2996,7 @@
    "class": "decideModeration",
    "permission": "community.moderate",
    "permissions": [
-    "community.moderate",
-    "community.view"
+    "community.moderate"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -3432,68 +3119,6 @@
     "outputSource": "derived"
    },
    "toolKind": "approved_act"
-  },
-  {
-   "key": "community.liveSessions",
-   "kind": "query",
-   "source": "generated",
-   "module": "community",
-   "class": "liveSessions",
-   "permission": "community.view",
-   "permissions": [
-    "community.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Live now, scheduled, and ended sessions whose replay is still available — newest first.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/community/live"
-   },
-   "tool": {
-    "name": "community_live_sessions",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "sessions[].audience.kind",
-     "sessions[].audience.scopePath",
-     "sessions[].audience.sportKey",
-     "sessions[].canEnd",
-     "sessions[].canReport",
-     "sessions[].endedAt",
-     "sessions[].eventId",
-     "sessions[].id",
-     "sessions[].mine",
-     "sessions[].paused",
-     "sessions[].reactions[].count",
-     "sessions[].reactions[].emoji",
-     "sessions[].reactions[].mine",
-     "sessions[].replayUntil",
-     "sessions[].startedAt",
-     "sessions[].state",
-     "sessions[].title",
-     "video"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
   },
   {
    "key": "community.reportContent",
@@ -3905,11 +3530,9 @@
    "source": "generated",
    "module": "competition",
    "class": "addCompetitionEntry",
-   "permission": "competitions.manage",
+   "permission": "competitions.results.enter",
    "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -4094,12 +3717,8 @@
    "source": "generated",
    "module": "competition",
    "class": "addLadderPlayer",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -4198,11 +3817,9 @@
    "source": "generated",
    "module": "competition",
    "class": "archiveCompetition",
-   "permission": "competitions.manage",
+   "permission": "competitions.results.enter",
    "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -4373,115 +3990,14 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "competition.archiveLadder",
-   "kind": "action",
-   "source": "generated",
-   "module": "competition",
-   "class": "archiveLadder",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Archives a ladder: open challenges are withdrawn, the order is kept for the record.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii",
-    "irreversible"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/competition/ladders/:id/archive"
-   },
-   "tool": {
-    "name": "competition_archive_ladder",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": true,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "canEnterResults",
-     "challenges[].canEnterResult",
-     "challenges[].canWithdraw",
-     "challenges[].challengerId",
-     "challenges[].challengerPosition",
-     "challenges[].createdAt",
-     "challenges[].decidedAt",
-     "challenges[].defenderId",
-     "challenges[].defenderPosition",
-     "challenges[].id",
-     "challenges[].ladderId",
-     "challenges[].overdue",
-     "challenges[].result.away",
-     "challenges[].result.decider.away",
-     "challenges[].result.decider.home",
-     "challenges[].result.home",
-     "challenges[].result.kind",
-     "challenges[].result.sets[].away",
-     "challenges[].result.sets[].home",
-     "challenges[].scoreLabel",
-     "challenges[].status",
-     "challenges[].version",
-     "ladder.canManage",
-     "ladder.createdAt",
-     "ladder.id",
-     "ladder.name",
-     "ladder.openChallenges",
-     "ladder.players",
-     "ladder.rules.challengeRange",
-     "ladder.rules.maxOpen",
-     "ladder.rules.onWin",
-     "ladder.rules.rematchDays",
-     "ladder.rules.responseDays",
-     "ladder.sportKey",
-     "ladder.status",
-     "ladder.version",
-     "players[].athleteId",
-     "players[].canChallenge[]",
-     "players[].id",
-     "players[].joinedAt",
-     "players[].ladderId",
-     "players[].mine",
-     "players[].played",
-     "players[].position",
-     "players[].won"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "competition.cancelFixture",
    "kind": "action",
    "source": "generated",
    "module": "competition",
    "class": "cancelFixture",
-   "permission": "competitions.manage",
+   "permission": "competitions.results.enter",
    "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -4587,12 +4103,8 @@
    "source": "generated",
    "module": "competition",
    "class": "challengeLadderPlayer",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -4695,11 +4207,8 @@
    "source": "generated",
    "module": "competition",
    "class": "competition",
-   "permission": "teams.view",
-   "permissions": [
-    "competitions.manage",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -4874,7 +4383,6 @@
    "class": "confirmFullTime",
    "permission": "medical.status.read",
    "permissions": [
-    "competitions.manage",
     "competitions.match.score",
     "competitions.results.enter",
     "medical.status.read",
@@ -4957,11 +4465,8 @@
    "source": "generated",
    "module": "competition",
    "class": "createCompetition",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -5212,10 +4717,8 @@
    "source": "generated",
    "module": "competition",
    "class": "createLadder",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -5348,11 +4851,9 @@
    "source": "generated",
    "module": "competition",
    "class": "enterFixtureResult",
-   "permission": "competitions.manage",
+   "permission": "competitions.results.enter",
    "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -5596,12 +5097,8 @@
    "source": "generated",
    "module": "competition",
    "class": "enterLadderResult",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -5772,12 +5269,8 @@
    "source": "generated",
    "module": "competition",
    "class": "forfeitLadderChallenge",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -5882,7 +5375,6 @@
    "class": "matchEventLog",
    "permission": "teams.view",
    "permissions": [
-    "competitions.manage",
     "competitions.match.score",
     "competitions.results.enter",
     "medical.status.read",
@@ -5963,7 +5455,6 @@
    "class": "matchLive",
    "permission": "teams.view",
    "permissions": [
-    "competitions.manage",
     "competitions.match.score",
     "medical.status.read",
     "teams.view"
@@ -6054,122 +5545,13 @@
    "toolKind": "read"
   },
   {
-   "key": "competition.removeLadderPlayer",
-   "kind": "action",
-   "source": "generated",
-   "module": "competition",
-   "class": "removeLadderPlayer",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "A player leaves: their open challenges are withdrawn and everyone below moves up one.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "playerId": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "playerId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii",
-    "irreversible"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/competition/ladders/:id/players/:playerId/remove"
-   },
-   "tool": {
-    "name": "competition_remove_ladder_player",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": true,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "canEnterResults",
-     "challenges[].canEnterResult",
-     "challenges[].canWithdraw",
-     "challenges[].challengerId",
-     "challenges[].challengerPosition",
-     "challenges[].createdAt",
-     "challenges[].decidedAt",
-     "challenges[].defenderId",
-     "challenges[].defenderPosition",
-     "challenges[].id",
-     "challenges[].ladderId",
-     "challenges[].overdue",
-     "challenges[].result.away",
-     "challenges[].result.decider.away",
-     "challenges[].result.decider.home",
-     "challenges[].result.home",
-     "challenges[].result.kind",
-     "challenges[].result.sets[].away",
-     "challenges[].result.sets[].home",
-     "challenges[].scoreLabel",
-     "challenges[].status",
-     "challenges[].version",
-     "ladder.canManage",
-     "ladder.createdAt",
-     "ladder.id",
-     "ladder.name",
-     "ladder.openChallenges",
-     "ladder.players",
-     "ladder.rules.challengeRange",
-     "ladder.rules.maxOpen",
-     "ladder.rules.onWin",
-     "ladder.rules.rematchDays",
-     "ladder.rules.responseDays",
-     "ladder.sportKey",
-     "ladder.status",
-     "ladder.version",
-     "players[].athleteId",
-     "players[].canChallenge[]",
-     "players[].id",
-     "players[].joinedAt",
-     "players[].ladderId",
-     "players[].mine",
-     "players[].played",
-     "players[].position",
-     "players[].won"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "competition.reorderLadder",
    "kind": "action",
    "source": "generated",
    "module": "competition",
    "class": "reorderLadder",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -6279,11 +5661,8 @@
    "source": "generated",
    "module": "competition",
    "class": "rescheduleFixture",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -6393,9 +5772,8 @@
    "source": "generated",
    "module": "competition",
    "class": "syncMatchEvents",
-   "permission": "competitions.manage",
+   "permission": "competitions.match.score",
    "permissions": [
-    "competitions.manage",
     "competitions.match.score",
     "competitions.results.enter",
     "medical.status.read",
@@ -6556,12 +5934,8 @@
    "source": "generated",
    "module": "competition",
    "class": "updateLadder",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -6690,9 +6064,8 @@
    "source": "generated",
    "module": "competition",
    "class": "voidMatchEvent",
-   "permission": "competitions.manage",
+   "permission": "competitions.match.score",
    "permissions": [
-    "competitions.manage",
     "competitions.match.score",
     "competitions.results.enter",
     "medical.status.read",
@@ -6776,11 +6149,9 @@
    "source": "generated",
    "module": "competition",
    "class": "withdrawCompetitionEntry",
-   "permission": "competitions.manage",
+   "permission": "competitions.results.enter",
    "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -6960,12 +6331,8 @@
    "source": "generated",
    "module": "competition",
    "class": "withdrawLadderChallenge",
-   "permission": "competitions.manage",
-   "permissions": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -7067,8 +6434,7 @@
    "class": "addCoachNote",
    "permission": "playercard.assess",
    "permissions": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -7141,113 +6507,13 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "development.addScoutingNote",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "addScoutingNote",
-   "permission": "scouting.panel",
-   "permissions": [
-    "scouting.panel",
-    "scouting.read",
-    "scouting.write"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes development add scouting note for the signed-in member; it runs only after the person approves it (POST /development/scouting/notes).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "subject": {
-      "type": "object",
-      "properties": {
-       "kind": {
-        "type": "string"
-       },
-       "athleteId": {
-        "type": "string"
-       },
-       "prospectId": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "kind"
-      ]
-     },
-     "visibility": {
-      "type": "string"
-     },
-     "rating": {
-      "type": "number"
-     },
-     "tags": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "body": {
-      "type": "string"
-     },
-     "context": {
-      "type": [
-       "string",
-       "null"
-      ]
-     }
-    },
-    "required": [
-     "subject",
-     "visibility",
-     "rating",
-     "tags",
-     "body"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/development/scouting/notes"
-   },
-   "tool": {
-    "name": "development_add_scouting_note",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "createdAt",
-     "id",
-     "isMine",
-     "rating",
-     "tags[]",
-     "visibility"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "development.athleteAssessments",
    "kind": "query",
    "source": "generated",
    "module": "development",
    "class": "athleteAssessments",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -7304,10 +6570,8 @@
    "source": "generated",
    "module": "development",
    "class": "athleteGoals",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -7496,10 +6760,8 @@
    "source": "generated",
    "module": "development",
    "class": "athleteNotes",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -7566,10 +6828,8 @@
    "source": "generated",
    "module": "development",
    "class": "athletePerformance",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -7667,8 +6927,7 @@
    "permission": "awards.issue",
    "permissions": [
     "awards.issue",
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -7738,10 +6997,8 @@
    "source": "generated",
    "module": "development",
    "class": "awardTemplates",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -7797,8 +7054,7 @@
    "class": "cancelGrading",
    "permission": "playercard.assess",
    "permissions": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -7886,10 +7142,8 @@
    "source": "generated",
    "module": "development",
    "class": "cardHistoryOf",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -7949,9 +7203,7 @@
    "class": "checkInGoal",
    "permission": "goals.manage",
    "permissions": [
-    "goals.manage",
-    "goals.view",
-    "teams.view"
+    "goals.manage"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -8075,10 +7327,8 @@
    "source": "generated",
    "module": "development",
    "class": "coachNotes",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -8144,8 +7394,7 @@
    "class": "completeGrading",
    "permission": "playercard.assess",
    "permissions": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -8234,8 +7483,7 @@
    "class": "confirmMilestone",
    "permission": "goals.manage",
    "permissions": [
-    "goals.manage",
-    "teams.view"
+    "goals.manage"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -8340,8 +7588,7 @@
    "permission": "awards.issue",
    "permissions": [
     "awards.issue",
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -8400,10 +7647,7 @@
    "class": "createGoal",
    "permission": "goals.manage",
    "permissions": [
-    "goals.manage",
-    "goals.propose",
-    "goals.view",
-    "teams.view"
+    "goals.manage"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -8593,8 +7837,7 @@
    "class": "createGrading",
    "permission": "playercard.assess",
    "permissions": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -8686,93 +7929,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "development.createShareLink",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "createShareLink",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Creates a link for one achievement. `failed_precondition` without photo consent, for a revoked award, a goal that isn't achieved, or when the caller is the minor themself (a guardian or staff shares on their behalf); `not_found` for a subject the caller can't see.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "kind": {
-      "type": "string"
-     },
-     "locale": {
-      "type": "string"
-     },
-     "ttlDays": {
-      "type": "number"
-     },
-     "athleteId": {
-      "type": "string"
-     },
-     "sportKey": {
-      "type": "string"
-     },
-     "awardId": {
-      "type": "string"
-     },
-     "goalId": {
-      "type": "string"
-     },
-     "matchId": {
-      "type": "string"
-     },
-     "teamId": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "kind",
-     "locale"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/development/shares"
-   },
-   "tool": {
-    "name": "development_create_share_link",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "expiresAt",
-     "snapshot.academyName",
-     "snapshot.accent",
-     "snapshot.achievedOn",
-     "snapshot.expiresAt",
-     "snapshot.kind",
-     "snapshot.locale",
-     "snapshot.sportKey",
-     "snapshot.sportName"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "development.decideGoal",
    "kind": "action",
    "source": "generated",
@@ -8780,8 +7936,7 @@
    "class": "decideGoal",
    "permission": "goals.manage",
    "permissions": [
-    "goals.manage",
-    "teams.view"
+    "goals.manage"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -8899,8 +8054,7 @@
    "class": "decidePbSuggestion",
    "permission": "development.pb.approve",
    "permissions": [
-    "development.pb.approve",
-    "teams.view"
+    "development.pb.approve"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -8984,10 +8138,8 @@
    "source": "generated",
    "module": "development",
    "class": "developmentOverview",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -9046,8 +8198,7 @@
    "class": "dropGoal",
    "permission": "goals.manage",
    "permissions": [
-    "goals.manage",
-    "teams.view"
+    "goals.manage"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -9155,8 +8306,7 @@
    "class": "extendGoal",
    "permission": "goals.manage",
    "permissions": [
-    "goals.manage",
-    "teams.view"
+    "goals.manage"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -9370,11 +8520,9 @@
    "source": "generated",
    "module": "development",
    "class": "goalOptions",
-   "permission": "teams.view",
+   "permission": "goals.manage",
    "permissions": [
-    "goals.manage",
-    "goals.propose",
-    "teams.view"
+    "goals.manage"
    ],
    "risk": "L0",
    "riskSource": "declared",
@@ -9437,11 +8585,8 @@
    "source": "generated",
    "module": "development",
    "class": "goalSettings",
-   "permission": "teams.view",
-   "permissions": [
-    "goals.view",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -9484,10 +8629,8 @@
    "source": "generated",
    "module": "development",
    "class": "grading",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -9566,10 +8709,8 @@
    "source": "generated",
    "module": "development",
    "class": "gradingReadiness",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -9693,79 +8834,6 @@
    "toolKind": "read"
   },
   {
-   "key": "development.inviteProspectToTrial",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "inviteProspectToTrial",
-   "permission": "scouting.panel",
-   "permissions": [
-    "scouting.panel",
-    "scouting.read",
-    "scouting.write"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Records the trial invite and, when the caller may use the CRM, creates a lead through people's API (coaches without `leads.*` still invite; the front desk picks it up).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "prospectId": {
-      "type": "string"
-     },
-     "trialOn": {
-      "type": [
-       "string",
-       "null"
-      ]
-     }
-    },
-    "required": [
-     "prospectId",
-     "trialOn"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii",
-    "external_communication"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/development/scouting/prospects/:prospectId/invite"
-   },
-   "tool": {
-    "name": "development_invite_prospect_to_trial",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": true
-    },
-    "fields": [
-     "avgRating",
-     "createdAt",
-     "currentClub",
-     "id",
-     "invite.invitedAt",
-     "invite.leadId",
-     "invite.trialOn",
-     "position",
-     "sportKey",
-     "watchLists[]"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "development.issueAward",
    "kind": "action",
    "source": "generated",
@@ -9773,8 +8841,7 @@
    "class": "issueAward",
    "permission": "awards.issue",
    "permissions": [
-    "awards.issue",
-    "teams.view"
+    "awards.issue"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -9875,10 +8942,8 @@
    "source": "generated",
    "module": "development",
    "class": "pathwayBoard",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -9963,146 +9028,13 @@
    "toolKind": "read"
   },
   {
-   "key": "development.pathways",
-   "kind": "query",
-   "source": "generated",
-   "module": "development",
-   "class": "pathways",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Reads development pathways for the signed-in member (GET /development/pathways).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/development/pathways"
-   },
-   "tool": {
-    "name": "development_pathways",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "pathways[].canManage",
-     "pathways[].id",
-     "pathways[].sportKey",
-     "pathways[].stages[].athleteCount",
-     "pathways[].stages[].criteria.minAge",
-     "pathways[].stages[].criteria.minAttendancePct",
-     "pathways[].stages[].criteria.minMonthsInStage",
-     "pathways[].stages[].criteria.minOverall",
-     "pathways[].stages[].key",
-     "pathways[].stages[].label",
-     "pathways[].stages[].teamIds[]",
-     "pathways[].updatedAt"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "development.pbSuggestions",
-   "kind": "query",
-   "source": "generated",
-   "module": "development",
-   "class": "pbSuggestions",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "The card-suggestion queue (PBs, gala times, wearable data). Staff only — families never see drafts. Pending first, newest first.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "status": {
-      "type": "string"
-     },
-     "athleteId": {
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii"
-   ],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/development/suggestions"
-   },
-   "tool": {
-    "name": "development_pb_suggestions",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "suggestions[].athleteId",
-     "suggestions[].attribute",
-     "suggestions[].attributeLabel",
-     "suggestions[].basis",
-     "suggestions[].canDecide",
-     "suggestions[].createdAt",
-     "suggestions[].decidedAt",
-     "suggestions[].enrollmentId",
-     "suggestions[].formattedValue",
-     "suggestions[].from",
-     "suggestions[].id",
-     "suggestions[].source",
-     "suggestions[].status",
-     "suggestions[].team.ageGroup",
-     "suggestions[].team.id",
-     "suggestions[].team.level",
-     "suggestions[].team.name",
-     "suggestions[].team.sportKey",
-     "suggestions[].testKey",
-     "suggestions[].testLabel",
-     "suggestions[].to",
-     "suggestions[].value"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
    "key": "development.playerCard",
    "kind": "query",
    "source": "generated",
    "module": "development",
    "class": "playerCard",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -10160,196 +9092,14 @@
    "toolKind": "read"
   },
   {
-   "key": "development.playerCardExtras",
-   "kind": "query",
-   "source": "generated",
-   "module": "development",
-   "class": "playerCardExtras",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Reads development player card extras for the signed-in member (GET /development/athletes/:athleteId/card-extras).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "athleteId": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "athleteId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/development/athletes/:athleteId/card-extras"
-   },
-   "tool": {
-    "name": "development_player_card_extras",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "athleteId",
-     "can.awardSpecial",
-     "hideNumbersUnderAge",
-     "numbersHidden",
-     "portrait.kind",
-     "season.appearances",
-     "season.assists",
-     "season.cleanSheets",
-     "season.goals",
-     "season.milestones[].awardId",
-     "season.milestones[].fixtureId",
-     "season.milestones[].kind",
-     "season.minutes",
-     "season.seasonKey",
-     "specials[].athleteId",
-     "specials[].awardedOn",
-     "specials[].createdAt",
-     "specials[].id",
-     "specials[].kind",
-     "specials[].sportKey"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "development.promoteAthlete",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "promoteAthlete",
-   "permission": "development.pathways.manage",
-   "permissions": [
-    "development.pathways.manage"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Opens a team transfer into the next stage through people's API (approved in Athletes → Transfers). Unmet criteria need an override reason; one open promotion per placement.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "pathwayId": {
-      "type": "string"
-     },
-     "athleteId": {
-      "type": "string"
-     },
-     "toTeamId": {
-      "type": "string"
-     },
-     "effectiveOn": {
-      "type": "string"
-     },
-     "overrideReason": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "pathwayId",
-     "athleteId",
-     "toTeamId",
-     "effectiveOn"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "financial",
-    "pii"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/development/pathways/:pathwayId/promotions"
-   },
-   "tool": {
-    "name": "development_promote_athlete",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "canPromote",
-     "candidates[].athleteId",
-     "candidates[].enrollmentId",
-     "candidates[].evaluation.checks[].key",
-     "candidates[].evaluation.checks[].met",
-     "candidates[].evaluation.eligible",
-     "candidates[].evaluation.metCount",
-     "candidates[].fromStage.key",
-     "candidates[].fromStage.label",
-     "candidates[].pendingTransfer",
-     "candidates[].recommended",
-     "candidates[].team.ageGroup",
-     "candidates[].team.id",
-     "candidates[].team.level",
-     "candidates[].team.name",
-     "candidates[].team.sportKey",
-     "candidates[].toStage.key",
-     "candidates[].toStage.label",
-     "candidates[].toStage.teams[].ageGroup",
-     "candidates[].toStage.teams[].id",
-     "candidates[].toStage.teams[].level",
-     "candidates[].toStage.teams[].name",
-     "candidates[].toStage.teams[].sportKey",
-     "pathway.canManage",
-     "pathway.id",
-     "pathway.sportKey",
-     "pathway.stages[].athleteCount",
-     "pathway.stages[].criteria.minAge",
-     "pathway.stages[].criteria.minAttendancePct",
-     "pathway.stages[].criteria.minMonthsInStage",
-     "pathway.stages[].criteria.minOverall",
-     "pathway.stages[].key",
-     "pathway.stages[].label",
-     "pathway.stages[].teamIds[]",
-     "pathway.stages[].teams[].ageGroup",
-     "pathway.stages[].teams[].id",
-     "pathway.stages[].teams[].level",
-     "pathway.stages[].teams[].name",
-     "pathway.stages[].teams[].sportKey",
-     "pathway.updatedAt"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "development.recommendForPromotion",
    "kind": "action",
    "source": "generated",
    "module": "development",
    "class": "recommendForPromotion",
-   "permission": "development.pathways.manage",
+   "permission": "development.tests.record",
    "permissions": [
-    "development.pathways.manage",
-    "development.tests.record",
-    "teams.view"
+    "development.tests.record"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -10451,8 +9201,7 @@
    "class": "recordGradingResult",
    "permission": "playercard.assess",
    "permissions": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -10548,8 +9297,7 @@
    "class": "recordTestResults",
    "permission": "development.tests.record",
    "permissions": [
-    "development.tests.record",
-    "teams.view"
+    "development.tests.record"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -10669,282 +9417,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "development.revokeAward",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "revokeAward",
-   "permission": "awards.manage",
-   "permissions": [
-    "awards.manage",
-    "teams.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes development revoke award for the signed-in member; it runs only after the person approves it (PUT /development/awards/:awardId/revoke).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "awardId": {
-      "type": "string"
-     },
-     "reason": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "awardId",
-     "reason"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii",
-    "irreversible"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/development/awards/:awardId/revoke"
-   },
-   "tool": {
-    "name": "development_revoke_award",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": true,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "athleteId",
-     "can.revoke",
-     "certificate.academyName",
-     "certificate.accent",
-     "certificate.awardId",
-     "certificate.awardName",
-     "certificate.code",
-     "certificate.issuedOn",
-     "certificate.level",
-     "certificate.period",
-     "id",
-     "issuedAt",
-     "kind",
-     "level",
-     "period",
-     "revokedAt",
-     "share.allowed",
-     "share.minor",
-     "teamId",
-     "teamName",
-     "templateId",
-     "templateName"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "development.revokeShareLink",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "revokeShareLink",
-   "permission": "awards.manage",
-   "permissions": [
-    "awards.manage",
-    "teams.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "The creator, or staff with `awards.manage` over the athlete. Idempotent.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "token": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "token"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "security",
-    "irreversible"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/development/shares/:token/revoke"
-   },
-   "tool": {
-    "name": "development_revoke_share_link",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": true,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "revoked"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "development.saveAwardTemplate",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "saveAwardTemplate",
-   "permission": "awards.manage",
-   "permissions": [
-    "awards.manage"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes development save award template for the signed-in member; it runs only after the person approves it (POST /development/award-templates).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "kind": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "description": {
-      "type": "string"
-     },
-     "sportKey": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "levels": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "oncePerPeriod": {
-      "type": "boolean"
-     },
-     "certificate": {
-      "type": "object",
-      "properties": {
-       "title": {
-        "type": "string"
-       },
-       "body": {
-        "type": "string"
-       },
-       "accent": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "title",
-       "body",
-       "accent"
-      ]
-     },
-     "active": {
-      "type": "boolean"
-     },
-     "autoRule": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "trigger": {
-        "type": "string"
-       },
-       "sessions": {
-        "type": "number"
-       },
-       "grade": {
-        "type": [
-         "string",
-         "null"
-        ]
-       }
-      },
-      "required": [
-       "trigger"
-      ]
-     }
-    },
-    "required": [
-     "kind",
-     "name",
-     "description",
-     "sportKey",
-     "levels",
-     "oncePerPeriod",
-     "certificate"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/development/award-templates"
-   },
-   "tool": {
-    "name": "development_save_award_template",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "active",
-     "autoRule.grade",
-     "autoRule.sessions",
-     "autoRule.trigger",
-     "certificate.accent",
-     "id",
-     "issuedCount",
-     "kind",
-     "levels[]",
-     "name",
-     "oncePerPeriod",
-     "sportKey",
-     "updatedAt"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "development.saveGoalSettings",
    "kind": "action",
    "source": "generated",
@@ -10998,342 +9470,13 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "development.savePathway",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "savePathway",
-   "permission": "development.pathways.manage",
-   "permissions": [
-    "development.pathways.manage"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes development save pathway for the signed-in member; it runs only after the person approves it (POST /development/pathways).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "sportKey": {
-      "type": "string"
-     },
-     "stages": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "key": {
-         "type": "string"
-        },
-        "label": {
-         "type": "string"
-        },
-        "teamIds": {
-         "type": "array",
-         "items": {
-          "type": "string"
-         }
-        },
-        "criteria": {
-         "type": "object",
-         "properties": {
-          "minAge": {
-           "type": "number"
-          },
-          "minAttendancePct": {
-           "type": "number"
-          },
-          "minMonthsInStage": {
-           "type": "number"
-          },
-          "tests": {
-           "type": "array",
-           "items": {
-            "type": "object",
-            "properties": {
-             "testKey": {
-              "type": "string"
-             },
-             "minPercentile": {
-              "type": "number"
-             }
-            },
-            "required": [
-             "testKey",
-             "minPercentile"
-            ]
-           }
-          },
-          "minOverall": {
-           "type": "number"
-          },
-          "coachRecommendation": {
-           "type": "boolean"
-          }
-         }
-        }
-       },
-       "required": [
-        "key",
-        "label",
-        "teamIds",
-        "criteria"
-       ]
-      }
-     }
-    },
-    "required": [
-     "name",
-     "sportKey",
-     "stages"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/development/pathways"
-   },
-   "tool": {
-    "name": "development_save_pathway",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "canManage",
-     "id",
-     "sportKey",
-     "stages[].athleteCount",
-     "stages[].criteria.minAge",
-     "stages[].criteria.minAttendancePct",
-     "stages[].criteria.minMonthsInStage",
-     "stages[].criteria.minOverall",
-     "stages[].criteria.tests[].minPercentile",
-     "stages[].criteria.tests[].testKey",
-     "stages[].key",
-     "stages[].label",
-     "stages[].teamIds[]",
-     "stages[].teams[].ageGroup",
-     "stages[].teams[].id",
-     "stages[].teams[].level",
-     "stages[].teams[].name",
-     "stages[].teams[].sportKey",
-     "updatedAt"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "development.saveProspect",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "saveProspect",
-   "permission": "scouting.panel",
-   "permissions": [
-    "scouting.panel",
-    "scouting.read",
-    "scouting.write"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes development save prospect for the signed-in member; it runs only after the person approves it (POST /development/scouting/prospects).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "firstName": {
-      "type": "string"
-     },
-     "lastName": {
-      "type": "string"
-     },
-     "birthYear": {
-      "type": [
-       "number",
-       "null"
-      ]
-     },
-     "sportKey": {
-      "type": "string"
-     },
-     "currentClub": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "position": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "contactName": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "contactEmail": {
-      "type": [
-       "string",
-       "null"
-      ]
-     }
-    },
-    "required": [
-     "firstName",
-     "lastName",
-     "birthYear",
-     "sportKey",
-     "currentClub",
-     "position",
-     "contactName",
-     "contactEmail"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/development/scouting/prospects"
-   },
-   "tool": {
-    "name": "development_save_prospect",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "avgRating",
-     "createdAt",
-     "currentClub",
-     "id",
-     "invite.invitedAt",
-     "invite.leadId",
-     "invite.trialOn",
-     "position",
-     "sportKey",
-     "watchLists[]"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "development.saveWatchList",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "saveWatchList",
-   "permission": "scouting.panel",
-   "permissions": [
-    "scouting.panel",
-    "scouting.read",
-    "scouting.write"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes development save watch list for the signed-in member; it runs only after the person approves it (POST /development/scouting/watch-lists).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "sportKey": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "visibility": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "sportKey",
-     "visibility"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/development/scouting/watch-lists"
-   },
-   "tool": {
-    "name": "development_save_watch_list",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "entries[].addedAt",
-     "entries[].avgRating",
-     "id",
-     "isMine",
-     "sportKey",
-     "visibility"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "development.scoutingNotes",
    "kind": "query",
    "source": "generated",
    "module": "development",
    "class": "scoutingNotes",
-   "permission": "scouting.panel",
-   "permissions": [
-    "scouting.panel",
-    "scouting.read"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -11384,11 +9527,8 @@
    "source": "generated",
    "module": "development",
    "class": "scoutingOverview",
-   "permission": "scouting.panel",
-   "permissions": [
-    "scouting.panel",
-    "scouting.read"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -11454,8 +9594,7 @@
    "permission": "awards.issue",
    "permissions": [
     "awards.issue",
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -11540,8 +9679,7 @@
    "class": "setCoachNoteVisibility",
    "permission": "playercard.assess",
    "permissions": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -11600,102 +9738,13 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "development.setWatchListEntry",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "setWatchListEntry",
-   "permission": "scouting.panel",
-   "permissions": [
-    "scouting.panel",
-    "scouting.read",
-    "scouting.write"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes development set watch list entry for the signed-in member; it runs only after the person approves it (PUT /development/scouting/watch-lists/:watchListId/entries).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "watchListId": {
-      "type": "string"
-     },
-     "subject": {
-      "type": "object",
-      "properties": {
-       "kind": {
-        "type": "string"
-       },
-       "athleteId": {
-        "type": "string"
-       },
-       "prospectId": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "kind"
-      ]
-     },
-     "on": {
-      "type": "boolean"
-     },
-     "note": {
-      "type": [
-       "string",
-       "null"
-      ]
-     }
-    },
-    "required": [
-     "watchListId",
-     "subject",
-     "on"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/development/scouting/watch-lists/:watchListId/entries"
-   },
-   "tool": {
-    "name": "development_set_watch_list_entry",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "entries[].addedAt",
-     "entries[].avgRating",
-     "id",
-     "isMine",
-     "sportKey",
-     "visibility"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "development.shareAward",
    "kind": "query",
    "source": "generated",
    "module": "development",
    "class": "shareAward",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -11751,11 +9800,8 @@
    "source": "generated",
    "module": "development",
    "class": "teamGoals",
-   "permission": "teams.view",
-   "permissions": [
-    "goals.view",
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -11971,10 +10017,8 @@
    "source": "generated",
    "module": "development",
    "class": "teamTestBoard",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -12036,10 +10080,8 @@
    "source": "generated",
    "module": "development",
    "class": "testBattery",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -12100,10 +10142,8 @@
    "source": "generated",
    "module": "development",
    "class": "testSession",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -12247,8 +10287,7 @@
    "class": "updateGrading",
    "permission": "playercard.assess",
    "permissions": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -12346,79 +10385,6 @@
     "outputSource": "derived"
    },
    "toolKind": "approved_act"
-  },
-  {
-   "key": "development.wearableSuggestions",
-   "kind": "query",
-   "source": "generated",
-   "module": "development",
-   "class": "wearableSuggestions",
-   "permission": "teams.view",
-   "permissions": [
-    "teams.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Measured-data suggestions (Footbar) for the athletes' coaches and console staff; families never see drafts. Pending first, newest first. Decisions go through `PUT /development/suggestions/:id/decision` (one queue, one rule).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "status": {
-      "type": "string"
-     },
-     "athleteId": {
-      "type": "string"
-     },
-     "suggestionId": {
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii"
-   ],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/development/wearable-suggestions"
-   },
-   "tool": {
-    "name": "development_wearable_suggestions",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "suggestions[].athleteId",
-     "suggestions[].attribute",
-     "suggestions[].attributeLabel",
-     "suggestions[].canDecide",
-     "suggestions[].createdAt",
-     "suggestions[].decidedAt",
-     "suggestions[].enrollmentId",
-     "suggestions[].evidence[].basis",
-     "suggestions[].evidence[].metric",
-     "suggestions[].evidence[].sessions",
-     "suggestions[].evidence[].value",
-     "suggestions[].from",
-     "suggestions[].id",
-     "suggestions[].provider",
-     "suggestions[].status",
-     "suggestions[].teamName",
-     "suggestions[].to"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
   },
   {
    "key": "facilities.addFacilityBlock",
@@ -12540,8 +10506,7 @@
    "class": "bookFacility",
    "permission": "facilities.book",
    "permissions": [
-    "facilities.book",
-    "facilities.book_public"
+    "facilities.book"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -12633,10 +10598,8 @@
    "source": "generated",
    "module": "facilities",
    "class": "bookableFacilities",
-   "permission": "facilities.book_public",
-   "permissions": [
-    "facilities.book_public"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -12840,6 +10803,7 @@
      "series.createdAt",
      "series.currency",
      "series.customer.kind",
+     "series.customer.removed",
      "series.customer.userId",
      "series.depositMinor",
      "series.headcount",
@@ -13162,6 +11126,7 @@
      "createdAt",
      "currency",
      "customer.kind",
+     "customer.removed",
      "customer.userId",
      "depositMinor",
      "headcount",
@@ -13404,10 +11369,8 @@
    "source": "generated",
    "module": "facilities",
    "class": "facilityAvailability",
-   "permission": "facilities.book_public",
-   "permissions": [
-    "facilities.book_public"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -13676,6 +11639,7 @@
      "items[].createdAt",
      "items[].currency",
      "items[].customer.kind",
+     "items[].customer.removed",
      "items[].customer.userId",
      "items[].depositMinor",
      "items[].headcount",
@@ -14794,6 +12758,7 @@
      "createdAt",
      "currency",
      "customer.kind",
+     "customer.removed",
      "customer.userId",
      "depositMinor",
      "headcount",
@@ -15349,6 +13314,66 @@
      "totals.sessions",
      "updatedAt",
      "venueId"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "read"
+  },
+  {
+   "key": "files.fileStatus",
+   "kind": "query",
+   "source": "generated",
+   "module": "files",
+   "class": "fileStatus",
+   "permission": "console.workspace",
+   "permissions": [
+    "console.workspace"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "(backlog M10): where a file stands (pending, scanning, clean, infected, unscannable) for whoever may read it, without signing a download. The console polls this while a file is checked, so a file still scanning is an answer, not an error.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "fileId"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "GET",
+    "path": "/files/:fileId/status"
+   },
+   "tool": {
+    "name": "files_file_status",
+    "default": false,
+    "hints": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "durationSeconds",
+     "id",
+     "mime",
+     "purpose",
+     "sha256",
+     "sizeBytes",
+     "status",
+     "storage",
+     "uploadedAt"
     ],
     "outputSource": "derived"
    },
@@ -16016,11 +14041,8 @@
    "source": "generated",
    "module": "frontdesk",
    "class": "approvals",
-   "permission": "approvals.view",
-   "permissions": [
-    "approvals.view",
-    "events.cancel"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -16322,11 +14344,8 @@
    "source": "generated",
    "module": "frontdesk",
    "class": "dayPassVenues",
-   "permission": "reception.use",
-   "permissions": [
-    "reception.use",
-    "visitors.manage"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L0",
    "riskSource": "declared",
    "actors": [
@@ -16383,11 +14402,8 @@
    "source": "generated",
    "module": "frontdesk",
    "class": "dayPasses",
-   "permission": "reception.use",
-   "permissions": [
-    "reception.use",
-    "visitors.manage"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -16946,11 +14962,8 @@
    "source": "generated",
    "module": "frontdesk",
    "class": "tillDay",
-   "permission": "finance.manage",
-   "permissions": [
-    "finance.manage",
-    "payments.record_desk"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -17056,11 +15069,8 @@
    "source": "generated",
    "module": "frontdesk",
    "class": "tillReceipt",
-   "permission": "finance.manage",
-   "permissions": [
-    "finance.manage",
-    "payments.record_desk"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -17124,11 +15134,8 @@
    "source": "generated",
    "module": "frontdesk",
    "class": "tillState",
-   "permission": "finance.manage",
-   "permissions": [
-    "finance.manage",
-    "payments.record_desk"
-   ],
+   "permission": "member",
+   "permissions": [],
    "risk": "L1",
    "riskSource": "declared",
    "actors": [
@@ -17347,12 +15354,12 @@
     "iam.grants.view"
    ],
    "risk": "L1",
-   "riskSource": "permission",
+   "riskSource": "declared",
    "actors": [
     "user"
    ],
    "description": "The academy's custom roles. `iam.grants.view`.",
-   "descriptionSource": "handler",
+   "descriptionSource": "declaration",
    "input": {
     "type": "object",
     "properties": {},
@@ -17398,12 +15405,12 @@
     "iam.grants.view"
    ],
    "risk": "L1",
-   "riskSource": "permission",
+   "riskSource": "declared",
    "actors": [
     "user"
    ],
    "description": "Pending and past invites, and the plan's staff-login room.",
-   "descriptionSource": "handler",
+   "descriptionSource": "declaration",
    "input": {
     "type": "object",
     "properties": {},
@@ -20697,6 +18704,70 @@
    "toolKind": "read"
   },
   {
+   "key": "people.undoAthleteImport",
+   "kind": "action",
+   "source": "generated",
+   "module": "people",
+   "class": "undoAthleteImport",
+   "permission": "athletes.status",
+   "permissions": [
+    "athletes.status"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Proposes people undo athlete import for the signed-in member; it runs only after the person approves it (POST /people/imports/:batchId/undo).",
+   "descriptionSource": "derived",
+   "input": {
+    "type": "object",
+    "properties": {
+     "idempotencyKey": {
+      "type": "string"
+     },
+     "batchId": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "idempotencyKey",
+     "batchId",
+     "confirm"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "bulk"
+   ],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "POST",
+    "path": "/people/imports/:batchId/undo"
+   },
+   "tool": {
+    "name": "people_undo_athlete_import",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": false,
+     "openWorldHint": false
+    },
+    "fields": [
+     "archived",
+     "inUse",
+     "kept"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
    "key": "people.updateRosterEntry",
    "kind": "action",
    "source": "generated",
@@ -21357,8 +19428,7 @@
    "class": "archivePlan",
    "permission": "planning.plan",
    "permissions": [
-    "planning.plan",
-    "planning.view"
+    "planning.plan"
    ],
    "risk": "L2",
    "riskSource": "permission",
@@ -21435,95 +19505,6 @@
     "outputSource": "derived"
    },
    "toolKind": "approved_act"
-  },
-  {
-   "key": "reports.analyticsOverview",
-   "kind": "query",
-   "source": "generated",
-   "module": "reports",
-   "class": "analyticsOverview",
-   "permission": "reports.view",
-   "permissions": [
-    "reports.view"
-   ],
-   "risk": "L1",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "The academy overview: `reports.view`; money parts need `reports.finance`.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "branchScopeId": {
-      "type": "string"
-     },
-     "teamId": {
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "financial"
-   ],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/reports/analytics/overview"
-   },
-   "tool": {
-    "name": "reports_analytics_overview",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "asOf",
-     "attendanceWeekly[].marks",
-     "attendanceWeekly[].rate",
-     "attendanceWeekly[].weekStart",
-     "branchScopeId",
-     "branches[].activeAthletes",
-     "branches[].attendanceRate",
-     "branches[].branchScopeId",
-     "branches[].collectedMinor",
-     "branches[].name",
-     "branches[].overdueMinor",
-     "branches[].rosterFill",
-     "can.finance",
-     "currency",
-     "funnel.lost",
-     "funnel.open",
-     "funnel.overall",
-     "funnel.steps[].conversion",
-     "funnel.steps[].id",
-     "funnel.steps[].reached",
-     "kpis.activeAthletes.previous",
-     "kpis.activeAthletes.value",
-     "kpis.attendanceRate.previous",
-     "kpis.attendanceRate.value",
-     "kpis.collectedThisMonth.previous",
-     "kpis.collectedThisMonth.value",
-     "kpis.newRegistrations.previous",
-     "kpis.newRegistrations.value",
-     "kpis.overdue.previous",
-     "kpis.overdue.value",
-     "kpis.retention.previous",
-     "kpis.retention.value",
-     "revenueMonthly[].collectedMinor",
-     "revenueMonthly[].invoicedMinor",
-     "revenueMonthly[].month",
-     "scopeLabel"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
   },
   {
    "key": "reports.athleteAttendance",
@@ -21728,218 +19709,6 @@
    "toolKind": "read"
   },
   {
-   "key": "reports.attendanceStats",
-   "kind": "query",
-   "source": "generated",
-   "module": "reports",
-   "class": "attendanceStats",
-   "permission": "reports.finance",
-   "permissions": [
-    "reports.finance",
-    "reports.view"
-   ],
-   "risk": "L1",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Attendance: `reports.view`, or a coach (their own teams only — from grants, never `teamId`).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "branchScopeId": {
-      "type": "string"
-     },
-     "teamId": {
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/reports/analytics/attendance"
-   },
-   "tool": {
-    "name": "reports_attendance_stats",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "asOf",
-     "atRisk",
-     "rate.previous",
-     "rate.value",
-     "registers.confirmed",
-     "registers.due",
-     "registers.submitted",
-     "teams[].name",
-     "teams[].rate.previous",
-     "teams[].rate.value",
-     "teams[].sessions",
-     "teams[].teamId",
-     "weekly[].marks",
-     "weekly[].rate",
-     "weekly[].weekStart"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "reports.engagementStats",
-   "kind": "query",
-   "source": "generated",
-   "module": "reports",
-   "class": "engagementStats",
-   "permission": "reports.view",
-   "permissions": [
-    "reports.view"
-   ],
-   "risk": "L1",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Reads reports engagement stats for the signed-in member (GET /reports/analytics/engagement).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/reports/analytics/engagement"
-   },
-   "tool": {
-    "name": "reports_engagement_stats",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "announcementReadRate.previous",
-     "announcementReadRate.value",
-     "appActiveFamilies.previous",
-     "appActiveFamilies.value",
-     "asOf",
-     "notificationDelivery.channels[].attempted",
-     "notificationDelivery.channels[].channel",
-     "notificationDelivery.channels[].failed",
-     "notificationDelivery.channels[].rate.previous",
-     "notificationDelivery.channels[].rate.value",
-     "notificationDelivery.overall.attempted",
-     "notificationDelivery.overall.channel",
-     "notificationDelivery.overall.failed",
-     "notificationDelivery.overall.rate.previous",
-     "notificationDelivery.overall.rate.value",
-     "responseTime.previous",
-     "responseTime.value"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "reports.financeStats",
-   "kind": "query",
-   "source": "generated",
-   "module": "reports",
-   "class": "financeStats",
-   "permission": "reports.view",
-   "permissions": [
-    "reports.view"
-   ],
-   "risk": "L1",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Finance: `reports.finance`.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "branchScopeId": {
-      "type": "string"
-     },
-     "teamId": {
-      "type": "string"
-     }
-    },
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "financial"
-   ],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/reports/analytics/finance"
-   },
-   "tool": {
-    "name": "reports_finance_stats",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "ageing[].amountMinor",
-     "ageing[].count",
-     "ageing[].id",
-     "asOf",
-     "cardSuccessRate.previous",
-     "cardSuccessRate.value",
-     "collected.previous",
-     "collected.value",
-     "convertedCurrencies[].collectedMinor",
-     "convertedCurrencies[].collectedReportingMinor",
-     "convertedCurrencies[].currency",
-     "convertedCurrencies[].invoicedMinor",
-     "convertedCurrencies[].invoicedReportingMinor",
-     "currency",
-     "invoiced.previous",
-     "invoiced.value",
-     "monthly[].collectedMinor",
-     "monthly[].invoicedMinor",
-     "monthly[].month",
-     "onTimeRate.previous",
-     "onTimeRate.value",
-     "otherCurrencies[].collectedMinor",
-     "otherCurrencies[].currency",
-     "otherCurrencies[].invoicedMinor",
-     "otherCurrencies[].overdueMinor",
-     "overdue.previous",
-     "overdue.value",
-     "refunds.amountMinor.previous",
-     "refunds.amountMinor.value",
-     "refunds.count.previous",
-     "refunds.count.value"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
    "key": "reports.ownerSnapshot",
    "kind": "query",
    "source": "generated",
@@ -21997,6 +19766,69 @@
      "collections.invoicedThisMonth.amountMinor",
      "collections.invoicedThisMonth.currency",
      "collections.rate"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "read"
+  },
+  {
+   "key": "reports.previewReportDigest",
+   "kind": "query",
+   "source": "generated",
+   "module": "reports",
+   "class": "previewReportDigest",
+   "permission": "reports.view",
+   "permissions": [
+    "reports.view"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Reads reports preview report digest for the signed-in member (GET /reports/schedules/:scheduleId/digest).",
+   "descriptionSource": "derived",
+   "input": {
+    "type": "object",
+    "properties": {
+     "scheduleId": {
+      "type": "string"
+     },
+     "recipientUserId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheduleId"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "GET",
+    "path": "/reports/schedules/:scheduleId/digest"
+   },
+   "tool": {
+    "name": "reports_preview_report_digest",
+    "default": false,
+    "hints": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "delivery",
+     "highlights[].tone",
+     "highlights[].value",
+     "periodLabel",
+     "recipientUserId",
+     "reportTitle",
+     "scheduleId",
+     "scopeLabel",
+     "totalRows"
     ],
     "outputSource": "derived"
    },
@@ -25015,7 +22847,7 @@
     "structure.view"
    ],
    "risk": "L0",
-   "riskSource": "permission",
+   "riskSource": "declared",
    "actors": [
     "user"
    ],
@@ -25069,7 +22901,7 @@
     "structure.edit"
    ],
    "risk": "L2",
-   "riskSource": "permission",
+   "riskSource": "declared",
    "actors": [
     "user"
    ],
@@ -25135,7 +22967,7 @@
     "structure.edit"
    ],
    "risk": "L2",
-   "riskSource": "permission",
+   "riskSource": "declared",
    "actors": [
     "user"
    ],
@@ -25319,7 +23151,7 @@
     "structure.edit"
    ],
    "risk": "L2",
-   "riskSource": "permission",
+   "riskSource": "declared",
    "actors": [
     "user"
    ],
@@ -27485,6 +25317,140 @@
    "toolKind": "approved_act"
   },
   {
+   "key": "studio.studioBoard",
+   "kind": "query",
+   "source": "generated",
+   "module": "studio",
+   "class": "studioBoard",
+   "permission": "studio.use",
+   "permissions": [
+    "studio.use"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Reads studio studio board for the signed-in member (GET /studio/boards/:id).",
+   "descriptionSource": "derived",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "GET",
+    "path": "/studio/boards/:id"
+   },
+   "tool": {
+    "name": "studio_studio_board",
+    "default": false,
+    "hints": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "archivedAt",
+     "canEdit",
+     "drillId",
+     "id",
+     "origin",
+     "ownerUserId",
+     "plan.blocks[].durationMin",
+     "plan.blocks[].id",
+     "plan.blocks[].onThisBoard",
+     "plan.blocks[].phase",
+     "plan.blocks[].title",
+     "plan.eventId",
+     "plan.minutes",
+     "plan.planId",
+     "plan.startsAt",
+     "plan.title",
+     "sharedWithAthletes",
+     "sportKey",
+     "team.ageGroup",
+     "team.id",
+     "team.level",
+     "team.name",
+     "team.sportKey",
+     "teamId",
+     "updatedAt",
+     "version"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "read"
+  },
+  {
+   "key": "studio.studioBoardVersions",
+   "kind": "query",
+   "source": "generated",
+   "module": "studio",
+   "class": "studioBoardVersions",
+   "permission": "studio.use",
+   "permissions": [
+    "studio.use"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "GET a board's versions, newest first (no content: open one to see it). Its readers.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "GET",
+    "path": "/studio/boards/:id/versions"
+   },
+   "tool": {
+    "name": "studio_studio_board_versions",
+    "default": false,
+    "hints": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "canRestore",
+     "versions[].current",
+     "versions[].id",
+     "versions[].savedAt",
+     "versions[].source",
+     "versions[].version"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "read"
+  },
+  {
    "key": "studio.studioBoards",
    "kind": "query",
    "source": "generated",
@@ -27967,6 +25933,147 @@
      "lineups[].team.name",
      "lineups[].team.sportKey",
      "lineups[].updatedAt"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "read"
+  },
+  {
+   "key": "studio.studioPlan",
+   "kind": "query",
+   "source": "generated",
+   "module": "studio",
+   "class": "studioPlan",
+   "permission": "studio.use",
+   "permissions": [
+    "studio.use"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "One plan, with its attached session.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "GET",
+    "path": "/studio/plans/:id"
+   },
+   "tool": {
+    "name": "studio_studio_plan",
+    "default": false,
+    "hints": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "archivedAt",
+     "blocks[].drillId",
+     "blocks[].durationMin",
+     "blocks[].groupIds[]",
+     "blocks[].id",
+     "blocks[].intensity",
+     "blocks[].phase",
+     "blocks[].title",
+     "canEdit",
+     "eventId",
+     "groups[].athleteIds[]",
+     "groups[].coachStaffId",
+     "groups[].id",
+     "id",
+     "ownerUserId",
+     "session.endsAt",
+     "session.id",
+     "session.kind",
+     "session.minutes",
+     "session.startsAt",
+     "session.title",
+     "sportKey",
+     "team.ageGroup",
+     "team.id",
+     "team.level",
+     "team.name",
+     "team.sportKey",
+     "teamId",
+     "updatedAt",
+     "version"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "read"
+  },
+  {
+   "key": "studio.studioPlanStaff",
+   "kind": "query",
+   "source": "generated",
+   "module": "studio",
+   "class": "studioPlanStaff",
+   "permission": "studio.use",
+   "permissions": [
+    "studio.use"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "GET a plan's coaches and squad groups (names read per request). The plan's readers.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "GET",
+    "path": "/studio/plans/:id/staff"
+   },
+   "tool": {
+    "name": "studio_studio_plan_staff",
+    "default": false,
+    "hints": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "canSend",
+     "coaches[].role",
+     "coaches[].staffId",
+     "coaches[].userId",
+     "coaches[].you",
+     "groups[].coach.staffId",
+     "groups[].id",
+     "groups[].players[].athleteId",
+     "planId"
     ],
     "outputSource": "derived"
    },
@@ -28765,6 +26872,56 @@
     "outputSource": "derived"
    },
    "toolKind": "approved_act"
+  },
+  {
+   "key": "tenancy.academyAddOns",
+   "kind": "query",
+   "source": "generated",
+   "module": "tenancy",
+   "class": "academyAddOns",
+   "permission": "settings.tenant.view",
+   "permissions": [
+    "settings.tenant.view"
+   ],
+   "risk": "L0",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "The caller's academy's add-ons.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "GET",
+    "path": "/tenancy/add-ons"
+   },
+   "tool": {
+    "name": "tenancy_academy_add_ons",
+    "default": false,
+    "hints": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "addOns[].active",
+     "addOns[].endedAt",
+     "addOns[].endsAt",
+     "addOns[].id",
+     "addOns[].since",
+     "addOns[].source"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "read"
   },
   {
    "key": "tenancy.account",
@@ -30891,62 +29048,6 @@
     },
     "fields": [
      "key"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "tenancy.searchStaff",
-   "kind": "query",
-   "source": "generated",
-   "module": "tenancy",
-   "class": "searchStaff",
-   "permission": "structure.view",
-   "permissions": [
-    "structure.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Command-center staff hits by name or email, up to `limit` (1–10, default 5). Same reach as the directory (`structure.view`); empty without it, so the merged ⌘K search never fails for a coach. Only the name and title leave — no email or phone.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "q": {
-      "type": "string"
-     },
-     "limit": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "q"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/tenancy/search/staff"
-   },
-   "tool": {
-    "name": "tenancy_search_staff",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "items[].id",
-     "items[].kind"
     ],
     "outputSource": "derived"
    },
@@ -34060,6 +32161,80 @@
    "toolKind": "approved_act"
   },
   {
+   "key": "workforce.askDevice",
+   "kind": "action",
+   "source": "generated",
+   "module": "workforce",
+   "class": "askDevice",
+   "permission": "workforce.self",
+   "permissions": [
+    "workforce.self"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Proposes workforce ask device for the signed-in member; it runs only after the person approves it (POST /workforce/devices).",
+   "descriptionSource": "derived",
+   "input": {
+    "type": "object",
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "android",
+       "ios"
+      ]
+     },
+     "publicKey": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "platform",
+     "publicKey"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "pii"
+   ],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/workforce/devices"
+   },
+   "tool": {
+    "name": "workforce_ask_device",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "canDecide",
+     "canRevoke",
+     "decidedAt",
+     "fingerprint",
+     "id",
+     "platform",
+     "requestedAt",
+     "staffId",
+     "status"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
    "key": "workforce.askSwap",
    "kind": "action",
    "source": "generated",
@@ -34405,88 +32580,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "workforce.listShifts",
-   "kind": "query",
-   "source": "generated",
-   "module": "workforce",
-   "class": "listShifts",
-   "permission": "workforce.view",
-   "permissions": [
-    "workforce.view"
-   ],
-   "risk": "L1",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Reads workforce list shifts for the signed-in member (GET /workforce/shifts).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "from": {
-      "type": "string"
-     },
-     "to": {
-      "type": "string"
-     },
-     "venueId": {
-      "type": "string"
-     },
-     "status": {
-      "type": "string"
-     },
-     "cursor": {
-      "type": "string"
-     },
-     "limit": {
-      "type": "number"
-     }
-    },
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii"
-   ],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/workforce/shifts"
-   },
-   "tool": {
-    "name": "workforce_list_shifts",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "items[].assignments[].createdAt",
-     "items[].assignments[].id",
-     "items[].assignments[].shiftId",
-     "items[].assignments[].staffId",
-     "items[].assignments[].status",
-     "items[].createdAt",
-     "items[].endsAt",
-     "items[].id",
-     "items[].offSite",
-     "items[].remoteAllowed",
-     "items[].role",
-     "items[].startsAt",
-     "items[].status",
-     "items[].updatedAt",
-     "items[].venueId",
-     "items[].version",
-     "nextCursor"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
    "key": "workforce.myShifts",
    "kind": "query",
    "source": "generated",
@@ -34546,10 +32639,13 @@
      "items[].endsAt",
      "items[].id",
      "items[].offSite",
+     "items[].publishedAt",
      "items[].remoteAllowed",
      "items[].role",
      "items[].startsAt",
      "items[].status",
+     "items[].templateSeat",
+     "items[].templateSlotId",
      "items[].updatedAt",
      "items[].venueId",
      "items[].version",
@@ -34642,6 +32738,69 @@
      "state",
      "toDate",
      "updatedAt"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "workforce.requestPresenceChallenge",
+   "kind": "action",
+   "source": "generated",
+   "module": "workforce",
+   "class": "requestPresenceChallenge",
+   "permission": "workforce.self",
+   "permissions": [
+    "workforce.self"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Proposes workforce request presence challenge for the signed-in member; it runs only after the person approves it (POST /workforce/presence/challenge).",
+   "descriptionSource": "derived",
+   "input": {
+    "type": "object",
+    "properties": {
+     "purpose": {
+      "type": "string",
+      "enum": [
+       "clock_in",
+       "clock_out",
+       "inspection_visit"
+      ]
+     },
+     "subject": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "purpose"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/workforce/presence/challenge"
+   },
+   "tool": {
+    "name": "workforce_request_presence_challenge",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "deviceId",
+     "expiresAt",
+     "id",
+     "purpose"
     ],
     "outputSource": "derived"
    },

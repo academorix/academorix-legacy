@@ -11,8 +11,8 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 399,
-  "fields": 4672,
+  "entities": 405,
+  "fields": 4733,
   "classed": 815,
   "missing": 0,
   "unknown": 0,
@@ -1248,8 +1248,8 @@
   },
   "insights/assistant": {
    "file": null,
-   "entities": 13,
-   "fields": 155
+   "entities": 19,
+   "fields": 216
   },
   "insights/reports": {
    "file": null,

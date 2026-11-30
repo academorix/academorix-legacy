@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 133,
-  "subscriptions": 295,
-  "cronJobs": 129,
+  "subscriptions": 297,
+  "cronJobs": 132,
   "services": 49
  },
  "topics": [
@@ -1459,9 +1459,19 @@
    "source": "services/platform/iam/events.ts",
    "subscriptions": [
     {
+     "name": "assistant-channel-leavers",
+     "service": "assistant",
+     "source": "services/insights/assistant/consent-channels.ts"
+    },
+    {
      "name": "community-leavers",
      "service": "community",
      "source": "services/comms/community/lifecycle.ts"
+    },
+    {
+     "name": "identity-oauth-leavers",
+     "service": "identity",
+     "source": "services/platform/identity/oauth/lifecycle.ts"
     },
     {
      "name": "marketing-site-coach-role",
@@ -3362,6 +3372,13 @@
    "source": "services/platform/ai/video-allowance.ts"
   },
   {
+   "name": "assistant-channel-link-expiry",
+   "service": "assistant",
+   "schedule": "44 3 * * *",
+   "every": null,
+   "source": "services/insights/assistant/jobs.ts"
+  },
+  {
    "name": "assistant-coach-brief",
    "service": "assistant",
    "schedule": "0 4 * * *",
@@ -3395,6 +3412,13 @@
    "schedule": "57 3 * * *",
    "every": null,
    "source": "services/insights/assistant/jobs.ts"
+  },
+  {
+   "name": "assistant-outside-approval-sweep",
+   "service": "assistant",
+   "schedule": "17 * * * *",
+   "every": null,
+   "source": "services/insights/assistant/approvals/outside-api.ts"
   },
   {
    "name": "assistant-prompt-retention",
@@ -3668,6 +3692,13 @@
    "schedule": "3 * * * *",
    "every": null,
    "source": "services/platform/identity/jobs.ts"
+  },
+  {
+   "name": "identity-oauth-purge",
+   "service": "identity",
+   "schedule": "27 3 * * *",
+   "every": null,
+   "source": "services/platform/identity/oauth/grants.ts"
   },
   {
    "name": "identity-pending-reconcile",

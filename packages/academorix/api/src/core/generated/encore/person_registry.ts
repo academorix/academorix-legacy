@@ -14,159 +14,9 @@ import { makeRecord, BaseClient } from "./base";
  * only; link requests need the family's consent (field allowlist; medical / safeguarding never).
  * 
  * BLOCKED on the data-residency decision: every endpoint answers failed_precondition unless
- * `personRegistryEnabled` (lib/env-config.ts) is true (tests run with it enabled).
+ * `personRegistryEnabled` (platform/service-kit/env-config.ts) is true (tests run with it enabled).
  */
 export namespace person_registry {
-    export interface DecideRequest {
-        idempotencyKey?: string
-        approve: boolean
-        /**
-         * On approval: a subset of the requested fields.
-         */
-        fields?: string[]
-    }
-
-    export interface FamilyAcademorixIdsWire {
-        people: {
-            athleteId: string
-            name: string
-            personId: string
-            displayId: string
-        }[]
-        requests: FamilyLinkRequestWire[]
-    }
-
-    export interface FamilyLinkRequestWire {
-        id: string
-        athleteId: string
-        athleteName: string
-        displayId: string
-        requesterTenantName: string
-        purpose: string
-        requestedFields: string[]
-        grantedFields: string[]
-        status: string
-        createdAt: string
-        expiresAt: string
-        decidedAt: string | null
-        decidedBy: "self" | "guardians"
-        canDecide: boolean
-        canRevoke: boolean
-    }
-
-    /**
-     * What the requesting academy / the family see. The person id is shown as a hint only.
-     */
-    export interface LinkRequestWire {
-        id: string
-        personHint: string
-        requesterTenantName: string
-        requestedFields: string[]
-        purpose: string
-        status: string
-        grantedFields: string[]
-        createdAt: string
-        expiresAt: string
-        decidedAt: string | null
-        endedAt: string | null
-        /**
-         * Home side only: the home athlete record the family controls.
-         */
-        homeAthleteId: string | null
-
-        version: number
-    }
-
-    export interface LookupLogRowWire {
-        at: string
-        byName: string
-        queriedHint: string
-        found: boolean
-        limited: boolean
-    }
-
-    export interface PersonLinkViewWire {
-        id: string
-        personId: string
-        requesterTenantId: string
-        requesterTenantName: string
-        requestedByUserId: string
-        requesterAthleteId: string | null
-        requestedFields: string[]
-        purpose: string
-        /**
-         * Effective: a lapsed pending request reads "expired".
-         */
-        status: string
-
-        grantedFields: string[]
-        createdAt: string
-        expiresAt: string
-        decidedAt: string | null
-        decidedByUserId: string | null
-        endedAt: string | null
-        endedByUserId: string | null
-        version: number
-        displayId: string
-        direction: "sent" | "received"
-        personName: string | null
-        athleteId: string | null
-        requestedByName: string | null
-        canReadShared: boolean
-        canWithdraw: boolean
-    }
-
-    export interface PersonLinksOverviewWire {
-        sent: PersonLinkViewWire[]
-        received: PersonLinkViewWire[]
-        lookups: LookupLogRowWire[]
-        can: {
-            request: boolean
-        }
-        limit: {
-            max: number
-            remaining: number
-            windowMinutes: number
-        }
-    }
-
-    export interface RegisterRequest {
-        idempotencyKey?: string
-        athleteId: string
-        dateOfBirth: string
-    }
-
-    export interface RequestLinkRequest {
-        idempotencyKey?: string
-        academorixId: string
-        dateOfBirth: string
-        fields: string[]
-        purpose: string
-        requesterAthleteId?: string | null
-    }
-
-    export interface SharedRecordWire {
-        personId: string
-        fields: string[]
-        name?: {
-            firstName: string
-            lastName: string
-        }
-        dateOfBirth?: string
-        photoUrl?: string | null
-        sportHistory?: {
-            sportKey: string
-            academyName: string
-            team: string | null
-            from: string
-            to: string | null
-        }[]
-        certificates?: {
-            title: string
-            issuedOn: string
-            issuer: string
-        }[]
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -338,5 +188,156 @@ export namespace person_registry {
             const resp = await this.baseClient.callTypedAPI("GET", `/person-registry/link-requests/${encodeURIComponent(id)}/shared`)
             return await resp.json() as SharedRecordWire
         }
+    }
+
+    export interface FamilyAcademorixIdsWire {
+        people: {
+            athleteId: string
+            name: string
+            personId: string
+            displayId: string
+        }[]
+        requests: FamilyLinkRequestWire[]
+    }
+
+    export interface FamilyLinkRequestWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        displayId: string
+        requesterTenantName: string
+        purpose: string
+        requestedFields: string[]
+        grantedFields: string[]
+        status: string
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+        decidedBy: "self" | "guardians"
+        canDecide: boolean
+        canRevoke: boolean
+    }
+
+    export interface LookupLogRowWire {
+        at: string
+        byName: string
+        queriedHint: string
+        found: boolean
+        limited: boolean
+    }
+
+    export interface PersonLinkViewWire {
+        id: string
+        personId: string
+        requesterTenantId: string
+        requesterTenantName: string
+        requestedByUserId: string
+        requesterAthleteId: string | null
+        requestedFields: string[]
+        purpose: string
+        /**
+         * Effective: a lapsed pending request reads "expired".
+         */
+        status: string
+
+        grantedFields: string[]
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+        decidedByUserId: string | null
+        endedAt: string | null
+        endedByUserId: string | null
+        version: number
+        displayId: string
+        direction: "sent" | "received"
+        personName: string | null
+        athleteId: string | null
+        requestedByName: string | null
+        canReadShared: boolean
+        canWithdraw: boolean
+    }
+
+    export interface PersonLinksOverviewWire {
+        sent: PersonLinkViewWire[]
+        received: PersonLinkViewWire[]
+        lookups: LookupLogRowWire[]
+        can: {
+            request: boolean
+        }
+        limit: {
+            max: number
+            remaining: number
+            windowMinutes: number
+        }
+    }
+
+    export interface RequestLinkRequest {
+        idempotencyKey?: string
+        academorixId: string
+        dateOfBirth: string
+        fields: string[]
+        purpose: string
+        requesterAthleteId?: string | null
+    }
+
+    export interface SharedRecordWire {
+        personId: string
+        fields: string[]
+        name?: {
+            firstName: string
+            lastName: string
+        }
+        dateOfBirth?: string
+        photoUrl?: string | null
+        sportHistory?: {
+            sportKey: string
+            academyName: string
+            team: string | null
+            from: string
+            to: string | null
+        }[]
+        certificates?: {
+            title: string
+            issuedOn: string
+            issuer: string
+        }[]
+    }
+
+    export interface DecideRequest {
+        idempotencyKey?: string
+        approve: boolean
+        /**
+         * On approval: a subset of the requested fields.
+         */
+        fields?: string[]
+    }
+
+    /**
+     * What the requesting academy / the family see. The person id is shown as a hint only.
+     */
+    export interface LinkRequestWire {
+        id: string
+        personHint: string
+        requesterTenantName: string
+        requestedFields: string[]
+        purpose: string
+        status: string
+        grantedFields: string[]
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+        endedAt: string | null
+        /**
+         * Home side only: the home athlete record the family controls.
+         */
+        homeAthleteId: string | null
+
+        version: number
+    }
+
+    export interface RegisterRequest {
+        idempotencyKey?: string
+        athleteId: string
+        dateOfBirth: string
     }
 }

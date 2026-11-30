@@ -15,322 +15,6 @@ import { makeRecord, BaseClient, type CallParameters } from "./base";
  * and the weekly request-budget meter.
  */
 export namespace wearables {
-    export interface ConfirmRequest {
-        athleteId: string
-        state: string
-    }
-
-    export interface ConnectRequest {
-        idempotencyKey?: string
-        athleteId: string
-        /**
-         * The "Share Footbar data with <academy>" consent; must be true.
-         */
-        consent: boolean
-
-        /**
-         * The consent wording version the app showed (`FOOTBAR_CONSENT_TEXT_VERSION`). Recorded on the
-         * consent; a yes against other words is refused. An app that does not send it records none.
-         */
-        shownTextVersion?: string | null
-    }
-
-    export interface ConnectStartWire {
-        authorizeUrl: string
-        state: string
-        expiresAt: string
-        sandbox: boolean
-    }
-
-    export interface DisconnectRequest {
-        idempotencyKey?: string
-        athleteId: string
-        /**
-         * false also deletes the imported sessions and EPTS aggregates.
-         */
-        keepImported: boolean
-    }
-
-    export interface EptsQuoteWire {
-        wearableSessionId: string
-        units: number
-        price: {
-            amountMinor: number
-            currency: string
-        }
-        tier: string
-        confirmationToken: string
-        expiresAt: string
-        alreadyFetched: boolean
-    }
-
-    /**
-     * An EPTS timeline as screens see it: status, cost and the stored aggregates (never raw rows).
-     */
-    export interface EptsTimelineWire {
-        status: "preparing" | "ready" | "failed"
-        requestId: string
-        requestedBy: string
-        requestedAt: string
-        cost: {
-            amountMinor: number
-            currency: string
-        }
-        retryAfterS: number | null
-        /**
-         * `distanceM` is extra to the contract (screens use the session's own distance).
-         */
-        summary: {
-            speedBands: {
-                key: string
-                label: string
-                seconds: number
-                meters: number
-            }[]
-            highAccCount: number
-            highDecCount: number
-            maxSpeedMps: number
-            gestureSeconds: { [key: string]: number }
-            shots: {
-                at: string
-                speedMps: number
-            }[]
-            phases: {
-                at: string
-                phase: string
-            }[]
-            distanceM?: number
-        } | null
-
-        /**
-         * Set on a failed fetch (the contract has no "failed": the client shows "no timeline").
-         */
-        error?: string | null
-    }
-
-    export interface EventLoadWire {
-        eventId: string
-        rows: {
-            athleteId: string
-            athleteName: string
-            session: WearableSessionRowWire | null
-        }[]
-    }
-
-    export interface FetchEptsRequest {
-        idempotencyKey?: string
-        wearableSessionId: string
-        confirmationToken: string
-    }
-
-    export interface FootbarIntegrationWire {
-        provider: string
-        appName: string
-        scope: string
-        tier: string
-        sandbox: boolean
-        /**
-         * Academy-owned tracker fleet. Not modelled yet: reported as unregistered.
-         */
-        fleet: {
-            registered: boolean
-            trackers: number
-            note: string
-        }
-
-        connections: {
-            athleteId: string
-            athleteName: string
-            teamName: string | null
-            status: string
-            connectedAt: string
-            lastSyncAt: string | null
-            sessions: number
-            statusReason: string | null
-        }[]
-        /**
-         * Every status, zero-filled (connected · needs_reconnect · revoked).
-         */
-        counts: { [key: string]: number }
-
-        budget: {
-            used: number
-            cap: number | null
-            ratio: number | null
-            level: string
-            resetsAt: string
-            alertAt: number
-        }
-        webhook: {
-            status: "not_configured" | "healthy" | "failing"
-            lastDeliveryAt: string | null
-            note: string
-        }
-        eptsPricePerUnit: {
-            amountMinor: number
-            currency: string
-        }
-    }
-
-    export interface MatchedEventInfo {
-        id: string
-        title: string
-        kind: string
-        startsAt: string
-        teamName: string
-    }
-
-    export type SessionMatchWire = {
-        kind: "event"
-        eventId: string
-        eventKind: string
-        teamId: string
-        overlap: number
-    } | {
-        kind: "own_training"
-    }
-
-    export interface SessionsQuery {
-        athleteId?: string
-        teamId?: string
-        from?: string
-        to?: string
-    }
-
-    export interface TeamLoadWire {
-        teamId: string
-        weeks: number
-        weekStarts: string[]
-        rosterCount: number
-        connectedCount: number
-        rows: {
-            athleteId: string
-            athleteName: string
-            connection: string | null
-            sessions: number
-            distanceM: number
-            hsrPlusM: number
-            sprints: number
-            maxSprintSpeedMps: number | null
-            weekly: {
-                weekStart: string
-                sessions: number
-                distanceM: number
-                hsrPlusM: number
-                sprints: number
-                durationS: number
-                maxSprintSpeedMps: number | null
-            }[]
-        }[]
-    }
-
-    export interface WearableConnectionViewWire {
-        athleteId: string
-        athleteName: string
-        provider: string
-        status: string | null
-        connection: {
-            id: string
-            scope: string
-            connectedAt: string | null
-            lastSyncAt: string | null
-            statusReason: string | null
-            connectedByName: string
-        } | null
-        canConnect: boolean
-        blockedReason: string | null
-        consent: {
-            granted: boolean
-            byName: string | null
-            at: string | null
-        }
-        academyName: string
-        sessionCount: number
-    }
-
-    export interface WearableMetricsWire {
-        durationS: number
-        playingTimeS: number | null
-        distanceM: number
-        hsrPlusM: number | null
-        sprintCount: number
-        maxSprintSpeedMps: number | null
-        avgSprintSpeedMps: number | null
-        accelerationS: number | null
-        runCount: number | null
-        stopAndGo: number | null
-        shotCount: number
-        maxShotSpeedMps: number | null
-        avgShotSpeedMps: number | null
-        passCount: number
-        activityPct: number | null
-        rating: number | null
-        splits: {
-            startsAt: string
-            walkM: number
-            runM: number
-            sprintM: number
-        }[]
-    }
-
-    export interface WearableSessionDetailWire {
-        provider: string
-        externalId: string
-        position: string | null
-        metrics: WearableMetricsWire
-        importedAt: string
-        matchedEvent: MatchedEventInfo | null
-        epts: EptsTimelineWire | null
-        /**
-         * Eligible (a match / small-sided game) AND the viewer may pay for it.
-         */
-        canFetchEpts: boolean
-
-        eptsBlockedReason: string | null
-        id: string
-        athleteId: string
-        athleteName: string
-        title: string
-        activity: string
-        startsAt: string
-        endsAt: string
-        durationS: number
-        distanceM: number
-        hsrPlusM: number | null
-        sprintCount: number
-        maxSprintSpeedMps: number | null
-        shotCount: number
-        match: SessionMatchWire
-        /**
-         * "U10 Boys training", "vs Dubai Stars FC" or "Own training".
-         */
-        matchLabel: string
-
-        eptsStatus: "none" | "preparing" | "ready"
-    }
-
-    export interface WearableSessionRowWire {
-        id: string
-        athleteId: string
-        athleteName: string
-        title: string
-        activity: string
-        startsAt: string
-        endsAt: string
-        durationS: number
-        distanceM: number
-        hsrPlusM: number | null
-        sprintCount: number
-        maxSprintSpeedMps: number | null
-        shotCount: number
-        match: SessionMatchWire
-        /**
-         * "U10 Boys training", "vs Dubai Stars FC" or "Own training".
-         */
-        matchLabel: string
-
-        eptsStatus: "none" | "preparing" | "ready"
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -579,5 +263,322 @@ export namespace wearables {
     sessions: WearableSessionRowWire[]
 }
         }
+    }
+
+    export interface ConfirmRequest {
+        athleteId: string
+        state: string
+    }
+
+    export interface ConnectRequest {
+        idempotencyKey?: string
+        athleteId: string
+        /**
+         * The "Share Footbar data with <academy>" consent; must be true.
+         */
+        consent: boolean
+
+        /**
+         * The consent wording version the app showed (`FOOTBAR_CONSENT_TEXT_VERSION`). Recorded on the
+         * consent; a yes against other words is refused. An app that does not send it records none.
+         */
+        shownTextVersion?: string | null
+    }
+
+    export interface ConnectStartWire {
+        authorizeUrl: string
+        state: string
+        expiresAt: string
+        sandbox: boolean
+    }
+
+    export interface DisconnectRequest {
+        idempotencyKey?: string
+        athleteId: string
+        /**
+         * false also deletes the imported sessions and EPTS aggregates.
+         */
+        keepImported: boolean
+    }
+
+    export interface EptsQuoteWire {
+        wearableSessionId: string
+        units: number
+        price: {
+            amountMinor: number
+            currency: string
+        }
+        tier: string
+        confirmationToken: string
+        expiresAt: string
+        alreadyFetched: boolean
+    }
+
+    export interface FetchEptsRequest {
+        idempotencyKey?: string
+        wearableSessionId: string
+        confirmationToken: string
+    }
+
+    export interface WearableConnectionViewWire {
+        athleteId: string
+        athleteName: string
+        provider: string
+        status: string | null
+        connection: {
+            id: string
+            scope: string
+            connectedAt: string | null
+            lastSyncAt: string | null
+            statusReason: string | null
+            connectedByName: string
+        } | null
+        canConnect: boolean
+        blockedReason: string | null
+        consent: {
+            granted: boolean
+            byName: string | null
+            at: string | null
+        }
+        academyName: string
+        sessionCount: number
+    }
+
+    /**
+     * An EPTS timeline as screens see it: status, cost and the stored aggregates (never raw rows).
+     */
+    export interface EptsTimelineWire {
+        status: "preparing" | "ready" | "failed"
+        requestId: string
+        requestedBy: string
+        requestedAt: string
+        cost: {
+            amountMinor: number
+            currency: string
+        }
+        retryAfterS: number | null
+        /**
+         * `distanceM` is extra to the contract (screens use the session's own distance).
+         */
+        summary: {
+            speedBands: {
+                key: string
+                label: string
+                seconds: number
+                meters: number
+            }[]
+            highAccCount: number
+            highDecCount: number
+            maxSpeedMps: number
+            gestureSeconds: { [key: string]: number }
+            shots: {
+                at: string
+                speedMps: number
+            }[]
+            phases: {
+                at: string
+                phase: string
+            }[]
+            distanceM?: number
+        } | null
+
+        /**
+         * Set on a failed fetch (the contract has no "failed": the client shows "no timeline").
+         */
+        error?: string | null
+    }
+
+    export interface MatchedEventInfo {
+        id: string
+        title: string
+        kind: string
+        startsAt: string
+        teamName: string
+    }
+
+    export type SessionMatchWire = {
+        kind: "event"
+        eventId: string
+        eventKind: string
+        teamId: string
+        overlap: number
+    } | {
+        kind: "own_training"
+    }
+
+    export interface WearableMetricsWire {
+        durationS: number
+        playingTimeS: number | null
+        distanceM: number
+        hsrPlusM: number | null
+        sprintCount: number
+        maxSprintSpeedMps: number | null
+        avgSprintSpeedMps: number | null
+        accelerationS: number | null
+        runCount: number | null
+        stopAndGo: number | null
+        shotCount: number
+        maxShotSpeedMps: number | null
+        avgShotSpeedMps: number | null
+        passCount: number
+        activityPct: number | null
+        rating: number | null
+        splits: {
+            startsAt: string
+            walkM: number
+            runM: number
+            sprintM: number
+        }[]
+    }
+
+    export interface EventLoadWire {
+        eventId: string
+        rows: {
+            athleteId: string
+            athleteName: string
+            session: WearableSessionRowWire | null
+        }[]
+    }
+
+    export interface FootbarIntegrationWire {
+        provider: string
+        appName: string
+        scope: string
+        tier: string
+        sandbox: boolean
+        /**
+         * Academy-owned tracker fleet. Not modelled yet: reported as unregistered.
+         */
+        fleet: {
+            registered: boolean
+            trackers: number
+            note: string
+        }
+
+        connections: {
+            athleteId: string
+            athleteName: string
+            teamName: string | null
+            status: string
+            connectedAt: string
+            lastSyncAt: string | null
+            sessions: number
+            statusReason: string | null
+        }[]
+        /**
+         * Every status, zero-filled (connected · needs_reconnect · revoked).
+         */
+        counts: { [key: string]: number }
+
+        budget: {
+            used: number
+            cap: number | null
+            ratio: number | null
+            level: string
+            resetsAt: string
+            alertAt: number
+        }
+        webhook: {
+            status: "not_configured" | "healthy" | "failing"
+            lastDeliveryAt: string | null
+            note: string
+        }
+        eptsPricePerUnit: {
+            amountMinor: number
+            currency: string
+        }
+    }
+
+    export interface SessionsQuery {
+        athleteId?: string
+        teamId?: string
+        from?: string
+        to?: string
+    }
+
+    export interface TeamLoadWire {
+        teamId: string
+        weeks: number
+        weekStarts: string[]
+        rosterCount: number
+        connectedCount: number
+        rows: {
+            athleteId: string
+            athleteName: string
+            connection: string | null
+            sessions: number
+            distanceM: number
+            hsrPlusM: number
+            sprints: number
+            maxSprintSpeedMps: number | null
+            weekly: {
+                weekStart: string
+                sessions: number
+                distanceM: number
+                hsrPlusM: number
+                sprints: number
+                durationS: number
+                maxSprintSpeedMps: number | null
+            }[]
+        }[]
+    }
+
+    export interface WearableSessionDetailWire {
+        provider: string
+        externalId: string
+        position: string | null
+        metrics: WearableMetricsWire
+        importedAt: string
+        matchedEvent: MatchedEventInfo | null
+        epts: EptsTimelineWire | null
+        /**
+         * Eligible (a match / small-sided game) AND the viewer may pay for it.
+         */
+        canFetchEpts: boolean
+
+        eptsBlockedReason: string | null
+        id: string
+        athleteId: string
+        athleteName: string
+        title: string
+        activity: string
+        startsAt: string
+        endsAt: string
+        durationS: number
+        distanceM: number
+        hsrPlusM: number | null
+        sprintCount: number
+        maxSprintSpeedMps: number | null
+        shotCount: number
+        match: SessionMatchWire
+        /**
+         * "U10 Boys training", "vs Dubai Stars FC" or "Own training".
+         */
+        matchLabel: string
+
+        eptsStatus: "none" | "preparing" | "ready"
+    }
+
+    export interface WearableSessionRowWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        title: string
+        activity: string
+        startsAt: string
+        endsAt: string
+        durationS: number
+        distanceM: number
+        hsrPlusM: number | null
+        sprintCount: number
+        maxSprintSpeedMps: number | null
+        shotCount: number
+        match: SessionMatchWire
+        /**
+         * "U10 Boys training", "vs Dubai Stars FC" or "Own training".
+         */
+        matchLabel: string
+
+        eptsStatus: "none" | "preparing" | "ready"
     }
 }

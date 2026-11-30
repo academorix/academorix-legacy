@@ -7,9 +7,9 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { studio } from "./studio";
 import type { reports } from "./reports";
 import type { finance } from "./finance";
+import type { studio } from "./studio";
 import type { billing } from "./billing";
 import type { platform } from "./platform";
 
@@ -21,6 +21,29 @@ import type { platform } from "./platform";
  * `ai.stream` through `~encore/clients`; this service never calls them back.
  */
 export namespace ai {
+    /**
+     * What an outside assistant may be granted. Paying is never a scope.
+     */
+    export type AiConnectorScope = "billing.read" | "bookings.with_confirmation"
+
+    /**
+     * Never on any setting: the AI points to the control and the person presses it.
+     */
+    export type AiNeverAction = "pay" | "delete" | "send_for_you" | "change_permissions"
+
+    export type AiPermissionGroupId = "answers" | "schedule" | "athletes" | "messages" | "billing" | "finance" | "studio" | "reports" | "setup" | "app" | "web" | "briefs"
+
+    /**
+     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
+     */
+    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
+
+    /**
+     * read = answers from records; draft = text the person reviews; act = an action (approval card).
+     */
+    export type AiPermissionKind = "read" | "draft" | "act"
+
+    export type AiPermissionPreset = "read_only" | "ask_first" | "custom"
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -328,30 +351,6 @@ export namespace ai {
          */
         video: VideoMeterWire | null
     }
-
-    /**
-     * What an outside assistant may be granted. Paying is never a scope.
-     */
-    export type AiConnectorScope = "billing.read" | "bookings.with_confirmation"
-
-    /**
-     * Never on any setting: the AI points to the control and the person presses it.
-     */
-    export type AiNeverAction = "pay" | "delete" | "send_for_you" | "change_permissions"
-
-    export type AiPermissionGroupId = "answers" | "schedule" | "athletes" | "messages" | "billing" | "finance" | "studio" | "reports" | "setup" | "app" | "web" | "briefs"
-
-    /**
-     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
-     */
-    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
-
-    /**
-     * read = answers from records; draft = text the person reviews; act = an action (approval card).
-     */
-    export type AiPermissionKind = "read" | "draft" | "act"
-
-    export type AiPermissionPreset = "read_only" | "ask_first" | "custom"
 
     export interface AiProviderCheckWire {
         /**

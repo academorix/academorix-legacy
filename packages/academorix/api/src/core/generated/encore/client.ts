@@ -7,31 +7,30 @@
 /*jslint-disable*/
 
 import { BaseClient, type BaseURL, type ClientOptions } from "./base";
+import { assistant } from "./assistant";
 import { attendance } from "./attendance";
 import { calendar_sync } from "./calendar_sync";
-import { competition } from "./competition";
-import { frontdesk } from "./frontdesk";
+import { development } from "./development";
+import { marketing } from "./marketing";
+import { messaging } from "./messaging";
+import { onboarding } from "./onboarding";
 import { people } from "./people";
-import { planner } from "./planner";
+import { reports } from "./reports";
 import { scheduling } from "./scheduling";
 import { structure } from "./structure";
-import { workforce } from "./workforce";
+import { wearables } from "./wearables";
 import { documents } from "./documents";
 import { medical } from "./medical";
 import { safety } from "./safety";
-import { development } from "./development";
-import { mediaday } from "./mediaday";
-import { studio } from "./studio";
-import { studio_sync } from "./studio_sync";
-import { wearables } from "./wearables";
 import { community } from "./community";
-import { marketing } from "./marketing";
-import { messaging } from "./messaging";
-import { site_sync } from "./site_sync";
-import { assistant } from "./assistant";
-import { reports } from "./reports";
+import { competition } from "./competition";
+import { frontdesk } from "./frontdesk";
+import { identity } from "./identity";
+import { person_registry } from "./person_registry";
 import { commerce } from "./commerce";
 import { finance } from "./finance";
+import { wallet } from "./wallet";
+import { planner } from "./planner";
 import { activity } from "./activity";
 import { ai } from "./ai";
 import { audit } from "./audit";
@@ -39,52 +38,52 @@ import { config } from "./config";
 import { files } from "./files";
 import { forms } from "./forms";
 import { iam } from "./iam";
-import { identity } from "./identity";
 import { live } from "./live";
 import { notifications } from "./notifications";
 import { ocr } from "./ocr";
-import { onboarding } from "./onboarding";
-import { person_registry } from "./person_registry";
 import { presence } from "./presence";
 import { settings } from "./settings";
 import { support } from "./support";
 import { tenancy } from "./tenancy";
 import { verification } from "./verification";
-import { wallet } from "./wallet";
 import { webhooks } from "./webhooks";
+import { mediaday } from "./mediaday";
+import { site_sync } from "./site_sync";
 import { website } from "./website";
+import { studio } from "./studio";
+import { studio_sync } from "./studio_sync";
 import { facilities } from "./facilities";
 import { video_analysis } from "./video_analysis";
+import { workforce } from "./workforce";
 
 /**
  * Client is an API client for the academorix Encore application.
  */
 export default class Client {
+    public readonly assistant: assistant.ServiceClient
     public readonly attendance: attendance.ServiceClient
     public readonly calendar_sync: calendar_sync.ServiceClient
-    public readonly competition: competition.ServiceClient
-    public readonly frontdesk: frontdesk.ServiceClient
+    public readonly development: development.ServiceClient
+    public readonly marketing: marketing.ServiceClient
+    public readonly messaging: messaging.ServiceClient
+    public readonly onboarding: onboarding.ServiceClient
     public readonly people: people.ServiceClient
-    public readonly planner: planner.ServiceClient
+    public readonly reports: reports.ServiceClient
     public readonly scheduling: scheduling.ServiceClient
     public readonly structure: structure.ServiceClient
-    public readonly workforce: workforce.ServiceClient
+    public readonly wearables: wearables.ServiceClient
     public readonly documents: documents.ServiceClient
     public readonly medical: medical.ServiceClient
     public readonly safety: safety.ServiceClient
-    public readonly development: development.ServiceClient
-    public readonly mediaday: mediaday.ServiceClient
-    public readonly studio: studio.ServiceClient
-    public readonly studio_sync: studio_sync.ServiceClient
-    public readonly wearables: wearables.ServiceClient
     public readonly community: community.ServiceClient
-    public readonly marketing: marketing.ServiceClient
-    public readonly messaging: messaging.ServiceClient
-    public readonly site_sync: site_sync.ServiceClient
-    public readonly assistant: assistant.ServiceClient
-    public readonly reports: reports.ServiceClient
+    public readonly competition: competition.ServiceClient
+    public readonly frontdesk: frontdesk.ServiceClient
+    public readonly identity: identity.ServiceClient
+    public readonly person_registry: person_registry.ServiceClient
     public readonly commerce: commerce.ServiceClient
     public readonly finance: finance.ServiceClient
+    public readonly wallet: wallet.ServiceClient
+    public readonly planner: planner.ServiceClient
     public readonly activity: activity.ServiceClient
     public readonly ai: ai.ServiceClient
     public readonly audit: audit.ServiceClient
@@ -92,22 +91,23 @@ export default class Client {
     public readonly files: files.ServiceClient
     public readonly forms: forms.ServiceClient
     public readonly iam: iam.ServiceClient
-    public readonly identity: identity.ServiceClient
     public readonly live: live.ServiceClient
     public readonly notifications: notifications.ServiceClient
     public readonly ocr: ocr.ServiceClient
-    public readonly onboarding: onboarding.ServiceClient
-    public readonly person_registry: person_registry.ServiceClient
     public readonly presence: presence.ServiceClient
     public readonly settings: settings.ServiceClient
     public readonly support: support.ServiceClient
     public readonly tenancy: tenancy.ServiceClient
     public readonly verification: verification.ServiceClient
-    public readonly wallet: wallet.ServiceClient
     public readonly webhooks: webhooks.ServiceClient
+    public readonly mediaday: mediaday.ServiceClient
+    public readonly site_sync: site_sync.ServiceClient
     public readonly website: website.ServiceClient
+    public readonly studio: studio.ServiceClient
+    public readonly studio_sync: studio_sync.ServiceClient
     public readonly facilities: facilities.ServiceClient
     public readonly video_analysis: video_analysis.ServiceClient
+    public readonly workforce: workforce.ServiceClient
     private readonly options: ClientOptions
     private readonly target: string
 
@@ -122,31 +122,30 @@ export default class Client {
         this.target = target
         this.options = options ?? {}
         const base = new BaseClient(this.target, this.options)
+        this.assistant = new assistant.ServiceClient(base)
         this.attendance = new attendance.ServiceClient(base)
         this.calendar_sync = new calendar_sync.ServiceClient(base)
-        this.competition = new competition.ServiceClient(base)
-        this.frontdesk = new frontdesk.ServiceClient(base)
+        this.development = new development.ServiceClient(base)
+        this.marketing = new marketing.ServiceClient(base)
+        this.messaging = new messaging.ServiceClient(base)
+        this.onboarding = new onboarding.ServiceClient(base)
         this.people = new people.ServiceClient(base)
-        this.planner = new planner.ServiceClient(base)
+        this.reports = new reports.ServiceClient(base)
         this.scheduling = new scheduling.ServiceClient(base)
         this.structure = new structure.ServiceClient(base)
-        this.workforce = new workforce.ServiceClient(base)
+        this.wearables = new wearables.ServiceClient(base)
         this.documents = new documents.ServiceClient(base)
         this.medical = new medical.ServiceClient(base)
         this.safety = new safety.ServiceClient(base)
-        this.development = new development.ServiceClient(base)
-        this.mediaday = new mediaday.ServiceClient(base)
-        this.studio = new studio.ServiceClient(base)
-        this.studio_sync = new studio_sync.ServiceClient(base)
-        this.wearables = new wearables.ServiceClient(base)
         this.community = new community.ServiceClient(base)
-        this.marketing = new marketing.ServiceClient(base)
-        this.messaging = new messaging.ServiceClient(base)
-        this.site_sync = new site_sync.ServiceClient(base)
-        this.assistant = new assistant.ServiceClient(base)
-        this.reports = new reports.ServiceClient(base)
+        this.competition = new competition.ServiceClient(base)
+        this.frontdesk = new frontdesk.ServiceClient(base)
+        this.identity = new identity.ServiceClient(base)
+        this.person_registry = new person_registry.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
         this.finance = new finance.ServiceClient(base)
+        this.wallet = new wallet.ServiceClient(base)
+        this.planner = new planner.ServiceClient(base)
         this.activity = new activity.ServiceClient(base)
         this.ai = new ai.ServiceClient(base)
         this.audit = new audit.ServiceClient(base)
@@ -154,22 +153,23 @@ export default class Client {
         this.files = new files.ServiceClient(base)
         this.forms = new forms.ServiceClient(base)
         this.iam = new iam.ServiceClient(base)
-        this.identity = new identity.ServiceClient(base)
         this.live = new live.ServiceClient(base)
         this.notifications = new notifications.ServiceClient(base)
         this.ocr = new ocr.ServiceClient(base)
-        this.onboarding = new onboarding.ServiceClient(base)
-        this.person_registry = new person_registry.ServiceClient(base)
         this.presence = new presence.ServiceClient(base)
         this.settings = new settings.ServiceClient(base)
         this.support = new support.ServiceClient(base)
         this.tenancy = new tenancy.ServiceClient(base)
         this.verification = new verification.ServiceClient(base)
-        this.wallet = new wallet.ServiceClient(base)
         this.webhooks = new webhooks.ServiceClient(base)
+        this.mediaday = new mediaday.ServiceClient(base)
+        this.site_sync = new site_sync.ServiceClient(base)
         this.website = new website.ServiceClient(base)
+        this.studio = new studio.ServiceClient(base)
+        this.studio_sync = new studio_sync.ServiceClient(base)
         this.facilities = new facilities.ServiceClient(base)
         this.video_analysis = new video_analysis.ServiceClient(base)
+        this.workforce = new workforce.ServiceClient(base)
     }
 
     /**

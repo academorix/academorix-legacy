@@ -16,47 +16,6 @@ import { makeRecord, BaseClient } from "./base";
  * organization/branch/region registry; seasons, windows and age rules are tenancy's (row 2.40).
  */
 export namespace structure {
-    /**
-     * Wire shape (plain strings for Encore).
-     */
-    export interface CustomAttributeWire {
-        id: string
-        key: string
-        entityType: string
-        sportKey: string | null
-        type: string
-        label: {
-            en: string
-            ar?: string
-            ru?: string
-        }
-        validation: {
-            required?: boolean
-            min?: number
-            max?: number
-            maxLength?: number
-            options?: string[]
-        }
-        version: number
-        archived: boolean
-        updatedAt: string
-    }
-
-    export interface OrganizationWire {
-        scopeId: string
-        name: string
-        isDefault: boolean
-        canManage: boolean
-    }
-
-    export interface RegionWire {
-        id: string
-        name: string
-        currency: string
-        taxRate: number
-        countries: string[]
-        canManage: boolean
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -204,5 +163,47 @@ export namespace structure {
             const resp = await this.baseClient.callTypedAPI("PATCH", `/structure/custom-attributes/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as CustomAttributeWire
         }
+    }
+
+    /**
+     * Wire shape (plain strings for Encore).
+     */
+    export interface CustomAttributeWire {
+        id: string
+        key: string
+        entityType: string
+        sportKey: string | null
+        type: string
+        label: {
+            en: string
+            ar?: string
+            ru?: string
+        }
+        validation: {
+            required?: boolean
+            min?: number
+            max?: number
+            maxLength?: number
+            options?: string[]
+        }
+        version: number
+        archived: boolean
+        updatedAt: string
+    }
+
+    export interface OrganizationWire {
+        scopeId: string
+        name: string
+        isDefault: boolean
+        canManage: boolean
+    }
+
+    export interface RegionWire {
+        id: string
+        name: string
+        currency: string
+        taxRate: number
+        countries: string[]
+        canManage: boolean
     }
 }

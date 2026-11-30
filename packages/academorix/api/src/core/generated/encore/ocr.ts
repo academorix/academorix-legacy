@@ -17,92 +17,6 @@ import { makeRecord, BaseClient } from "./base";
  * Product-agnostic (placement test). `humanOnly`: submitting and reviewing are a person's acts.
  */
 export namespace ocr {
-    export interface EditFieldRequest {
-        idempotencyKey: string
-        /**
-         * The corrected value in the contract's format; null clears it.
-         */
-        value: string | null
-    }
-
-    export interface OcrFieldWire {
-        key: string
-        /**
-         * text | date | country | sex | currency | money
-         */
-        type: string
-
-        required: boolean
-        /**
-         * Dates ISO `YYYY-MM-DD`, countries alpha-3, money integer minor units as a string.
-         */
-        value: string | null
-
-        confidence: number
-        /**
-         * high | medium | low
-         */
-        band: string
-
-        /**
-         * engine | mrz | user
-         */
-        source: string
-
-        /**
-         * missing | low_confidence | invalid_format | mrz_mismatch | mrz_check_failed | totals_mismatch
-         */
-        issue: string | null
-    }
-
-    export interface OcrJobWire {
-        id: string
-        kind: string
-        /**
-         * queued | processing | needs_review | confirmed | discarded | failed | expired
-         */
-        status: string
-
-        /**
-         * not_configured | file_unavailable | engine_error, when failed
-         */
-        failureReason: string | null
-
-        fileId: string
-        fields: OcrFieldWire[]
-        attention: {
-            key: string
-            issue: string
-        }[]
-        canConfirm: boolean
-        createdAt: string
-        reviewDueAt: string | null
-    }
-
-    export interface SubmitJobRequest {
-        idempotencyKey: string
-        /**
-         * A platform/files id (`fil_…`) the caller uploaded and the virus scan passed.
-         */
-        fileId: string
-
-        /**
-         * passport | national_id | visa | certificate | invoice | receipt
-         */
-        kind: string
-    }
-
-    export interface TransitionRequest {
-        idempotencyKey: string
-    }
-
-    export interface TransitionRequest {
-        idempotencyKey: string
-    }
-
-    export interface TransitionRequest {
-        idempotencyKey: string
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -188,5 +102,92 @@ export namespace ocr {
             const resp = await this.baseClient.callTypedAPI("POST", `/ocr/jobs`, JSON.stringify(body), {headers})
             return await resp.json() as OcrJobWire
         }
+    }
+
+    export interface EditFieldRequest {
+        idempotencyKey: string
+        /**
+         * The corrected value in the contract's format; null clears it.
+         */
+        value: string | null
+    }
+
+    export interface OcrFieldWire {
+        key: string
+        /**
+         * text | date | country | sex | currency | money
+         */
+        type: string
+
+        required: boolean
+        /**
+         * Dates ISO `YYYY-MM-DD`, countries alpha-3, money integer minor units as a string.
+         */
+        value: string | null
+
+        confidence: number
+        /**
+         * high | medium | low
+         */
+        band: string
+
+        /**
+         * engine | mrz | user
+         */
+        source: string
+
+        /**
+         * missing | low_confidence | invalid_format | mrz_mismatch | mrz_check_failed | totals_mismatch
+         */
+        issue: string | null
+    }
+
+    export interface OcrJobWire {
+        id: string
+        kind: string
+        /**
+         * queued | processing | needs_review | confirmed | discarded | failed | expired
+         */
+        status: string
+
+        /**
+         * not_configured | file_unavailable | engine_error, when failed
+         */
+        failureReason: string | null
+
+        fileId: string
+        fields: OcrFieldWire[]
+        attention: {
+            key: string
+            issue: string
+        }[]
+        canConfirm: boolean
+        createdAt: string
+        reviewDueAt: string | null
+    }
+
+    export interface SubmitJobRequest {
+        idempotencyKey: string
+        /**
+         * A platform/files id (`fil_…`) the caller uploaded and the virus scan passed.
+         */
+        fileId: string
+
+        /**
+         * passport | national_id | visa | certificate | invoice | receipt
+         */
+        kind: string
+    }
+
+    export interface TransitionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TransitionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TransitionRequest {
+        idempotencyKey: string
     }
 }

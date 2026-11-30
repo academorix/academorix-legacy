@@ -14,1129 +14,6 @@ import { makeRecord, BaseClient } from "./base";
  * who; Studio owns what happens inside. The one link is attaching a plan / lineup to a session.
  */
 export namespace studio {
-    /**
-     * One committed operation batch, as the editor reports it (`summarizeBatch`).
-     */
-    export interface BatchSummaryWire {
-        id: string
-        name: string
-        source: string
-        actorId: string
-        opCount: number
-        byType: { [key: string]: number }
-        elementIds: string[]
-    }
-
-    export interface BoardContentWire {
-        schemaVersion: number
-        mode: string
-        surfaceId: string | null
-        formationId: string | null
-        formations?: JsonObject[]
-        layers: JsonObject[]
-        tokens: JsonObject[]
-        arrows: JsonObject[]
-        zones: JsonObject[]
-        equipment: JsonObject[]
-        notes: JsonObject[]
-        frames: JsonObject[]
-        swim: JsonObject | null
-        sequence: JsonObject | null
-        /**
-         * Steps' cues as captions on playback and in Present (absent = on).
-         */
-        showCues?: boolean
-    }
-
-    /**
-     * The plan a drill's board belongs to, and its blocks in order (`boardPlanContext`).
-     */
-    export interface BoardPlanContextWire {
-        planId: string
-        title: string
-        eventId: string | null
-        startsAt: string | null
-        minutes: number
-        blocks: {
-            id: string
-            phase: string
-            title: string
-            durationMin: number
-            onThisBoard: boolean
-        }[]
-    }
-
-    export interface CreateFormationRequest {
-        idempotencyKey: string
-        sportKey: string
-        format: string
-        name: string
-        area: string
-        phase: string
-        slots: FormationSlotWire[]
-    }
-
-    export interface CreateStudioPropRequest {
-        idempotencyKey: string
-        kind: string
-        name: string
-        /**
-         * The reference image, uploaded by the caller to platform/files (`studio_prop_image`).
-         */
-        imageFileId: string
-    }
-
-    /**
-     * A drill a unit names, as the library has it now.
-     */
-    export interface CurriculumDrillInfoWire {
-        id: string
-        title: string
-        category: string
-        durationMin: number
-        intensity: number
-    }
-
-    export interface CurriculumDrillWire {
-        drillId: string
-        /**
-         * Overrides the drill's own duration in this unit.
-         */
-        durationMin: number | null
-
-        notes: string | null
-    }
-
-    export interface CurriculumSummaryWire {
-        id: string
-        sportKey: string
-        title: string
-        level: string
-        ageGroup: string
-        status: string
-        units: number
-        drillCount: number
-        minutes: number
-        updatedByName: string
-        updatedAt: string
-        version: number
-    }
-
-    export interface CurriculumUnitWire {
-        id: string
-        title: string
-        focus: string
-        drills: CurriculumDrillWire[]
-    }
-
-    export interface CurriculumViewWire {
-        content: {
-            summary: string
-            units: CurriculumUnitWire[]
-        }
-        /**
-         * Every library drill the units name (one missing here has left the library).
-         */
-        library: CurriculumDrillInfoWire[]
-
-        /**
-         * Per unit, in order: drills and minutes.
-         */
-        totals: {
-            unitId: string
-            drills: number
-            minutes: number
-        }[]
-
-        archivedAt: string | null
-        canEdit: boolean
-        id: string
-        sportKey: string
-        title: string
-        level: string
-        ageGroup: string
-        status: string
-        units: number
-        drillCount: number
-        minutes: number
-        updatedByName: string
-        updatedAt: string
-        version: number
-    }
-
-    export interface EventMapWire {
-        sportKey: string
-        events: MapEventWire[]
-        zones: {
-            attempts: number
-            successes: number
-            pct: number | null
-            zone: string
-        }[]
-        trend: {
-            attempts: number
-            successes: number
-            pct: number | null
-            sessionId: string
-        }[]
-        /**
-         * Attempt counts, row-major, `heatCols` × `heatRows` (row 0 at the target end).
-         */
-        heat: number[]
-
-        heatCols: number
-        heatRows: number
-    }
-
-    export interface FormationSlotWire {
-        id: string
-        role: string
-        depth: number
-        lateral: number
-    }
-
-    /**
-     * eslint-disable-next-line @typescript-eslint/no-explicit-any
-     */
-    export type JsonObject = { [key: string]: any }
-
-    export interface LineupSlotWire {
-        slotId: string
-        role: string
-        athleteId: string | null
-    }
-
-    export interface MapEventWire {
-        id: string
-        athleteId: string
-        sessionId: string
-        teamId: string
-        kind: string
-        from: {
-            x: number
-            y: number
-        }
-        target: string | null
-        result: string
-        t: number
-        period: number | null
-        voided: boolean
-    }
-
-    export interface MyRoleCardWire {
-        kind: string
-        athleteId: string
-        athleteName: string
-        id: string
-        title: string
-        sportKey: string
-        team: TeamRefWire | null
-        role: string | null
-        note: string | null
-        updatedAt: string
-    }
-
-    export interface MyRoleViewWire {
-        athleteId: string
-        kind: string
-        id: string
-        title: string
-        sportKey: string
-        team: TeamRefWire | null
-        content: BoardContentWire
-        role: {
-            token: JsonObject
-            arrows: JsonObject[]
-            movesInFrames: number
-        } | null
-        lane: string | null
-        updatedAt: string
-    }
-
-    export interface PlanBlockWire {
-        id: string
-        phase: string
-        title: string
-        drillId: string | null
-        durationMin: number
-        intensity: number
-        notes: string | null
-        /**
-         * The plan groups this block is for (row 26); absent or empty = the whole squad.
-         */
-        groupIds?: string[]
-    }
-
-    /**
-     * A line in a plan's change notes, with the ids of the people it names.
-     */
-    export interface PlanChangeNoteWire {
-        at: string
-        text: string
-        players: {
-            id: string
-            name: string
-        }[]
-        coaches: {
-            id: string
-            name: string
-        }[]
-    }
-
-    export interface PlanFromUnitRequest {
-        idempotencyKey: string
-        /**
-         * The team the plan is for (`studio.team.edit`); null = a personal plan.
-         */
-        teamId: string | null
-
-        /**
-         * Defaults to "<curriculum> · <unit>".
-         */
-        title?: string
-    }
-
-    /**
-     * A squad group of a session plan (row 26): ids only — names are read per request.
-     */
-    export interface PlanGroupWire {
-        id: string
-        name: string
-        /**
-         * A staff id of the team's coaches, or null.
-         */
-        coachStaffId: string | null
-
-        athleteIds: string[]
-    }
-
-    export interface ProposeRequest {
-        idempotencyKey: string
-        /**
-         * The board as it is on screen (validated like a save).
-         */
-        content: BoardContentWire
-
-        /**
-         * What the coach asked for; ≤ 500 characters.
-         */
-        instruction: string
-
-        /**
-         * Language of the summary: en | ar | ru.
-         */
-        locale: string
-    }
-
-    export interface SaveBoardRequest {
-        idempotencyKey: string
-        id?: string
-        title: string
-        sportKey: string
-        teamId: string | null
-        content: BoardContentWire
-        sharedWithAthletes: boolean
-        drillId?: string | null
-        version?: number
-        /**
-         * Where a new board came from: "video" when opened from a match video moment (such a board is
-         * never shared with athletes). Ignored on an update: a board keeps its origin.
-         */
-        origin?: string
-
-        /**
-         * The operation batches committed since the last save (the editor's `summarizeBatches`):
-         * one `studio_board.batch_committed` audit event each. Ids and counts only.
-         */
-        batches?: BatchSummaryWire[]
-    }
-
-    export interface SaveCurriculumRequest {
-        idempotencyKey: string
-        id?: string
-        sportKey: string
-        title: string
-        /**
-         * "" = every level.
-         */
-        level: string
-
-        /**
-         * "" = every age group.
-         */
-        ageGroup: string
-
-        /**
-         * draft | published
-         */
-        status: string
-
-        summary: string
-        units: CurriculumUnitWire[]
-        /**
-         * The version the editor loaded (optimistic lock); required on update.
-         */
-        version?: number
-    }
-
-    export interface SaveDrillRequest {
-        idempotencyKey: string
-        id?: string
-        sportKey: string
-        /**
-         * own (default) | academy (studio.academy.edit).
-         */
-        source?: string
-
-        boardId?: string | null
-        version?: number
-        title: string
-        category: string
-        objective: string
-        durationMin: number
-        intensity: number
-        minPlayers: number
-        maxPlayers: number | null
-        equipment: string[]
-        coachingPoints: string[]
-        tags: string[]
-        ageGroups: string[]
-    }
-
-    export interface SaveLineupRequest {
-        idempotencyKey: string
-        id?: string
-        title: string
-        teamId: string
-        eventId: string | null
-        surfaceId: string | null
-        sharedWithAthletes: boolean
-        version?: number
-        formationId: string | null
-        /**
-         * The academy formation's version this lineup was picked against (null for built-ins).
-         */
-        formationVersion?: number | null
-
-        slots: LineupSlotWire[]
-        bench: string[]
-        captainId: string | null
-        setPieces: SetPieceWire[]
-        notes: string | null
-    }
-
-    export interface SavePlanRequest {
-        idempotencyKey: string
-        id?: string
-        title: string
-        sportKey: string
-        teamId: string | null
-        objectives: string
-        blocks: PlanBlockWire[]
-        /**
-         * Squad groups and their coaches (row 26), checked strictly against the team. Left out on an
-         * update, the plan keeps the groups it has (an editor that doesn't show groups never drops them)
-         * unless it moves to another team; kept groups lose a player who has left the roster and a coach
-         * who no longer coaches the team, so a save is never refused for a change made elsewhere.
-         */
-        groups?: PlanGroupWire[]
-
-        version?: number
-    }
-
-    export interface SessionDraftBlockWire {
-        id: string
-        phase: string
-        title: string
-        durationMin: number
-        intensity: number
-        notes: string | null
-        /**
-         * Null for a block with no board change (and always for set / sequence sports).
-         */
-        proposal: SessionDraftProposalWire | null
-    }
-
-    /**
-     * One drill's board proposal (source `ai`; Keep replays `ops` on the board as it is then).
-     */
-    export interface SessionDraftProposalWire {
-        id: string
-        name: string
-        source: string
-        ops: StudioAiOpWire[]
-        skipped: number
-        preview: BoardContentWire
-    }
-
-    export interface SessionDraftRequest {
-        idempotencyKey: string
-        teamId: string
-        /**
-         * The board on screen (field sports); omitted = an empty board of the sport's first surface.
-         */
-        content?: BoardContentWire | null
-
-        /**
-         * What the coach wants from the session; ≤ 500 characters, optional.
-         */
-        focus?: string | null
-
-        /**
-         * Session length in minutes (20–180, default 60).
-         */
-        minutes?: number | null
-
-        /**
-         * en | ar | ru.
-         */
-        locale: string
-    }
-
-    export interface SessionDraftWire {
-        /**
-         * The metered engine call (`aic_…`).
-         */
-        id: string
-
-        objectives: string
-        minutes: number
-        blocks: SessionDraftBlockWire[]
-        /**
-         * Athletes whose data could be included (AI consent given) / left out.
-         */
-        consented: number
-
-        withheld: number
-        aiGenerated: boolean
-        model: string
-    }
-
-    export interface SessionStudioWire {
-        eventId: string
-        plan: StudioPlanSummaryWire | null
-        lineup: StudioLineupSummaryWire | null
-        attachable: {
-            plans: StudioPlanSummaryWire[]
-            lineups: StudioLineupSummaryWire[]
-        }
-        canEdit: boolean
-    }
-
-    export interface SetPieceWire {
-        kind: string
-        takerId: string | null
-        boardId: string | null
-        note: string | null
-    }
-
-    /**
-     * One proposed op (the domain's `StudioAiOp`, widened for the wire).
-     */
-    export interface StudioAiOpWire {
-        op: string
-        id?: string
-        x?: number
-        y?: number
-        label?: string | null
-        note?: string
-        kind?: string
-        type?: string
-        fromTokenId?: string
-        toTokenId?: string | null
-        formationId?: string
-        side?: string
-        /**
-         * add_token: the name later ops in this proposal use for the new token.
-         */
-        ref?: string
-
-        moves?: {
-            id: string
-            x: number
-            y: number
-        }[]
-        /**
-         * Why this change helps, in a few words (≤ 120 characters), shown beside it.
-         */
-        reason?: string
-    }
-
-    export interface StudioAiProposalWire {
-        /**
-         * The metered engine call (`aic_…`).
-         */
-        id: string
-
-        /**
-         * One sentence: what the proposal changes.
-         */
-        summary: string
-
-        /**
-         * The ops that apply to this board, in order — Apply replays them on the current board.
-         */
-        ops: StudioAiOpWire[]
-
-        /**
-         * Ops the model proposed that didn't fit the board (skipped, never guessed).
-         */
-        skipped: number
-
-        /**
-         * The board with the ops applied — what the preview shows.
-         */
-        preview: BoardContentWire
-
-        aiGenerated: boolean
-        model: string
-        /**
-         * The credits line (ADR 0038 §11), only while `ai.credits.tokenPriced` is on (null / false
-         * otherwise): this proposal's credits, what the coach has left this month, what that is "of",
-         * and whether they are at 80% of their own cap. From the ledger, never the model.
-         */
-        credits: number | null
-
-        remaining: number | null
-        allowance: number | null
-        nearCap: boolean
-    }
-
-    export interface StudioBoardSummaryWire {
-        id: string
-        title: string
-        sportKey: string
-        mode: string
-        surfaceId: string | null
-        team: TeamRefWire | null
-        tokens: number
-        frames: number
-        sharedWithAthletes: boolean
-        drillId: string | null
-        updatedAt: string
-    }
-
-    export interface StudioBoardVersionViewWire {
-        boardId: string
-        content: BoardContentWire
-        id: string
-        /**
-         * The board's version this was.
-         */
-        version: number
-
-        title: string
-        /**
-         * save | live | restore
-         */
-        source: string
-
-        /**
-         * Empty for the version kept from before history existed.
-         */
-        savedByName: string
-
-        savedAt: string
-        /**
-         * This is the board as it is now.
-         */
-        current: boolean
-
-        /**
-         * Tokens and steps, for the list's one-line summary.
-         */
-        tokens: number
-
-        frames: number
-    }
-
-    export interface StudioBoardVersionWire {
-        id: string
-        /**
-         * The board's version this was.
-         */
-        version: number
-
-        title: string
-        /**
-         * save | live | restore
-         */
-        source: string
-
-        /**
-         * Empty for the version kept from before history existed.
-         */
-        savedByName: string
-
-        savedAt: string
-        /**
-         * This is the board as it is now.
-         */
-        current: boolean
-
-        /**
-         * Tokens and steps, for the list's one-line summary.
-         */
-        tokens: number
-
-        frames: number
-    }
-
-    export interface StudioBoardViewWire {
-        id: string
-        title: string
-        sportKey: string
-        teamId: string | null
-        ownerUserId: string
-        content: BoardContentWire
-        sharedWithAthletes: boolean
-        drillId: string | null
-        version: number
-        updatedAt: string
-        archivedAt: string | null
-        team: TeamRefWire | null
-        canEdit: boolean
-        /**
-         * studio | video: a board opened from a match video moment is never shared with athletes.
-         */
-        origin: string
-
-        /**
-         * The session plan this drill's board belongs to (the session strip); null for a free board.
-         */
-        plan: BoardPlanContextWire | null
-    }
-
-    export interface StudioDrillViewWire {
-        id: string
-        sportKey: string
-        source: string
-        ownerUserId: string | null
-        boardId: string | null
-        version: number
-        updatedAt: string
-        archivedAt: string | null
-        canEdit: boolean
-        /**
-         * Who changed it last ("edited by"); null when unknown (saved before it was kept).
-         */
-        updatedByName: string | null
-
-        /**
-         * Live session plans that use it ("In 3 session plans").
-         */
-        usedInPlans: number
-
-        title: string
-        category: string
-        objective: string
-        durationMin: number
-        intensity: number
-        minPlayers: number
-        maxPlayers: number | null
-        equipment: string[]
-        coachingPoints: string[]
-        tags: string[]
-        ageGroups: string[]
-    }
-
-    /**
-     * An academy formation (row 2.67) — the shape `formation(id, custom)` merges in.
-     */
-    export interface StudioFormationWire {
-        id: string
-        sportKey: string
-        format: string
-        name: string
-        area: string
-        phase: string
-        slots: FormationSlotWire[]
-        version: number
-        ownerUserId: string
-        updatedAt: string
-        canEdit: boolean
-        /**
-         * Live lineups that use it ("Used in 6 lineups"); they keep their version.
-         */
-        usedInLineups: number
-    }
-
-    export interface StudioLineupSummaryWire {
-        id: string
-        title: string
-        sportKey: string
-        team: TeamRefWire
-        eventId: string | null
-        formationId: string | null
-        starters: number
-        bench: number
-        updatedAt: string
-    }
-
-    export interface StudioLineupViewWire {
-        id: string
-        title: string
-        sportKey: string
-        teamId: string
-        eventId: string | null
-        surfaceId: string | null
-        ownerUserId: string
-        sharedWithAthletes: boolean
-        version: number
-        updatedAt: string
-        archivedAt: string | null
-        team: TeamRefWire
-        canEdit: boolean
-        session: StudioSessionRefWire | null
-        /**
-         * The academy formation at the lineup's pinned version (null for a built-in or none).
-         */
-        formation?: StudioFormationWire | null
-
-        formationId: string | null
-        /**
-         * The academy formation's version this lineup was picked against (null for built-ins).
-         */
-        formationVersion?: number | null
-
-        slots: LineupSlotWire[]
-        bench: string[]
-        captainId: string | null
-        setPieces: SetPieceWire[]
-        notes: string | null
-    }
-
-    export interface StudioPlanCoachWire {
-        staffId: string
-        /**
-         * Their login, when they have one (only they can be sent the plan).
-         */
-        userId: string | null
-
-        name: string
-        /**
-         * "Head coach", "Assistant coach" … as the academy titles them.
-         */
-        title: string
-
-        /**
-         * head_coach | coach | assistant
-         */
-        role: string
-
-        /**
-         * The caller.
-         */
-        you: boolean
-    }
-
-    export interface StudioPlanGroupViewWire {
-        id: string
-        name: string
-        coach: {
-            staffId: string
-            name: string
-        } | null
-        /**
-         * The roster's short names ("Adam H."); a player who left the team is left out.
-         */
-        players: {
-            athleteId: string
-            label: string
-        }[]
-    }
-
-    export interface StudioPlanStaffWire {
-        planId: string
-        coaches: StudioPlanCoachWire[]
-        groups: StudioPlanGroupViewWire[]
-        /**
-         * The plan has a team and the caller can edit it: "Send to assistant coaches" shows.
-         */
-        canSend: boolean
-    }
-
-    export interface StudioPlanSummaryWire {
-        id: string
-        title: string
-        sportKey: string
-        team: TeamRefWire | null
-        eventId: string | null
-        blocks: number
-        minutes: number
-        updatedAt: string
-        /**
-         * The attached session's start; null when the plan is not attached (or its session is gone).
-         */
-        startsAt: string | null
-
-        /**
-         * Σ block minutes × intensity 1-5; null when the plan has no blocks.
-         */
-        load: number | null
-    }
-
-    export interface StudioPlanViewWire {
-        id: string
-        title: string
-        sportKey: string
-        teamId: string | null
-        eventId: string | null
-        ownerUserId: string
-        objectives: string
-        blocks: PlanBlockWire[]
-        /**
-         * Squad groups and their coaches (row 26); [] when the plan has none.
-         */
-        groups: PlanGroupWire[]
-
-        version: number
-        updatedAt: string
-        archivedAt: string | null
-        team: TeamRefWire | null
-        canEdit: boolean
-        session: StudioSessionRefWire | null
-        /**
-         * Who a save took out of the plan's groups (a player who left the squad, a coach no longer on
-         * the team), newest first; [] when no save has pruned anyone. The plan's readers only.
-         */
-        changeNotes: PlanChangeNoteWire[]
-    }
-
-    export interface StudioPlayerWire {
-        athleteId: string
-        name: string
-        label: string
-        number: number | null
-        position: string | null
-        rsvp: string | null
-        availability: string
-        availabilityNote: string | null
-        medicalStatus?: string | null
-        eligibility: string | null
-        /**
-         * The stylised avatar's render (row 12.25), a file id the client signs through `downloadUrl`.
-         * Set only while the athlete's photo consent stands and an avatar exists; null otherwise.
-         */
-        avatarFileId?: string | null
-    }
-
-    /**
-     * A Studio prop asset (row 12.25): a kit, ball, cones or trophy from an image→3D provider.
-     */
-    export interface StudioPropWire {
-        id: string
-        kind: string
-        name: string
-        /**
-         * The reference image of the object; the client signs it through `downloadUrl`.
-         */
-        imageFileId: string
-
-        /**
-         * The provider's model (GLB).
-         */
-        modelFileId: string
-
-        createdBy: string
-        createdAt: string
-        canEdit: boolean
-    }
-
-    export interface StudioSeasonBreakWire {
-        id: string
-        /**
-         * public_holiday, term_break … (Schedule's words).
-         */
-        kind: string
-
-        name: string
-        startsOn: string
-        endsOn: string
-        closed: boolean
-    }
-
-    export interface StudioSeasonDayWire {
-        date: string
-        weekday: number
-        sessions: StudioSeasonSessionWire[]
-        plans: StudioSeasonPlanRefWire[]
-    }
-
-    export interface StudioSeasonPhaseWire {
-        id: string
-        name: string
-        firstWeek: string
-        lastWeek: string
-    }
-
-    export interface StudioSeasonPlanRefWire {
-        id: string
-        title: string
-        startsAt: string
-        minutes: number
-        load: number
-        weekday: number
-    }
-
-    export interface StudioSeasonRefWire {
-        /**
-         * Schedule's season id, or `dates:<startsOn>`.
-         */
-        key: string
-
-        id: string | null
-        name: string
-        startsOn: string
-        endsOn: string
-    }
-
-    export interface StudioSeasonSessionWire {
-        id: string
-        title: string
-        /**
-         * Schedule's kind (training, match …).
-         */
-        kind: string
-
-        startsAt: string
-        endsAt: string
-        /**
-         * 0 = Monday … 6 = Sunday, academy-local.
-         */
-        weekday: number
-    }
-
-    export interface StudioSeasonWeekViewWire {
-        team: TeamRefWire
-        season: StudioSeasonRefWire
-        week: string
-        index: number
-        phase: StudioSeasonPhaseWire | null
-        theme: string
-        note: string
-        /**
-         * Monday to Sunday.
-         */
-        days: StudioSeasonDayWire[]
-
-        breaks: StudioSeasonBreakWire[]
-        minutes: number
-        load: number
-        previousWeek: string | null
-        nextWeek: string | null
-        version: number
-        canEdit: boolean
-    }
-
-    export interface StudioSeasonWeekWire {
-        /**
-         * Monday, YYYY-MM-DD.
-         */
-        week: string
-
-        index: number
-        phaseId: string | null
-        theme: string
-        note: string
-        sessions: StudioSeasonSessionWire[]
-        plans: StudioSeasonPlanRefWire[]
-        breaks: StudioSeasonBreakWire[]
-        minutes: number
-        load: number
-    }
-
-    export interface StudioSeasonWire {
-        team: TeamRefWire
-        /**
-         * Null when the academy's calendar has no season dates: the grid is not open yet.
-         */
-        season: StudioSeasonRefWire | null
-
-        timeZone: string
-        phases: StudioSeasonPhaseWire[]
-        weeks: StudioSeasonWeekWire[]
-        /**
-         * 0 before the first save.
-         */
-        version: number
-
-        updatedAt: string | null
-        canEdit: boolean
-        /**
-         * The team's plan for the season before this one ("Start from last season"), if any.
-         */
-        lastSeason: {
-            key: string
-            name: string
-            startsOn: string
-        } | null
-    }
-
-    export interface StudioSessionRefWire {
-        id: string
-        title: string
-        kind: string
-        startsAt: string
-        endsAt: string
-        minutes: number
-    }
-
-    export interface StudioSquadWire {
-        team: TeamRefWire
-        eventId: string | null
-        players: StudioPlayerWire[]
-    }
-
-    export interface StudioTeamWire {
-        canEdit: boolean
-        id: string
-        name: string
-        sportKey: string
-        ageGroup: string
-        level: string
-    }
-
-    export interface TagRequest {
-        idempotencyKey: string
-        teamId: string
-        /**
-         * The training session (`evt_…`) or fixture (`fxt_…`).
-         */
-        sessionId: string
-
-        athleteId: string
-        kind: string
-        from: {
-            x: number
-            y: number
-        }
-        target: string | null
-        result: "success" | "fail"
-        /**
-         * Milliseconds from the session start.
-         */
-        t: number
-
-        period: number | null
-    }
-
-    export interface TeamRefWire {
-        id: string
-        name: string
-        sportKey: string
-        ageGroup: string
-        level: string
-    }
-
-    export interface UpdateFormationRequest {
-        idempotencyKey: string
-        version: number
-        name: string
-        area: string
-        phase: string
-        slots: FormationSlotWire[]
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -2150,5 +1027,1129 @@ export namespace studio {
             const resp = await this.baseClient.callTypedAPI("PUT", `/studio/map-events/${encodeURIComponent(id)}/void`, JSON.stringify(body), {headers})
             return await resp.json() as MapEventWire
         }
+    }
+
+    export interface CreateFormationRequest {
+        idempotencyKey: string
+        sportKey: string
+        format: string
+        name: string
+        area: string
+        phase: string
+        slots: FormationSlotWire[]
+    }
+
+    export interface CreateStudioPropRequest {
+        idempotencyKey: string
+        kind: string
+        name: string
+        /**
+         * The reference image, uploaded by the caller to platform/files (`studio_prop_image`).
+         */
+        imageFileId: string
+    }
+
+    export interface EventMapWire {
+        sportKey: string
+        events: MapEventWire[]
+        zones: {
+            attempts: number
+            successes: number
+            pct: number | null
+            zone: string
+        }[]
+        trend: {
+            attempts: number
+            successes: number
+            pct: number | null
+            sessionId: string
+        }[]
+        /**
+         * Attempt counts, row-major, `heatCols` × `heatRows` (row 0 at the target end).
+         */
+        heat: number[]
+
+        heatCols: number
+        heatRows: number
+    }
+
+    export interface MapEventWire {
+        id: string
+        athleteId: string
+        sessionId: string
+        teamId: string
+        kind: string
+        from: {
+            x: number
+            y: number
+        }
+        target: string | null
+        result: string
+        t: number
+        period: number | null
+        voided: boolean
+    }
+
+    export interface PlanFromUnitRequest {
+        idempotencyKey: string
+        /**
+         * The team the plan is for (`studio.team.edit`); null = a personal plan.
+         */
+        teamId: string | null
+
+        /**
+         * Defaults to "<curriculum> · <unit>".
+         */
+        title?: string
+    }
+
+    export interface ProposeRequest {
+        idempotencyKey: string
+        /**
+         * The board as it is on screen (validated like a save).
+         */
+        content: BoardContentWire
+
+        /**
+         * What the coach asked for; ≤ 500 characters.
+         */
+        instruction: string
+
+        /**
+         * Language of the summary: en | ar | ru.
+         */
+        locale: string
+    }
+
+    export interface SaveBoardRequest {
+        idempotencyKey: string
+        id?: string
+        title: string
+        sportKey: string
+        teamId: string | null
+        content: BoardContentWire
+        sharedWithAthletes: boolean
+        drillId?: string | null
+        version?: number
+        /**
+         * Where a new board came from: "video" when opened from a match video moment (such a board is
+         * never shared with athletes). Ignored on an update: a board keeps its origin.
+         */
+        origin?: string
+
+        /**
+         * The operation batches committed since the last save (the editor's `summarizeBatches`):
+         * one `studio_board.batch_committed` audit event each. Ids and counts only.
+         */
+        batches?: BatchSummaryWire[]
+    }
+
+    export interface SaveCurriculumRequest {
+        idempotencyKey: string
+        id?: string
+        sportKey: string
+        title: string
+        /**
+         * "" = every level.
+         */
+        level: string
+
+        /**
+         * "" = every age group.
+         */
+        ageGroup: string
+
+        /**
+         * draft | published
+         */
+        status: string
+
+        summary: string
+        units: CurriculumUnitWire[]
+        /**
+         * The version the editor loaded (optimistic lock); required on update.
+         */
+        version?: number
+    }
+
+    export interface SaveDrillRequest {
+        idempotencyKey: string
+        id?: string
+        sportKey: string
+        /**
+         * own (default) | academy (studio.academy.edit).
+         */
+        source?: string
+
+        boardId?: string | null
+        version?: number
+        title: string
+        category: string
+        objective: string
+        durationMin: number
+        intensity: number
+        minPlayers: number
+        maxPlayers: number | null
+        equipment: string[]
+        coachingPoints: string[]
+        tags: string[]
+        ageGroups: string[]
+    }
+
+    export interface SaveLineupRequest {
+        idempotencyKey: string
+        id?: string
+        title: string
+        teamId: string
+        eventId: string | null
+        surfaceId: string | null
+        sharedWithAthletes: boolean
+        version?: number
+        formationId: string | null
+        /**
+         * The academy formation's version this lineup was picked against (null for built-ins).
+         */
+        formationVersion?: number | null
+
+        slots: LineupSlotWire[]
+        bench: string[]
+        captainId: string | null
+        setPieces: SetPieceWire[]
+        notes: string | null
+    }
+
+    export interface SavePlanRequest {
+        idempotencyKey: string
+        id?: string
+        title: string
+        sportKey: string
+        teamId: string | null
+        objectives: string
+        blocks: PlanBlockWire[]
+        /**
+         * Squad groups and their coaches (row 26), checked strictly against the team. Left out on an
+         * update, the plan keeps the groups it has (an editor that doesn't show groups never drops them)
+         * unless it moves to another team; kept groups lose a player who has left the roster and a coach
+         * who no longer coaches the team, so a save is never refused for a change made elsewhere.
+         */
+        groups?: PlanGroupWire[]
+
+        version?: number
+    }
+
+    export interface SessionDraftBlockWire {
+        id: string
+        phase: string
+        title: string
+        durationMin: number
+        intensity: number
+        notes: string | null
+        /**
+         * Null for a block with no board change (and always for set / sequence sports).
+         */
+        proposal: SessionDraftProposalWire | null
+    }
+
+    /**
+     * One drill's board proposal (source `ai`; Keep replays `ops` on the board as it is then).
+     */
+    export interface SessionDraftProposalWire {
+        id: string
+        name: string
+        source: string
+        ops: StudioAiOpWire[]
+        skipped: number
+        preview: BoardContentWire
+    }
+
+    export interface SessionDraftRequest {
+        idempotencyKey: string
+        teamId: string
+        /**
+         * The board on screen (field sports); omitted = an empty board of the sport's first surface.
+         */
+        content?: BoardContentWire | null
+
+        /**
+         * What the coach wants from the session; ≤ 500 characters, optional.
+         */
+        focus?: string | null
+
+        /**
+         * Session length in minutes (20–180, default 60).
+         */
+        minutes?: number | null
+
+        /**
+         * en | ar | ru.
+         */
+        locale: string
+    }
+
+    export interface SessionDraftWire {
+        /**
+         * The metered engine call (`aic_…`).
+         */
+        id: string
+
+        objectives: string
+        minutes: number
+        blocks: SessionDraftBlockWire[]
+        /**
+         * Athletes whose data could be included (AI consent given) / left out.
+         */
+        consented: number
+
+        withheld: number
+        aiGenerated: boolean
+        model: string
+    }
+
+    /**
+     * One proposed op (the domain's `StudioAiOp`, widened for the wire).
+     */
+    export interface StudioAiOpWire {
+        op: string
+        id?: string
+        x?: number
+        y?: number
+        label?: string | null
+        note?: string
+        kind?: string
+        type?: string
+        fromTokenId?: string
+        toTokenId?: string | null
+        formationId?: string
+        side?: string
+        /**
+         * add_token: the name later ops in this proposal use for the new token.
+         */
+        ref?: string
+
+        moves?: {
+            id: string
+            x: number
+            y: number
+        }[]
+        /**
+         * Why this change helps, in a few words (≤ 120 characters), shown beside it.
+         */
+        reason?: string
+    }
+
+    export interface StudioAiProposalWire {
+        /**
+         * The metered engine call (`aic_…`).
+         */
+        id: string
+
+        /**
+         * One sentence: what the proposal changes.
+         */
+        summary: string
+
+        /**
+         * The ops that apply to this board, in order — Apply replays them on the current board.
+         */
+        ops: StudioAiOpWire[]
+
+        /**
+         * Ops the model proposed that didn't fit the board (skipped, never guessed).
+         */
+        skipped: number
+
+        /**
+         * The board with the ops applied — what the preview shows.
+         */
+        preview: BoardContentWire
+
+        aiGenerated: boolean
+        model: string
+        /**
+         * The credits line (ADR 0038 §11), only while `ai.credits.tokenPriced` is on (null / false
+         * otherwise): this proposal's credits, what the coach has left this month, what that is "of",
+         * and whether they are at 80% of their own cap. From the ledger, never the model.
+         */
+        credits: number | null
+
+        remaining: number | null
+        allowance: number | null
+        nearCap: boolean
+    }
+
+    export interface StudioBoardVersionViewWire {
+        boardId: string
+        content: BoardContentWire
+        id: string
+        /**
+         * The board's version this was.
+         */
+        version: number
+
+        title: string
+        /**
+         * save | live | restore
+         */
+        source: string
+
+        /**
+         * Empty for the version kept from before history existed.
+         */
+        savedByName: string
+
+        savedAt: string
+        /**
+         * This is the board as it is now.
+         */
+        current: boolean
+
+        /**
+         * Tokens and steps, for the list's one-line summary.
+         */
+        tokens: number
+
+        frames: number
+    }
+
+    export interface StudioBoardVersionWire {
+        id: string
+        /**
+         * The board's version this was.
+         */
+        version: number
+
+        title: string
+        /**
+         * save | live | restore
+         */
+        source: string
+
+        /**
+         * Empty for the version kept from before history existed.
+         */
+        savedByName: string
+
+        savedAt: string
+        /**
+         * This is the board as it is now.
+         */
+        current: boolean
+
+        /**
+         * Tokens and steps, for the list's one-line summary.
+         */
+        tokens: number
+
+        frames: number
+    }
+
+    export interface StudioPlanCoachWire {
+        staffId: string
+        /**
+         * Their login, when they have one (only they can be sent the plan).
+         */
+        userId: string | null
+
+        name: string
+        /**
+         * "Head coach", "Assistant coach" … as the academy titles them.
+         */
+        title: string
+
+        /**
+         * head_coach | coach | assistant
+         */
+        role: string
+
+        /**
+         * The caller.
+         */
+        you: boolean
+    }
+
+    export interface StudioPlanGroupViewWire {
+        id: string
+        name: string
+        coach: {
+            staffId: string
+            name: string
+        } | null
+        /**
+         * The roster's short names ("Adam H."); a player who left the team is left out.
+         */
+        players: {
+            athleteId: string
+            label: string
+        }[]
+    }
+
+    export interface StudioPlanStaffWire {
+        planId: string
+        coaches: StudioPlanCoachWire[]
+        groups: StudioPlanGroupViewWire[]
+        /**
+         * The plan has a team and the caller can edit it: "Send to assistant coaches" shows.
+         */
+        canSend: boolean
+    }
+
+    export interface StudioSeasonBreakWire {
+        id: string
+        /**
+         * public_holiday, term_break … (Schedule's words).
+         */
+        kind: string
+
+        name: string
+        startsOn: string
+        endsOn: string
+        closed: boolean
+    }
+
+    export interface StudioSeasonDayWire {
+        date: string
+        weekday: number
+        sessions: StudioSeasonSessionWire[]
+        plans: StudioSeasonPlanRefWire[]
+    }
+
+    export interface StudioSeasonPhaseWire {
+        id: string
+        name: string
+        firstWeek: string
+        lastWeek: string
+    }
+
+    export interface StudioSeasonPlanRefWire {
+        id: string
+        title: string
+        startsAt: string
+        minutes: number
+        load: number
+        weekday: number
+    }
+
+    export interface StudioSeasonRefWire {
+        /**
+         * Schedule's season id, or `dates:<startsOn>`.
+         */
+        key: string
+
+        id: string | null
+        name: string
+        startsOn: string
+        endsOn: string
+    }
+
+    export interface StudioSeasonSessionWire {
+        id: string
+        title: string
+        /**
+         * Schedule's kind (training, match …).
+         */
+        kind: string
+
+        startsAt: string
+        endsAt: string
+        /**
+         * 0 = Monday … 6 = Sunday, academy-local.
+         */
+        weekday: number
+    }
+
+    export interface StudioSeasonWeekViewWire {
+        team: TeamRefWire
+        season: StudioSeasonRefWire
+        week: string
+        index: number
+        phase: StudioSeasonPhaseWire | null
+        theme: string
+        note: string
+        /**
+         * Monday to Sunday.
+         */
+        days: StudioSeasonDayWire[]
+
+        breaks: StudioSeasonBreakWire[]
+        minutes: number
+        load: number
+        previousWeek: string | null
+        nextWeek: string | null
+        version: number
+        canEdit: boolean
+    }
+
+    export interface StudioSeasonWeekWire {
+        /**
+         * Monday, YYYY-MM-DD.
+         */
+        week: string
+
+        index: number
+        phaseId: string | null
+        theme: string
+        note: string
+        sessions: StudioSeasonSessionWire[]
+        plans: StudioSeasonPlanRefWire[]
+        breaks: StudioSeasonBreakWire[]
+        minutes: number
+        load: number
+    }
+
+    export interface StudioSeasonWire {
+        team: TeamRefWire
+        /**
+         * Null when the academy's calendar has no season dates: the grid is not open yet.
+         */
+        season: StudioSeasonRefWire | null
+
+        timeZone: string
+        phases: StudioSeasonPhaseWire[]
+        weeks: StudioSeasonWeekWire[]
+        /**
+         * 0 before the first save.
+         */
+        version: number
+
+        updatedAt: string | null
+        canEdit: boolean
+        /**
+         * The team's plan for the season before this one ("Start from last season"), if any.
+         */
+        lastSeason: {
+            key: string
+            name: string
+            startsOn: string
+        } | null
+    }
+
+    export interface TagRequest {
+        idempotencyKey: string
+        teamId: string
+        /**
+         * The training session (`evt_…`) or fixture (`fxt_…`).
+         */
+        sessionId: string
+
+        athleteId: string
+        kind: string
+        from: {
+            x: number
+            y: number
+        }
+        target: string | null
+        result: "success" | "fail"
+        /**
+         * Milliseconds from the session start.
+         */
+        t: number
+
+        period: number | null
+    }
+
+    export interface UpdateFormationRequest {
+        idempotencyKey: string
+        version: number
+        name: string
+        area: string
+        phase: string
+        slots: FormationSlotWire[]
+    }
+
+    /**
+     * One committed operation batch, as the editor reports it (`summarizeBatch`).
+     */
+    export interface BatchSummaryWire {
+        id: string
+        name: string
+        source: string
+        actorId: string
+        opCount: number
+        byType: { [key: string]: number }
+        elementIds: string[]
+    }
+
+    export interface BoardContentWire {
+        schemaVersion: number
+        mode: string
+        surfaceId: string | null
+        formationId: string | null
+        formations?: JsonObject[]
+        layers: JsonObject[]
+        tokens: JsonObject[]
+        arrows: JsonObject[]
+        zones: JsonObject[]
+        equipment: JsonObject[]
+        notes: JsonObject[]
+        frames: JsonObject[]
+        swim: JsonObject | null
+        sequence: JsonObject | null
+        /**
+         * Steps' cues as captions on playback and in Present (absent = on).
+         */
+        showCues?: boolean
+    }
+
+    /**
+     * The plan a drill's board belongs to, and its blocks in order (`boardPlanContext`).
+     */
+    export interface BoardPlanContextWire {
+        planId: string
+        title: string
+        eventId: string | null
+        startsAt: string | null
+        minutes: number
+        blocks: {
+            id: string
+            phase: string
+            title: string
+            durationMin: number
+            onThisBoard: boolean
+        }[]
+    }
+
+    /**
+     * A drill a unit names, as the library has it now.
+     */
+    export interface CurriculumDrillInfoWire {
+        id: string
+        title: string
+        category: string
+        durationMin: number
+        intensity: number
+    }
+
+    export interface CurriculumDrillWire {
+        drillId: string
+        /**
+         * Overrides the drill's own duration in this unit.
+         */
+        durationMin: number | null
+
+        notes: string | null
+    }
+
+    export interface CurriculumSummaryWire {
+        id: string
+        sportKey: string
+        title: string
+        level: string
+        ageGroup: string
+        status: string
+        units: number
+        drillCount: number
+        minutes: number
+        updatedByName: string
+        updatedAt: string
+        version: number
+    }
+
+    export interface CurriculumUnitWire {
+        id: string
+        title: string
+        focus: string
+        drills: CurriculumDrillWire[]
+    }
+
+    export interface CurriculumViewWire {
+        content: {
+            summary: string
+            units: CurriculumUnitWire[]
+        }
+        /**
+         * Every library drill the units name (one missing here has left the library).
+         */
+        library: CurriculumDrillInfoWire[]
+
+        /**
+         * Per unit, in order: drills and minutes.
+         */
+        totals: {
+            unitId: string
+            drills: number
+            minutes: number
+        }[]
+
+        archivedAt: string | null
+        canEdit: boolean
+        id: string
+        sportKey: string
+        title: string
+        level: string
+        ageGroup: string
+        status: string
+        units: number
+        drillCount: number
+        minutes: number
+        updatedByName: string
+        updatedAt: string
+        version: number
+    }
+
+    export interface FormationSlotWire {
+        id: string
+        role: string
+        depth: number
+        lateral: number
+    }
+
+    /**
+     * eslint-disable-next-line @typescript-eslint/no-explicit-any
+     */
+    export type JsonObject = { [key: string]: any }
+
+    export interface LineupSlotWire {
+        slotId: string
+        role: string
+        athleteId: string | null
+    }
+
+    export interface MyRoleCardWire {
+        kind: string
+        athleteId: string
+        athleteName: string
+        id: string
+        title: string
+        sportKey: string
+        team: TeamRefWire | null
+        role: string | null
+        note: string | null
+        updatedAt: string
+    }
+
+    export interface MyRoleViewWire {
+        athleteId: string
+        kind: string
+        id: string
+        title: string
+        sportKey: string
+        team: TeamRefWire | null
+        content: BoardContentWire
+        role: {
+            token: JsonObject
+            arrows: JsonObject[]
+            movesInFrames: number
+        } | null
+        lane: string | null
+        updatedAt: string
+    }
+
+    export interface PlanBlockWire {
+        id: string
+        phase: string
+        title: string
+        drillId: string | null
+        durationMin: number
+        intensity: number
+        notes: string | null
+        /**
+         * The plan groups this block is for (row 26); absent or empty = the whole squad.
+         */
+        groupIds?: string[]
+    }
+
+    /**
+     * A line in a plan's change notes, with the ids of the people it names.
+     */
+    export interface PlanChangeNoteWire {
+        at: string
+        text: string
+        players: {
+            id: string
+            name: string
+        }[]
+        coaches: {
+            id: string
+            name: string
+        }[]
+    }
+
+    /**
+     * A squad group of a session plan (row 26): ids only — names are read per request.
+     */
+    export interface PlanGroupWire {
+        id: string
+        name: string
+        /**
+         * A staff id of the team's coaches, or null.
+         */
+        coachStaffId: string | null
+
+        athleteIds: string[]
+    }
+
+    export interface SessionStudioWire {
+        eventId: string
+        plan: StudioPlanSummaryWire | null
+        lineup: StudioLineupSummaryWire | null
+        attachable: {
+            plans: StudioPlanSummaryWire[]
+            lineups: StudioLineupSummaryWire[]
+        }
+        canEdit: boolean
+    }
+
+    export interface SetPieceWire {
+        kind: string
+        takerId: string | null
+        boardId: string | null
+        note: string | null
+    }
+
+    export interface StudioBoardSummaryWire {
+        id: string
+        title: string
+        sportKey: string
+        mode: string
+        surfaceId: string | null
+        team: TeamRefWire | null
+        tokens: number
+        frames: number
+        sharedWithAthletes: boolean
+        drillId: string | null
+        updatedAt: string
+    }
+
+    export interface StudioBoardViewWire {
+        id: string
+        title: string
+        sportKey: string
+        teamId: string | null
+        ownerUserId: string
+        content: BoardContentWire
+        sharedWithAthletes: boolean
+        drillId: string | null
+        version: number
+        updatedAt: string
+        archivedAt: string | null
+        team: TeamRefWire | null
+        canEdit: boolean
+        /**
+         * studio | video: a board opened from a match video moment is never shared with athletes.
+         */
+        origin: string
+
+        /**
+         * The session plan this drill's board belongs to (the session strip); null for a free board.
+         */
+        plan: BoardPlanContextWire | null
+    }
+
+    export interface StudioDrillViewWire {
+        id: string
+        sportKey: string
+        source: string
+        ownerUserId: string | null
+        boardId: string | null
+        version: number
+        updatedAt: string
+        archivedAt: string | null
+        canEdit: boolean
+        /**
+         * Who changed it last ("edited by"); null when unknown (saved before it was kept).
+         */
+        updatedByName: string | null
+
+        /**
+         * Live session plans that use it ("In 3 session plans").
+         */
+        usedInPlans: number
+
+        title: string
+        category: string
+        objective: string
+        durationMin: number
+        intensity: number
+        minPlayers: number
+        maxPlayers: number | null
+        equipment: string[]
+        coachingPoints: string[]
+        tags: string[]
+        ageGroups: string[]
+    }
+
+    /**
+     * An academy formation (row 2.67) — the shape `formation(id, custom)` merges in.
+     */
+    export interface StudioFormationWire {
+        id: string
+        sportKey: string
+        format: string
+        name: string
+        area: string
+        phase: string
+        slots: FormationSlotWire[]
+        version: number
+        ownerUserId: string
+        updatedAt: string
+        canEdit: boolean
+        /**
+         * Live lineups that use it ("Used in 6 lineups"); they keep their version.
+         */
+        usedInLineups: number
+    }
+
+    export interface StudioLineupSummaryWire {
+        id: string
+        title: string
+        sportKey: string
+        team: TeamRefWire
+        eventId: string | null
+        formationId: string | null
+        starters: number
+        bench: number
+        updatedAt: string
+    }
+
+    export interface StudioLineupViewWire {
+        id: string
+        title: string
+        sportKey: string
+        teamId: string
+        eventId: string | null
+        surfaceId: string | null
+        ownerUserId: string
+        sharedWithAthletes: boolean
+        version: number
+        updatedAt: string
+        archivedAt: string | null
+        team: TeamRefWire
+        canEdit: boolean
+        session: StudioSessionRefWire | null
+        /**
+         * The academy formation at the lineup's pinned version (null for a built-in or none).
+         */
+        formation?: StudioFormationWire | null
+
+        formationId: string | null
+        /**
+         * The academy formation's version this lineup was picked against (null for built-ins).
+         */
+        formationVersion?: number | null
+
+        slots: LineupSlotWire[]
+        bench: string[]
+        captainId: string | null
+        setPieces: SetPieceWire[]
+        notes: string | null
+    }
+
+    export interface StudioPlanSummaryWire {
+        id: string
+        title: string
+        sportKey: string
+        team: TeamRefWire | null
+        eventId: string | null
+        blocks: number
+        minutes: number
+        updatedAt: string
+        /**
+         * The attached session's start; null when the plan is not attached (or its session is gone).
+         */
+        startsAt: string | null
+
+        /**
+         * Σ block minutes × intensity 1-5; null when the plan has no blocks.
+         */
+        load: number | null
+    }
+
+    export interface StudioPlanViewWire {
+        id: string
+        title: string
+        sportKey: string
+        teamId: string | null
+        eventId: string | null
+        ownerUserId: string
+        objectives: string
+        blocks: PlanBlockWire[]
+        /**
+         * Squad groups and their coaches (row 26); [] when the plan has none.
+         */
+        groups: PlanGroupWire[]
+
+        version: number
+        updatedAt: string
+        archivedAt: string | null
+        team: TeamRefWire | null
+        canEdit: boolean
+        session: StudioSessionRefWire | null
+        /**
+         * Who a save took out of the plan's groups (a player who left the squad, a coach no longer on
+         * the team), newest first; [] when no save has pruned anyone. The plan's readers only.
+         */
+        changeNotes: PlanChangeNoteWire[]
+    }
+
+    export interface StudioPlayerWire {
+        athleteId: string
+        name: string
+        label: string
+        number: number | null
+        position: string | null
+        rsvp: string | null
+        availability: string
+        availabilityNote: string | null
+        medicalStatus?: string | null
+        eligibility: string | null
+        /**
+         * The stylised avatar's render (row 12.25), a file id the client signs through `downloadUrl`.
+         * Set only while the athlete's photo consent stands and an avatar exists; null otherwise.
+         */
+        avatarFileId?: string | null
+    }
+
+    /**
+     * A Studio prop asset (row 12.25): a kit, ball, cones or trophy from an image→3D provider.
+     */
+    export interface StudioPropWire {
+        id: string
+        kind: string
+        name: string
+        /**
+         * The reference image of the object; the client signs it through `downloadUrl`.
+         */
+        imageFileId: string
+
+        /**
+         * The provider's model (GLB).
+         */
+        modelFileId: string
+
+        createdBy: string
+        createdAt: string
+        canEdit: boolean
+    }
+
+    export interface StudioSessionRefWire {
+        id: string
+        title: string
+        kind: string
+        startsAt: string
+        endsAt: string
+        minutes: number
+    }
+
+    export interface StudioSquadWire {
+        team: TeamRefWire
+        eventId: string | null
+        players: StudioPlayerWire[]
+    }
+
+    export interface StudioTeamWire {
+        canEdit: boolean
+        id: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+    }
+
+    export interface TeamRefWire {
+        id: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
     }
 }

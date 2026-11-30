@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, StreamIn, BaseClient } from "./base";
-import type { lib } from "./lib";
+import type { service_kit } from "./service_kit";
 
 /**
  * messaging — threads between staff and families under the safeguarding rules (guardian copied
@@ -585,7 +585,7 @@ export namespace messaging {
         /**
          * The member's character avatar (preset ids); absent / null = their default.
          */
-        avatar?: lib.MemberAvatar | null
+        avatar?: service_kit.MemberAvatar | null
     }
 
     export interface MessageSearchResponse {

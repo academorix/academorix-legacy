@@ -256,7 +256,7 @@ export namespace scheduling {
          * 
          * Owner decision D5 (2026-11-14): a family may cancel its own booking while the academy is
          * read-only. The `family-release` tag lifts the read-only refusal for this endpoint only
-         * (`lib/read-only.ts`); here a manager's cancel is refused again while read-only, so the tag opens
+         * (`platform/service-kit/read-only.ts`); here a manager's cancel is refused again while read-only, so the tag opens
          * nothing but a family's own release. Commerce then only releases or credits: a late cancel while
          * the academy's billing is paused raises no new charge (a pay-as-you-go session is held for staff).
          */

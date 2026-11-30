@@ -14,83 +14,6 @@ import { makeRecord, BaseClient } from "./base";
  * Fans out from the owners' pub/sub events; payloads carry ids and non-personal facts only.
  */
 export namespace webhooks {
-    export interface CatalogResponse {
-        events: {
-            type: string
-            group: string
-            version: number
-        }[]
-    }
-
-    export interface CreateEndpointRequest {
-        idempotencyKey: string
-        url: string
-        events: string[]
-        description?: string | null
-    }
-
-    export type DeliveryStatus = "pending" | "retrying" | "succeeded" | "failed"
-
-    export interface EndpointWithSecret {
-        endpoint: WebhookEndpointWire
-        /**
-         * `whsec_…`, shown once. Null when an idempotent retry answered (rotate to get a new one).
-         */
-        secret: string | null
-    }
-
-    export interface ListDeliveriesRequest {
-        endpointId?: string
-        status?: string
-        cursor?: string
-        limit?: number
-    }
-
-    export interface UpdateEndpointRequest {
-        idempotencyKey: string
-        url?: string
-        events?: string[]
-        description?: string | null
-        enabled?: boolean
-    }
-
-    export interface WebhookDeliveryWire {
-        id: string
-        endpointId: string
-        /**
-         * The `webhook-id` the receiver dedupes on.
-         */
-        messageId: string
-
-        eventType: string
-        status: DeliveryStatus
-        attempts: number
-        lastAttemptAt: string | null
-        lastStatusCode: number | null
-        /**
-         * A short code (timeout, network, http_500, endpoint_disabled), never a response body.
-         */
-        lastError: string | null
-
-        durationMs: number | null
-        replayOf: string | null
-        /**
-         * The exact JSON body sent (ids and non-personal facts only).
-         */
-        payload: string
-
-        createdAt: string
-    }
-
-    export interface WebhookEndpointWire {
-        id: string
-        url: string
-        description: string | null
-        events: string[]
-        enabled: boolean
-        createdAt: string
-        updatedAt: string
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -222,5 +145,83 @@ export namespace webhooks {
             const resp = await this.baseClient.callTypedAPI("PATCH", `/webhooks/endpoints/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as WebhookEndpointWire
         }
+    }
+
+    export type DeliveryStatus = "pending" | "retrying" | "succeeded" | "failed"
+
+    export interface CatalogResponse {
+        events: {
+            type: string
+            group: string
+            version: number
+        }[]
+    }
+
+    export interface CreateEndpointRequest {
+        idempotencyKey: string
+        url: string
+        events: string[]
+        description?: string | null
+    }
+
+    export interface EndpointWithSecret {
+        endpoint: WebhookEndpointWire
+        /**
+         * `whsec_…`, shown once. Null when an idempotent retry answered (rotate to get a new one).
+         */
+        secret: string | null
+    }
+
+    export interface ListDeliveriesRequest {
+        endpointId?: string
+        status?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface UpdateEndpointRequest {
+        idempotencyKey: string
+        url?: string
+        events?: string[]
+        description?: string | null
+        enabled?: boolean
+    }
+
+    export interface WebhookDeliveryWire {
+        id: string
+        endpointId: string
+        /**
+         * The `webhook-id` the receiver dedupes on.
+         */
+        messageId: string
+
+        eventType: string
+        status: DeliveryStatus
+        attempts: number
+        lastAttemptAt: string | null
+        lastStatusCode: number | null
+        /**
+         * A short code (timeout, network, http_500, endpoint_disabled), never a response body.
+         */
+        lastError: string | null
+
+        durationMs: number | null
+        replayOf: string | null
+        /**
+         * The exact JSON body sent (ids and non-personal facts only).
+         */
+        payload: string
+
+        createdAt: string
+    }
+
+    export interface WebhookEndpointWire {
+        id: string
+        url: string
+        description: string | null
+        events: string[]
+        enabled: boolean
+        createdAt: string
+        updatedAt: string
     }
 }

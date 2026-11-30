@@ -10,9 +10,9 @@ import { makeRecord, mustBeSet, BaseClient, type CallParameters } from "./base";
 import type { people } from "./people";
 import type { billing } from "./billing";
 import type { contracts } from "./contracts";
-import type { lib } from "./lib";
 import type { platform } from "./platform";
 import type { seed } from "./seed";
+import type { service_kit } from "./service_kit";
 import type { site } from "./site";
 import type { sports } from "./sports";
 
@@ -574,14 +574,14 @@ export namespace tenancy {
         /**
          * The member's character avatar (preset ids); absent / null = their default.
          */
-        avatar?: lib.MemberAvatar | null
+        avatar?: service_kit.MemberAvatar | null
 
         /**
          * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
          * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
          */
         officialPhoto?: {
-            status: src.StaffPhotoStatus
+            status: people.StaffPhotoStatus
             hasApproved: boolean
         }
 
@@ -615,14 +615,14 @@ export namespace tenancy {
         /**
          * The member's character avatar (preset ids); absent / null = their default.
          */
-        avatar?: lib.MemberAvatar | null
+        avatar?: service_kit.MemberAvatar | null
 
         /**
          * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
          * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
          */
         officialPhoto?: {
-            status: src.StaffPhotoStatus
+            status: people.StaffPhotoStatus
             hasApproved: boolean
         }
 
@@ -875,7 +875,7 @@ export namespace tenancy {
         public async assignStaff(staffId: string, params: {
     idempotencyKey: string
     branchScopeId: string
-    role: src.StaffAssignmentRole
+    role: people.StaffAssignmentRole
     effectiveFrom: string
 }): Promise<StaffAssignmentsWire> {
             // Convert our params into the objects we need for the request
@@ -1069,7 +1069,7 @@ export namespace tenancy {
             return await resp.json() as ClosureWire
         }
 
-        public async cancelWorkflowRun(id: string, params: CancelWorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
+        public async cancelWorkflowRun(id: string, params: CancelWorkflowRunRequest): Promise<service_kit.WorkflowRunDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1081,7 +1081,7 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/workflow-runs/${encodeURIComponent(id)}/cancel`, undefined, {headers, query})
-            return await resp.json() as lib.WorkflowRunDetailWire
+            return await resp.json() as service_kit.WorkflowRunDetailWire
         }
 
         /**
@@ -1787,10 +1787,10 @@ export namespace tenancy {
          * `GET /organizations/:id/website-hub` — the organisation website panel: the hub's address and
          * switch, and every academy in the caller's reach with whether its website is published.
          */
-        public async orgSiteHub(id: string): Promise<src.OrgHubSettingsWire> {
+        public async orgSiteHub(id: string): Promise<site.OrgHubSettingsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/website-hub`)
-            return await resp.json() as src.OrgHubSettingsWire
+            return await resp.json() as site.OrgHubSettingsWire
         }
 
         /**
@@ -2039,7 +2039,7 @@ export namespace tenancy {
         public async requestStaffTransfer(staffId: string, params: {
     idempotencyKey: string
     toBranchScopeId: string
-    role: src.StaffAssignmentRole
+    role: people.StaffAssignmentRole
     effectiveOn: string
     reason: string
 }): Promise<StaffAssignmentsWire> {
@@ -2272,7 +2272,7 @@ export namespace tenancy {
      * The academies (`ten_…`) the hub lists, in the organisation's order.
      */
     academyIds: string[]
-}): Promise<src.OrgHubSettingsWire> {
+}): Promise<site.OrgHubSettingsWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2287,7 +2287,7 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(id)}/website-hub`, JSON.stringify(body), {headers})
-            return await resp.json() as src.OrgHubSettingsWire
+            return await resp.json() as site.OrgHubSettingsWire
         }
 
         /**
@@ -2296,7 +2296,7 @@ export namespace tenancy {
         public async saveOrganizationSignIn(id: string, params: {
     idempotencyKey: string
     revision: number
-    policy: src.SignInPolicy
+    policy: platform.SignInPolicy
     branding: SignInBranding
 }): Promise<OrganizationSignInWire> {
             // Convert our params into the objects we need for the request
@@ -2623,7 +2623,7 @@ export namespace tenancy {
         public async setSportAttributes(sportKey: string, params: {
     idempotencyKey: string
     activeAttributeKeys: string[]
-}): Promise<src.TenantSport> {
+}): Promise<sports.TenantSport> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2636,7 +2636,7 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/sports/${encodeURIComponent(sportKey)}/attributes`, JSON.stringify(body), {headers})
-            return await resp.json() as src.TenantSport
+            return await resp.json() as sports.TenantSport
         }
 
         /**
@@ -2645,7 +2645,7 @@ export namespace tenancy {
         public async setSportEnabled(sportKey: string, params: {
     idempotencyKey: string
     enabled: boolean
-}): Promise<src.TenantSport> {
+}): Promise<sports.TenantSport> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2658,7 +2658,7 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/sports/${encodeURIComponent(sportKey)}/enabled`, JSON.stringify(body), {headers})
-            return await resp.json() as src.TenantSport
+            return await resp.json() as sports.TenantSport
         }
 
         /**
@@ -2667,7 +2667,7 @@ export namespace tenancy {
         public async setSportTerminology(sportKey: string, params: {
     idempotencyKey: string
     terminology: { [key: string]: string }
-}): Promise<src.TenantSport> {
+}): Promise<sports.TenantSport> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2680,7 +2680,7 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/sports/${encodeURIComponent(sportKey)}/terminology`, JSON.stringify(body), {headers})
-            return await resp.json() as src.TenantSport
+            return await resp.json() as sports.TenantSport
         }
 
         /**
@@ -3384,7 +3384,7 @@ export namespace tenancy {
             return await resp.json() as RealmHostWire
         }
 
-        public async workflowRun(id: string, params: WorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
+        public async workflowRun(id: string, params: WorkflowRunRequest): Promise<service_kit.WorkflowRunDetailWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 system: params.system === undefined ? undefined : String(params.system),
@@ -3392,10 +3392,10 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/workflow-runs/${encodeURIComponent(id)}`, undefined, {query})
-            return await resp.json() as lib.WorkflowRunDetailWire
+            return await resp.json() as service_kit.WorkflowRunDetailWire
         }
 
-        public async workflowRuns(params: WorkflowRunsRequest): Promise<lib.WorkflowRunsWire> {
+        public async workflowRuns(params: WorkflowRunsRequest): Promise<service_kit.WorkflowRunsWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 system: params.system === undefined ? undefined : String(params.system),
@@ -3404,7 +3404,7 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/workflow-runs`, undefined, {query})
-            return await resp.json() as lib.WorkflowRunsWire
+            return await resp.json() as service_kit.WorkflowRunsWire
         }
 
         public async workspaceSlugAvailability(params: {
@@ -3435,7 +3435,7 @@ export namespace tenancy {
     }
 
     export interface AcademyAddOnWire {
-        id: src.AddOnId
+        id: billing.AddOnId
         active: boolean
         /**
          * Start of the running stretch (ISO); null when not running.
@@ -3597,7 +3597,7 @@ export namespace tenancy {
          */
         pricing: {
             billingCountry: string | null
-            priceBook: src.PriceBookId
+            priceBook: billing.PriceBookId
             version: number
             currency: string
         }
@@ -3611,7 +3611,7 @@ export namespace tenancy {
          */
         prices: {
             plan: string
-            interval: src.BillingInterval
+            interval: billing.BillingInterval
             amountMinor: number | null
             currency: string
             held: boolean
@@ -3723,7 +3723,7 @@ export namespace tenancy {
          */
         pricing: {
             billingCountry: string | null
-            priceBook: src.PriceBookId
+            priceBook: billing.PriceBookId
             version: number
             currency: string
         }
@@ -3737,7 +3737,7 @@ export namespace tenancy {
          */
         prices: {
             plan: string
-            interval: src.BillingInterval
+            interval: billing.BillingInterval
             amountMinor: number | null
             currency: string
             held: boolean
@@ -4409,7 +4409,7 @@ export namespace tenancy {
          */
         staffId: string | null
 
-        status: src.StaffPhotoStatus
+        status: people.StaffPhotoStatus
         /**
          * The approved photo (1024 px copy), while they hold a staff role here.
          */
@@ -4432,7 +4432,7 @@ export namespace tenancy {
             reason: string
             rejectedAt: string
         } | null
-        mode: src.StaffPhotoMode
+        mode: people.StaffPhotoMode
     }
 
     export interface OnboardingStructureResult {
@@ -4499,7 +4499,7 @@ export namespace tenancy {
 
     export interface OrganizationSignInWire {
         address: OrganizationAddressWire
-        policy: src.SignInPolicy
+        policy: platform.SignInPolicy
         branding: SignInBranding
         revision: number
         hosts: RealmHostWire[]
@@ -4567,7 +4567,7 @@ export namespace tenancy {
 
     export interface RealmHostWire {
         host: string
-        surface: src.RealmSurface
+        surface: platform.RealmSurface
         status: "pending" | "verified"
         txtName: string
         txtValue: string
@@ -4869,7 +4869,7 @@ export namespace tenancy {
     export interface SignInContextWire {
         outcome: "found" | "unknown_host"
         realm: {
-            kind: src.RealmKind
+            kind: platform.RealmKind
             /**
              * The realm's display name ("Elite Sports Group").
              */
@@ -4879,7 +4879,7 @@ export namespace tenancy {
             /**
              * For an authority host: which of its addresses this is.
              */
-            surface: src.RealmSurface | null
+            surface: platform.RealmSurface | null
         } | null
         brand: {
             accent: string | null
@@ -4908,14 +4908,6 @@ export namespace tenancy {
         } | null
         environment: string | null
         host: string | null
-        /**
-         * An organization's live academies (name, country, logo); empty otherwise.
-         */
-        academies: {
-            name: string
-            country: string | null
-            logoUrl: string | null
-        }[]
     }
 
     export interface SignupDataRegionsWire {
@@ -4979,7 +4971,7 @@ export namespace tenancy {
         staffId: string
         branchScopeId: string
         branchName: string
-        role: src.StaffAssignmentRole
+        role: people.StaffAssignmentRole
         effectiveFrom: string
         effectiveTo: string | null
         transferId: string | null
@@ -5028,7 +5020,7 @@ export namespace tenancy {
     }
 
     export interface StaffPhotoQueueWire {
-        mode: src.StaffPhotoMode
+        mode: people.StaffPhotoMode
         counts: {
             staff: number
             approved: number
@@ -5046,9 +5038,9 @@ export namespace tenancy {
         /**
          * Their drawn character (preset ids): the picture to show while there is no photo.
          */
-        avatar: lib.MemberAvatar | null
+        avatar: service_kit.MemberAvatar | null
 
-        status: src.StaffPhotoStatus
+        status: people.StaffPhotoStatus
         hasApproved: boolean
         submittedAt: string | null
         /**
@@ -5119,10 +5111,10 @@ export namespace tenancy {
         fromBranchName: string
         toBranchScopeId: string
         toBranchName: string
-        role: src.StaffAssignmentRole
+        role: people.StaffAssignmentRole
         effectiveOn: string
         reason: string
-        status: src.TransferStatus
+        status: people.TransferStatus
         requestedBy: string
         requestedAt: string
         decidedBy: string | null
@@ -5151,10 +5143,10 @@ export namespace tenancy {
         fromBranchName: string
         toBranchScopeId: string
         toBranchName: string
-        role: src.StaffAssignmentRole
+        role: people.StaffAssignmentRole
         effectiveOn: string
         reason: string
-        status: src.TransferStatus
+        status: people.TransferStatus
         requestedBy: string
         requestedAt: string
         decidedBy: string | null
@@ -5245,7 +5237,7 @@ export namespace tenancy {
 
     export interface SubscriptionWire {
         plan: string | null
-        interval: src.BillingInterval | null
+        interval: billing.BillingInterval | null
         /**
          * Stripe's status: trialing | active | past_due | unpaid | canceled | incomplete | …
          */
@@ -5466,21 +5458,21 @@ export namespace tenancy {
     }
 
     export interface AgreementAcceptanceWire {
-        kind: src.AgreementKind
+        kind: platform.AgreementKind
         version: string
-        locale: src.LegalLocale
+        locale: platform.LegalLocale
         documentSha256: string
         signerName: string
         signerRole: string
         /**
          * click_through | sign_up
          */
-        method: src.AcceptanceMethod
+        method: platform.AcceptanceMethod
 
         /**
          * console_role | signatory_letter
          */
-        authority: src.AcceptanceAuthority
+        authority: platform.AcceptanceAuthority
 
         /**
          * The version this acceptance replaced; null for a first acceptance.
@@ -5510,7 +5502,7 @@ export namespace tenancy {
      * One displayed document: the hash covers exactly the text the signer saw in this locale.
      */
     export interface AgreementDocumentWire {
-        locale: src.LegalLocale
+        locale: platform.LegalLocale
         sha256: string
         /**
          * The public page that shows the text.
@@ -5558,14 +5550,14 @@ export namespace tenancy {
          */
         id: string
 
-        kind: src.AgreementKind
+        kind: platform.AgreementKind
         /**
          * agreement | acknowledgement (the privacy notice is acknowledged, never consented to).
          */
-        nature: src.AcceptanceNature
+        nature: platform.AcceptanceNature
 
         version: string
-        locale: src.LegalLocale
+        locale: platform.LegalLocale
         /**
          * The SHA-256 of the exact text the member was shown.
          */
@@ -5594,12 +5586,12 @@ export namespace tenancy {
         /**
          * console_role | signatory_letter
          */
-        authority: src.AcceptanceAuthority
+        authority: platform.AcceptanceAuthority
 
         /**
          * click_through | sign_up
          */
-        method: src.AcceptanceMethod
+        method: platform.AcceptanceMethod
 
         /**
          * The version this acceptance replaced (a re-acceptance); null for a first acceptance.
@@ -5631,8 +5623,8 @@ export namespace tenancy {
     }
 
     export interface AgreementWire {
-        kind: src.AgreementKind
-        status: src.RequirementStatus
+        kind: platform.AgreementKind
+        status: platform.RequirementStatus
         /**
          * The version accepted now; null while it cannot be (the founding agreement before it is published).
          */
@@ -5780,14 +5772,14 @@ export namespace tenancy {
     }
 
     export interface RequirementItemWire {
-        key: src.RequirementKey
-        source: src.RequirementSource
+        key: platform.RequirementKey
+        source: platform.RequirementSource
         /**
          * Counts toward the go-live gate.
          */
         gates: boolean
 
-        status: src.RequirementStatus
+        status: platform.RequirementStatus
         /**
          * The reviewer's reason on an asked-again or rejected item, as written; null otherwise.
          */
@@ -5823,7 +5815,7 @@ export namespace tenancy {
     }
 
     export interface RequirementsWire {
-        kind: src.RequirementsKind
+        kind: platform.RequirementsKind
         /**
          * "Verified academy": every verification item its kind needs is approved.
          */
@@ -5835,7 +5827,7 @@ export namespace tenancy {
          */
         foundingOffer: boolean
 
-        gate: src.GoLiveGate
+        gate: platform.GoLiveGate
         items: RequirementItemWire[]
         agreements: AgreementWire[]
         coaches: CoachVerificationWire[]
@@ -5927,7 +5919,7 @@ export namespace tenancy {
     /**
      * `review` = the App Store review academy only (tenancy/review-run.ts), the one production run.
      * `top-up` = fills only the services added after the world was loaded, for the academies that exist
-     * (tenancy/demo-topup.ts, lib/seed/top-up.ts): never a wipe, never production.
+     * (tenancy/demo-topup.ts, platform/service-kit/seed/top-up.ts): never a wipe, never production.
      */
     export type DemoRunMode = "seed" | "reset" | "review" | "top-up"
 
@@ -6195,7 +6187,7 @@ export namespace tenancy {
         world: DemoWorldResult | null
 
         /**
-         * Each academy's website step (lib/seed/site-seed.ts).
+         * Each academy's website step (platform/service-kit/seed/site-seed.ts).
          */
         websites: seed.WebsiteSeedResult[]
 

@@ -15,6 +15,16 @@ import { makeRecord, BaseClient, type CallParameters } from "./base";
  * trials, registrations, waitlists, offers with expiry, swept on a schedule).
  */
 export namespace people {
+    export type StaffAssignmentRole = "head_coach" | "coach" | "assistant_coach" | "front_desk" | "admin"
+
+    /**
+     * What the academy does about staff without an approved photo (`staff.officialPhoto.missing`).
+     */
+    export type StaffPhotoMode = "warn" | "block"
+
+    export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
+
+    export type TransferStatus = "requested" | "approved" | "rejected" | "completed" | "cancelled"
 
     export class ServiceClient {
         private baseClient: BaseClient

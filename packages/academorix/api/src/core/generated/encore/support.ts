@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { src } from "./site";
+import type { platform } from "./platform";
 
 /**
  * support — consented, audited support access (spec 046): Support Grants (account / academy,
@@ -21,1965 +21,6 @@ import type { src } from "./site";
  * API key (even a write key) can never grant, revoke or open tickets.
  */
 export namespace support {
-    export interface AcademyAiHealthWire {
-        summary: string
-        /**
-         * The counts the summary was written from (integer minor units for money).
-         */
-        counts: {
-            activeAthletes: number
-            overdueInvoices: number
-            overdueMinor: number
-            collected30dMinor: number
-            currency: string
-            refreshedAt: string | null
-        }
-
-        model: string
-        aiGenerated: boolean
-    }
-
-    export interface AcademyInviteWire {
-        id: string
-        email: string | null
-        note: string
-        /**
-         * The founding offer the invite carries (backlog L13), or null.
-         */
-        offer: string | null
-
-        createdBy: string
-        createdAt: string
-        expiresAt: string
-        status: "open" | "redeemed" | "revoked" | "expired"
-    }
-
-    export interface ActingForWire {
-        operatorUserId: string
-        operatorName: string
-        grantId: string
-        grantScope: string
-        sessionId: string
-        special: boolean
-        expiresAt: string
-        /**
-         * The Impersonated Member's display name for the banner.
-         */
-        memberName: string
-    }
-
-    export interface AiProviderSwitchWrite {
-        /**
-         * The `version` the change was made from; a newer stored switch answers `aborted`.
-         */
-        version: string
-
-        reason: string
-        idempotencyKey: string
-        /**
-         * `ai.provider.bedrock` is on (an override of true; anything else is off).
-         */
-        bedrock: boolean
-
-        /**
-         * `ai.provider.default`, or null to follow the environment's default.
-         */
-        platformDefault: AiProviderId | null
-
-        /**
-         * `ai.provider.byCapability`: capability → provider (empty = none).
-         */
-        byCapability: { [key: string]: AiProviderId }
-
-        /**
-         * `ai.bedrock.region`, or null for the default Region.
-         */
-        bedrockRegion: string | null
-    }
-
-    export interface AnnouncementWire {
-        state: "operational" | "maintenance"
-        /**
-         * The banner text every academy sees (operational), or the maintenance screen's message.
-         */
-        message: string | null
-
-        until: string | null
-    }
-
-    export interface ApiKeyRequestEntryWire {
-        /**
-         * evt_…
-         */
-        id: string
-
-        at: string
-        method: string
-        route: string
-        status: number
-        latencyMs: number
-    }
-
-    export interface ApiKeyRequestMeterWire {
-        last24h: number
-        last30d: number
-        /**
-         * Answered 4xx or 5xx in the last 30 days.
-         */
-        failed30d: number
-    }
-
-    export interface ApiKeyRequestsWire {
-        entries: ApiKeyRequestEntryWire[]
-        nextCursor: string | null
-        meter: ApiKeyRequestMeterWire
-    }
-
-    export interface ApproveWrite {
-        /**
-         * The draft version the operator was looking at.
-         */
-        version: number
-
-        /**
-         * The text's etag the operator was looking at: an edit since is refused.
-         */
-        etag: string
-
-        counselName: string
-        counselReference: string
-        idempotencyKey: string
-    }
-
-    /**
-     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
-     */
-    export type AssistActionKind = "note" | "trial" | "plan" | "suspend" | "reinstate" | "live"
-
-    /**
-     * * Resolve a billing-country review (row 20.17): clear the flag, re-quote back to the billing
-     * * country's own price book, or correct the pinned billing country. A reason is required and the
-     * * action is audited in the academy's log.
-     */
-    export interface BillingReviewRequest {
-        idempotencyKey: string
-        action: "clear" | "requote" | "set_country"
-        country?: string
-        reason: string
-    }
-
-    export interface ChangeHistoryRequest {
-        /**
-         * flags | settings | platform | trail
-         */
-        source: string
-
-        /**
-         * A key (`ai.engine`, `support.mailbox`, `release.ios`), or a prefix ending in `*`.
-         */
-        key?: string
-
-        /**
-         * `ten_…`: changes made for this academy.
-         */
-        tenantId?: string
-
-        /**
-         * `usr_…`: changes made by this operator.
-         */
-        actorId?: string
-
-        limit?: number
-    }
-
-    export interface ChannelWrite {
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface ChannelWrite {
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface ClearRequest {
-        idempotencyKey: string
-        /**
-         * The academy (`ten_…`); absent = the messages that belong to no academy.
-         */
-        academy?: string
-    }
-
-    export interface CreateGrantRequest {
-        idempotencyKey: string
-        scope: GrantScope
-        /**
-         * 1, 4, 24, 72 or 168 (7 days, the most); the apps start at 24 (owner decision P-11).
-         */
-        hours: number
-
-        /**
-         * Why support needs access (10–500 characters).
-         */
-        reason: string
-
-        /**
-         * Special Allowance: opens medical, safeguarding and clinical messages. Default off.
-         */
-        special?: boolean
-
-        /**
-         * Academy scope: the member support acts as (default: the owner).
-         */
-        impersonatedUserId?: string
-    }
-
-    export interface CreateTicketRequest {
-        idempotencyKey: string
-        surface: string
-        route: string
-        category: string
-        message: string
-        appVersion: string
-        locale: string
-        /**
-         * A platform/files id (`fil_…`) the member attached; omitted = no screenshot.
-         */
-        screenshotRef?: string | null
-    }
-
-    export interface DiscardWrite {
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface DraftWrite {
-        body: string
-        /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
-         */
-        changeNote: string
-
-        idempotencyKey: string
-    }
-
-    export interface DraftWrite {
-        subject?: string | null
-        body: string
-        /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
-         */
-        changeNote: string
-
-        idempotencyKey: string
-    }
-
-    /**
-     * * Operator override of the automatic suspension stages (row 2.71, D-10): hold an unpaid academy
-     * * open until a date (lifts read-only / suspended now), or end the hold (`until: null`; the next
-     * * hourly sweep re-applies the stage). Same gate and audit as suspend / reinstate.
-     */
-    export interface DunningHoldRequest {
-        /**
-         * ISO time the hold ends; null ends it now.
-         */
-        until: string | null
-
-        idempotencyKey: string
-        /**
-         * Why — kept in the academy's audit log.
-         */
-        reason: string
-    }
-
-    export interface EnterRequest {
-        idempotencyKey: string
-    }
-
-    export interface EnteredSessionWire {
-        sessionId: string
-        /**
-         * A bearer session token for the Impersonated Member, carrying the impersonation marker. It is
-         * a credential: never logged; the operator console keeps it in memory / sessionStorage only.
-         */
-        token: string
-
-        expiresAt: string
-        grantId: string
-        memberName: string
-    }
-
-    export interface FileRequestAskWire {
-        message: SupportTicketMessageWire
-        request: SupportFileRequestWire
-    }
-
-    export interface FlagWrite {
-        key: string
-        /**
-         * The value, or null to remove the override.
-         */
-        value: boolean | number | string | null
-
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface FlagWritten {
-        key: string
-        value: boolean | number | string | null
-    }
-
-    /**
-     * The Founding Academies offer as the operator sees it (ACA-2135): places and the terms in force.
-     */
-    export interface FoundingPlacesWire {
-        key: string
-        /**
-         * Places used: academies holding the offer plus open invites carrying it.
-         */
-        used: number
-
-        /**
-         * Places in total (`foundingOffer.places`).
-         */
-        total: number
-
-        /**
-         * True when no place remains: a grant or an offer invite is refused.
-         */
-        full: boolean
-
-        /**
-         * The plan the offer covers, its free months, the price during it (minor units) and the notice.
-         */
-        plan: string
-
-        freeMonths: number
-        monthlyPriceMinor: number
-        noticeDays: number
-    }
-
-    export type GrantScope = "account" | "academy"
-
-    export interface HealthSampleWire {
-        sampledAt: string
-        /**
-         * The platform state word (`operational` | `maintenance`); null when config couldn't answer.
-         */
-        platform: string | null
-
-        /**
-         * Failed deliveries over the 24 h before the sample, all channels; null = unknown.
-         */
-        failedDeliveries: number | null
-
-        overdueQueued: number | null
-        failedJobs: number | null
-        openTickets: number | null
-    }
-
-    export interface HelpArticleWire {
-        id: string
-        title: string
-        /**
-         * One line shown under the title (the topic's Studio summary); null for built-in entries.
-         */
-        summary: string | null
-
-        url: string
-    }
-
-    export interface HelpWire {
-        route: string
-        articles: HelpArticleWire[]
-        /**
-         * The Help Centre; "" while `support.helpCentre.url` is unset (ACA-2124): show no link.
-         */
-        helpCentreUrl: string
-
-        /**
-         * Help Centre search, shown when `articles` is empty (criterion 6.6); "" = none, as above.
-         */
-        searchUrl: string
-    }
-
-    /**
-     * The Intercom Attributes allow-list (criterion 6.9).
-     */
-    export interface IntercomAttributes {
-        "user_id": string
-        role: string
-        "academy_id": string
-        "academy_name": string
-        plan: string | null
-        locale: string
-    }
-
-    export interface IntercomIdentityWire {
-        /**
-         * False = do not load the Messenger (flag off, not staff, inside a session, not configured).
-         */
-        enabled: boolean
-
-        reason: string | null
-        appId: string | null
-        /**
-         * JWT signed with IntercomIdentitySecret (Messenger identity verification secret), expires in 1h; null when disabled.
-         */
-        intercomUserJwt: string | null
-
-        /**
-         * Exactly the Intercom Attributes allow-list; null when disabled.
-         */
-        attributes: IntercomAttributes | null
-
-        /**
-         * Workspace region for the privacy notice (criterion 6.11).
-         */
-        region: "us" | "eu" | "au"
-    }
-
-    export interface IssueInviteRequest {
-        /**
-         * Required: the code is bound to this address, and the founder's account is created from it.
-         */
-        email: string
-
-        note?: string
-        /**
-         * Days until it expires (default 14, at most 90).
-         */
-        ttlDays?: number
-
-        /**
-         * The language of the founder's email: `en` (default), `ar` or `ru`.
-         */
-        language?: string
-
-        /**
-         * The founding offer key (L13, `@academorix/domain` FOUNDING_OFFER_KEY); tenancy checks it.
-         */
-        offer?: string | null
-    }
-
-    export interface ListRequest {
-        /**
-         * The academy (`ten_…`); absent = the messages that belong to no academy.
-         */
-        academy?: string
-
-        /**
-         * sms | whatsapp | email | push
-         */
-        channel?: string
-
-        /**
-         * Exact recipient: an E.164 number, an address (any case) or a user id for push.
-         */
-        recipient?: string
-
-        /**
-         * Newest first, 1–200 (default 50).
-         */
-        limit?: number
-    }
-
-    /**
-     * The screen's view of the switch.
-     */
-    export interface OperatorAiProviderSwitchWire {
-        /**
-         * The stored switch (the global overrides; null = no override) and its opaque version.
-         */
-        current: OpsProviderSwitch
-
-        version: string
-        /**
-         * The notice, the allow-list and the defaults the switch is checked against.
-         */
-        rules: ProviderSwitchRules
-
-        /**
-         * What runs right now, as the engine reads it.
-         */
-        effective: ProviderSwitchEffective
-
-        /**
-         * This operator holds `platform_config` (the server checks again on every write).
-         */
-        canEdit: boolean
-    }
-
-    /**
-     * A background job (import, export…) running or finished in the last 24 h. No label.
-     */
-    export interface OperatorBackgroundJobWire {
-        id: string
-        tenantId: string
-        tenantName: string | null
-        kind: string
-        status: string
-        done: number
-        total: number | null
-        step: string | null
-        error: string | null
-        startedAt: string
-        updatedAt: string
-    }
-
-    /**
-     * One currency of an academy's Stripe balance, as Stripe reports it now.
-     */
-    export interface OperatorBalanceLineWire {
-        currency: string
-        /**
-         * Ready to pay out.
-         */
-        availableMinor: number
-
-        /**
-         * Charged, not yet settled.
-         */
-        pendingMinor: number
-    }
-
-    /**
-     * Which record a Change history line comes from.
-     */
-    export type OperatorChangeSource = "flags" | "settings" | "platform" | "trail"
-
-    /**
-     * One Change history line: a flag override change (config `override_history`), a platform-scope
-     * setting change (settings `global_history`), a release-policy or platform-status change (config
-     * `platform_change_history`), or an operator-trail line (operator actions and roster changes).
-     * Values are JSON text, masked by the owning service where the key is sensitive.
-     */
-    export interface OperatorChangeWire {
-        id: string
-        source: OperatorChangeSource
-        /**
-         * The trail's action (`plan.changed`, `roster.changed` …); null for the other sources.
-         */
-        action: string | null
-
-        /**
-         * The flag / setting key, `release.<platform>`, `platform.status`; null when the line has none.
-         */
-        key: string | null
-
-        /**
-         * A flag change's layer (global | tenant | user); null otherwise.
-         */
-        layer: string | null
-
-        tenantId: string | null
-        tenantName: string | null
-        /**
-         * The account a user-layer flag change was for (`usr_…`); null otherwise.
-         */
-        subjectUserId: string | null
-
-        actorId: string | null
-        actorName: string
-        before: string | null
-        after: string | null
-        /**
-         * The typed reason (or the trail line's text). Operator free text — never member data.
-         */
-        reason: string
-
-        at: string
-    }
-
-    export interface OperatorCopyChannelWire {
-        channel: string
-        hasSubject: boolean
-        editable: boolean
-        fixedReason: "email_fixed" | "text_fixed" | null
-        draft: OperatorCopyVersionWire | null
-        published: OperatorCopyVersionWire | null
-        history: OperatorCopyVersionWire[]
-    }
-
-    export interface OperatorCopyDetailWire {
-        key: string
-        locale: string
-        name: string
-        description: string
-        variables: {
-            name: string
-            sample: string
-        }[]
-        channels: OperatorCopyChannelWire[]
-        /**
-         * The caller may write (roster `platform_config`); the server re-checks.
-         */
-        canEdit: boolean
-    }
-
-    export interface OperatorCopyOverviewWire {
-        templates: {
-            key: string
-            category: string
-            name: string
-            description: string
-            channels: string[]
-            served: number
-            drafts: number
-        }[]
-        canEdit: boolean
-    }
-
-    export interface OperatorCopyVersionWire {
-        version: number
-        status: "draft" | "published" | "withdrawn"
-        subject: string | null
-        body: string
-        changeNote: string
-        editedBy: string
-        editedByName: string
-        editedAt: string
-        publishedBy: string | null
-        publishedByName: string
-        publishedAt: string | null
-        preview: {
-            subject: string | null
-            body: string
-        }
-    }
-
-    /**
-     * One Encore CronJob (ACA-505 Technical ops): schedule is `every 5m` or a UTC cron expression.
-     */
-    export interface OperatorCronWire {
-        name: string
-        title: string
-        schedule: string
-        service: string
-    }
-
-    /**
-     * A dead-lettered delivery: retries exhausted. No recipient, title or body.
-     */
-    export interface OperatorDeadLetterWire {
-        id: string
-        tenantId: string
-        tenantName: string | null
-        channel: string
-        kind: string
-        category: string
-        attempts: number
-        error: string | null
-        failedAt: string
-    }
-
-    /**
-     * The data processing agreement an academy accepted, as Ops shows it (read-only; tenancy migration 65).
-     * `version` is "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded
-     * (`preRecord`; then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member's
-     * name, the same detail the page already shows for owners; null when the account no longer exists.
-     */
-    export interface OperatorDpaAcceptanceWire {
-        version: string
-        preRecord: boolean
-        acceptedAt: string | null
-        acceptedByName: string | null
-    }
-
-    export interface OperatorErasureCancelRequest {
-        idempotencyKey: string
-        reason: string
-    }
-
-    export interface OperatorErasureCancelWire {
-        changed: boolean
-        status: string
-        source: string | null
-        closingAt: string | null
-        eraseAfter: string | null
-        erasedAt: string | null
-        reported: string[]
-        waiting: string[]
-    }
-
-    export interface OperatorErasureStartWire {
-        /**
-         * Clause 9.3: the day erasure must be complete by (90 days after `endedAt`); null without it.
-         */
-        deadline: string | null
-
-        changed: boolean
-        status: string
-        source: string | null
-        closingAt: string | null
-        eraseAfter: string | null
-        erasedAt: string | null
-        reported: string[]
-        waiting: string[]
-    }
-
-    export interface OperatorErasureStatusWire {
-        status: string
-        source: string | null
-        closingAt: string | null
-        eraseAfter: string | null
-        erasedAt: string | null
-        reported: string[]
-        waiting: string[]
-    }
-
-    export interface OperatorFeeTotalWire {
-        currency: string
-        charges: number
-        chargedMinor: number
-        feeMinor: number
-    }
-
-    /**
-     * One flag of the catalogue with the global override (ops console, Feature flags).
-     */
-    export interface OperatorFlagWire {
-        key: string
-        kind: string
-        type: string
-        label: string
-        /**
-         * The catalogue default in this environment.
-         */
-        default: boolean | number | string
-
-        /**
-         * The global override, or null.
-         */
-        override: boolean | number | string | null
-
-        tenantOverridable: boolean
-        /**
-         * Plans that include it; null = every plan.
-         */
-        plans: string[] | null
-    }
-
-    /**
-     * An academy's founding offer as the operator sees it (L13 review, finding 5; ACA-2135). `monthly`
-     * is the price during the offer in integer minor units (0 while it is free). `notApplicable`
-     * `lock_ended`: the free months are over (`no_price_for_market` is kept for older answers).
-     */
-    export interface OperatorFoundingOfferWire {
-        key: string
-        applies: boolean
-        notApplicable: "no_price_for_market" | "lock_ended" | null
-        /**
-         * ISO time the free months end; null without a grant time.
-         */
-        lockedUntil: string | null
-
-        monthly: {
-            amountMinor: number
-            currency: string
-        } | null
-        /**
-         * ISO time the first charge at list price falls; null without a grant time.
-         */
-        firstChargeAt: string | null
-
-        /**
-         * Checkout finished once: the offer can no longer be set or cleared from the ops console.
-         */
-        firstCheckoutDone: boolean
-    }
-
-    export interface OperatorGrantWire {
-        id: string
-        scope: "account" | "academy"
-        tenantId: string | null
-        tenantName: string | null
-        grantorName: string
-        impersonatedName: string
-        reason: string
-        special: boolean
-        expiresAt: string
-    }
-
-    /**
-     * One month of the growth series (UTC month, `YYYY-MM`). Counts only: no academy, no person.
-     */
-    export interface OperatorGrowthMonthWire {
-        month: string
-        /**
-         * Customer academies created in the month.
-         */
-        signups: number
-
-        /**
-         * Customer academies created up to the end of the month (running total).
-         */
-        academies: number
-
-        /**
-         * Academies now billed whose billing record was opened in the month.
-         */
-        billingStarted: number
-
-        /**
-         * Running total of `billingStarted` (academies now billed, by when billing began).
-         */
-        billedTotal: number
-    }
-
-    export interface OperatorGrowthWire {
-        /**
-         * Oldest first, ending with the current month.
-         */
-        months: OperatorGrowthMonthWire[]
-
-        /**
-         * Customer academies created before the first month shown.
-         */
-        earlierSignups: number
-    }
-
-    export interface OperatorHealthWire {
-        environment: string
-        /**
-         * Encore deploy id and the git revision built.
-         */
-        deployId: string
-
-        revision: string
-        checkedAt: string
-        deliveries: {
-            failed24h: {
-                channel: string
-                count: number
-            }[]
-            overdueQueued: number
-            failedJobs24h: {
-                kind: string
-                count: number
-            }[]
-        } | null
-        platform: {
-            state: string
-            message: string | null
-            until: string | null
-        } | null
-        openTickets: number | null
-        /**
-         * The latest App Store review academy run (POST /ops/seed-demo, mode review); null = none.
-         */
-        reviewSeed: {
-            runId: string
-            status: string
-            requestedAt: string
-            finishedAt: string | null
-            currentStep: string | null
-            stepsDone: number
-            stepsTotal: number | null
-            error: string | null
-            steps: {
-                name: string
-                ok: boolean
-                detail: string
-            }[]
-        } | null
-
-        /**
-         * ACA-721: the SMS Verify code length identity last read (start-up + hourly), what the phone
-         * sign-in expects (six) and what the code fields are told; null when identity did not answer.
-         */
-        smsCode: {
-            codeLength: number | null
-            expected: number
-            matches: boolean | null
-            announced: number
-            checkedAt: string | null
-        } | null
-    }
-
-    export interface OperatorJobsWire {
-        /**
-         * null when notifications could not be read (the crons still show).
-         */
-        deadLetters: OperatorDeadLetterWire[] | null
-
-        jobs: OperatorBackgroundJobWire[] | null
-        crons: OperatorCronWire[]
-        /**
-         * Roster `support`: may retry a dead letter.
-         */
-        canRetry: boolean
-    }
-
-    /**
-     * An academy that signed up and has not become a paying customer (the ops console's Leads).
-     */
-    export interface OperatorLeadWire {
-        tenantId: string
-        name: string
-        slug: string
-        country: string | null
-        createdAt: string
-        /**
-         * setup (sign-up not finished) · exploring (trial, no athletes) · activated (trial with athletes) · lapsed (trial ended).
-         */
-        stage: "setup" | "exploring" | "activated" | "lapsed"
-
-        planStatus: string | null
-        trialEndsAt: string | null
-        athletes: number | null
-        staffLogins: number | null
-    }
-
-    /**
-     * One live line (ACA-2433), as the provider says it: the App Store's version on sale or in review,
-     * a Play track release, a Worker's active deployment, or an EAS channel's newest update.
-     */
-    export interface OperatorLiveReleaseEntryWire {
-        kind: "store_live" | "store_review" | "play_track" | "web_worker" | "eas_channel"
-        /**
-         * The Play track, the Worker ("console" / "landing") or the EAS channel; null for the App Store.
-         */
-        name: string | null
-
-        /**
-         * Marketing version / version name / Worker tag / EAS runtime version.
-         */
-        version: string | null
-
-        /**
-         * Build number / version codes / Worker version id / EAS update group (short).
-         */
-        build: string | null
-
-        /**
-         * The provider's own state word (WAITING_FOR_REVIEW, completed, deployment, the EAS branch).
-         */
-        status: string | null
-
-        /**
-         * Provider free text cut to one line (a release message), or a Play staged-rollout share.
-         */
-        detail: string | null
-
-        platforms: string[]
-        /**
-         * When it was created or deployed (ISO), when the provider says.
-         */
-        at: string | null
-    }
-
-    /**
-     * Where a "Live now" block on Ops → Releases reads from (ACA-2433).
-     */
-    export type OperatorLiveReleaseSource = "app_store" | "play" | "web" | "eas"
-
-    /**
-     * One source of the "Live now" blocks (ACA-2433); credentials stay on the server.
-     */
-    export interface OperatorLiveReleaseSourceWire {
-        source: OperatorLiveReleaseSource
-        platform: "ios" | "android" | "web" | null
-        /**
-         * `not_connected`: its credential isn't set; `unavailable`: the provider didn't answer.
-         */
-        state: "ok" | "not_connected" | "unavailable"
-
-        /**
-         * The dotted version on sale (iOS, Android production) for "Set minimum to the live version".
-         */
-        liveVersion: string | null
-
-        entries: OperatorLiveReleaseEntryWire[]
-        checkedAt: string
-    }
-
-    /**
-     * One entry of an academy's operator trail: a note, or an operator action with its reason.
-     */
-    export interface OperatorLogEntryWire {
-        id: string
-        kind: "note" | "action"
-        action: string | null
-        body: string
-        operatorName: string
-        at: string
-    }
-
-    /**
-     * An academy owner on the ops console's detail page: name and a MASKED address only.
-     */
-    export interface OperatorOwnerWire {
-        userId: string
-        name: string
-        /**
-         * "o•••@gmail.com" — the full address never leaves the server.
-         */
-        emailMasked: string
-
-        emailVerified: boolean
-    }
-
-    /**
-     * Payments tiles over customer academies; fees per currency (never summed across currencies).
-     */
-    export interface OperatorPaymentsSummaryWire {
-        academies: number
-        active: number
-        /**
-         * Onboarding or restricted: started, not yet taking charges and paying out.
-         */
-        pending: number
-
-        notStarted: number
-        openDisputes: number
-        /**
-         * Academies with an open dispute whose evidence is due within 3 days.
-         */
-        evidenceDueSoon: number
-
-        fees30d: OperatorFeeTotalWire[]
-    }
-
-    /**
-     * One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person.
-     */
-    export interface OperatorPaymentsWire {
-        tenantId: string
-        name: string
-        slug: string
-        /**
-         * not_started · onboarding · restricted · active (Stripe Connect).
-         */
-        connectState: "not_started" | "onboarding" | "restricted" | "active"
-
-        /**
-         * `acct_…` masked to its last 4.
-         */
-        accountRef: string | null
-
-        country: string | null
-        chargesEnabled: boolean
-        payoutsEnabled: boolean
-        /**
-         * Stripe requirements still due (count only).
-         */
-        currentlyDueCount: number
-
-        /**
-         * Stripe's requirement keys still due (names such as `external_account`, never a value).
-         */
-        currentlyDue: string[]
-
-        /**
-         * When the connected account last changed (the due list is as of then); null when not connected.
-         */
-        connectUpdatedAt: string | null
-
-        /**
-         * Last 30 days of succeeded direct charges, per currency; fees gross of refunds.
-         */
-        fees30d: OperatorFeeTotalWire[]
-
-        openDisputes: number
-        nextEvidenceDueBy: string | null
-        /**
-         * False when the academy's payments could not be read; the other fields are then empty.
-         */
-        available: boolean
-    }
-
-    /**
-     * One payout of an academy's connected account to its bank: amount, status and dates only.
-     */
-    export interface OperatorPayoutWire {
-        /**
-         * `po_…` masked to its last 4.
-         */
-        ref: string
-
-        amountMinor: number
-        currency: string
-        /**
-         * Stripe's payout status: paid · pending · in_transit · canceled · failed.
-         */
-        status: string
-
-        /**
-         * The day the bank should have it (YYYY-MM-DD).
-         */
-        arrivalDate: string
-
-        createdAt: string
-    }
-
-    /**
-     * One platform's app release policy (ACA-505; config owns it).
-     */
-    export interface OperatorReleaseWire {
-        platform: "ios" | "android" | "web"
-        /**
-         * Below this, a dismissible "update available" notice.
-         */
-        minimumVersion: string
-
-        /**
-         * Below this, the app must update before use.
-         */
-        forceUpdateBelow: string
-
-        updateUrl: string | null
-    }
-
-    /**
-     * One request support served in an academy (the Ops workbench's request log, ACA-2445).
-     */
-    export interface OperatorRequestLogEntryWire {
-        id: string
-        at: string
-        /**
-         * Null while the request is still running (or it never finished).
-         */
-        endedAt: string | null
-
-        method: string
-        service: string
-        /**
-         * The route without its query; a special-category route shows only its service.
-         */
-        route: string
-
-        /**
-         * `ok`, `error:<code>`, `refused:financial`; null when unfinished.
-         */
-        outcome: string | null
-
-        redacted: boolean
-        sessionId: string
-        grantId: string
-    }
-
-    export interface OperatorRequestLogWire {
-        /**
-         * Newest first.
-         */
-        entries: OperatorRequestLogEntryWire[]
-
-        nextCursor: string | null
-    }
-
-    /**
-     * Customer academies only (demo academies excluded). Money in minor units of `currency`.
-     */
-    export interface OperatorRevenueSummaryWire {
-        currency: string
-        /**
-         * Base plan price only (extra athletes and Enterprise contracts are not in it).
-         */
-        mrrMinor: number
-
-        arrMinor: number
-        customers: number
-        trialing: number
-        trialsEndingSoon: number
-        paying: number
-        readOnly: number
-        pastDue: number
-        cancelling: number
-        /**
-         * Subscriptions that ended (Stripe `canceled` / `incomplete_expired`).
-         */
-        churned: number
-    }
-
-    /**
-     * One operator on the roster with their capabilities (least privilege, ACA-505).
-     */
-    export interface OperatorRosterEntryWire {
-        userId: string
-        name: string
-        capabilities: string[]
-        addedAt: string
-        /**
-         * The caller's own entry (they cannot take `roster` from themselves).
-         */
-        you: boolean
-
-        /**
-         * "Invited, not yet enrolled" until this time; null = established (or the invite lapsed).
-         */
-        invitedUntil: string | null
-    }
-
-    /**
-     * An academy's admin or finance member on the ops console's detail page: masked address only.
-     */
-    export interface OperatorStaffWire {
-        role: "admin" | "finance"
-        userId: string
-        name: string
-        /**
-         * "o•••@gmail.com" — the full address never leaves the server.
-         */
-        emailMasked: string
-
-        emailVerified: boolean
-    }
-
-    export interface OperatorStarterKindWire {
-        kind: "terms" | "refund" | "privacy"
-        seed: string
-        draft: OperatorStarterVersionWire | null
-        active: OperatorStarterVersionWire | null
-        history: OperatorStarterVersionWire[]
-    }
-
-    export interface OperatorStarterPoliciesWire {
-        notice: string
-        placeholders: string[]
-        kinds: OperatorStarterKindWire[]
-        /**
-         * The caller may write (roster `platform_config`); presentation only, the server re-checks.
-         */
-        canEdit: boolean
-    }
-
-    export interface OperatorStarterVersionWire {
-        version: number
-        /**
-         * Names the exact text; send it back with an approval.
-         */
-        etag: string
-
-        status: "draft" | "approved"
-        body: string
-        changeNote: string
-        draftedBy: string
-        draftedByName: string
-        draftedAt: string
-        approvedBy: string | null
-        approvedByName: string
-        approvedAt: string | null
-        counselName: string | null
-        counselReference: string | null
-    }
-
-    /**
-     * One academy's plan + Stripe Billing state for the ops console (ADR-0015). No person, no Stripe id.
-     */
-    export interface OperatorSubscriptionWire {
-        tenantId: string
-        name: string
-        slug: string
-        plan: string | null
-        planStatus: string | null
-        trialEndsAt: string | null
-        interval: string | null
-        billingStatus: string | null
-        currentPeriodEnd: string | null
-        cancelAtPeriodEnd: boolean
-        lastPaymentFailedAt: string | null
-        /**
-         * `country_mismatch` while ops must review the billing country (row 20.17).
-         */
-        reviewFlag?: string | null
-
-        reviewNote?: string | null
-        /**
-         * The billing currency once quoted; null before the first checkout.
-         */
-        currency?: string | null
-
-        /**
-         * When the billing record was opened (checkout started); null before checkout.
-         */
-        billingStartedAt?: string | null
-    }
-
-    /**
-     * The ops console's academy page (feedback #62). Counts, plan, billing state; no member data.
-     */
-    export interface OperatorTenantDetailWire {
-        tenant: OperatorTenantWire
-        subscription: OperatorSubscriptionWire | null
-        payments: OperatorPaymentsWire | null
-        owners: OperatorOwnerWire[]
-        /**
-         * Admin and finance members (a person holding both appears twice).
-         */
-        staff: OperatorStaffWire[]
-
-        /**
-         * Feature flags overridden for this academy.
-         */
-        flags: {
-            key: string
-            value: boolean | number | string | null
-            updatedAt: string
-        }[]
-
-        /**
-         * Support access the academy has granted and that is still open.
-         */
-        grants: OperatorGrantWire[]
-
-        log: OperatorLogEntryWire[]
-        /**
-         * The operator who marked the academy live from the ops console (the newest `academy.went_live`
-         * trail entry); null when the academy is not live, went live from its own Go live, or was
-         * provisioned live.
-         */
-        liveMarkedBy: {
-            operatorName: string
-            at: string
-        } | null
-
-        /**
-         * The founding offer the academy holds (L13), or null without one.
-         */
-        offer: OperatorFoundingOfferWire | null
-
-        /**
-         * The data processing agreement the academy accepted (read-only), or null when none is recorded.
-         */
-        dpa: OperatorDpaAcceptanceWire | null
-
-        /**
-         * The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say.
-         */
-        typeModules: OperatorTypeModulesWire | null
-    }
-
-    /**
-     * One academy's live Stripe balance and recent payouts for the ops console (row 20.19). Amounts
-     * and statuses only: no bank account, no destination, no person.
-     */
-    export interface OperatorTenantPaymentsWire {
-        tenantId: string
-        connectState: "not_started" | "onboarding" | "restricted" | "active"
-        /**
-         * `acct_…` masked to its last 4.
-         */
-        accountRef: string | null
-
-        payoutsEnabled: boolean
-        /**
-         * False when the academy has no connected account or Stripe could not be read just now.
-         */
-        live: boolean
-
-        balances: OperatorBalanceLineWire[]
-        /**
-         * Newest first, at most 25.
-         */
-        payouts: OperatorPayoutWire[]
-
-        /**
-         * When Stripe was read.
-         */
-        fetchedAt: string
-    }
-
-    export interface OperatorTenantWire {
-        id: string
-        name: string
-        slug: string
-        status: string
-        plan: string | null
-        planStatus: string | null
-        trialEndsAt: string | null
-        country: string | null
-        /**
-         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
-         */
-        dataRegion: string
-
-        createdAt: string
-        /**
-         * Whether the academy is live (out of setup mode); null when tenancy could not say. A
-         * sandbox and an academy Academorix provisioned are live from the start.
-         */
-        live: boolean | null
-
-        /**
-         * When the academy went live; null in setup, for a sandbox, or when tenancy could not say.
-         */
-        liveAt: string | null
-
-        /**
-         * Usage counts only — never a name (criterion 5.5). Null = not reported yet.
-         */
-        usage: {
-            branches: number | null
-            athletes: number | null
-            staffLogins: number | null
-        }
-
-        /**
-         * The plan's limits (null = unlimited, or no plan record).
-         */
-        limits: {
-            branches: number | null
-            athletes: number | null
-            staffLogins: number | null
-        }
-
-        /**
-         * Open safeguarding cases and nobody on the safeguarding lead rota (a yes or no, never a case);
-         * null when the care service could not say.
-         */
-        noSafeguardingLead: boolean | null
-    }
-
-    /**
-     * The operator queue's row: the summary plus the academy it belongs to.
-     */
-    export interface OperatorTicketWire {
-        tenantId: string
-        userId: string
-        appVersion: string
-        locale: string
-        /**
-         * `stk_…`
-         */
-        id: string
-
-        /**
-         * open | waiting_on_member | resolved | closed
-         */
-        status: string
-
-        category: string
-        surface: string
-        route: string
-        /**
-         * First 120 characters of the opening message.
-         */
-        preview: string
-
-        createdAt: string
-        updatedAt: string
-        closedAt: string | null
-        /**
-         * Whether the caller filed it (owners / admins also see the academy's other tickets).
-         */
-        mine: boolean
-
-        /**
-         * What the caller may do now (server's answer; the client never recomputes it).
-         */
-        can: {
-            reply: boolean
-            close: boolean
-        }
-    }
-
-    /**
-     * One operator-trail line: an operator action (academy or platform-wide) or a roster change.
-     */
-    export interface OperatorTrailEntryWire {
-        id: string
-        source: "action" | "roster"
-        action: string
-        tenantId: string | null
-        tenantName: string | null
-        operatorName: string
-        /**
-         * The reason / summary; operator free text — never member data.
-         */
-        body: string
-
-        at: string
-    }
-
-    /**
-     * "Modules added to this type" (ACA-2583, CTO ruling 2): the academy's business type, and each
-     * module the type leaves out with whether an operator added it for this academy. Module keys and
-     * catalogue labels only.
-     */
-    export interface OperatorTypeModulesWire {
-        businessType: string
-        /**
-         * The type's label, e.g. "Sports academy".
-         */
-        businessTypeLabel: string
-
-        /**
-         * Every module the type leaves out, in catalogue order; `added` = an operator added it back.
-         */
-        modules: {
-            key: string
-            label: string
-            added: boolean
-        }[]
-    }
-
-    export interface OpsAssistSuggestionWire {
-        kind: AssistActionKind
-        academyId: string
-        /**
-         * `trial`: days to add (1–90).
-         */
-        days: number | null
-
-        /**
-         * `plan`: a listed plan id.
-         */
-        plan: string | null
-
-        /**
-         * `note`: the note text.
-         */
-        note: string | null
-
-        /**
-         * A draft reason the operator edits; the endpoint checks 10–500 characters on confirm.
-         */
-        reason: string
-    }
-
-    export interface OpsAssistantWire {
-        reply: string
-        suggestions: OpsAssistSuggestionWire[]
-        /**
-         * Suggestions dropped as not allowed for this operator, not valid or not sensible now.
-         */
-        dropped: number
-
-        /**
-         * False when the model's answer was unusable (the words are still shown, with no action).
-         */
-        parsed: boolean
-
-        /**
-         * The academy the suggestions apply to (the one chosen on the page), or null.
-         */
-        academy: {
-            id: string
-            name: string
-        } | null
-
-        model: string
-        aiGenerated: boolean
-    }
-
-    export interface PersonRefWire {
-        userId: string
-        name: string
-    }
-
-    export interface PostMessageRequest {
-        idempotencyKey: string
-        body: string
-        /**
-         * platform/files ids (`fil_…`), at most 5.
-         */
-        fileRefs?: string[] | null
-    }
-
-    export interface PostMessageRequest {
-        idempotencyKey: string
-        body: string
-        /**
-         * platform/files ids (`fil_…`), at most 5.
-         */
-        fileRefs?: string[] | null
-    }
-
-    export interface ReleaseWrite {
-        minimumVersion: string
-        forceUpdateBelow: string
-        updateUrl: string | null
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface RevokeGrantRequest {
-        idempotencyKey: string
-    }
-
-    export interface RosterInvite {
-        email: string
-        name: string
-        capabilities: string[]
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface RosterWrite {
-        capabilities: string[]
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface SamplePurgeRequest {
-        idempotencyKey: string
-        /**
-         * One academy (`ten_…`); absent = every academy.
-         */
-        tenantId?: string | null
-
-        /**
-         * Only count, whatever the environment.
-         */
-        reportOnly?: boolean | null
-
-        /**
-         * Production only: the owner confirmed the delete (otherwise production reports).
-         */
-        ownerConfirmedProduction?: boolean | null
-
-        reason: string
-    }
-
-    export interface StartRequest {
-        idempotencyKey: string
-        reason: string
-        /**
-         * The academy's name, typed by the operator as the confirmation.
-         */
-        academyName: string
-
-        /**
-         * ISO date the academy's agreement ended (optional).
-         */
-        endedAt?: string | null
-    }
-
-    export interface SupportActivityEntryWire {
-        at: string
-        operatorName: string
-        method: string
-        /**
-         * The route; special-category routes show only the service unless the caller may reveal.
-         */
-        route: string
-
-        service: string
-        outcome: string | null
-        /**
-         * True when route details were hidden (criterion 4.3).
-         */
-        redacted: boolean
-    }
-
-    export interface SupportActivityWire {
-        grant: SupportGrantWire
-        sessions: {
-            id: string
-            operatorName: string
-            startedAt: string
-            endedAt: string | null
-            endReason: string | null
-        }[]
-        entries: SupportActivityEntryWire[]
-    }
-
-    /**
-     * The support chat answer for the apps (`GET /support/chat/identity`): which provider the platform
-     * runs (`support.chat.provider`). The apps load nothing while it is "none"; for "intercom" they go
-     * on to `GET /support/intercom/identity`, which decides whether the Messenger may load.
-     */
-    export interface SupportChatIdentityWire {
-        provider: "none" | "intercom"
-    }
-
-    /**
-     * A file an operator asked for inside a support case (ACA-949). The ask itself is the operator's
-     * message `messageId` in the thread; this carries ids only.
-     */
-    export interface SupportFileRequestWire {
-        /**
-         * sfq_…
-         */
-        id: string
-
-        /**
-         * The operator's message (stm_…) that asks for it.
-         */
-        messageId: string
-
-        /**
-         * `open` until the member sends a file, then `sent`.
-         */
-        status: "open" | "sent"
-
-        /**
-         * The sent file (fil_…, a private `support_file` upload); null while open.
-         */
-        fileId: string | null
-
-        createdAt: string
-        sentAt: string | null
-    }
-
-    export interface SupportGrantWire {
-        /**
-         * `sag_…`
-         */
-        id: string
-
-        scope: "account" | "academy"
-        status: "active" | "revoked" | "expired"
-        reason: string
-        /**
-         * Special Allowance: medical, safeguarding and clinical messages opened.
-         */
-        special: boolean
-
-        hours: number
-        grantor: PersonRefWire
-        impersonated: PersonRefWire
-        /**
-         * The academy (`academy` scope); null for `account`.
-         */
-        tenantId: string | null
-
-        createdAt: string
-        expiresAt: string
-        endedAt: string | null
-        /**
-         * The caller created this grant (may revoke and see its activity).
-         */
-        mine: boolean
-
-        /**
-         * The caller may revoke it (grantor, or an Academy Owner for an academy grant).
-         */
-        canRevoke: boolean
-
-        /**
-         * Operator activity: sessions entered and the latest action (criterion 2.2).
-         */
-        activity: {
-            sessions: number
-            lastEnteredAt: string | null
-            lastActionAt: string | null
-        }
-    }
-
-    export interface SupportRoutingWire {
-        /**
-         * The academy holds premium support: its requests go to the premium queue.
-         */
-        premium: boolean
-
-        /**
-         * How it holds it (`plan`, `purchased`, `trial`, `operator_grant`, `provisioned`); null without.
-         */
-        via: string | null
-    }
-
-    export interface SupportSessionWire {
-        /**
-         * The caller carries the Operator Flag (outside a session).
-         */
-        operator: boolean
-
-        /**
-         * This sign-in completed a second factor, so the Operator Console opens (criterion 5.3).
-         * False whenever `operator` is false.
-         */
-        operatorFactor: boolean
-
-        capabilities: string[]
-        /**
-         * The operator's own name and sign-in email (they see only themselves); null outside the
-         * Operator Console's session (not an operator, or acting for a member).
-         */
-        self: {
-            name: string
-            email: string | null
-        } | null
-
-        /**
-         * Present inside an Impersonation Session: drives the Impersonation Banner.
-         */
-        actingFor: ActingForWire | null
-
-        /**
-         * The operator session policy for this session (null when not an operator): `idle` = locked
-         * until a second factor is proved again (the Ops app shows its lock screen), `expired` = past
-         * the operator maximum age (it signs out). The server refuses every operator route in both
-         * states; this only tells the app which screen to show and when to lock itself.
-         */
-        operatorSession: {
-            state: "active" | "idle" | "expired"
-            /**
-             * When the session passes the operator maximum age, ISO 8601.
-             */
-            expiresAt: string
-
-            /**
-             * The idle timeout in minutes (the app's own lock timer).
-             */
-            idleMinutes: number
-
-            /**
-             * A second factor was proved in the last few minutes (a sensitive write would pass now).
-             */
-            freshFactor: boolean
-        } | null
-    }
-
-    export interface SupportTicketDetailWire {
-        ticket: SupportTicketSummaryWire
-        /**
-         * Oldest first; the opening message is the first entry.
-         */
-        messages: SupportTicketMessageWire[]
-
-        /**
-         * Files support asked for in this thread (ACA-949), oldest first.
-         */
-        fileRequests: SupportFileRequestWire[]
-    }
-
-    export interface SupportTicketMessageWire {
-        /**
-         * `stm_…`, or the ticket id for the opening message.
-         */
-        id: string
-
-        authorKind: "member" | "operator"
-        authorName: string
-        body: string
-        /**
-         * `fil_…` platform/files ids, never URLs.
-         */
-        fileRefs: string[]
-
-        createdAt: string
-    }
-
-    /**
-     * A ticket in a list ("My requests" / the operator queue).
-     */
-    export interface SupportTicketSummaryWire {
-        /**
-         * `stk_…`
-         */
-        id: string
-
-        /**
-         * open | waiting_on_member | resolved | closed
-         */
-        status: string
-
-        category: string
-        surface: string
-        route: string
-        /**
-         * First 120 characters of the opening message.
-         */
-        preview: string
-
-        createdAt: string
-        updatedAt: string
-        closedAt: string | null
-        /**
-         * Whether the caller filed it (owners / admins also see the academy's other tickets).
-         */
-        mine: boolean
-
-        /**
-         * What the caller may do now (server's answer; the client never recomputes it).
-         */
-        can: {
-            reply: boolean
-            close: boolean
-        }
-    }
-
-    export interface SupportTicketWire {
-        /**
-         * `stk_…`
-         */
-        id: string
-
-        createdAt: string
-        status: string
-    }
-
-    export interface TenantAction {
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface TenantAction {
-        reason: string
-        idempotencyKey: string
-    }
-
-    /**
-     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
-     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
-     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
-     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
-     * * (lib/read-only.ts); members see "Suspended — contact support".
-     */
-    export interface TenantStatusRequest {
-        idempotencyKey: string
-        /**
-         * Why — kept in the academy's audit log.
-         */
-        reason: string
-    }
-
-    /**
-     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
-     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
-     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
-     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
-     * * (lib/read-only.ts); members see "Suspended — contact support".
-     */
-    export interface TenantStatusRequest {
-        idempotencyKey: string
-        /**
-         * Why — kept in the academy's audit log.
-         */
-        reason: string
-    }
-
-    export interface TestOutboxMessageWire {
-        id: string
-        /**
-         * The academy (`ten_…`), or null for a message that belongs to no academy.
-         */
-        tenantId: string | null
-
-        provider: string
-        channel: string
-        recipient: string
-        body: string
-        metadata: { [key: string]: string | number | boolean | null }
-        createdAt: string
-    }
-
-    export interface TicketTriageWire {
-        category: TriageCategory
-        priority: TriagePriority
-        /**
-         * A draft the operator edits; empty when the model gave none.
-         */
-        reply: string
-
-        /**
-         * False when the model's answer was unusable and the defaults were used.
-         */
-        parsed: boolean
-
-        model: string
-        aiGenerated: boolean
-    }
-
-    /**
-     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
-     */
-    export type TriageCategory = "billing" | "access" | "bug" | "data" | "how_to" | "feature_request" | "other"
-
-    export type TriagePriority = "low" | "normal" | "high" | "urgent"
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -3847,14 +1888,578 @@ export namespace support {
         }
     }
 
+    export interface AcademyAiHealthWire {
+        summary: string
+        /**
+         * The counts the summary was written from (integer minor units for money).
+         */
+        counts: {
+            activeAthletes: number
+            overdueInvoices: number
+            overdueMinor: number
+            collected30dMinor: number
+            currency: string
+            refreshedAt: string | null
+        }
+
+        model: string
+        aiGenerated: boolean
+    }
+
+    export interface AcademyInviteWire {
+        id: string
+        email: string | null
+        note: string
+        /**
+         * The founding offer the invite carries (backlog L13), or null.
+         */
+        offer: string | null
+
+        createdBy: string
+        createdAt: string
+        expiresAt: string
+        status: "open" | "redeemed" | "revoked" | "expired"
+    }
+
+    export interface AiProviderSwitchWrite {
+        /**
+         * The `version` the change was made from; a newer stored switch answers `aborted`.
+         */
+        version: string
+
+        reason: string
+        idempotencyKey: string
+        /**
+         * `ai.provider.bedrock` is on (an override of true; anything else is off).
+         */
+        bedrock: boolean
+
+        /**
+         * `ai.provider.default`, or null to follow the environment's default.
+         */
+        platformDefault: AiProviderId | null
+
+        /**
+         * `ai.provider.byCapability`: capability → provider (empty = none).
+         */
+        byCapability: { [key: string]: AiProviderId }
+
+        /**
+         * `ai.bedrock.region`, or null for the default Region.
+         */
+        bedrockRegion: string | null
+    }
+
+    export interface AnnouncementWire {
+        state: "operational" | "maintenance"
+        /**
+         * The banner text every academy sees (operational), or the maintenance screen's message.
+         */
+        message: string | null
+
+        until: string | null
+    }
+
+    export interface ApiKeyRequestEntryWire {
+        /**
+         * evt_…
+         */
+        id: string
+
+        at: string
+        method: string
+        route: string
+        status: number
+        latencyMs: number
+    }
+
+    export interface ApiKeyRequestMeterWire {
+        last24h: number
+        last30d: number
+        /**
+         * Answered 4xx or 5xx in the last 30 days.
+         */
+        failed30d: number
+    }
+
+    export interface ApiKeyRequestsWire {
+        entries: ApiKeyRequestEntryWire[]
+        nextCursor: string | null
+        meter: ApiKeyRequestMeterWire
+    }
+
+    export interface ApproveWrite {
+        /**
+         * The draft version the operator was looking at.
+         */
+        version: number
+
+        /**
+         * The text's etag the operator was looking at: an edit since is refused.
+         */
+        etag: string
+
+        counselName: string
+        counselReference: string
+        idempotencyKey: string
+    }
+
+    /**
+     * * Resolve a billing-country review (row 20.17): clear the flag, re-quote back to the billing
+     * * country's own price book, or correct the pinned billing country. A reason is required and the
+     * * action is audited in the academy's log.
+     */
+    export interface BillingReviewRequest {
+        idempotencyKey: string
+        action: "clear" | "requote" | "set_country"
+        country?: string
+        reason: string
+    }
+
+    export interface ChangeHistoryRequest {
+        /**
+         * flags | settings | platform | trail
+         */
+        source: string
+
+        /**
+         * A key (`ai.engine`, `support.mailbox`, `release.ios`), or a prefix ending in `*`.
+         */
+        key?: string
+
+        /**
+         * `ten_…`: changes made for this academy.
+         */
+        tenantId?: string
+
+        /**
+         * `usr_…`: changes made by this operator.
+         */
+        actorId?: string
+
+        limit?: number
+    }
+
+    export interface ChannelWrite {
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface ChannelWrite {
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface ClearRequest {
+        idempotencyKey: string
+        /**
+         * The academy (`ten_…`); absent = the messages that belong to no academy.
+         */
+        academy?: string
+    }
+
+    export interface CreateGrantRequest {
+        idempotencyKey: string
+        scope: GrantScope
+        /**
+         * 1, 4, 24, 72 or 168 (7 days, the most); the apps start at 24 (owner decision P-11).
+         */
+        hours: number
+
+        /**
+         * Why support needs access (10–500 characters).
+         */
+        reason: string
+
+        /**
+         * Special Allowance: opens medical, safeguarding and clinical messages. Default off.
+         */
+        special?: boolean
+
+        /**
+         * Academy scope: the member support acts as (default: the owner).
+         */
+        impersonatedUserId?: string
+    }
+
+    export interface CreateTicketRequest {
+        idempotencyKey: string
+        surface: string
+        route: string
+        category: string
+        message: string
+        appVersion: string
+        locale: string
+        /**
+         * A platform/files id (`fil_…`) the member attached; omitted = no screenshot.
+         */
+        screenshotRef?: string | null
+    }
+
+    export interface DiscardWrite {
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface DraftWrite {
+        subject?: string | null
+        body: string
+        /**
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         */
+        changeNote: string
+
+        idempotencyKey: string
+    }
+
+    export interface DraftWrite {
+        body: string
+        /**
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         */
+        changeNote: string
+
+        idempotencyKey: string
+    }
+
+    /**
+     * * Operator override of the automatic suspension stages (row 2.71, D-10): hold an unpaid academy
+     * * open until a date (lifts read-only / suspended now), or end the hold (`until: null`; the next
+     * * hourly sweep re-applies the stage). Same gate and audit as suspend / reinstate.
+     */
+    export interface DunningHoldRequest {
+        /**
+         * ISO time the hold ends; null ends it now.
+         */
+        until: string | null
+
+        idempotencyKey: string
+        /**
+         * Why — kept in the academy's audit log.
+         */
+        reason: string
+    }
+
+    export interface EnterRequest {
+        idempotencyKey: string
+    }
+
+    export interface FileRequestAskWire {
+        message: SupportTicketMessageWire
+        request: SupportFileRequestWire
+    }
+
+    export interface FlagWrite {
+        key: string
+        /**
+         * The value, or null to remove the override.
+         */
+        value: boolean | number | string | null
+
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface FlagWritten {
+        key: string
+        value: boolean | number | string | null
+    }
+
+    /**
+     * The Founding Academies offer as the operator sees it (ACA-2135): places and the terms in force.
+     */
+    export interface FoundingPlacesWire {
+        key: string
+        /**
+         * Places used: academies holding the offer plus open invites carrying it.
+         */
+        used: number
+
+        /**
+         * Places in total (`foundingOffer.places`).
+         */
+        total: number
+
+        /**
+         * True when no place remains: a grant or an offer invite is refused.
+         */
+        full: boolean
+
+        /**
+         * The plan the offer covers, its free months, the price during it (minor units) and the notice.
+         */
+        plan: string
+
+        freeMonths: number
+        monthlyPriceMinor: number
+        noticeDays: number
+    }
+
+    export interface IssueInviteRequest {
+        /**
+         * Required: the code is bound to this address, and the founder's account is created from it.
+         */
+        email: string
+
+        note?: string
+        /**
+         * Days until it expires (default 14, at most 90).
+         */
+        ttlDays?: number
+
+        /**
+         * The language of the founder's email: `en` (default), `ar` or `ru`.
+         */
+        language?: string
+
+        /**
+         * The founding offer key (L13, `@academorix/domain` FOUNDING_OFFER_KEY); tenancy checks it.
+         */
+        offer?: string | null
+    }
+
+    export interface ListRequest {
+        /**
+         * The academy (`ten_…`); absent = the messages that belong to no academy.
+         */
+        academy?: string
+
+        /**
+         * sms | whatsapp | email | push
+         */
+        channel?: string
+
+        /**
+         * Exact recipient: an E.164 number, an address (any case) or a user id for push.
+         */
+        recipient?: string
+
+        /**
+         * Newest first, 1–200 (default 50).
+         */
+        limit?: number
+    }
+
+    /**
+     * The screen's view of the switch.
+     */
+    export interface OperatorAiProviderSwitchWire {
+        /**
+         * The stored switch (the global overrides; null = no override) and its opaque version.
+         */
+        current: OpsProviderSwitch
+
+        version: string
+        /**
+         * The notice, the allow-list and the defaults the switch is checked against.
+         */
+        rules: ProviderSwitchRules
+
+        /**
+         * What runs right now, as the engine reads it.
+         */
+        effective: ProviderSwitchEffective
+
+        /**
+         * This operator holds `platform_config` (the server checks again on every write).
+         */
+        canEdit: boolean
+    }
+
+    export interface OperatorCopyChannelWire {
+        channel: string
+        hasSubject: boolean
+        editable: boolean
+        fixedReason: "email_fixed" | "text_fixed" | null
+        draft: OperatorCopyVersionWire | null
+        published: OperatorCopyVersionWire | null
+        history: OperatorCopyVersionWire[]
+    }
+
+    export interface OperatorCopyDetailWire {
+        key: string
+        locale: string
+        name: string
+        description: string
+        variables: {
+            name: string
+            sample: string
+        }[]
+        channels: OperatorCopyChannelWire[]
+        /**
+         * The caller may write (roster `platform_config`); the server re-checks.
+         */
+        canEdit: boolean
+    }
+
+    export interface OperatorCopyOverviewWire {
+        templates: {
+            key: string
+            category: string
+            name: string
+            description: string
+            channels: string[]
+            served: number
+            drafts: number
+        }[]
+        canEdit: boolean
+    }
+
+    export interface OperatorCopyVersionWire {
+        version: number
+        status: "draft" | "published" | "withdrawn"
+        subject: string | null
+        body: string
+        changeNote: string
+        editedBy: string
+        editedByName: string
+        editedAt: string
+        publishedBy: string | null
+        publishedByName: string
+        publishedAt: string | null
+        preview: {
+            subject: string | null
+            body: string
+        }
+    }
+
+    export interface OperatorErasureCancelRequest {
+        idempotencyKey: string
+        reason: string
+    }
+
+    export interface OperatorErasureCancelWire {
+        changed: boolean
+        status: string
+        source: string | null
+        closingAt: string | null
+        eraseAfter: string | null
+        erasedAt: string | null
+        reported: string[]
+        waiting: string[]
+    }
+
+    export interface OperatorErasureStartWire {
+        /**
+         * Clause 9.3: the day erasure must be complete by (90 days after `endedAt`); null without it.
+         */
+        deadline: string | null
+
+        changed: boolean
+        status: string
+        source: string | null
+        closingAt: string | null
+        eraseAfter: string | null
+        erasedAt: string | null
+        reported: string[]
+        waiting: string[]
+    }
+
+    export interface OperatorErasureStatusWire {
+        status: string
+        source: string | null
+        closingAt: string | null
+        eraseAfter: string | null
+        erasedAt: string | null
+        reported: string[]
+        waiting: string[]
+    }
+
+    export interface OperatorStarterKindWire {
+        kind: "terms" | "refund" | "privacy"
+        seed: string
+        draft: OperatorStarterVersionWire | null
+        active: OperatorStarterVersionWire | null
+        history: OperatorStarterVersionWire[]
+    }
+
+    export interface OperatorStarterPoliciesWire {
+        notice: string
+        placeholders: string[]
+        kinds: OperatorStarterKindWire[]
+        /**
+         * The caller may write (roster `platform_config`); presentation only, the server re-checks.
+         */
+        canEdit: boolean
+    }
+
+    export interface OperatorStarterVersionWire {
+        version: number
+        /**
+         * Names the exact text; send it back with an approval.
+         */
+        etag: string
+
+        status: "draft" | "approved"
+        body: string
+        changeNote: string
+        draftedBy: string
+        draftedByName: string
+        draftedAt: string
+        approvedBy: string | null
+        approvedByName: string
+        approvedAt: string | null
+        counselName: string | null
+        counselReference: string | null
+    }
+
+    export interface OpsAssistSuggestionWire {
+        kind: AssistActionKind
+        academyId: string
+        /**
+         * `trial`: days to add (1–90).
+         */
+        days: number | null
+
+        /**
+         * `plan`: a listed plan id.
+         */
+        plan: string | null
+
+        /**
+         * `note`: the note text.
+         */
+        note: string | null
+
+        /**
+         * A draft reason the operator edits; the endpoint checks 10–500 characters on confirm.
+         */
+        reason: string
+    }
+
+    export interface OpsAssistantWire {
+        reply: string
+        suggestions: OpsAssistSuggestionWire[]
+        /**
+         * Suggestions dropped as not allowed for this operator, not valid or not sensible now.
+         */
+        dropped: number
+
+        /**
+         * False when the model's answer was unusable (the words are still shown, with no action).
+         */
+        parsed: boolean
+
+        /**
+         * The academy the suggestions apply to (the one chosen on the page), or null.
+         */
+        academy: {
+            id: string
+            name: string
+        } | null
+
+        model: string
+        aiGenerated: boolean
+    }
+
     export interface OpsRequirementDetailWire {
         item: {
             itemId: string
             tenantId: string
             academyName: string
-            kind: src.RequirementsKind
-            key: src.ReviewKey
-            status: src.RequirementStatus
+            kind: platform.RequirementsKind
+            key: platform.ReviewKey
+            status: platform.RequirementStatus
             /**
              * Submissions so far.
              */
@@ -3880,7 +2485,7 @@ export namespace support {
         academy: {
             id: string
             name: string
-            kind: src.RequirementsKind
+            kind: platform.RequirementsKind
             verified: boolean
         }
         documents: OpsRequirementDocumentWire[]
@@ -3901,9 +2506,9 @@ export namespace support {
         itemId: string
         tenantId: string
         academyName: string
-        kind: src.RequirementsKind
-        key: src.ReviewKey
-        status: src.RequirementStatus
+        kind: platform.RequirementsKind
+        key: platform.ReviewKey
+        status: platform.RequirementStatus
         /**
          * Submissions so far.
          */
@@ -3914,7 +2519,7 @@ export namespace support {
     }
 
     export interface OpsRequirementTrailWire {
-        action: "submitted" | src.ReviewDecision
+        action: "submitted" | platform.ReviewDecision
         attempt: number
         /**
          * The academy member who submitted, or the reviewer.
@@ -3927,6 +2532,24 @@ export namespace support {
         reason: string | null
 
         at: string
+    }
+
+    export interface PostMessageRequest {
+        idempotencyKey: string
+        body: string
+        /**
+         * platform/files ids (`fil_…`), at most 5.
+         */
+        fileRefs?: string[] | null
+    }
+
+    export interface PostMessageRequest {
+        idempotencyKey: string
+        body: string
+        /**
+         * platform/files ids (`fil_…`), at most 5.
+         */
+        fileRefs?: string[] | null
     }
 
     /**
@@ -4010,12 +2633,170 @@ export namespace support {
         environmentDefault: AiProviderId
     }
 
+    export interface ReleaseWrite {
+        minimumVersion: string
+        forceUpdateBelow: string
+        updateUrl: string | null
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface RevokeGrantRequest {
+        idempotencyKey: string
+    }
+
+    export interface RosterInvite {
+        email: string
+        name: string
+        capabilities: string[]
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface RosterWrite {
+        capabilities: string[]
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface SamplePurgeRequest {
+        idempotencyKey: string
+        /**
+         * One academy (`ten_…`); absent = every academy.
+         */
+        tenantId?: string | null
+
+        /**
+         * Only count, whatever the environment.
+         */
+        reportOnly?: boolean | null
+
+        /**
+         * Production only: the owner confirmed the delete (otherwise production reports).
+         */
+        ownerConfirmedProduction?: boolean | null
+
+        reason: string
+    }
+
+    export interface StartRequest {
+        idempotencyKey: string
+        reason: string
+        /**
+         * The academy's name, typed by the operator as the confirmation.
+         */
+        academyName: string
+
+        /**
+         * ISO date the academy's agreement ended (optional).
+         */
+        endedAt?: string | null
+    }
+
+    export interface SupportRoutingWire {
+        /**
+         * The academy holds premium support: its requests go to the premium queue.
+         */
+        premium: boolean
+
+        /**
+         * How it holds it (`plan`, `purchased`, `trial`, `operator_grant`, `provisioned`); null without.
+         */
+        via: string | null
+    }
+
+    export interface TenantAction {
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface TenantAction {
+        reason: string
+        idempotencyKey: string
+    }
+
+    /**
+     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
+     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
+     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
+     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
+     * * (platform/service-kit/read-only.ts); members see "Suspended — contact support".
+     */
+    export interface TenantStatusRequest {
+        idempotencyKey: string
+        /**
+         * Why — kept in the academy's audit log.
+         */
+        reason: string
+    }
+
+    /**
+     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
+     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
+     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
+     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
+     * * (platform/service-kit/read-only.ts); members see "Suspended — contact support".
+     */
+    export interface TenantStatusRequest {
+        idempotencyKey: string
+        /**
+         * Why — kept in the academy's audit log.
+         */
+        reason: string
+    }
+
+    export interface TestOutboxMessageWire {
+        id: string
+        /**
+         * The academy (`ten_…`), or null for a message that belongs to no academy.
+         */
+        tenantId: string | null
+
+        provider: string
+        channel: string
+        recipient: string
+        body: string
+        metadata: { [key: string]: string | number | boolean | null }
+        createdAt: string
+    }
+
+    export interface TicketTriageWire {
+        category: TriageCategory
+        priority: TriagePriority
+        /**
+         * A draft the operator edits; empty when the model gave none.
+         */
+        reply: string
+
+        /**
+         * False when the model's answer was unusable and the defaults were used.
+         */
+        parsed: boolean
+
+        model: string
+        aiGenerated: boolean
+    }
+
     /**
      * One tier's allow-list and default model.
      */
     export interface TierRule {
         allowed: string[]
         defaultModel: string
+    }
+
+    export interface ActingForWire {
+        operatorUserId: string
+        operatorName: string
+        grantId: string
+        grantScope: string
+        sessionId: string
+        special: boolean
+        expiresAt: string
+        /**
+         * The Impersonated Member's display name for the banner.
+         */
+        memberName: string
     }
 
     export type AiProviderId = "bedrock" | "anthropic"
@@ -4127,6 +2908,24 @@ export namespace support {
         breakdown: AiSpendBreakdownWire[]
     }
 
+    /**
+     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
+     */
+    export type AssistActionKind = "note" | "trial" | "plan" | "suspend" | "reinstate" | "live"
+
+    export interface EnteredSessionWire {
+        sessionId: string
+        /**
+         * A bearer session token for the Impersonated Member, carrying the impersonation marker. It is
+         * a credential: never logged; the operator console keeps it in memory / sessionStorage only.
+         */
+        token: string
+
+        expiresAt: string
+        grantId: string
+        memberName: string
+    }
+
     export interface FeedbackGroupWire {
         capability: string
         model: string
@@ -4196,6 +2995,212 @@ export namespace support {
         minor: number
     }
 
+    export type GrantScope = "account" | "academy"
+
+    export interface HealthSampleWire {
+        sampledAt: string
+        /**
+         * The platform state word (`operational` | `maintenance`); null when config couldn't answer.
+         */
+        platform: string | null
+
+        /**
+         * Failed deliveries over the 24 h before the sample, all channels; null = unknown.
+         */
+        failedDeliveries: number | null
+
+        overdueQueued: number | null
+        failedJobs: number | null
+        openTickets: number | null
+    }
+
+    export interface HelpArticleWire {
+        id: string
+        title: string
+        /**
+         * One line shown under the title (the topic's Studio summary); null for built-in entries.
+         */
+        summary: string | null
+
+        url: string
+    }
+
+    export interface HelpWire {
+        route: string
+        articles: HelpArticleWire[]
+        /**
+         * The Help Centre; "" while `support.helpCentre.url` is unset (ACA-2124): show no link.
+         */
+        helpCentreUrl: string
+
+        /**
+         * Help Centre search, shown when `articles` is empty (criterion 6.6); "" = none, as above.
+         */
+        searchUrl: string
+    }
+
+    /**
+     * The Intercom Attributes allow-list (criterion 6.9).
+     */
+    export interface IntercomAttributes {
+        "user_id": string
+        role: string
+        "academy_id": string
+        "academy_name": string
+        plan: string | null
+        locale: string
+    }
+
+    export interface IntercomIdentityWire {
+        /**
+         * False = do not load the Messenger (flag off, not staff, inside a session, not configured).
+         */
+        enabled: boolean
+
+        reason: string | null
+        appId: string | null
+        /**
+         * JWT signed with IntercomIdentitySecret (Messenger identity verification secret), expires in 1h; null when disabled.
+         */
+        intercomUserJwt: string | null
+
+        /**
+         * Exactly the Intercom Attributes allow-list; null when disabled.
+         */
+        attributes: IntercomAttributes | null
+
+        /**
+         * Workspace region for the privacy notice (criterion 6.11).
+         */
+        region: "us" | "eu" | "au"
+    }
+
+    /**
+     * A background job (import, export…) running or finished in the last 24 h. No label.
+     */
+    export interface OperatorBackgroundJobWire {
+        id: string
+        tenantId: string
+        tenantName: string | null
+        kind: string
+        status: string
+        done: number
+        total: number | null
+        step: string | null
+        error: string | null
+        startedAt: string
+        updatedAt: string
+    }
+
+    /**
+     * One currency of an academy's Stripe balance, as Stripe reports it now.
+     */
+    export interface OperatorBalanceLineWire {
+        currency: string
+        /**
+         * Ready to pay out.
+         */
+        availableMinor: number
+
+        /**
+         * Charged, not yet settled.
+         */
+        pendingMinor: number
+    }
+
+    /**
+     * Which record a Change history line comes from.
+     */
+    export type OperatorChangeSource = "flags" | "settings" | "platform" | "trail"
+
+    /**
+     * One Change history line: a flag override change (config `override_history`), a platform-scope
+     * setting change (settings `global_history`), a release-policy or platform-status change (config
+     * `platform_change_history`), or an operator-trail line (operator actions and roster changes).
+     * Values are JSON text, masked by the owning service where the key is sensitive.
+     */
+    export interface OperatorChangeWire {
+        id: string
+        source: OperatorChangeSource
+        /**
+         * The trail's action (`plan.changed`, `roster.changed` …); null for the other sources.
+         */
+        action: string | null
+
+        /**
+         * The flag / setting key, `release.<platform>`, `platform.status`; null when the line has none.
+         */
+        key: string | null
+
+        /**
+         * A flag change's layer (global | tenant | user); null otherwise.
+         */
+        layer: string | null
+
+        tenantId: string | null
+        tenantName: string | null
+        /**
+         * The account a user-layer flag change was for (`usr_…`); null otherwise.
+         */
+        subjectUserId: string | null
+
+        actorId: string | null
+        actorName: string
+        before: string | null
+        after: string | null
+        /**
+         * The typed reason (or the trail line's text). Operator free text — never member data.
+         */
+        reason: string
+
+        at: string
+    }
+
+    /**
+     * One Encore CronJob (ACA-505 Technical ops): schedule is `every 5m` or a UTC cron expression.
+     */
+    export interface OperatorCronWire {
+        name: string
+        title: string
+        schedule: string
+        service: string
+    }
+
+    /**
+     * A dead-lettered delivery: retries exhausted. No recipient, title or body.
+     */
+    export interface OperatorDeadLetterWire {
+        id: string
+        tenantId: string
+        tenantName: string | null
+        channel: string
+        kind: string
+        category: string
+        attempts: number
+        error: string | null
+        failedAt: string
+    }
+
+    /**
+     * The data processing agreement an academy accepted, as Ops shows it (read-only; tenancy migration 65).
+     * `version` is "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded
+     * (`preRecord`; then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member's
+     * name, the same detail the page already shows for owners; null when the account no longer exists.
+     */
+    export interface OperatorDpaAcceptanceWire {
+        version: string
+        preRecord: boolean
+        acceptedAt: string | null
+        acceptedByName: string | null
+    }
+
+    export interface OperatorFeeTotalWire {
+        currency: string
+        charges: number
+        chargedMinor: number
+        feeMinor: number
+    }
+
     export interface OperatorFeedbackWire {
         /**
          * Days covered (drafts are kept 90 days).
@@ -4212,6 +3217,747 @@ export namespace support {
          * Rated-down drafts with text: inside a support session only; [] otherwise.
          */
         samples: FeedbackSampleWire[]
+    }
+
+    /**
+     * One flag of the catalogue with the global override (ops console, Feature flags).
+     */
+    export interface OperatorFlagWire {
+        key: string
+        kind: string
+        type: string
+        label: string
+        /**
+         * The catalogue default in this environment.
+         */
+        default: boolean | number | string
+
+        /**
+         * The global override, or null.
+         */
+        override: boolean | number | string | null
+
+        tenantOverridable: boolean
+        /**
+         * Plans that include it; null = every plan.
+         */
+        plans: string[] | null
+    }
+
+    /**
+     * An academy's founding offer as the operator sees it (L13 review, finding 5; ACA-2135). `monthly`
+     * is the price during the offer in integer minor units (0 while it is free). `notApplicable`
+     * `lock_ended`: the free months are over (`no_price_for_market` is kept for older answers).
+     */
+    export interface OperatorFoundingOfferWire {
+        key: string
+        applies: boolean
+        notApplicable: "no_price_for_market" | "lock_ended" | null
+        /**
+         * ISO time the free months end; null without a grant time.
+         */
+        lockedUntil: string | null
+
+        monthly: {
+            amountMinor: number
+            currency: string
+        } | null
+        /**
+         * ISO time the first charge at list price falls; null without a grant time.
+         */
+        firstChargeAt: string | null
+
+        /**
+         * Checkout finished once: the offer can no longer be set or cleared from the ops console.
+         */
+        firstCheckoutDone: boolean
+    }
+
+    export interface OperatorGrantWire {
+        id: string
+        scope: "account" | "academy"
+        tenantId: string | null
+        tenantName: string | null
+        grantorName: string
+        impersonatedName: string
+        reason: string
+        special: boolean
+        expiresAt: string
+    }
+
+    /**
+     * One month of the growth series (UTC month, `YYYY-MM`). Counts only: no academy, no person.
+     */
+    export interface OperatorGrowthMonthWire {
+        month: string
+        /**
+         * Customer academies created in the month.
+         */
+        signups: number
+
+        /**
+         * Customer academies created up to the end of the month (running total).
+         */
+        academies: number
+
+        /**
+         * Academies now billed whose billing record was opened in the month.
+         */
+        billingStarted: number
+
+        /**
+         * Running total of `billingStarted` (academies now billed, by when billing began).
+         */
+        billedTotal: number
+    }
+
+    export interface OperatorGrowthWire {
+        /**
+         * Oldest first, ending with the current month.
+         */
+        months: OperatorGrowthMonthWire[]
+
+        /**
+         * Customer academies created before the first month shown.
+         */
+        earlierSignups: number
+    }
+
+    export interface OperatorHealthWire {
+        environment: string
+        /**
+         * Encore deploy id and the git revision built.
+         */
+        deployId: string
+
+        revision: string
+        checkedAt: string
+        deliveries: {
+            failed24h: {
+                channel: string
+                count: number
+            }[]
+            overdueQueued: number
+            failedJobs24h: {
+                kind: string
+                count: number
+            }[]
+        } | null
+        platform: {
+            state: string
+            message: string | null
+            until: string | null
+        } | null
+        openTickets: number | null
+        /**
+         * The latest App Store review academy run (POST /ops/seed-demo, mode review); null = none.
+         */
+        reviewSeed: {
+            runId: string
+            status: string
+            requestedAt: string
+            finishedAt: string | null
+            currentStep: string | null
+            stepsDone: number
+            stepsTotal: number | null
+            error: string | null
+            steps: {
+                name: string
+                ok: boolean
+                detail: string
+            }[]
+        } | null
+
+        /**
+         * ACA-721: the SMS Verify code length identity last read (start-up + hourly), what the phone
+         * sign-in expects (six) and what the code fields are told; null when identity did not answer.
+         */
+        smsCode: {
+            codeLength: number | null
+            expected: number
+            matches: boolean | null
+            announced: number
+            checkedAt: string | null
+        } | null
+    }
+
+    export interface OperatorJobsWire {
+        /**
+         * null when notifications could not be read (the crons still show).
+         */
+        deadLetters: OperatorDeadLetterWire[] | null
+
+        jobs: OperatorBackgroundJobWire[] | null
+        crons: OperatorCronWire[]
+        /**
+         * Roster `support`: may retry a dead letter.
+         */
+        canRetry: boolean
+    }
+
+    /**
+     * An academy that signed up and has not become a paying customer (the ops console's Leads).
+     */
+    export interface OperatorLeadWire {
+        tenantId: string
+        name: string
+        slug: string
+        country: string | null
+        createdAt: string
+        /**
+         * setup (sign-up not finished) · exploring (trial, no athletes) · activated (trial with athletes) · lapsed (trial ended).
+         */
+        stage: "setup" | "exploring" | "activated" | "lapsed"
+
+        planStatus: string | null
+        trialEndsAt: string | null
+        athletes: number | null
+        staffLogins: number | null
+    }
+
+    /**
+     * One live line (ACA-2433), as the provider says it: the App Store's version on sale or in review,
+     * a Play track release, a Worker's active deployment, or an EAS channel's newest update.
+     */
+    export interface OperatorLiveReleaseEntryWire {
+        kind: "store_live" | "store_review" | "play_track" | "web_worker" | "eas_channel"
+        /**
+         * The Play track, the Worker ("console" / "landing") or the EAS channel; null for the App Store.
+         */
+        name: string | null
+
+        /**
+         * Marketing version / version name / Worker tag / EAS runtime version.
+         */
+        version: string | null
+
+        /**
+         * Build number / version codes / Worker version id / EAS update group (short).
+         */
+        build: string | null
+
+        /**
+         * The provider's own state word (WAITING_FOR_REVIEW, completed, deployment, the EAS branch).
+         */
+        status: string | null
+
+        /**
+         * Provider free text cut to one line (a release message), or a Play staged-rollout share.
+         */
+        detail: string | null
+
+        platforms: string[]
+        /**
+         * When it was created or deployed (ISO), when the provider says.
+         */
+        at: string | null
+    }
+
+    /**
+     * Where a "Live now" block on Ops → Releases reads from (ACA-2433).
+     */
+    export type OperatorLiveReleaseSource = "app_store" | "play" | "web" | "eas"
+
+    /**
+     * One source of the "Live now" blocks (ACA-2433); credentials stay on the server.
+     */
+    export interface OperatorLiveReleaseSourceWire {
+        source: OperatorLiveReleaseSource
+        platform: "ios" | "android" | "web" | null
+        /**
+         * `not_connected`: its credential isn't set; `unavailable`: the provider didn't answer.
+         */
+        state: "ok" | "not_connected" | "unavailable"
+
+        /**
+         * The dotted version on sale (iOS, Android production) for "Set minimum to the live version".
+         */
+        liveVersion: string | null
+
+        entries: OperatorLiveReleaseEntryWire[]
+        checkedAt: string
+    }
+
+    /**
+     * One entry of an academy's operator trail: a note, or an operator action with its reason.
+     */
+    export interface OperatorLogEntryWire {
+        id: string
+        kind: "note" | "action"
+        action: string | null
+        body: string
+        operatorName: string
+        at: string
+    }
+
+    /**
+     * An academy owner on the ops console's detail page: name and a MASKED address only.
+     */
+    export interface OperatorOwnerWire {
+        userId: string
+        name: string
+        /**
+         * "o•••@gmail.com" — the full address never leaves the server.
+         */
+        emailMasked: string
+
+        emailVerified: boolean
+    }
+
+    /**
+     * Payments tiles over customer academies; fees per currency (never summed across currencies).
+     */
+    export interface OperatorPaymentsSummaryWire {
+        academies: number
+        active: number
+        /**
+         * Onboarding or restricted: started, not yet taking charges and paying out.
+         */
+        pending: number
+
+        notStarted: number
+        openDisputes: number
+        /**
+         * Academies with an open dispute whose evidence is due within 3 days.
+         */
+        evidenceDueSoon: number
+
+        fees30d: OperatorFeeTotalWire[]
+    }
+
+    /**
+     * One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person.
+     */
+    export interface OperatorPaymentsWire {
+        tenantId: string
+        name: string
+        slug: string
+        /**
+         * not_started · onboarding · restricted · active (Stripe Connect).
+         */
+        connectState: "not_started" | "onboarding" | "restricted" | "active"
+
+        /**
+         * `acct_…` masked to its last 4.
+         */
+        accountRef: string | null
+
+        country: string | null
+        chargesEnabled: boolean
+        payoutsEnabled: boolean
+        /**
+         * Stripe requirements still due (count only).
+         */
+        currentlyDueCount: number
+
+        /**
+         * Stripe's requirement keys still due (names such as `external_account`, never a value).
+         */
+        currentlyDue: string[]
+
+        /**
+         * When the connected account last changed (the due list is as of then); null when not connected.
+         */
+        connectUpdatedAt: string | null
+
+        /**
+         * Last 30 days of succeeded direct charges, per currency; fees gross of refunds.
+         */
+        fees30d: OperatorFeeTotalWire[]
+
+        openDisputes: number
+        nextEvidenceDueBy: string | null
+        /**
+         * False when the academy's payments could not be read; the other fields are then empty.
+         */
+        available: boolean
+    }
+
+    /**
+     * One payout of an academy's connected account to its bank: amount, status and dates only.
+     */
+    export interface OperatorPayoutWire {
+        /**
+         * `po_…` masked to its last 4.
+         */
+        ref: string
+
+        amountMinor: number
+        currency: string
+        /**
+         * Stripe's payout status: paid · pending · in_transit · canceled · failed.
+         */
+        status: string
+
+        /**
+         * The day the bank should have it (YYYY-MM-DD).
+         */
+        arrivalDate: string
+
+        createdAt: string
+    }
+
+    /**
+     * One platform's app release policy (ACA-505; config owns it).
+     */
+    export interface OperatorReleaseWire {
+        platform: "ios" | "android" | "web"
+        /**
+         * Below this, a dismissible "update available" notice.
+         */
+        minimumVersion: string
+
+        /**
+         * Below this, the app must update before use.
+         */
+        forceUpdateBelow: string
+
+        updateUrl: string | null
+    }
+
+    /**
+     * One request support served in an academy (the Ops workbench's request log, ACA-2445).
+     */
+    export interface OperatorRequestLogEntryWire {
+        id: string
+        at: string
+        /**
+         * Null while the request is still running (or it never finished).
+         */
+        endedAt: string | null
+
+        method: string
+        service: string
+        /**
+         * The route without its query; a special-category route shows only its service.
+         */
+        route: string
+
+        /**
+         * `ok`, `error:<code>`, `refused:financial`; null when unfinished.
+         */
+        outcome: string | null
+
+        redacted: boolean
+        sessionId: string
+        grantId: string
+    }
+
+    export interface OperatorRequestLogWire {
+        /**
+         * Newest first.
+         */
+        entries: OperatorRequestLogEntryWire[]
+
+        nextCursor: string | null
+    }
+
+    /**
+     * Customer academies only (demo academies excluded). Money in minor units of `currency`.
+     */
+    export interface OperatorRevenueSummaryWire {
+        currency: string
+        /**
+         * Base plan price only (extra athletes and Enterprise contracts are not in it).
+         */
+        mrrMinor: number
+
+        arrMinor: number
+        customers: number
+        trialing: number
+        trialsEndingSoon: number
+        paying: number
+        readOnly: number
+        pastDue: number
+        cancelling: number
+        /**
+         * Subscriptions that ended (Stripe `canceled` / `incomplete_expired`).
+         */
+        churned: number
+    }
+
+    /**
+     * One operator on the roster with their capabilities (least privilege, ACA-505).
+     */
+    export interface OperatorRosterEntryWire {
+        userId: string
+        name: string
+        capabilities: string[]
+        addedAt: string
+        /**
+         * The caller's own entry (they cannot take `roster` from themselves).
+         */
+        you: boolean
+
+        /**
+         * "Invited, not yet enrolled" until this time; null = established (or the invite lapsed).
+         */
+        invitedUntil: string | null
+    }
+
+    /**
+     * An academy's admin or finance member on the ops console's detail page: masked address only.
+     */
+    export interface OperatorStaffWire {
+        role: "admin" | "finance"
+        userId: string
+        name: string
+        /**
+         * "o•••@gmail.com" — the full address never leaves the server.
+         */
+        emailMasked: string
+
+        emailVerified: boolean
+    }
+
+    /**
+     * One academy's plan + Stripe Billing state for the ops console (ADR-0015). No person, no Stripe id.
+     */
+    export interface OperatorSubscriptionWire {
+        tenantId: string
+        name: string
+        slug: string
+        plan: string | null
+        planStatus: string | null
+        trialEndsAt: string | null
+        interval: string | null
+        billingStatus: string | null
+        currentPeriodEnd: string | null
+        cancelAtPeriodEnd: boolean
+        lastPaymentFailedAt: string | null
+        /**
+         * `country_mismatch` while ops must review the billing country (row 20.17).
+         */
+        reviewFlag?: string | null
+
+        reviewNote?: string | null
+        /**
+         * The billing currency once quoted; null before the first checkout.
+         */
+        currency?: string | null
+
+        /**
+         * When the billing record was opened (checkout started); null before checkout.
+         */
+        billingStartedAt?: string | null
+    }
+
+    /**
+     * The ops console's academy page (feedback #62). Counts, plan, billing state; no member data.
+     */
+    export interface OperatorTenantDetailWire {
+        tenant: OperatorTenantWire
+        subscription: OperatorSubscriptionWire | null
+        payments: OperatorPaymentsWire | null
+        owners: OperatorOwnerWire[]
+        /**
+         * Admin and finance members (a person holding both appears twice).
+         */
+        staff: OperatorStaffWire[]
+
+        /**
+         * Feature flags overridden for this academy.
+         */
+        flags: {
+            key: string
+            value: boolean | number | string | null
+            updatedAt: string
+        }[]
+
+        /**
+         * Support access the academy has granted and that is still open.
+         */
+        grants: OperatorGrantWire[]
+
+        log: OperatorLogEntryWire[]
+        /**
+         * The operator who marked the academy live from the ops console (the newest `academy.went_live`
+         * trail entry); null when the academy is not live, went live from its own Go live, or was
+         * provisioned live.
+         */
+        liveMarkedBy: {
+            operatorName: string
+            at: string
+        } | null
+
+        /**
+         * The founding offer the academy holds (L13), or null without one.
+         */
+        offer: OperatorFoundingOfferWire | null
+
+        /**
+         * The data processing agreement the academy accepted (read-only), or null when none is recorded.
+         */
+        dpa: OperatorDpaAcceptanceWire | null
+
+        /**
+         * The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say.
+         */
+        typeModules: OperatorTypeModulesWire | null
+    }
+
+    /**
+     * One academy's live Stripe balance and recent payouts for the ops console (row 20.19). Amounts
+     * and statuses only: no bank account, no destination, no person.
+     */
+    export interface OperatorTenantPaymentsWire {
+        tenantId: string
+        connectState: "not_started" | "onboarding" | "restricted" | "active"
+        /**
+         * `acct_…` masked to its last 4.
+         */
+        accountRef: string | null
+
+        payoutsEnabled: boolean
+        /**
+         * False when the academy has no connected account or Stripe could not be read just now.
+         */
+        live: boolean
+
+        balances: OperatorBalanceLineWire[]
+        /**
+         * Newest first, at most 25.
+         */
+        payouts: OperatorPayoutWire[]
+
+        /**
+         * When Stripe was read.
+         */
+        fetchedAt: string
+    }
+
+    export interface OperatorTenantWire {
+        id: string
+        name: string
+        slug: string
+        status: string
+        plan: string | null
+        planStatus: string | null
+        trialEndsAt: string | null
+        country: string | null
+        /**
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
+         */
+        dataRegion: string
+
+        createdAt: string
+        /**
+         * Whether the academy is live (out of setup mode); null when tenancy could not say. A
+         * sandbox and an academy Academorix provisioned are live from the start.
+         */
+        live: boolean | null
+
+        /**
+         * When the academy went live; null in setup, for a sandbox, or when tenancy could not say.
+         */
+        liveAt: string | null
+
+        /**
+         * Usage counts only — never a name (criterion 5.5). Null = not reported yet.
+         */
+        usage: {
+            branches: number | null
+            athletes: number | null
+            staffLogins: number | null
+        }
+
+        /**
+         * The plan's limits (null = unlimited, or no plan record).
+         */
+        limits: {
+            branches: number | null
+            athletes: number | null
+            staffLogins: number | null
+        }
+
+        /**
+         * Open safeguarding cases and nobody on the safeguarding lead rota (a yes or no, never a case);
+         * null when the care service could not say.
+         */
+        noSafeguardingLead: boolean | null
+    }
+
+    /**
+     * The operator queue's row: the summary plus the academy it belongs to.
+     */
+    export interface OperatorTicketWire {
+        tenantId: string
+        userId: string
+        appVersion: string
+        locale: string
+        /**
+         * `stk_…`
+         */
+        id: string
+
+        /**
+         * open | waiting_on_member | resolved | closed
+         */
+        status: string
+
+        category: string
+        surface: string
+        route: string
+        /**
+         * First 120 characters of the opening message.
+         */
+        preview: string
+
+        createdAt: string
+        updatedAt: string
+        closedAt: string | null
+        /**
+         * Whether the caller filed it (owners / admins also see the academy's other tickets).
+         */
+        mine: boolean
+
+        /**
+         * What the caller may do now (server's answer; the client never recomputes it).
+         */
+        can: {
+            reply: boolean
+            close: boolean
+        }
+    }
+
+    /**
+     * One operator-trail line: an operator action (academy or platform-wide) or a roster change.
+     */
+    export interface OperatorTrailEntryWire {
+        id: string
+        source: "action" | "roster"
+        action: string
+        tenantId: string | null
+        tenantName: string | null
+        operatorName: string
+        /**
+         * The reason / summary; operator free text — never member data.
+         */
+        body: string
+
+        at: string
+    }
+
+    /**
+     * "Modules added to this type" (ACA-2583, CTO ruling 2): the academy's business type, and each
+     * module the type leaves out with whether an operator added it for this academy. Module keys and
+     * catalogue labels only.
+     */
+    export interface OperatorTypeModulesWire {
+        businessType: string
+        /**
+         * The type's label, e.g. "Sports academy".
+         */
+        businessTypeLabel: string
+
+        /**
+         * Every module the type leaves out, in catalogue order; `added` = an operator added it back.
+         */
+        modules: {
+            key: string
+            label: string
+            added: boolean
+        }[]
     }
 
     /**
@@ -4238,6 +3984,261 @@ export namespace support {
          */
         bedrockRegion: string | null
     }
+
+    export interface PersonRefWire {
+        userId: string
+        name: string
+    }
+
+    export interface SupportActivityEntryWire {
+        at: string
+        operatorName: string
+        method: string
+        /**
+         * The route; special-category routes show only the service unless the caller may reveal.
+         */
+        route: string
+
+        service: string
+        outcome: string | null
+        /**
+         * True when route details were hidden (criterion 4.3).
+         */
+        redacted: boolean
+    }
+
+    export interface SupportActivityWire {
+        grant: SupportGrantWire
+        sessions: {
+            id: string
+            operatorName: string
+            startedAt: string
+            endedAt: string | null
+            endReason: string | null
+        }[]
+        entries: SupportActivityEntryWire[]
+    }
+
+    /**
+     * The support chat answer for the apps (`GET /support/chat/identity`): which provider the platform
+     * runs (`support.chat.provider`). The apps load nothing while it is "none"; for "intercom" they go
+     * on to `GET /support/intercom/identity`, which decides whether the Messenger may load.
+     */
+    export interface SupportChatIdentityWire {
+        provider: "none" | "intercom"
+    }
+
+    /**
+     * A file an operator asked for inside a support case (ACA-949). The ask itself is the operator's
+     * message `messageId` in the thread; this carries ids only.
+     */
+    export interface SupportFileRequestWire {
+        /**
+         * sfq_…
+         */
+        id: string
+
+        /**
+         * The operator's message (stm_…) that asks for it.
+         */
+        messageId: string
+
+        /**
+         * `open` until the member sends a file, then `sent`.
+         */
+        status: "open" | "sent"
+
+        /**
+         * The sent file (fil_…, a private `support_file` upload); null while open.
+         */
+        fileId: string | null
+
+        createdAt: string
+        sentAt: string | null
+    }
+
+    export interface SupportGrantWire {
+        /**
+         * `sag_…`
+         */
+        id: string
+
+        scope: "account" | "academy"
+        status: "active" | "revoked" | "expired"
+        reason: string
+        /**
+         * Special Allowance: medical, safeguarding and clinical messages opened.
+         */
+        special: boolean
+
+        hours: number
+        grantor: PersonRefWire
+        impersonated: PersonRefWire
+        /**
+         * The academy (`academy` scope); null for `account`.
+         */
+        tenantId: string | null
+
+        createdAt: string
+        expiresAt: string
+        endedAt: string | null
+        /**
+         * The caller created this grant (may revoke and see its activity).
+         */
+        mine: boolean
+
+        /**
+         * The caller may revoke it (grantor, or an Academy Owner for an academy grant).
+         */
+        canRevoke: boolean
+
+        /**
+         * Operator activity: sessions entered and the latest action (criterion 2.2).
+         */
+        activity: {
+            sessions: number
+            lastEnteredAt: string | null
+            lastActionAt: string | null
+        }
+    }
+
+    export interface SupportSessionWire {
+        /**
+         * The caller carries the Operator Flag (outside a session).
+         */
+        operator: boolean
+
+        /**
+         * This sign-in completed a second factor, so the Operator Console opens (criterion 5.3).
+         * False whenever `operator` is false.
+         */
+        operatorFactor: boolean
+
+        capabilities: string[]
+        /**
+         * The operator's own name and sign-in email (they see only themselves); null outside the
+         * Operator Console's session (not an operator, or acting for a member).
+         */
+        self: {
+            name: string
+            email: string | null
+        } | null
+
+        /**
+         * Present inside an Impersonation Session: drives the Impersonation Banner.
+         */
+        actingFor: ActingForWire | null
+
+        /**
+         * The operator session policy for this session (null when not an operator): `idle` = locked
+         * until a second factor is proved again (the Ops app shows its lock screen), `expired` = past
+         * the operator maximum age (it signs out). The server refuses every operator route in both
+         * states; this only tells the app which screen to show and when to lock itself.
+         */
+        operatorSession: {
+            state: "active" | "idle" | "expired"
+            /**
+             * When the session passes the operator maximum age, ISO 8601.
+             */
+            expiresAt: string
+
+            /**
+             * The idle timeout in minutes (the app's own lock timer).
+             */
+            idleMinutes: number
+
+            /**
+             * A second factor was proved in the last few minutes (a sensitive write would pass now).
+             */
+            freshFactor: boolean
+        } | null
+    }
+
+    export interface SupportTicketDetailWire {
+        ticket: SupportTicketSummaryWire
+        /**
+         * Oldest first; the opening message is the first entry.
+         */
+        messages: SupportTicketMessageWire[]
+
+        /**
+         * Files support asked for in this thread (ACA-949), oldest first.
+         */
+        fileRequests: SupportFileRequestWire[]
+    }
+
+    export interface SupportTicketMessageWire {
+        /**
+         * `stm_…`, or the ticket id for the opening message.
+         */
+        id: string
+
+        authorKind: "member" | "operator"
+        authorName: string
+        body: string
+        /**
+         * `fil_…` platform/files ids, never URLs.
+         */
+        fileRefs: string[]
+
+        createdAt: string
+    }
+
+    /**
+     * A ticket in a list ("My requests" / the operator queue).
+     */
+    export interface SupportTicketSummaryWire {
+        /**
+         * `stk_…`
+         */
+        id: string
+
+        /**
+         * open | waiting_on_member | resolved | closed
+         */
+        status: string
+
+        category: string
+        surface: string
+        route: string
+        /**
+         * First 120 characters of the opening message.
+         */
+        preview: string
+
+        createdAt: string
+        updatedAt: string
+        closedAt: string | null
+        /**
+         * Whether the caller filed it (owners / admins also see the academy's other tickets).
+         */
+        mine: boolean
+
+        /**
+         * What the caller may do now (server's answer; the client never recomputes it).
+         */
+        can: {
+            reply: boolean
+            close: boolean
+        }
+    }
+
+    export interface SupportTicketWire {
+        /**
+         * `stk_…`
+         */
+        id: string
+
+        createdAt: string
+        status: string
+    }
+
+    /**
+     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
+     */
+    export type TriageCategory = "billing" | "access" | "bug" | "data" | "how_to" | "feature_request" | "other"
+
+    export type TriagePriority = "low" | "normal" | "high" | "urgent"
 
     export interface VideoOperatorRunsWire {
         month: VideoRunsMonthWire

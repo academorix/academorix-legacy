@@ -15,73 +15,6 @@ import { makeRecord, BaseClient } from "./base";
  * `humanOnly`: adding a pass to a phone is a person's act, never an API key's.
  */
 export namespace wallet {
-    export interface IssueOwnRequest {
-        idempotencyKey: string
-        /**
-         * staff_id (staff only) | loyalty (any member). The subject is always the caller.
-         */
-        kind: string
-
-        /**
-         * en | ar | ru: the pass-face language.
-         */
-        locale: string
-    }
-
-    export interface IssueRequest {
-        idempotencyKey: string
-        /**
-         * The athlete the membership pass is for: the caller themself, or one of their children.
-         */
-        athleteId: string
-
-        /**
-         * en | ar | ru: the pass-face language.
-         */
-        locale: string
-    }
-
-    export interface IssuedPassWire {
-        pass: WalletPassWire
-        /**
-         * The QR payload. Returned once; only its hash is kept.
-         */
-        token: string
-
-        /**
-         * The signed .pkpass (base64), or null when Apple Wallet is not configured here.
-         */
-        applePkpassBase64: string | null
-
-        /**
-         * "Add to Google Wallet" link, or null when Google Wallet is not configured here.
-         */
-        googleSaveUrl: string | null
-    }
-
-    /**
-     * Literal unions, not `(typeof X)[number]`: Encore's API parser reads these types.
-     */
-    export type PassKind = "membership" | "staff_id" | "loyalty"
-
-    export type PassStatus = "active" | "revoked"
-
-    export interface RevokeRequest {
-        idempotencyKey: string
-    }
-
-    export interface WalletPassWire {
-        id: string
-        kind: PassKind
-        /**
-         * Membership: the athlete (`ath_…`). The holder's own passes (staff ID, loyalty): the holder (`usr_…`).
-         */
-        subjectId: string
-
-        status: PassStatus
-        createdAt: string
-        revokedAt: string | null
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -153,5 +86,73 @@ export namespace wallet {
             const resp = await this.baseClient.callTypedAPI("PUT", `/wallet/passes/${encodeURIComponent(id)}/revoke`, undefined, {headers})
             return await resp.json() as WalletPassWire
         }
+    }
+
+    export interface IssueOwnRequest {
+        idempotencyKey: string
+        /**
+         * staff_id (staff only) | loyalty (any member). The subject is always the caller.
+         */
+        kind: string
+
+        /**
+         * en | ar | ru: the pass-face language.
+         */
+        locale: string
+    }
+
+    export interface IssueRequest {
+        idempotencyKey: string
+        /**
+         * The athlete the membership pass is for: the caller themself, or one of their children.
+         */
+        athleteId: string
+
+        /**
+         * en | ar | ru: the pass-face language.
+         */
+        locale: string
+    }
+
+    /**
+     * Literal unions, not `(typeof X)[number]`: Encore's API parser reads these types.
+     */
+    export type PassKind = "membership" | "staff_id" | "loyalty"
+
+    export type PassStatus = "active" | "revoked"
+
+    export interface IssuedPassWire {
+        pass: WalletPassWire
+        /**
+         * The QR payload. Returned once; only its hash is kept.
+         */
+        token: string
+
+        /**
+         * The signed .pkpass (base64), or null when Apple Wallet is not configured here.
+         */
+        applePkpassBase64: string | null
+
+        /**
+         * "Add to Google Wallet" link, or null when Google Wallet is not configured here.
+         */
+        googleSaveUrl: string | null
+    }
+
+    export interface RevokeRequest {
+        idempotencyKey: string
+    }
+
+    export interface WalletPassWire {
+        id: string
+        kind: PassKind
+        /**
+         * Membership: the athlete (`ath_…`). The holder's own passes (staff ID, loyalty): the holder (`usr_…`).
+         */
+        subjectId: string
+
+        status: PassStatus
+        createdAt: string
+        revokedAt: string | null
     }
 }

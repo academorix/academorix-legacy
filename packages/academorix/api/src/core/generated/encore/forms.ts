@@ -14,6 +14,126 @@ import { makeRecord, BaseClient } from "./base";
  * published version. Submissions are stored by the target's owner (people, enrolment), never here.
  */
 export namespace forms {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.assignForm = this.assignForm.bind(this)
+            this.discardDraft = this.discardDraft.bind(this)
+            this.getDraft = this.getDraft.bind(this)
+            this.getPublishedForm = this.getPublishedForm.bind(this)
+            this.listForms = this.listForms.bind(this)
+            this.publishForm = this.publishForm.bind(this)
+            this.saveDraft = this.saveDraft.bind(this)
+        }
+
+        /**
+         * Choose which published form a target (registration, enrolment) asks, or none.
+         */
+        public async assignForm(target: string, params: AssignRequest): Promise<{
+    target: string
+    formKey: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                formKey: params.formKey,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/targets/${encodeURIComponent(target)}`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    target: string
+    formKey: string | null
+}
+        }
+
+        /**
+         * Throw the open draft away; the published versions (and their submissions) stay untouched.
+         */
+        public async discardDraft(key: string, params: PublishRequest): Promise<{
+    key: string
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(key)}/draft`, undefined, {headers})
+            return await resp.json() as {
+    key: string
+    version: number
+}
+        }
+
+        public async getDraft(key: string): Promise<FormVersionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/forms/${encodeURIComponent(key)}/draft`)
+            return await resp.json() as FormVersionWire
+        }
+
+        /**
+         * What a renderer draws: a published version only, for any member of the academy.
+         */
+        public async getPublishedForm(key: string, params: GetPublishedRequest): Promise<FormVersionWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                version: params.version === undefined ? undefined : String(params.version),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/forms/${encodeURIComponent(key)}`, undefined, {query})
+            return await resp.json() as FormVersionWire
+        }
+
+        public async listForms(): Promise<{
+    items: FormSummaryWire[]
+    assignments: FormAssignmentWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/forms`)
+            return await resp.json() as {
+    items: FormSummaryWire[]
+    assignments: FormAssignmentWire[]
+}
+        }
+
+        public async publishForm(key: string, params: PublishRequest): Promise<FormVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(key)}/publish`, undefined, {headers})
+            return await resp.json() as FormVersionWire
+        }
+
+        public async saveDraft(key: string, params: SaveDraftRequest): Promise<FormVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                document: params.document,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(key)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as FormVersionWire
+        }
+    }
+
     export interface AssignRequest {
         idempotencyKey: string
         /**
@@ -138,124 +258,5 @@ export namespace forms {
          * The whole document; `key` and `version` are set by the server.
          */
         document: FormDocumentWire
-    }
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.assignForm = this.assignForm.bind(this)
-            this.discardDraft = this.discardDraft.bind(this)
-            this.getDraft = this.getDraft.bind(this)
-            this.getPublishedForm = this.getPublishedForm.bind(this)
-            this.listForms = this.listForms.bind(this)
-            this.publishForm = this.publishForm.bind(this)
-            this.saveDraft = this.saveDraft.bind(this)
-        }
-
-        /**
-         * Choose which published form a target (registration, enrolment) asks, or none.
-         */
-        public async assignForm(target: string, params: AssignRequest): Promise<{
-    target: string
-    formKey: string | null
-}> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                formKey: params.formKey,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/targets/${encodeURIComponent(target)}`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    target: string
-    formKey: string | null
-}
-        }
-
-        /**
-         * Throw the open draft away; the published versions (and their submissions) stay untouched.
-         */
-        public async discardDraft(key: string, params: PublishRequest): Promise<{
-    key: string
-    version: number
-}> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/forms/${encodeURIComponent(key)}/draft`, undefined, {headers})
-            return await resp.json() as {
-    key: string
-    version: number
-}
-        }
-
-        public async getDraft(key: string): Promise<FormVersionWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/forms/${encodeURIComponent(key)}/draft`)
-            return await resp.json() as FormVersionWire
-        }
-
-        /**
-         * What a renderer draws: a published version only, for any member of the academy.
-         */
-        public async getPublishedForm(key: string, params: GetPublishedRequest): Promise<FormVersionWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                version: params.version === undefined ? undefined : String(params.version),
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/forms/${encodeURIComponent(key)}`, undefined, {query})
-            return await resp.json() as FormVersionWire
-        }
-
-        public async listForms(): Promise<{
-    items: FormSummaryWire[]
-    assignments: FormAssignmentWire[]
-}> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/forms`)
-            return await resp.json() as {
-    items: FormSummaryWire[]
-    assignments: FormAssignmentWire[]
-}
-        }
-
-        public async publishForm(key: string, params: PublishRequest): Promise<FormVersionWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(key)}/publish`, undefined, {headers})
-            return await resp.json() as FormVersionWire
-        }
-
-        public async saveDraft(key: string, params: SaveDraftRequest): Promise<FormVersionWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                document: params.document,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/forms/${encodeURIComponent(key)}/draft`, JSON.stringify(body), {headers})
-            return await resp.json() as FormVersionWire
-        }
     }
 }

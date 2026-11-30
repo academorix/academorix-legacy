@@ -16,195 +16,7 @@ import { makeRecord, BaseClient } from "./base";
  * removed by tenancy's sample engine (`tenancy.seedSampleTenant` / `removeSampleData`).
  */
 export namespace onboarding {
-    export interface AnalyticsRequest {
-        journey: string
-    }
-
-    export type AnswerValue = string | number | boolean | string[] | null
-
-    export type AnswersWire = { [key: string]: AnswerValue }
-
-    export interface ArrivalSummaryWire {
-        steps: string[]
-        journey: JourneyId
-        runId: string | null
-        status: "not_started" | "in_progress" | "complete"
-        nextStep: string | null
-        /**
-         * Open the journey before the home screen (a new account's run, not deferred).
-         */
-        autoOpen: boolean
-
-        /**
-         * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
-         * new callers read `completed` and `skipped`, because a skipped step is not done.
-         */
-        done: number
-
-        /**
-         * Steps completed (not skipped).
-         */
-        completed: number
-
-        /**
-         * Steps skipped ("later").
-         */
-        skipped: number
-
-        total: number
-        /**
-         * Personal / academy: security was put off ("I'll do it later") — show the reminder item.
-         */
-        securityReminder: boolean
-    }
-
-    export interface CompleteRequest {
-        answers: AnswersWire
-        idempotencyKey: string
-    }
-
-    export interface DraftRequest {
-        stepId: string
-        answers: AnswersWire
-        /**
-         * ISO time the device wrote it (newest wins across devices).
-         */
-        updatedAt: string
-
-        device: "console" | "mobile"
-        idempotencyKey: string
-    }
-
-    export interface DraftWire {
-        stepId: string
-        answers: AnswersWire
-        updatedAt: string
-        device: "console" | "mobile"
-    }
-
-    /**
-     * `JourneyFunnel` with plain step ids (Encore's parser can't read `StepId`).
-     */
-    export interface JourneyFunnelWire {
-        journey: JourneyId
-        runs: number
-        notStarted: number
-        inProgress: number
-        complete: number
-        deferred: number
-        completionRate: number
-        steps: {
-            stepId: string
-            type: StepType
-            reached: number
-            completed: number
-            skipped: number
-            waiting: number
-        }[]
-    }
-
     export type JourneyId = "personal" | "academy" | "arrival"
-
-    export interface JourneyRunWire {
-        id: string
-        journey: JourneyId
-        status: RunStatus
-        currentStep: string | null
-        /**
-         * The step the member last had on screen (resume); null until one is recorded.
-         */
-        lastStep: string | null
-
-        /**
-         * The journey's steps, in order.
-         */
-        steps: string[]
-
-        completed: string[]
-        skipped: string[]
-        /**
-         * Finished steps' answers, by step id.
-         */
-        answers: { [key: string]: AnswersWire }
-
-        draft: DraftWire | null
-        deferredAt: string | null
-        autoOpen: boolean
-        startedAt: string | null
-        completedAt: string | null
-        updatedAt: string
-    }
-
-    export interface JourneySummaryWire {
-        journey: JourneyId
-        runId: string | null
-        status: "not_started" | "in_progress" | "complete"
-        nextStep: string | null
-        /**
-         * Open the journey before the home screen (a new account's run, not deferred).
-         */
-        autoOpen: boolean
-
-        /**
-         * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
-         * new callers read `completed` and `skipped`, because a skipped step is not done.
-         */
-        done: number
-
-        /**
-         * Steps completed (not skipped).
-         */
-        completed: number
-
-        /**
-         * Steps skipped ("later").
-         */
-        skipped: number
-
-        total: number
-        /**
-         * Personal / academy: security was put off ("I'll do it later") — show the reminder item.
-         */
-        securityReminder: boolean
-    }
-
-    export interface LoadRequest {
-        idempotencyKey: string
-        size: SampleSize
-    }
-
-    export interface OnboardingSummaryWire {
-        personal: JourneySummaryWire
-        /**
-         * Null unless the caller may set the academy up (`settings.tenant.edit`).
-         */
-        academy: JourneySummaryWire | null
-
-        /**
-         * Spec 057 §6.3, the app's per-persona first run. `steps` are the ones the caller's roles call
-         * for; `done` / `total` count those only. Auto-opens for a member who has never seen it.
-         */
-        arrival: ArrivalSummaryWire
-
-        sample: SampleStateWire
-    }
-
-    export interface PositionRequest {
-        /**
-         * A step of the run's journey.
-         */
-        step: string
-
-        idempotencyKey: string
-    }
-
-    export interface RemoveRequest {
-        idempotencyKey: string
-    }
-
-    export interface RunRequest {
-        idempotencyKey: string
-    }
 
     export type RunStatus = "not_started" | "in_progress" | "complete"
 
@@ -213,27 +25,7 @@ export namespace onboarding {
      */
     export type SampleSize = "none" | "minimal" | "full"
 
-    export interface SampleStateWire {
-        status: SampleStatus
-        size: "minimal" | "full" | null
-        loadId: string | null
-        counts: { [key: string]: number }
-        removedCounts: { [key: string]: number } | null
-        loadedAt: string | null
-        removedAt: string | null
-        error: string | null
-    }
-
     export type SampleStatus = "none" | "loading" | "loaded" | "failed" | "removed"
-
-    export interface StartRequest {
-        journey: JourneyId
-        idempotencyKey: string
-    }
-
-    export interface StepRequest {
-        idempotencyKey: string
-    }
 
     /**
      * What a step asks of the member — the renderer picks the screen shape from it.
@@ -410,5 +202,213 @@ export namespace onboarding {
             const resp = await this.baseClient.callTypedAPI("POST", `/onboarding/runs`, JSON.stringify(body), {headers})
             return await resp.json() as JourneyRunWire
         }
+    }
+
+    export interface ArrivalSummaryWire {
+        steps: string[]
+        journey: onboarding.JourneyId
+        runId: string | null
+        status: "not_started" | "in_progress" | "complete"
+        nextStep: string | null
+        /**
+         * Open the journey before the home screen (a new account's run, not deferred).
+         */
+        autoOpen: boolean
+
+        /**
+         * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
+         * new callers read `completed` and `skipped`, because a skipped step is not done.
+         */
+        done: number
+
+        /**
+         * Steps completed (not skipped).
+         */
+        completed: number
+
+        /**
+         * Steps skipped ("later").
+         */
+        skipped: number
+
+        total: number
+        /**
+         * Personal / academy: security was put off ("I'll do it later") — show the reminder item.
+         */
+        securityReminder: boolean
+    }
+
+    export interface JourneySummaryWire {
+        journey: onboarding.JourneyId
+        runId: string | null
+        status: "not_started" | "in_progress" | "complete"
+        nextStep: string | null
+        /**
+         * Open the journey before the home screen (a new account's run, not deferred).
+         */
+        autoOpen: boolean
+
+        /**
+         * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
+         * new callers read `completed` and `skipped`, because a skipped step is not done.
+         */
+        done: number
+
+        /**
+         * Steps completed (not skipped).
+         */
+        completed: number
+
+        /**
+         * Steps skipped ("later").
+         */
+        skipped: number
+
+        total: number
+        /**
+         * Personal / academy: security was put off ("I'll do it later") — show the reminder item.
+         */
+        securityReminder: boolean
+    }
+
+    export interface LoadRequest {
+        idempotencyKey: string
+        size: onboarding.SampleSize
+    }
+
+    export interface OnboardingSummaryWire {
+        personal: JourneySummaryWire
+        /**
+         * Null unless the caller may set the academy up (`settings.tenant.edit`).
+         */
+        academy: JourneySummaryWire | null
+
+        /**
+         * Spec 057 §6.3, the app's per-persona first run. `steps` are the ones the caller's roles call
+         * for; `done` / `total` count those only. Auto-opens for a member who has never seen it.
+         */
+        arrival: ArrivalSummaryWire
+
+        sample: SampleStateWire
+    }
+
+    export interface RemoveRequest {
+        idempotencyKey: string
+    }
+
+    export interface SampleStateWire {
+        status: onboarding.SampleStatus
+        size: "minimal" | "full" | null
+        loadId: string | null
+        counts: { [key: string]: number }
+        removedCounts: { [key: string]: number } | null
+        loadedAt: string | null
+        removedAt: string | null
+        error: string | null
+    }
+
+    export interface StartRequest {
+        journey: onboarding.JourneyId
+        idempotencyKey: string
+    }
+
+    export interface AnalyticsRequest {
+        journey: string
+    }
+
+    export type AnswerValue = string | number | boolean | string[] | null
+
+    export type AnswersWire = { [key: string]: AnswerValue }
+
+    export interface CompleteRequest {
+        answers: AnswersWire
+        idempotencyKey: string
+    }
+
+    export interface DraftRequest {
+        stepId: string
+        answers: AnswersWire
+        /**
+         * ISO time the device wrote it (newest wins across devices).
+         */
+        updatedAt: string
+
+        device: "console" | "mobile"
+        idempotencyKey: string
+    }
+
+    export interface DraftWire {
+        stepId: string
+        answers: AnswersWire
+        updatedAt: string
+        device: "console" | "mobile"
+    }
+
+    /**
+     * `JourneyFunnel` with plain step ids (Encore's parser can't read `StepId`).
+     */
+    export interface JourneyFunnelWire {
+        journey: onboarding.JourneyId
+        runs: number
+        notStarted: number
+        inProgress: number
+        complete: number
+        deferred: number
+        completionRate: number
+        steps: {
+            stepId: string
+            type: onboarding.StepType
+            reached: number
+            completed: number
+            skipped: number
+            waiting: number
+        }[]
+    }
+
+    export interface JourneyRunWire {
+        id: string
+        journey: onboarding.JourneyId
+        status: onboarding.RunStatus
+        currentStep: string | null
+        /**
+         * The step the member last had on screen (resume); null until one is recorded.
+         */
+        lastStep: string | null
+
+        /**
+         * The journey's steps, in order.
+         */
+        steps: string[]
+
+        completed: string[]
+        skipped: string[]
+        /**
+         * Finished steps' answers, by step id.
+         */
+        answers: { [key: string]: AnswersWire }
+
+        draft: DraftWire | null
+        deferredAt: string | null
+        autoOpen: boolean
+        startedAt: string | null
+        completedAt: string | null
+        updatedAt: string
+    }
+
+    export interface PositionRequest {
+        /**
+         * A step of the run's journey.
+         */
+        step: string
+
+        idempotencyKey: string
+    }
+
+    export interface RunRequest {
+        idempotencyKey: string
+    }
+
+    export interface StepRequest {
+        idempotencyKey: string
     }
 }

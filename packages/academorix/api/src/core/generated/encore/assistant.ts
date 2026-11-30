@@ -7,7 +7,9 @@
 /*jslint-disable*/
 
 import { makeRecord, StreamInOut, BaseClient, type CallParameters } from "./base";
-import type { src } from "./site";
+import type { ai } from "./ai";
+import type { billing } from "./billing";
+import type { ui } from "./ui";
 import type { walkthroughs } from "./walkthroughs";
 
 /**
@@ -1064,7 +1066,7 @@ export namespace assistant {
     }
 
     export interface AiPermissionsWire {
-        preset: src.AiPermissionPreset
+        preset: ai.AiPermissionPreset
         groups: AiPermissionGroupWire[]
         allowed: number
         total: number
@@ -1076,7 +1078,7 @@ export namespace assistant {
         /**
          * Never on any setting (the "Never on any setting" line).
          */
-        never: src.AiNeverAction[]
+        never: ai.AiNeverAction[]
     }
 
     export interface AiPreferencesWire {
@@ -1938,7 +1940,7 @@ export namespace assistant {
         /**
          * What the write charges, in integer minor units (clients show it with formatMoney).
          */
-        amount?: src.Money | null
+        amount?: billing.Money | null
     }
 
     /**
@@ -1958,7 +1960,7 @@ export namespace assistant {
         kind: "pay_invoice"
         invoiceId: string
         number: string
-        amountDue: src.Money
+        amountDue: billing.Money
     }
 
     /**
@@ -1976,7 +1978,7 @@ export namespace assistant {
         invoiceId?: string
 
         number?: string
-        amountDue?: src.Money
+        amountDue?: billing.Money
         /**
          * open_record; studio_proposal (the board, kind "board")
          */
@@ -2018,7 +2020,7 @@ export namespace assistant {
         /**
          * Integer minor units; clients show it with formatMoney.
          */
-        money?: src.Money
+        money?: billing.Money
 
         unit?: string
         delta?: number

@@ -15,1009 +15,6 @@ import type { planning } from "./planning";
  * against scheduling's sessions by the same conflict engine.
  */
 export namespace facilities {
-    export interface AddBlockRequest {
-        idempotencyKey: string
-        resourceId: string
-        kind: string
-        reason: string
-        start: string
-        end: string
-        dryRun?: boolean
-        cancelClashingBookings?: boolean
-    }
-
-    export interface BlockResultWire {
-        block: BlockWire | null
-        clashingBookings: BookingViewWire[]
-        clashingSessions: {
-            id: string
-            title: string
-            start: string
-            end: string
-        }[]
-    }
-
-    export interface BlockWire {
-        id: string
-        resourceId: string
-        kind: string
-        reason: string
-        start: string
-        end: string
-        createdByUserId: string
-        createdAt: string
-    }
-
-    export interface BookingCheckWire {
-        issues: {
-            kind: string
-            severity: string
-            message: string
-            withId?: string
-        }[]
-        blocked: boolean
-        needsAcknowledgement: boolean
-        reason: string | null
-    }
-
-    export interface BookingDraftWire {
-        resourceId: string
-        kind: string
-        title: string
-        start: string
-        end: string
-        headcount: number
-        customer: CustomerInput
-    }
-
-    export interface BookingViewWire {
-        id: string
-        resourceId: string
-        kind: string
-        status: string
-        title: string
-        start: string
-        end: string
-        headcount: number
-        customer: {
-            kind: string
-            label?: string
-            userId?: string
-            name?: string
-            email?: string | null
-            phone?: string | null
-        }
-        quote: QuoteWire | null
-        orderId: string | null
-        source: string
-        createdByUserId: string
-        createdAt: string
-        cancelledAt: string | null
-        cancelReason: string | null
-        version: number
-        label: string
-        branchName: string
-        timeZone: string
-        orderNumber: string | null
-        canCancel: boolean
-        /**
-         * Set on an occurrence of a recurring hire.
-         */
-        seriesId: string | null
-
-        /**
-         * The refundable deposit this booking carries (null = none).
-         */
-        deposit: DepositWire | null
-    }
-
-    export interface BookingsQuery {
-        from: string
-        to: string
-        resourceId?: string
-        branchScopeId?: string
-        status?: string
-        kind?: string
-    }
-
-    export interface CreateHireExtraRequest {
-        idempotencyKey: string
-        name: string
-        kind: string
-        priceMinor: number
-        unit: string
-        /**
-         * Spaces it is offered on; empty or left out = every space for hire.
-         */
-        spaceIds?: string[]
-    }
-
-    export interface CreateHireQuoteRequest {
-        idempotencyKey: string
-        /**
-         * hire | sponsorship | group_deal | other
-         */
-        kind: string
-
-        /**
-         * A hire: the space (required). Other kinds: the space it concerns, if any.
-         */
-        spaceId?: string
-
-        /**
-         * A hire: the window (ISO date-times).
-         */
-        start?: string
-
-        end?: string
-        /**
-         * A hire: the extras chosen (active, offered on the space).
-         */
-        extras?: HireQuoteExtraInput[]
-
-        /**
-         * Other kinds: the lines (the server computes each amount).
-         */
-        lines?: HireQuoteFreeLineInput[]
-
-        /**
-         * Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000).
-         */
-        payToConfirmBps?: number
-
-        /**
-         * ISO date-time: open until then (in the future, at most 90 days ahead).
-         */
-        validUntil: string
-
-        hirerName: string
-        hirerOrganisation?: string
-        hirerEmail: string
-        hirerPhone?: string
-        /**
-         * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
-         */
-        minorsTakePart: boolean
-    }
-
-    export interface CustomerInput {
-        kind: string
-        label?: string
-        userId?: string
-        name?: string
-        email?: string | null
-        phone?: string | null
-    }
-
-    export interface DepositWire {
-        amountMinor: number
-        currency: string
-        /**
-         * pending | held | released | kept
-         */
-        status: string
-
-        settledAt: string | null
-        /**
-         * Why it was kept.
-         */
-        note: string | null
-
-        /**
-         * The caller may release or keep it now (`facilities.manage`, after the hire ended).
-         */
-        canSettle: boolean
-    }
-
-    export interface DraftVenueFromTextRequest {
-        idempotencyKey: string
-        /**
-         * What the venue is, in the manager's words; 1 to 2000 characters.
-         */
-        text: string
-
-        /**
-         * The plot's size when the manager knows it (metres).
-         */
-        plotHint?: {
-            width: number
-            depth: number
-        }
-    }
-
-    export interface FacilityViewWire {
-        resource: ResourceWire
-        label: string
-        branchName: string
-        timeZone: string
-        depth: number
-        childIds: string[]
-        profile: {
-            resourceId: string
-            openingHours: IntervalWire[][] | null
-            pricing: PricingWire | null
-            publicBooking: PublicRulesWire
-            notes: string | null
-            version: number
-        }
-        hours: IntervalWire[][]
-        hoursFrom: string | null
-        pricing: PricingWire | null
-        pricingFrom: string | null
-        blocks: BlockWire[]
-        upcomingBookings: number
-    }
-
-    export interface HireExtraWire {
-        id: string
-        name: string
-        /**
-         * lights | equipment | person | room
-         */
-        kind: string
-
-        /**
-         * Integer minor units per unit.
-         */
-        priceMinor: number
-
-        /**
-         * hour | booking
-         */
-        unit: string
-
-        /**
-         * Spaces it is offered on; empty = every space for hire.
-         */
-        spaceIds: string[]
-
-        active: boolean
-        version: number
-        updatedAt: string
-        canManage: boolean
-    }
-
-    export interface HireQuoteExtraInput {
-        extraId: string
-        /**
-         * How many (default 1): an hourly extra is priced hours x count.
-         */
-        count?: number
-    }
-
-    export interface HireQuoteFreeLineInput {
-        /**
-         * 1 to 80 characters, shown on the quote. Never put a person's details here.
-         */
-        name: string
-
-        /**
-         * More than 0, at most two decimals.
-         */
-        quantity: number
-
-        /**
-         * Integer minor units per unit.
-         */
-        unitMinor: number
-    }
-
-    export interface HireQuoteWire {
-        id: string
-        /**
-         * QT-2026-0047
-         */
-        number: string
-
-        kind: string
-        /**
-         * draft | sent | viewed | accepted | declined | expired | replaced
-         */
-        status: string
-
-        spaceId: string | null
-        start: string | null
-        end: string | null
-        lines: QuoteLineWire[]
-        /**
-         * included (a hire) | added (a sponsorship, a group deal, other)
-         */
-        vatMode: string
-
-        vatRateBps: number
-        depositMinor: number
-        payToConfirmBps: number
-        totals: QuoteTotalsWire
-        currency: string
-        validUntil: string
-        hirerName: string
-        hirerOrganisation: string | null
-        hirerEmail: string
-        hirerPhone: string | null
-        minorsTakePart: boolean
-        /**
-         * True when the request goes to the academy for approval (anyone under 18 takes part): nothing is charged.
-         */
-        needsApproval: boolean
-
-        /**
-         * The quote that replaced this one, when it was.
-         */
-        replacedBy: string | null
-
-        /**
-         * Set when a quote is made or replaced: where the request goes (`hireRoute`: book_pay | quote | contact | approval).
-         */
-        route?: string
-
-        version: number
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface HireSeriesDraftWire {
-        resourceId: string
-        title: string
-        headcount: number
-        /**
-         * `member` (userId) or `external` (name, email, phone).
-         */
-        customer: CustomerInput
-
-        rule: HireSeriesRuleWire
-    }
-
-    export interface HireSeriesPreviewWire {
-        label: string
-        timeZone: string
-        currency: string
-        occurrences: SeriesOccurrenceWire[]
-        bookable: number
-        clashes: number
-        /**
-         * Sum of the bookable occurrences' prices, integer minor units.
-         */
-        totalMinor: number
-
-        /**
-         * The refundable deposit taken once with the first occurrence (0 = none).
-         */
-        depositMinor: number
-    }
-
-    export interface HireSeriesRuleWire {
-        /**
-         * 0 = Sunday … 6 = Saturday, in the academy's zone.
-         */
-        weekdays: number[]
-
-        /**
-         * Local `HH:mm`.
-         */
-        from: string
-
-        /**
-         * Local `HH:mm` (`24:00` allowed).
-         */
-        to: string
-
-        /**
-         * `YYYY-MM-DD`.
-         */
-        firstDate: string
-
-        /**
-         * `YYYY-MM-DD`.
-         */
-        lastDate: string
-
-        /**
-         * 1 = every week, 2 = every other week …
-         */
-        everyWeeks: number
-    }
-
-    export interface HireSeriesViewWire {
-        id: string
-        resourceId: string
-        label: string
-        branchName: string
-        timeZone: string
-        title: string
-        /**
-         * active | cancelled
-         */
-        status: string
-
-        rule: HireSeriesRuleWire
-        headcount: number
-        customer: {
-            kind: string
-            userId: string | null
-            name: string
-            email: string | null
-            phone: string | null
-        }
-        depositMinor: number
-        currency: string
-        /**
-         * Local dates left out when the series was made (they clashed).
-         */
-        skippedDates: string[]
-
-        createdAt: string
-        cancelledAt: string | null
-        cancelReason: string | null
-        version: number
-        occurrences: BookingViewWire[]
-        /**
-         * Live occurrences that haven't started yet.
-         */
-        upcoming: number
-
-        /**
-         * Sum of the live occurrences' prices, integer minor units.
-         */
-        totalMinor: number
-
-        /**
-         * The caller may skip an occurrence or cancel the series (`facilities.book`).
-         */
-        canManage: boolean
-    }
-
-    export interface HireTermsOffRequest {
-        idempotencyKey: string
-        /**
-         * The version the person saw.
-         */
-        version: number
-    }
-
-    export interface HireTermsWire {
-        spaceId: string
-        spaceName: string
-        spaceKind: string
-        /**
-         * book_pay | quote | contact
-         */
-        ending: string
-
-        /**
-         * The shortest hire, minutes (quarter hours).
-         */
-        minMinutes: number
-
-        /**
-         * The longest hire, minutes (quarter hours); null = the general limit of a day.
-         */
-        maxMinutes: number | null
-
-        /**
-         * Bookable from this many hours ahead.
-         */
-        leadMinHours: number
-
-        /**
-         * ... to this many days ahead.
-         */
-        leadMaxDays: number
-
-        /**
-         * Optimistic lock: send it back on the next change.
-         */
-        version: number
-
-        updatedAt: string
-        canManage: boolean
-    }
-
-    export interface IntervalWire {
-        open: string
-        close: string
-    }
-
-    export interface ListHireQuotesRequest {
-        /**
-         * One status: draft | sent | viewed | accepted | declined | expired | replaced.
-         */
-        status?: string
-
-        /**
-         * One kind: hire | sponsorship | group_deal | other.
-         */
-        kind?: string
-    }
-
-    export interface PeakWindowWire {
-        weekdays: number[]
-        from: string
-        to: string
-    }
-
-    export interface PricingWire {
-        currency: string
-        hourlyMinor: number
-        peakHourlyMinor: number | null
-        peak: PeakWindowWire[]
-        /**
-         * A refundable deposit taken with a hire (once for a recurring hire); absent or 0 = none.
-         */
-        depositMinor?: number
-    }
-
-    export interface PublicRulesWire {
-        enabled: boolean
-        slotMinutes: number
-        minMinutes: number
-        maxMinutes: number
-        horizonDays: number
-        cancelHours: number
-    }
-
-    export interface PublishVenueRequest {
-        idempotencyKey: string
-        /**
-         * The draft the person saw: publishing another draft is refused.
-         */
-        draftVersion: number
-
-        /**
-         * A short remark about the change; at most 1,000 characters (see `NOTE_INPUT_MAX`), cut to 160 when kept.
-         */
-        note?: string
-    }
-
-    export interface QuoteLineWire {
-        /**
-         * "space.peak", "space.off_peak", "extra:<id>", or "line:<n>" with a name on the line.
-         */
-        key: string
-
-        quantity: number
-        unitMinor: number
-        amountMinor: number
-        /**
-         * Other kinds only.
-         */
-        name?: string
-    }
-
-    export interface QuoteTotalsWire {
-        subtotalMinor: number
-        netMinor: number
-        vatMinor: number
-        totalMinor: number
-        depositMinor: number
-        payToConfirmMinor: number
-        dueNowMinor: number
-    }
-
-    export interface QuoteWire {
-        currency: string
-        lines: {
-            band: string
-            minutes: number
-            hourlyMinor: number
-            amountMinor: number
-        }[]
-        minutes: number
-        totalMinor: number
-    }
-
-    export interface ReplaceHireQuoteRequest {
-        idempotencyKey: string
-        /**
-         * The version of the quote being replaced, as the person saw it.
-         */
-        version: number
-
-        /**
-         * hire | sponsorship | group_deal | other
-         */
-        kind: string
-
-        /**
-         * A hire: the space (required). Other kinds: the space it concerns, if any.
-         */
-        spaceId?: string
-
-        /**
-         * A hire: the window (ISO date-times).
-         */
-        start?: string
-
-        end?: string
-        /**
-         * A hire: the extras chosen (active, offered on the space).
-         */
-        extras?: HireQuoteExtraInput[]
-
-        /**
-         * Other kinds: the lines (the server computes each amount).
-         */
-        lines?: HireQuoteFreeLineInput[]
-
-        /**
-         * Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000).
-         */
-        payToConfirmBps?: number
-
-        /**
-         * ISO date-time: open until then (in the future, at most 90 days ahead).
-         */
-        validUntil: string
-
-        hirerName: string
-        hirerOrganisation?: string
-        hirerEmail: string
-        hirerPhone?: string
-        /**
-         * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
-         */
-        minorsTakePart: boolean
-    }
-
-    export interface ResourceWire {
-        id: string
-        kind: string
-        name: string
-        branchScopeId: string
-        parentId: string | null
-        capacity: number | null
-        shared: boolean
-        staffId: string | null
-        sportKeys: string[]
-        order: number
-    }
-
-    export interface RestoreVenueVersionRequest {
-        idempotencyKey: string
-        /**
-         * The draft version the person saw. When given it must still be the current one (else the draft changed
-         * and nothing is lost silently). When left out, the restore is refused unless the draft equals the live
-         * published shape (nothing unpublished to lose).
-         */
-        draftVersion?: number
-    }
-
-    export interface SaveVenueDraftRequest {
-        idempotencyKey: string
-        /**
-         * The draft version the change was made on (0 for a venue not set up yet).
-         */
-        draftVersion: number
-
-        model: any
-    }
-
-    export interface ScheduleSpaceWire {
-        id: string
-        name: string
-        kind: string
-        parentId: string | null
-    }
-
-    export interface SeriesOccurrenceWire {
-        /**
-         * Local date of the occurrence.
-         */
-        date: string
-
-        start: string
-        end: string
-        /**
-         * False when a session, block, booking or closed hours stops it.
-         */
-        bookable: boolean
-
-        /**
-         * Bookable only after the caller confirms a warning.
-         */
-        needsAcknowledgement: boolean
-
-        reason: string | null
-        /**
-         * The occurrence's price (VAT excluded), integer minor units; null = the space has no price.
-         */
-        quoteMinor: number | null
-    }
-
-    export interface SetHireQuoteStatusRequest {
-        idempotencyKey: string
-        /**
-         * The version the person saw.
-         */
-        version: number
-
-        /**
-         * sent | declined | expired (viewed and accepted belong to the hirer's side; replaced to `replaceHireQuote`).
-         */
-        to: string
-    }
-
-    export interface SetHireTermsRequest {
-        idempotencyKey: string
-        /**
-         * The version the person edited (0 for a space not for hire yet).
-         */
-        version: number
-
-        ending: string
-        minMinutes: number
-        /**
-         * The longest hire, minutes (quarter hours, from the shortest hire up to a day); omit or null for the general limit.
-         */
-        maxMinutes?: number | null
-
-        leadMinHours: number
-        leadMaxDays: number
-    }
-
-    export interface SwitchHireExtraRequest {
-        idempotencyKey: string
-        /**
-         * The version the person saw.
-         */
-        version: number
-
-        active: boolean
-    }
-
-    export type UpcomingKind = "session" | "hire" | "hold" | "closed"
-
-    export interface UpcomingWire {
-        kind: UpcomingKind
-        /**
-         * A team / group name or a fixed word ("Session", "Held"), or null (a hire and a closure carry no name).
-         */
-        line: string | null
-
-        startsAt: string
-        endsAt: string
-    }
-
-    export interface UpdateFacilityRequest {
-        idempotencyKey: string
-        version: number
-        name?: string
-        capacity?: number | null
-        openingHours?: IntervalWire[][] | null
-        pricing?: PricingWire | null
-        publicBooking?: PublicRulesWire
-        notes?: string | null
-    }
-
-    export interface UpdateHireExtraRequest {
-        idempotencyKey: string
-        /**
-         * The version the person edited.
-         */
-        version: number
-
-        name: string
-        kind: string
-        priceMinor: number
-        unit: string
-        /**
-         * Spaces it is offered on; empty = every space for hire.
-         */
-        spaceIds: string[]
-    }
-
-    export interface VenueDraftCheckWire {
-        topic: string
-        level: string
-        spaceId: string | null
-        message: string
-    }
-
-    export interface VenueDraftGuessWire {
-        /**
-         * A space id of the draft, or "plot" (the plot's size).
-         */
-        spaceId: string
-
-        /**
-         * width | depth | size | position | level | count | kind
-         */
-        field: string
-
-        reason: string
-    }
-
-    export interface VenueDraftWire {
-        /**
-         * A schema 1 `VenueModel` (typed `unknown` on the wire; the client package types it). Never saved by this call.
-         */
-        model: any
-
-        /**
-         * Every size or position the description did not state.
-         */
-        guessed: VenueDraftGuessWire[]
-
-        /**
-         * The model's own checks (sizes, overlaps, bounds); a "fail" is shown, the person decides.
-         */
-        checks: VenueDraftCheckWire[]
-
-        /**
-         * True when the first answer needed the one repair round.
-         */
-        repaired: boolean
-
-        /**
-         * Always true: the clients label it AI-generated.
-         */
-        aiGenerated: boolean
-    }
-
-    export interface VenueImageryWire {
-        available: boolean
-        /**
-         * "esri" while it is the only provider.
-         */
-        provider: "esri"
-
-        /**
-         * The MapLibre style address to load, only when `available`: on an Academorix host Esri's own (key included); on the academy's
-         * custom domain this service's same-origin proxy style (no key, no token).
-         */
-        styleUrl?: string
-
-        /**
-         * The wording the map must show on the imagery (the provider's attribution requirement).
-         */
-        attribution?: string
-    }
-
-    export interface VenueLiveSpaceWire {
-        status: planning.VenueLiveStatus
-        /**
-         * A team / group name or a fixed word ("Session", "Held", "Hired"); never a title or a hirer's name.
-         */
-        line?: string
-
-        /**
-         * Arrived of expected (counts only); null when the space is not counted.
-         */
-        count: {
-            in: number
-            expected: number
-        } | null
-
-        /**
-         * When the thing on now (or next) starts and ends; null when free.
-         */
-        startsAt: string | null
-
-        endsAt: string | null
-        /**
-         * What is coming on this space after the moment, soonest first.
-         */
-        upcoming: UpcomingWire[]
-    }
-
-    export interface VenueLiveTotals {
-        /**
-         * Sessions running now (a session on several spaces counts once).
-         */
-        sessions: number
-
-        hires: number
-        /**
-         * Spaces with two things at once.
-         */
-        clashes: number
-
-        /**
-         * Athletes expected on the sessions running now, and how many have arrived.
-         */
-        expected: number
-
-        in: number
-    }
-
-    export interface VenueLiveWire {
-        venueId: string
-        /**
-         * The moment this state is true for (ISO 8601).
-         */
-        at: string
-
-        /**
-         * By the model's space id. A space not listed (or with no schedule link) is free.
-         */
-        spaces: { [key: string]: VenueLiveSpaceWire }
-
-        /**
-         * Model space ids whose floodlights are on.
-         */
-        lightsOn: string[]
-
-        totals: VenueLiveTotals
-        /**
-         * True when "in" counts come from attendance check-ins; false until that read exists (expected only).
-         */
-        checkInsCounted: boolean
-
-        /**
-         * The branch's time zone, to show the moments in its clock.
-         */
-        timeZone: string
-
-        /**
-         * When the server computed this (for "Updated 17:02").
-         */
-        updatedAt: string
-    }
-
-    export interface VenueModelWire {
-        venueId: string
-        name: string
-        status: "not_set_up" | "draft" | "published"
-        /**
-         * The model asked for (a `VenueModel` of @academorix/venue): the published one, or the draft for a manager
-         * who asked for it. Null = not set up. Typed `unknown` on the wire; the client package types it.
-         */
-        model: any
-
-        /**
-         * Which one it is.
-         */
-        source: "published" | "draft" | null
-
-        publishedVersion: number | null
-        draftVersion: number
-        /**
-         * The schedule's spaces under this venue (the names to link shapes to); places only.
-         */
-        scheduleSpaces: ScheduleSpaceWire[]
-
-        /**
-         * Schedule spaces with no shape in the model returned (D8: "not placed yet").
-         */
-        unplaced: string[]
-
-        /**
-         * Fails of the model's own checks (sizes, overlaps, bounds); publishing is refused while any remains.
-         */
-        failing: string[]
-
-        canManage: boolean
-        updatedAt: string | null
-    }
-
-    export interface VenueSummaryWire {
-        venueId: string
-        name: string
-        /**
-         * not_set_up: no shape yet (D1); draft: drawn, never published; published: live.
-         */
-        status: "not_set_up" | "draft" | "published"
-
-        publishedVersion: number | null
-        draftVersion: number
-        /**
-         * Schedule spaces under this venue, and how many of them have a shape (D8).
-         */
-        spaces: number
-
-        placed: number
-        canManage: boolean
-        updatedAt: string | null
-    }
-
-    export interface VenueVersionWire {
-        version: number
-        publishedAt: string
-        publishedByUserId: string
-        note: string | null
-        restoredFrom: number | null
-        spaces: number
-        live: boolean
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -2022,5 +1019,1009 @@ export namespace facilities {
     venues: VenueSummaryWire[]
 }
         }
+    }
+
+    export interface AddBlockRequest {
+        idempotencyKey: string
+        resourceId: string
+        kind: string
+        reason: string
+        start: string
+        end: string
+        dryRun?: boolean
+        cancelClashingBookings?: boolean
+    }
+
+    export interface BlockResultWire {
+        block: BlockWire | null
+        clashingBookings: BookingViewWire[]
+        clashingSessions: {
+            id: string
+            title: string
+            start: string
+            end: string
+        }[]
+    }
+
+    export interface BlockWire {
+        id: string
+        resourceId: string
+        kind: string
+        reason: string
+        start: string
+        end: string
+        createdByUserId: string
+        createdAt: string
+    }
+
+    export interface BookingCheckWire {
+        issues: {
+            kind: string
+            severity: string
+            message: string
+            withId?: string
+        }[]
+        blocked: boolean
+        needsAcknowledgement: boolean
+        reason: string | null
+    }
+
+    export interface BookingDraftWire {
+        resourceId: string
+        kind: string
+        title: string
+        start: string
+        end: string
+        headcount: number
+        customer: CustomerInput
+    }
+
+    export interface BookingViewWire {
+        id: string
+        resourceId: string
+        kind: string
+        status: string
+        title: string
+        start: string
+        end: string
+        headcount: number
+        customer: {
+            kind: string
+            label?: string
+            userId?: string
+            name?: string
+            email?: string | null
+            phone?: string | null
+        }
+        quote: QuoteWire | null
+        orderId: string | null
+        source: string
+        createdByUserId: string
+        createdAt: string
+        cancelledAt: string | null
+        cancelReason: string | null
+        version: number
+        label: string
+        branchName: string
+        timeZone: string
+        orderNumber: string | null
+        canCancel: boolean
+        /**
+         * Set on an occurrence of a recurring hire.
+         */
+        seriesId: string | null
+
+        /**
+         * The refundable deposit this booking carries (null = none).
+         */
+        deposit: DepositWire | null
+    }
+
+    export interface BookingsQuery {
+        from: string
+        to: string
+        resourceId?: string
+        branchScopeId?: string
+        status?: string
+        kind?: string
+    }
+
+    export interface CreateHireExtraRequest {
+        idempotencyKey: string
+        name: string
+        kind: string
+        priceMinor: number
+        unit: string
+        /**
+         * Spaces it is offered on; empty or left out = every space for hire.
+         */
+        spaceIds?: string[]
+    }
+
+    export interface CreateHireQuoteRequest {
+        idempotencyKey: string
+        /**
+         * hire | sponsorship | group_deal | other
+         */
+        kind: string
+
+        /**
+         * A hire: the space (required). Other kinds: the space it concerns, if any.
+         */
+        spaceId?: string
+
+        /**
+         * A hire: the window (ISO date-times).
+         */
+        start?: string
+
+        end?: string
+        /**
+         * A hire: the extras chosen (active, offered on the space).
+         */
+        extras?: HireQuoteExtraInput[]
+
+        /**
+         * Other kinds: the lines (the server computes each amount).
+         */
+        lines?: HireQuoteFreeLineInput[]
+
+        /**
+         * Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000).
+         */
+        payToConfirmBps?: number
+
+        /**
+         * ISO date-time: open until then (in the future, at most 90 days ahead).
+         */
+        validUntil: string
+
+        hirerName: string
+        hirerOrganisation?: string
+        hirerEmail: string
+        hirerPhone?: string
+        /**
+         * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
+         */
+        minorsTakePart: boolean
+    }
+
+    export interface CustomerInput {
+        kind: string
+        label?: string
+        userId?: string
+        name?: string
+        email?: string | null
+        phone?: string | null
+    }
+
+    export interface DepositWire {
+        amountMinor: number
+        currency: string
+        /**
+         * pending | held | released | kept
+         */
+        status: string
+
+        settledAt: string | null
+        /**
+         * Why it was kept.
+         */
+        note: string | null
+
+        /**
+         * The caller may release or keep it now (`facilities.manage`, after the hire ended).
+         */
+        canSettle: boolean
+    }
+
+    export interface DraftVenueFromTextRequest {
+        idempotencyKey: string
+        /**
+         * What the venue is, in the manager's words; 1 to 2000 characters.
+         */
+        text: string
+
+        /**
+         * The plot's size when the manager knows it (metres).
+         */
+        plotHint?: {
+            width: number
+            depth: number
+        }
+    }
+
+    export interface FacilityViewWire {
+        resource: ResourceWire
+        label: string
+        branchName: string
+        timeZone: string
+        depth: number
+        childIds: string[]
+        profile: {
+            resourceId: string
+            openingHours: IntervalWire[][] | null
+            pricing: PricingWire | null
+            publicBooking: PublicRulesWire
+            notes: string | null
+            version: number
+        }
+        hours: IntervalWire[][]
+        hoursFrom: string | null
+        pricing: PricingWire | null
+        pricingFrom: string | null
+        blocks: BlockWire[]
+        upcomingBookings: number
+    }
+
+    export interface HireExtraWire {
+        id: string
+        name: string
+        /**
+         * lights | equipment | person | room
+         */
+        kind: string
+
+        /**
+         * Integer minor units per unit.
+         */
+        priceMinor: number
+
+        /**
+         * hour | booking
+         */
+        unit: string
+
+        /**
+         * Spaces it is offered on; empty = every space for hire.
+         */
+        spaceIds: string[]
+
+        active: boolean
+        version: number
+        updatedAt: string
+        canManage: boolean
+    }
+
+    export interface HireSeriesDraftWire {
+        resourceId: string
+        title: string
+        headcount: number
+        /**
+         * `member` (userId) or `external` (name, email, phone).
+         */
+        customer: CustomerInput
+
+        rule: HireSeriesRuleWire
+    }
+
+    export interface HireSeriesPreviewWire {
+        label: string
+        timeZone: string
+        currency: string
+        occurrences: SeriesOccurrenceWire[]
+        bookable: number
+        clashes: number
+        /**
+         * Sum of the bookable occurrences' prices, integer minor units.
+         */
+        totalMinor: number
+
+        /**
+         * The refundable deposit taken once with the first occurrence (0 = none).
+         */
+        depositMinor: number
+    }
+
+    export interface HireSeriesRuleWire {
+        /**
+         * 0 = Sunday … 6 = Saturday, in the academy's zone.
+         */
+        weekdays: number[]
+
+        /**
+         * Local `HH:mm`.
+         */
+        from: string
+
+        /**
+         * Local `HH:mm` (`24:00` allowed).
+         */
+        to: string
+
+        /**
+         * `YYYY-MM-DD`.
+         */
+        firstDate: string
+
+        /**
+         * `YYYY-MM-DD`.
+         */
+        lastDate: string
+
+        /**
+         * 1 = every week, 2 = every other week …
+         */
+        everyWeeks: number
+    }
+
+    export interface HireSeriesViewWire {
+        id: string
+        resourceId: string
+        label: string
+        branchName: string
+        timeZone: string
+        title: string
+        /**
+         * active | cancelled
+         */
+        status: string
+
+        rule: HireSeriesRuleWire
+        headcount: number
+        customer: {
+            kind: string
+            userId: string | null
+            name: string
+            email: string | null
+            phone: string | null
+        }
+        depositMinor: number
+        currency: string
+        /**
+         * Local dates left out when the series was made (they clashed).
+         */
+        skippedDates: string[]
+
+        createdAt: string
+        cancelledAt: string | null
+        cancelReason: string | null
+        version: number
+        occurrences: BookingViewWire[]
+        /**
+         * Live occurrences that haven't started yet.
+         */
+        upcoming: number
+
+        /**
+         * Sum of the live occurrences' prices, integer minor units.
+         */
+        totalMinor: number
+
+        /**
+         * The caller may skip an occurrence or cancel the series (`facilities.book`).
+         */
+        canManage: boolean
+    }
+
+    export interface HireTermsOffRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
+    export interface HireTermsWire {
+        spaceId: string
+        spaceName: string
+        spaceKind: string
+        /**
+         * book_pay | quote | contact
+         */
+        ending: string
+
+        /**
+         * The shortest hire, minutes (quarter hours).
+         */
+        minMinutes: number
+
+        /**
+         * The longest hire, minutes (quarter hours); null = the general limit of a day.
+         */
+        maxMinutes: number | null
+
+        /**
+         * Bookable from this many hours ahead.
+         */
+        leadMinHours: number
+
+        /**
+         * ... to this many days ahead.
+         */
+        leadMaxDays: number
+
+        /**
+         * Optimistic lock: send it back on the next change.
+         */
+        version: number
+
+        updatedAt: string
+        canManage: boolean
+    }
+
+    export interface IntervalWire {
+        open: string
+        close: string
+    }
+
+    export interface ListHireQuotesRequest {
+        /**
+         * One status: draft | sent | viewed | accepted | declined | expired | replaced.
+         */
+        status?: string
+
+        /**
+         * One kind: hire | sponsorship | group_deal | other.
+         */
+        kind?: string
+    }
+
+    export interface PeakWindowWire {
+        weekdays: number[]
+        from: string
+        to: string
+    }
+
+    export interface PricingWire {
+        currency: string
+        hourlyMinor: number
+        peakHourlyMinor: number | null
+        peak: PeakWindowWire[]
+        /**
+         * A refundable deposit taken with a hire (once for a recurring hire); absent or 0 = none.
+         */
+        depositMinor?: number
+    }
+
+    export interface PublicRulesWire {
+        enabled: boolean
+        slotMinutes: number
+        minMinutes: number
+        maxMinutes: number
+        horizonDays: number
+        cancelHours: number
+    }
+
+    export interface PublishVenueRequest {
+        idempotencyKey: string
+        /**
+         * The draft the person saw: publishing another draft is refused.
+         */
+        draftVersion: number
+
+        /**
+         * A short remark about the change; at most 1,000 characters (see `NOTE_INPUT_MAX`), cut to 160 when kept.
+         */
+        note?: string
+    }
+
+    export interface QuoteWire {
+        currency: string
+        lines: {
+            band: string
+            minutes: number
+            hourlyMinor: number
+            amountMinor: number
+        }[]
+        minutes: number
+        totalMinor: number
+    }
+
+    export interface ReplaceHireQuoteRequest {
+        idempotencyKey: string
+        /**
+         * The version of the quote being replaced, as the person saw it.
+         */
+        version: number
+
+        /**
+         * hire | sponsorship | group_deal | other
+         */
+        kind: string
+
+        /**
+         * A hire: the space (required). Other kinds: the space it concerns, if any.
+         */
+        spaceId?: string
+
+        /**
+         * A hire: the window (ISO date-times).
+         */
+        start?: string
+
+        end?: string
+        /**
+         * A hire: the extras chosen (active, offered on the space).
+         */
+        extras?: HireQuoteExtraInput[]
+
+        /**
+         * Other kinds: the lines (the server computes each amount).
+         */
+        lines?: HireQuoteFreeLineInput[]
+
+        /**
+         * Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000).
+         */
+        payToConfirmBps?: number
+
+        /**
+         * ISO date-time: open until then (in the future, at most 90 days ahead).
+         */
+        validUntil: string
+
+        hirerName: string
+        hirerOrganisation?: string
+        hirerEmail: string
+        hirerPhone?: string
+        /**
+         * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
+         */
+        minorsTakePart: boolean
+    }
+
+    export interface ResourceWire {
+        id: string
+        kind: string
+        name: string
+        branchScopeId: string
+        parentId: string | null
+        capacity: number | null
+        shared: boolean
+        staffId: string | null
+        sportKeys: string[]
+        order: number
+    }
+
+    export interface RestoreVenueVersionRequest {
+        idempotencyKey: string
+        /**
+         * The draft version the person saw. When given it must still be the current one (else the draft changed
+         * and nothing is lost silently). When left out, the restore is refused unless the draft equals the live
+         * published shape (nothing unpublished to lose).
+         */
+        draftVersion?: number
+    }
+
+    export interface SaveVenueDraftRequest {
+        idempotencyKey: string
+        /**
+         * The draft version the change was made on (0 for a venue not set up yet).
+         */
+        draftVersion: number
+
+        model: any
+    }
+
+    export interface ScheduleSpaceWire {
+        id: string
+        name: string
+        kind: string
+        parentId: string | null
+    }
+
+    export interface SeriesOccurrenceWire {
+        /**
+         * Local date of the occurrence.
+         */
+        date: string
+
+        start: string
+        end: string
+        /**
+         * False when a session, block, booking or closed hours stops it.
+         */
+        bookable: boolean
+
+        /**
+         * Bookable only after the caller confirms a warning.
+         */
+        needsAcknowledgement: boolean
+
+        reason: string | null
+        /**
+         * The occurrence's price (VAT excluded), integer minor units; null = the space has no price.
+         */
+        quoteMinor: number | null
+    }
+
+    export interface SetHireQuoteStatusRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        /**
+         * sent | declined | expired (viewed and accepted belong to the hirer's side; replaced to `replaceHireQuote`).
+         */
+        to: string
+    }
+
+    export interface SetHireTermsRequest {
+        idempotencyKey: string
+        /**
+         * The version the person edited (0 for a space not for hire yet).
+         */
+        version: number
+
+        ending: string
+        minMinutes: number
+        /**
+         * The longest hire, minutes (quarter hours, from the shortest hire up to a day); omit or null for the general limit.
+         */
+        maxMinutes?: number | null
+
+        leadMinHours: number
+        leadMaxDays: number
+    }
+
+    export interface SwitchHireExtraRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        active: boolean
+    }
+
+    export interface UpdateFacilityRequest {
+        idempotencyKey: string
+        version: number
+        name?: string
+        capacity?: number | null
+        openingHours?: IntervalWire[][] | null
+        pricing?: PricingWire | null
+        publicBooking?: PublicRulesWire
+        notes?: string | null
+    }
+
+    export interface UpdateHireExtraRequest {
+        idempotencyKey: string
+        /**
+         * The version the person edited.
+         */
+        version: number
+
+        name: string
+        kind: string
+        priceMinor: number
+        unit: string
+        /**
+         * Spaces it is offered on; empty = every space for hire.
+         */
+        spaceIds: string[]
+    }
+
+    export interface VenueDraftCheckWire {
+        topic: string
+        level: string
+        spaceId: string | null
+        message: string
+    }
+
+    export interface VenueDraftGuessWire {
+        /**
+         * A space id of the draft, or "plot" (the plot's size).
+         */
+        spaceId: string
+
+        /**
+         * width | depth | size | position | level | count | kind
+         */
+        field: string
+
+        reason: string
+    }
+
+    export interface VenueDraftWire {
+        /**
+         * A schema 1 `VenueModel` (typed `unknown` on the wire; the client package types it). Never saved by this call.
+         */
+        model: any
+
+        /**
+         * Every size or position the description did not state.
+         */
+        guessed: VenueDraftGuessWire[]
+
+        /**
+         * The model's own checks (sizes, overlaps, bounds); a "fail" is shown, the person decides.
+         */
+        checks: VenueDraftCheckWire[]
+
+        /**
+         * True when the first answer needed the one repair round.
+         */
+        repaired: boolean
+
+        /**
+         * Always true: the clients label it AI-generated.
+         */
+        aiGenerated: boolean
+    }
+
+    export interface VenueImageryWire {
+        available: boolean
+        /**
+         * "esri" while it is the only provider.
+         */
+        provider: "esri"
+
+        /**
+         * The MapLibre style address to load, only when `available`: on an Academorix host Esri's own (key included); on the academy's
+         * custom domain this service's same-origin proxy style (no key, no token).
+         */
+        styleUrl?: string
+
+        /**
+         * The wording the map must show on the imagery (the provider's attribution requirement).
+         */
+        attribution?: string
+    }
+
+    export interface VenueLiveWire {
+        venueId: string
+        /**
+         * The moment this state is true for (ISO 8601).
+         */
+        at: string
+
+        /**
+         * By the model's space id. A space not listed (or with no schedule link) is free.
+         */
+        spaces: { [key: string]: VenueLiveSpaceWire }
+
+        /**
+         * Model space ids whose floodlights are on.
+         */
+        lightsOn: string[]
+
+        totals: VenueLiveTotals
+        /**
+         * True when "in" counts come from attendance check-ins; false until that read exists (expected only).
+         */
+        checkInsCounted: boolean
+
+        /**
+         * The branch's time zone, to show the moments in its clock.
+         */
+        timeZone: string
+
+        /**
+         * When the server computed this (for "Updated 17:02").
+         */
+        updatedAt: string
+    }
+
+    export interface VenueModelWire {
+        venueId: string
+        name: string
+        status: "not_set_up" | "draft" | "published"
+        /**
+         * The model asked for (a `VenueModel` of @academorix/venue): the published one, or the draft for a manager
+         * who asked for it. Null = not set up. Typed `unknown` on the wire; the client package types it.
+         */
+        model: any
+
+        /**
+         * Which one it is.
+         */
+        source: "published" | "draft" | null
+
+        publishedVersion: number | null
+        draftVersion: number
+        /**
+         * The schedule's spaces under this venue (the names to link shapes to); places only.
+         */
+        scheduleSpaces: ScheduleSpaceWire[]
+
+        /**
+         * Schedule spaces with no shape in the model returned (D8: "not placed yet").
+         */
+        unplaced: string[]
+
+        /**
+         * Fails of the model's own checks (sizes, overlaps, bounds); publishing is refused while any remains.
+         */
+        failing: string[]
+
+        canManage: boolean
+        updatedAt: string | null
+    }
+
+    export interface VenueSummaryWire {
+        venueId: string
+        name: string
+        /**
+         * not_set_up: no shape yet (D1); draft: drawn, never published; published: live.
+         */
+        status: "not_set_up" | "draft" | "published"
+
+        publishedVersion: number | null
+        draftVersion: number
+        /**
+         * Schedule spaces under this venue, and how many of them have a shape (D8).
+         */
+        spaces: number
+
+        placed: number
+        canManage: boolean
+        updatedAt: string | null
+    }
+
+    export interface VenueVersionWire {
+        version: number
+        publishedAt: string
+        publishedByUserId: string
+        note: string | null
+        restoredFrom: number | null
+        spaces: number
+        live: boolean
+    }
+
+    export interface HireQuoteExtraInput {
+        extraId: string
+        /**
+         * How many (default 1): an hourly extra is priced hours x count.
+         */
+        count?: number
+    }
+
+    export interface HireQuoteFreeLineInput {
+        /**
+         * 1 to 80 characters, shown on the quote. Never put a person's details here.
+         */
+        name: string
+
+        /**
+         * More than 0, at most two decimals.
+         */
+        quantity: number
+
+        /**
+         * Integer minor units per unit.
+         */
+        unitMinor: number
+    }
+
+    export interface HireQuoteWire {
+        id: string
+        /**
+         * QT-2026-0047
+         */
+        number: string
+
+        kind: string
+        /**
+         * draft | sent | viewed | accepted | declined | expired | replaced
+         */
+        status: string
+
+        spaceId: string | null
+        start: string | null
+        end: string | null
+        lines: QuoteLineWire[]
+        /**
+         * included (a hire) | added (a sponsorship, a group deal, other)
+         */
+        vatMode: string
+
+        vatRateBps: number
+        depositMinor: number
+        payToConfirmBps: number
+        totals: QuoteTotalsWire
+        currency: string
+        validUntil: string
+        hirerName: string
+        hirerOrganisation: string | null
+        hirerEmail: string
+        hirerPhone: string | null
+        minorsTakePart: boolean
+        /**
+         * True when the request goes to the academy for approval (anyone under 18 takes part): nothing is charged.
+         */
+        needsApproval: boolean
+
+        /**
+         * The quote that replaced this one, when it was.
+         */
+        replacedBy: string | null
+
+        /**
+         * Set when a quote is made or replaced: where the request goes (`hireRoute`: book_pay | quote | contact | approval).
+         */
+        route?: string
+
+        version: number
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface QuoteLineWire {
+        /**
+         * "space.peak", "space.off_peak", "extra:<id>", or "line:<n>" with a name on the line.
+         */
+        key: string
+
+        quantity: number
+        unitMinor: number
+        amountMinor: number
+        /**
+         * Other kinds only.
+         */
+        name?: string
+    }
+
+    export interface QuoteTotalsWire {
+        subtotalMinor: number
+        netMinor: number
+        vatMinor: number
+        totalMinor: number
+        depositMinor: number
+        payToConfirmMinor: number
+        dueNowMinor: number
+    }
+
+    export type UpcomingKind = "session" | "hire" | "hold" | "closed"
+
+    export interface UpcomingWire {
+        kind: UpcomingKind
+        /**
+         * A team / group name or a fixed word ("Session", "Held"), or null (a hire and a closure carry no name).
+         */
+        line: string | null
+
+        startsAt: string
+        endsAt: string
+    }
+
+    export interface VenueLiveSpaceWire {
+        status: planning.VenueLiveStatus
+        /**
+         * A team / group name or a fixed word ("Session", "Held", "Hired"); never a title or a hirer's name.
+         */
+        line?: string
+
+        /**
+         * Arrived of expected (counts only); null when the space is not counted.
+         */
+        count: {
+            in: number
+            expected: number
+        } | null
+
+        /**
+         * When the thing on now (or next) starts and ends; null when free.
+         */
+        startsAt: string | null
+
+        endsAt: string | null
+        /**
+         * What is coming on this space after the moment, soonest first.
+         */
+        upcoming: UpcomingWire[]
+    }
+
+    export interface VenueLiveTotals {
+        /**
+         * Sessions running now (a session on several spaces counts once).
+         */
+        sessions: number
+
+        hires: number
+        /**
+         * Spaces with two things at once.
+         */
+        clashes: number
+
+        /**
+         * Athletes expected on the sessions running now, and how many have arrived.
+         */
+        expected: number
+
+        in: number
     }
 }

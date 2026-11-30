@@ -9,7 +9,7 @@
 import { makeRecord, BaseClient, type CallParameters } from "./base";
 import type { comms } from "./comms";
 import type { core } from "./core";
-import type { lib } from "./lib";
+import type { service_kit } from "./service_kit";
 
 /**
  * notifications — turns intents (from events and internal calls) into an inbox row and
@@ -172,16 +172,16 @@ export namespace notifications {
         }
 
         public async backgroundJobs(): Promise<{
-    items: src.BackgroundJob[]
+    items: core.BackgroundJob[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/notifications/jobs`)
             return await resp.json() as {
-    items: src.BackgroundJob[]
+    items: core.BackgroundJob[]
 }
         }
 
-        public async cancelWorkflowRun(id: string, params: CancelWorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
+        public async cancelWorkflowRun(id: string, params: CancelWorkflowRunRequest): Promise<service_kit.WorkflowRunDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -193,7 +193,7 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/workflow-runs/${encodeURIComponent(id)}/cancel`, undefined, {headers, query})
-            return await resp.json() as lib.WorkflowRunDetailWire
+            return await resp.json() as service_kit.WorkflowRunDetailWire
         }
 
         /**
@@ -224,7 +224,7 @@ export namespace notifications {
          * "Try again" is offered. The service is told through `background-job-resume` with `discard`
          * (each producer already subscribes); the audit line carries the job id only.
          */
-        public async discardBackgroundJob(id: string, params: DiscardJobRequest): Promise<src.BackgroundJob> {
+        public async discardBackgroundJob(id: string, params: DiscardJobRequest): Promise<core.BackgroundJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -232,7 +232,7 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/jobs/${encodeURIComponent(id)}/discard`, undefined, {headers})
-            return await resp.json() as src.BackgroundJob
+            return await resp.json() as core.BackgroundJob
         }
 
         /**
@@ -433,7 +433,7 @@ export namespace notifications {
          * that ran it, as the member (who must be the one who started it). Refused when the job can't be
          * retried (`retryable` false on the wire) or another job now holds its key.
          */
-        public async retryBackgroundJob(id: string, params: RetryJobRequest): Promise<src.BackgroundJob> {
+        public async retryBackgroundJob(id: string, params: RetryJobRequest): Promise<core.BackgroundJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -441,7 +441,7 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/jobs/${encodeURIComponent(id)}/retry`, undefined, {headers})
-            return await resp.json() as src.BackgroundJob
+            return await resp.json() as core.BackgroundJob
         }
 
         /**
@@ -818,7 +818,7 @@ export namespace notifications {
             return this.baseClient.callAPI(method, `/notifications/webhooks/whatsapp`, body, options)
         }
 
-        public async workflowRun(id: string, params: WorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
+        public async workflowRun(id: string, params: WorkflowRunRequest): Promise<service_kit.WorkflowRunDetailWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 system: params.system === undefined ? undefined : String(params.system),
@@ -826,10 +826,10 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/notifications/workflow-runs/${encodeURIComponent(id)}`, undefined, {query})
-            return await resp.json() as lib.WorkflowRunDetailWire
+            return await resp.json() as service_kit.WorkflowRunDetailWire
         }
 
-        public async workflowRuns(params: WorkflowRunsRequest): Promise<lib.WorkflowRunsWire> {
+        public async workflowRuns(params: WorkflowRunsRequest): Promise<service_kit.WorkflowRunsWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 system: params.system === undefined ? undefined : String(params.system),
@@ -838,7 +838,7 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/notifications/workflow-runs`, undefined, {query})
-            return await resp.json() as lib.WorkflowRunsWire
+            return await resp.json() as service_kit.WorkflowRunsWire
         }
     }
 
@@ -1183,8 +1183,8 @@ export namespace notifications {
 
     export interface SmsProviderViewWire {
         channel: "sms"
-        provider: src.SmsProviderId | null
-        accountModel: src.AccountModel
+        provider: comms.SmsProviderId | null
+        accountModel: comms.AccountModel
         sender: string | null
         status: "unconfigured" | "unverified" | "verified" | "paused"
         pausedReason: string | null
@@ -1199,7 +1199,7 @@ export namespace notifications {
             twilio: boolean
         }
         credentialFields: {
-            provider: src.SmsProviderId
+            provider: comms.SmsProviderId
             fields: {
                 name: string
                 label: string

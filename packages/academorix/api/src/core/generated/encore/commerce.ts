@@ -1727,7 +1727,7 @@ export namespace commerce {
 
         /**
          * `POST /commerce/admin/opening-balances/import` — dry run = report only (finance.manage). A
-         * commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file posts inside the
+         * commit is a background job (row 20.14; `platform/service-kit/queued-jobs.ts`): a small file posts inside the
          * request; a larger one is queued, runs on the worker below as the same member and reports in
          * the notification centre (`queued: true`, counts 0 — the finished job links to the invoices).
          * V2 / V3: the posting is one transaction behind its idempotency key, so a resumed job either

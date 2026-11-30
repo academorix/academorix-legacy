@@ -7,7 +7,6 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { front_desk } from "./front_desk";
 
 /**
  * frontdesk — the reception board (arrivals per session; the desk records Arrived / Checked
@@ -56,7 +55,7 @@ export namespace frontdesk {
          */
         public async approvals(params: {
     kind?: string
-}): Promise<front_desk.ApprovalInboxWire> {
+}): Promise<ApprovalInboxWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 kind: params.kind,
@@ -64,7 +63,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/approvals`, undefined, {query})
-            return await resp.json() as front_desk.ApprovalInboxWire
+            return await resp.json() as ApprovalInboxWire
         }
 
         /**
@@ -73,7 +72,7 @@ export namespace frontdesk {
         public async assignVisitorEscort(visitorId: string, params: {
     idempotencyKey: string
     escortUserId: string | null
-}): Promise<front_desk.VisitorViewWire> {
+}): Promise<VisitorViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -86,13 +85,13 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/visitors/${encodeURIComponent(visitorId)}/escort`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.VisitorViewWire
+            return await resp.json() as VisitorViewWire
         }
 
         /**
          * Sign a visitor in with the next free badge. `visitors.manage`.
          */
-        public async checkInVisitor(params: front_desk.CheckInVisitorRequest): Promise<front_desk.VisitorViewWire> {
+        public async checkInVisitor(params: CheckInVisitorRequest): Promise<VisitorViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -112,7 +111,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/visitors`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.VisitorViewWire
+            return await resp.json() as VisitorViewWire
         }
 
         /**
@@ -120,7 +119,7 @@ export namespace frontdesk {
          */
         public async checkOutVisitor(visitorId: string, params: {
     idempotencyKey: string
-}): Promise<front_desk.VisitorViewWire> {
+}): Promise<VisitorViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -128,7 +127,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/visitors/${encodeURIComponent(visitorId)}/check-out`, undefined, {headers})
-            return await resp.json() as front_desk.VisitorViewWire
+            return await resp.json() as VisitorViewWire
         }
 
         /**
@@ -139,7 +138,7 @@ export namespace frontdesk {
     idempotencyKey: string
     countedMinor: number
     reason?: string | null
-}): Promise<front_desk.TillSessionWire> {
+}): Promise<TillSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -153,7 +152,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/till/close`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.TillSessionWire
+            return await resp.json() as TillSessionWire
         }
 
         /**
@@ -162,7 +161,7 @@ export namespace frontdesk {
         public async dayPassVenues(params: {
     date?: string
 }): Promise<{
-    venues: front_desk.DayPassVenueViewWire[]
+    venues: DayPassVenueViewWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -172,7 +171,7 @@ export namespace frontdesk {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/day-pass-venues`, undefined, {query})
             return await resp.json() as {
-    venues: front_desk.DayPassVenueViewWire[]
+    venues: DayPassVenueViewWire[]
 }
         }
 
@@ -182,7 +181,7 @@ export namespace frontdesk {
         public async dayPasses(params: {
     date?: string
 }): Promise<{
-    passes: front_desk.DayPassViewWire[]
+    passes: DayPassViewWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -192,7 +191,7 @@ export namespace frontdesk {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/day-passes`, undefined, {query})
             return await resp.json() as {
-    passes: front_desk.DayPassViewWire[]
+    passes: DayPassViewWire[]
 }
         }
 
@@ -204,7 +203,7 @@ export namespace frontdesk {
     approvalIds: string[]
     approve: boolean
     note?: string | null
-}): Promise<front_desk.DecideApprovalResultWire> {
+}): Promise<DecideApprovalResultWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -219,7 +218,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/approvals/decide`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.DecideApprovalResultWire
+            return await resp.json() as DecideApprovalResultWire
         }
 
         /**
@@ -234,7 +233,7 @@ export namespace frontdesk {
      * When the desk saw the arrival (offline replay). Within 12 h past / 5 min future; default now.
      */
     observedAt?: string
-}): Promise<front_desk.ReceptionSessionWire> {
+}): Promise<ReceptionSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -250,7 +249,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/check-in`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.ReceptionSessionWire
+            return await resp.json() as ReceptionSessionWire
         }
 
         /**
@@ -269,7 +268,7 @@ export namespace frontdesk {
         authorisationId?: string
         description?: string
     }
-}): Promise<front_desk.VerifyPickupResultWire> {
+}): Promise<VerifyPickupResultWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -284,13 +283,13 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/pickup`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.VerifyPickupResultWire
+            return await resp.json() as VerifyPickupResultWire
         }
 
-        public async frontDeskToday(): Promise<front_desk.FrontDeskTodayWire> {
+        public async frontDeskToday(): Promise<FrontDeskTodayWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/today`)
-            return await resp.json() as front_desk.FrontDeskTodayWire
+            return await resp.json() as FrontDeskTodayWire
         }
 
         /**
@@ -299,7 +298,7 @@ export namespace frontdesk {
         public async openTill(params: {
     idempotencyKey: string
     floatMinor: number
-}): Promise<front_desk.TillSessionWire> {
+}): Promise<TillSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -312,7 +311,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/till/open`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.TillSessionWire
+            return await resp.json() as TillSessionWire
         }
 
         /**
@@ -321,7 +320,7 @@ export namespace frontdesk {
          * athlete or a team also needs it on that object (`requireOn`). The inbox shows it to whoever
          * decides it, and approving applies it in the owning module.
          */
-        public async raiseApprovalRequest(params: front_desk.RaiseRequest): Promise<front_desk.ApprovalWire> {
+        public async raiseApprovalRequest(params: RaiseRequest): Promise<ApprovalWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -351,7 +350,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/approvals/requests`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.ApprovalWire
+            return await resp.json() as ApprovalWire
         }
 
         /**
@@ -362,7 +361,7 @@ export namespace frontdesk {
         public async receptionBoard(params: {
     date?: string
     branchScopeId?: string
-}): Promise<front_desk.ReceptionBoardWire> {
+}): Promise<ReceptionBoardWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 branchScopeId: params.branchScopeId,
@@ -371,7 +370,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/board`, undefined, {query})
-            return await resp.json() as front_desk.ReceptionBoardWire
+            return await resp.json() as ReceptionBoardWire
         }
 
         /**
@@ -382,7 +381,7 @@ export namespace frontdesk {
     kind: string
     amountMinor: number
     note: string
-}): Promise<front_desk.TillSessionWire> {
+}): Promise<TillSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -397,7 +396,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/till/movements`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.TillSessionWire
+            return await resp.json() as TillSessionWire
         }
 
         /**
@@ -405,7 +404,7 @@ export namespace frontdesk {
          */
         public async redeemDayPass(passId: string, params: {
     idempotencyKey: string
-}): Promise<front_desk.DayPassViewWire> {
+}): Promise<DayPassViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -413,7 +412,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/day-passes/${encodeURIComponent(passId)}/redeem`, undefined, {headers})
-            return await resp.json() as front_desk.DayPassViewWire
+            return await resp.json() as DayPassViewWire
         }
 
         /**
@@ -422,7 +421,7 @@ export namespace frontdesk {
         public async reviewTill(sessionId: string, params: {
     idempotencyKey: string
     note: string
-}): Promise<front_desk.TillSessionWire> {
+}): Promise<TillSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -435,7 +434,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/till/${encodeURIComponent(sessionId)}/review`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.TillSessionWire
+            return await resp.json() as TillSessionWire
         }
 
         /**
@@ -452,7 +451,7 @@ export namespace frontdesk {
     currency: string
     minUnaccompaniedAge: number
     active?: boolean
-}): Promise<front_desk.DayPassVenueViewWire> {
+}): Promise<DayPassVenueViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -473,7 +472,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/day-pass-venues`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.DayPassVenueViewWire
+            return await resp.json() as DayPassVenueViewWire
         }
 
         /**
@@ -485,7 +484,7 @@ export namespace frontdesk {
     validOn: string
     holderNames: string[]
     payerUserId: string | null
-}): Promise<front_desk.DayPassSaleWire> {
+}): Promise<DayPassSaleWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -501,16 +500,16 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/day-passes`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.DayPassSaleWire
+            return await resp.json() as DayPassSaleWire
         }
 
         /**
          * Today's sessions for the station: counts and ids with a state, nothing that names a child.
          */
-        public async stationBoard(): Promise<front_desk.StationBoardWire> {
+        public async stationBoard(): Promise<StationBoardWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/station/board`)
-            return await resp.json() as front_desk.StationBoardWire
+            return await resp.json() as StationBoardWire
         }
 
         /**
@@ -527,7 +526,7 @@ export namespace frontdesk {
      * How the child was found: "code" (scanned), "name" (searched) or "staff" (PIN entered).
      */
     method: string
-}): Promise<front_desk.StationCheckInWire> {
+}): Promise<StationCheckInWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -542,7 +541,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/station/check-in`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.StationCheckInWire
+            return await resp.json() as StationCheckInWire
         }
 
         /**
@@ -552,12 +551,12 @@ export namespace frontdesk {
         public async stationLookup(params: {
     q: string
 }): Promise<{
-    matches: front_desk.StationMatchWire[]
+    matches: StationMatchWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/station/lookup`, JSON.stringify(params))
             return await resp.json() as {
-    matches: front_desk.StationMatchWire[]
+    matches: StationMatchWire[]
 }
         }
 
@@ -582,7 +581,7 @@ export namespace frontdesk {
      * `card_on_file`: staff confirm the payer agreed to the charge.
      */
     payerConsented?: boolean
-}): Promise<front_desk.TillMovementWire> {
+}): Promise<TillMovementWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -598,7 +597,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/till/orders/${encodeURIComponent(orderId)}/payment`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.TillMovementWire
+            return await resp.json() as TillMovementWire
         }
 
         /**
@@ -607,7 +606,7 @@ export namespace frontdesk {
          */
         public async tillDay(params: {
     date?: string
-}): Promise<front_desk.TillDayWire> {
+}): Promise<TillDayWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 date: params.date,
@@ -615,25 +614,25 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/till/day`, undefined, {query})
-            return await resp.json() as front_desk.TillDayWire
+            return await resp.json() as TillDayWire
         }
 
         /**
          * One receipt (a desk payment), for print.
          */
-        public async tillReceipt(movementId: string): Promise<front_desk.TillReceiptWire> {
+        public async tillReceipt(movementId: string): Promise<TillReceiptWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/till/receipts/${encodeURIComponent(movementId)}`)
-            return await resp.json() as front_desk.TillReceiptWire
+            return await resp.json() as TillReceiptWire
         }
 
         /**
          * The caller's till (open or waiting for review) and what they may do.
          */
-        public async tillState(): Promise<front_desk.TillStateWire> {
+        public async tillState(): Promise<TillStateWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/till`)
-            return await resp.json() as front_desk.TillStateWire
+            return await resp.json() as TillStateWire
         }
 
         /**
@@ -641,7 +640,7 @@ export namespace frontdesk {
          */
         public async visitorLog(params: {
     date?: string
-}): Promise<front_desk.VisitorLogWire> {
+}): Promise<VisitorLogWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 date: params.date,
@@ -649,7 +648,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/visitors`, undefined, {query})
-            return await resp.json() as front_desk.VisitorLogWire
+            return await resp.json() as VisitorLogWire
         }
 
         /**
@@ -658,7 +657,7 @@ export namespace frontdesk {
         public async walkInLookupEndpoint(params: {
     q: string
 }): Promise<{
-    matches: front_desk.WalkInMatchWire[]
+    matches: WalkInMatchWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -668,8 +667,474 @@ export namespace frontdesk {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/walk-in`, undefined, {query})
             return await resp.json() as {
-    matches: front_desk.WalkInMatchWire[]
+    matches: WalkInMatchWire[]
 }
         }
+    }
+
+    export interface CheckInVisitorRequest {
+        idempotencyKey: string
+        name: string
+        company?: string | null
+        purpose: string
+        hostName: string
+        hostUserId?: string | null
+        area: string
+        nearMinors?: boolean
+        escortUserId?: string | null
+    }
+
+    export interface RaiseRequest {
+        idempotencyKey: string
+        kind: string
+        reason: string
+        /**
+         * playing_up
+         */
+        athleteId?: string
+
+        athleteName?: string
+        teamId?: string
+        teamName?: string
+        scopePath?: string
+        /**
+         * discount
+         */
+        payerUserId?: string
+
+        payerName?: string
+        amountMinor?: number
+        currency?: string
+        /**
+         * leave
+         */
+        staffName?: string
+
+        from?: string
+        until?: string
+        /**
+         * schedule_conflict: the earlier session holding the coach; `scopePath` is the requester's team.
+         */
+        eventId?: string
+
+        resolution?: string
+        /**
+         * schedule_conflict + move: the earlier session's new time.
+         */
+        start?: string
+
+        end?: string
+    }
+
+    export interface ApprovalInboxWire {
+        rows: ApprovalWire[]
+        counts: {
+            total: number
+            overdue: number
+            decidable: number
+            byKind: {
+                refund: number
+                transfer: number
+                "playing_up": number
+                discount: number
+                document: number
+                leave: number
+            }
+        }
+        hiddenKinds: string[]
+    }
+
+    export interface ApprovalWire {
+        id: string
+        kind: string
+        sourceId: string
+        title: string
+        summary: string
+        requestedByName: string
+        requestedAt: string
+        amount: MoneyWire | null
+        athlete: {
+            id: string
+            name: string
+        } | null
+        href: string
+        overdue: boolean
+        priority: string
+        can: {
+            decide: boolean
+            blocker: string | null
+        }
+        noteRequiredToReject: boolean
+    }
+
+    export interface ArrivalCountsWire {
+        expected: number
+        here: number
+        notComing: number
+        pickedUp: number
+        total: number
+    }
+
+    export interface ArrivalRowWire {
+        athleteId: string
+        name: string
+        /**
+         * Sent only while the child's Photos consent stands (`photoConsent`); null otherwise.
+         */
+        photoUrl: string | null
+
+        /**
+         * The child's Photos consent stands (safety's consent record); false when safety did not answer.
+         */
+        photoConsent: boolean
+
+        state: string
+        /**
+         * "station" when the only arrival recorded was a name search at the check-in station (no member of staff saw the child).
+         */
+        source?: string
+
+        pickedUpBy: string | null
+        hasMedicalAlert: boolean
+        pickupList: {
+            authorisationId: string
+            name: string
+            relationship: string
+            isGuardian: boolean
+        }[]
+    }
+
+    export interface DayPassSaleWire {
+        passes: DayPassViewWire[]
+        orderId: string
+        orderNumber: string
+        total: MoneyWire
+    }
+
+    export interface DayPassVenueViewWire {
+        id: string
+        name: string
+        branchName: string
+        dailyCapacity: number
+        price: MoneyWire
+        minUnaccompaniedAge: number
+        date: string
+        sold: number
+        remaining: number
+    }
+
+    export interface DayPassViewWire {
+        id: string
+        venueId: string
+        validOn: string
+        holderName: string
+        orderId: string
+        status: string
+        soldAt: string
+        soldBy: string
+        usedAt: string | null
+        venueName: string
+        orderNumber: string | null
+        soldByName: string
+    }
+
+    export interface DecideApprovalResultWire {
+        ok: string[]
+        failed: {
+            id: string
+            message: string
+        }[]
+    }
+
+    /**
+     * `GET /front-desk/today` — the desk dashboard's day (`FrontDeskToday` in @academorix/api).
+     */
+    export interface FrontDeskTodayWire {
+        date: string
+        sessions: number
+        expected: number
+        checkedIn: number
+        pickedUp: number
+        visitorsOnSite: number
+        paymentsDue: {
+            currency: string
+            today: number
+            todayMinor: number
+            overdue: number
+            overdueMinor: number
+        } | null
+    }
+
+    export interface MoneyWire {
+        amountMinor: number
+        currency: string
+    }
+
+    export interface ReceptionBoardWire {
+        date: string
+        /**
+         * The branch (scp_…) the sessions are narrowed to; null = everything the caller may see.
+         */
+        branchId: string | null
+
+        sessions: ReceptionSessionWire[]
+        totals: ArrivalCountsWire
+        visitorsOnSite: number
+        visitorAlerts: number
+        approvalsWaiting: number
+        can: {
+            checkIn: boolean
+            visitors: boolean
+            approvals: boolean
+            takePayment: boolean
+        }
+    }
+
+    export interface ReceptionSessionWire {
+        eventId: string
+        title: string
+        teamName: string
+        sportKey: string
+        venue: string
+        branchName: string
+        startsAt: string
+        endsAt: string
+        meetAt: string | null
+        phase: string
+        cancelled: boolean
+        counts: ArrivalCountsWire
+        arrivals: ArrivalRowWire[]
+        canCheckIn: boolean
+    }
+
+    export interface StationBoardWire {
+        date: string
+        sessions: StationSessionWire[]
+        can: {
+            checkIn: boolean
+        }
+    }
+
+    /**
+     * The outcome of a check-in at the station: a short label and the session's new counts.
+     */
+    export interface StationCheckInWire {
+        label: string
+        eventId: string
+        counts: ArrivalCountsWire
+        /**
+         * The child's state after this: "arrived" (a name search) or "checked_in".
+         */
+        state: string
+    }
+
+    /**
+     * One child found by first name + last initial, today's session only.
+     */
+    export interface StationMatchWire {
+        athleteId: string
+        /**
+         * "Sam K." — never the full name.
+         */
+        label: string
+
+        eventId: string
+        sessionTitle: string
+        state: string
+        /**
+         * The caller may check this child in right now.
+         */
+        canCheckIn: boolean
+    }
+
+    /**
+     * What the check-in station may know of a session: counts, and who is expected as ids with a
+     * state. No name, photo, medical flag or pickup person: the screen is family-facing.
+     */
+    export interface StationSessionWire {
+        eventId: string
+        title: string
+        teamName: string
+        startsAt: string
+        endsAt: string
+        phase: string
+        cancelled: boolean
+        counts: ArrivalCountsWire
+        athletes: {
+            athleteId: string
+            state: string
+        }[]
+        canCheckIn: boolean
+    }
+
+    export interface TillDayWire {
+        date: string
+        sessions: TillSessionWire[]
+        totals: TillTotalsWire
+        counted: MoneyWire
+        variance: MoneyWire
+        openTills: number
+        awaitingReview: number
+    }
+
+    export interface TillMovementWire {
+        id: string
+        sessionId: string
+        kind: string
+        method: string | null
+        amount: MoneyWire
+        note: string | null
+        orderId: string | null
+        orderNumber: string | null
+        invoiceNumber: string | null
+        payerName: string | null
+        reference: string | null
+        receiptNumber: string | null
+        at: string
+        byName: string
+    }
+
+    export interface TillReceiptWire {
+        receiptNumber: string
+        academyName: string
+        id: string
+        sessionId: string
+        kind: string
+        method: string | null
+        amount: MoneyWire
+        note: string | null
+        orderId: string | null
+        orderNumber: string | null
+        invoiceNumber: string | null
+        payerName: string | null
+        reference: string | null
+        at: string
+        byName: string
+    }
+
+    export interface TillSessionWire {
+        id: string
+        cashierUserId: string
+        cashierName: string
+        status: string
+        currency: string
+        openedAt: string
+        closedAt: string | null
+        totals: TillTotalsWire
+        counted: MoneyWire | null
+        variance: MoneyWire | null
+        varianceReason: string | null
+        reviewedByName: string | null
+        reviewedAt: string | null
+        reviewNote: string | null
+        movements: TillMovementWire[]
+        mine: boolean
+        can: {
+            review: boolean
+        }
+    }
+
+    export interface TillStateWire {
+        session: TillSessionWire | null
+        reviewThreshold: MoneyWire
+        awaitingReview: number
+        can: {
+            run: boolean
+            review: boolean
+        }
+    }
+
+    export interface TillTotalsWire {
+        float: MoneyWire
+        cashIn: MoneyWire
+        cashOut: MoneyWire
+        cashTaken: MoneyWire
+        cardTaken: MoneyWire
+        payments: number
+        expectedCash: MoneyWire
+    }
+
+    /**
+     * safety's pickup verdict, relayed as is.
+     */
+    export interface VerifyPickupResultWire {
+        outcome: string
+        reason: string
+        athleteId: string | null
+        athleteName: string | null
+        collector: {
+            name: string
+            relationship: string
+            photoRef: string | null
+        } | null
+        pickupEvent: {
+            id: string
+            athleteId: string
+            eventId: string | null
+            outcome: string
+            method: string
+            collectorName: string
+            authorisationId: string | null
+            code: string | null
+            verifiedBy: string
+            at: string
+            reason: string
+            verifiedByName: string
+            eventTitle: string | null
+        } | null
+        alerted: boolean
+    }
+
+    export interface VisitorLogWire {
+        date: string
+        onSite: VisitorViewWire[]
+        today: VisitorViewWire[]
+        recent: VisitorViewWire[]
+        escorts: {
+            userId: string
+            name: string
+        }[]
+        nextBadge: string
+        retentionDays: number
+    }
+
+    export interface VisitorViewWire {
+        id: string
+        name: string
+        company: string | null
+        purpose: string
+        hostName: string
+        hostUserId: string | null
+        badge: string
+        area: string
+        nearMinors: boolean
+        escortUserId: string | null
+        escortName: string | null
+        inAt: string
+        outAt: string | null
+        checkedInBy: string
+        redactedAt: string | null
+        flags: string[]
+        retainUntil: string | null
+        checkedInByName: string
+    }
+
+    export interface WalkInMatchWire {
+        kind: string
+        id: string
+        name: string
+        detail: string
+        payerUserId: string | null
+        todaySession: {
+            eventId: string
+            title: string
+            state: string
+        } | null
+        children: {
+            id: string
+            name: string
+        }[]
+        openInvoices: number
+        amountDue: MoneyWire | null
     }
 }

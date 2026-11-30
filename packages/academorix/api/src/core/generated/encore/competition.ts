@@ -15,755 +15,6 @@ import { makeRecord, BaseClient } from "./base";
  * through the `fixture-changed` event (scheduling owns the event).
  */
 export namespace competition {
-    export interface AddEntryRequest {
-        idempotencyKey: string
-        name: string
-        teamId: string | null
-    }
-
-    export interface AddLadderPlayerRequest {
-        idempotencyKey: string
-        athleteId: string
-    }
-
-    export interface ChallengeRequest {
-        idempotencyKey: string
-        challengerId: string
-        defenderId: string
-    }
-
-    export interface CompetitionDetailWire {
-        competition: CompetitionRowWire
-        entries: CompetitionEntryViewWire[]
-        rounds: {
-            round: number
-            label: string
-            fixtures: FixtureViewWire[]
-        }[]
-        standings: StandingRowViewWire[] | null
-        rules: {
-            points: string
-            tieBreakers: string[]
-            decider: string | null
-        }
-        galaEvents: GalaEventWire[]
-    }
-
-    export interface CompetitionEntryViewWire {
-        id: string
-        competitionId: string
-        name: string
-        teamId: string | null
-        seed: number | null
-        group: string | null
-        ours: boolean
-        team: TeamRefWire | null
-        withdrawn: boolean
-    }
-
-    export interface CompetitionRowWire {
-        id: string
-        name: string
-        format: string
-        sportKey: string
-        seasonId: string
-        ageGroup: string
-        organiser: string
-        status: string
-        startsOn: string
-        endsOn: string | null
-        doubleRoundRobin: boolean
-        galaEvents: string[]
-        updatedAt: string
-        entries: number
-        ourTeams: TeamRefWire[]
-        fixtures: number
-        played: number
-        nextFixture: FixtureViewWire | null
-        ourPosition: number | null
-        canManage: boolean
-    }
-
-    export interface ConfirmRequest {
-        idempotencyKey: string
-        version: number
-    }
-
-    export interface CreateCompetitionRequest {
-        idempotencyKey: string
-        name: string
-        format: string
-        sportKey: string
-        ageGroup: string
-        organiser: string
-        startsOn: string
-        endsOn: string | null
-        doubleRoundRobin: boolean
-        entries: {
-            name: string
-            teamId: string | null
-        }[]
-        galaEvents?: string[]
-        /**
-         * Tournament group stage: entries are drawn into this many groups (absent or 1 = one table).
-         */
-        groups?: number
-
-        firstFixtureAt: string
-        intervalDays: number
-        durationMin: number
-        venue: string
-    }
-
-    export interface CreateLadderRequest {
-        idempotencyKey: string
-        name: string
-        sportKey: string
-        rules?: LadderRulesWire
-        /**
-         * Starting order, top first.
-         */
-        athleteIds: string[]
-    }
-
-    export interface EnterResultOutcomeWire {
-        fixture: FixtureDetailWire
-        personalBests: RecordedPersonalBestWire[]
-    }
-
-    export interface EnterResultRequest {
-        idempotencyKey: string
-        version: number
-        result?: FixtureResultWire | null
-        scorers?: ScorerWire[]
-        swims?: GalaSwimWire[]
-    }
-
-    export interface FairMinutesRowWire {
-        athleteId: string
-        name: string | null
-        minutes: number
-        target: number
-        short: number
-        atRisk: boolean
-        onPitch: boolean
-    }
-
-    export interface FairMinutesWire {
-        target: number
-        met: number
-        rows: FairMinutesRowWire[]
-        behind: string[]
-        suggestion: {
-            inAthleteId: string
-            outAthleteId: string
-        } | null
-    }
-
-    export interface FixtureDetailWire {
-        scorers: {
-            athleteId: string
-            count: number
-            name: string
-        }[]
-        swims: {
-            eventKey: string
-            entryId: string
-            athleteId: string | null
-            swimmerName: string
-            timeS: number | null
-            place: number | null
-            points: number
-            formatted: string
-            pb: boolean
-        }[]
-        roster: {
-            athleteId: string
-            name: string
-            jersey: number | null
-        }[]
-        galaEvents: GalaEventWire[]
-        scorerLabel: string | null
-        decider: string | null
-        lineupId: string | null
-        /**
-         * The caller may cancel or move this fixture (`competitions.manage`).
-         */
-        canManage: boolean
-
-        id: string
-        competitionId: string
-        round: number
-        roundLabel: string
-        homeEntryId: string
-        awayEntryId: string | null
-        startsAt: string
-        endsAt: string
-        venue: string
-        eventId: string | null
-        status: string
-        result: FixtureResultWire | null
-        version: number
-        resultEnteredBy: string | null
-        resultEnteredAt: string | null
-        competitionName: string
-        format: string
-        sportKey: string
-        home: FixtureSideWire
-        away: FixtureSideWire | null
-        ourSide: string | null
-        team: TeamRefWire | null
-        scoreLabel: string | null
-        outcome: string | null
-        canEnterResult: boolean
-    }
-
-    /**
-     * `{ kind: "score", home, away, decider }` or `{ kind: "sets", sets }`.
-     */
-    export interface FixtureResultWire {
-        kind: string
-        home?: number
-        away?: number
-        decider?: ScorePairWire | null
-        sets?: SetScoreWire[]
-    }
-
-    export interface FixtureSideWire {
-        entryId: string
-        name: string
-        ours: boolean
-    }
-
-    export interface FixtureViewWire {
-        id: string
-        competitionId: string
-        round: number
-        roundLabel: string
-        homeEntryId: string
-        awayEntryId: string | null
-        startsAt: string
-        endsAt: string
-        venue: string
-        eventId: string | null
-        status: string
-        result: FixtureResultWire | null
-        version: number
-        resultEnteredBy: string | null
-        resultEnteredAt: string | null
-        competitionName: string
-        format: string
-        sportKey: string
-        home: FixtureSideWire
-        away: FixtureSideWire | null
-        ourSide: string | null
-        team: TeamRefWire | null
-        scoreLabel: string | null
-        outcome: string | null
-        canEnterResult: boolean
-    }
-
-    export interface GalaEventWire {
-        key: string
-        label: string
-    }
-
-    export interface GalaSwimWire {
-        eventKey: string
-        entryId: string
-        athleteId: string | null
-        swimmerName: string
-        timeS: number | null
-    }
-
-    export interface ImportPastMatchesRequest {
-        idempotencyKey: string
-        /**
-         * CSV text (header row: external_id, team, opponent, start, home_away, our_score, their_score, venue, competition, duration_minutes).
-         */
-        csv?: string
-
-        /**
-         * The same fields as JSON rows. Send CSV or rows, not both.
-         */
-        rows?: PastMatchJsonRowWire[]
-
-        dryRun: boolean
-    }
-
-    export interface LadderChallengeWire {
-        id: string
-        ladderId: string
-        challengerId: string
-        defenderId: string
-        challengerName: string
-        defenderName: string
-        challengerPosition: number
-        defenderPosition: number
-        status: string
-        playBy: string
-        result: FixtureResultWire | null
-        winner: string | null
-        scoreLabel: string | null
-        createdAt: string
-        decidedAt: string | null
-        version: number
-        /**
-         * Past its play-by time and still open.
-         */
-        overdue: boolean
-
-        canEnterResult: boolean
-        canWithdraw: boolean
-    }
-
-    export interface LadderDetailWire {
-        ladder: LadderRowWire
-        players: LadderPlayerWire[]
-        /**
-         * Open first, then the latest decided.
-         */
-        challenges: LadderChallengeWire[]
-
-        canEnterResults: boolean
-    }
-
-    export interface LadderForfeitRequest {
-        idempotencyKey: string
-        version: number
-        /**
-         * Who gave the match away.
-         */
-        by: string
-    }
-
-    export interface LadderPlayerWire {
-        id: string
-        ladderId: string
-        athleteId: string
-        athleteName: string
-        position: number
-        joinedAt: string
-        /**
-         * The caller is this player or their guardian.
-         */
-        mine: boolean
-
-        played: number
-        won: number
-        /**
-         * Players this one may challenge right now, when the caller may challenge for them.
-         */
-        canChallenge: string[]
-    }
-
-    export interface LadderResultRequest {
-        idempotencyKey: string
-        version: number
-        /**
-         * Challenger is `home`, defender is `away`.
-         */
-        result: FixtureResultWire
-    }
-
-    export interface LadderRowWire {
-        id: string
-        name: string
-        sportKey: string
-        status: string
-        rules: LadderRulesWire
-        createdAt: string
-        version: number
-        players: number
-        openChallenges: number
-        /**
-         * The top player's name, null on an empty ladder.
-         */
-        leader: string | null
-
-        canManage: boolean
-    }
-
-    export interface LadderRulesWire {
-        challengeRange: number
-        responseDays: number
-        rematchDays: number
-        maxOpen: number
-        onWin: string
-    }
-
-    export interface LadderWithdrawRequest {
-        idempotencyKey: string
-        version: number
-    }
-
-    /**
-     * One tap from the coach's device (ids only).
-     */
-    export interface MatchEventInputWire {
-        clientEventId: string
-        kind: string
-        minute: number
-        period: number
-        side?: string | null
-        athleteId?: string | null
-        assistAthleteId?: string | null
-        inAthleteId?: string | null
-        outAthleteId?: string | null
-        card?: string | null
-        onPitch?: string[]
-        noteText?: string | null
-        /**
-         * When it was tapped on the device (ISO); the server's time when absent or in the future.
-         */
-        recordedAt?: string | null
-    }
-
-    /**
-     * One entry of a fixture's match log, as staff see it (names joined on read).
-     */
-    export interface MatchEventWire {
-        id: string
-        clientEventId: string
-        /**
-         * kickoff | goal | shot | substitution | card | injury_flag | period_end | full_time | note
-         */
-        kind: string
-
-        minute: number
-        period: number
-        /**
-         * goal / shot: ours | theirs
-         */
-        side: string | null
-
-        athleteId: string | null
-        athleteName: string | null
-        assistAthleteId: string | null
-        assistName: string | null
-        inAthleteId: string | null
-        inName: string | null
-        outAthleteId: string | null
-        outName: string | null
-        /**
-         * yellow | red
-         */
-        card: string | null
-
-        onPitch: string[]
-        /**
-         * The coach's note (staff only; null for everyone else).
-         */
-        noteText: string | null
-
-        recordedAt: string
-        voidedAt: string | null
-    }
-
-    export interface MatchInjuryWire {
-        athleteId: string
-        name: string | null
-        minute: number
-        period: number
-    }
-
-    export interface MatchLiveChildWire {
-        athleteId: string
-        name: string | null
-        onPitch: boolean
-        minutes: number
-        goals: number
-    }
-
-    export interface MatchLiveGoalWire {
-        side: string
-        minute: number
-        period: number
-        /**
-         * Families: only for their own child.
-         */
-        athleteId: string | null
-
-        name: string | null
-    }
-
-    /**
-     * The role-shaped live view (`role`: staff | family | medical).
-     */
-    export interface MatchLiveWire {
-        fixtureId: string
-        role: string
-        teamName: string
-        /**
-         * Staff only; families never get the other side's name.
-         */
-        opponent: string | null
-
-        state: MatchStateWire
-        goals: MatchLiveGoalWire[]
-        /**
-         * Families: their own children in the squad.
-         */
-        children: MatchLiveChildWire[]
-
-        /**
-         * Staff and medical staff only.
-         */
-        injuries: MatchInjuryWire[]
-
-        /**
-         * Staff only: the whole log.
-         */
-        events: MatchEventWire[]
-
-        /**
-         * Staff only, while `match.fairMinutes` is on.
-         */
-        fairMinutes: FairMinutesWire | null
-    }
-
-    export interface MatchLogWire {
-        fixtureId: string
-        events: MatchEventWire[]
-        state: MatchStateWire
-        /**
-         * The fixture's result version (full time confirms against it).
-         */
-        version: number
-
-        /**
-         * Full time was confirmed: the result is entered and the log is closed.
-         */
-        confirmed: boolean
-
-        /**
-         * The caller may record events (scorer permission on the team).
-         */
-        canRecord: boolean
-
-        /**
-         * The caller may confirm full time (results permission on the team).
-         */
-        canConfirm: boolean
-    }
-
-    export interface MatchStateWire {
-        ours: number
-        theirs: number
-        /**
-         * not_started | live | break | full_time
-         */
-        phase: string
-
-        period: number
-        minute: number
-    }
-
-    export interface MatchSyncWire {
-        /**
-         * clientEventIds the server holds now (new and already synced).
-         */
-        accepted: string[]
-
-        fixtureId: string
-        events: MatchEventWire[]
-        state: MatchStateWire
-        /**
-         * The fixture's result version (full time confirms against it).
-         */
-        version: number
-
-        /**
-         * Full time was confirmed: the result is entered and the log is closed.
-         */
-        confirmed: boolean
-
-        /**
-         * The caller may record events (scorer permission on the team).
-         */
-        canRecord: boolean
-
-        /**
-         * The caller may confirm full time (results permission on the team).
-         */
-        canConfirm: boolean
-    }
-
-    export type PastMatchJsonRowWire = { [key: string]: string | number | null }
-
-    export interface PastMatchRowWire {
-        line: number
-        raw: { [key: string]: string }
-        errors: {
-            field: string
-            message: string
-        }[]
-        /**
-         * Already loaded by an earlier run (skipped).
-         */
-        exists: boolean
-    }
-
-    export interface PastMatchesResultWire {
-        dryRun: boolean
-        total: number
-        /**
-         * Rows a commit creates (or created).
-         */
-        valid: number
-
-        /**
-         * Rows already loaded.
-         */
-        existing: number
-
-        invalid: number
-        fileErrors: string[]
-        ignoredColumns: string[]
-        rows: PastMatchRowWire[]
-        /**
-         * Public fixture ids a commit created (empty on a dry run).
-         */
-        created: string[]
-    }
-
-    export interface RecordedPersonalBestWire {
-        athleteId: string
-        athleteName: string
-        testKey: string
-        value: number
-        formatted: string
-        previous: number | null
-        improvement: number | null
-    }
-
-    export interface RemoveLadderPlayerRequest {
-        idempotencyKey: string
-    }
-
-    export interface ReorderLadderRequest {
-        idempotencyKey: string
-        version: number
-        /**
-         * Every active player, top first.
-         */
-        playerIds: string[]
-
-        reason: string
-    }
-
-    export interface RescheduleRequest {
-        idempotencyKey: string
-        startsAt: string
-        venue?: string
-    }
-
-    export interface SaveTeamSiteRequest {
-        idempotencyKey: string
-        showResults: boolean
-        hideScores: boolean
-    }
-
-    export interface ScorePairWire {
-        home: number
-        away: number
-    }
-
-    export interface ScorerWire {
-        athleteId: string
-        count: number
-    }
-
-    export interface SetScoreWire {
-        home: number
-        away: number
-        tiebreak?: ScorePairWire | null
-    }
-
-    export interface StandingRowViewWire {
-        entryId: string
-        position: number
-        played: number
-        won: number
-        drawn: number
-        lost: number
-        for: number
-        against: number
-        diff: number
-        gamesFor: number
-        gamesAgainst: number
-        points: number
-        form: string[]
-        firstPlaces: number
-        tied: boolean
-        name: string
-        ours: boolean
-        withdrawn: boolean
-    }
-
-    export interface SyncRequest {
-        idempotencyKey?: string
-        events: MatchEventInputWire[]
-    }
-
-    export interface TeamRefWire {
-        id: string
-        name: string
-        sportKey: string
-        ageGroup: string
-        level: string
-    }
-
-    export interface TeamSiteWire {
-        teamId: string
-        name: string
-        sportKey: string
-        ageGroup: string
-        showResults: boolean
-        /**
-         * The team's own switch (always true for an under-9 team, which cannot turn it off).
-         */
-        hideScores: boolean
-
-        underNine: boolean
-        /**
-         * The competition the team plays in now, as the academy typed it, or null.
-         */
-        competition: string | null
-
-        /**
-         * That competition's format (league, cup, gala, tournament), or null.
-         */
-        format: string | null
-
-        /**
-         * Fixtures this season, played and to come (cancelled ones and byes left out).
-         */
-        matches: number
-
-        /**
-         * The caller may change the switches.
-         */
-        editable: boolean
-
-        updatedAt: string | null
-        /**
-         * The coach who enters the score after each match (canvas EditorResults "On the team's page"):
-         * the team's head coach, else its first coach with an account; the console draws their approved
-         * official photo from `userId`. Null when the team has none. Console only, never public.
-         */
-        coach: {
-            userId: string
-            name: string
-        } | null
-    }
-
-    export interface UpdateLadderRequest {
-        idempotencyKey: string
-        version: number
-        name?: string
-        rules?: LadderRulesWire
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -1356,5 +607,755 @@ export namespace competition {
             const resp = await this.baseClient.callTypedAPI("PUT", `/competition/ladder-challenges/${encodeURIComponent(challengeId)}/withdraw`, JSON.stringify(body), {headers})
             return await resp.json() as LadderDetailWire
         }
+    }
+
+    export interface AddEntryRequest {
+        idempotencyKey: string
+        name: string
+        teamId: string | null
+    }
+
+    export interface AddLadderPlayerRequest {
+        idempotencyKey: string
+        athleteId: string
+    }
+
+    export interface ChallengeRequest {
+        idempotencyKey: string
+        challengerId: string
+        defenderId: string
+    }
+
+    export interface CreateCompetitionRequest {
+        idempotencyKey: string
+        name: string
+        format: string
+        sportKey: string
+        ageGroup: string
+        organiser: string
+        startsOn: string
+        endsOn: string | null
+        doubleRoundRobin: boolean
+        entries: {
+            name: string
+            teamId: string | null
+        }[]
+        galaEvents?: string[]
+        /**
+         * Tournament group stage: entries are drawn into this many groups (absent or 1 = one table).
+         */
+        groups?: number
+
+        firstFixtureAt: string
+        intervalDays: number
+        durationMin: number
+        venue: string
+    }
+
+    export interface CreateLadderRequest {
+        idempotencyKey: string
+        name: string
+        sportKey: string
+        rules?: LadderRulesWire
+        /**
+         * Starting order, top first.
+         */
+        athleteIds: string[]
+    }
+
+    export interface EnterResultRequest {
+        idempotencyKey: string
+        version: number
+        result?: FixtureResultWire | null
+        scorers?: ScorerWire[]
+        swims?: GalaSwimWire[]
+    }
+
+    export interface ImportPastMatchesRequest {
+        idempotencyKey: string
+        /**
+         * CSV text (header row: external_id, team, opponent, start, home_away, our_score, their_score, venue, competition, duration_minutes).
+         */
+        csv?: string
+
+        /**
+         * The same fields as JSON rows. Send CSV or rows, not both.
+         */
+        rows?: PastMatchJsonRowWire[]
+
+        dryRun: boolean
+    }
+
+    export interface LadderForfeitRequest {
+        idempotencyKey: string
+        version: number
+        /**
+         * Who gave the match away.
+         */
+        by: string
+    }
+
+    export interface LadderResultRequest {
+        idempotencyKey: string
+        version: number
+        /**
+         * Challenger is `home`, defender is `away`.
+         */
+        result: FixtureResultWire
+    }
+
+    export interface LadderWithdrawRequest {
+        idempotencyKey: string
+        version: number
+    }
+
+    export type PastMatchJsonRowWire = { [key: string]: string | number | null }
+
+    export interface PastMatchRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        /**
+         * Already loaded by an earlier run (skipped).
+         */
+        exists: boolean
+    }
+
+    export interface PastMatchesResultWire {
+        dryRun: boolean
+        total: number
+        /**
+         * Rows a commit creates (or created).
+         */
+        valid: number
+
+        /**
+         * Rows already loaded.
+         */
+        existing: number
+
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: PastMatchRowWire[]
+        /**
+         * Public fixture ids a commit created (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface RemoveLadderPlayerRequest {
+        idempotencyKey: string
+    }
+
+    export interface ReorderLadderRequest {
+        idempotencyKey: string
+        version: number
+        /**
+         * Every active player, top first.
+         */
+        playerIds: string[]
+
+        reason: string
+    }
+
+    export interface RescheduleRequest {
+        idempotencyKey: string
+        startsAt: string
+        venue?: string
+    }
+
+    export interface SaveTeamSiteRequest {
+        idempotencyKey: string
+        showResults: boolean
+        hideScores: boolean
+    }
+
+    export interface TeamSiteWire {
+        teamId: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        showResults: boolean
+        /**
+         * The team's own switch (always true for an under-9 team, which cannot turn it off).
+         */
+        hideScores: boolean
+
+        underNine: boolean
+        /**
+         * The competition the team plays in now, as the academy typed it, or null.
+         */
+        competition: string | null
+
+        /**
+         * That competition's format (league, cup, gala, tournament), or null.
+         */
+        format: string | null
+
+        /**
+         * Fixtures this season, played and to come (cancelled ones and byes left out).
+         */
+        matches: number
+
+        /**
+         * The caller may change the switches.
+         */
+        editable: boolean
+
+        updatedAt: string | null
+        /**
+         * The coach who enters the score after each match (canvas EditorResults "On the team's page"):
+         * the team's head coach, else its first coach with an account; the console draws their approved
+         * official photo from `userId`. Null when the team has none. Console only, never public.
+         */
+        coach: {
+            userId: string
+            name: string
+        } | null
+    }
+
+    export interface UpdateLadderRequest {
+        idempotencyKey: string
+        version: number
+        name?: string
+        rules?: LadderRulesWire
+    }
+
+    export interface ConfirmRequest {
+        idempotencyKey: string
+        version: number
+    }
+
+    export interface SyncRequest {
+        idempotencyKey?: string
+        events: MatchEventInputWire[]
+    }
+
+    export interface CompetitionDetailWire {
+        competition: CompetitionRowWire
+        entries: CompetitionEntryViewWire[]
+        rounds: {
+            round: number
+            label: string
+            fixtures: FixtureViewWire[]
+        }[]
+        standings: StandingRowViewWire[] | null
+        rules: {
+            points: string
+            tieBreakers: string[]
+            decider: string | null
+        }
+        galaEvents: GalaEventWire[]
+    }
+
+    export interface CompetitionEntryViewWire {
+        id: string
+        competitionId: string
+        name: string
+        teamId: string | null
+        seed: number | null
+        group: string | null
+        ours: boolean
+        team: TeamRefWire | null
+        withdrawn: boolean
+    }
+
+    export interface CompetitionRowWire {
+        id: string
+        name: string
+        format: string
+        sportKey: string
+        seasonId: string
+        ageGroup: string
+        organiser: string
+        status: string
+        startsOn: string
+        endsOn: string | null
+        doubleRoundRobin: boolean
+        galaEvents: string[]
+        updatedAt: string
+        entries: number
+        ourTeams: TeamRefWire[]
+        fixtures: number
+        played: number
+        nextFixture: FixtureViewWire | null
+        ourPosition: number | null
+        canManage: boolean
+    }
+
+    export interface EnterResultOutcomeWire {
+        fixture: FixtureDetailWire
+        personalBests: RecordedPersonalBestWire[]
+    }
+
+    export interface FairMinutesRowWire {
+        athleteId: string
+        name: string | null
+        minutes: number
+        target: number
+        short: number
+        atRisk: boolean
+        onPitch: boolean
+    }
+
+    export interface FairMinutesWire {
+        target: number
+        met: number
+        rows: FairMinutesRowWire[]
+        behind: string[]
+        suggestion: {
+            inAthleteId: string
+            outAthleteId: string
+        } | null
+    }
+
+    export interface FixtureDetailWire {
+        scorers: {
+            athleteId: string
+            count: number
+            name: string
+        }[]
+        swims: {
+            eventKey: string
+            entryId: string
+            athleteId: string | null
+            swimmerName: string
+            timeS: number | null
+            place: number | null
+            points: number
+            formatted: string
+            pb: boolean
+        }[]
+        roster: {
+            athleteId: string
+            name: string
+            jersey: number | null
+        }[]
+        galaEvents: GalaEventWire[]
+        scorerLabel: string | null
+        decider: string | null
+        lineupId: string | null
+        /**
+         * The caller may cancel or move this fixture (`competitions.manage`).
+         */
+        canManage: boolean
+
+        id: string
+        competitionId: string
+        round: number
+        roundLabel: string
+        homeEntryId: string
+        awayEntryId: string | null
+        startsAt: string
+        endsAt: string
+        venue: string
+        eventId: string | null
+        status: string
+        result: FixtureResultWire | null
+        version: number
+        resultEnteredBy: string | null
+        resultEnteredAt: string | null
+        competitionName: string
+        format: string
+        sportKey: string
+        home: FixtureSideWire
+        away: FixtureSideWire | null
+        ourSide: string | null
+        team: TeamRefWire | null
+        scoreLabel: string | null
+        outcome: string | null
+        canEnterResult: boolean
+    }
+
+    /**
+     * `{ kind: "score", home, away, decider }` or `{ kind: "sets", sets }`.
+     */
+    export interface FixtureResultWire {
+        kind: string
+        home?: number
+        away?: number
+        decider?: ScorePairWire | null
+        sets?: SetScoreWire[]
+    }
+
+    export interface FixtureSideWire {
+        entryId: string
+        name: string
+        ours: boolean
+    }
+
+    export interface FixtureViewWire {
+        id: string
+        competitionId: string
+        round: number
+        roundLabel: string
+        homeEntryId: string
+        awayEntryId: string | null
+        startsAt: string
+        endsAt: string
+        venue: string
+        eventId: string | null
+        status: string
+        result: FixtureResultWire | null
+        version: number
+        resultEnteredBy: string | null
+        resultEnteredAt: string | null
+        competitionName: string
+        format: string
+        sportKey: string
+        home: FixtureSideWire
+        away: FixtureSideWire | null
+        ourSide: string | null
+        team: TeamRefWire | null
+        scoreLabel: string | null
+        outcome: string | null
+        canEnterResult: boolean
+    }
+
+    export interface GalaEventWire {
+        key: string
+        label: string
+    }
+
+    export interface GalaSwimWire {
+        eventKey: string
+        entryId: string
+        athleteId: string | null
+        swimmerName: string
+        timeS: number | null
+    }
+
+    export interface LadderChallengeWire {
+        id: string
+        ladderId: string
+        challengerId: string
+        defenderId: string
+        challengerName: string
+        defenderName: string
+        challengerPosition: number
+        defenderPosition: number
+        status: string
+        playBy: string
+        result: FixtureResultWire | null
+        winner: string | null
+        scoreLabel: string | null
+        createdAt: string
+        decidedAt: string | null
+        version: number
+        /**
+         * Past its play-by time and still open.
+         */
+        overdue: boolean
+
+        canEnterResult: boolean
+        canWithdraw: boolean
+    }
+
+    export interface LadderDetailWire {
+        ladder: LadderRowWire
+        players: LadderPlayerWire[]
+        /**
+         * Open first, then the latest decided.
+         */
+        challenges: LadderChallengeWire[]
+
+        canEnterResults: boolean
+    }
+
+    export interface LadderPlayerWire {
+        id: string
+        ladderId: string
+        athleteId: string
+        athleteName: string
+        position: number
+        joinedAt: string
+        /**
+         * The caller is this player or their guardian.
+         */
+        mine: boolean
+
+        played: number
+        won: number
+        /**
+         * Players this one may challenge right now, when the caller may challenge for them.
+         */
+        canChallenge: string[]
+    }
+
+    export interface LadderRowWire {
+        id: string
+        name: string
+        sportKey: string
+        status: string
+        rules: LadderRulesWire
+        createdAt: string
+        version: number
+        players: number
+        openChallenges: number
+        /**
+         * The top player's name, null on an empty ladder.
+         */
+        leader: string | null
+
+        canManage: boolean
+    }
+
+    export interface LadderRulesWire {
+        challengeRange: number
+        responseDays: number
+        rematchDays: number
+        maxOpen: number
+        onWin: string
+    }
+
+    /**
+     * One tap from the coach's device (ids only).
+     */
+    export interface MatchEventInputWire {
+        clientEventId: string
+        kind: string
+        minute: number
+        period: number
+        side?: string | null
+        athleteId?: string | null
+        assistAthleteId?: string | null
+        inAthleteId?: string | null
+        outAthleteId?: string | null
+        card?: string | null
+        onPitch?: string[]
+        noteText?: string | null
+        /**
+         * When it was tapped on the device (ISO); the server's time when absent or in the future.
+         */
+        recordedAt?: string | null
+    }
+
+    /**
+     * One entry of a fixture's match log, as staff see it (names joined on read).
+     */
+    export interface MatchEventWire {
+        id: string
+        clientEventId: string
+        /**
+         * kickoff | goal | shot | substitution | card | injury_flag | period_end | full_time | note
+         */
+        kind: string
+
+        minute: number
+        period: number
+        /**
+         * goal / shot: ours | theirs
+         */
+        side: string | null
+
+        athleteId: string | null
+        athleteName: string | null
+        assistAthleteId: string | null
+        assistName: string | null
+        inAthleteId: string | null
+        inName: string | null
+        outAthleteId: string | null
+        outName: string | null
+        /**
+         * yellow | red
+         */
+        card: string | null
+
+        onPitch: string[]
+        /**
+         * The coach's note (staff only; null for everyone else).
+         */
+        noteText: string | null
+
+        recordedAt: string
+        voidedAt: string | null
+    }
+
+    export interface MatchInjuryWire {
+        athleteId: string
+        name: string | null
+        minute: number
+        period: number
+    }
+
+    export interface MatchLiveChildWire {
+        athleteId: string
+        name: string | null
+        onPitch: boolean
+        minutes: number
+        goals: number
+    }
+
+    export interface MatchLiveGoalWire {
+        side: string
+        minute: number
+        period: number
+        /**
+         * Families: only for their own child.
+         */
+        athleteId: string | null
+
+        name: string | null
+    }
+
+    /**
+     * The role-shaped live view (`role`: staff | family | medical).
+     */
+    export interface MatchLiveWire {
+        fixtureId: string
+        role: string
+        teamName: string
+        /**
+         * Staff only; families never get the other side's name.
+         */
+        opponent: string | null
+
+        state: MatchStateWire
+        goals: MatchLiveGoalWire[]
+        /**
+         * Families: their own children in the squad.
+         */
+        children: MatchLiveChildWire[]
+
+        /**
+         * Staff and medical staff only.
+         */
+        injuries: MatchInjuryWire[]
+
+        /**
+         * Staff only: the whole log.
+         */
+        events: MatchEventWire[]
+
+        /**
+         * Staff only, while `match.fairMinutes` is on.
+         */
+        fairMinutes: FairMinutesWire | null
+    }
+
+    export interface MatchLogWire {
+        fixtureId: string
+        events: MatchEventWire[]
+        state: MatchStateWire
+        /**
+         * The fixture's result version (full time confirms against it).
+         */
+        version: number
+
+        /**
+         * Full time was confirmed: the result is entered and the log is closed.
+         */
+        confirmed: boolean
+
+        /**
+         * The caller may record events (scorer permission on the team).
+         */
+        canRecord: boolean
+
+        /**
+         * The caller may confirm full time (results permission on the team).
+         */
+        canConfirm: boolean
+    }
+
+    export interface MatchStateWire {
+        ours: number
+        theirs: number
+        /**
+         * not_started | live | break | full_time
+         */
+        phase: string
+
+        period: number
+        minute: number
+    }
+
+    export interface MatchSyncWire {
+        /**
+         * clientEventIds the server holds now (new and already synced).
+         */
+        accepted: string[]
+
+        fixtureId: string
+        events: MatchEventWire[]
+        state: MatchStateWire
+        /**
+         * The fixture's result version (full time confirms against it).
+         */
+        version: number
+
+        /**
+         * Full time was confirmed: the result is entered and the log is closed.
+         */
+        confirmed: boolean
+
+        /**
+         * The caller may record events (scorer permission on the team).
+         */
+        canRecord: boolean
+
+        /**
+         * The caller may confirm full time (results permission on the team).
+         */
+        canConfirm: boolean
+    }
+
+    export interface RecordedPersonalBestWire {
+        athleteId: string
+        athleteName: string
+        testKey: string
+        value: number
+        formatted: string
+        previous: number | null
+        improvement: number | null
+    }
+
+    export interface ScorePairWire {
+        home: number
+        away: number
+    }
+
+    export interface ScorerWire {
+        athleteId: string
+        count: number
+    }
+
+    export interface SetScoreWire {
+        home: number
+        away: number
+        tiebreak?: ScorePairWire | null
+    }
+
+    export interface StandingRowViewWire {
+        entryId: string
+        position: number
+        played: number
+        won: number
+        drawn: number
+        lost: number
+        for: number
+        against: number
+        diff: number
+        gamesFor: number
+        gamesAgainst: number
+        points: number
+        form: string[]
+        firstPlaces: number
+        tied: boolean
+        name: string
+        ours: boolean
+        withdrawn: boolean
+    }
+
+    export interface TeamRefWire {
+        id: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
     }
 }

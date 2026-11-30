@@ -9,8 +9,8 @@
 import { BROWSER, makeRecord, mustBeSet, BaseClient, type CallParameters } from "./base";
 import type { contracts } from "./contracts";
 import type { core } from "./core";
-import type { lib } from "./lib";
 import type { platform } from "./platform";
+import type { service_kit } from "./service_kit";
 
 /**
  * identity — Better Auth (authentication only: credentials, sessions, passkeys, 2FA, magic
@@ -167,12 +167,12 @@ export namespace identity {
          * `GET /identity/authority/me` — the calling official's authority, role and reach.
          */
         public async authorityMe(): Promise<{
-    principal: lib.AuthorityPrincipal
+    principal: service_kit.AuthorityPrincipal
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/authority/me`)
             return await resp.json() as {
-    principal: lib.AuthorityPrincipal
+    principal: service_kit.AuthorityPrincipal
 }
         }
 
@@ -454,7 +454,7 @@ export namespace identity {
     email: string
     role: string
     admin?: boolean
-    reach: src.AuthorityReach
+    reach: platform.AuthorityReach
     idempotencyKey: string
 }): Promise<InvitationCreated> {
             // Convert our params into the objects we need for the request
@@ -1380,7 +1380,7 @@ export namespace identity {
         idempotencyKey: string
         role?: string
         admin?: boolean
-        reach?: src.AuthorityReach
+        reach?: platform.AuthorityReach
         status?: "active" | "suspended"
     }
 
@@ -2294,7 +2294,7 @@ export namespace identity {
          */
         optedIn: boolean
 
-        policy: src.SignInPolicy
+        policy: platform.SignInPolicy
     }
 
     export type ApiKeyAccess = "read" | "write"

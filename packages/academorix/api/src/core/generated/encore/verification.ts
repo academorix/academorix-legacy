@@ -17,494 +17,6 @@ import { makeRecord, mustBeSet, BaseClient, type CallParameters } from "./base";
  * result permits. `humanOnly`: starting a check is a person's act, never an API key's.
  */
 export namespace verification {
-    /**
-     * What the academy sees of a requirement: escalation is internal, so it reads "in review"; a
-     * requirement Ops asked for and the academy has not sent yet reads "asked".
-     */
-    export type AcademyRequirementStatus = "asked" | "in_review" | "reupload_requested" | "approved" | "rejected"
-
-    /**
-     * What the academy sees of one requirement.
-     */
-    export interface AcademyRequirementWire {
-        id: string
-        kind: RequirementKind
-        requester: RequirementRequester
-        /**
-         * in_review covers waiting and escalated: escalation is internal.
-         */
-        status: AcademyRequirementStatus
-
-        /**
-         * The reviewer's reason for the academy, on `rejected` / `reupload_requested` only.
-         */
-        reason: string | null
-
-        /**
-         * Last 4 characters only.
-         */
-        referenceMasked: string | null
-
-        hasDocument: boolean
-        sentAt: string | null
-        decidedAt: string | null
-        createdAt: string
-    }
-
-    export interface AddPartyRequest {
-        idempotencyKey: string
-        /**
-         * A member of the academy (usr_…).
-         */
-        subjectUserId: string
-
-        /**
-         * director | officer | shareholder | ubo | authorized_representative
-         */
-        role: string
-    }
-
-    export interface AskRequirementRequest {
-        idempotencyKey: string
-        kind: string
-        /**
-         * Who needs it; the kind's usual requester when left out.
-         */
-        requester?: string
-
-        /**
-         * Why (the live operator reason rule, 10–500 by default); kept in the audit record.
-         */
-        reason: string
-    }
-
-    export interface BadgesRequest {
-        /**
-         * Comma-separated user ids (usr_…), at most 100.
-         */
-        userIds: string
-    }
-
-    export interface BusinessCaseWire {
-        businessCase: VerificationCaseWire | null
-        parties: VerificationPartyWire[]
-        /**
-         * Required roles (`kybRequiredRoles`) with no academy member linked yet: the owner / admin
-         * must invite and link someone, or link a registry-named person to a member.
-         */
-        missingRoles: PartyRole[]
-    }
-
-    /**
-     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
-     */
-    export type CaseStatus = "not_started" | "session_created" | "in_progress" | "submitted" | "needs_review" | "verified" | "rejected" | "expired" | "cancelled" | "provider_error"
-
-    export interface ConsentRequest {
-        idempotencyKey: string
-        /**
-         * The notice text version the person saw (from the client's i18n bundle).
-         */
-        noticeVersion: string
-
-        locale: string
-    }
-
-    /**
-     * One reviewer decision in the "Decided" view: ids, kinds and times only (no document).
-     */
-    export interface DecidedRequirementItem {
-        decisionId: string
-        requirementId: string
-        tenantId: string
-        kind: RequirementKind
-        requester: RequirementRequester
-        action: "approve" | "request_reupload" | "reject"
-        actorUserId: string
-        decidedAt: string
-    }
-
-    export interface DecisionRequest {
-        idempotencyKey: string
-        action: string
-        reasonCode: string
-        /**
-         * Reviewer-only context, ≤ 500 characters. Never sent to the subject or the audit log.
-         */
-        notes?: string
-    }
-
-    export interface LinkPartyRequest {
-        idempotencyKey: string
-        /**
-         * A member of the academy (usr_…).
-         */
-        subjectUserId: string
-    }
-
-    export interface OpenCaseRequest {
-        idempotencyKey: string
-        /**
-         * staff_onboarding | guardian_step_up | tenant_admin
-         */
-        purpose: string
-
-        /**
-         * ISO 3166-1 alpha-2 country of the document, as claimed.
-         */
-        country?: string
-    }
-
-    /**
-     * `POST /verification/review/requirements/:id/open`: the link, when it stops, today's count.
-     */
-    export interface OpenedDocument {
-        url: string
-        expiresAt: string
-        openingsToday: number
-        /**
-         * `Cache-Control` on the answer (`DOCUMENT_LINK_CACHE_CONTROL`), never a body field.
-         */
-        cacheControl: string
-    }
-
-    /**
-     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
-     */
-    export type PartyRole = "director" | "officer" | "shareholder" | "ubo" | "authorized_representative"
-
-    /**
-     * Where a party row came from: the provider's registry / document result, or an owner / admin.
-     */
-    export type PartySource = "registry" | "document" | "declared"
-
-    export interface QueueRequest {
-        cursor?: string
-        limit?: number
-        purpose?: string
-        /**
-         * ISO 3166-1 alpha-2.
-         */
-        country?: string
-
-        /**
-         * Only escalated cases.
-         */
-        escalated?: boolean
-    }
-
-    /**
-     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
-     */
-    export type Reason = "document_expired" | "unsupported_document" | "document_unreadable" | "face_match_failed" | "liveness_failed" | "possible_duplicate" | "data_mismatch" | "provider_unavailable" | "manual_review_required" | "abandoned" | "linked_persons_pending"
-
-    export interface RequestCheckRequest {
-        idempotencyKey: string
-        /**
-         * The member asked to verify (usr_…).
-         */
-        subjectUserId: string
-
-        /**
-         * staff_onboarding | guardian_step_up
-         */
-        purpose: string
-    }
-
-    export type RequirementDecision = "approve" | "request_reupload" | "reject" | "escalate"
-
-    export interface RequirementDecisionRequest {
-        idempotencyKey: string
-        action: string
-        /**
-         * The reviewer's typed reason (live operator rule): the audit record and the trail.
-         */
-        reason: string
-
-        /**
-         * What the academy reads, 10–500 characters: required to reject or ask for a new upload. Like
-         * `reason`, refused when it carries the reference (`verification_reason_contains_reference`).
-         */
-        academyReason?: string
-    }
-
-    export interface RequirementHistoryEntry {
-        id: string
-        actorUserId: string
-        actorKind: "reviewer" | "academy"
-        /**
-         * `ask`: a reviewer asked the academy for it; `submit`: the academy sent a document.
-         */
-        action: "ask" | "submit" | RequirementDecision
-
-        /**
-         * Shown to the academy (reject / send again).
-         */
-        academyReason: string | null
-
-        /**
-         * The reviewer's typed reason: reviewers only.
-         */
-        operatorReason: string | null
-
-        stateBefore: RequirementState | null
-        stateAfter: RequirementState
-        decidedAt: string
-    }
-
-    /**
-     * Literal unions written out (Encore's parser reads wire types; it can't index a `typeof` tuple).
-     */
-    export type RequirementKind = "trade_licence" | "proof_of_address" | "background_check" | "sms_sender_letter"
-
-    /**
-     * One row of the Ops queue: ids, kinds, states and times.
-     */
-    export interface RequirementQueueItem {
-        id: string
-        tenantId: string
-        kind: RequirementKind
-        requester: RequirementRequester
-        state: RequirementState
-        /**
-         * Last 4 characters only; the full value needs a reveal.
-         */
-        referenceMasked: string | null
-
-        hasDocument: boolean
-        /**
-         * The verification case it belongs to, when there is one.
-         */
-        caseId: string | null
-
-        sentAt: string | null
-        createdAt: string
-        updatedAt: string
-        escalated: boolean
-    }
-
-    export interface RequirementQueueRequest {
-        cursor?: string
-        limit?: number
-        /**
-         * Only escalated requirements (the senior reviewers' queue).
-         */
-        escalated?: boolean
-    }
-
-    /**
-     * Who asked for it: Stripe, the telecom regulator, the academy's safety duty, or Academorix.
-     */
-    export type RequirementRequester = "stripe" | "telecom_regulator" | "safety" | "academorix"
-
-    export interface RequirementReviewWire {
-        /**
-         * "What the academy sees": its status and reason, exactly as the academy read answers.
-         */
-        academySees: {
-            status: AcademyRequirementStatus
-            reason: string | null
-        }
-
-        /**
-         * Oldest first: every submission and decision.
-         */
-        history: RequirementHistoryEntry[]
-
-        id: string
-        tenantId: string
-        kind: RequirementKind
-        requester: RequirementRequester
-        state: RequirementState
-        /**
-         * Last 4 characters only; the full value needs a reveal.
-         */
-        referenceMasked: string | null
-
-        hasDocument: boolean
-        /**
-         * The verification case it belongs to, when there is one.
-         */
-        caseId: string | null
-
-        sentAt: string | null
-        createdAt: string
-        updatedAt: string
-        escalated: boolean
-    }
-
-    export type RequirementState = "asked" | "submitted" | "reupload_requested" | "approved" | "rejected" | "escalated"
-
-    /**
-     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
-     */
-    export type ReviewAction = "approve" | "reject" | "request_resubmission" | "escalate" | "provider_issue"
-
-    export interface ReviewAttemptWire {
-        attemptNo: number
-        provider: string
-        result: CaseStatus | null
-        reason: Reason | null
-        createdAt: string
-        completedAt: string | null
-    }
-
-    export interface ReviewCaseWire {
-        attemptAllowance: number
-        verifiedAt: string | null
-        attemptList: ReviewAttemptWire[]
-        decisions: ReviewDecisionWire[]
-        id: string
-        tenantId: string
-        purpose: string
-        country: string | null
-        status: CaseStatus
-        reason: Reason | null
-        policyVersion: string
-        attempts: number
-        escalated: boolean
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface ReviewDecisionWire {
-        id: string
-        actorUserId: string
-        actorKind: "reviewer" | "subject"
-        action: ReviewAction | "appeal"
-        reasonCode: string | null
-        /**
-         * Reviewer notes: visible to reviewers only.
-         */
-        notes: string | null
-
-        statusBefore: CaseStatus
-        statusAfter: CaseStatus
-        policyVersion: string
-        decidedAt: string
-    }
-
-    export interface ReviewQueueItem {
-        id: string
-        tenantId: string
-        purpose: string
-        country: string | null
-        status: CaseStatus
-        reason: Reason | null
-        policyVersion: string
-        attempts: number
-        escalated: boolean
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface SessionRequest {
-        idempotencyKey: string
-        locale: string
-        /**
-         * Where the provider sends the person afterwards (https; loopback http outside production).
-         */
-        returnUrl?: string
-    }
-
-    export interface SessionWire {
-        attemptId: string
-        /**
-         * Short-lived URL the client opens; never stored beyond this response.
-         */
-        launchUrl: string
-    }
-
-    export interface SubmitRequirementRequest {
-        idempotencyKey: string
-        kind: string
-        /**
-         * Who asked for it; the kind's usual requester when left out.
-         */
-        requester?: string
-
-        /**
-         * The caller's own upload (fil_…) made for `requirement_document`.
-         */
-        fileId: string
-
-        /**
-         * A reference on the document (licence number …), shown masked afterwards.
-         */
-        reference?: string
-
-        /**
-         * The verification case it belongs to (vcs_… of this academy), when there is one.
-         */
-        caseId?: string
-    }
-
-    export interface UsageRow {
-        /**
-         * YYYY-MM (UTC).
-         */
-        month: string
-
-        provider: string
-        /**
-         * individual = KYC, organization = KYB.
-         */
-        kind: "individual" | "organization"
-
-        /**
-         * Provider sessions started (each one is a billable check on the provider's rate card).
-         */
-        sessions: number
-    }
-
-    export interface VerificationBadgeWire {
-        userId: string
-        verified: boolean
-        verifiedAt: string | null
-    }
-
-    export interface VerificationCaseWire {
-        id: string
-        purpose: string
-        status: CaseStatus
-        /**
-         * A safe reason code, never provider detail.
-         */
-        reason: Reason | null
-
-        policyVersion: string
-        attempts: number
-        attemptsLeft: number
-        consented: boolean
-        createdAt: string
-        verifiedAt: string | null
-    }
-
-    export interface VerificationPartyWire {
-        id: string
-        role: PartyRole
-        /**
-         * The academy member; null for a person the provider named that no member matched yet.
-         */
-        userId: string | null
-
-        /**
-         * declared (an owner / admin) | registry | document (the provider's KYB result).
-         */
-        source: PartySource
-
-        /**
-         * The KYB policy needs this person's own identity check.
-         */
-        required: boolean
-
-        /**
-         * Their individual case (required people only).
-         */
-        caseId: string | null
-
-        status: CaseStatus | null
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -984,5 +496,494 @@ export namespace verification {
             const resp = await this.baseClient.callTypedAPI("POST", `/verification/requirements`, JSON.stringify(body), {headers})
             return await resp.json() as AcademyRequirementWire
         }
+    }
+
+    /**
+     * What the academy sees of one requirement.
+     */
+    export interface AcademyRequirementWire {
+        id: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        /**
+         * in_review covers waiting and escalated: escalation is internal.
+         */
+        status: AcademyRequirementStatus
+
+        /**
+         * The reviewer's reason for the academy, on `rejected` / `reupload_requested` only.
+         */
+        reason: string | null
+
+        /**
+         * Last 4 characters only.
+         */
+        referenceMasked: string | null
+
+        hasDocument: boolean
+        sentAt: string | null
+        decidedAt: string | null
+        createdAt: string
+    }
+
+    export interface AddPartyRequest {
+        idempotencyKey: string
+        /**
+         * A member of the academy (usr_…).
+         */
+        subjectUserId: string
+
+        /**
+         * director | officer | shareholder | ubo | authorized_representative
+         */
+        role: string
+    }
+
+    export interface AskRequirementRequest {
+        idempotencyKey: string
+        kind: string
+        /**
+         * Who needs it; the kind's usual requester when left out.
+         */
+        requester?: string
+
+        /**
+         * Why (the live operator reason rule, 10–500 by default); kept in the audit record.
+         */
+        reason: string
+    }
+
+    export interface BadgesRequest {
+        /**
+         * Comma-separated user ids (usr_…), at most 100.
+         */
+        userIds: string
+    }
+
+    export interface BusinessCaseWire {
+        businessCase: VerificationCaseWire | null
+        parties: VerificationPartyWire[]
+        /**
+         * Required roles (`kybRequiredRoles`) with no academy member linked yet: the owner / admin
+         * must invite and link someone, or link a registry-named person to a member.
+         */
+        missingRoles: PartyRole[]
+    }
+
+    /**
+     * One reviewer decision in the "Decided" view: ids, kinds and times only (no document).
+     */
+    export interface DecidedRequirementItem {
+        decisionId: string
+        requirementId: string
+        tenantId: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        action: "approve" | "request_reupload" | "reject"
+        actorUserId: string
+        decidedAt: string
+    }
+
+    export interface DecisionRequest {
+        idempotencyKey: string
+        action: string
+        reasonCode: string
+        /**
+         * Reviewer-only context, ≤ 500 characters. Never sent to the subject or the audit log.
+         */
+        notes?: string
+    }
+
+    export interface LinkPartyRequest {
+        idempotencyKey: string
+        /**
+         * A member of the academy (usr_…).
+         */
+        subjectUserId: string
+    }
+
+    export interface OpenCaseRequest {
+        idempotencyKey: string
+        /**
+         * staff_onboarding | guardian_step_up | tenant_admin
+         */
+        purpose: string
+
+        /**
+         * ISO 3166-1 alpha-2 country of the document, as claimed.
+         */
+        country?: string
+    }
+
+    /**
+     * `POST /verification/review/requirements/:id/open`: the link, when it stops, today's count.
+     */
+    export interface OpenedDocument {
+        url: string
+        expiresAt: string
+        openingsToday: number
+        /**
+         * `Cache-Control` on the answer (`DOCUMENT_LINK_CACHE_CONTROL`), never a body field.
+         */
+        cacheControl: string
+    }
+
+    export interface QueueRequest {
+        cursor?: string
+        limit?: number
+        purpose?: string
+        /**
+         * ISO 3166-1 alpha-2.
+         */
+        country?: string
+
+        /**
+         * Only escalated cases.
+         */
+        escalated?: boolean
+    }
+
+    export interface RequestCheckRequest {
+        idempotencyKey: string
+        /**
+         * The member asked to verify (usr_…).
+         */
+        subjectUserId: string
+
+        /**
+         * staff_onboarding | guardian_step_up
+         */
+        purpose: string
+    }
+
+    export interface RequirementDecisionRequest {
+        idempotencyKey: string
+        action: string
+        /**
+         * The reviewer's typed reason (live operator rule): the audit record and the trail.
+         */
+        reason: string
+
+        /**
+         * What the academy reads, 10–500 characters: required to reject or ask for a new upload. Like
+         * `reason`, refused when it carries the reference (`verification_reason_contains_reference`).
+         */
+        academyReason?: string
+    }
+
+    export interface RequirementHistoryEntry {
+        id: string
+        actorUserId: string
+        actorKind: "reviewer" | "academy"
+        /**
+         * `ask`: a reviewer asked the academy for it; `submit`: the academy sent a document.
+         */
+        action: "ask" | "submit" | RequirementDecision
+
+        /**
+         * Shown to the academy (reject / send again).
+         */
+        academyReason: string | null
+
+        /**
+         * The reviewer's typed reason: reviewers only.
+         */
+        operatorReason: string | null
+
+        stateBefore: RequirementState | null
+        stateAfter: RequirementState
+        decidedAt: string
+    }
+
+    /**
+     * One row of the Ops queue: ids, kinds, states and times.
+     */
+    export interface RequirementQueueItem {
+        id: string
+        tenantId: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        state: RequirementState
+        /**
+         * Last 4 characters only; the full value needs a reveal.
+         */
+        referenceMasked: string | null
+
+        hasDocument: boolean
+        /**
+         * The verification case it belongs to, when there is one.
+         */
+        caseId: string | null
+
+        sentAt: string | null
+        createdAt: string
+        updatedAt: string
+        escalated: boolean
+    }
+
+    export interface RequirementQueueRequest {
+        cursor?: string
+        limit?: number
+        /**
+         * Only escalated requirements (the senior reviewers' queue).
+         */
+        escalated?: boolean
+    }
+
+    export interface RequirementReviewWire {
+        /**
+         * "What the academy sees": its status and reason, exactly as the academy read answers.
+         */
+        academySees: {
+            status: AcademyRequirementStatus
+            reason: string | null
+        }
+
+        /**
+         * Oldest first: every submission and decision.
+         */
+        history: RequirementHistoryEntry[]
+
+        id: string
+        tenantId: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        state: RequirementState
+        /**
+         * Last 4 characters only; the full value needs a reveal.
+         */
+        referenceMasked: string | null
+
+        hasDocument: boolean
+        /**
+         * The verification case it belongs to, when there is one.
+         */
+        caseId: string | null
+
+        sentAt: string | null
+        createdAt: string
+        updatedAt: string
+        escalated: boolean
+    }
+
+    export interface ReviewAttemptWire {
+        attemptNo: number
+        provider: string
+        result: CaseStatus | null
+        reason: Reason | null
+        createdAt: string
+        completedAt: string | null
+    }
+
+    export interface ReviewCaseWire {
+        attemptAllowance: number
+        verifiedAt: string | null
+        attemptList: ReviewAttemptWire[]
+        decisions: ReviewDecisionWire[]
+        id: string
+        tenantId: string
+        purpose: string
+        country: string | null
+        status: CaseStatus
+        reason: Reason | null
+        policyVersion: string
+        attempts: number
+        escalated: boolean
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface ReviewDecisionWire {
+        id: string
+        actorUserId: string
+        actorKind: "reviewer" | "subject"
+        action: ReviewAction | "appeal"
+        reasonCode: string | null
+        /**
+         * Reviewer notes: visible to reviewers only.
+         */
+        notes: string | null
+
+        statusBefore: CaseStatus
+        statusAfter: CaseStatus
+        policyVersion: string
+        decidedAt: string
+    }
+
+    export interface ReviewQueueItem {
+        id: string
+        tenantId: string
+        purpose: string
+        country: string | null
+        status: CaseStatus
+        reason: Reason | null
+        policyVersion: string
+        attempts: number
+        escalated: boolean
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface SessionRequest {
+        idempotencyKey: string
+        locale: string
+        /**
+         * Where the provider sends the person afterwards (https; loopback http outside production).
+         */
+        returnUrl?: string
+    }
+
+    export interface SubmitRequirementRequest {
+        idempotencyKey: string
+        kind: string
+        /**
+         * Who asked for it; the kind's usual requester when left out.
+         */
+        requester?: string
+
+        /**
+         * The caller's own upload (fil_…) made for `requirement_document`.
+         */
+        fileId: string
+
+        /**
+         * A reference on the document (licence number …), shown masked afterwards.
+         */
+        reference?: string
+
+        /**
+         * The verification case it belongs to (vcs_… of this academy), when there is one.
+         */
+        caseId?: string
+    }
+
+    export interface UsageRow {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        provider: string
+        /**
+         * individual = KYC, organization = KYB.
+         */
+        kind: "individual" | "organization"
+
+        /**
+         * Provider sessions started (each one is a billable check on the provider's rate card).
+         */
+        sessions: number
+    }
+
+    export interface VerificationPartyWire {
+        id: string
+        role: PartyRole
+        /**
+         * The academy member; null for a person the provider named that no member matched yet.
+         */
+        userId: string | null
+
+        /**
+         * declared (an owner / admin) | registry | document (the provider's KYB result).
+         */
+        source: PartySource
+
+        /**
+         * The KYB policy needs this person's own identity check.
+         */
+        required: boolean
+
+        /**
+         * Their individual case (required people only).
+         */
+        caseId: string | null
+
+        status: CaseStatus | null
+    }
+
+    /**
+     * What the academy sees of a requirement: escalation is internal, so it reads "in review"; a
+     * requirement Ops asked for and the academy has not sent yet reads "asked".
+     */
+    export type AcademyRequirementStatus = "asked" | "in_review" | "reupload_requested" | "approved" | "rejected"
+
+    /**
+     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+     */
+    export type CaseStatus = "not_started" | "session_created" | "in_progress" | "submitted" | "needs_review" | "verified" | "rejected" | "expired" | "cancelled" | "provider_error"
+
+    /**
+     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+     */
+    export type PartyRole = "director" | "officer" | "shareholder" | "ubo" | "authorized_representative"
+
+    /**
+     * Where a party row came from: the provider's registry / document result, or an owner / admin.
+     */
+    export type PartySource = "registry" | "document" | "declared"
+
+    /**
+     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+     */
+    export type Reason = "document_expired" | "unsupported_document" | "document_unreadable" | "face_match_failed" | "liveness_failed" | "possible_duplicate" | "data_mismatch" | "provider_unavailable" | "manual_review_required" | "abandoned" | "linked_persons_pending"
+
+    export type RequirementDecision = "approve" | "request_reupload" | "reject" | "escalate"
+
+    /**
+     * Literal unions written out (Encore's parser reads wire types; it can't index a `typeof` tuple).
+     */
+    export type RequirementKind = "trade_licence" | "proof_of_address" | "background_check" | "sms_sender_letter"
+
+    /**
+     * Who asked for it: Stripe, the telecom regulator, the academy's safety duty, or Academorix.
+     */
+    export type RequirementRequester = "stripe" | "telecom_regulator" | "safety" | "academorix"
+
+    export type RequirementState = "asked" | "submitted" | "reupload_requested" | "approved" | "rejected" | "escalated"
+
+    /**
+     * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
+     */
+    export type ReviewAction = "approve" | "reject" | "request_resubmission" | "escalate" | "provider_issue"
+
+    export interface ConsentRequest {
+        idempotencyKey: string
+        /**
+         * The notice text version the person saw (from the client's i18n bundle).
+         */
+        noticeVersion: string
+
+        locale: string
+    }
+
+    export interface SessionWire {
+        attemptId: string
+        /**
+         * Short-lived URL the client opens; never stored beyond this response.
+         */
+        launchUrl: string
+    }
+
+    export interface VerificationBadgeWire {
+        userId: string
+        verified: boolean
+        verifiedAt: string | null
+    }
+
+    export interface VerificationCaseWire {
+        id: string
+        purpose: string
+        status: CaseStatus
+        /**
+         * A safe reason code, never provider detail.
+         */
+        reason: Reason | null
+
+        policyVersion: string
+        attempts: number
+        attemptsLeft: number
+        consented: boolean
+        createdAt: string
+        verifiedAt: string | null
     }
 }

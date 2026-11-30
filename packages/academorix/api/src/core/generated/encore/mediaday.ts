@@ -121,7 +121,7 @@ export namespace mediaday {
     export interface PortraitWire {
         id: string
         athleteId: string
-        status: src.PortraitStatus
+        status: coaching.PortraitStatus
         provider: string
         method: string
         /**

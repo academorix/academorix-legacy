@@ -302,7 +302,7 @@ export namespace marketing {
         /**
          * `POST /marketing/site/v2/assistant/drafts/:id/approve` — a person approved it.
          */
-        public async approveSiteDraft(id: string, params: ApproveRequest): Promise<src.SiteAssistantDraftWire> {
+        public async approveSiteDraft(id: string, params: ApproveRequest): Promise<site.SiteAssistantDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -315,7 +315,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/assistant/drafts/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteAssistantDraftWire
+            return await resp.json() as site.SiteAssistantDraftWire
         }
 
         /**
@@ -327,7 +327,7 @@ export namespace marketing {
          * answer) only when `showApproverName` is true (default false). Single use: a request answered by another academy
          * answers `marketing_connect_request_closed`.
          */
-        public async approveWidgetConnect(params: ApproveWidgetConnectRequest): Promise<src.WidgetConnectionWire> {
+        public async approveWidgetConnect(params: ApproveWidgetConnectRequest): Promise<site.WidgetConnectionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -341,7 +341,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-connect/approve`, JSON.stringify(body), {headers})
-            return await resp.json() as src.WidgetConnectionWire
+            return await resp.json() as site.WidgetConnectionWire
         }
 
         /**
@@ -529,7 +529,7 @@ export namespace marketing {
         /**
          * `DELETE /marketing/site/v2/schedule` — cancel the waiting schedule.
          */
-        public async cancelSiteSchedule(params: Idem): Promise<src.SiteScheduleViewWire> {
+        public async cancelSiteSchedule(params: Idem): Promise<site.SiteScheduleViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -537,13 +537,13 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("DELETE", `/marketing/site/v2/schedule`, undefined, {headers})
-            return await resp.json() as src.SiteScheduleViewWire
+            return await resp.json() as site.SiteScheduleViewWire
         }
 
         /**
          * `PATCH /marketing/site/widget-keys/:id/sites` — add or remove one allowed site.
          */
-        public async changeWidgetKeySites(id: string, params: SitesRequest): Promise<src.WidgetKeyWire> {
+        public async changeWidgetKeySites(id: string, params: SitesRequest): Promise<site.WidgetKeyWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -557,7 +557,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/site/widget-keys/${encodeURIComponent(id)}/sites`, JSON.stringify(body), {headers})
-            return await resp.json() as src.WidgetKeyWire
+            return await resp.json() as site.WidgetKeyWire
         }
 
         /**
@@ -565,10 +565,10 @@ export namespace marketing {
          */
         public async checkWidgetPage(params: {
     url: string
-}): Promise<src.WidgetCheckWire> {
+}): Promise<site.WidgetCheckWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-check`, JSON.stringify(params))
-            return await resp.json() as src.WidgetCheckWire
+            return await resp.json() as site.WidgetCheckWire
         }
 
         /**
@@ -593,10 +593,10 @@ export namespace marketing {
     /**
      * Set by the Worker when the form runs in a widget frame (the frame's key and embedding page).
      */
-    embed?: src.SiteFormEmbed | null
+    embed?: site.SiteFormEmbed | null
 
     code: string
-}): Promise<src.SiteFormStepResult> {
+}): Promise<site.SiteFormStepResult> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
@@ -614,14 +614,14 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/forms/confirm`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteFormStepResult
+            return await resp.json() as site.SiteFormStepResult
         }
 
         /**
          * `POST /marketing/site/v2/coaches/declaration` — the person in charge confirms that only adult
          * staff appear on the public page. Answers when (the server's clock).
          */
-        public async confirmStaffDeclaration(params: Idem): Promise<src.StaffDeclarationConfirmed> {
+        public async confirmStaffDeclaration(params: Idem): Promise<site.StaffDeclarationConfirmed> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -629,7 +629,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/coaches/declaration`, undefined, {headers})
-            return await resp.json() as src.StaffDeclarationConfirmed
+            return await resp.json() as site.StaffDeclarationConfirmed
         }
 
         /**
@@ -654,7 +654,7 @@ export namespace marketing {
     idempotencyKey: string
     kind: "video" | "social"
     url: string
-    people: src.SiteImagePeople
+    people: site.SiteImagePeople
     /**
      * Every athlete in the picture when `people` is "athletes" (at most 40).
      */
@@ -772,7 +772,7 @@ export namespace marketing {
         /**
          * `POST /marketing/site/widgets` — save a widget the set-up made (50 per academy at most).
          */
-        public async createSavedWidget(params: SavedWidgetRequest): Promise<src.SavedWidgetWire> {
+        public async createSavedWidget(params: SavedWidgetRequest): Promise<site.SavedWidgetWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -787,7 +787,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widgets`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SavedWidgetWire
+            return await resp.json() as site.SavedWidgetWire
         }
 
         /**
@@ -815,7 +815,7 @@ export namespace marketing {
         /**
          * `POST /marketing/site/v2/news` — a new draft.
          */
-        public async createSiteNews(params: NewsCreateRequest): Promise<src.SiteNewsPostWire> {
+        public async createSiteNews(params: NewsCreateRequest): Promise<site.SiteNewsPostWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -828,13 +828,13 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/news`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteNewsPostWire
+            return await resp.json() as site.SiteNewsPostWire
         }
 
         /**
          * `POST /marketing/site/widget-keys` — a new key (at most 5 working ones).
          */
-        public async createWidgetKey(params: WidgetKeyCreateRequest): Promise<src.WidgetKeyWire> {
+        public async createWidgetKey(params: WidgetKeyCreateRequest): Promise<site.WidgetKeyWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -849,7 +849,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-keys`, JSON.stringify(body), {headers})
-            return await resp.json() as src.WidgetKeyWire
+            return await resp.json() as site.WidgetKeyWire
         }
 
         /**
@@ -918,7 +918,7 @@ export namespace marketing {
          */
         public async discardSiteDraft(id: string, params: {
     idempotencyKey: string
-}): Promise<src.SiteAssistantDraftWire> {
+}): Promise<site.SiteAssistantDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -926,7 +926,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/assistant/drafts/${encodeURIComponent(id)}/discard`, undefined, {headers})
-            return await resp.json() as src.SiteAssistantDraftWire
+            return await resp.json() as site.SiteAssistantDraftWire
         }
 
         public async discardSitePolicyDraft(params: SitePolicyKindRequest): Promise<{
@@ -952,7 +952,7 @@ export namespace marketing {
         /**
          * `POST /marketing/site/teams/discard` — drop every staged change.
          */
-        public async discardSiteTeams(params: Idem): Promise<src.SiteTeamsView> {
+        public async discardSiteTeams(params: Idem): Promise<site.SiteTeamsView> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -960,7 +960,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/teams/discard`, undefined, {headers})
-            return await resp.json() as src.SiteTeamsView
+            return await resp.json() as site.SiteTeamsView
         }
 
         /**
@@ -970,7 +970,7 @@ export namespace marketing {
          * an address only reduces where the widgets can open, so no second factor is asked (revoking is
          * the step-up action). Audited with the key's first characters, the shop and who.
          */
-        public async disconnectWidgetConnection(id: string, params: DisconnectRequest): Promise<src.WidgetKeysWire> {
+        public async disconnectWidgetConnection(id: string, params: DisconnectRequest): Promise<site.WidgetKeysWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -978,13 +978,13 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-connections/${encodeURIComponent(id)}/disconnect`, undefined, {headers})
-            return await resp.json() as src.WidgetKeysWire
+            return await resp.json() as site.WidgetKeysWire
         }
 
         /**
          * `POST /marketing/site/widget-keys/:id/dismiss` — "Not ours": stop warning about a host.
          */
-        public async dismissWidgetHost(id: string, params: DismissRequest): Promise<src.WidgetKeyWire> {
+        public async dismissWidgetHost(id: string, params: DismissRequest): Promise<site.WidgetKeyWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -997,13 +997,13 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-keys/${encodeURIComponent(id)}/dismiss`, JSON.stringify(body), {headers})
-            return await resp.json() as src.WidgetKeyWire
+            return await resp.json() as site.WidgetKeyWire
         }
 
         /**
          * `POST /marketing/site/v2/assistant/section-drafts` — "Draft this section".
          */
-        public async draftSiteSection(params: SectionDraftRequest): Promise<src.SiteAssistantDraftWire> {
+        public async draftSiteSection(params: SectionDraftRequest): Promise<site.SiteAssistantDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1019,13 +1019,13 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/assistant/section-drafts`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteAssistantDraftWire
+            return await resp.json() as site.SiteAssistantDraftWire
         }
 
         /**
          * `POST /marketing/site/v2/assistant/translation-drafts` — "Draft a translation".
          */
-        public async draftSiteTranslation(params: TranslationDraftRequest): Promise<src.SiteAssistantDraftWire> {
+        public async draftSiteTranslation(params: TranslationDraftRequest): Promise<site.SiteAssistantDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1039,7 +1039,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/assistant/translation-drafts`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteAssistantDraftWire
+            return await resp.json() as site.SiteAssistantDraftWire
         }
 
         /**
@@ -1099,7 +1099,7 @@ export namespace marketing {
         public async includeInSiteSchedule(params: {
     idempotencyKey: string
     version: number
-}): Promise<src.SiteScheduleViewWire> {
+}): Promise<site.SiteScheduleViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1112,16 +1112,16 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/schedule/include`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteScheduleViewWire
+            return await resp.json() as site.SiteScheduleViewWire
         }
 
         /**
          * `GET /marketing/site/widgets` — the academy's saved widgets, newest change first.
          */
-        public async listSavedWidgets(): Promise<src.SavedWidgetsWire> {
+        public async listSavedWidgets(): Promise<site.SavedWidgetsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/widgets`)
-            return await resp.json() as src.SavedWidgetsWire
+            return await resp.json() as site.SavedWidgetsWire
         }
 
         /**
@@ -1153,19 +1153,19 @@ export namespace marketing {
         /**
          * `GET /marketing/site/v2/news`
          */
-        public async listSiteNews(): Promise<src.SiteNewsListWire> {
+        public async listSiteNews(): Promise<site.SiteNewsListWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/news`)
-            return await resp.json() as src.SiteNewsListWire
+            return await resp.json() as site.SiteNewsListWire
         }
 
         /**
          * `GET /marketing/site/widget-keys`
          */
-        public async listWidgetKeys(): Promise<src.WidgetKeysWire> {
+        public async listWidgetKeys(): Promise<site.WidgetKeysWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/widget-keys`)
-            return await resp.json() as src.WidgetKeysWire
+            return await resp.json() as site.WidgetKeysWire
         }
 
         /**
@@ -1218,7 +1218,7 @@ export namespace marketing {
          * background job — the request answers the job at once; the worker below builds the file as the
          * same member, stores it (platform/files, theirs alone, one day) and finishes the job with it.
          */
-        public async marketingReportCsv(params: ReportQueryWire): Promise<src.QueuedJob> {
+        public async marketingReportCsv(params: ReportQueryWire): Promise<core.QueuedJob> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 from: params.from,
@@ -1227,7 +1227,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/reports/export`, undefined, {query})
-            return await resp.json() as src.QueuedJob
+            return await resp.json() as core.QueuedJob
         }
 
         /**
@@ -1271,7 +1271,7 @@ export namespace marketing {
          */
         public async mintPreviewDocument(params: {
     token?: string
-    document: src.SiteDocumentV2
+    document: site.SiteDocumentV2
 }): Promise<SitePreviewViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -1585,7 +1585,7 @@ export namespace marketing {
          */
         public async opsExportSiteTemplate(params: {
     key: string
-}): Promise<src.TemplateExportFile> {
+}): Promise<site.TemplateExportFile> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 key: params.key,
@@ -1593,7 +1593,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/ops/site-templates/export`, undefined, {query})
-            return await resp.json() as src.TemplateExportFile
+            return await resp.json() as site.TemplateExportFile
         }
 
         /**
@@ -1603,7 +1603,7 @@ export namespace marketing {
          */
         public async opsImportSiteTemplate(params: {
     idempotencyKey: string
-    file: src.TemplateExportFile
+    file: site.TemplateExportFile
 }): Promise<{
     key: string
 }> {
@@ -1654,7 +1654,7 @@ export namespace marketing {
         }
 
         public async opsPublishPolicyTemplate(params: PublishPolicyTemplateRequest): Promise<{
-    kind: src.SitePolicyRecordKind
+    kind: site.SitePolicyRecordKind
     version: number
 }> {
             // Convert our params into the objects we need for the request
@@ -1672,7 +1672,7 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/ops/site-policy-templates`, JSON.stringify(body), {headers})
             return await resp.json() as {
-    kind: src.SitePolicyRecordKind
+    kind: site.SitePolicyRecordKind
     version: number
 }
         }
@@ -2085,7 +2085,7 @@ export namespace marketing {
          */
         public async placeSiteDraft(id: string, params: {
     idempotencyKey: string
-}): Promise<src.SiteAssistantDraftWire> {
+}): Promise<site.SiteAssistantDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2093,7 +2093,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/assistant/drafts/${encodeURIComponent(id)}/place`, undefined, {headers})
-            return await resp.json() as src.SiteAssistantDraftWire
+            return await resp.json() as site.SiteAssistantDraftWire
         }
 
         /**
@@ -2108,10 +2108,10 @@ export namespace marketing {
         public async pollWidgetConnect(params: {
     code: string
     poll: string
-}): Promise<src.WidgetConnectPollWire> {
+}): Promise<site.WidgetConnectPollWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/connect/poll`, JSON.stringify(params))
-            return await resp.json() as src.WidgetConnectPollWire
+            return await resp.json() as site.WidgetConnectPollWire
         }
 
         /**
@@ -2172,10 +2172,10 @@ export namespace marketing {
          */
         public async previewWidgetConnect(params: {
     code: string
-}): Promise<src.WidgetConnectPreviewWire> {
+}): Promise<site.WidgetConnectPreviewWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-connect/preview`, JSON.stringify(params))
-            return await resp.json() as src.WidgetConnectPreviewWire
+            return await resp.json() as site.WidgetConnectPreviewWire
         }
 
         /**
@@ -2192,7 +2192,7 @@ export namespace marketing {
      * A password-mode site's visitor access value (site-visibility.ts).
      */
     siteAccess?: string
-}): Promise<src.PublicNewsList> {
+}): Promise<site.PublicNewsList> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-site-access": params.siteAccess,
@@ -2207,7 +2207,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/news`, undefined, {headers, query})
-            return await resp.json() as src.PublicNewsList
+            return await resp.json() as site.PublicNewsList
         }
 
         /**
@@ -2222,7 +2222,7 @@ export namespace marketing {
      * A password-mode site's visitor access value (site-visibility.ts).
      */
     siteAccess?: string
-}): Promise<src.PublicNewsPostWire> {
+}): Promise<site.PublicNewsPostWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-site-access": params.siteAccess,
@@ -2235,7 +2235,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/news/post`, undefined, {headers, query})
-            return await resp.json() as src.PublicNewsPostWire
+            return await resp.json() as site.PublicNewsPostWire
         }
 
         /**
@@ -2263,7 +2263,7 @@ export namespace marketing {
         /**
          * `POST /marketing/site/v2/news/:id/publish` — publish now or at `at`.
          */
-        public async publishSiteNews(id: string, params: PublishRequest): Promise<src.SiteNewsPostWire> {
+        public async publishSiteNews(id: string, params: PublishRequest): Promise<site.SiteNewsPostWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2277,7 +2277,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/news/${encodeURIComponent(id)}/publish`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteNewsPostWire
+            return await resp.json() as site.SiteNewsPostWire
         }
 
         public async publishSitePolicy(params: SitePolicyKindRequest): Promise<{
@@ -2306,7 +2306,7 @@ export namespace marketing {
          * decides), the rest is written here in one step. Audited with team ids and the switches that
          * changed; the cached live data is dropped and the sites Worker purged.
          */
-        public async publishSiteTeams(params: Idem): Promise<src.SiteTeamsView> {
+        public async publishSiteTeams(params: Idem): Promise<site.SiteTeamsView> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2314,7 +2314,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/teams/publish`, undefined, {headers})
-            return await resp.json() as src.SiteTeamsView
+            return await resp.json() as site.SiteTeamsView
         }
 
         /**
@@ -2444,7 +2444,7 @@ export namespace marketing {
         public async registerSiteImage(params: {
     idempotencyKey: string
     fileId: string
-    people: src.SiteImagePeople
+    people: site.SiteImagePeople
     /**
      * Every athlete in the picture when `people` is "athletes" (at most 40).
      */
@@ -2480,10 +2480,10 @@ export namespace marketing {
     /**
      * Set by the Worker when the form runs in a widget frame (the frame's key and embedding page).
      */
-    embed?: src.SiteFormEmbed | null
+    embed?: site.SiteFormEmbed | null
 
     channel?: string | null
-}): Promise<src.SiteFormStepResult> {
+}): Promise<site.SiteFormStepResult> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
@@ -2501,7 +2501,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/forms/resend`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteFormStepResult
+            return await resp.json() as site.SiteFormStepResult
         }
 
         /**
@@ -2583,7 +2583,7 @@ export namespace marketing {
          */
         public async restoreSiteSchedule(id: string, params: {
     idempotencyKey: string
-}): Promise<src.SiteScheduleViewWire> {
+}): Promise<site.SiteScheduleViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2591,7 +2591,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/schedule/${encodeURIComponent(id)}/restore`, undefined, {headers})
-            return await resp.json() as src.SiteScheduleViewWire
+            return await resp.json() as site.SiteScheduleViewWire
         }
 
         /**
@@ -2690,7 +2690,7 @@ export namespace marketing {
          * "Stop it now" on a rotated key running out). Needs a second factor proved in the last 10
          * minutes (`step_up_required` otherwise): keys decide where the academy's forms can appear.
          */
-        public async revokeWidgetKey(id: string, params: RevokeRequest): Promise<src.WidgetKeysWire> {
+        public async revokeWidgetKey(id: string, params: RevokeRequest): Promise<site.WidgetKeysWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2703,13 +2703,13 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-keys/${encodeURIComponent(id)}/revoke`, JSON.stringify(body), {headers})
-            return await resp.json() as src.WidgetKeysWire
+            return await resp.json() as site.WidgetKeysWire
         }
 
         /**
          * `POST /marketing/site/widget-keys/:id/rotate` — a new key with the same name and sites.
          */
-        public async rotateWidgetKey(id: string, params: RotateRequest): Promise<src.WidgetKeyWire> {
+        public async rotateWidgetKey(id: string, params: RotateRequest): Promise<site.WidgetKeyWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2722,7 +2722,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/widget-keys/${encodeURIComponent(id)}/rotate`, JSON.stringify(body), {headers})
-            return await resp.json() as src.WidgetKeyWire
+            return await resp.json() as site.WidgetKeyWire
         }
 
         /**
@@ -2761,8 +2761,8 @@ export namespace marketing {
     idempotencyKey: string
     name: string
     widget: string
-    settings: src.SavedWidgetSettings
-}): Promise<src.SavedWidgetWire> {
+    settings: site.SavedWidgetSettings
+}): Promise<site.SavedWidgetWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2777,7 +2777,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/widgets/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SavedWidgetWire
+            return await resp.json() as site.SavedWidgetWire
         }
 
         /**
@@ -2801,7 +2801,7 @@ export namespace marketing {
         }
 
         public async saveSiteFormSettings(params: {
-    settings: src.SiteFormSettings
+    settings: site.SiteFormSettings
 }): Promise<SiteFormSettingsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/forms`, JSON.stringify(params))
@@ -2814,7 +2814,7 @@ export namespace marketing {
          * never while someone types). Not audited per save (the editor autosaves drafts); create,
          * publish, schedule, unpublish and delete are.
          */
-        public async saveSiteNews(id: string, params: NewsSaveRequest): Promise<src.SiteNewsPostWire> {
+        public async saveSiteNews(id: string, params: NewsSaveRequest): Promise<site.SiteNewsPostWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2828,7 +2828,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/news/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteNewsPostWire
+            return await resp.json() as site.SiteNewsPostWire
         }
 
         public async saveSitePolicy(params: SaveSitePolicyRequest): Promise<{
@@ -2897,7 +2897,7 @@ export namespace marketing {
          */
         public async saveSiteVisibility(params: {
     idempotencyKey: string
-    mode: src.SiteVisibilityMode
+    mode: site.SiteVisibilityMode
     /**
      * A new password (password mode). Omitted or null keeps the stored one; never sent back.
      */
@@ -2910,7 +2910,7 @@ export namespace marketing {
 
     contactPhone?: string | null
     contactEmail?: string | null
-}): Promise<src.SiteVisibilityWire> {
+}): Promise<site.SiteVisibilityWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2927,7 +2927,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/visibility`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteVisibilityWire
+            return await resp.json() as site.SiteVisibilityWire
         }
 
         public async saveSiteWord(params: SaveSiteWordRequest): Promise<SiteWordPhraseView> {
@@ -3014,7 +3014,7 @@ export namespace marketing {
         /**
          * `PUT /marketing/site/v2/schedule` — set the time, or move a waiting schedule.
          */
-        public async setSiteSchedule(params: SetScheduleRequest): Promise<src.SiteScheduleViewWire> {
+        public async setSiteSchedule(params: SetScheduleRequest): Promise<site.SiteScheduleViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -3028,7 +3028,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/schedule`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteScheduleViewWire
+            return await resp.json() as site.SiteScheduleViewWire
         }
 
         /**
@@ -3079,19 +3079,19 @@ export namespace marketing {
         public async siteAccess(params: {
     host: string
     password: string
-}): Promise<src.SiteAccessResult> {
+}): Promise<site.SiteAccessResult> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/access`, JSON.stringify(params))
-            return await resp.json() as src.SiteAccessResult
+            return await resp.json() as site.SiteAccessResult
         }
 
         /**
          * `GET /marketing/site/v2/assistant/drafts` — open and placed drafts, newest first.
          */
-        public async siteAssistantDrafts(): Promise<src.SiteAssistantDraftListWire> {
+        public async siteAssistantDrafts(): Promise<site.SiteAssistantDraftListWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/assistant/drafts`)
-            return await resp.json() as src.SiteAssistantDraftListWire
+            return await resp.json() as site.SiteAssistantDraftListWire
         }
 
         public async siteCoachAnswers(params: {
@@ -3137,7 +3137,7 @@ export namespace marketing {
      * A password-mode site's visitor access value (site-visibility.ts).
      */
     siteAccess?: string
-}): Promise<src.SiteLiveData> {
+}): Promise<site.SiteLiveData> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-site-access": params.siteAccess,
@@ -3149,7 +3149,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/data`, undefined, {headers, query})
-            return await resp.json() as src.SiteLiveData
+            return await resp.json() as site.SiteLiveData
         }
 
         /**
@@ -3199,7 +3199,7 @@ export namespace marketing {
 
     host: string
     kind: string
-}): Promise<src.SiteFormsConfig> {
+}): Promise<site.SiteFormsConfig> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
@@ -3214,7 +3214,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/forms/config`, undefined, {headers, query})
-            return await resp.json() as src.SiteFormsConfig
+            return await resp.json() as site.SiteFormsConfig
         }
 
         /**
@@ -3225,7 +3225,7 @@ export namespace marketing {
          */
         public async siteHolding(params: {
     host: string
-}): Promise<src.SiteHoldingWire> {
+}): Promise<site.SiteHoldingWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 host: params.host,
@@ -3233,7 +3233,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/holding`, undefined, {query})
-            return await resp.json() as src.SiteHoldingWire
+            return await resp.json() as site.SiteHoldingWire
         }
 
         /**
@@ -3275,10 +3275,10 @@ export namespace marketing {
         /**
          * `GET /marketing/site/v2/news/:id`
          */
-        public async siteNewsPost(id: string): Promise<src.SiteNewsPostWire> {
+        public async siteNewsPost(id: string): Promise<site.SiteNewsPostWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/news/${encodeURIComponent(id)}`)
-            return await resp.json() as src.SiteNewsPostWire
+            return await resp.json() as site.SiteNewsPostWire
         }
 
         /**
@@ -3380,19 +3380,19 @@ export namespace marketing {
         /**
          * `GET /marketing/site/v2/schedule`
          */
-        public async siteSchedule(): Promise<src.SiteScheduleViewWire> {
+        public async siteSchedule(): Promise<site.SiteScheduleViewWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/schedule`)
-            return await resp.json() as src.SiteScheduleViewWire
+            return await resp.json() as site.SiteScheduleViewWire
         }
 
         /**
          * `GET /marketing/site/teams`
          */
-        public async siteTeams(): Promise<src.SiteTeamsView> {
+        public async siteTeams(): Promise<site.SiteTeamsView> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/teams`)
-            return await resp.json() as src.SiteTeamsView
+            return await resp.json() as site.SiteTeamsView
         }
 
         public async siteTemplates(params: {
@@ -3431,10 +3431,10 @@ export namespace marketing {
         /**
          * `GET /marketing/site/visibility`
          */
-        public async siteVisibility(): Promise<src.SiteVisibilityWire> {
+        public async siteVisibility(): Promise<site.SiteVisibilityWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/visibility`)
-            return await resp.json() as src.SiteVisibilityWire
+            return await resp.json() as site.SiteVisibilityWire
         }
 
         /**
@@ -3448,7 +3448,7 @@ export namespace marketing {
      * A password-mode site's visitor access value (site-visibility.ts).
      */
     siteAccess?: string
-}): Promise<src.SiteWordsExtras> {
+}): Promise<site.SiteWordsExtras> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-site-access": params.siteAccess,
@@ -3460,7 +3460,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/words`, undefined, {headers, query})
-            return await resp.json() as src.SiteWordsExtras
+            return await resp.json() as site.SiteWordsExtras
         }
 
         public async siteWordsView(): Promise<SiteWordsView> {
@@ -3472,10 +3472,10 @@ export namespace marketing {
         /**
          * `GET /marketing/site/v2/coaches/declaration` — the academy's latest confirmation, if any.
          */
-        public async staffDeclarationStatus(): Promise<src.StaffDeclarationStatus> {
+        public async staffDeclarationStatus(): Promise<site.StaffDeclarationStatus> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/coaches/declaration`)
-            return await resp.json() as src.StaffDeclarationStatus
+            return await resp.json() as site.StaffDeclarationStatus
         }
 
         /**
@@ -3484,7 +3484,7 @@ export namespace marketing {
          * put back as published stops being one, and a row with none left is dropped. Nothing reaches the
          * site until `publishSiteTeams`.
          */
-        public async stageSiteTeams(params: StageRequest): Promise<src.SiteTeamsView> {
+        public async stageSiteTeams(params: StageRequest): Promise<site.SiteTeamsView> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -3497,10 +3497,10 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/teams`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteTeamsView
+            return await resp.json() as site.SiteTeamsView
         }
 
-        public async startSiteForm(params: StartRequest): Promise<src.SiteFormStepResult> {
+        public async startSiteForm(params: StartRequest): Promise<site.SiteFormStepResult> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
@@ -3529,7 +3529,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/forms`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteFormStepResult
+            return await resp.json() as site.SiteFormStepResult
         }
 
         public async startSitePolicy(params: StartSitePolicyRequest): Promise<{
@@ -3562,10 +3562,10 @@ export namespace marketing {
          * shop and network (`START_SHOP`) and on all asks together (`START_ALL`), the per-shop cap on
          * waiting asks, and the body cap (`SITE_CONNECT_BODY_LIMIT`).
          */
-        public async startWidgetConnect(params: StartRequest): Promise<src.WidgetConnectStartWire> {
+        public async startWidgetConnect(params: StartRequest): Promise<site.WidgetConnectStartWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/connect/requests`, JSON.stringify(params))
-            return await resp.json() as src.WidgetConnectStartWire
+            return await resp.json() as site.WidgetConnectStartWire
         }
 
         /**
@@ -3651,7 +3651,7 @@ export namespace marketing {
         /**
          * `POST /marketing/site/v2/news/:id/unpublish` — off the site at once; kept as a draft.
          */
-        public async unpublishSiteNews(id: string, params: VersionedRequest): Promise<src.SiteNewsPostWire> {
+        public async unpublishSiteNews(id: string, params: VersionedRequest): Promise<site.SiteNewsPostWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -3664,7 +3664,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/news/${encodeURIComponent(id)}/unpublish`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteNewsPostWire
+            return await resp.json() as site.SiteNewsPostWire
         }
 
         /**
@@ -3849,7 +3849,7 @@ export namespace marketing {
             return await resp.json() as ReadinessWire
         }
 
-        public async viewSiteForm(params: HandleRequest): Promise<src.SiteFormStepResult> {
+        public async viewSiteForm(params: HandleRequest): Promise<site.SiteFormStepResult> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "x-forwarded-for":     params.forwardedFor,
@@ -3866,7 +3866,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/sites/forms/view`, JSON.stringify(body), {headers})
-            return await resp.json() as src.SiteFormStepResult
+            return await resp.json() as site.SiteFormStepResult
         }
 
         /**
@@ -3917,7 +3917,7 @@ export namespace marketing {
         public async widgetAccess(params: {
     host: string
     key: string
-}): Promise<src.WidgetAccessWire> {
+}): Promise<site.WidgetAccessWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 host: params.host,
@@ -3926,7 +3926,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/sites/widget-access`, undefined, {query})
-            return await resp.json() as src.WidgetAccessWire
+            return await resp.json() as site.WidgetAccessWire
         }
 
         /**
@@ -3993,7 +3993,7 @@ export namespace marketing {
          */
         public async widgetUsage(params: {
     days?: string
-}): Promise<src.WidgetUsageWire> {
+}): Promise<site.WidgetUsageWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 days: params.days,
@@ -4001,7 +4001,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/widget-usage`, undefined, {query})
-            return await resp.json() as src.WidgetUsageWire
+            return await resp.json() as site.WidgetUsageWire
         }
 
         /**
@@ -4051,13 +4051,13 @@ export namespace marketing {
 
     export interface AudienceInputWire {
         name: string
-        filters: src.AudienceFilters
+        filters: comms.AudienceFilters
         idempotencyKey: string
     }
 
     export interface AudiencePatchWire {
         name?: string
-        filters?: src.AudienceFilters
+        filters?: comms.AudienceFilters
         archived?: boolean
         idempotencyKey: string
     }
@@ -4067,7 +4067,7 @@ export namespace marketing {
         name: string
         audienceId: string
         channels: string[]
-        content: src.MarketingContent
+        content: comms.MarketingContent
         delayDays: number
     }
 
@@ -4076,7 +4076,7 @@ export namespace marketing {
         name?: string
         audienceId?: string
         channels?: string[]
-        content?: src.MarketingContent
+        content?: comms.MarketingContent
         delayDays?: number
     }
 
@@ -4089,19 +4089,19 @@ export namespace marketing {
         name: string
         kind: string
         audienceId?: string | null
-        audience?: src.AudienceFilters | null
+        audience?: comms.AudienceFilters | null
         channels: string[]
         templateId?: string | null
-        content: src.MarketingContent
+        content: comms.MarketingContent
         /**
          * Test variants first (bulk only); null / absent = no A/B test.
          */
-        abTest?: src.AbTest | null
+        abTest?: comms.AbTest | null
 
         /**
          * An in-app format (row R1-100): the in-app channel only; null / absent = an ordinary campaign.
          */
-        inApp?: src.InAppSpec | null
+        inApp?: comms.InAppSpec | null
 
         idempotencyKey: string
     }
@@ -4110,19 +4110,19 @@ export namespace marketing {
         version: number
         name?: string
         audienceId?: string | null
-        audience?: src.AudienceFilters | null
+        audience?: comms.AudienceFilters | null
         channels?: string[]
         templateId?: string | null
-        content?: src.MarketingContent
+        content?: comms.MarketingContent
         /**
          * null removes the A/B test; absent leaves it as it is.
          */
-        abTest?: src.AbTest | null
+        abTest?: comms.AbTest | null
 
         /**
          * null makes it an ordinary campaign; absent leaves it as it is.
          */
-        inApp?: src.InAppSpec | null
+        inApp?: comms.InAppSpec | null
 
         idempotencyKey: string
     }
@@ -4170,7 +4170,7 @@ export namespace marketing {
         /**
          * Applied to the target with the house convention; omitted = the target as given.
          */
-        utm?: src.UtmParams
+        utm?: ui.UtmParams
 
         /**
          * ISO time; omitted = never expires.
@@ -4181,7 +4181,7 @@ export namespace marketing {
     }
 
     export interface CreateTemplateRequest {
-        name: src.SiteText
+        name: site.SiteText
         suits?: string[]
         /**
          * A copy of this template's newest version (words, layout, facts), as a draft with no academies.
@@ -4191,12 +4191,12 @@ export namespace marketing {
         /**
          * The page structure of a template that is not a copy.
          */
-        layout?: src.StarterLayout
+        layout?: site.StarterLayout
 
         /**
          * The card's colour (a copy keeps the original's unless this is given).
          */
-        colour?: src.SiteTemplateColour
+        colour?: site.SiteTemplateColour
 
         idempotencyKey: string
     }
@@ -4221,35 +4221,35 @@ export namespace marketing {
 
     export interface EditTemplateRequest {
         key: string
-        name?: src.SiteText
-        description?: src.SiteText
+        name?: site.SiteText
+        description?: site.SiteText
         suits?: string[]
-        layout?: src.StarterLayout
-        needs?: src.StarterNeeds | null
-        colour?: src.SiteTemplateColour
+        layout?: site.StarterLayout
+        needs?: site.StarterNeeds | null
+        colour?: site.SiteTemplateColour
         /**
          * Words to set; a word not named is left as it is. A language's text may be "" to clear it.
          */
         words?: {
-            home?: src.SiteText
-            programmes?: src.SiteText
-            bySport?: src.SiteText
-            timetable?: src.SiteText
-            branches?: src.SiteText
-            trial?: src.SiteText
-            seeTimetable?: src.SiteText
-            contact?: src.SiteText
-            coaches?: src.SiteText
-            fees?: src.SiteText
-            events?: src.SiteText
-            news?: src.SiteText
-            about?: src.SiteText
-            privacy?: src.SiteText
-            terms?: src.SiteText
-            refunds?: src.SiteText
-            safeguarding?: src.SiteText
-            trialsTitle?: src.SiteText
-            ctaTitle?: src.SiteText
+            home?: site.SiteText
+            programmes?: site.SiteText
+            bySport?: site.SiteText
+            timetable?: site.SiteText
+            branches?: site.SiteText
+            trial?: site.SiteText
+            seeTimetable?: site.SiteText
+            contact?: site.SiteText
+            coaches?: site.SiteText
+            fees?: site.SiteText
+            events?: site.SiteText
+            news?: site.SiteText
+            about?: site.SiteText
+            privacy?: site.SiteText
+            terms?: site.SiteText
+            refunds?: site.SiteText
+            safeguarding?: site.SiteText
+            trialsTitle?: site.SiteText
+            ctaTitle?: site.SiteText
         }
 
         idempotencyKey: string
@@ -4260,7 +4260,7 @@ export namespace marketing {
         /**
          * The languages to change; a language not named is left as it is in the draft.
          */
-        text: src.SiteWordText
+        text: site.SiteWordText
 
         idempotencyKey: string
     }
@@ -4278,7 +4278,7 @@ export namespace marketing {
         /**
          * Set by the Worker when the form runs in a widget frame (the frame's key and embedding page).
          */
-        embed?: src.SiteFormEmbed | null
+        embed?: site.SiteFormEmbed | null
     }
 
     export interface Idem {
@@ -4361,7 +4361,7 @@ export namespace marketing {
         /**
          * The service the link belongs to ("youtube", "instagram" …).
          */
-        service: src.SiteVideoService | src.SiteSocialService
+        service: site.SiteVideoService | site.SiteSocialService
 
         /**
          * The video's title as its service gives it (a suggestion for the block's title), or null.
@@ -4430,7 +4430,7 @@ export namespace marketing {
 
     export interface NewsCreateRequest {
         idempotencyKey: string
-        post: src.SiteNewsPostInput
+        post: site.SiteNewsPostInput
     }
 
     export interface NewsSaveRequest {
@@ -4440,22 +4440,22 @@ export namespace marketing {
          */
         version: number
 
-        post: src.SiteNewsPostInput
+        post: site.SiteNewsPostInput
     }
 
     export interface OpsDraftChange {
         key: string
-        kind: src.SiteWordKind
+        kind: site.SiteWordKind
         /**
          * The languages the draft changes, with live and draft side by side.
          */
         locales: {
-            locale: src.SiteWordLocale
+            locale: site.SiteWordLocale
             live: string | null
             draft: string
         }[]
 
-        problems: src.SiteWordCheck[]
+        problems: site.SiteWordCheck[]
         overrides: number
     }
 
@@ -4508,12 +4508,12 @@ export namespace marketing {
     }
 
     export interface OpsPolicyTemplateView {
-        kind: src.SitePolicyRecordKind
+        kind: site.SitePolicyRecordKind
         version: number
         publishedAt: string
         publishedByName: string
         note: string | null
-        content: src.SitePolicyContent
+        content: site.SitePolicyContent
     }
 
     export interface OpsPolicyTemplatesView {
@@ -4526,19 +4526,19 @@ export namespace marketing {
     export interface OpsTemplateCard {
         key: string
         status: "live" | "draft" | "retired"
-        layout: src.StarterLayout
-        name: src.SiteText
-        description: src.SiteText
+        layout: site.StarterLayout
+        name: site.SiteText
+        description: site.SiteText
         /**
          * Sport keys it suits, or `any`.
          */
         suits: string[]
 
-        needs: src.StarterNeeds | null
+        needs: site.StarterNeeds | null
         /**
          * The card's colour (a fact of the version: frozen when published).
          */
-        colour: src.SiteTemplateColour
+        colour: site.SiteTemplateColour
 
         /**
          * The section kinds it includes, hero first.
@@ -4563,7 +4563,7 @@ export namespace marketing {
             version: number
             updatedAt: string
         } | null
-        readiness: src.StarterReadiness
+        readiness: site.StarterReadiness
         copiedFrom: string | null
         retired: {
             reason: string
@@ -4582,12 +4582,12 @@ export namespace marketing {
         /**
          * The draft against the live version ("What changes"); empty without both.
          */
-        changes: src.TemplateChange[]
+        changes: site.TemplateChange[]
 
         /**
          * The publish checks the server makes, for the version shown (the draft when there is one).
          */
-        checks: src.TemplateCheck[]
+        checks: site.TemplateCheck[]
 
         /**
          * Every check passes: Publish is open.
@@ -4601,25 +4601,25 @@ export namespace marketing {
             version: number
             state: "draft" | "published"
             words: {
-                home?: src.SiteText
-                programmes?: src.SiteText
-                bySport?: src.SiteText
-                timetable?: src.SiteText
-                branches?: src.SiteText
-                trial?: src.SiteText
-                seeTimetable?: src.SiteText
-                contact?: src.SiteText
-                coaches?: src.SiteText
-                fees?: src.SiteText
-                events?: src.SiteText
-                news?: src.SiteText
-                about?: src.SiteText
-                privacy?: src.SiteText
-                terms?: src.SiteText
-                refunds?: src.SiteText
-                safeguarding?: src.SiteText
-                trialsTitle?: src.SiteText
-                ctaTitle?: src.SiteText
+                home?: site.SiteText
+                programmes?: site.SiteText
+                bySport?: site.SiteText
+                timetable?: site.SiteText
+                branches?: site.SiteText
+                trial?: site.SiteText
+                seeTimetable?: site.SiteText
+                contact?: site.SiteText
+                coaches?: site.SiteText
+                fees?: site.SiteText
+                events?: site.SiteText
+                news?: site.SiteText
+                about?: site.SiteText
+                privacy?: site.SiteText
+                terms?: site.SiteText
+                refunds?: site.SiteText
+                safeguarding?: site.SiteText
+                trialsTitle?: site.SiteText
+                ctaTitle?: site.SiteText
             }
         }
     }
@@ -4688,13 +4688,13 @@ export namespace marketing {
      * One of the fifteen languages with its record, or `null` until a native reader has read it.
      */
     export interface OpsWordLanguageView {
-        locale: src.SiteLocale
+        locale: site.SiteLocale
         /**
          * Beta by the domain's flag, before any record (English, Arabic and Russian never are).
          */
         beta: boolean
 
-        read: src.SiteLanguageRead | null
+        read: site.SiteLanguageRead | null
     }
 
     export interface OpsWordOverrider {
@@ -4707,7 +4707,7 @@ export namespace marketing {
         /**
          * The languages in which it has its own words.
          */
-        locales: src.SiteWordLocale[]
+        locales: site.SiteWordLocale[]
     }
 
     export interface OpsWordOverridersView {
@@ -4722,21 +4722,21 @@ export namespace marketing {
 
     export interface OpsWordRow {
         key: string
-        kind: src.SiteWordKind
+        kind: site.SiteWordKind
         area: string
         usedIn: string[]
         /**
          * The editor's group and places when academies may reword the phrase; else null / empty.
          */
-        group: src.SiteWordGroup | null
+        group: site.SiteWordGroup | null
 
-        places: src.SiteWordPlace[]
+        places: site.SiteWordPlace[]
         /**
          * The place ids the catalogue stores for the phrase ("trial", "sticky", "email": the board's "Used
          * in" says "Trial booking", "Sticky bar"), a phrase's own finer places first, then those of its
          * source files. `usedIn` keeps the files.
          */
-        usedPlaces: src.SiteWordUsedPlace[]
+        usedPlaces: site.SiteWordUsedPlace[]
 
         overridable: boolean
         max: {
@@ -4756,18 +4756,18 @@ export namespace marketing {
             de: number
             tr: number
         }
-        live: src.SiteWordText
+        live: site.SiteWordText
         /**
          * The draft's words (live where the draft changes nothing); null when the draft does not touch it.
          */
-        draft: src.SiteWordText | null
+        draft: site.SiteWordText | null
 
         /**
          * The languages that still lack their words, in the draft when it touches the phrase, else live.
          */
-        missing: src.SiteWordLocale[]
+        missing: site.SiteWordLocale[]
 
-        problems: src.SiteWordCheck[]
+        problems: site.SiteWordCheck[]
         /**
          * How many academies reword this phrase ("3 academies override this").
          */
@@ -4805,7 +4805,7 @@ export namespace marketing {
 
     export interface PreviewTemplateRequest {
         key: string
-        defaultLocale: src.SiteLocale
+        defaultLocale: site.SiteLocale
         /**
          * The site's languages, comma separated (`en,ar`); includes the default.
          */
@@ -4833,7 +4833,7 @@ export namespace marketing {
     }
 
     export interface PreviewWire {
-        filters: src.AudienceFilters
+        filters: comms.AudienceFilters
         channels: string[]
     }
 
@@ -4843,7 +4843,7 @@ export namespace marketing {
             name: string
             logoUrl: string | null
             brandColor: string
-            defaultLocale: src.SiteLocale
+            defaultLocale: site.SiteLocale
             /**
              * ISO country of the academy (public: it picks `og:locale`, e.g. `en_AE`), or null.
              */
@@ -4856,7 +4856,7 @@ export namespace marketing {
          * hub page is a v2 view with no pages and an `orgHub` part, site-hub.ts). The hub document is
          * listed first: the response is encoded by the first member that fits, so a hub keeps `orgHub`.
          */
-        site: src.OrgHubDocument | src.SiteDocument | src.PublicSiteDocument
+        site: site.OrgHubDocument | site.SiteDocument | site.PublicSiteDocument
 
         /**
          * Present (`v2`) only when the redesigned renderer must draw `site`, which then is v2's public
@@ -4868,24 +4868,24 @@ export namespace marketing {
         /**
          * v2 only: the platform's words with this academy's own over the fixed list (site-words.ts).
          */
-        words?: src.SiteWordsPayload
+        words?: site.SiteWordsPayload
 
         /**
          * v2 only: the trial and VAT words the academy chose, from its records.
          */
-        terms?: src.SiteTerms
+        terms?: site.SiteTerms
 
         /**
          * v2 only: the policies the academy has published (privacy, refunds, terms).
          */
-        policies?: src.PublicPolicies
+        policies?: site.PublicPolicies
 
         /**
          * v2 only: the academy's Verified academy mark with the day it was last checked (site-marks.ts),
          * present only while the verification source says verified. Every page's header and footer
          * chip reads it; absent = no chip.
          */
-        academyMark?: src.SiteAcademyMark
+        academyMark?: site.SiteAcademyMark
 
         /**
          * The one canonical host of this site (SEO audit C1): the academy's verified website custom
@@ -4907,8 +4907,8 @@ export namespace marketing {
     }
 
     export interface PublishPolicyTemplateRequest {
-        kind: src.SitePolicyRecordKind
-        content: src.SitePolicyContent
+        kind: site.SitePolicyRecordKind
+        content: site.SitePolicyContent
         /**
          * What changed, shown beside the version (at most 500 characters).
          */
@@ -4975,7 +4975,7 @@ export namespace marketing {
 
     export interface RestoreSitePolicyRequest {
         version: number
-        kind: src.SitePolicyRecordKind
+        kind: site.SitePolicyRecordKind
         idempotencyKey: string
     }
 
@@ -4993,7 +4993,7 @@ export namespace marketing {
             use: "mine" | "template"
         }[]
 
-        kind: src.SitePolicyRecordKind
+        kind: site.SitePolicyRecordKind
         idempotencyKey: string
     }
 
@@ -5014,8 +5014,8 @@ export namespace marketing {
     }
 
     export interface SaveSitePolicyRequest {
-        kind: src.SitePolicyRecordKind
-        content: src.SitePolicyContent
+        kind: site.SitePolicyRecordKind
+        content: site.SitePolicyContent
         idempotencyKey: string
     }
 
@@ -5025,7 +5025,7 @@ export namespace marketing {
          */
         version: number
 
-        draft: src.SiteDocument
+        draft: site.SiteDocument
         idempotencyKey: string
     }
 
@@ -5033,7 +5033,7 @@ export namespace marketing {
         /**
          * "A trial is free" / "A trial costs ..."; null = not chosen (no claim).
          */
-        trial: src.SiteTrialTerms | null
+        trial: site.SiteTrialTerms | null
 
         /**
          * "Prices include VAT" / "No VAT charged"; null = no note.
@@ -5045,7 +5045,7 @@ export namespace marketing {
 
     export interface SaveSiteWordRequest {
         key: string
-        locale: src.SiteWordLocale
+        locale: site.SiteWordLocale
         /**
          * The academy's words, or null (or blank) for "Back to default".
          */
@@ -5060,7 +5060,7 @@ export namespace marketing {
          */
         version: number
 
-        draft: src.SiteDocumentV2
+        draft: site.SiteDocumentV2
         /**
          * Start only: the template this draft is made from (kept until another Start).
          */
@@ -5073,12 +5073,12 @@ export namespace marketing {
         idempotencyKey: string
         name: string
         widget: string
-        settings: src.SavedWidgetSettings
+        settings: site.SavedWidgetSettings
     }
 
     export interface ScheduleWire {
         version: number
-        schedule: src.CampaignSchedule
+        schedule: comms.CampaignSchedule
         idempotencyKey: string
     }
 
@@ -5168,7 +5168,7 @@ export namespace marketing {
          */
         targetUrl: string
 
-        status: src.ShortLinkStatus
+        status: ui.ShortLinkStatus
         expiresAt: string | null
         revokedAt: string | null
         createdAt: string
@@ -5197,7 +5197,7 @@ export namespace marketing {
         /**
          * The branch's public name, as the site's branches section shows it.
          */
-        label: src.SiteText
+        label: site.SiteText
     }
 
     export interface SiteCampChoiceView {
@@ -5269,11 +5269,11 @@ export namespace marketing {
     }
 
     export interface SiteEditorV2Wire {
-        draft: src.SiteDocumentV2
+        draft: site.SiteDocumentV2
         /**
          * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
          */
-        published: src.SiteDocumentV2 | null
+        published: site.SiteDocumentV2 | null
 
         renderer: "classic" | "v2" | null
         unpublishedChanges: boolean
@@ -5322,7 +5322,7 @@ export namespace marketing {
         /**
          * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
          */
-        brandedApp: src.SiteBrandedApp
+        brandedApp: site.SiteBrandedApp
 
         /**
          * The post links of the draft's social sections whose post no longer exists on its service
@@ -5334,15 +5334,15 @@ export namespace marketing {
          * Publish readiness per language of the draft (default first): the texts each language has, what
          * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
          */
-        languages: src.SiteLanguageReadiness[]
+        languages: site.SiteLanguageReadiness[]
     }
 
     export interface SiteEditorWire {
-        draft: src.SiteDocument
+        draft: site.SiteDocument
         /**
          * What visitors see now; null = the site isn't live yet.
          */
-        published: src.SiteDocument | null
+        published: site.SiteDocument | null
 
         /**
          * True when the draft differs from what is live.
@@ -5384,7 +5384,7 @@ export namespace marketing {
     }
 
     export interface SiteFormSettingsWire {
-        settings: src.SiteFormSettings
+        settings: site.SiteFormSettings
         smsReady: boolean
         /**
          * The verified text message provider's key (`unifonic`, `twilio`), or null.
@@ -5414,7 +5414,7 @@ export namespace marketing {
 
     export interface SiteImageWire {
         key: string
-        people: src.SiteImagePeople
+        people: site.SiteImagePeople
         /**
          * The athletes tagged (`ath_…`); staff with `site.content.edit` only, never public.
          */
@@ -5472,7 +5472,7 @@ export namespace marketing {
         startsOn: string | null
         endsOn: string | null
         appliesTo: {
-            scope: src.SiteOfferScope
+            scope: site.SiteOfferScope
             /**
              * For `programmes`: the names of the groups it is limited to, as staff know them.
              */
@@ -5508,50 +5508,50 @@ export namespace marketing {
     }
 
     export interface SitePolicyDetail {
-        kind: src.SitePolicyRecordKind
+        kind: site.SitePolicyRecordKind
         template: {
             version: number
             publishedAt: string
-            content: src.SitePolicyContent
+            content: site.SitePolicyContent
         }
         live: {
             version: number
-            content: src.SitePolicyContent
+            content: site.SitePolicyContent
         } | null
         draft: {
             version: number
-            content: src.SitePolicyContent
+            content: site.SitePolicyContent
         } | null
         versions: SitePolicyVersionView[]
         /**
          * Live against the newest template, section by section (only the sections that differ).
          */
-        review: src.SitePolicyReviewRow[]
+        review: site.SitePolicyReviewRow[]
 
         /**
          * The languages the academy's site is written in.
          */
-        locales: src.SiteLocale[]
+        locales: site.SiteLocale[]
 
         /**
          * The languages a publish needs: the site's default and its English, Arabic and Russian, plus any
          * other language the draft has started. A language with no words shows the default's policy.
          */
-        required: src.SiteLocale[]
+        required: site.SiteLocale[]
     }
 
     export interface SitePolicyKindRequest {
-        kind: src.SitePolicyRecordKind
+        kind: site.SitePolicyRecordKind
         idempotencyKey: string
     }
 
     export interface SitePolicyKindRequest {
-        kind: src.SitePolicyRecordKind
+        kind: site.SitePolicyRecordKind
         idempotencyKey: string
     }
 
     export interface SitePolicySummary {
-        kind: src.SitePolicyRecordKind
+        kind: site.SitePolicyRecordKind
         path: string
         /**
          * `draft` (never published), `published` (live, the template has not moved or the academy
@@ -5621,7 +5621,7 @@ export namespace marketing {
             name: string
             logoUrl: string | null
             brandColor: string
-            defaultLocale: src.SiteLocale
+            defaultLocale: site.SiteLocale
             country: string | null
             theme: contracts.TenantThemeInputWire | null
         }
@@ -5629,7 +5629,7 @@ export namespace marketing {
         /**
          * The draft through `upgradeSite` → the public view (hidden parts and every ref dropped).
          */
-        site: src.PublicSiteDocument
+        site: site.PublicSiteDocument
 
         renderer: "v2"
         primaryHost: string
@@ -5646,7 +5646,7 @@ export namespace marketing {
         /**
          * Live data for the draft's choices, limited to what the token's member may choose.
          */
-        live: src.SiteLiveData
+        live: site.SiteLiveData
 
         /**
          * The one origin allowed to frame the preview (`frame-ancestors`, the bridge's postMessage).
@@ -5671,11 +5671,11 @@ export namespace marketing {
 
     export interface SitePublishV2Wire {
         result: SitePublishResultWire
-        draft: src.SiteDocumentV2
+        draft: site.SiteDocumentV2
         /**
          * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
          */
-        published: src.SiteDocumentV2 | null
+        published: site.SiteDocumentV2 | null
 
         renderer: "classic" | "v2" | null
         unpublishedChanges: boolean
@@ -5724,7 +5724,7 @@ export namespace marketing {
         /**
          * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
          */
-        brandedApp: src.SiteBrandedApp
+        brandedApp: site.SiteBrandedApp
 
         /**
          * The post links of the draft's social sections whose post no longer exists on its service
@@ -5736,7 +5736,7 @@ export namespace marketing {
          * Publish readiness per language of the draft (default first): the texts each language has, what
          * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
          */
-        languages: src.SiteLanguageReadiness[]
+        languages: site.SiteLanguageReadiness[]
     }
 
     /**
@@ -5791,11 +5791,11 @@ export namespace marketing {
              */
             hiddenPictures: number
         }
-        draft: src.SiteDocumentV2
+        draft: site.SiteDocumentV2
         /**
          * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
          */
-        published: src.SiteDocumentV2 | null
+        published: site.SiteDocumentV2 | null
 
         renderer: "classic" | "v2" | null
         unpublishedChanges: boolean
@@ -5844,7 +5844,7 @@ export namespace marketing {
         /**
          * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
          */
-        brandedApp: src.SiteBrandedApp
+        brandedApp: site.SiteBrandedApp
 
         /**
          * The post links of the draft's social sections whose post no longer exists on its service
@@ -5856,7 +5856,7 @@ export namespace marketing {
          * Publish readiness per language of the draft (default first): the texts each language has, what
          * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
          */
-        languages: src.SiteLanguageReadiness[]
+        languages: site.SiteLanguageReadiness[]
     }
 
     export interface SiteShareImageWire {
@@ -5870,11 +5870,11 @@ export namespace marketing {
     export interface SiteTemplateChoice {
         key: string
         version: number
-        layout: src.StarterLayout
-        name: src.SiteText
-        description: src.SiteText
+        layout: site.StarterLayout
+        name: site.SiteText
+        description: site.SiteText
         suits: string[]
-        needs: src.StarterNeeds | null
+        needs: site.StarterNeeds | null
         /**
          * The section kinds it creates, hero first.
          */
@@ -5884,12 +5884,12 @@ export namespace marketing {
          * The words the template carries, in every language (`STARTER_WORD_NAMES`): the Start step builds
          * its live document with `buildStarterDocument(layout, words, input)`; nothing else is needed.
          */
-        words: src.StarterWords
+        words: site.StarterWords
 
         /**
          * The pages it creates, with their titles in every language the words have.
          */
-        pages: src.StarterPage[]
+        pages: site.StarterPage[]
 
         /**
          * False when the academy's own shape does not fit ("Not offered: needs 2 branches").
@@ -5906,7 +5906,7 @@ export namespace marketing {
     }
 
     export interface SiteTermsView {
-        trial: src.SiteTrialTerms | null
+        trial: site.SiteTrialTerms | null
         vatNote: "included" | "none" | null
         /**
          * Finance's answer, read now: what a VAT note may say.
@@ -5962,7 +5962,7 @@ export namespace marketing {
         /**
          * What this publish changed against the copy that was live before it (ids, names client-side).
          */
-        changes: src.SiteChanges
+        changes: site.SiteChanges
 
         /**
          * The site visitors see now is this version.
@@ -5971,7 +5971,7 @@ export namespace marketing {
     }
 
     export interface SiteVersionWire {
-        document: src.SiteDocumentV2
+        document: site.SiteDocumentV2
         id: string
         /**
          * 1, 2, 3 … per academy: "Version 12".
@@ -5987,7 +5987,7 @@ export namespace marketing {
         /**
          * What this publish changed against the copy that was live before it (ids, names client-side).
          */
-        changes: src.SiteChanges
+        changes: site.SiteChanges
 
         /**
          * The site visitors see now is this version.
@@ -5997,9 +5997,9 @@ export namespace marketing {
 
     export interface SiteWordPhraseView {
         key: string
-        group: src.SiteWordGroup
+        group: site.SiteWordGroup
         slot: string
-        places: src.SiteWordPlace[]
+        places: site.SiteWordPlace[]
         /**
          * Characters allowed per language.
          */
@@ -6045,17 +6045,17 @@ export namespace marketing {
         /**
          * The academy's own words (the draft): a language is absent when it has none.
          */
-        words: src.SiteWordText
+        words: site.SiteWordText
 
         /**
          * What visitors read now (absent = the platform's). Differs from `words` until the site is published.
          */
-        live: src.SiteWordText
+        live: site.SiteWordText
 
         /**
          * Problems of the saved words (a limit that moved since); empty normally.
          */
-        problems: src.SiteWordCheck[]
+        problems: site.SiteWordCheck[]
     }
 
     export interface SiteWordsView {
@@ -6085,7 +6085,7 @@ export namespace marketing {
          * Phrases the academy changed in one language but not another (board "missing in Arabic").
          */
         missingIn: {
-            locale: src.SiteWordLocale
+            locale: site.SiteWordLocale
             keys: string[]
         }[]
     }
@@ -6104,7 +6104,7 @@ export namespace marketing {
     }
 
     export interface StageRequest {
-        changes: src.SiteTeamStageInput[]
+        changes: site.SiteTeamStageInput[]
         idempotencyKey: string
     }
 
@@ -6156,11 +6156,11 @@ export namespace marketing {
         /**
          * Set by the Worker when the form runs in a widget frame.
          */
-        embed?: src.SiteFormEmbed | null
+        embed?: site.SiteFormEmbed | null
     }
 
     export interface StartSitePolicyRequest {
-        kind: src.SitePolicyRecordKind
+        kind: site.SitePolicyRecordKind
         /**
          * `template` (default; the newest platform template) or `live` (a copy of the published text).
          */
@@ -6174,14 +6174,14 @@ export namespace marketing {
     export interface TemplateInputWire {
         name: string
         channels: string[]
-        content: src.MarketingContent
+        content: comms.MarketingContent
         idempotencyKey: string
     }
 
     export interface TemplatePatchWire {
         name?: string
         channels?: string[]
-        content?: src.MarketingContent
+        content?: comms.MarketingContent
         archived?: boolean
         idempotencyKey: string
     }
@@ -6223,12 +6223,12 @@ export namespace marketing {
 
     export interface UseTemplateRequest {
         key: string
-        input: src.StarterInput
+        input: site.StarterInput
         idempotencyKey: string
     }
 
     export interface UsedTemplate {
-        document: src.SiteDocumentV2
+        document: site.SiteDocumentV2
         template: {
             key: string
             version: number
@@ -6323,7 +6323,7 @@ export namespace marketing {
     export interface WidgetKeyCreateRequest {
         idempotencyKey: string
         name: string
-        kind: src.WidgetKeyKind
+        kind: site.WidgetKeyKind
         /**
          * Allowed sites to start with (0 to 10).
          */
@@ -6335,7 +6335,7 @@ export namespace marketing {
      */
     export interface AbVariantResultWire {
         rate: number
-        key: src.AbVariantKey
+        key: comms.AbVariantKey
         recipients: number
         sent: number
         delivered: number
@@ -6378,7 +6378,7 @@ export namespace marketing {
     export interface AudienceViewWire {
         id: string
         name: string
-        filters: src.AudienceFilters
+        filters: comms.AudienceFilters
         description: string
         updatedAt: string
         lastCount: number | null
@@ -6398,7 +6398,7 @@ export namespace marketing {
         audienceId: string
         audienceName: string
         channels: string[]
-        content: src.MarketingContent
+        content: comms.MarketingContent
         delayDays: number
         /**
          * People who joined since it was switched on (waiting + sent + skipped).
@@ -6410,7 +6410,7 @@ export namespace marketing {
          */
         waiting: number
 
-        results: src.CampaignResults
+        results: comms.CampaignResults
         updatedAt: string
         updatedByName: string
         can: AutomationCanWire
@@ -6426,10 +6426,10 @@ export namespace marketing {
 
     export interface CampaignDetailWire {
         audienceId: string | null
-        audience: src.AudienceFilters
+        audience: comms.AudienceFilters
         templateId: string | null
-        content: src.MarketingContent
-        schedule: src.CampaignSchedule | null
+        content: comms.MarketingContent
+        schedule: comms.CampaignSchedule | null
         nextSendTimes: string[]
         approvalRequired: boolean
         approvedByName: string | null
@@ -6441,12 +6441,12 @@ export namespace marketing {
         /**
          * A/B test (row 2.74): variants, share, metric, wait and — once picked — the winner.
          */
-        abTest: src.AbTest | null
+        abTest: comms.AbTest | null
 
         /**
          * In-app format and window (row R1-100); null for an ordinary campaign.
          */
-        inApp: src.InAppSpec | null
+        inApp: comms.InAppSpec | null
 
         id: string
         name: string
@@ -6459,21 +6459,21 @@ export namespace marketing {
         sentAt: string | null
         createdByName: string
         createdAt: string
-        results: src.CampaignResults
+        results: comms.CampaignResults
     }
 
     export interface CampaignResultsViewWire {
         campaignId: string
         state: string
-        results: src.CampaignResults
+        results: comms.CampaignResults
         recent: CampaignSendRowWire[]
         updatedAt: string
         /**
          * Per-variant results of an A/B campaign; null otherwise.
          */
         ab: {
-            metric: src.AbMetric
-            winner: src.AbVariantKey | null
+            metric: comms.AbMetric
+            winner: comms.AbVariantKey | null
             decideAt: string | null
             variants: AbVariantResultWire[]
         } | null
@@ -6500,7 +6500,7 @@ export namespace marketing {
         sentAt: string | null
         createdByName: string
         createdAt: string
-        results: src.CampaignResults
+        results: comms.CampaignResults
     }
 
     export interface ConsentChannelStateWire {
@@ -6794,7 +6794,7 @@ export namespace marketing {
         version: number
         name: string
         channels: string[]
-        content: src.MarketingContent
+        content: comms.MarketingContent
         updatedAt: string
         updatedByName: string
     }
@@ -6803,7 +6803,7 @@ export namespace marketing {
         id: string
         name: string
         channels: string[]
-        content: src.MarketingContent
+        content: comms.MarketingContent
         version: number
         updatedAt: string
         updatedByName: string

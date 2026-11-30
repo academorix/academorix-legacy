@@ -14,273 +14,6 @@ import { makeRecord, BaseClient } from "./base";
  * offline queue can replay writes safely.
  */
 export namespace attendance {
-    export interface AttendanceHistoryResultWire {
-        dryRun: boolean
-        total: number
-        /**
-         * Marks a commit writes (or wrote).
-         */
-        valid: number
-
-        existing: number
-        invalid: number
-        fileErrors: string[]
-        ignoredColumns: string[]
-        rows: AttendanceHistoryRowWire[]
-        /**
-         * Registers a commit created or added marks to (public session ids; empty on a dry run).
-         */
-        sessions: string[]
-
-        /**
-         * Marks written (0 on a dry run).
-         */
-        written: number
-    }
-
-    export interface AttendanceHistoryRowWire {
-        line: number
-        raw: { [key: string]: string }
-        errors: {
-            field: string
-            message: string
-        }[]
-        exists: boolean
-    }
-
-    export type AttendanceJsonRowWire = { [key: string]: string | number | null }
-
-    export interface AttendanceSheetWire {
-        eventId: string
-        state: string
-        marks: MarkWire[]
-        submittedBy: string | null
-        submittedAt: string | null
-        confirmedBy: string | null
-        /**
-         * Sent back for correction (2.61): when and why; cleared on the next submit.
-         */
-        rejectedAt: string | null
-
-        rejectReason: string | null
-        version: number
-        /**
-         * Confirmed registers are read-only.
-         */
-        locked: boolean
-
-        /**
-         * The caller may save / submit marks.
-         */
-        canTake: boolean
-
-        /**
-         * The caller's submit confirms (head coach / manager), and they may lock a submitted one.
-         */
-        canConfirm: boolean
-
-        /**
-         * The caller may correct one mark on a submitted / confirmed register (`attendance.correct`).
-         */
-        canCorrect: boolean
-
-        /**
-         * The session the register belongs to (on `GET /attendance/:eventId`): what the register screen
-         * otherwise reads from scheduling, so it works where that is closed (a suspended academy).
-         */
-        session?: RegisterSessionWire
-
-        /**
-         * The attendance settings the register screen needs (on `GET /attendance/:eventId`).
-         */
-        settings?: {
-            defaultStatus: "rsvp" | "present" | "absent"
-            closeAfterHours: number
-        }
-    }
-
-    export interface CheckInResultWire {
-        /**
-         * checked_in · already (repeat tap / marked) · no_session · refused (lost / revoked band).
-         */
-        outcome: "checked_in" | "already" | "no_session" | "refused"
-
-        holderKind: string
-        holderId: string
-        eventId: string | null
-        credentialStatus: string
-    }
-
-    export interface CorrectRequest {
-        idempotencyKey: string
-        status: string
-        minutesLate?: number | null
-        /**
-         * Why the mark was wrong — mandatory, audited, never sent to commerce.
-         */
-        reason: string
-    }
-
-    export interface CredentialWire {
-        id: string
-        kind: string
-        holderKind: string
-        holderId: string
-        status: string
-        /**
-         * The last 4 characters of the UID (never the whole value).
-         */
-        uidLast4: string
-
-        replacedBy: string | null
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface GateWire {
-        id: string
-        label: string
-        scopePath: string
-        status: string
-    }
-
-    export interface ImportAttendanceHistoryRequest {
-        idempotencyKey: string
-        /**
-         * CSV text (header row: external_id, athlete, status, note).
-         */
-        csv?: string
-
-        /**
-         * The same fields as JSON rows. Send CSV or rows, not both.
-         */
-        rows?: AttendanceJsonRowWire[]
-
-        dryRun: boolean
-    }
-
-    export interface MarkInput {
-        athleteId: string
-        status: string
-        method?: string
-        note?: string | null
-        minutesLate?: number | null
-    }
-
-    export interface MarkRequest {
-        idempotencyKey: string
-        /**
-         * When the device took the mark (ISO date-time): the offline queue sends when the coach made
-         * the mark, not when it got through. Omitted = now (an online mark).
-         */
-        observedAt?: string
-
-        /**
-         * Spec 058 E.31's name for `observedAt`, sent by builds before row 13.
-         */
-        recordedAt?: string | null
-
-        /**
-         * The device's clock when it sent this request (ISO). With it, the server corrects a device
-         * clock that runs fast or slow: `observedAt + (server now − sentAt)`, never in the future.
-         */
-        sentAt?: string
-
-        athleteId: string
-        status: string
-        method?: string
-        note?: string | null
-        minutesLate?: number | null
-    }
-
-    export interface MarkWire {
-        athleteId: string
-        status: string
-        method: string
-        note: string | null
-        minutesLate: number | null
-        firstName: string
-        lastName: string
-    }
-
-    export interface RegisterSessionWire {
-        eventId: string
-        title: string
-        kind: string
-        status: string
-        startsAt: string
-        endsAt: string
-        venue: string
-        timeZone: string
-        teamId: string
-        teamName: string
-    }
-
-    export interface RegisterSummaryWire {
-        eventId: string
-        /**
-         * draft | submitted | confirmed
-         */
-        state: string
-
-        marked: number
-        present: number
-        submittedAt: string | null
-        submittedBy: string | null
-        /**
-         * A draft sent back for correction (2.61) — the "Needs correction" badge.
-         */
-        rejectedAt: string | null
-
-        rejectReason: string | null
-    }
-
-    export interface SaveRequest {
-        idempotencyKey: string
-        marks: MarkInput[]
-        /**
-         * The version the screen loaded (0 for a register not saved yet).
-         */
-        version: number
-
-        submit: boolean
-    }
-
-    /**
-     * One of the caller's registers today (`GET /attendance/today`).
-     */
-    export interface TodayRegisterWire {
-        /**
-         * The register's id (a register is keyed by its session).
-         */
-        registerId: string
-
-        state: string
-        marked: number
-        canTake: boolean
-        eventId: string
-        title: string
-        kind: string
-        status: string
-        startsAt: string
-        endsAt: string
-        venue: string
-        timeZone: string
-        teamId: string
-        teamName: string
-    }
-
-    export interface TransitionRequest {
-        idempotencyKey: string
-    }
-
-    export interface TransitionRequest {
-        idempotencyKey: string
-    }
-
-    export interface TransitionRequest {
-        idempotencyKey: string
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -722,5 +455,273 @@ export namespace attendance {
             const resp = await this.baseClient.callTypedAPI("POST", `/attendance/${encodeURIComponent(eventId)}`, JSON.stringify(body), {headers})
             return await resp.json() as AttendanceSheetWire
         }
+    }
+
+    export interface AttendanceHistoryResultWire {
+        dryRun: boolean
+        total: number
+        /**
+         * Marks a commit writes (or wrote).
+         */
+        valid: number
+
+        existing: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: AttendanceHistoryRowWire[]
+        /**
+         * Registers a commit created or added marks to (public session ids; empty on a dry run).
+         */
+        sessions: string[]
+
+        /**
+         * Marks written (0 on a dry run).
+         */
+        written: number
+    }
+
+    export interface AttendanceHistoryRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        exists: boolean
+    }
+
+    export type AttendanceJsonRowWire = { [key: string]: string | number | null }
+
+    export interface AttendanceSheetWire {
+        eventId: string
+        state: string
+        marks: MarkWire[]
+        submittedBy: string | null
+        submittedAt: string | null
+        confirmedBy: string | null
+        /**
+         * Sent back for correction (2.61): when and why; cleared on the next submit.
+         */
+        rejectedAt: string | null
+
+        rejectReason: string | null
+        version: number
+        /**
+         * Confirmed registers are read-only.
+         */
+        locked: boolean
+
+        /**
+         * The caller may save / submit marks.
+         */
+        canTake: boolean
+
+        /**
+         * The caller's submit confirms (head coach / manager), and they may lock a submitted one.
+         */
+        canConfirm: boolean
+
+        /**
+         * The caller may correct one mark on a submitted / confirmed register (`attendance.correct`).
+         */
+        canCorrect: boolean
+
+        /**
+         * The session the register belongs to (on `GET /attendance/:eventId`): what the register screen
+         * otherwise reads from scheduling, so it works where that is closed (a suspended academy).
+         */
+        session?: RegisterSessionWire
+
+        /**
+         * The attendance settings the register screen needs (on `GET /attendance/:eventId`).
+         */
+        settings?: {
+            defaultStatus: "rsvp" | "present" | "absent"
+            closeAfterHours: number
+        }
+    }
+
+    export interface CheckInResultWire {
+        /**
+         * checked_in · already (repeat tap / marked) · no_session · refused (lost / revoked band).
+         */
+        outcome: "checked_in" | "already" | "no_session" | "refused"
+
+        holderKind: string
+        holderId: string
+        eventId: string | null
+        credentialStatus: string
+    }
+
+    export interface CorrectRequest {
+        idempotencyKey: string
+        status: string
+        minutesLate?: number | null
+        /**
+         * Why the mark was wrong — mandatory, audited, never sent to commerce.
+         */
+        reason: string
+    }
+
+    export interface CredentialWire {
+        id: string
+        kind: string
+        holderKind: string
+        holderId: string
+        status: string
+        /**
+         * The last 4 characters of the UID (never the whole value).
+         */
+        uidLast4: string
+
+        replacedBy: string | null
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface GateWire {
+        id: string
+        label: string
+        scopePath: string
+        status: string
+    }
+
+    export interface ImportAttendanceHistoryRequest {
+        idempotencyKey: string
+        /**
+         * CSV text (header row: external_id, athlete, status, note).
+         */
+        csv?: string
+
+        /**
+         * The same fields as JSON rows. Send CSV or rows, not both.
+         */
+        rows?: AttendanceJsonRowWire[]
+
+        dryRun: boolean
+    }
+
+    export interface MarkInput {
+        athleteId: string
+        status: string
+        method?: string
+        note?: string | null
+        minutesLate?: number | null
+    }
+
+    export interface MarkRequest {
+        idempotencyKey: string
+        /**
+         * When the device took the mark (ISO date-time): the offline queue sends when the coach made
+         * the mark, not when it got through. Omitted = now (an online mark).
+         */
+        observedAt?: string
+
+        /**
+         * Spec 058 E.31's name for `observedAt`, sent by builds before row 13.
+         */
+        recordedAt?: string | null
+
+        /**
+         * The device's clock when it sent this request (ISO). With it, the server corrects a device
+         * clock that runs fast or slow: `observedAt + (server now − sentAt)`, never in the future.
+         */
+        sentAt?: string
+
+        athleteId: string
+        status: string
+        method?: string
+        note?: string | null
+        minutesLate?: number | null
+    }
+
+    export interface MarkWire {
+        athleteId: string
+        status: string
+        method: string
+        note: string | null
+        minutesLate: number | null
+        firstName: string
+        lastName: string
+    }
+
+    export interface RegisterSessionWire {
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
+    }
+
+    export interface RegisterSummaryWire {
+        eventId: string
+        /**
+         * draft | submitted | confirmed
+         */
+        state: string
+
+        marked: number
+        present: number
+        submittedAt: string | null
+        submittedBy: string | null
+        /**
+         * A draft sent back for correction (2.61) — the "Needs correction" badge.
+         */
+        rejectedAt: string | null
+
+        rejectReason: string | null
+    }
+
+    export interface SaveRequest {
+        idempotencyKey: string
+        marks: MarkInput[]
+        /**
+         * The version the screen loaded (0 for a register not saved yet).
+         */
+        version: number
+
+        submit: boolean
+    }
+
+    /**
+     * One of the caller's registers today (`GET /attendance/today`).
+     */
+    export interface TodayRegisterWire {
+        /**
+         * The register's id (a register is keyed by its session).
+         */
+        registerId: string
+
+        state: string
+        marked: number
+        canTake: boolean
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
+    }
+
+    export interface TransitionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TransitionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TransitionRequest {
+        idempotencyKey: string
     }
 }
